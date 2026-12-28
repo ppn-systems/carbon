@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Application.World.Combat;
-using Carbon.Application.World.Defence;
 using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
@@ -16,7 +15,7 @@ using Carbon.Simulation.World;
 namespace Carbon.Application.World.Actions;
 
 /// <summary>
-/// What an ordinary consumable is taken for: a respec elixir (ADR-081), a war horn (ADR-096), a recall, or else the
+/// What an ordinary consumable is taken for: a respec elixir (ADR-081), a horn (<see cref="HornUse"/>), a recall, or else the
 /// restores and effects of a potion. Called only under the world lock.
 /// </summary>
 internal sealed class ConsumablePurpose(
@@ -24,7 +23,7 @@ internal sealed class ConsumablePurpose(
     PlayerUpdateReplicator updates,
     CombatService combat,
     WorldSimulation simulation,
-    WarHorn warHorn,
+    HornUse horns,
     JourneyPreparations journeys,
     ConsumableEffects effects)
 {
@@ -32,7 +31,7 @@ internal sealed class ConsumablePurpose(
     private readonly PlayerUpdateReplicator _updates = updates ?? throw new ArgumentNullException(nameof(updates));
     private readonly CombatService _combat = combat ?? throw new ArgumentNullException(nameof(combat));
     private readonly WorldSimulation _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
-    private readonly WarHorn _warHorn = warHorn ?? throw new ArgumentNullException(nameof(warHorn));
+    private readonly HornUse _horns = horns ?? throw new ArgumentNullException(nameof(horns));
     private readonly JourneyPreparations _journeys = journeys ?? throw new ArgumentNullException(nameof(journeys));
     private readonly ConsumableEffects _effects = effects ?? throw new ArgumentNullException(nameof(effects));
 
@@ -44,9 +43,9 @@ internal sealed class ConsumablePurpose(
             return this.TryResetAttributes(state) ? ConsumableOutcome.Done : ConsumableOutcome.Refused;
         }
 
-        if (item.StartsDefence)
+        if (_horns.TryBlow(state, item, out ConsumableOutcome blown))
         {
-            return _warHorn.TryBlowLocked(state) ? ConsumableOutcome.Done : ConsumableOutcome.Refused;
+            return blown;
         }
 
         if (item.TriggersHomeRecall)

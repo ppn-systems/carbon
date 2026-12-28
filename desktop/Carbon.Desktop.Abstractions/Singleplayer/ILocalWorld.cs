@@ -11,6 +11,9 @@ namespace Carbon.Desktop.Abstractions.Singleplayer;
 /// </summary>
 public interface ILocalWorld : IAsyncDisposable
 {
+    /// <summary>Gets what the land of a local world will grow from.</summary>
+    ILandSettings Land { get; }
+
     /// <summary>Gets whether a local world host process is currently running.</summary>
     bool IsRunning { get; }
 
@@ -25,4 +28,7 @@ public interface ILocalWorld : IAsyncDisposable
 
     /// <summary>Switches the active singleplayer GameMode live on a running local host sidecar when cheats are enabled (ADR-078).</summary>
     bool TrySetGameMode(Carbon.Contracts.Common.Sidecar.GameMode mode) => false;
+
+    /// <summary>Stops the ticks of the running local world, or starts them again (ADR-199); whether the line was sent.</summary>
+    bool TrySetPaused(bool paused) => false;
 }

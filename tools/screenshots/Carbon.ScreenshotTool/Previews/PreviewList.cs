@@ -45,6 +45,7 @@ internal static class PreviewList
         new("level-up", static seed => new LevelUpPreview(seed)),
         new("loot-row", static seed => new LootRowPreview(seed)),
         new("mail:", static seed => new MailPreview(seed)),
+        new("paused", static seed => new PausedPreview(seed)),
         new("pet:", static seed => new PetPreview(seed)),
         new("name-crowd", static seed => new NameCrowdPreview(seed, walk: false)),
         new("name-crowd-walk", static seed => new NameCrowdPreview(seed, walk: true)),

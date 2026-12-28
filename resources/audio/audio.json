@@ -3286,6 +3286,21 @@
       "priority": 55
     },
     {
+      "id": "boss_horn",
+      "files": [
+        "sfx/world/mount_call_1.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.9,
+      "pitchMin": 0.5,
+      "pitchMax": 0.5,
+      "volumeJitter": 0,
+      "maxInstances": 1,
+      "cooldownMs": 2000,
+      "priority": 90,
+      "duckDb": -6
+    },
+    {
       "id": "mount_call_other",
       "files": [
         "sfx/world/mount_call_1.ogg",

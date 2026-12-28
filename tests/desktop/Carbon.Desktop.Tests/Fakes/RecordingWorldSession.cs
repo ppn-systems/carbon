@@ -306,6 +306,11 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     public bool TryCraftRecipe(ushort recipeId, ushort quantity = 1) => Unused<bool>();
     public IRepairSession Repair => Unused<IRepairSession>();
 
+    // A recorded session has no clocks to stop.
+    public void HoldWorld(bool held)
+    {
+    }
+
     public global::Carbon.Desktop.Abstractions.World.Smelting.IFurnaceSession Smelting => Unused<global::Carbon.Desktop.Abstractions.World.Smelting.IFurnaceSession>();
     public global::Carbon.Desktop.Abstractions.Auction.IAuctionSession Auction => Unused<global::Carbon.Desktop.Abstractions.Auction.IAuctionSession>();
     public global::Carbon.Desktop.Abstractions.Mail.IMailSession Mail => Unused<global::Carbon.Desktop.Abstractions.Mail.IMailSession>();

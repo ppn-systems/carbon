@@ -185,6 +185,11 @@ internal sealed class WorldSoundProbe
             return ConsumedSound.Silent;
         }
 
+        if (item.CallsWorldBoss)
+        {
+            return ConsumedSound.Horn;
+        }
+
         if (ConsumableRules.IsDrink(item))
         {
             return ConsumedSound.Drink;

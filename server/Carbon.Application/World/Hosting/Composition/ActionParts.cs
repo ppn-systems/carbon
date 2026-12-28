@@ -49,7 +49,7 @@ internal sealed class ActionParts
             new ConsumableWait(built.Ground.Cooldowns, built.Ground.Tables, built.Dependencies.TickRate),
             new ScrollMapAndBaitUse(built.Pet.PetTaming, built.Treasure.MapUse, scrolls),
             new ConsumablePurpose(
-                built.Character.ProgressionService, built.Character.Updates, built.Character.Combat, built.Ground.Simulation, built.Defence.WarHorn, built.Field.Journeys,
+                built.Character.ProgressionService, built.Character.Updates, built.Character.Combat, built.Ground.Simulation, new HornUse(built.Defence.WarHorn, built.Environment.BossHorn), built.Field.Journeys,
                 built.Hand.Consumables),
             held,
             built.Treasure.MapUse);

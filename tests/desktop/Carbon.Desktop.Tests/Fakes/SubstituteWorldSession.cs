@@ -80,6 +80,8 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
     global::Carbon.Desktop.Abstractions.World.Travel.ITravelSession global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.Travel => this.Inner.Travel;
 
+    public void HoldWorld(bool held) => this.Inner.HoldWorld(held);
+
     global::System.Threading.Tasks.Task global::Carbon.Desktop.Abstractions.World.IGameplayController.RequestPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY) =>
         this.Inner.RequestPortalInteractAsync(targetWorldId, portalTileX, portalTileY);
 

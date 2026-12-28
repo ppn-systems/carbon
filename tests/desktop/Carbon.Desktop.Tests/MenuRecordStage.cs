@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using System.Security.Cryptography;
@@ -154,6 +155,12 @@ internal sealed partial class MenuRecordStage : IDisposable
     public void Frame(MenuScene scene, double dt = 1d / 60d)
     {
         scene.Update(_context, dt);
+        if (scene is SingleplayerWorldScene worlds)
+        {
+            // The land beside the form is drawn on a worker: a frame holds the same whenever it ends.
+            Eventually.CompletesAsync(worlds.Form.Land.Preview.Running, "the land is drawn").GetAwaiter().GetResult();
+        }
+
         _sounds.Audio.Engine.Update((float)dt);
         scene.Render(_context, _sprites, dt);
         _keyboard = new KeyboardSnapshot(new bool[512], new bool[512]);
@@ -180,6 +187,10 @@ internal sealed partial class MenuRecordStage : IDisposable
                 break;
             case "Back":
                 _input.EditingKeyTyped += Raise.Event<Action<EditingKeyPress>>(new EditingKeyPress(EditingKey.Backspace));
+                break;
+            // The drawn seed of a new world, wiped before one is typed.
+            case "erase-seed":
+                ((SingleplayerWorldScene)scene).SeedField.Text = string.Empty;
                 break;
             case "move":
                 _mouse = this.Mouse(argument, down: false, wheel: 0f);
@@ -237,6 +248,12 @@ internal sealed partial class MenuRecordStage : IDisposable
     /// <summary>A digest of the uploads and draw calls of one more frame of <paramref name="scene"/>.</summary>
     public string Picture(MenuScene scene)
     {
+        // A new world's seed is drawn by chance; the picture is taken of one that is always the same.
+        if (scene is SingleplayerWorldScene { IsCreateMode: true } worlds && worlds.SeedField.Text is { Length: 9 } drawn && drawn.All(char.IsAsciiDigit))
+        {
+            worlds.SeedField.Text = "123456789";
+        }
+
         scene.Render(_context, _sprites, 0d);
         IReadOnlyList<object> sent = HeadlessGl.CaptureDraws(() => scene.Render(_context, _sprites, 0d));
         using IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);

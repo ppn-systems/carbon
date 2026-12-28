@@ -91,6 +91,9 @@ public sealed class PersistenceStores : IDisposable
     /// <summary>Gets the writer of the rows of a world save that belong together.</summary>
     public required IWorldRowsStore WorldRows { get; init; }
 
+    /// <summary>Gets the store of the kept clocks of the worlds (ADR-200).</summary>
+    public required IWorldClockStore WorldClocks { get; init; }
+
     /// <summary>Gets the mail store (ADR-110).</summary>
     public required IMailStore Mail { get; init; }
 

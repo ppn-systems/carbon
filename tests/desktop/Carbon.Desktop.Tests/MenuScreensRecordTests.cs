@@ -100,12 +100,12 @@ public sealed partial class MenuScreensRecordTests : IDisposable
         }
 
         Shot("search", 3, "click:640,73", "type:world 1");
-        Shot("question", 3, "click:548,665");
-        Shot("question delete focused", 3, "click:548,665", "Tab");
+        Shot("question", 3, "click:457,665");
+        Shot("question delete focused", 3, "click:457,665", "Tab");
         foreach ((string form, string[] open) in new[]
         {
             ("create", new[] { "click:823,624" }),
-            ("recreate", ["click:640,239", "click:731,665"]),
+            ("recreate", ["click:640,239", "click:578,665"]),
             ("edit", ["click:365,665"]),
             ("edit cheats", ["click:640,239", "click:365,665"]),
         })
@@ -239,7 +239,7 @@ public sealed partial class MenuScreensRecordTests : IDisposable
         { "world space on list", ["Space"] },
         { "world enter on empty list", ["Enter"] },
         { "world space on empty list", ["Space"] },
-        { "world empty buttons", ["click:457,624", "click:365,665", "click:548,665", "click:731,665", "click:823,624"] },
+        { "world empty buttons", ["click:457,624", "click:365,665", "click:457,665", "click:578,665", "click:823,624"] },
         { "world escape", ["Esc"] },
         { "world click back", ["click:914,665"] },
         { "world space on back", ["STab", "STab", "Space"] },
@@ -256,21 +256,21 @@ public sealed partial class MenuScreensRecordTests : IDisposable
         { "world search", ["click:640,73", "type:world 2", "Enter", "Space", "Back", "Back", "type:zzz", "Tab", "Tab"] },
         { "world typed without focus", ["type:1", "Back"] },
         { "world search by seed", ["click:640,73", "type:15838", "click:640,155"] },
-        { "world delete confirm", ["Down", "click:548,665", "Tab", "Enter"] },
-        { "world delete confirm in use", ["click:548,665", "Tab", "Enter"] },
-        { "world delete confirm write fails", ["click:548,665", "Right", "Enter"] },
-        { "world delete cancel", ["click:548,665", "Enter", "click:548,665", "Esc"] },
-        { "world delete deaf", ["click:548,665", "click:640,239", "Down", "Esc"] },
+        { "world delete confirm", ["Down", "click:457,665", "Tab", "Enter"] },
+        { "world delete confirm in use", ["click:457,665", "Tab", "Enter"] },
+        { "world delete confirm write fails", ["click:457,665", "Right", "Enter"] },
+        { "world delete cancel", ["click:457,665", "Enter", "click:457,665", "Esc"] },
+        { "world delete deaf", ["click:457,665", "click:640,239", "Down", "Esc"] },
         { "world create defaults", ["click:823,624", "Enter"] },
-        { "world create typed", ["click:823,624", "type: two", "Tab", "type:abc", "Tab", "Right", "Tab", "Space", "Tab", "Enter"] },
-        { "world create mode by keys", ["click:823,624", "Tab", "Tab", "Space", "Enter", "Left", "Right", "Tab", "Enter", "Enter"] },
+        { "world create typed", ["click:823,624", "type: two", "Tab", "erase-seed", "type:abc", "Tab", "Tab", "Right", "Tab", "Space", "Tab", "Enter"] },
+        { "world create mode by keys", ["click:823,624", "Tab", "Tab", "Tab", "Space", "Enter", "Left", "Right", "Tab", "Enter", "Enter"] },
         { "world create mode clicked", ["click:823,624", "click:640,281", "click:640,335", "click:513,640"] },
-        { "world create cancel by keys", ["click:823,624", "Tab", "Tab", "Tab", "Tab", "Tab", "Space"] },
+        { "world create cancel by keys", ["click:823,624", "Tab", "Tab", "Tab", "Tab", "Tab", "Tab", "Space"] },
         { "world create click cancel", ["click:823,624", "click:773,640"] },
         { "world create write fails", ["click:823,624", "Enter", "Esc"] },
         { "world create after search", ["click:640,73", "type:zzz", "click:823,624", "Enter"] },
         { "world create empty name", ["click:823,624", "Back", "Back", "Back", "Back", "Back", "Back", "Back", "Back", "Back", "Back", "Back", "Back", "Enter"] },
-        { "world create ring", ["click:823,624", "Tab", "Tab", "Tab", "Tab", "Tab", "Tab", "STab"] },
+        { "world create ring", ["click:823,624", "Tab", "Tab", "Tab", "Tab", "Tab", "Tab", "Tab", "STab"] },
         { "world edit ring cheats off", ["click:365,665", "Tab", "Tab", "Tab", "Tab", "STab"] },
         { "world edit ring cheats on", ["click:640,239", "click:365,665", "Tab", "Tab", "Tab", "Tab", "Tab"] },
         { "world edit mode locked", ["click:365,665", "click:640,255", "Tab", "Space", "Tab", "Right"] },
@@ -278,7 +278,7 @@ public sealed partial class MenuScreensRecordTests : IDisposable
         { "world edit saved", ["click:640,239", "click:365,665", "type: new", "Enter"] },
         { "world edit write fails", ["click:365,665", "type:x", "Enter"] },
         { "world edit enter on cheats", ["click:365,665", "Tab", "Enter", "Tab", "Enter"] },
-        { "world recreate", ["click:640,239", "click:731,665", "Enter"] },
+        { "world recreate", ["click:640,239", "click:578,665", "Enter"] },
         { "world unreadable", ["Down", "Enter", "Esc"] },
     };
 
@@ -396,9 +396,8 @@ public sealed partial class MenuScreensRecordTests : IDisposable
             _ = report.Append(step).Append(": ").AppendLine(stage.State(scene));
         }
 
-        // A world made with no seed typed gets a random one.
-        string text = report.ToString();
-        Check(name, new StringBuilder(name == "world create typed" ? text : RandomSeed().Replace(text, ",random,")));
+        // A new world's seed is drawn: nine digits, in the field and in what is made.
+        Check(name, new StringBuilder(DrawnSeed().Replace(report.ToString(), "random")));
     }
 
     private static void Arrange(MenuRecordStage stage, Held held, string? refusal, CancellationToken gate)
@@ -475,8 +474,8 @@ public sealed partial class MenuScreensRecordTests : IDisposable
         return end < 0 ? all[start..] : all[start..(end + 1)];
     }
 
-    [GeneratedRegex(@",\d{10,},")]
-    private static partial Regex RandomSeed();
+    [GeneratedRegex(@"(?<=[,'])\d{9}(?=[,'a-z])")]
+    private static partial Regex DrawnSeed();
 
     private enum Held
     {

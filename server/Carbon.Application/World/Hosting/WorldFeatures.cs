@@ -152,6 +152,7 @@ internal sealed class WorldFeatures
     public required WorldBossAnnouncements WorldBossAnnouncements { get; init; }
     public required WorldBossClaimService WorldBossClaims { get; init; }
     public required WorldBossStatusSender WorldBossStatus { get; init; }
+    public required WorldBossCall? WorldBossCall { get; init; }
     public required ProjectileService Projectiles { get; init; }
     public required ShotImpacts ProjectileImpacts { get; init; }
     public required PlayerAttackStep PlayerAttacks { get; init; }
@@ -332,6 +333,8 @@ internal sealed class WorldFeatures
     public required Persistence.WorldSaveService Saves { get; init; }
     public required Persistence.WorldFlush Flush { get; init; }
     public required Persistence.WorldStoreHydration StoreHydration { get; init; }
+
+    public required Persistence.KeptClock KeptClock { get; init; }
     public required Persistence.TransferredPlayerFlush TransferredPlayerFlush { get; init; }
     public required Caverns.CavePortalLookup CavePortals { get; init; }
     public required PendingCommandDrain PendingCommandDrain { get; init; }

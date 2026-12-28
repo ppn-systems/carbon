@@ -116,6 +116,22 @@ internal static class SchemaText
                 generator_version INTEGER NOT NULL
             );
 
+            -- ADR-200: where the day and the sky of each world stand, rewritten with every save.
+            CREATE TABLE world_clocks (
+                world_id             TEXT    NOT NULL PRIMARY KEY,
+                time_ms              {large} NOT NULL,
+                frozen               {flag}  NOT NULL,
+                frozen_hour          REAL    NOT NULL,
+                moon_evaluated_day   INTEGER NOT NULL,
+                moon_scheduled_day   INTEGER NOT NULL,
+                moon_last_day        INTEGER NOT NULL,
+                moon_called          {flag}  NOT NULL,
+                night_event          INTEGER NOT NULL,
+                night_phase          INTEGER NOT NULL,
+                weather              INTEGER NOT NULL,
+                weather_left_seconds INTEGER NOT NULL
+            );
+
             -- ADR-037: only the SHA-256 of a token is stored; deleting the row revokes it.
             CREATE TABLE remember_tokens (
                 token_hash    {bytes} NOT NULL PRIMARY KEY,

@@ -463,6 +463,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IFigureForgettin
     internal SessionFeedback Feedback => _parts.Core.Feedback;
 
     /// <inheritdoc/>
+    public void HoldWorld(bool held) => _parts.Core.WorldTime.Hold(held);
+
+    /// <inheritdoc/>
     public void Update(double dt, Vector2 moveDir, bool sprint, bool jump = false)
     {
         if (!this.IsReady)
@@ -470,11 +473,17 @@ public sealed partial class MultiplayerSession : IWorldSession, IFigureForgettin
             return;
         }
 
-        _parts.Hero.Movement.QueueJump(jump);
         this.DrainWorldInbox();
-
-        float fdt = (float)dt;
         this.StepConnection();
+
+        // A paused world: nothing is stepped, and nothing is asked that the server could not answer (ADR-199 D5).
+        if (_parts.Core.WorldTime.IsHeld)
+        {
+            return;
+        }
+
+        _parts.Hero.Movement.QueueJump(jump);
+        float fdt = (float)dt;
 
         _parts.Core.StatusEffects.Tick(fdt);
 

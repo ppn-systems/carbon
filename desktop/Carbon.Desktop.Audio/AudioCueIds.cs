@@ -115,6 +115,8 @@ internal static class AudioCueIds
     public const string TradeSell = "trade_sell";
     public const string Repair = "repair";
     public const string Eat = "eat";
+
+    public const string BossHorn = "boss_horn";
     public const string Drink = "drink";
     public const string Portal = "portal_travel";
     public const string Airship = "airship_travel";

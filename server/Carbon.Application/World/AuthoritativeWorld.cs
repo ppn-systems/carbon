@@ -281,6 +281,18 @@ public sealed class AuthoritativeWorld
         }
     }
 
+    /// <summary>Gets how many players are in this world.</summary>
+    public int PlayerCount
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _parts.Players.Count;
+            }
+        }
+    }
+
     /// <summary>Gets the default safe starter spawn position.</summary>
     public Vector2 DefaultSpawnWorldPosition => _parts.ChunkWorld.SpawnWorldPosition;
 
@@ -294,12 +306,18 @@ public sealed class AuthoritativeWorld
     internal Hosting.WorldFeatures Features => _parts;
 
     /// <summary>Hydrates persisted chunk deltas and trader state from storage into the world before accepting players.</summary>
-    public Task InitializeFromStoreAsync(CancellationToken ct = default) =>
-        _parts.StoreHydration.InitializeAsync(ct);
+    public async Task InitializeFromStoreAsync(CancellationToken ct = default)
+    {
+        await _parts.KeptClock.RestoreAsync(ct).ConfigureAwait(false);
+        await _parts.StoreHydration.InitializeAsync(ct).ConfigureAwait(false);
+    }
 
     /// <summary>The same, from chunk rows already read, which several worlds share.</summary>
-    internal Task InitializeFromStoreAsync(IReadOnlyList<ChunkDeltaRecord> deltas, CancellationToken ct) =>
-        _parts.StoreHydration.InitializeAsync(deltas, ct);
+    internal async Task InitializeFromStoreAsync(IReadOnlyList<ChunkDeltaRecord> deltas, CancellationToken ct)
+    {
+        await _parts.KeptClock.RestoreAsync(ct).ConfigureAwait(false);
+        await _parts.StoreHydration.InitializeAsync(deltas, ct).ConfigureAwait(false);
+    }
 
     /// <summary>Computes the progression zone tier at the given world-unit coordinates.</summary>
     public byte GetZoneTier(float positionX, float positionY) =>

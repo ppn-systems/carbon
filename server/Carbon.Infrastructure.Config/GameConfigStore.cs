@@ -34,6 +34,7 @@ public sealed class GameConfigStore : IGameConfigStore, IModCatalog, IServerModA
     private readonly FrozenSet<string> _serverOnly;
     private readonly FrozenSet<string> _operatorOnly;
     private readonly IModSource? _modSource;
+    private readonly Action<IDictionary<string, byte[]>>? _rewrite;
     private volatile ConfigDocumentSnapshot _snapshot;
 
     private GameConfigStore(
@@ -42,8 +43,10 @@ public sealed class GameConfigStore : IGameConfigStore, IModCatalog, IServerModA
         IModSource? modSource,
         ConfigDocumentSnapshot snapshot,
         FrozenSet<string> serverOnly,
-        FrozenSet<string> operatorOnly)
+        FrozenSet<string> operatorOnly,
+        Action<IDictionary<string, byte[]>>? rewrite = null)
     {
+        _rewrite = rewrite;
         this.Directory = directory;
         this.ModsDirectory = modsDirectory;
         _modSource = modSource;
@@ -85,6 +88,9 @@ public sealed class GameConfigStore : IGameConfigStore, IModCatalog, IServerModA
     /// <param name="modsDirectory">Optional community mod packs directory (ADR-069).</param>
     /// <param name="modSource">Optional injected mod pack source (defaults to scanning <paramref name="modsDirectory"/>).</param>
     /// <param name="operatorDocuments">Documents of the operator: a mod's overlay of one is left out.</param>
+    /// <param name="rewrite">
+    /// Changes the merged documents before they are hashed and sent, at the load and at every reload (ADR-202 D2).
+    /// </param>
     /// <returns>The loaded store.</returns>
     /// <exception cref="InvalidDataException">Thrown when a file or mod overlay is invalid.</exception>
     public static GameConfigStore Load(
@@ -92,7 +98,8 @@ public sealed class GameConfigStore : IGameConfigStore, IModCatalog, IServerModA
         IEnumerable<string>? serverOnlyDocuments = null,
         string? modsDirectory = null,
         IModSource? modSource = null,
-        IEnumerable<string>? operatorDocuments = null)
+        IEnumerable<string>? operatorDocuments = null,
+        Action<IDictionary<string, byte[]>>? rewrite = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         string full = Path.GetFullPath(directory);
@@ -104,9 +111,10 @@ public sealed class GameConfigStore : IGameConfigStore, IModCatalog, IServerModA
             full,
             fullMods,
             effectiveSource,
-            ConfigSnapshotBuilder.Build(full, effectiveSource, operatorOnly, previous: null),
+            ConfigSnapshotBuilder.Build(full, effectiveSource, operatorOnly, previous: null, rewrite),
             (serverOnlyDocuments ?? []).ToFrozenSet(StringComparer.Ordinal),
-            operatorOnly);
+            operatorOnly,
+            rewrite);
     }
 
     /// <summary>
@@ -160,7 +168,7 @@ public sealed class GameConfigStore : IGameConfigStore, IModCatalog, IServerModA
             ConfigReloadOutcome? diff = null;
             try
             {
-                next = ConfigSnapshotBuilder.Build(this.Directory, _modSource, _operatorOnly, previous);
+                next = ConfigSnapshotBuilder.Build(this.Directory, _modSource, _operatorOnly, previous, _rewrite);
                 diff = ConfigSnapshotBuilder.DiffDocuments(previous, next);
                 commits = this.Prepare(diff, next);
             }

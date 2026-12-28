@@ -47,6 +47,9 @@ public sealed class WorldBossTable
         Require(document.VillageMarginTiles >= 0 && document.StructureClearanceTiles >= 0 && document.LeashTiles > 0 && document.NearTiles > 0, "a distance is out of range");
         Require(document.MinLevel >= 1 && document.MaxLevel >= document.MinLevel, "the level range is empty");
         Require(document.HealthMultiplier > 0f && document.HealthPerExtraPlayer >= 0f && document.MaxScaledPlayers >= 1, "the health rule is out of range");
+        Require(document.AloneHealthMultiplier > 0f && document.AloneHealthMultiplier <= document.HealthMultiplier, "aloneHealthMultiplier is out of range");
+        Require(document.CalledAnnounceSeconds > 0 && document.CalledAnnounceSeconds <= document.AnnounceSeconds, "calledAnnounceSeconds is out of range");
+        Require(document.CallHoldBackSeconds >= 0 && document.CallHoldBackSeconds < document.PeriodSeconds, "callHoldBackSeconds is out of range");
         Require(document.QualifyDamageFraction is > 0f and <= 1f && document.QualifyHits > 0 && document.QualifyNearSeconds >= 0, "the qualify rule is out of range");
         Require(document.OfflineClaimSeconds >= 0 && document.ResultSeconds > 0, "a wait is out of range");
         Require(document.RewardHuntingHours > 0f && document.MaterialShare is >= 0f and <= 1f && document.BossMaterialChance is >= 0f and <= 1f, "the reward rule is out of range");

@@ -23,7 +23,7 @@ internal sealed class SkillNeedView
     private string _time = string.Empty;
 
     /// <summary>Writes what the next rank asks for, and keeps the crosses of what is short in <paramref name="signs"/>.</summary>
-    public void DrawText(in HudWindowFrame f, in SkillWindowLayout layout, SkillDefinition skill, byte rank, UiGlyphQueue signs)
+    public void DrawText(in HudWindowFrame f, in SkillWindowLayout layout, SkillDefinition skill, byte rank, UiGlyphQueue signs, bool isSingleplayer = false)
     {
         SkillNeed need = SkillNeed.Of(f.World, skill, rank);
         if (need.Next.Verdict == SkillRankVerdict.HighestRank)
@@ -47,9 +47,14 @@ internal sealed class SkillNeedView
         }
 
         this.Left(in f, layout.Need(3), _time, UiPalette.TextMuted);
+        if (isSingleplayer)
+        {
+            this.Left(in f, layout.Need(4), GameText.Get("hud.skills.fighting_teaches"), UiPalette.TextMuted);
+        }
     }
 
-    public void DrawDrill(in HudWindowFrame f, in SkillWindowLayout layout, in SkillDrill drill) =>
+    public void DrawDrill(in HudWindowFrame f, in SkillWindowLayout layout, in SkillDrill drill, bool isSingleplayer = false)
+    {
         this.Left(
             in f,
             layout.Need(0),
@@ -57,6 +62,11 @@ internal sealed class SkillNeedView
                 (drill.Rank, drill.Seconds, GameText.Current.Version),
                 static k => GameText.Format("hud.skills.drilling", new TextArg("rank", k.Rank), new TextArg("time", DurationTextFormatter.FormatClock(k.Seconds)))),
             UiPalette.TextWarm);
+        if (isSingleplayer)
+        {
+            this.Left(in f, layout.Need(2), GameText.Get("hud.skills.fighting_teaches"), UiPalette.TextMuted);
+        }
+    }
 
     private string Power(in SkillNeed need) => _power.Get((need.Power, need.Next.RequiredPower, GameText.Current.Version), static k => Share(k.Have, k.Need));
 

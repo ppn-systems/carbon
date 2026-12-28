@@ -98,6 +98,7 @@ internal static class TestWorld
             FarmingOdds = null,
             FarmPlots = null,
             WorldRows = new InMemoryWorldRowsStore(),
+            WorldClocks = new InMemoryWorldClockStore(),
             RiftStore = new InMemoryRiftStore(),
             Weather = null,
             ClosedArrivalGround = false,
