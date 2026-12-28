@@ -41,6 +41,9 @@ internal sealed record HeroSeed
     /// <summary>Gets what the stored character is besides what every new one is, such as a creative one.</summary>
     public CharacterTraits Traits { get; init; }
 
+    /// <summary>Gets the day the hero's one life ended on; 0 for one that lives.</summary>
+    public int LifeEndedOnDay { get; init; }
+
     public Action<InventoryContainer>? Bag { get; init; }
 }
 
@@ -133,6 +136,7 @@ internal sealed class LiveWorld : IAsyncDisposable
             Diamonds = seed.Diamonds,
             CurrentHealth = seed.Health ?? record.CurrentHealth,
             Flags = record.Flags | seed.Traits,
+            LifeEndedOnDay = seed.LifeEndedOnDay,
             WorldId = seed.WorldId,
             PositionX = (seed.Tile.X + 0.5f) * TileSize,
             PositionY = (seed.Tile.Y + 0.5f) * TileSize,
