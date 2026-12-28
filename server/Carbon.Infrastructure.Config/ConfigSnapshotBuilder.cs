@@ -22,7 +22,8 @@ internal static class ConfigSnapshotBuilder
         string directory,
         IModSource? modSource,
         FrozenSet<string> operatorOnly,
-        ConfigDocumentSnapshot? previous)
+        ConfigDocumentSnapshot? previous,
+        Action<IDictionary<string, byte[]>>? rewrite = null)
     {
         if (directory.Length == 0 || !Directory.Exists(directory))
         {
@@ -32,6 +33,10 @@ internal static class ConfigSnapshotBuilder
         Dictionary<string, byte[]> mergedByDoc = LoadBaseDocuments(directory);
         IReadOnlyList<ModPack> mods = modSource?.Discover() ?? [];
         List<string> ignored = ApplyModOverlays(mods, operatorOnly, mergedByDoc);
+        if (rewrite is not null)
+        {
+            Rewrite(mergedByDoc, rewrite);
+        }
 
         if (mergedByDoc.Count > ConfigProtocolLimits.MaxDocuments)
         {
@@ -103,6 +108,21 @@ internal static class ConfigSnapshotBuilder
         }
 
         return new ConfigReloadOutcome(next.Catalog.ManifestVersion, changed, removed);
+    }
+
+    // A document the rewrite changed is made canonical again, so that its hash names what is sent.
+    private static void Rewrite(Dictionary<string, byte[]> documents, Action<IDictionary<string, byte[]>> rewrite)
+    {
+        Dictionary<string, byte[]> before = new(documents, StringComparer.Ordinal);
+        rewrite(documents);
+        foreach (string name in before.Keys)
+        {
+            byte[] after = documents[name];
+            if (!ReferenceEquals(before[name], after))
+            {
+                documents[name] = ConfigJsonCanonicalizer.Canonicalize(after);
+            }
+        }
     }
 
     private static Dictionary<string, byte[]> LoadBaseDocuments(string directory)

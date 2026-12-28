@@ -761,6 +761,7 @@
  "Carbon.Host.Tests.ShrineWorldTests": 0.1,
  "Carbon.Host.Tests.ShutdownSaveTests": 5.4,
  "Carbon.Host.Tests.SingleplayerHostAuthTests": 0.1,
+ "Carbon.Host.Tests.SingleplayerOnlyContentTests": 1.0,
  "Carbon.Host.Tests.SmallBonusWorldTests": 3.3,
  "Carbon.Host.Tests.SocialAnswersTests": 0.7,
  "Carbon.Host.Tests.SocialServiceTests": 0.1,
@@ -831,6 +832,7 @@
  "Carbon.Host.Tests.WorldSettingsTests": 7.6,
  "Carbon.Host.Tests.WorldTickHostedRunnerTests": 1.9,
  "Carbon.Host.Tests.WorldTickOrderTests": 0.3,
+ "Carbon.Infrastructure.Config.Tests.SingleplayerOnlyConfigTests": 0.2,
  "Carbon.Items.Tests.MotherlodeShareTests": 0.1,
  "Carbon.Maps.Tests.MotherlodeTests": 9.0
 }
