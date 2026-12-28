@@ -11,7 +11,8 @@ using VertexArray = Carbon.Graphics.OpenGL.Buffers.VertexArray;
 namespace Carbon.Graphics.Batching.Procedural;
 
 /// <summary>
-/// Represents a pre-baked static GPU mesh for a procedural map chunk, rendering hundreds of tiles in a single draw call.
+/// Represents a pre-baked static GPU mesh for a procedural map chunk, rendering hundreds of tiles in one draw call a layer: the
+/// base, and what is raised above it.
 /// </summary>
 public sealed class ChunkMesh2D : IDisposable
 {
@@ -32,6 +33,11 @@ public sealed class ChunkMesh2D : IDisposable
     public uint IndexCount { get; }
 
     /// <summary>
+    /// Gets where the raised layer starts in the indices; <see cref="IndexCount"/> when the mesh has none.
+    /// </summary>
+    public uint RaisedStart { get; }
+
+    /// <summary>
     /// Gets a value indicating whether this chunk contains no geometry.
     /// </summary>
     public bool IsEmpty => this.IndexCount == 0;
@@ -43,15 +49,20 @@ public sealed class ChunkMesh2D : IDisposable
     /// <param name="worldBounds">The spatial bounds of the chunk.</param>
     /// <param name="vertices">The static vertex span.</param>
     /// <param name="indices">The static index span.</param>
+    /// <param name="raisedStart">The index the raised layer starts at.</param>
     public ChunkMesh2D(
         IGraphicsDevice device,
         in RectangleF worldBounds,
         ReadOnlySpan<GroundVertex> vertices,
-        ReadOnlySpan<uint> indices)
+        ReadOnlySpan<uint> indices,
+        int raisedStart)
     {
         _device = device ?? throw new ArgumentNullException(nameof(device));
         this.WorldBounds = worldBounds;
         this.IndexCount = (uint)indices.Length;
+        ArgumentOutOfRangeException.ThrowIfNegative(raisedStart);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(raisedStart, indices.Length);
+        this.RaisedStart = (uint)raisedStart;
 
         GlStateCache stateCache = device.StateCache
             ?? throw new ArgumentException("The graphics device must expose a valid StateCache.", nameof(device));
@@ -83,21 +94,24 @@ public sealed class ChunkMesh2D : IDisposable
         stateCache.BindVertexArray(0);
     }
 
-    /// <summary>
-    /// Draws the entire procedural chunk mesh in a single high-efficiency GPU draw call.
-    /// </summary>
-    public void Draw()
+    /// <summary>Draws the base layer in one draw call.</summary>
+    public void DrawBase() => this.DrawRange(0, this.RaisedStart);
+
+    /// <summary>Draws the raised layer in one draw call; nothing when the mesh has none.</summary>
+    public void DrawRaised() => this.DrawRange(this.RaisedStart, this.IndexCount - this.RaisedStart);
+
+    private void DrawRange(uint first, uint count)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
 
-        if (this.IsEmpty)
+        if (count == 0)
         {
             return;
         }
 
         _vao.Bind();
 
-        _device.DrawElements(PrimitiveType.Triangles, this.IndexCount, DrawElementsType.UnsignedInt);
+        _device.DrawElements(PrimitiveType.Triangles, count, DrawElementsType.UnsignedInt, first * sizeof(uint));
     }
 
     /// <inheritdoc/>

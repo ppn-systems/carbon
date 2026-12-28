@@ -21,6 +21,9 @@ public sealed class ChunkMeshBuilder
     private readonly List<GroundVertex> _vertices = new(InitialVertexCapacity);
     private readonly List<uint> _indices = new(InitialIndexCapacity);
 
+    // The first index of the raised layer, or -1 while only the base has been recorded.
+    private int _raisedStart = -1;
+
     /// <summary>
     /// Gets the number of vertices currently recorded in this builder.
     /// </summary>
@@ -35,6 +38,17 @@ public sealed class ChunkMeshBuilder
     /// Gets a read-only span over the indices currently recorded in this builder, three per triangle.
     /// </summary>
     internal ReadOnlySpan<uint> Indices => CollectionsMarshal.AsSpan(_indices);
+
+    /// <summary>
+    /// Gets the number of indices of the base layer: all of them until <see cref="StartRaised"/> is called.
+    /// </summary>
+    internal int RaisedStart => _raisedStart < 0 ? _indices.Count : _raisedStart;
+
+    /// <summary>
+    /// Starts the raised layer: what is added from now on is drawn by <see cref="ChunkMesh2D.DrawRaised"/>, apart from the
+    /// base added before, so that the bases of several meshes can all be drawn before any of their raised layers.
+    /// </summary>
+    public void StartRaised() => _raisedStart = _indices.Count;
 
     /// <summary>
     /// Adds a 2D/2.5D rectangular tile to the chunk mesh.
@@ -276,7 +290,8 @@ public sealed class ChunkMeshBuilder
             device,
             worldBounds,
             CollectionsMarshal.AsSpan(_vertices),
-            CollectionsMarshal.AsSpan(_indices));
+            CollectionsMarshal.AsSpan(_indices),
+            this.RaisedStart);
 
         this.Clear();
         return chunk;
@@ -289,5 +304,6 @@ public sealed class ChunkMeshBuilder
     {
         _vertices.Clear();
         _indices.Clear();
+        _raisedStart = -1;
     }
 }
