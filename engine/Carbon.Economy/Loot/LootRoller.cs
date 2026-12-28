@@ -61,39 +61,20 @@ public static class LootRoller
                 }
             }
 
-            ReadOnlySpan<LootEntry> weighted = table.Weighted;
-            int totalWeight = table.NothingWeight;
-            for (int i = 0; i < weighted.Length; i++)
-            {
-                if (weighted[i].AllowsLevel(level))
-                {
-                    totalWeight += weighted[i].Weight;
-                }
-            }
-
+            WeightedLootPool pool = new(table, level);
             int rolls = table.GetRollCount(context);
-            for (int r = 0; r < rolls && totalWeight > 0; r++)
+            for (int r = 0; r < rolls && !pool.IsEmpty; r++)
             {
                 if (!ItemDropKeep.Draw(itemKeepPercent, ref random))
                 {
                     continue;
                 }
 
-                // Nothing is the first entry of the walk.
-                WeightedPick pick = WeightedPick.Draw(totalWeight, ref random);
-                if (pick.Takes(table.NothingWeight))
+                int picked = pool.Pick(ref random);
+                if (picked >= 0)
                 {
-                    continue;
-                }
-
-                for (int i = 0; i < weighted.Length; i++)
-                {
-                    LootEntry entry = weighted[i];
-                    if (entry.AllowsLevel(level) && pick.Takes(entry.Weight))
-                    {
-                        truncated |= !Emit(output, ref count, entry.ItemId, RollQuantity(entry, ref random));
-                        break;
-                    }
+                    LootEntry entry = table.Weighted[picked];
+                    truncated |= !Emit(output, ref count, entry.ItemId, RollQuantity(entry, ref random));
                 }
             }
         }

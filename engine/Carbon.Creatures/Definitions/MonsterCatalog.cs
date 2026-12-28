@@ -36,6 +36,9 @@ public sealed class MonsterCatalog
     /// <summary>Gets a catalog with no monster, which a client holds until the server's one arrives.</summary>
     public static MonsterCatalog Empty { get; } = new([], [], FrozenDictionary<string, ushort>.Empty, [], []);
 
+    /// <summary>Gets what every monster's health and damage are multiplied by at birth.</summary>
+    public MonsterToughness Toughness { get; internal init; } = MonsterToughness.Plain;
+
     /// <summary>Gets the number of monster definitions.</summary>
     public int Count => _definitions.Length;
 

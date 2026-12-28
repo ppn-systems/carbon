@@ -44,16 +44,17 @@ internal sealed class LandPreview(LandPictureWorker worker)
             _waiting += dt;
         }
 
-        if (_due && _waiting >= RestSeconds)
-        {
-            _due = false;
-            worker.Request(WorldSeed.Resolve(text));
-        }
-
+        // Taken before a request is made, so an answer never shows in the frame that asked, however quick the worker is.
         if (worker.TryTake(out LandPicture? picture))
         {
             this.Picture = picture;
             this.IsBehind = false;
+        }
+
+        if (_due && _waiting >= RestSeconds)
+        {
+            _due = false;
+            worker.Request(WorldSeed.Resolve(text));
         }
     }
 

@@ -20,8 +20,8 @@ internal static class SettingsModalLayout
     internal const float MenuServerPanelH = 378f;
     internal const float OptionsPanelW = 660f;
     internal const float AudioPanelH = 310f;
-    internal const float DisplayPanelH = 470f;
-    internal const float DisplaySingleplayerPanelH = 510f;
+    internal const float DisplayPanelH = 500f;
+    internal const float DisplaySingleplayerPanelH = 540f;
     internal const float ControlsPanelW = 880f;
     internal const float ControlsPanelH = 548f;
     internal const float ModsPanelW = 880f;
@@ -36,6 +36,12 @@ internal static class SettingsModalLayout
     internal const float AccountFieldStep = 76f;
 
     private const float OptionRowPitch = 40f;
+
+    // The Options page holds eleven lines in a single player world, so its lines stand a unit closer.
+    private const float DisplayRowPitch = 39f;
+
+    // Alone on its line, so it takes the whole of it and no cell stands empty above a world's own rows.
+    private const int LastPreferenceRow = 18;
     private const float OptionColumnWidth = (OptionsPanelW - (2f * UiMetrics.WindowInset) - UiMetrics.WindowCardGap) / 2f;
 
     /// <summary>Gets the panel origin and size of <paramref name="page"/>, centred in the viewport.</summary>
@@ -83,25 +89,31 @@ internal static class SettingsModalLayout
     internal static RectangleF GetControlsResetRect(float ox, float oy) => new(ox + UiMetrics.WindowInset, oy + 492f, 250f, 40f);
 
     /// <summary>Gets the row of a volume slider or an audio switch on the Audio page, row <c>0..4</c>, column <c>0..1</c>.</summary>
-    internal static RectangleF GetOptionButtonRect(float ox, float oy, int row, int col) => GetDisplayOptionRect(ox, oy, (row * 2) + col);
+    internal static RectangleF GetOptionButtonRect(float ox, float oy, int row, int col) => OptionRect(ox, oy, (row * 2) + col, OptionRowPitch);
 
     /// <summary>
     /// Gets the row of option <paramref name="index"/> on the Options page, in two columns; the whole panel fits the
     /// smallest remembered window (960 × 540).
     /// </summary>
-    internal static RectangleF GetDisplayOptionRect(float ox, float oy, int index) => new(
-        ox + UiMetrics.WindowInset + (index % 2 * (OptionColumnWidth + UiMetrics.WindowCardGap)),
-        oy + UiMetrics.WindowContentTop + (index / 2 * OptionRowPitch),
-        OptionColumnWidth,
-        OptionRowHeight);
+    internal static RectangleF GetDisplayOptionRect(float ox, float oy, int index)
+    {
+        RectangleF cell = OptionRect(ox, oy, index, DisplayRowPitch);
+        return index == LastPreferenceRow ? new RectangleF(cell.X, cell.Y, OptionsPanelW - (2f * UiMetrics.WindowInset), cell.Height) : cell;
+    }
 
     /// <summary>Gets the singleplayer-only Allow Cheats row on the bottom-left of the Options grid.</summary>
     internal static RectangleF GetLocalCheatsButtonRect(float ox, float oy) =>
-        GetDisplayOptionRect(ox, oy, 18);
+        GetDisplayOptionRect(ox, oy, 20);
 
     /// <summary>Gets the singleplayer-only Game Mode row on the bottom-right of the Options grid (ADR-078).</summary>
     internal static RectangleF GetLocalGameModeButtonRect(float ox, float oy) =>
-        GetDisplayOptionRect(ox, oy, 19);
+        GetDisplayOptionRect(ox, oy, 21);
+
+    private static RectangleF OptionRect(float ox, float oy, int index, float pitch) => new(
+        ox + UiMetrics.WindowInset + (index % 2 * (OptionColumnWidth + UiMetrics.WindowCardGap)),
+        oy + UiMetrics.WindowContentTop + (index / 2 * pitch),
+        OptionColumnWidth,
+        OptionRowHeight);
 
     internal static (float Ox, float Oy) OriginFor(float w, float h, int viewportWidth, int viewportHeight) =>
         (MathF.Floor((viewportWidth - w) * 0.5f), MathF.Floor((viewportHeight - h) * 0.5f));

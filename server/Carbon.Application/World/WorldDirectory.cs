@@ -113,6 +113,21 @@ public sealed class WorldDirectory : IWorldSessionGateway, IWorldVisibilityServi
     /// <summary>Gets what the worlds share; the host fills its slots at boot.</summary>
     public SharedWorldState Shared => _set.Shared;
 
+    /// <summary>Gets how many players the worlds hold, those lingering after a lost connection included.</summary>
+    public int PlayerCount
+    {
+        get
+        {
+            int count = 0;
+            for (int i = 0; i < _set.All.Count; i++)
+            {
+                count += _set.All[i].PlayerCount;
+            }
+
+            return count;
+        }
+    }
+
     /// <summary>All active world instances.</summary>
     public IReadOnlyList<AuthoritativeWorld> Worlds => _set.All;
 

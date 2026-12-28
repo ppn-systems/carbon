@@ -7,6 +7,7 @@ using Carbon.Desktop.Menu;
 using Carbon.Desktop.Menu.Browsing;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Economy.Rules;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -23,11 +24,15 @@ internal sealed class WorldFormPage : IMenuPage
     private readonly WorldListPage _list;
     private readonly Action<MenuStatus> _status;
     private readonly WorldFormControls _controls;
+    private readonly LandPicturePanel _land;
     private readonly MenuButton _confirm = new(GameText.Get("singleplayer.create_play"), MenuButtonStyle.Primary);
     private readonly MenuButton _cancel = new(GameText.Get("singleplayer.cancel"), MenuButtonStyle.Secondary);
     private readonly MenuButtonRing<WorldFormStop> _ring;
-
-    private readonly LandPicturePanel _land;
+    private readonly MenuButton _rules = new(string.Empty);
+    private string _summary = string.Empty;
+    private RectangleF _summaryBox;
+    private WorldRules? _wordedRules;
+    private int _wordedLanguage = -1;
 
     public WorldFormPage(
         MenuFlow flow, LocalWorldList worlds, WorldDraft draft, WorldListPage list, LandPicturePanel land, Action<MenuStatus> status)
@@ -46,6 +51,7 @@ internal sealed class WorldFormPage : IMenuPage
             new(WorldFormStop.Dice, _controls.Dice, Available: () => !_draft.IsEdit),
             new(WorldFormStop.Mode, Show: focused => _controls.Mode.IsFocused = focused, Available: () => _draft.CanChangeMode),
             new(WorldFormStop.Cheats, Show: focused => _controls.Cheats.IsFocused = focused),
+            new(WorldFormStop.Rules, _rules),
             new(WorldFormStop.Confirm, _confirm),
             new(WorldFormStop.Cancel, _cancel));
     }
@@ -64,6 +70,8 @@ internal sealed class WorldFormPage : IMenuPage
 
     internal WorldFormControls Controls => _controls;
 
+    internal RectangleF RulesButtonBounds => _rules.Bounds;
+
     internal LandPicturePanel Land => _land;
 
     /// <summary>Fills the form with what the draft starts with.</summary>
@@ -72,6 +80,7 @@ internal sealed class WorldFormPage : IMenuPage
         _ring.Current = WorldFormStop.Name;
         _confirm.Text = GameText.Get(_draft.IsEdit ? "multiplayer.save" : "singleplayer.create_play");
         _controls.Load();
+        this.WordRules();
         _land.Close();
     }
 
@@ -80,6 +89,8 @@ internal sealed class WorldFormPage : IMenuPage
         const float formW = 520f;
         float fx = MathF.Floor((width - formW) * 0.5f);
         _controls.Layout(fx, bandTop + 46f, formW);
+        _rules.Bounds = new RectangleF(fx, _controls.Cheats.Bounds.Bottom + 24f, formW, 40f);
+        _summaryBox = new RectangleF(fx, _rules.Bounds.Bottom + 6f, formW, 20f);
         _land.Layout(fx + formW, width, bandTop + 46f, bandBottom);
         float halfW = MathF.Floor((formW - 14f) * 0.5f);
         float btnY = bandBottom + 24f;
@@ -120,12 +131,18 @@ internal sealed class WorldFormPage : IMenuPage
 
         _ring.Show();
         this.UpdateControls(in frame, activate);
+        this.WordRules();
 
         // Enter in a text field submits; on the mode and cheats rows it belongs to the row.
         WorldFormStop? pressed = _ring.Update(in frame, activate);
         if (pressed == WorldFormStop.Cancel)
         {
             return this.Cancel();
+        }
+
+        if (pressed == WorldFormStop.Rules)
+        {
+            return MenuStep.Detail;
         }
 
         if (pressed == WorldFormStop.Dice)
@@ -161,6 +178,7 @@ internal sealed class WorldFormPage : IMenuPage
         _land.DrawTexts(spriteBatch, font);
         _controls.DrawTexts(spriteBatch, font);
         _ring.DrawTexts(spriteBatch, font);
+        UiText.DrawCenteredText(spriteBatch, font, _summary, in _summaryBox, UiPalette.TextMuted, UiPalette.TextOutline, 1f);
     }
 
     private void UpdateControls(in MenuFrame frame, bool activate)
@@ -187,6 +205,19 @@ internal sealed class WorldFormPage : IMenuPage
 
         _controls.TakeMode();
         _controls.Follow();
+    }
+
+    // The words under the row are built again only when the rules or the language changed.
+    private void WordRules()
+    {
+        int language = GameText.Current.Version;
+        if (_wordedLanguage != language || !ReferenceEquals(_wordedRules, _draft.Rules))
+        {
+            _wordedLanguage = language;
+            _wordedRules = _draft.Rules;
+            _rules.Text = GameText.Get("rules.title");
+            _summary = WorldRuleWords.Summary(_draft.Rules);
+        }
     }
 
     private MenuStep Submit()

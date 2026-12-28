@@ -65,8 +65,9 @@ internal sealed class MonsterBirths(
             simulation.Entities.SetComponent(born.Monster, in brain);
         }
 
-        MonsterEquipmentLoadout worn = gear.Equip(in born, def, netId, isBattleMonster, ref hp, ref monster);
-        ulong reward = worth.RewardOf(hp.Max, in born);
+        MonsterEquipmentLoadout worn = gear.Equip(in born, def, netId, catalog.Toughness, isBattleMonster, ref hp, ref monster);
+        // A tougher monster is not worth more: the kill pays by the health it would have without the world's toughness.
+        ulong reward = worth.RewardOf(born.PlainHealth + worn.BonusHealth, in born);
         actorsByNetworkId[netId] = new NpcActorProfile(
             EntityKind.Monster,
             def.ArchetypeId,
