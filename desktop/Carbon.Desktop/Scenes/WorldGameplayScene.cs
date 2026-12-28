@@ -145,6 +145,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         {
             IsSingleplayer = _flow.Target.IsSingleplayer,
             LocalCheatsEnabled = _flow.Target.IsSingleplayer && _flow.Target.ActiveLocalWorld?.AllowCheats == true,
+            LocalCheatsNever = _flow.Target.ActiveLocalWorld?.Rules.AllowsCheats == false,
             LocalCheatsUsed = _flow.Target.IsSingleplayer && (_flow.Target.ActiveLocalWorld?.CheatsUsed == true || _flow.Target.ActiveLocalWorld?.AllowCheats == true),
         };
         _hudRenderer = new HudOverlayRenderer(context.Device, _options.Paths.MapsDirectory, _worldRenderer.VectorArt, _hudState, _flow.Ui, _flow.Files);

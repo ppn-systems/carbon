@@ -34,4 +34,7 @@ public enum SettingsModalAction : byte
 
     /// <summary>Leaves the tower or rift run, asked twice.</summary>
     LeaveRun = 10,
+
+    /// <summary>Cheats were asked for in a one-life world, which never has them.</summary>
+    OneLifeCheatsAttempt,
 }
