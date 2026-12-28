@@ -16,30 +16,40 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
-using static Carbon.Desktop.Hud.Crafting.CraftingModalLayout;
 
 namespace Carbon.Desktop.Hud.Crafting;
 
-/// <summary>The ingredient rows of the chosen recipe: what each takes, what the player has and where the missing come from.</summary>
+/// <summary>
+/// The ingredient rows of the chosen recipe: what each takes, what the player has and where the missing come from. Where
+/// they stand is <see cref="IngredientRows"/>.
+/// </summary>
 internal sealed class CraftIngredientsView
 {
     private readonly CraftingText _text = new();
-    private readonly IngredientSources _sources = new();
 
-    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldReadModel world, in PlayerModalLayout layout, CraftingRecipe recipe, Vector2? mouse)
+    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in PlayerModalLayout layout, IngredientRows rows, Vector2? mouse)
     {
-        for (int i = 0; i < Shown(recipe); i++)
+        for (int i = 0; i < rows.Count; i++)
         {
-            RectangleF row = GetIngredientRect(in layout, i);
-            ItemRow.Draw(spriteBatch, skin, in row, ItemCellState.OfStack(world.Items.Rules, recipe.Ingredients[i].ItemId), mouse is { } over && row.Contains(over), chosen: false);
+            RectangleF row = rows.Rect(in layout, i);
+            UiRow.Draw(spriteBatch, skin, in row, mouse is { } over && row.Contains(over), chosen: false);
         }
     }
 
-    public void DrawGeometry(GeometryBatch batch, IWorldReadModel world, IVectorArtLibrary? art, in PlayerModalLayout layout, CraftingRecipe recipe, float time, GraphicsQuality quality)
+    public static void DrawGeometry(
+        GeometryBatch batch,
+        IWorldReadModel world,
+        IVectorArtLibrary? art,
+        in PlayerModalLayout layout,
+        CraftingRecipe recipe,
+        IngredientRows rows,
+        float time,
+        GraphicsQuality quality)
     {
-        for (int i = 0; i < Shown(recipe); i++)
+        for (int i = 0; i < rows.Count; i++)
         {
-            ItemRow.DrawIcon(batch, art, GetIngredientRect(in layout, i), ItemCellState.OfStack(world.Items.Rules, recipe.Ingredients[i].ItemId), time, quality);
+            RectangleF line = IngredientRows.NameLine(rows.Rect(in layout, i));
+            ItemRow.DrawIcon(batch, art, in line, ItemCellState.OfStack(world.Items.Rules, recipe.Ingredients[i].ItemId), time, quality);
         }
     }
 
@@ -54,14 +64,19 @@ internal sealed class CraftIngredientsView
         CraftRecipePane pane,
         CraftingRecipe recipe)
     {
-        for (int i = 0; i < Shown(recipe); i++)
+        for (int i = 0; i < pane.Rows.Count; i++)
         {
-            this.DrawIngredient(spriteBatch, signs, skin, fonts, world, slots, pane, GetIngredientRect(in layout, i), recipe.Ingredients[i], i);
+            RectangleF row = pane.Rows.Rect(in layout, i);
+            RectangleF line = IngredientRows.NameLine(in row);
+            bool tall = pane.Rows.IsTall(in layout, i);
+            // A compact row says as much of the source as fits beside the name; a tall one has lines of its own for it.
+            this.DrawIngredient(spriteBatch, signs, skin, fonts, world, slots, pane, in line, recipe.Ingredients[i], i, tall ? string.Empty : pane.Rows.Source(i));
+            if (tall)
+            {
+                _ = TwoLineText.Draw(spriteBatch, fonts.Ui, pane.Rows.Source(i), IngredientRows.SourceLines(in row), UiPalette.TextMuted);
+            }
         }
     }
-
-    /// <summary>Gets how many of the recipe's ingredients have a row.</summary>
-    internal static int Shown(CraftingRecipe recipe) => Math.Min(recipe.Ingredients.Count, MaxIngredientRows);
 
     private void DrawIngredient(
         SpriteBatch spriteBatch,
@@ -73,7 +88,8 @@ internal sealed class CraftIngredientsView
         CraftRecipePane pane,
         in RectangleF row,
         in RecipeIngredient ingredient,
-        int index)
+        int index,
+        string note)
     {
         int have = PlayerInventoryLayout.CountItem(slots, ingredient.ItemId);
         int stored = world.CountInStorage(ingredient.ItemId);
@@ -88,7 +104,7 @@ internal sealed class CraftIngredientsView
             world.Items.GetDisplayName(ingredient.ItemId),
             _text.IngredientCount(index, have, stored, need),
             enough,
-            enough ? string.Empty : _sources.Of(world.Items, index, ingredient.ItemId),
+            note,
             quiet: true,
             mutedName: true);
     }

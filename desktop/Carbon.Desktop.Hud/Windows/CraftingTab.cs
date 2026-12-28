@@ -80,6 +80,7 @@ public sealed class CraftingTab : HudPlayerTab
         ThingStageStyle style = ThingStageStyle.Of(in f, display, _surface.QualityInUse);
         f.Geometry.Begin(f.ScreenProj);
         _widget.DrawGeometry(f.Geometry, f.World, f.Art, f.ViewportWidth, f.ViewportHeight, f.AnimTime, style);
+        _widget.DrawFeeCross(f.Geometry, f.Skin, f.Font, f.World, f.ViewportWidth, f.ViewportHeight);
         StationSwitch.DrawGlyphs(f.Geometry, in window, in offer, StationScreen.Craft);
         f.Geometry.End();
 

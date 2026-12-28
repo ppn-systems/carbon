@@ -14,6 +14,7 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Items.Crafting;
 using static Carbon.Desktop.Hud.Crafting.CraftingModalLayout;
@@ -175,7 +176,7 @@ internal sealed class CraftingModalWidget
         if (this.Browser.TryGetChosen(world.Items.Rules, out CraftingRecipe? chosen))
         {
             this.Pane.Plan(_planner, world, this.Browser.Bag, chosen);
-            _paneView.DrawSkin(spriteBatch, skin, world, in layout, this.Pane, chosen, mouseScreenPos, pointerDown);
+            _paneView.DrawSkin(spriteBatch, skin, in layout, this.Pane, chosen, mouseScreenPos, pointerDown);
         }
     }
 
@@ -196,7 +197,20 @@ internal sealed class CraftingModalWidget
         _rows.DrawIcons(batch, art, world, in layout, time, under.Sheen);
         if (this.Browser.TryGetChosen(world.Items.Rules, out CraftingRecipe? chosen))
         {
-            _paneView.DrawGeometry(batch, world, art, in layout, chosen, this.Browser.Bag, time, in under);
+            _paneView.DrawGeometry(batch, world, art, in layout, chosen, this.Pane.Rows, this.Browser.Bag, time, in under);
+        }
+    }
+
+    /// <summary>Draws the cross before a fee the player cannot pay, in the geometry pass: it stands by the price's words.</summary>
+    public void DrawFeeCross(GeometryBatch batch, NineSliceUiSkin skin, BitmapFont font, IWorldReadModel world, int viewportWidth, int viewportHeight)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(viewportWidth, viewportHeight);
+        this.Browser.Refresh(world);
+        if (this.Browser.TryGetChosen(world.Items.Rules, out CraftingRecipe? chosen))
+        {
+            this.Pane.Plan(_planner, world, this.Browser.Bag, chosen);
+            CraftFootView.DrawCross(batch, skin, font, world, in layout, this.Pane);
         }
     }
 

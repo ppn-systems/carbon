@@ -63,6 +63,21 @@ internal sealed class CraftList
         return true;
     }
 
+    /// <summary>Gets whether another listed recipe makes the same item as the one of <paramref name="row"/>.</summary>
+    public bool SharesOutput(ReadOnlySpan<CraftingRecipe> recipes, int row)
+    {
+        uint output = recipes[_rows[row].Recipe].Output.ItemId;
+        for (int i = 0; i < _rows.Count; i++)
+        {
+            if (i != row && recipes[_rows[i].Recipe].Output.ItemId == output)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Gets the row that holds the recipe at table index <paramref name="recipe"/>, or -1.</summary>
     public int RowOf(int recipe)
     {

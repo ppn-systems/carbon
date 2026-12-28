@@ -8,6 +8,7 @@ using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Crafting;
@@ -36,6 +37,16 @@ internal sealed class CraftFootView
         UiButton.Draw(spriteBatch, skin, in craft, UiButtonKind.Primary, UiButton.Resolve(in craft, mouse, pointerDown, pane.Outlook.CanCraft));
     }
 
+    /// <summary>Draws the cross before a fee the player cannot pay.</summary>
+    public static void DrawCross(
+        GeometryBatch batch, NineSliceUiSkin skin, BitmapFont font, IWorldReadModel world, in PlayerModalLayout layout, CraftRecipePane pane)
+    {
+        if (ShowsFee(pane) && world.LocalPlayerGold < pane.BatchFee)
+        {
+            MoneyText.DrawCross(batch, FeeAt(skin, font, in layout, pane));
+        }
+    }
+
     public void DrawText(
         SpriteBatch spriteBatch,
         UiGlyphQueue signs,
@@ -52,12 +63,10 @@ internal sealed class CraftFootView
         UiStepper.DrawText(spriteBatch, font, in stepper, _quantity.Get(pane.Quantity, static q => $"{q}"), GameText.Get("craft.max"));
         RectangleF pin = GetPinRect(in layout);
         UiButton.DrawLabel(spriteBatch, font, GameText.Get(pane.Marks.IsPinned(recipe.Id) ? "craft.unpin" : "craft.pin"), in pin, UiButton.Resolve(in pin, mouse, pointerDown, pane.CanPin(recipe.Id)));
-        if (pane.Outlook.FeeKnown && pane.Outlook.Fee > 0)
+        if (ShowsFee(pane))
         {
-            RectangleF fee = GetFeeRect(in layout);
             bool affordable = world.LocalPlayerGold >= pane.BatchFee;
-            float width = MoneyText.Measure(skin, font, pane.BatchFee);
-            Vector2 at = new(MathF.Floor(fee.Right - width), fee.Y + (fee.Height * 0.5f));
+            Vector2 at = FeeAt(skin, font, in layout, pane);
             MoneyText.QueueSign(signs, skin, at, diamond: false, affordable);
             MoneyText.DrawText(spriteBatch, skin, font, pane.BatchFee, at, diamond: false, affordable);
         }
@@ -69,5 +78,14 @@ internal sealed class CraftFootView
 
         RectangleF craft = GetCraftButtonRect(in layout);
         UiButton.DrawLabel(spriteBatch, font, GameText.Get("craft.craft_button"), in craft, UiButton.Resolve(in craft, mouse, pointerDown, pane.Outlook.CanCraft));
+    }
+
+    private static bool ShowsFee(CraftRecipePane pane) => pane.Outlook.FeeKnown && pane.Outlook.Fee > 0;
+
+    // The fee ends at the right edge of its box: the sign stands as far before the end as the price is wide.
+    private static Vector2 FeeAt(NineSliceUiSkin skin, BitmapFont font, in PlayerModalLayout layout, CraftRecipePane pane)
+    {
+        RectangleF fee = GetFeeRect(in layout);
+        return new Vector2(MathF.Floor(fee.Right - MoneyText.Measure(skin, font, pane.BatchFee)), fee.Y + (fee.Height * 0.5f));
     }
 }
