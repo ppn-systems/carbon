@@ -41,7 +41,8 @@ internal sealed class ConflictParts
             built.Environment.BossFight, built.Environment.BossEnd, built.Treasure.TreasureGuards, built.Treasure.CryptRefill, built.Arena.Rift.Effects,
             built.Ground.Traits.IsArena);
         Combat.KillPower killPower = new(
-            built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.ProgressionService, built.Character.Power, built.Arena.PartyNearby);
+            built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.ProgressionService, built.Character.Power, built.Arena.PartyNearby,
+            built.Ground.Time, built.Dependencies.SingleplayerMode);
         Combat.KillAnnouncement announcement = new(
             built.Ground.LifecycleEvents, built.Ground.Shared.LifecycleObserver, built.Character.ProgressionService, built.Creature.Creatures,
             built.Ground.Environment, built.Creature.MonsterIdByArchetype, built.Dependencies.WorldId);

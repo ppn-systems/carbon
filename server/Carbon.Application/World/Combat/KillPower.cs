@@ -1,10 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Parties;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Progression.Rewards;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
@@ -20,7 +22,9 @@ internal sealed class KillPower(
     Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
     CharacterProgressionService progression,
     PowerAwardService power,
-    PartyNearby nearby)
+    PartyNearby nearby,
+    TimeProvider time,
+    bool singleplayerMode)
 {
     /// <summary>Pays what one hit takes from the pool, so that the kill does not pay it again.</summary>
     public void GrantHitLocked(PlayerState attacker, ulong monsterNetworkId, in NpcActorProfile meta, float effectiveDamage, bool isKilled)
@@ -62,6 +66,14 @@ internal sealed class KillPower(
         if (share.IsShared(attacker))
         {
             this.SplitLocked(share, meta.ExperiencePool.RemainingBase, meta.Level);
+            if (singleplayerMode)
+            {
+                for (int i = 0; i < share.Count; i++)
+                {
+                    this.TeachOnKillLocked(share[i], meta.Level, meta.Rank);
+                }
+            }
+
             return;
         }
 
@@ -69,6 +81,26 @@ internal sealed class KillPower(
         if (remaining > 0UL)
         {
             power.GrantKill(attacker, remaining);
+        }
+
+        if (singleplayerMode)
+        {
+            this.TeachOnKillLocked(attacker, meta.Level, meta.Rank);
+        }
+    }
+
+    private void TeachOnKillLocked(PlayerState player, ushort monsterLevel, MonsterRank rank)
+    {
+        if (!player.Progression.IsTrainingSkill)
+        {
+            return;
+        }
+
+        int stage = progression.Config.StagePower.GetEquivalentStage(player.Power);
+        long trimSeconds = progression.Config.SkillTraining.ComputeSingleplayerKillTrimSeconds(stage, monsterLevel, rank);
+        if (trimSeconds > 0L)
+        {
+            _ = progression.TryShortenSkillTraining(player, trimSeconds, time.GetUtcNow().ToUnixTimeMilliseconds());
         }
     }
 

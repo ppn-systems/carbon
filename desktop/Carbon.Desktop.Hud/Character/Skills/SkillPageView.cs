@@ -55,7 +55,7 @@ internal sealed class SkillPageView
             moments.PipSwell(skill.Id, f.AnimTime, style.ReduceMotion));
     }
 
-    public void DrawText(in HudWindowFrame f, in SkillWindowLayout layout, SkillDefinition skill, in SkillDrill drill)
+    public void DrawText(in HudWindowFrame f, in SkillWindowLayout layout, SkillDefinition skill, in SkillDrill drill, bool isSingleplayer = false)
     {
         byte rank = f.World.Growth.GetSkillRank(skill.Id);
         RectangleF name = layout.Name;
@@ -76,11 +76,11 @@ internal sealed class SkillPageView
         _ = TwoLineText.Draw(f.SpriteBatch, f.Font, _summaries.Text(skill.Code, skill.Summary), in summary, UiPalette.TextMuted);
         if (drill.SkillId == skill.Id)
         {
-            _need.DrawDrill(in f, in layout, in drill);
+            _need.DrawDrill(in f, in layout, in drill, isSingleplayer);
         }
         else
         {
-            _need.DrawText(in f, in layout, skill, rank, _signs);
+            _need.DrawText(in f, in layout, skill, rank, _signs, isSingleplayer);
         }
 
         _signs.Draw(f.SpriteBatch, f.Skin);
