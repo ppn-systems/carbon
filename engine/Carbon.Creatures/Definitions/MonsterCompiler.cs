@@ -51,7 +51,13 @@ public static class MonsterCompiler
         }
 
         RequireKnownSummons(attacks, indexById);
-        return new MonsterCatalog(definitions, rows, indexById, [.. profiles], [.. attacks]);
+        MonsterToughness toughness = document.Toughness;
+        if (!(toughness.Health > 0f && toughness.Damage > 0f && float.IsFinite(toughness.Health) && float.IsFinite(toughness.Damage)))
+        {
+            throw Refuse("toughness needs a positive health and damage.");
+        }
+
+        return new MonsterCatalog(definitions, rows, indexById, [.. profiles], [.. attacks]) { Toughness = toughness };
     }
 
     private static FrozenDictionary<string, ushort> Index(MonsterDefinition[] definitions)

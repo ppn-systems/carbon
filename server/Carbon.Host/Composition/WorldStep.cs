@@ -10,6 +10,7 @@ using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Common.Sidecar;
+using Carbon.Economy.Rules;
 using Carbon.Host.Configuration;
 using Carbon.Host.Networking;
 using Carbon.Infrastructure.Configuration;
@@ -36,7 +37,11 @@ internal static class WorldStep
         WorldDoor door = new(singleplayer is not null);
 
         // What the worlds share is made before the first of them.
+        WorldRules rules = singleplayer?.Rules ?? WorldRules.Standard;
         SharedWorldState shared = new(database.Tower, new SharedBounties(database.Bounties, entropy, game.Creatures, game.Economy.Items));
+
+        // ADR-202 D5: the festival of the world's rules holds from its start, until a command says otherwise.
+        shared.SeasonSwitch.Force(rules.Festival);
 
         // Built before the worlds, which are born with the Creative Mode policy (ADR-078).
         RoleCommandAuthorization authorization = new(content.Roles);
@@ -78,6 +83,7 @@ internal static class WorldStep
             ClosedArrivalGround = () => !door.IsLocalWorld || door.IsOpen,
             Shared = shared,
             SingleplayerMode = singleplayer is not null,
+            Rules = rules,
             SingleplayerDefaultGameMode = singleplayer?.GameMode ?? GameMode.Survival,
             SingleplayerCheatsOverride = roles,
             RoleTracker = roles,

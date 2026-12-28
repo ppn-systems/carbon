@@ -74,7 +74,7 @@ internal sealed class AdminGrants(
         }
 
         ulong amount = (ulong)Math.Clamp(req.IntArg0, 1L, long.MaxValue);
-        power.Grant(target, amount);
+        power.GrantAsStated(target, amount);
         return new WorldAdminOutcome(
             OpStatus.Ok,
             amount.ToString(CultureInfo.InvariantCulture),

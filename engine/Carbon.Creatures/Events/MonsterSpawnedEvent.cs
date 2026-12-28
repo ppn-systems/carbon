@@ -17,4 +17,8 @@ public readonly record struct MonsterSpawnedEvent(
     bool IsElite,
     bool IsNight,
     Vector2 Position,
-    MonsterRank Rank = MonsterRank.Normal);
+    MonsterRank Rank = MonsterRank.Normal)
+{
+    /// <summary>Gets the health before the world's <see cref="Definitions.MonsterToughness"/>: what a kill pays by.</summary>
+    public float PlainHealth { get; init; }
+}

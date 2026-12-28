@@ -11,6 +11,7 @@ using Carbon.Contracts.Common.Worlds;
 using Carbon.Creatures;
 using Carbon.Data.Registry;
 using Carbon.Economy;
+using Carbon.Economy.Rules;
 using Carbon.Maps.Building.Structures;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
@@ -173,6 +174,11 @@ public sealed record AuthoritativeWorldDependencies
 
     /// <summary>Gets whether this host runs in singleplayer mode (ADR-078).</summary>
     public required bool SingleplayerMode { get; init; }
+
+    /// <summary>
+    /// Gets the rules of a singleplayer world (ADR-202); what is a number of a document is already in the documents.
+    /// </summary>
+    public WorldRules Rules { get; init; } = WorldRules.Standard;
 
     /// <summary>Gets the default game mode configured for singleplayer worlds (ADR-078).</summary>
     public required GameMode SingleplayerDefaultGameMode { get; init; }

@@ -10,6 +10,7 @@ internal enum WorldFormStop
     Dice,
     Mode,
     Cheats,
+    Rules,
     Confirm,
     Cancel,
 }

@@ -19,6 +19,7 @@ using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Economy.Rules;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Scenes.Browsing;
@@ -451,7 +452,8 @@ internal sealed partial class MenuRecordStage : IDisposable
 
         public IReadOnlyList<LocalWorldEntry> List() => this.ListFails is { } fault ? throw fault : [.. _worlds];
 
-        public LocalWorldEntry Create(string name, ulong seed, bool allowCheats = false, GameMode defaultGameMode = GameMode.Survival)
+        public LocalWorldEntry Create(
+            string name, ulong seed, bool allowCheats = false, GameMode defaultGameMode = GameMode.Survival, WorldRules? rules = null)
         {
             _calls.Add(string.Create(CultureInfo.InvariantCulture, $"create[{name},{seed},{allowCheats},{defaultGameMode}]"));
             this.ThrowOnWrite();
@@ -467,7 +469,8 @@ internal sealed partial class MenuRecordStage : IDisposable
             return _worlds.Find(w => w.Id == id)!;
         }
 
-        public LocalWorldEntry Update(string id, string newName, bool allowCheats, GameMode? defaultGameMode = null)
+        public LocalWorldEntry Update(
+            string id, string newName, bool allowCheats, GameMode? defaultGameMode = null, WorldRules? rules = null)
         {
             _calls.Add(string.Create(CultureInfo.InvariantCulture, $"update[{id},{newName},{allowCheats},{defaultGameMode}]"));
             this.ThrowOnWrite();

@@ -284,7 +284,7 @@ internal sealed class MonsterPlacer
         Entity monster = MonsterFactory.Spawn(world, _catalog, in birth);
 
         _budgets.Pay(anchors, position);
-        _monsters.Add(world, anchors, monster, pickedDef, position, stats.MaxHealth, nightOnly, now.Sight);
+        _monsters.Add(world, anchors, monster, pickedDef, position, world.Entities.GetHealth(monster).Max, nightOnly, now.Sight);
         return monster;
     }
 
