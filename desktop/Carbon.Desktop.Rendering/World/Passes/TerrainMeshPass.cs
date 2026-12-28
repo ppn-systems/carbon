@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Rendering.World.Terrain;
-using Carbon.Maps.Data;
 
 namespace Carbon.Desktop.Rendering.World.Passes;
 
@@ -16,11 +15,7 @@ internal static class TerrainMeshPass
         terrain.Prepare(frame.Chunks, frame.View.Rect);
         System.Numerics.Matrix4x4 viewProj = frame.ViewProj;
         terrain.Begin(in viewProj);
-        foreach (Chunk2D chunk in frame.Chunks.Chunks.Active)
-        {
-            terrain.RenderChunk(chunk);
-        }
-
+        terrain.Render(frame.Chunks.Chunks.Active);
         terrain.End();
     }
 }

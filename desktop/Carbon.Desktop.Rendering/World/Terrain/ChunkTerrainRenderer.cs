@@ -14,8 +14,9 @@ using Carbon.Maps.Streaming;
 namespace Carbon.Desktop.Rendering.World.Terrain;
 
 /// <summary>
-/// Draws the terrain from static chunk meshes, one draw call a chunk. <see cref="Prepare"/> bakes what the frame needs,
-/// ahead of the view and within a time budget (<see cref="ChunkBakeQueue"/>), before the pass draws.
+/// Draws the terrain from static chunk meshes: the ground of every chunk in view, then what stands, a draw call each.
+/// <see cref="Prepare"/> bakes what the frame needs, ahead of the view and within a time budget
+/// (<see cref="ChunkBakeQueue"/>), before the pass draws.
 /// </summary>
 public sealed class ChunkTerrainRenderer : IDisposable
 {
@@ -37,6 +38,7 @@ public sealed class ChunkTerrainRenderer : IDisposable
     private readonly ChunkBakeQueue _queue;
     private ChunkWorld2D? _world;
     private ChunkRange _seen;
+    private ChunkRange _reaching;
     private bool _disposed;
 
     /// <summary>
@@ -83,7 +85,8 @@ public sealed class ChunkTerrainRenderer : IDisposable
         _pass.SetWeather(in ground, ambient, shines);
 
     /// <summary>
-    /// Bakes the chunks this frame needs: every chunk in view without a mesh, and within the budget those around it.
+    /// Bakes the chunks this frame needs: every chunk without a mesh in view or near enough to reach into it, and within the
+    /// budget those around.
     /// </summary>
     /// <param name="world">Active chunk world streaming coordinator.</param>
     /// <param name="view">The visible part of the world.</param>
@@ -92,7 +95,8 @@ public sealed class ChunkTerrainRenderer : IDisposable
         ArgumentNullException.ThrowIfNull(world);
         _world = world;
         _seen = ChunkRange.Seen(in view, world.TileSize);
-        _queue.Plan(in _seen);
+        _reaching = ChunkRange.Reaching(in view, world.TileSize);
+        _queue.Plan(in _reaching);
         while (_queue.TryTake(out ChunkBake bake))
         {
             (int x, int y) = Chunk2D.UnpackKey(bake.Key);
@@ -120,21 +124,32 @@ public sealed class ChunkTerrainRenderer : IDisposable
     public void Begin(in Matrix4x4 viewProjection) => _pass.Begin(in viewProjection);
 
     /// <summary>
-    /// Draws a chunk's terrain in a single GPU draw call, as <see cref="Prepare"/> left it; a chunk outside the view it was
-    /// given draws nothing.
+    /// Draws the terrain of the chunks as <see cref="Prepare"/> left it: first the ground of those in the view it was given,
+    /// then what stands on those in view or near enough to reach into it. So no chunk's ground covers a piece of its
+    /// neighbour; where two pieces overlap, the later chunk of <paramref name="chunks"/> lies on top.
     /// </summary>
-    /// <param name="chunk">The active chunk to render.</param>
-    public void RenderChunk(Chunk2D chunk)
+    /// <param name="chunks">The active chunks, row by row.</param>
+    public void Render(ReadOnlySpan<Chunk2D> chunks)
     {
-        ArgumentNullException.ThrowIfNull(chunk);
         if (!_pass.HasBegun)
         {
-            throw new InvalidOperationException("ChunkTerrainRenderer.Begin must be called before RenderChunk.");
+            throw new InvalidOperationException("ChunkTerrainRenderer.Begin must be called before Render.");
         }
 
-        if (_seen.Contains(chunk.ChunkX, chunk.ChunkY))
+        foreach (Chunk2D chunk in chunks)
         {
-            _meshes.Draw(chunk.Key);
+            if (_seen.Contains(chunk.ChunkX, chunk.ChunkY))
+            {
+                _meshes.DrawGround(chunk.Key);
+            }
+        }
+
+        foreach (Chunk2D chunk in chunks)
+        {
+            if (_reaching.Contains(chunk.ChunkX, chunk.ChunkY))
+            {
+                _meshes.DrawStanding(chunk.Key);
+            }
         }
     }
 

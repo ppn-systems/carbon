@@ -10,6 +10,12 @@ namespace Carbon.Desktop.Rendering.World.Terrain;
 /// <summary>A rectangle of chunk coordinates, both ends included.</summary>
 internal readonly record struct ChunkRange(int MinX, int MinY, int MaxX, int MaxY)
 {
+    /// <summary>
+    /// How far, in tiles, what stands on a chunk may reach beyond it: a piece is drawn from its anchor over its footprint
+    /// and a little past that.
+    /// </summary>
+    public const int OverhangTiles = 2;
+
     /// <summary>Gets the middle of the range in chunk units.</summary>
     public Vector2 Centre => new((this.MinX + this.MaxX) * 0.5f, (this.MinY + this.MaxY) * 0.5f);
 
@@ -22,6 +28,13 @@ internal readonly record struct ChunkRange(int MinX, int MinY, int MaxX, int Max
             (int)MathF.Ceiling(view.Y / span) - 1,
             (int)MathF.Floor((view.X + view.Width) / span),
             (int)MathF.Floor((view.Y + view.Height) / span));
+    }
+
+    /// <summary>Gets the chunks whose standing pieces can show in a view: the view grown by <see cref="OverhangTiles"/>.</summary>
+    public static ChunkRange Reaching(in RectangleF view, float tileSize)
+    {
+        float reach = OverhangTiles * tileSize;
+        return Seen(new RectangleF(view.X - reach, view.Y - reach, view.Width + (2f * reach), view.Height + (2f * reach)), tileSize);
     }
 
     /// <summary>
