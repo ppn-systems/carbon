@@ -37,6 +37,9 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
     string global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.WorldId => this.WorldId;
 
+    /// <summary>Gets or sets how the hero rests, for the same reason.</summary>
+    public global::Carbon.Desktop.Abstractions.World.RestPicture LocalRest { get; set; }
+
     /// <summary>Gets or sets the hunt shown, for the same reason.</summary>
     public global::Carbon.Desktop.Abstractions.World.Treasure.TreasureView Treasure { get; set; }
 

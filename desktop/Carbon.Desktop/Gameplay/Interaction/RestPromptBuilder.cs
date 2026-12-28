@@ -14,6 +14,7 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Building.Beds;
 using Carbon.Maps.Hydrology;
+using Carbon.Maps.Generators;
 
 namespace Carbon.Desktop.Gameplay.Interaction;
 
@@ -58,7 +59,7 @@ internal sealed class RestPromptBuilder(IWorldSession session)
         }
 
         // Nobody rests in the tower or a rift, nor swimming, sailing or riding (ADR-095 D3).
-        if (ArenaWorlds.Contains(_session.WorldId) || this.IsCarried(art))
+        if (IsFightingGround(_session.WorldId) || this.IsCarried(art))
         {
             return false;
         }
@@ -91,6 +92,11 @@ internal sealed class RestPromptBuilder(IWorldSession session)
         _session.IsLocalPlayerFlying
         || _session.LocalWater.SwimState >= SwimState.Swimming
         || (ActorFooting.TryLocal(_session, _session.LocalPlayer, art, false, 0f, out ActorFooting footing) && (footing.Aboard || footing.IsRiding));
+
+    // The warfield is not one of them: the server lets a soldier rest there.
+    private static bool IsFightingGround(string worldId) =>
+        string.Equals(worldId, WorldGeneratorFactory.TowerKind, StringComparison.Ordinal) ||
+        string.Equals(worldId, WorldGeneratorFactory.RiftKind, StringComparison.Ordinal);
 
     private static RectangleF OnScreen(Func<Vector2, Vector2> worldToScreen, RectangleF world)
     {
