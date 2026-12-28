@@ -10,23 +10,26 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>
 /// Draws the status effects an actor shows as small pixel glyphs with a dark outline and two frames: flames, bubbles,
-/// drops, ice crystals at the feet, stars circling the head, a broken blade beside the shoulder and a dark band before the
-/// eyes. Each shape differs in black alone, and a figure never takes more than <see cref="MaxQuads"/> quads however many
-/// effects it carries. A sign that is growing or leaving shows fewer of its glyphs, and as buds while it is under half
+/// drops, ice crystals at the feet, stars circling above the head, a broken blade beside the shoulder and a dark band before
+/// the eyes. Only that band, which is what blindness is, touches the face. Each shape differs in black alone, and a figure
+/// never takes more than <see cref="MaxQuads"/> quads however many effects it carries. A sign that is growing or leaving shows fewer of its glyphs, and as buds while it is under half
 /// (<see cref="SignLevels"/>).
 /// </summary>
 internal static class ActorStatusPainter
 {
     /// <summary>Quads one figure's glyphs may take, shared by the effects it shows.</summary>
-    public const int MaxQuads = 30;
+    public const int MaxQuads = 72;
 
     /// <summary>The effects that have a glyph; any other draws none.</summary>
     public static readonly ActorVisualEffectMask Glyphs = SignLevels.Whole((ActorVisualEffectMask)ushort.MaxValue).Shown;
 
     private const float FrameSeconds = 0.1f;
 
-    private const int FlameQuads = 6;
-    private const int BubbleQuads = 6;
+    // What the effects with several glyphs divide between them; each still shows one however many there are.
+    private const int SharedQuads = 45;
+
+    private const int FlameQuads = 9;
+    private const int BubbleQuads = 9;
     private const int BloodQuads = 3;
     private const int CrystalQuads = 4;
     private const int StarQuads = 4;
@@ -75,7 +78,8 @@ internal static class ActorStatusPainter
 
         for (int i = 0; signs.Burning > 0f && i < Standing(Count(effects, FlameQuads, Flames), signs.Burning); i++)
         {
-            // Flames lick the body at five places, low ones at the sides, and rise a few pixels before starting again.
+            // Flames stand at five places clear of the face - low at the sides, on both shoulders and on the head - and rise a
+            // few pixels before starting again.
             float rise = ((animTime * 1.6f) + phase + (i * 0.37f)) % 1f;
             Vector2 at = foot + new Vector2(FlameX(i) * radius, -(height * FlameY(i)) - (rise * 4f * px));
             if (signs.Burning < BudLevel)
@@ -91,8 +95,10 @@ internal static class ActorStatusPainter
         for (int i = 0; signs.Poisoned > 0f && i < Standing(Count(effects, BubbleQuads, Bubbles), signs.Poisoned); i++)
         {
             float rise = ((animTime * 0.8f) + phase + (i * 0.33f)) % 1f;
-            float x = ((i & 1) == 0 ? -0.95f : 0.95f) * radius * (i == 2 ? 0.2f : 1f);
-            Vector2 at = foot + new Vector2(x + (frame * px), -(height * 0.35f) - (rise * height * 0.75f));
+            // Both lanes rise beside the head, never before it.
+            float side = (i & 1) == 0 ? -1f : 1f;
+            float x = side * ((radius * (i == 2 ? 1.75f : 1.6f)) + (frame * px));
+            Vector2 at = foot + new Vector2(x, -(height * 0.35f) - (rise * height * 0.75f));
             if (signs.Poisoned < BudLevel)
             {
                 StatusGlyphs.Bud(batch, px, at, StatusGlyphs.BubbleInk);
@@ -123,7 +129,7 @@ internal static class ActorStatusPainter
         // Weakness and blindness are one glyph each, whatever else the figure carries.
         if (signs.Weakened > 0f)
         {
-            Vector2 at = foot + new Vector2(radius * 1.5f, -(height * 0.55f));
+            Vector2 at = foot + new Vector2(radius * 1.45f, -(height * 0.35f));
             if (signs.Weakened < BudLevel)
             {
                 StatusGlyphs.Bud(batch, px, at, StatusGlyphs.Hilt);
@@ -155,12 +161,12 @@ internal static class ActorStatusPainter
     private static int Count(ActorVisualEffectMask effects, int cost, int most)
     {
         int shown = System.Numerics.BitOperations.PopCount((uint)(effects & Glyphs));
-        return Math.Clamp(MaxQuads / Math.Max(1, shown) / cost, 1, most);
+        return Math.Clamp(SharedQuads / Math.Max(1, shown) / cost, 1, most);
     }
 
-    private static float FlameX(int i) => i switch { 0 => -0.9f, 1 => 0.9f, 2 => -0.35f, 3 => 0.45f, _ => 0.05f };
+    private static float FlameX(int i) => i switch { 0 => -1f, 1 => 1f, 2 => -1.5f, 3 => 1.5f, _ => 0.05f };
 
-    private static float FlameY(int i) => i switch { 0 => 0.12f, 1 => 0.3f, 2 => 0.5f, 3 => 0.08f, _ => 0.82f };
+    private static float FlameY(int i) => i switch { 0 => 0.12f, 1 => 0.22f, 2 => 0.5f, 3 => 0.5f, _ => 1.08f };
 
     private static void DrawStars(GeometryBatch batch, Vector2 foot, float radius, float height, in SignLevels signs, float animTime, ulong seed, bool behind)
     {
@@ -170,7 +176,7 @@ internal static class ActorStatusPainter
         }
 
         float px = PixelGround.Pixel(batch);
-        Vector2 head = foot + new Vector2(0f, -height - (2f * px));
+        Vector2 head = foot + new Vector2(0f, -height - (4f * px));
         int count = Count(signs.Shown, StarQuads, Stars);
         for (int i = 0; i < Standing(count, signs.Stunned); i++)
         {
