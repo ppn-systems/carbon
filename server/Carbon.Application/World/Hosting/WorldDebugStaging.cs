@@ -83,6 +83,7 @@ internal sealed class WorldDebugStaging(
             }
 
             _debugArrival.StartLevel = overrides.StartLevel ?? 0;
+            _debugArrival.StartHour = overrides.StartHour;
             _debugArrival.StatusEffects = overrides.StatusEffects;
             if (overrides.StartHour is float hour)
             {
