@@ -20,7 +20,7 @@ public sealed class WorldBossHornTests
     private const long Turn = 1000L * WorldBossFixture.Period;
 
     [Fact]
-    public void Horn_IsSpentAtTheAnnouncement_AndTheBossComesAMinuteLater()
+    public void Horn_IsSpentWhenTheBossAppears_AMinuteAfterTheAnnouncement()
     {
         WorldBossFixture f = Alone();
         Blow(f);
@@ -31,13 +31,72 @@ public sealed class WorldBossHornTests
 
         Announce(f);
 
-        Horns(f).Should().Be(2);
+        Horns(f).Should().Be(3, "nothing is paid before the boss is there");
         f.LastStatus().Phase.Should().Be(WorldBossPhase.Announced);
         f.LastStatus().TimeLeftMs.Should().BeInRange(55_000U, 60_000U);
         Told(f, SystemNoticeKind.WorldBossAnnounced);
 
         Pass(f, 61);
         f.World.BossFight.Phase.Should().Be(WorldBossPhase.Active);
+        Horns(f).Should().Be(2);
+    }
+
+    [Fact]
+    public void Restart_InTheAnnouncedMinute_KeepsTheHorn()
+    {
+        WorldBossFixture f = Alone();
+        Blow(f);
+        Announce(f);
+
+        f.World.LeaveWorld(1UL).Should().BeTrue();
+        f.Enter(1UL);
+
+        Horns(f).Should().Be(3, "what is saved in that minute still holds the horn");
+    }
+
+    [Theory]
+    [InlineData("waited", null)]
+    [InlineData("dropped", SystemNoticeKind.WorldBossHornGone)]
+    [InlineData("left", SystemNoticeKind.WorldBossHornGone)]
+    [InlineData("locked", SystemNoticeKind.WorldBossHornBagBusy)]
+    public void AnnouncedBoss_ThatIsNotPaidFor_DoesNotCome(string meanwhile, SystemNoticeKind? notice)
+    {
+        WorldBossFixture f = Alone();
+        Blow(f);
+        Announce(f);
+        if (meanwhile == "dropped")
+        {
+            f.Player(1UL).Inventory.SetSlot(0, default);
+        }
+        else if (meanwhile == "left")
+        {
+            f.World.LeaveWorld(1UL);
+        }
+        else if (meanwhile == "locked")
+        {
+            PaymentPicture.Lock(f.World, f.Player(1UL));
+        }
+
+        // A pause stops the ticks and not the clock, so the whole fight can be over when they go on.
+        Pass(f, meanwhile == "waited" ? 3_600 : 61);
+        Pass(f, 1);
+
+        f.World.BossFight.Phase.Should().Be(WorldBossPhase.None);
+        f.World.BossFight.Entity.IsValid.Should().BeFalse();
+        if (meanwhile != "left")
+        {
+            f.LastStatus().Phase.Should().Be(WorldBossPhase.None, "the announced card goes");
+        }
+
+        if (meanwhile is "waited" or "locked")
+        {
+            Horns(f).Should().Be(3);
+        }
+
+        if (notice is { } said)
+        {
+            Told(f, said);
+        }
     }
 
     [Fact]
@@ -108,7 +167,6 @@ public sealed class WorldBossHornTests
     [InlineData("there", SystemNoticeKind.WorldBossHornBusy)]
     [InlineData("soon", SystemNoticeKind.WorldBossHornSoon)]
     [InlineData("ground", SystemNoticeKind.WorldBossHornNoGround)]
-    [InlineData("locked", SystemNoticeKind.WorldBossHornBagBusy)]
     public void Refusal_KeepsTheHornAndSaysWhy(string refusal, SystemNoticeKind notice)
     {
         WorldBossFixture f = Alone(
@@ -132,11 +190,6 @@ public sealed class WorldBossHornTests
         int held = Horns(f);
         f.Notices.ClearReceivedCalls();
         Blow(f);
-        if (refusal == "locked")
-        {
-            PaymentPicture.Lock(f.World, f.Player(1UL));
-        }
-
         Announce(f);
 
         Horns(f).Should().Be(held);

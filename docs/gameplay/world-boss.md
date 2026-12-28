@@ -25,8 +25,9 @@ The Titan Horn (`titan_horn`) is made at a forge. Only a singleplayer world has 
 | Step | What happens |
 | :--- | :--- |
 | Blowing it | In the Overworld, away from villages. It is used like any item from the bag. |
-| The spot | Looked for as for a scheduled turn. When it is found, one horn is taken and the boss is announced `world_boss.json:calledAnnounceSeconds` ahead. |
-| Refused, the horn kept | A boss is announced or there, or a result is still shown; a scheduled boss is due within `world_boss.json:callHoldBackSeconds`; the hero is elsewhere or in a village; no open ground is found; the bag is locked when the spot is found. |
+| The spot | Looked for as for a scheduled turn. When it is found, the boss is announced `world_boss.json:calledAnnounceSeconds` ahead. |
+| The price | One horn, taken when the boss appears. Closing or pausing the world before then keeps it. A horn no longer held, a hero gone or a locked bag means no boss. |
+| Refused, the horn kept | A boss is announced or there, or a result is still shown; a scheduled boss is due within `world_boss.json:callHoldBackSeconds`; the hero is elsewhere or in a village; no open ground is found. |
 | From the announcement on | An ordinary turn: the same fight, time, shares, claims and quest credit. The species is not the one shown last. |
 | The timetable | A scheduled turn a called boss is in the way of appears after it. |
 

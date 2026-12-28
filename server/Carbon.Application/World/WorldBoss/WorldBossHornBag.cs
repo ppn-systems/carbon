@@ -11,8 +11,8 @@ using Carbon.Items.Definitions;
 namespace Carbon.Application.World.WorldBoss;
 
 /// <summary>
-/// The horn that pays for a called boss: it leaves the bag only when the boss is announced (ADR-201). Call under the world
-/// lock.
+/// The horn that pays for a called boss: it is owed from the announcement on and leaves the bag only when the boss appears, so
+/// that a world closed or paused in between loses nothing (ADR-201). Call under the world lock.
 /// </summary>
 internal sealed class WorldBossHornBag(
     PlayerRegistry players,
@@ -22,14 +22,36 @@ internal sealed class WorldBossHornBag(
     BagLocks bags,
     WorldBossAnnouncements lines)
 {
-    /// <summary>
-    /// Takes one horn from the bag of <paramref name="characterId"/>, the one in hand first. False when the player has left
-    /// or holds none, or when the bag is locked, which the player is told.
-    /// </summary>
-    public bool TryTakeLocked(Guid characterId)
+    private long? _owedTurn;
+    private Guid _blower;
+    private ulong _connection;
+
+    /// <summary>Gets whether <paramref name="characterId"/> is in the world with a horn in the bag.</summary>
+    public bool Holds(Guid characterId) => players.FindByCharacter(characterId) is { } state && this.SlotOfHorn(state) >= 0;
+
+    /// <summary>Notes that the boss of <paramref name="turn"/> is to be paid with a horn of <paramref name="characterId"/>.</summary>
+    public void Owe(long turn, Guid characterId, ulong connectionId)
     {
-        if (players.FindByCharacter(characterId) is not { } state)
+        _owedTurn = turn;
+        _blower = characterId;
+        _connection = connectionId;
+    }
+
+    /// <summary>
+    /// Takes the horn owed for <paramref name="turn"/>, the one in hand first. True for a turn that owes none; false when the
+    /// boss is not to come: the player has left or holds no horn, or the bag is locked. The player is told which.
+    /// </summary>
+    public bool TrySettleLocked(long turn)
+    {
+        if (_owedTurn != turn)
         {
+            return true;
+        }
+
+        _owedTurn = null;
+        if (players.FindByCharacter(_blower) is not { } state)
+        {
+            lines.Tell(_connection, SystemNoticeKind.WorldBossHornGone);
             return false;
         }
 
@@ -39,20 +61,34 @@ internal sealed class WorldBossHornBag(
             return false;
         }
 
-        int slot = this.IsHorn(state, state.Session.SelectedHotbarSlot) ? state.Session.SelectedHotbarSlot : -1;
-        for (int i = 0; slot < 0 && i < state.Inventory.Capacity; i++)
-        {
-            slot = this.IsHorn(state, i) ? i : -1;
-        }
-
+        int slot = this.SlotOfHorn(state);
         if (slot < 0 || !state.Inventory.TryConsumeOne(slot, out _))
         {
+            lines.Tell(state.Session.ConnectionId, SystemNoticeKind.WorldBossHornGone);
             return false;
         }
 
         replicator.StageSlot(state, (ushort)slot);
         changes.MarkDirty(state, inventoryChanged: true);
         return true;
+    }
+
+    private int SlotOfHorn(PlayerState state)
+    {
+        if (this.IsHorn(state, state.Session.SelectedHotbarSlot))
+        {
+            return state.Session.SelectedHotbarSlot;
+        }
+
+        for (int i = 0; i < state.Inventory.Capacity; i++)
+        {
+            if (this.IsHorn(state, i))
+            {
+                return i;
+            }
+        }
+
+        return -1;
     }
 
     private bool IsHorn(PlayerState state, int slot)

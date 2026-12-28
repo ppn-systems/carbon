@@ -16,7 +16,7 @@ internal sealed class WorldBossService(
     WorldTables tables,
     WorldBossFight fight,
     WorldBossSchedule schedule,
-    WorldBossRaise raise,
+    WorldBossOpening opening,
     WorldBossHold hold,
     WorldBossEnd end,
     TimeProvider time)
@@ -62,7 +62,7 @@ internal sealed class WorldBossService(
                 }
                 else if (now >= fight.Turn)
                 {
-                    raise.RaiseLocked(table);
+                    opening.OpenLocked(table);
                 }
 
                 return;

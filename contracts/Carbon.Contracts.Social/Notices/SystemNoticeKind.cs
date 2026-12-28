@@ -302,4 +302,7 @@ public enum SystemNoticeKind : byte
 
     /// <summary>The bag was locked when the boss was about to be announced, so the horn stays. Args: none.</summary>
     WorldBossHornBagBusy = 117,
+
+    /// <summary>The boss a horn called does not come: its player has left or no longer holds a horn.</summary>
+    WorldBossHornGone = 118,
 }

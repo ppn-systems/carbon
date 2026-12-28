@@ -124,6 +124,7 @@ internal static class ChatLineFormatter
             SystemNoticeKind.WorldBossHornSoon => GameText.Format(a0 == "1" ? "chat.notice.boss_horn_soon.one" : "chat.notice.boss_horn_soon.other", TextArg.Digits("minutes", a0)),
             SystemNoticeKind.WorldBossHornNoGround => GameText.Get("chat.notice.boss_horn_no_ground"),
             SystemNoticeKind.WorldBossHornBagBusy => GameText.Get("chat.notice.boss_horn_bag_busy"),
+            SystemNoticeKind.WorldBossHornGone => GameText.Get("chat.notice.boss_horn_gone"),
             SystemNoticeKind.WanderingTraderArrived => VillageNear(villages, a0, a1) is { } reached
                 ? GameText.Format("chat.notice.wandering_trader_arrived_named", new TextArg("village", reached), new TextArg("x", a0), new TextArg("y", a1))
                 : GameText.Format("chat.notice.wandering_trader_arrived", new TextArg("x", a0), new TextArg("y", a1)),

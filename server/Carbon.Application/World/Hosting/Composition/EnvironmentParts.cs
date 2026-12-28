@@ -50,19 +50,23 @@ internal sealed class EnvironmentParts
             WorldBossHerald herald = new(
                 this.BossFight, this.WorldBossAnnouncements, built.Ground.Entropy, built.Creature.CreatureCatalog, built.Dependencies.TileSize);
             WorldBossSchedule schedule = new(this.BossFight, this.WorldBossSearch, herald, built.Ground.Logger);
+            WorldBossHornBag bag = new(
+                built.Ground.Players, built.Ground.Tables, built.Ground.BagReplicator, built.Character.Changes, built.Character.BagLocks,
+                this.WorldBossAnnouncements);
             this.WorldBossCall = new(
                 built.Ground.Tables, this.BossFight, schedule,
                 new WorldBossSpotSearch(built.Ground.ChunkWorld, built.Ground.Entropy, built.Ground.Tables, built.Dependencies.TileSize),
                 herald,
-                new WorldBossHornBag(
-                    built.Ground.Players, built.Ground.Tables, built.Ground.BagReplicator, built.Character.Changes, built.Character.BagLocks,
-                    this.WorldBossAnnouncements),
+                bag,
                 built.Ground.Time);
             this.WorldBoss = new(
                 built.Ground.Tables, this.BossFight, schedule,
-                new WorldBossRaise(
-                    new WorldBossLevel(built.Ground.Players, built.Character.ProgressionService), built.Ground.Simulation, built.Creature.Creatures,
-                    built.Creature.CreatureCatalog, built.Character.StatusEffects, this.BossFight, built.Dependencies.TileSize),
+                new WorldBossOpening(
+                    this.BossFight, bag,
+                    new WorldBossRaise(
+                        new WorldBossLevel(built.Ground.Players, built.Character.ProgressionService), built.Ground.Simulation,
+                        built.Creature.Creatures, built.Creature.CreatureCatalog, built.Character.StatusEffects, this.BossFight,
+                        built.Dependencies.TileSize)),
                 new WorldBossHold(
                     this.BossFight, built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.Area, built.Ground.Outbound, built.Ground.Players,
                     built.Dependencies.TileSize),

@@ -11,8 +11,8 @@ using Carbon.Economy.WorldBoss;
 namespace Carbon.Application.World.WorldBoss;
 
 /// <summary>
-/// The boss a horn calls (ADR-201): the horn sounds, a spot is looked for a step a tick, and only then the horn is spent and
-/// the boss announced. From the announcement on it is an ordinary turn. Call under the world lock.
+/// The boss a horn calls (ADR-201): the horn sounds, a spot is looked for a step a tick, and then the boss is announced and the
+/// horn owed. From the announcement on it is an ordinary turn. Call under the world lock.
 /// </summary>
 internal sealed class WorldBossCall(
     WorldTables tables,
@@ -105,9 +105,13 @@ internal sealed class WorldBossCall(
         long now = time.GetUtcNow().ToUnixTimeSeconds();
         long appear = Math.Max(now + settings.CalledAnnounceSeconds, fight.Turn + 1L);
         _blower = null;
-        if (bag.TryTakeLocked(blower))
+        if (!bag.Holds(blower))
         {
-            _ = herald.TryAnnounce(herald.Called(settings, appear), search.Spot, appear, now);
+            herald.Tell(_connection, SystemNoticeKind.WorldBossHornGone);
+        }
+        else if (herald.TryAnnounce(herald.Called(settings, appear), search.Spot, appear, now))
+        {
+            bag.Owe(appear, blower, _connection);
         }
     }
 
