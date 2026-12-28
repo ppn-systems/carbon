@@ -46,4 +46,10 @@ internal enum MinimapIconKind : byte
 
     /// <summary>A motherlode the hero has seen (ADR-194 D10).</summary>
     Motherlode,
+
+    /// <summary>An outpost whose banner stands (ADR-205 D12).</summary>
+    OutpostHeld,
+
+    /// <summary>A freed outpost and its fire.</summary>
+    OutpostFreed,
 }

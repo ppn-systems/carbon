@@ -3,6 +3,7 @@
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Desktop.Rendering.World.Weathering;
 
@@ -29,8 +30,9 @@ internal sealed class WorldSky
         this.Memory = new WeatherMemory(past);
         this.Clock = new DayClock(startHour, dayLengthSeconds);
         this.Report = new SkyReport(forcedRain);
-        this.Ground = new GroundSky(this.Wilds, this.Arrival);
-        this.Overhead = new OverheadSky(this.Wilds);
+        OutpostAmbience outposts = new();
+        this.Ground = new GroundSky(this.Wilds, this.Arrival, outposts);
+        this.Overhead = new OverheadSky(this.Wilds, outposts);
     }
 
     /// <summary>Gets where under the ground the hero stands and since when.</summary>

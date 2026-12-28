@@ -75,8 +75,74 @@ internal sealed class OutpostGrid
         _signs[IndexOf(x, y)] = 'L';
     }
 
-    /// <summary>Opens a way from outside to the banner when a plan has closed every one.</summary>
-    public void OpenAWay()
+    /// <summary>
+    /// Finishes a drawn plan: opens a way where the plan closed every one, hides the chest and, where no fire is left,
+    /// lights one. Every freed place has both (ADR-205 D9, D10). The fire goes down last, so clearing the way cannot
+    /// wipe it, and never where it would close that way again.
+    /// </summary>
+    public void Finish(ref DeterministicRandom random)
+    {
+        this.OpenAWay();
+        this.Scatter(ref random, 'H', 1, near: 3, far: 5, apart: 1);
+        if (Array.IndexOf(_signs, 'H') < 0)
+        {
+            this.PutOnFirstFree('H');
+        }
+
+        if (Array.IndexOf(_signs, 'c') >= 0)
+        {
+            return;
+        }
+
+        for (int tries = 0; tries < 200; tries++)
+        {
+            int x = random.NextInt(-4, 5);
+            int y = random.NextInt(-4, 5);
+            int squared = (x * x) + (y * y);
+            if (squared is >= 4 and <= 16 && this.TryPutBesideTheWay(x, y, 'c'))
+            {
+                return;
+            }
+        }
+
+        this.PutOnFirstFree('c');
+    }
+
+    // The nearest free tile to the banner, ring by ring, where the sign leaves the way open.
+    private void PutOnFirstFree(char sign)
+    {
+        for (int ring = 2; ring <= OutpostLayouts.Reach; ring++)
+        {
+            for (int y = -ring; y <= ring; y++)
+            {
+                for (int x = -ring; x <= ring; x++)
+                {
+                    if (Math.Max(Math.Abs(x), Math.Abs(y)) == ring && this.TryPutBesideTheWay(x, y, sign))
+                    {
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
+    private bool TryPutBesideTheWay(int x, int y, char sign)
+    {
+        if (!this.TryPut(x, y, sign))
+        {
+            return false;
+        }
+
+        if (this.IsBannerReached())
+        {
+            return true;
+        }
+
+        _signs[IndexOf(x, y)] = '.';
+        return false;
+    }
+
+    private void OpenAWay()
     {
         if (this.IsBannerReached())
         {
@@ -105,7 +171,7 @@ internal sealed class OutpostGrid
 
     private static int IndexOf(int x, int y) => ((y + OutpostLayouts.Reach) * Width) + x + OutpostLayouts.Reach;
 
-    private static bool IsOpen(char sign) => sign is '.' or 'g' or 'L' or 'u' or 'X';
+    private static bool IsOpen(char sign) => sign is '.' or 'g' or 'L' or 'H' or 'u' or 'X';
 
     private bool HasNear(int x, int y, char sign, int apart)
     {

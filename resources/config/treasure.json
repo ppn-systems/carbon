@@ -13,6 +13,7 @@
   "maxGuards": 4,
   "eliteMapChance": 0.035,
   "bossMapChance": 0.25,
+  "outpostChestMapChance": 0.2,
   "cryptChestMapChance": 0.12,
   "cryptRefillHours": 2,
   "motherlode": { "shareVeins": 3, "regrowHours": 20 },

@@ -52,6 +52,9 @@ public sealed record TreasureDocument
     /// <summary>Gets or sets the chance a crypt chest holds a map.</summary>
     public float CryptChestMapChance { get; set; }
 
+    /// <summary>Gets or sets the chance that the old chest of a freed outpost holds a map (ADR-205 D9).</summary>
+    public float OutpostChestMapChance { get; set; }
+
     /// <summary>Gets or sets the real hours after a fill before an emptied crypt chest can be filled again (ADR-126 D2).</summary>
     public float CryptRefillHours { get; set; }
 

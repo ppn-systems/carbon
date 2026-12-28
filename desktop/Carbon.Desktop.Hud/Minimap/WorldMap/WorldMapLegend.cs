@@ -35,6 +35,8 @@ internal static class WorldMapLegend
         "world_map.legend_airship",
         "world_map.legend_waystone",
         "world_map.legend_home",
+        "world_map.legend_outpost_held",
+        "world_map.legend_outpost_freed",
     ];
 
     public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in WorldMapLayout layout)
@@ -62,6 +64,8 @@ internal static class WorldMapLegend
         LandmarkGlyphs.DrawAirship(batch, layout.GetLegendGlyphCenter(14), 1f);
         LandmarkGlyphs.DrawWaystone(batch, layout.GetLegendGlyphCenter(15), 1f);
         LandmarkGlyphs.DrawHomeBed(batch, layout.GetLegendGlyphCenter(16), 1f);
+        LandmarkGlyphs.DrawOutpostHeld(batch, layout.GetLegendGlyphCenter(17), 1f);
+        LandmarkGlyphs.DrawOutpostFreed(batch, layout.GetLegendGlyphCenter(18), 1f);
     }
 
     public static void DrawText(SpriteBatch spriteBatch, BitmapFont font, in WorldMapLayout layout)
