@@ -40,7 +40,7 @@ internal static class BodySettling
             }
             else if (IsSolid(shape.Bone) && shape.IsSeenFrom(view))
             {
-                Vector2 pivot = rig.GetBonePivot(shape.Bone);
+                Vector2 pivot = rig.GetBonePivot(shape.Bone, view);
                 PosedReach.Cover(in shape, pivot, in bones[(int)shape.Bone], tilt, ref min, ref max);
                 if (shape.Bone is VectorBoneId.Body or VectorBoneId.Head)
                 {
@@ -68,6 +68,6 @@ internal static class BodySettling
 
     // The trunk, the head, the limbs and the tail hold a body up; auras, capes and floating bits do not.
     private static bool IsSolid(VectorBoneId bone) =>
-        bone is VectorBoneId.Body or VectorBoneId.Head or VectorBoneId.Headgear or VectorBoneId.ArmFront
-            or VectorBoneId.ArmBack or VectorBoneId.LegLeft or VectorBoneId.LegRight or VectorBoneId.Tail;
+        bone is VectorBoneId.Body or VectorBoneId.Head or VectorBoneId.Headgear or VectorBoneId.Tail
+        || ProfileLimbs.Bones.Contains(bone);
 }

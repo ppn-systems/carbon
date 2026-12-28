@@ -20,4 +20,7 @@ public enum VectorFacingFilter : byte
 
     /// <summary>Visible whenever not facing North.</summary>
     NotNorth = 4,
+
+    /// <summary>Visible from the front and from behind: what a profile draws in another way.</summary>
+    NotSide = 5,
 }
