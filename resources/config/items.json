@@ -6110,7 +6110,7 @@
       "rarity": "rare",
       "tier": 4,
       "maxStack": 5,
-      "basePrice": 600,
+      "basePrice": 1100,
       "maxDurability": 0,
       "vendorBuyable": false,
       "callsWorldBoss": true,
