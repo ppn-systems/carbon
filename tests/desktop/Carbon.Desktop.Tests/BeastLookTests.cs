@@ -22,7 +22,7 @@ namespace Carbon.Desktop.Tests;
 public sealed class BeastLookTests
 {
     // The words a shape may name its view with; the compiler reads any other word as "every view".
-    private static readonly string[] s_views = ["any", "south", "side", "north", "notNorth"];
+    private static readonly string[] s_views = ["any", "south", "side", "north", "notNorth", "notSide"];
 
     private static readonly Vector2 s_foot = new(150f, 150f);
 
