@@ -28,6 +28,8 @@ internal sealed class WorldFormPage : IMenuPage
     private readonly MenuButton _cancel = new(GameText.Get("singleplayer.cancel"), MenuButtonStyle.Secondary);
     private readonly MenuButtonRing<WorldFormStop> _ring;
     private readonly MenuButton _rules = new(string.Empty);
+    private string _summary = string.Empty;
+    private RectangleF _summaryBox;
     private WorldRules? _wordedRules;
     private int _wordedLanguage = -1;
 
@@ -78,7 +80,8 @@ internal sealed class WorldFormPage : IMenuPage
         const float formW = 520f;
         float fx = MathF.Floor((width - formW) * 0.5f);
         _controls.Layout(fx, bandTop + 46f, formW);
-        _rules.Bounds = new RectangleF(fx, _controls.Cheats.Bounds.Bottom + 14f, formW, 40f);
+        _rules.Bounds = new RectangleF(fx, _controls.Cheats.Bounds.Bottom + 24f, formW, 40f);
+        _summaryBox = new RectangleF(fx, _rules.Bounds.Bottom + 6f, formW, 20f);
         float halfW = MathF.Floor((formW - 14f) * 0.5f);
         float btnY = bandBottom + 24f;
         _confirm.Bounds = new RectangleF(fx, btnY, halfW, 40f);
@@ -156,6 +159,7 @@ internal sealed class WorldFormPage : IMenuPage
     {
         _controls.DrawTexts(spriteBatch, font);
         _ring.DrawTexts(spriteBatch, font);
+        UiText.DrawCenteredText(spriteBatch, font, _summary, in _summaryBox, UiPalette.TextMuted, UiPalette.TextOutline, 1f);
     }
 
     private void UpdateControls(in MenuFrame frame, bool activate)
@@ -184,7 +188,7 @@ internal sealed class WorldFormPage : IMenuPage
         _controls.Follow();
     }
 
-    // The row's words are built again only when the rules or the language changed.
+    // The words under the row are built again only when the rules or the language changed.
     private void WordRules()
     {
         int language = GameText.Current.Version;
@@ -192,7 +196,8 @@ internal sealed class WorldFormPage : IMenuPage
         {
             _wordedLanguage = language;
             _wordedRules = _draft.Rules;
-            _rules.Text = GameText.Format("rules.row", new TextArg("summary", WorldRuleWords.Summary(_draft.Rules)));
+            _rules.Text = GameText.Get("rules.title");
+            _summary = WorldRuleWords.Summary(_draft.Rules);
         }
     }
 

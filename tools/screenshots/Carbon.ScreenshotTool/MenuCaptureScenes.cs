@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Networking.Identity;
 using Carbon.Desktop.Scenes;
+using Carbon.Desktop.Scenes.Browsing;
 using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Graphics.Scenes.Abstractions;
 using Carbon.Graphics.Scenes.Base;
@@ -35,6 +36,8 @@ internal static class MenuCaptureScenes
         ["singleplayer"] = "singleplayer",
         ["server"] = "server",
         ["world_list"] = "singleplayer",
+        ["world_form"] = "singleplayer",
+        ["world_rules"] = "singleplayer",
         ["language_list"] = "language",
         ["mods_list"] = "mods",
         [Login] = JoinScene,
@@ -72,6 +75,8 @@ internal static class MenuCaptureScenes
             "singleplayer" => () => new SingleplayerWorldScene(flow),
             "server" => () => new ServerSelectScene(flow),
             "world_list" => () => Worlds(flow),
+            "world_form" => () => WorldForm(flow, showsRules: false),
+            "world_rules" => () => WorldForm(flow, showsRules: true),
             "language_list" => () => Languages(flow),
             "mods_list" => () => Mods(flow),
             Login => () => JoinWithAccount(flow),
@@ -84,6 +89,21 @@ internal static class MenuCaptureScenes
     {
         CaptureListSamples.Worlds(flow);
         return new SingleplayerWorldScene(flow);
+    }
+
+    // The form of a new world with rules that differ, or the page of those rules.
+    private static SingleplayerWorldScene WorldForm(MenuFlow flow, bool showsRules)
+    {
+        SingleplayerWorldScene scene = new(flow);
+        scene.Form.Draft.OpenCreate();
+        scene.Form.Draft.Rules = CaptureListSamples.Harsh;
+        scene.Take(null, MenuStep.Form);
+        if (showsRules)
+        {
+            scene.Take(null, MenuStep.Detail);
+        }
+
+        return scene;
     }
 
     private static LanguageScene Languages(MenuFlow flow)
