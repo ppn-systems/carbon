@@ -1,15 +1,19 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Settings;
 
-/// <summary>Where the rows of the Local Network page stand, from the panel's origin.</summary>
+/// <summary>
+/// Where the rows of the Local Network page stand, from the panel's origin. What follows the addresses starts under the last
+/// one shown (<c>rows</c>), so that a short list leaves no hole.
+/// </summary>
 internal static class SettingsLanLayout
 {
     internal const float Width = SettingsModalLayout.OptionsPanelW;
-    internal const float Height = 524f;
+    internal const float Height = 540f;
     internal const int AddressRows = 4;
     internal const int GuestRows = 7;
 
@@ -31,19 +35,21 @@ internal static class SettingsLanLayout
         return new RectangleF(address.Right - 136f, address.Y, 136f, address.Height);
     }
 
-    internal static RectangleF Hint(float ox, float oy) => new(ox + UiMetrics.WindowInset, oy + 252f, Inner, 22f);
+    internal static RectangleF Hint(float ox, float oy, int rows, int line) =>
+        new(ox + UiMetrics.WindowInset, oy + BelowAddresses(rows) + (line * 22f), Inner, 22f);
 
-    internal static RectangleF GuestHeading(float ox, float oy) => new(ox + UiMetrics.WindowInset, oy + 284f, Inner, 22f);
+    internal static RectangleF GuestHeading(float ox, float oy, int rows) =>
+        new(ox + UiMetrics.WindowInset, oy + BelowAddresses(rows) + 52f, Inner, 22f);
 
-    internal static RectangleF Guest(float ox, float oy, int index) => new(
+    internal static RectangleF Guest(float ox, float oy, int rows, int index) => new(
         ox + UiMetrics.WindowInset + (index % 2 * (Column + UiMetrics.WindowCardGap)),
-        oy + 310f + (index / 2 * Pitch),
+        oy + BelowAddresses(rows) + 78f + (index / 2 * Pitch),
         Column,
         RowHeight);
 
-    internal static RectangleF SendOut(float ox, float oy, int index)
+    internal static RectangleF SendOut(float ox, float oy, int rows, int index)
     {
-        RectangleF guest = Guest(ox, oy, index);
+        RectangleF guest = Guest(ox, oy, rows, index);
         return new RectangleF(guest.Right - 112f, guest.Y, 112f, guest.Height);
     }
 
@@ -51,4 +57,6 @@ internal static class SettingsLanLayout
 
     internal static RectangleF Done(float ox, float oy) =>
         new(ox + UiMetrics.WindowInset + Column + UiMetrics.WindowCardGap, oy + Height - 56f, Column, 40f);
+
+    private static float BelowAddresses(int rows) => 112f + (Math.Clamp(rows, 1, AddressRows) * Pitch);
 }

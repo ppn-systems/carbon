@@ -22,8 +22,12 @@ internal sealed class ScenePause(MenuFlow flow, HudOverlayRenderer hud, SceneSou
     {
         // A run that drives itself has no one to pause for (D8).
         bool played = flow.Capture is null && !flow.Options.Automation.DrivesItself;
-        // The HUD shows what takes a second player from the moment one may come (ADR-203 D5).
-        hud.State.Lan = flow.LocalWorld.Lan ?? LanStatus.Closed;
+        // The HUD shows what takes a second player from the moment one may come (ADR-203 D5). Only an own world has a door.
+        if (flow.Target.IsOwnWorld)
+        {
+            hud.State.Lan = flow.LocalWorld.Lan ?? LanStatus.Closed;
+        }
+
         this.Hold(_wish.Step(new PauseSituation(
             OwnWorld: flow.Target.IsOwnWorld && played,
             MenuOpen: hud.SettingsWindow.IsOpen && hud.State.IsVisible,

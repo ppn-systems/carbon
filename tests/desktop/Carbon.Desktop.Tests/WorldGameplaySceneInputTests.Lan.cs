@@ -56,10 +56,10 @@ public sealed partial class WorldGameplaySceneInputTests
         this.Click(MouseButton.Left, SettingsLanLayout.Copy(ox, oy, 0).Center);
         _context.Window.Received(1).TrySetClipboard("192.168.1.20:57210");
 
-        this.Click(MouseButton.Left, SettingsLanLayout.SendOut(ox, oy, 0).Center);
+        this.Click(MouseButton.Left, SettingsLanLayout.SendOut(ox, oy, 1, 0).Center);
         _localWorld.DidNotReceive().TrySendOut(Arg.Any<string>());
         now += 1.0;
-        this.Click(MouseButton.Left, SettingsLanLayout.SendOut(ox, oy, 0).Center);
+        this.Click(MouseButton.Left, SettingsLanLayout.SendOut(ox, oy, 1, 0).Center);
         _localWorld.Received(1).TrySendOut("binh");
 
         this.Click(MouseButton.Left, SettingsLanLayout.Close(ox, oy).Center);

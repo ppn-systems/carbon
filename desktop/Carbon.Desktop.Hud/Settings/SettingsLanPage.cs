@@ -60,7 +60,7 @@ internal sealed class SettingsLanPage(Func<double> clock) : SettingsPageView
 
         for (int i = 0; i < this.GuestCount; i++)
         {
-            targets.Add(SettingsLanLayout.SendOut(ox, oy, i));
+            targets.Add(SettingsLanLayout.SendOut(ox, oy, this.AddressCount, i));
         }
 
         targets.Add(SettingsLanLayout.Close(ox, oy));
@@ -81,7 +81,7 @@ internal sealed class SettingsLanPage(Func<double> clock) : SettingsPageView
 
         for (int i = 0; i < this.GuestCount; i++)
         {
-            if (SettingsLanLayout.SendOut(ox, oy, i).Contains(point))
+            if (SettingsLanLayout.SendOut(ox, oy, this.AddressCount, i).Contains(point))
             {
                 if (!_sendOut.Press(door.Guests[i], clock()))
                 {
@@ -113,7 +113,7 @@ internal sealed class SettingsLanPage(Func<double> clock) : SettingsPageView
 
         for (int i = 0; i < this.GuestCount; i++)
         {
-            RectangleF button = SettingsLanLayout.SendOut(ox, oy, i);
+            RectangleF button = SettingsLanLayout.SendOut(ox, oy, this.AddressCount, i);
             UiButtonKind kind = this.IsAsked(this.Door.Guests[i]) ? UiButtonKind.Danger : UiButtonKind.Secondary;
             UiButton.Draw(pass.SpriteBatch, pass.Skin, in button, kind, UiButton.Resolve(in button, pass.Mouse, pointerDown: false));
         }
@@ -129,16 +129,18 @@ internal sealed class SettingsLanPage(Func<double> clock) : SettingsPageView
         string heading = door.Addresses.Count > 0 || door.State != LanDoorState.Open ? "settings.lan_addresses" : "settings.lan_no_address";
         this.Line(spriteBatch, font, GameText.Get(heading), SettingsLanLayout.AddressHeading(ox, oy), UiPalette.TextMuted);
         this.DrawAddresses(spriteBatch, font, door, ox, oy);
-        this.Line(spriteBatch, font, GameText.Get("settings.lan_how"), SettingsLanLayout.Hint(ox, oy), UiPalette.TextMuted);
+        this.Line(spriteBatch, font, GameText.Get("settings.lan_how"), SettingsLanLayout.Hint(ox, oy, this.AddressCount, 0), UiPalette.TextMuted);
+        this.Line(
+            spriteBatch, font, GameText.Get("settings.lan_firewall"), SettingsLanLayout.Hint(ox, oy, this.AddressCount, 1), UiPalette.TextMuted);
         this.Line(
             spriteBatch, font, GameText.Get(door.Guests.Count == 0 ? "settings.lan_no_guests" : "settings.lan_guests"),
-            SettingsLanLayout.GuestHeading(ox, oy), UiPalette.TextMuted);
+            SettingsLanLayout.GuestHeading(ox, oy, this.AddressCount), UiPalette.TextMuted);
         for (int i = 0; i < this.GuestCount; i++)
         {
-            RectangleF guest = SettingsLanLayout.Guest(ox, oy, i);
-            RectangleF name = new(guest.X, guest.Y, SettingsLanLayout.SendOut(ox, oy, i).X - guest.X - 8f, guest.Height);
+            RectangleF guest = SettingsLanLayout.Guest(ox, oy, this.AddressCount, i);
+            RectangleF name = new(guest.X, guest.Y, SettingsLanLayout.SendOut(ox, oy, this.AddressCount, i).X - guest.X - 8f, guest.Height);
             this.Line(spriteBatch, font, door.Guests[i], name, UiPalette.TextPrimary);
-            RectangleF button = SettingsLanLayout.SendOut(ox, oy, i);
+            RectangleF button = SettingsLanLayout.SendOut(ox, oy, this.AddressCount, i);
             string label = this.IsAsked(door.Guests[i]) ? "settings.lan_send_out_confirm" : "settings.lan_send_out";
             this.Line(spriteBatch, font, GameText.Get(label), button, UiPalette.TextPrimary);
         }
