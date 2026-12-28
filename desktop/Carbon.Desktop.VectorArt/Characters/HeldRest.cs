@@ -23,7 +23,7 @@ internal static class HeldRest
     // A sword hand in profile is held out in front of the body and keeps a part of the walking swing.
     private const float SwordSwingKept = 0.4f;
 
-    private const float ShoulderReach = 4f;
+    private const float ShoulderSlide = 4f;
 
     private static readonly Vector2 s_swordHand = new(6.8f, -12.4f);
 
@@ -76,8 +76,8 @@ internal static class HeldRest
     /// Gets how far, in design units, the item at rest slides out along itself past the hand: a tool in profile is held
     /// nearer the end of its handle, so that its head clears the hair.
     /// </summary>
-    internal static float Reach(HeldRestStyle style, RigView view) =>
-        style == HeldRestStyle.Shoulder && view == RigView.Side ? ShoulderReach : 0f;
+    internal static float Slide(HeldRestStyle style, RigView view) =>
+        style == HeldRestStyle.Shoulder && view == RigView.Side ? ShoulderSlide : 0f;
 
     /// <summary>Turns, and for a shoulder weapon or a staff shortens, the front arm so that its hand carries the item.</summary>
     /// <param name="arm">The front arm's evaluated pose.</param>
