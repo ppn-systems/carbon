@@ -158,6 +158,9 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
         return _species.TryPickAnyLand(roll, this.IsNight, this.IsNight && this.IsBloodMoon, _scaling.LevelAt(originDistance, out _), out monsterIndex);
     }
 
+    /// <summary>Gets how far <paramref name="position"/> is from the world origin, which gives a monster its stage.</summary>
+    public float OriginDistance(Vector2 position) => Vector2.Distance(position, _worldOrigin);
+
     /// <summary>Gets how far from a village nothing spawns, in tiles.</summary>
     public int VillageSafeMarginTiles => _config.VillageSafeMarginTiles;
 

@@ -30,6 +30,13 @@ internal static class FloorBaker
             return;
         }
 
+        // ADR-205: fallen stones lie loose and cast no edge shadow.
+        if (floorType == StructureKind.Rubble)
+        {
+            RubbleBaker.Bake(in t, wtx, wty, x, y, u);
+            return;
+        }
+
         bool hasN = StructureNeighbours.HasFloorContinuity(world, wtx, wty - 1);
         bool hasE = StructureNeighbours.HasFloorContinuity(world, wtx + 1, wty);
         bool hasS = StructureNeighbours.HasFloorContinuity(world, wtx, wty + 1);

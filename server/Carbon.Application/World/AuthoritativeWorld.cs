@@ -207,6 +207,9 @@ public sealed class AuthoritativeWorld
     /// <summary>Test seam: the creature systems, to start a monster attack directly.</summary>
     internal CreatureSystems Creatures => _parts.Creatures;
 
+    /// <summary>Gets the outposts players have come near; <see langword="null"/> in a world without them.</summary>
+    internal Outposts.OutpostGarrisons? Outposts => _parts.Outposts;
+
     /// <summary>Gets the streamed chunk world (tests read chunk deltas through it).</summary>
     internal ChunkWorld2D Chunks => _parts.ChunkWorld;
 

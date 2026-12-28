@@ -27,6 +27,7 @@ internal static class ChunkDeltaCodec
             PlantedSection.SizeOf(delta.Props) +
             RestoreSection.SizeOf(delta.Props.Restores) +
             NoRoofSection.SizeOf(delta.Buildings) +
+            FallenSection.SizeOf(delta.Buildings) +
             FurnaceSection.SizeOf(delta.Contents) +
             ChestSection.SizeOf(delta.Contents) +
             NameSection.SizeOf(delta.Contents) +
@@ -47,6 +48,7 @@ internal static class ChunkDeltaCodec
         PlantedSection.Write(ref writer, delta.Props);
         RestoreSection.Write(ref writer, delta.Props.Restores);
         NoRoofSection.Write(ref writer, delta.Buildings);
+        FallenSection.Write(ref writer, delta.Buildings);
         FurnaceSection.Write(ref writer, delta.Contents);
         ChestSection.Write(ref writer, delta.Contents);
         NameSection.Write(ref writer, delta.Contents);
@@ -82,6 +84,7 @@ internal static class ChunkDeltaCodec
         PlantedSection.Read(ref reader, delta.Props);
         RestoreSection.Read(ref reader, delta.Props.Restores);
         NoRoofSection.Read(ref reader, delta.Buildings);
+        FallenSection.Read(ref reader, delta.Buildings);
         FurnaceSection.Read(ref reader, delta.Contents);
         ChestSection.Read(ref reader, delta.Contents);
         NameSection.Read(ref reader, delta.Contents);
