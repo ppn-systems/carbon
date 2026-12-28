@@ -375,6 +375,7 @@ Tab: page=Create focus=mode question=- world=World 0 listed=3 search='' name='Ne
 Right: page=Create focus=mode question=- world=World 0 listed=3 search='' name='New World two' seed='abc' mode=Creative cheats=False status='' scene=- calls=-
 Tab: page=Create focus=cheats question=- world=World 0 listed=3 search='' name='New World two' seed='abc' mode=Creative cheats=False status='' scene=- calls=-
 Space: page=Create focus=cheats question=- world=World 0 listed=3 search='' name='New World two' seed='abc' mode=Creative cheats=True status='' scene=- calls=-
+Tab: page=Create focus=rules question=- world=World 0 listed=3 search='' name='New World two' seed='abc' mode=Creative cheats=True status='' scene=- calls=-
 Tab: page=Create focus=confirm question=- world=World 0 listed=3 search='' name='New World two' seed='abc' mode=Creative cheats=True status='' scene=- calls=-
 Enter: page=List focus=list question=- world=New World two listed=4 search='' status='' scene=WorldLoading(New World two) calls=create[New World two,16654208175385433931,True,Creative]
 == world space on empty list
@@ -451,6 +452,7 @@ click:640,239: page=List focus=list question=- world=World 1 listed=3 search='' 
 click:365,665: page=Edit focus=name question=- world=World 1 listed=3 search='' name='World 1' seed='15838' mode=Creative cheats=True status='' scene=- calls=-
 Tab: page=Edit focus=mode question=- world=World 1 listed=3 search='' name='World 1' seed='15838' mode=Creative cheats=True status='' scene=- calls=-
 Tab: page=Edit focus=cheats question=- world=World 1 listed=3 search='' name='World 1' seed='15838' mode=Creative cheats=True status='' scene=- calls=-
+Tab: page=Edit focus=rules question=- world=World 1 listed=3 search='' name='World 1' seed='15838' mode=Creative cheats=True status='' scene=- calls=-
 Tab: page=Edit focus=confirm question=- world=World 1 listed=3 search='' name='World 1' seed='15838' mode=Creative cheats=True status='' scene=- calls=-
 Tab: page=Edit focus=cancel question=- world=World 1 listed=3 search='' name='World 1' seed='15838' mode=Creative cheats=True status='' scene=- calls=-
 Tab: page=Edit focus=name question=- world=World 1 listed=3 search='' name='World 1' seed='15838' mode=Creative cheats=True status='' scene=- calls=-
@@ -524,6 +526,7 @@ click:513,640: page=List focus=list question=- world=New World listed=4 search='
 open: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
 click:365,665: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=False status='' scene=- calls=-
 Tab: page=Edit focus=cheats question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Edit focus=rules question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=False status='' scene=- calls=-
 Tab: page=Edit focus=confirm question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=False status='' scene=- calls=-
 Tab: page=Edit focus=cancel question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=False status='' scene=- calls=-
 Tab: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=False status='' scene=- calls=-
@@ -559,6 +562,7 @@ Tab: page=Create focus=seed question=- world=World 0 listed=3 search='' name='Ne
 Tab: page=Create focus=dice question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
 Tab: page=Create focus=mode question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
 Tab: page=Create focus=cheats question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=rules question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
 Tab: page=Create focus=confirm question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
 Tab: page=Create focus=cancel question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
 Space: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=-
@@ -572,6 +576,7 @@ open: page=List focus=list question=- world=World 0 listed=3 search='' status=''
 click:365,665: page=Edit focus=name question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=False status='' scene=- calls=-
 Tab: page=Edit focus=cheats question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=False status='' scene=- calls=-
 Enter: page=Edit focus=cheats question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=True status='' scene=- calls=-
+Tab: page=Edit focus=rules question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=True status='' scene=- calls=-
 Tab: page=Edit focus=confirm question=- world=World 0 listed=3 search='' name='World 0' seed='7919' mode=Survival cheats=True status='' scene=- calls=-
 Enter: page=List focus=list question=- world=World 0 listed=3 search='' status='' scene=- calls=update[world_0,World 0,True,Survival]
 == world double click
@@ -630,6 +635,7 @@ Tab: page=Create focus=seed question=- world=World 0 listed=3 search='' name='Ne
 Tab: page=Create focus=dice question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
 Tab: page=Create focus=mode question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
 Tab: page=Create focus=cheats question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
+Tab: page=Create focus=rules question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
 Tab: page=Create focus=confirm question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
 Tab: page=Create focus=cancel question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
 Tab: page=Create focus=name question=- world=World 0 listed=3 search='' name='New World' seed='random' mode=Survival cheats=False status='' scene=- calls=-
@@ -681,30 +687,30 @@ focus 8: draws=27 vertices=10969 115BC8CE5B96CD70
 search: draws=27 vertices=10085 C100DE7705821322
 question: draws=27 vertices=10961 4E48DE4360CA4F71
 question delete focused: draws=27 vertices=11649 C76C69075974EB0C
-create 0: draws=27 vertices=10131 65784279182EF7F1
-create 1: draws=27 vertices=10531 8BA1C68B3716A540
-create 2: draws=27 vertices=10159 511AF100EF17BD7F
-create 3: draws=27 vertices=10159 45DF02B16F88AB0E
-create 4: draws=27 vertices=10159 FF35F46EC283F636
-create 5: draws=27 vertices=10159 1974749B044EE287
-recreate 0: draws=27 vertices=10139 343BE47ECF894D5C
-recreate 1: draws=27 vertices=10539 97CDC2168AA19C1C
-recreate 2: draws=27 vertices=10167 FD2DA77A409D1F8B
-recreate 3: draws=27 vertices=10167 A9D2358C55B63F19
-recreate 4: draws=27 vertices=10167 B60535223B4F89D2
-recreate 5: draws=27 vertices=10167 4F949B7EA4610D44
-edit 0: draws=27 vertices=9660 41F7A63BF5E2D772
-edit 1: draws=27 vertices=10040 43A87161980346E4
-edit 2: draws=27 vertices=9672 BC67946A2F19335F
-edit 3: draws=27 vertices=9672 6979ED27BFD8328C
-edit 4: draws=27 vertices=9676 D17DAD495E10D8F5
-edit 5: draws=27 vertices=9672 179FD110D9BF3AD4
-edit cheats 0: draws=27 vertices=9668 D71224B3EE57221E
-edit cheats 1: draws=27 vertices=10064 5B6106FBEF32E3AF
-edit cheats 2: draws=27 vertices=9696 91B8ACCF6C957F10
-edit cheats 3: draws=27 vertices=9696 DE244D2813008F28
-edit cheats 4: draws=27 vertices=9696 AF6C668CFF20049B
-edit cheats 5: draws=27 vertices=9700 0D18548B13D1AFE5
+create 0: draws=27 vertices=10291 2CC5CE60AFB33652
+create 1: draws=27 vertices=10691 1E395CEBEAA737B1
+create 2: draws=27 vertices=10319 44549A4A9B08AD90
+create 3: draws=27 vertices=10319 8D1974708DA7900E
+create 4: draws=27 vertices=10319 6993D645D3E42288
+create 5: draws=27 vertices=10319 6BF8EFCDD8E97E5A
+recreate 0: draws=27 vertices=10299 42126B685820F4D4
+recreate 1: draws=27 vertices=10699 50D91F0431AFF2F6
+recreate 2: draws=27 vertices=10327 C2D216C096761507
+recreate 3: draws=27 vertices=10327 C0938098F286BD27
+recreate 4: draws=27 vertices=10327 B810810F282664A0
+recreate 5: draws=27 vertices=10327 47175FC37604A7B4
+edit 0: draws=27 vertices=9820 BBE7FF998B3DDF75
+edit 1: draws=27 vertices=10200 5A9E96D8FFC3EF76
+edit 2: draws=27 vertices=9832 6F71B4F43A285E0E
+edit 3: draws=27 vertices=9832 82DD21354DB5DB4E
+edit 4: draws=27 vertices=9832 97411C522BBF913A
+edit 5: draws=27 vertices=9836 603CBE24FDA5E5C5
+edit cheats 0: draws=27 vertices=9828 E243D6310BAD4401
+edit cheats 1: draws=27 vertices=10224 9EE8FAA0EA4EE4F4
+edit cheats 2: draws=27 vertices=9856 B7527C903A76BAEF
+edit cheats 3: draws=27 vertices=9856 B71B3097EC904FB8
+edit cheats 4: draws=27 vertices=9856 3CC99FA94BC4EE35
+edit cheats 5: draws=27 vertices=9856 40FDA356D43D8C3B
 == pictures worlds vi 1280
 empty: draws=27 vertices=10019 591F5F1035F3EC7E
 short: draws=27 vertices=10945 28E49EA8848709FC
@@ -722,30 +728,30 @@ focus 8: draws=27 vertices=10945 21878AB06A213503
 search: draws=27 vertices=10045 89F3D939EBCCD2AB
 question: draws=27 vertices=10937 24169124FC472A64
 question delete focused: draws=27 vertices=11473 6C0C75F035BD1EF6
-create 0: draws=27 vertices=10099 4191112F5A5DC465
-create 1: draws=27 vertices=10483 453D3658B492C42F
-create 2: draws=27 vertices=10127 8EFB15F97E852970
-create 3: draws=27 vertices=10127 B17A81DA939F848C
-create 4: draws=27 vertices=10127 41F0E115D29DA757
-create 5: draws=27 vertices=10127 72508E87787D33B9
-recreate 0: draws=27 vertices=10091 B00FC9923721E988
-recreate 1: draws=27 vertices=10475 67AB3C83FDEE33F8
-recreate 2: draws=27 vertices=10119 13809C3F18EB6EF7
-recreate 3: draws=27 vertices=10119 EF0443ED2BCB3F13
-recreate 4: draws=27 vertices=10119 7647369C6569A5DE
-recreate 5: draws=27 vertices=10119 950A2BF5BC431752
-edit 0: draws=27 vertices=9644 90022FAA4AC7CA97
-edit 1: draws=27 vertices=10008 34B049893AF04C05
-edit 2: draws=27 vertices=9656 1D9365F33C1BA5C4
-edit 3: draws=27 vertices=9656 F90643CFB75AF0F8
-edit 4: draws=27 vertices=9660 3064EE70209A8184
-edit 5: draws=27 vertices=9656 2FAC052CC5E8540B
-edit cheats 0: draws=27 vertices=9652 F3902AF5EDE73F1B
-edit cheats 1: draws=27 vertices=10032 DB4013EBB0660667
-edit cheats 2: draws=27 vertices=9680 294DC8D98C5BD8FB
-edit cheats 3: draws=27 vertices=9680 0672139D823BB030
-edit cheats 4: draws=27 vertices=9680 1C59F5E6419EFEDC
-edit cheats 5: draws=27 vertices=9684 2C309DAD4D2D9251
+create 0: draws=27 vertices=10259 2B9E0DDB52412CDC
+create 1: draws=27 vertices=10643 6FBEEAB47B69EE31
+create 2: draws=27 vertices=10287 75D49DF921E8BBF4
+create 3: draws=27 vertices=10287 26A0472738139322
+create 4: draws=27 vertices=10287 8913933BC16897B5
+create 5: draws=27 vertices=10287 16E7B97CC1D12F4A
+recreate 0: draws=27 vertices=10251 1CA9FE18FD1D41CA
+recreate 1: draws=27 vertices=10635 086076B134E4FC31
+recreate 2: draws=27 vertices=10279 1DC0B9E2FDADD11D
+recreate 3: draws=27 vertices=10279 09C5BBEA962C9B62
+recreate 4: draws=27 vertices=10279 D716C6F6FA9247DA
+recreate 5: draws=27 vertices=10279 32FCA33F4B6D0AF5
+edit 0: draws=27 vertices=9804 A089627A775CB12F
+edit 1: draws=27 vertices=10168 018F17D50F0F4B11
+edit 2: draws=27 vertices=9816 FA77DCBFE8F17369
+edit 3: draws=27 vertices=9816 F93A41C3E52C4770
+edit 4: draws=27 vertices=9816 A33352935A09C41F
+edit 5: draws=27 vertices=9820 2DDE241D73B136A5
+edit cheats 0: draws=27 vertices=9812 B838A1FF01B2F87E
+edit cheats 1: draws=27 vertices=10192 CD65BB5158998B84
+edit cheats 2: draws=27 vertices=9840 1FB60ABD6DD93799
+edit cheats 3: draws=27 vertices=9840 57CF90EF494F925E
+edit cheats 4: draws=27 vertices=9840 9CD90524981EF010
+edit cheats 5: draws=27 vertices=9840 8A51826ADE1F2FB7
 == pictures worlds vi 1920
 empty: draws=27 vertices=10075 783E6B3138CF362B
 short: draws=27 vertices=11001 7B7B21B802F07848
@@ -763,30 +769,30 @@ focus 8: draws=27 vertices=11001 9CD352684E51812C
 search: draws=27 vertices=10101 3F042FF8DD7DB512
 question: draws=27 vertices=10993 895C732768A92328
 question delete focused: draws=27 vertices=11529 A38425D555A96E81
-create 0: draws=27 vertices=10155 DF5EF2EDFA684A61
-create 1: draws=27 vertices=10539 9A600704C626091F
-create 2: draws=27 vertices=10183 3387070A71E68901
-create 3: draws=27 vertices=10183 FE3CE67D107EB811
-create 4: draws=27 vertices=10183 DD65559AB97024BC
-create 5: draws=27 vertices=10183 02DAAC78878417FD
-recreate 0: draws=27 vertices=10147 ADFFC95297005597
-recreate 1: draws=27 vertices=10531 5B403772C59FC878
-recreate 2: draws=27 vertices=10175 792B73B89C1F3CD1
-recreate 3: draws=27 vertices=10175 5E58FCE247D3F34F
-recreate 4: draws=27 vertices=10175 56287916F88F1D35
-recreate 5: draws=27 vertices=10175 44DCEF2C32F70EE9
-edit 0: draws=27 vertices=9700 53C310D9AABB880D
-edit 1: draws=27 vertices=10064 1D3E52F38DE9BA2A
-edit 2: draws=27 vertices=9712 331874DC0B64A7A8
-edit 3: draws=27 vertices=9712 4624CE13478336E4
-edit 4: draws=27 vertices=9716 E397CF41498987B3
-edit 5: draws=27 vertices=9712 D8FE917EEFA824EB
-edit cheats 0: draws=27 vertices=9708 F75D8DED7826B0D9
-edit cheats 1: draws=27 vertices=10088 229065A526554624
-edit cheats 2: draws=27 vertices=9736 C1209485600EF7A1
-edit cheats 3: draws=27 vertices=9736 82CE95792645A371
-edit cheats 4: draws=27 vertices=9736 5E5352E7DFF224BB
-edit cheats 5: draws=27 vertices=9740 D5B464C516F9E461
+create 0: draws=27 vertices=10315 1F5EF419AD5986AB
+create 1: draws=27 vertices=10699 9BFCEA714946323C
+create 2: draws=27 vertices=10343 8A7F0C7A10E73CD8
+create 3: draws=27 vertices=10343 7DCAED8499D90AA2
+create 4: draws=27 vertices=10343 77A58E4B4582F4D1
+create 5: draws=27 vertices=10343 9D4C190284714454
+recreate 0: draws=27 vertices=10307 BA5D45FDBC7DCEC0
+recreate 1: draws=27 vertices=10691 AA425FB3A6EA74FB
+recreate 2: draws=27 vertices=10335 EC5334C6240C7A6C
+recreate 3: draws=27 vertices=10335 017F19C80B4DCEB2
+recreate 4: draws=27 vertices=10335 2E8AB919156E5E30
+recreate 5: draws=27 vertices=10335 1DC3E69948E234C0
+edit 0: draws=27 vertices=9860 1672BD00691EC96E
+edit 1: draws=27 vertices=10224 59EBC7EB933C7786
+edit 2: draws=27 vertices=9872 81A7DD90BCD11990
+edit 3: draws=27 vertices=9872 BA2D871D3047C7CA
+edit 4: draws=27 vertices=9872 A89AA02D8E9A7C7D
+edit 5: draws=27 vertices=9876 36D15133C64F2F9C
+edit cheats 0: draws=27 vertices=9868 D5D8726160D547CC
+edit cheats 1: draws=27 vertices=10248 F4B61FD95FFBA377
+edit cheats 2: draws=27 vertices=9896 244DC4CE64A6B9D8
+edit cheats 3: draws=27 vertices=9896 41D18ACC08CCE534
+edit cheats 4: draws=27 vertices=9896 EE9DFF103E413EF0
+edit cheats 5: draws=27 vertices=9896 4072DF9B2E93A9A2
 == pictures worlds en 1920
 empty: draws=27 vertices=10083 09917B5EE3FA11C7
 short: draws=27 vertices=11025 9CA0CC0222533E9C
@@ -804,30 +810,30 @@ focus 8: draws=27 vertices=11025 B358A2152A2172D0
 search: draws=27 vertices=10141 24C8F9AE76B0AA65
 question: draws=27 vertices=11017 814471E0AFB700A4
 question delete focused: draws=27 vertices=11705 42F2B414A1F81889
-create 0: draws=27 vertices=10187 2D18F08CDB48F2D5
-create 1: draws=27 vertices=10587 8F646D829B237E82
-create 2: draws=27 vertices=10215 90779D55F12FC2A6
-create 3: draws=27 vertices=10215 B5255FFFE62F7C86
-create 4: draws=27 vertices=10215 76D7A9D19AED1144
-create 5: draws=27 vertices=10215 091FC0DB43C71142
-recreate 0: draws=27 vertices=10195 48490F50F5E5EED9
-recreate 1: draws=27 vertices=10595 9FAE30776EB264C0
-recreate 2: draws=27 vertices=10223 7884F7BF74671026
-recreate 3: draws=27 vertices=10223 E59605C0E410BAE1
-recreate 4: draws=27 vertices=10223 F845AECAB7731718
-recreate 5: draws=27 vertices=10223 1842E856D314D962
-edit 0: draws=27 vertices=9716 14F473569BB99706
-edit 1: draws=27 vertices=10096 176A0EEB54F06EDD
-edit 2: draws=27 vertices=9728 22003DF08EC369F3
-edit 3: draws=27 vertices=9728 B81587B23DC6DED1
-edit 4: draws=27 vertices=9732 8A81E783D4D275BF
-edit 5: draws=27 vertices=9728 C9216CE73F0C2147
-edit cheats 0: draws=27 vertices=9724 141B6EE6B8C5AC24
-edit cheats 1: draws=27 vertices=10120 130D7AA6E400E16A
-edit cheats 2: draws=27 vertices=9752 1CBEA4593E5136E1
-edit cheats 3: draws=27 vertices=9752 F89EE67CCBAA2CBB
-edit cheats 4: draws=27 vertices=9752 30CAF6EE69A3E9E9
-edit cheats 5: draws=27 vertices=9756 176CD60A578ED1AB
+create 0: draws=27 vertices=10347 4EC33AFD6D5A8FB5
+create 1: draws=27 vertices=10747 81BB7942B6FCD865
+create 2: draws=27 vertices=10375 742C057A8E894CC0
+create 3: draws=27 vertices=10375 3BFBC5C91A1A682C
+create 4: draws=27 vertices=10375 8ACF2D95C491EAAD
+create 5: draws=27 vertices=10375 322F96F4F978D2A2
+recreate 0: draws=27 vertices=10355 2A8451859DBF9BE4
+recreate 1: draws=27 vertices=10755 40F3A51A1F0102AC
+recreate 2: draws=27 vertices=10383 091D6BEAF2F65370
+recreate 3: draws=27 vertices=10383 F0679CAE2080294B
+recreate 4: draws=27 vertices=10383 22355AFAFDAF5774
+recreate 5: draws=27 vertices=10383 47BE625C98A15558
+edit 0: draws=27 vertices=9876 35E0D068F24BEC52
+edit 1: draws=27 vertices=10256 A77D5F3690DF03B4
+edit 2: draws=27 vertices=9888 CD95C53E5DF6834D
+edit 3: draws=27 vertices=9888 20AFB8E73E038E19
+edit 4: draws=27 vertices=9888 86270C57A7572F85
+edit 5: draws=27 vertices=9892 64CF345431097F9A
+edit cheats 0: draws=27 vertices=9884 F335AD187F45C077
+edit cheats 1: draws=27 vertices=10280 8E1AE46B04354A9D
+edit cheats 2: draws=27 vertices=9912 F018232BEA86DAA3
+edit cheats 3: draws=27 vertices=9912 283A5AA959DEEF0A
+edit cheats 4: draws=27 vertices=9912 686BD92A157E4069
+edit cheats 5: draws=27 vertices=9912 9DCA1D7FC85843B0
 == start last played not written
 failed=False error='' local=True notice='The world could not be saved. Check the worlds folder.' scene=- calls=host start[world_0];touch[world_0];login[127.0.0.1:59001,local,SECRET];characters;enter
 later scene=WorldGameplay

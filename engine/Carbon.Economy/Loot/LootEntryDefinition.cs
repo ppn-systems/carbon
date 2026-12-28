@@ -24,4 +24,7 @@ public sealed record LootEntryDefinition
 
     /// <summary>Gets the last monster level that can drop the entry (<c>0</c> = no upper bound).</summary>
     public int MaxLevel { get; set; }
+
+    /// <summary>Gets a value indicating whether <see cref="LootTableDocument.RareSharePercent"/> raises this entry.</summary>
+    public bool Rare { get; set; }
 }

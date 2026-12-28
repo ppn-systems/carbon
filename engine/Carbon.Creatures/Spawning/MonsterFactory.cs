@@ -52,13 +52,15 @@ public static class MonsterFactory
 
         entities.SetCollider(monster, collider);
         entities.SetVelocity(monster, new Velocity2D(Vector2.Zero));
-        entities.SetHealth(monster, new HealthComponent(stats.MaxHealth, stats.MaxHealth));
+        float maxHealth = stats.MaxHealth * catalog.Toughness.Health;
+        float damage = stats.Damage * catalog.Toughness.Damage;
+        entities.SetHealth(monster, new HealthComponent(maxHealth, maxHealth));
 
         // ADR-044: reuses a sheet released by a despawned monster before creating one.
         StatSheet sheet = entities.GetAttachmentStore<StatSheet>().GetOrAdd(monster, static () => new StatSheet());
-        sheet.SetBase(StatKind.MaxHealth, stats.MaxHealth);
+        sheet.SetBase(StatKind.MaxHealth, maxHealth);
         sheet.SetBase(StatKind.MoveSpeed, stats.MoveSpeed);
-        sheet.SetBase(StatKind.AttackPower, stats.Damage);
+        sheet.SetBase(StatKind.AttackPower, damage);
         sheet.SetBase(StatKind.Defense, stats.Armor);
 
         MonsterBehaviorDefinition behavior = def.Behavior;
@@ -91,11 +93,11 @@ public static class MonsterFactory
             NightAggroMultiplier: nightAggro,
             NightLeashMultiplier: behavior.NightLeashMultiplier));
         entities.SetComponent(monster, new MonsterComponent(
-            monsterIndex, stats.Level, def.IsElite || resolvedRank >= MonsterRank.Elite, stats.Damage, resolvedRank, birth.AffixMask,
+            monsterIndex, stats.Level, def.IsElite || resolvedRank >= MonsterRank.Elite, damage, resolvedRank, birth.AffixMask,
             birth.Traits));
         entities.SetComponent(monster, default(AttackStateComponent));
 
-        world.Events.Publish(new MonsterSpawnedEvent(monster, monsterIndex, stats.Level, def.IsElite || resolvedRank >= MonsterRank.Elite, stats.IsNight, position, resolvedRank));
+        world.Events.Publish(new MonsterSpawnedEvent(monster, monsterIndex, stats.Level, def.IsElite || resolvedRank >= MonsterRank.Elite, stats.IsNight, position, resolvedRank) { PlainHealth = stats.MaxHealth });
         return monster;
     }
 }
