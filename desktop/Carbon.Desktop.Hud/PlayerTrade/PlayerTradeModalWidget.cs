@@ -71,7 +71,7 @@ internal sealed class PlayerTradeModalWidget
         if (f.Mouse is { } at && TryGetHovered(trade, _slots, in layout, at, out ItemSlot item, out int index, out RectangleF anchor))
         {
             // Never over the partner's offer: that is what the player is checking.
-            _card.Render(in f, in item, in anchor, index, layout.OfferCard(mine: false));
+            _card.Render(f.CardSurface, in item, in anchor, index, layout.OfferCard(mine: false));
         }
         else
         {
