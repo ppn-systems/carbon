@@ -151,8 +151,8 @@ public sealed class PingLineTests : IDisposable
     }
 
     [Theory]
-    [InlineData(false, 17)]
-    [InlineData(true, 19)]
+    [InlineData(false, 18)]
+    [InlineData(true, 21)]
     public void Frame_OptionsPageAt1280By720_HoldsEveryRowAboveDone(bool ownWorld, int lastRow)
     {
         (float ox, float oy, float width, float height) = SettingsModalLayout.Frame(SettingsPage.Options, 1280, 720, ownWorld);

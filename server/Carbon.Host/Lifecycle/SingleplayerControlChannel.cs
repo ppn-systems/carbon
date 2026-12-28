@@ -11,8 +11,8 @@ using Microsoft.Extensions.Logging;
 namespace Carbon.Host.Lifecycle;
 
 /// <summary>
-/// Processes line-oriented singleplayer sidecar control commands (Allow Cheats and GameMode toggles) received over
-/// redirected <c>stdin</c> (ADR-064 / ADR-065 / ADR-078).
+/// Processes line-oriented singleplayer sidecar control commands (the pause, Allow Cheats and GameMode toggles) received
+/// over redirected <c>stdin</c> (ADR-064 / ADR-065 / ADR-078 / ADR-199).
 /// </summary>
 internal sealed class SingleplayerControlChannel
 {
@@ -21,23 +21,37 @@ internal sealed class SingleplayerControlChannel
     private readonly ILogger _logger;
     private readonly IWorldAdminService? _world;
     private readonly GameMode _defaultGameMode;
+    private readonly WorldPause? _pause;
 
     public SingleplayerControlChannel(
         ISingleplayerCheatsOverride cheatsOverride,
         ICommandTreeSynchronizer treeSynchronizer,
         ILogger logger,
         IWorldAdminService? world = null,
-        GameMode defaultGameMode = GameMode.Survival)
+        GameMode defaultGameMode = GameMode.Survival,
+        WorldPause? pause = null)
     {
         _cheatsOverride = cheatsOverride ?? throw new ArgumentNullException(nameof(cheatsOverride));
         _treeSynchronizer = treeSynchronizer ?? throw new ArgumentNullException(nameof(treeSynchronizer));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _world = world;
         _defaultGameMode = defaultGameMode;
+        _pause = pause;
     }
 
     public void HandleLine(string rawLine)
     {
+        if (SidecarControlCommand.TryParsePause(rawLine, out bool paused))
+        {
+            _pause?.Request(paused);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Singleplayer parent asked for the world to {Wish}.", paused ? "pause" : "go on");
+            }
+
+            return;
+        }
+
         if (SidecarControlCommand.TryParseCheats(rawLine, out bool enableCheats))
         {
             List<ulong> affected = [];

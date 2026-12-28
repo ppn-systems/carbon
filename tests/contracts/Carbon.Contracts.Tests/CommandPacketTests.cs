@@ -106,6 +106,22 @@ public sealed class CommandPacketTests
     }
 
     [Fact]
+    public void SidecarControlCommand_Pause_IsOneLineWithOneOrNought()
+    {
+        Assert.Equal("PAUSE 1", SidecarControlCommand.FormatPause(true));
+        Assert.Equal("PAUSE 0", SidecarControlCommand.FormatPause(false));
+
+        Assert.True(SidecarControlCommand.TryParsePause(" pause 1 ", out bool on));
+        Assert.True(on);
+
+        Assert.True(SidecarControlCommand.TryParsePause("PAUSE 0", out bool off));
+        Assert.False(off);
+
+        Assert.False(SidecarControlCommand.TryParsePause(null, out _));
+        Assert.False(SidecarControlCommand.TryParsePause("CHEATS 1", out _));
+    }
+
+    [Fact]
     public void CommandTreeWireCodec_EncodeAndDecode_PreservesNameAliasesAndShape()
     {
         CommandShape shape = new([new CommandForm(
