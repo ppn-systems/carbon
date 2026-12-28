@@ -109,9 +109,17 @@ internal sealed class OutpostRaising(
             return;
         }
 
-        actorsByNetworkId[identity.NetworkId] = profile with { Name = "outpost." + OutpostKinds.Id(place.Site.Kind) + ".leader" };
+        actorsByNetworkId[identity.NetworkId] = profile with { Name = LeaderKey(place.Site.Kind) };
         place.LeaderIsUnnamed = false;
     }
+
+    private static string LeaderKey(OutpostKind kind) => kind switch
+    {
+        OutpostKind.GnollCamp => "outpost.gnoll_camp.leader",
+        OutpostKind.BrokenWatchtower => "outpost.broken_watchtower.leader",
+        OutpostKind.AshenAltar => "outpost.ashen_altar.leader",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Not a kind of outpost."),
+    };
 
     private void Despawn(Entity monster)
     {
