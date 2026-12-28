@@ -95,7 +95,7 @@ public sealed class OutpostWorldTests
     {
         (JourneyWorlds worlds, OutpostSite site) = await this.ArriveAsync().ConfigureAwait(true);
         ChunkWorldSpawnSurface surface = new(worlds.World.Chunks, villageSafeMarginTiles: 0, caveExitSafeMarginTiles: 0);
-        int reach = OutpostLayouts.Of(in site).Reach;
+        const int reach = OutpostLayouts.Reach;
 
         for (int dy = -reach; dy <= reach; dy++)
         {

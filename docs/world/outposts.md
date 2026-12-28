@@ -7,11 +7,12 @@ Places of the open land held by monsters. Beat the leader, bring the banner down
 
 | Kind | Held by | Stands on |
 | :--- | :--- | :--- |
-| Gnoll camp: stakes, barricades, stores, fire | gnolls | plains, forest, savanna, blossom woods |
+| Gnoll camp: stakes, tents, stores, fire | gnolls | plains, forest, savanna, blossom woods |
 | Broken watchtower: broken stone walls and pillars | the dead | tundra, peaks, mesa, desert |
 | Ashen altar: standing stones round a slab, torches | a cult | swamp, jungle, ashland |
 
-`OutpostBiomes` holds the table and `OutpostLayouts` the drawn layouts. `OutpostResolver` places them from the public
+Each kind has three shapes, and `OutpostLayouts` draws every site's own from its tile, so no two are alike. The client
+paints the ground under it from the same site. `OutpostBiomes` holds the table. `OutpostResolver` places them from the public
 seed: its constants give the spacing and the distances kept from the first spawn, villages, shrines, balloons and cave
 mouths. An operator finds the nearest one with `/locate`, by the name of its `OutpostKind`.
 

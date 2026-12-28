@@ -106,7 +106,7 @@ public sealed class OutpostResolver
             return false;
         }
 
-        int reach = OutpostLayouts.Of(in site).Reach;
+        const int reach = OutpostLayouts.Reach;
         return Math.Abs(tileX - site.TileX) <= reach && Math.Abs(tileY - site.TileY) <= reach;
     }
 

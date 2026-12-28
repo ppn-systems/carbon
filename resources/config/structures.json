@@ -952,6 +952,166 @@
       "moveSpeed": 1.0
     },
     {
+      "id": "gnoll_tent",
+      "type": "GnollTent",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Impassable",
+      "buildable": false,
+      "cost": [
+        {
+          "item": "wood_log",
+          "qty": 1
+        }
+      ],
+      "work": 40,
+      "hitPoints": 200,
+      "toolTier": 0,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "sharp_stake",
+      "type": "SharpStake",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Impassable",
+      "buildable": false,
+      "cost": [
+        {
+          "item": "wood_log",
+          "qty": 1
+        }
+      ],
+      "work": 40,
+      "hitPoints": 200,
+      "toolTier": 0,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "supply_crates",
+      "type": "SupplyCrates",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Impassable",
+      "buildable": false,
+      "cost": [
+        {
+          "item": "wood_log",
+          "qty": 1
+        }
+      ],
+      "work": 40,
+      "hitPoints": 200,
+      "toolTier": 0,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "runed_stone",
+      "type": "RunedStone",
+      "category": "Furniture",
+      "material": "Stone",
+      "passability": "Impassable",
+      "buildable": false,
+      "cost": [
+        {
+          "item": "stone_chunk",
+          "qty": 1
+        }
+      ],
+      "work": 40,
+      "hitPoints": 200,
+      "toolTier": 0,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "ruined_wall",
+      "type": "RuinedWall",
+      "category": "Furniture",
+      "material": "Stone",
+      "passability": "Impassable",
+      "buildable": false,
+      "cost": [
+        {
+          "item": "stone_chunk",
+          "qty": 1
+        }
+      ],
+      "work": 40,
+      "hitPoints": 200,
+      "toolTier": 0,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "rubble",
+      "type": "Rubble",
+      "category": "Floor",
+      "material": "Stone",
+      "buildable": false,
+      "cost": [
+        {
+          "item": "stone_chunk",
+          "qty": 1
+        }
+      ],
+      "work": 40,
+      "hitPoints": 200,
+      "toolTier": 0,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "altar_slab",
+      "type": "AltarSlab",
+      "category": "Furniture",
+      "material": "Stone",
+      "passability": "Impassable",
+      "buildable": false,
+      "cost": [
+        {
+          "item": "stone_chunk",
+          "qty": 1
+        }
+      ],
+      "work": 40,
+      "hitPoints": 200,
+      "toolTier": 0,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
       "id": "war_banner",
       "type": "WarBanner",
       "category": "Furniture",

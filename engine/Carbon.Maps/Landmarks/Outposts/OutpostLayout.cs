@@ -79,14 +79,16 @@ public sealed class OutpostLayout
     private static StructureKind PieceOf(char sign) => sign switch
     {
         'X' => StructureKind.WarBanner,
-        'f' => StructureKind.WoodFence,
-        'b' => StructureKind.Barricade,
+        'S' => StructureKind.SharpStake,
+        'T' => StructureKind.GnollTent,
+        'C' => StructureKind.SupplyCrates,
         'c' => StructureKind.Campfire,
-        's' => StructureKind.WoodShelf,
         't' => StructureKind.StandingTorch,
-        'w' => StructureKind.StoneWall,
+        'W' => StructureKind.RuinedWall,
+        'u' => StructureKind.Rubble,
         'p' => StructureKind.RoofPillar,
-        'n' => StructureKind.StoneFloor,
+        'R' => StructureKind.RunedStone,
+        'A' => StructureKind.AltarSlab,
         _ => throw new ArgumentException($"Unknown outpost sign '{sign}'.", nameof(sign)),
     };
 }

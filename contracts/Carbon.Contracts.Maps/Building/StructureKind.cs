@@ -321,4 +321,39 @@ public enum StructureKind : byte
     /// players cannot build it.
     /// </summary>
     WarBanner = 63,
+
+    /// <summary>
+    /// A hide tent of a gnoll camp (ADR-205).
+    /// </summary>
+    GnollTent = 64,
+
+    /// <summary>
+    /// The palisade of a gnoll camp (ADR-205).
+    /// </summary>
+    SharpStake = 65,
+
+    /// <summary>
+    /// What a gnoll camp has plundered (ADR-205).
+    /// </summary>
+    SupplyCrates = 66,
+
+    /// <summary>
+    /// A standing stone round an ashen altar (ADR-205).
+    /// </summary>
+    RunedStone = 67,
+
+    /// <summary>
+    /// A broken wall of a fallen watchtower (ADR-205).
+    /// </summary>
+    RuinedWall = 68,
+
+    /// <summary>
+    /// Stones fallen from a ruin; walked over (ADR-205).
+    /// </summary>
+    Rubble = 69,
+
+    /// <summary>
+    /// The slab of an ashen altar (ADR-205).
+    /// </summary>
+    AltarSlab = 70,
 }

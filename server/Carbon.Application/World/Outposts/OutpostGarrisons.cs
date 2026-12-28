@@ -92,8 +92,7 @@ internal sealed class OutpostGarrisons(
     /// <summary>Adds every player at the place to those who fought there.</summary>
     public void NoteFighters(OutpostPlace place)
     {
-        OutpostSite site = place.Site;
-        float reach = (OutpostLayouts.Of(in site).Reach + FightMarginTiles) * tileSize;
+        float reach = (OutpostLayouts.Reach + FightMarginTiles) * tileSize;
         foreach (KeyValuePair<ulong, PlayerState> pair in players)
         {
             PlayerState state = pair.Value;

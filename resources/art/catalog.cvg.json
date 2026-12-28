@@ -3775,6 +3775,48 @@
       "file": "structures/miner_cache.cvg.json"
     },
     {
+      "structureType": 64,
+      "id": "gnoll_tent",
+      "displayName": "Gnoll Tent",
+      "file": "structures/gnoll_tent.cvg.json"
+    },
+    {
+      "structureType": 65,
+      "id": "sharp_stake",
+      "displayName": "Sharpened Stakes",
+      "file": "structures/sharp_stake.cvg.json"
+    },
+    {
+      "structureType": 66,
+      "id": "supply_crates",
+      "displayName": "Plundered Crates",
+      "file": "structures/supply_crates.cvg.json"
+    },
+    {
+      "structureType": 67,
+      "id": "runed_stone",
+      "displayName": "Runed Standing Stone",
+      "file": "structures/runed_stone.cvg.json"
+    },
+    {
+      "structureType": 68,
+      "id": "ruined_wall",
+      "displayName": "Ruined Wall",
+      "file": "structures/ruined_wall.cvg.json"
+    },
+    {
+      "structureType": 69,
+      "id": "rubble",
+      "displayName": "Rubble",
+      "file": "structures/rubble.cvg.json"
+    },
+    {
+      "structureType": 70,
+      "id": "altar_slab",
+      "displayName": "Ashen Altar",
+      "file": "structures/altar_slab.cvg.json"
+    },
+    {
       "structureType": 63,
       "id": "war_banner",
       "displayName": "War Banner",

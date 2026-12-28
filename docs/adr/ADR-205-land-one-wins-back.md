@@ -14,7 +14,10 @@ after it. Wandering monsters appear by a budget round each player and leave noth
 
 - **D1 Three kinds.** A gnoll camp (lush plains, ancient forest, savanna, blossom woods), a broken watchtower held by
   the dead (tundra, alpine peaks, red mesa, dune desert) and an ashen altar held by a cult (swamp, jungle, ashland).
-  `OutpostBiomes` is the one table. Each kind has three layouts in `OutpostLayouts`, turned and mirrored by the seed.
+  `OutpostBiomes` is the one table. Each kind has three shapes, and `OutpostLayouts` draws each site's own from its tile.
+  The places are drawn with pieces of their own: `GnollTent`, `SharpStake`, `SupplyCrates`, `RuinedWall`, `Rubble`,
+  `RunedStone` and `AltarSlab`, none of which players build. Each site draws its own layout from its tile, in one of
+  three shapes per kind, and the client paints the ground under it from the same site, so nothing of it is stored or sent.
 - **D2 Where.** Cells of 600 tiles, at most one site each, from the public seed alone: 250 tiles from the first spawn,
   48 from villages, shrines, balloons and cave mouths, on level dry ground with ways out on foot.
 - **D3 Strength.** The stage is that of the ground. The numbers stand in the server-only `outposts.json`.

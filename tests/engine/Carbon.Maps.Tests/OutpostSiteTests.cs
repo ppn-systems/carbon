@@ -67,22 +67,60 @@ public sealed class OutpostSiteTests
     }
 
     [Fact]
-    public void Layouts_AreThreePerKindWithTheBannerInTheMiddleAndRoomForAGarrison()
+    public void Layouts_OfManySites_KeepTheBannerClearReachableAndGuarded()
     {
-        foreach (OutpostKind kind in Enum.GetValues<OutpostKind>())
+        List<string> broken = [];
+        foreach (OutpostSite site in s_sites.Value.Take(600))
         {
-            ReadOnlySpan<OutpostLayout> layouts = OutpostLayouts.Of(kind);
-            layouts.Length.Should().BeGreaterThanOrEqualTo(3);
-            foreach (OutpostLayout layout in layouts)
+            OutpostLayout layout = OutpostLayouts.Of(in site);
+            OutpostSpot[] pieces = [.. layout.Pieces.ToArray()];
+            HashSet<(int, int)> solid = [.. pieces.Where(p => p.Piece is not (StructureKind.Rubble or StructureKind.WarBanner))
+                .Select(p => (p.X, p.Y))];
+            if (layout.Guards.Length < 4 ||
+                Math.Min(Math.Abs(layout.Leader.X), Math.Abs(layout.Leader.Y)) < 2 ||
+                pieces.Count(p => p.Piece == StructureKind.WarBanner) != 1 ||
+                !ReachesOutside(solid))
             {
-                ((layout.Reach * 2) + 1).Should().BeInRange(11, 17);
-                layout.Guards.Length.Should().BeGreaterThanOrEqualTo(4);
-                OutpostSpot[] banners = [.. layout.Pieces.ToArray().Where(spot => spot.Piece == StructureKind.WarBanner)];
-                banners.Should().ContainSingle().Which.Should().Be(new OutpostSpot(0, 0, StructureKind.WarBanner));
-                // Turned or mirrored, a leader in line with the banner can stand before it and hide it.
-                Math.Min(Math.Abs(layout.Leader.X), Math.Abs(layout.Leader.Y)).Should().BeGreaterThanOrEqualTo(2);
+                broken.Add($"{site.Kind} {site.Variant} at {site.TileX},{site.TileY}");
             }
         }
+
+        broken.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Layouts_OfSitesOfOneKindAndShape_DifferFromPlaceToPlace()
+    {
+        foreach (IGrouping<(OutpostKind, byte), OutpostSite> group in s_sites.Value.GroupBy(site => (site.Kind, site.Variant)))
+        {
+            OutpostSite[] sites = [.. group.Take(20)];
+            string[] drawn = [.. sites.Select(site => string.Join(';', OutpostLayouts.Of(in site).Pieces.ToArray()))];
+
+            drawn.Distinct().Count().Should().BeGreaterThan(sites.Length * 3 / 4, group.Key.ToString());
+        }
+    }
+
+    private static bool ReachesOutside(HashSet<(int, int)> solid)
+    {
+        HashSet<(int, int)> seen = [(0, 0)];
+        Stack<(int X, int Y)> open = new([(0, 0)]);
+        while (open.TryPop(out (int X, int Y) at))
+        {
+            if (Math.Max(Math.Abs(at.X), Math.Abs(at.Y)) >= OutpostLayouts.Reach)
+            {
+                return true;
+            }
+
+            foreach ((int X, int Y) next in new[] { (at.X + 1, at.Y), (at.X - 1, at.Y), (at.X, at.Y + 1), (at.X, at.Y - 1) })
+            {
+                if (!solid.Contains(next) && seen.Add(next))
+                {
+                    open.Push(next);
+                }
+            }
+        }
+
+        return false;
     }
 
     private static long Square(long value) => value * value;
@@ -103,7 +141,7 @@ public sealed class OutpostSiteTests
     private static bool IsDryAndLevel(OutpostSite site)
     {
         byte level = s_generator.SampleTile(site.TileX, site.TileY).HeightLevel;
-        int reach = OutpostLayouts.Of(in site).Reach;
+        const int reach = OutpostLayouts.Reach;
         for (int dy = -reach; dy <= reach; dy++)
         {
             for (int dx = -reach; dx <= reach; dx++)
