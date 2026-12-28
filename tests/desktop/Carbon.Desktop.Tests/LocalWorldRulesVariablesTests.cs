@@ -36,4 +36,19 @@ public sealed class LocalWorldRulesVariablesTests
 
         launch.Singleplayer!.Rules.Should().Be(rules);
     }
+
+    [Fact]
+    public void LaunchedWorld_TheHostReadsItsName_AndNoRedirectionOfItsCalls()
+    {
+        LocalWorldEntry world = new("w", "Minh's Valley", 1UL, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "w", "w.db");
+
+        (ProcessStartInfo startInfo, _, _, _) = LocalHostLaunchOptions.CreateStartInfo("host", ".", world);
+        ServerLaunch launch = LaunchReader.Read(
+            new HostRuntimeOptions(),
+            name => startInfo.Environment.TryGetValue(name, out string? value) ? value : null,
+            ["--singleplayer"]);
+
+        launch.Singleplayer!.WorldName.Should().Be("Minh's Valley");
+        launch.Singleplayer.CallTo.Should().BeNull();
+    }
 }

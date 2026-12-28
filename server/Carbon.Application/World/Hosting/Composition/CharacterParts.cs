@@ -36,8 +36,6 @@ internal sealed class CharacterParts
         this.CodexSaver = new CodexSaver(built.Gate, built.Ground.Players, built.Dependencies.CodexStore, codexCache, this.CodexLoader, built.Ground.Logger);
         this.Needs = new NeedsService(
             built.Ground.Simulation,
-            built.Ground.ChunkWorld.Buildings,
-            built.Dependencies.TileSize,
             built.Ground.Tables,
             built.Dependencies.NeedsConfig,
             built.Dependencies.FoodCatalog,

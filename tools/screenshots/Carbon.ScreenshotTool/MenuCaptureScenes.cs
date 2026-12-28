@@ -38,6 +38,9 @@ internal static class MenuCaptureScenes
         ["profile"] = "profile",
         ["singleplayer"] = "singleplayer",
         ["server"] = "server",
+        ["lan_none"] = "server",
+        ["lan_one"] = "server",
+        ["lan_several"] = "server",
         ["world_list"] = "singleplayer",
         ["world_form"] = "singleplayer",
         ["world_rules"] = "singleplayer",
@@ -84,6 +87,9 @@ internal static class MenuCaptureScenes
             "profile" => () => Profile(flow),
             "singleplayer" => () => new SingleplayerWorldScene(flow),
             "server" => () => new ServerSelectScene(flow),
+            "lan_none" => () => Nearby(flow, CaptureNearbyWorlds.None()),
+            "lan_one" => () => Nearby(flow, CaptureNearbyWorlds.One()),
+            "lan_several" => () => Nearby(flow, CaptureNearbyWorlds.Several()),
             "world_list" => () => Worlds(flow),
             "world_form" => () => RuledForm(flow, CaptureListSamples.Harsh, showsRules: false),
             "world_rules" => () => RuledForm(flow, CaptureListSamples.Harsh, showsRules: true),
@@ -100,6 +106,13 @@ internal static class MenuCaptureScenes
             Register => () => Join(flow),
             _ => null,
         };
+    }
+
+    private static ServerSelectScene Nearby(MenuFlow flow, CaptureNearbyWorlds heard)
+    {
+        flow.Nearby?.Dispose();
+        flow.Nearby = heard;
+        return new ServerSelectScene(flow);
     }
 
     private static SingleplayerWorldScene Worlds(MenuFlow flow)

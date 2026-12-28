@@ -13,6 +13,7 @@ internal sealed class CvgStructureBlueprintDto
     public Dictionary<string, string> Palette { get; set; } = [];
     public List<CvgShapeDto> Shapes { get; set; } = [];
     public List<CvgShapeDto> OpenShapes { get; set; } = [];
+    public List<CvgShapeDto> CoverShapes { get; set; } = [];
     public List<CvgShapeDto> NorthShapes { get; set; } = [];
     public List<CvgShapeDto> EastShapes { get; set; } = [];
     public List<CvgShapeDto> WestShapes { get; set; } = [];

@@ -101,6 +101,8 @@ internal sealed class WorldDebugStaging(
                 this.PlaceDebugFurnaceLocked(spawnX, spawnY);
             }
 
+            DebugBeds.Place(_chunkWorld, spawnX, spawnY, overrides.Beds);
+
             if (overrides.UseFarmField)
             {
                 _fields?.Debug.Plant(spawnX, spawnY);
