@@ -158,18 +158,55 @@
   "surface": {
     "pattern": "strata",
     "colors": [
-      "#A5553D",
-      "#BE6F4C",
-      "#974834",
-      "#CD875B",
-      "#B36245",
-      "#8B4130"
+      "#A85642",
+      "#B05C46",
+      "#BC6A4C"
     ],
-    "scale": 1.0,
+    "scale": 0.25,
     "variation": 0.03,
     "grain": 0.04
   },
   "decals": [
+    {
+      "id": "sandstone", "field": "litter",
+      "chance": 0.09,
+      "maxCount": 1,
+      "placement": "dry",
+      "jitter": true,
+      "variants": [
+        {
+          "shapes": [
+            { "kind": "rect", "x": 3, "y": 13.5, "w": 15, "h": 1.5, "color": "#CD875B" },
+            { "kind": "rect", "x": 4.5, "y": 15.0, "w": 13.5, "h": 1.5, "color": "#974834" },
+            { "kind": "rect", "x": 19.5, "y": 13.5, "w": 4.5, "h": 1.5, "color": "#CD875B" },
+            { "kind": "rect", "x": 16.5, "y": 19.5, "w": 12, "h": 1.5, "color": "#CD875B" }
+          ]
+        },
+        {
+          "shapes": [
+            { "kind": "rect", "x": 9, "y": 16.5, "w": 18, "h": 1.5, "color": "#CD875B" },
+            { "kind": "rect", "x": 10.5, "y": 18.0, "w": 16.5, "h": 1.5, "color": "#974834" },
+            { "kind": "rect", "x": 4.5, "y": 16.5, "w": 3, "h": 1.5, "color": "#CD875B" },
+            { "kind": "rect", "x": 19.5, "y": 12, "w": 9, "h": 1.5, "color": "#CD875B" }
+          ]
+        },
+        {
+          "shapes": [
+            { "kind": "rect", "x": 1.5, "y": 12, "w": 9, "h": 1.5, "color": "#CD875B" },
+            { "kind": "rect", "x": 12, "y": 13.5, "w": 3, "h": 1.5, "color": "#CD875B" },
+            { "kind": "rect", "x": 12, "y": 21, "w": 13.5, "h": 1.5, "color": "#CD875B" },
+            { "kind": "rect", "x": 13.5, "y": 22.5, "w": 12.0, "h": 1.5, "color": "#974834" }
+          ]
+        },
+        {
+          "shapes": [
+            { "kind": "rect", "x": 7.5, "y": 18, "w": 10.5, "h": 1.5, "color": "#CD875B" },
+            { "kind": "rect", "x": 9.0, "y": 19.5, "w": 9.0, "h": 1.5, "color": "#974834" },
+            { "kind": "rect", "x": 19.5, "y": 18, "w": 4.5, "h": 1.5, "color": "#CD875B" }
+          ]
+        }
+      ]
+    },
     {
       "id": "grave_litter",
       "chance": 0.035,
