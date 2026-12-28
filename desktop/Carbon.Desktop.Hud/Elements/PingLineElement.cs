@@ -35,7 +35,7 @@ internal sealed class PingLineElement(HudSurface surface) : HudElementView
     public bool ShowsNow => this.Shows(surface.Ping);
 
     private bool Shows(in PingReading reading) =>
-        surface.Settings.Display.ShowPing && !surface.State.IsSingleplayer && reading.State != PingState.None;
+        surface.Settings.Display.ShowPing && !surface.State.IsOwnWorld && reading.State != PingState.None;
 
     private bool TryGet(in HudFrame f, out PingReading reading, out RectangleF rect)
     {

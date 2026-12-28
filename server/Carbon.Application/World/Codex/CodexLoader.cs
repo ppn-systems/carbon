@@ -72,7 +72,7 @@ internal sealed class CodexLoader(
         List<PlayerState> unread = [];
         lock (gate)
         {
-            foreach (KeyValuePair<ulong, PlayerState> kvp in players)
+            foreach (KeyValuePair<ulong, PlayerState> kvp in players.Everyone)
             {
                 if (!kvp.Value.Codex.IsHydrated && !_loading.Contains(kvp.Value))
                 {

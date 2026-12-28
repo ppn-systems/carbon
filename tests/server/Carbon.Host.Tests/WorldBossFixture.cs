@@ -42,7 +42,8 @@ internal sealed class WorldBossFixture
         ulong seed = 1337UL,
         int players = 1,
         int bagItems = 0,
-        CharacterTraits traits = CharacterTraits.StarterLoadoutGranted)
+        CharacterTraits traits = CharacterTraits.StarterLoadoutGranted,
+        bool singleplayer = false)
     {
         this.Clock = new ManualClock(now ?? DateTimeOffset.UnixEpoch.AddSeconds((1000L * Period) - 660));
         string directory = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
@@ -56,6 +57,7 @@ internal sealed class WorldBossFixture
             Economy = this.Economy,
             Entropy = TestGameplayEntropy.Create(secret),
             Time = this.Clock,
+            SingleplayerMode = singleplayer,
         }).WithBounties(new InMemoryBountyStore()));
         this.World.Shared.Notices.Set(this.Notices);
 

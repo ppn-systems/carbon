@@ -73,6 +73,7 @@ internal sealed class WorldTickOrder
             // Once a second the boss, then the claims it may have made, then the status that shows what was paid.
             new("world-boss", () =>
             {
+                world.WorldBossCall?.StepLocked();
                 world.WorldBoss?.StepLocked();
                 if (IsNewSecond())
                 {
@@ -83,7 +84,11 @@ internal sealed class WorldTickOrder
             new("world-boss-status", () => { if (IsNewSecond()) { world.WorldBossStatus.SendLocked(); } }),
             // Before the births are bound, so that a pack is told the tick it comes out.
             new("motherlode-packs", world.MotherlodePacks.StepLocked),
+            // After the deaths of the tick are known to it, before the births are bound.
+            new("outposts", () => world.Outposts?.StepLocked()),
             new("spawned-monsters", world.MonsterBirths.BindSpawned),
+            // After the births: the leader has its network number.
+            new("outpost-leaders", () => world.Outposts?.NameLocked()),
             new("monster-attack-phases", world.AttackAnnouncements.QueueAttackPhases),
             new("projectiles", () => world.Projectiles.Step(world.ProjectileImpacts)),
             // Before the attacks are taken: an attack breaks a journey being prepared (ADR-187 D2).
@@ -108,6 +113,8 @@ internal sealed class WorldTickOrder
             // After the upkeep, which regenerates health.
             new("shrines", world.Shrines.StepLocked),
             new("journeys", world.JourneyWatch.StepLocked),
+            // After everything that may wake a sleeper.
+            new("night-sleep", world.SleepWatch.StepLocked),
             new("linger", world.Linger.StepLocked),
             new("player-observation", world.Observation.StepLocked),
             new("clear-dirty", world.TickChanges.ClearDirtyFlags),

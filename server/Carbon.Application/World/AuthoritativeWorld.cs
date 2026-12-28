@@ -207,6 +207,9 @@ public sealed class AuthoritativeWorld
     /// <summary>Test seam: the creature systems, to start a monster attack directly.</summary>
     internal CreatureSystems Creatures => _parts.Creatures;
 
+    /// <summary>Gets the outposts players have come near; <see langword="null"/> in a world without them.</summary>
+    internal Outposts.OutpostGarrisons? Outposts => _parts.Outposts;
+
     /// <summary>Gets the streamed chunk world (tests read chunk deltas through it).</summary>
     internal ChunkWorld2D Chunks => _parts.ChunkWorld;
 
@@ -281,6 +284,30 @@ public sealed class AuthoritativeWorld
         }
     }
 
+    /// <summary>Gets how many players are in this world.</summary>
+    public int PlayerCount
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _parts.Players.Count;
+            }
+        }
+    }
+
+    /// <summary>Gets how many characters of the world are not only looking on.</summary>
+    internal int LivingCount
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _parts.Players.Values.Count;
+            }
+        }
+    }
+
     /// <summary>Gets the default safe starter spawn position.</summary>
     public Vector2 DefaultSpawnWorldPosition => _parts.ChunkWorld.SpawnWorldPosition;
 
@@ -294,12 +321,18 @@ public sealed class AuthoritativeWorld
     internal Hosting.WorldFeatures Features => _parts;
 
     /// <summary>Hydrates persisted chunk deltas and trader state from storage into the world before accepting players.</summary>
-    public Task InitializeFromStoreAsync(CancellationToken ct = default) =>
-        _parts.StoreHydration.InitializeAsync(ct);
+    public async Task InitializeFromStoreAsync(CancellationToken ct = default)
+    {
+        await _parts.KeptClock.RestoreAsync(ct).ConfigureAwait(false);
+        await _parts.StoreHydration.InitializeAsync(ct).ConfigureAwait(false);
+    }
 
     /// <summary>The same, from chunk rows already read, which several worlds share.</summary>
-    internal Task InitializeFromStoreAsync(IReadOnlyList<ChunkDeltaRecord> deltas, CancellationToken ct) =>
-        _parts.StoreHydration.InitializeAsync(deltas, ct);
+    internal async Task InitializeFromStoreAsync(IReadOnlyList<ChunkDeltaRecord> deltas, CancellationToken ct)
+    {
+        await _parts.KeptClock.RestoreAsync(ct).ConfigureAwait(false);
+        await _parts.StoreHydration.InitializeAsync(deltas, ct).ConfigureAwait(false);
+    }
 
     /// <summary>Computes the progression zone tier at the given world-unit coordinates.</summary>
     public byte GetZoneTier(float positionX, float positionY) =>
@@ -430,7 +463,7 @@ public sealed class AuthoritativeWorld
     {
         lock (_gate)
         {
-            if (_parts.Record.TryGetPendingLocked(_parts.Players.Values, characterId, out CharacterRecord? pending))
+            if (_parts.Record.TryGetPendingLocked(_parts.Players.Everyone.Values, characterId, out CharacterRecord? pending))
             {
                 _parts.Record.HandOnLocked(characterId, pending);
             }
@@ -499,6 +532,10 @@ public sealed class AuthoritativeWorld
                     state.KnowsWorld = true;
                     _parts.SeasonNews.ShowLocked(state);
                     _parts.RunningHunts.ShowLocked(state);
+                    if (state.IsSpectator)
+                    {
+                        _parts.DeathNotice.RemindLocked(state);
+                    }
                 }
             }
         }
@@ -509,7 +546,7 @@ public sealed class AuthoritativeWorld
     {
         lock (_gate)
         {
-            return _parts.SaveQueue.TryGetPending(_parts.Players.Values, characterId, out character);
+            return _parts.SaveQueue.TryGetPending(_parts.Players.Everyone.Values, characterId, out character);
         }
     }
 
@@ -629,7 +666,7 @@ public sealed class AuthoritativeWorld
     {
         lock (_gate)
         {
-            _parts.SaveQueue.AddUnsaved(_parts.Players.Values, characters);
+            _parts.SaveQueue.AddUnsaved(_parts.Players.Everyone.Values, characters);
             characters.UnionWith(_parts.Owed.Ids);
             return _parts.Flusher.CountUnsavedChunksLocked();
         }

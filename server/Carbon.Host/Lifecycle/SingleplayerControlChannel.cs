@@ -11,8 +11,8 @@ using Microsoft.Extensions.Logging;
 namespace Carbon.Host.Lifecycle;
 
 /// <summary>
-/// Processes line-oriented singleplayer sidecar control commands (Allow Cheats and GameMode toggles) received over
-/// redirected <c>stdin</c> (ADR-064 / ADR-065 / ADR-078).
+/// Processes line-oriented singleplayer sidecar control commands (the door to the local network, the pause, Allow Cheats
+/// and GameMode toggles) received over redirected <c>stdin</c> (ADR-064 / ADR-065 / ADR-078 / ADR-199 / ADR-203).
 /// </summary>
 internal sealed class SingleplayerControlChannel
 {
@@ -21,25 +21,71 @@ internal sealed class SingleplayerControlChannel
     private readonly ILogger _logger;
     private readonly IWorldAdminService? _world;
     private readonly GameMode _defaultGameMode;
+    private readonly WorldPause? _pause;
+    private readonly LocalNetworkControl? _network;
+    private readonly bool _cheatsNever;
 
     public SingleplayerControlChannel(
         ISingleplayerCheatsOverride cheatsOverride,
         ICommandTreeSynchronizer treeSynchronizer,
         ILogger logger,
         IWorldAdminService? world = null,
-        GameMode defaultGameMode = GameMode.Survival)
+        SidecarWorldTerms terms = default,
+        WorldPause? pause = null,
+        LocalNetworkControl? network = null)
     {
         _cheatsOverride = cheatsOverride ?? throw new ArgumentNullException(nameof(cheatsOverride));
         _treeSynchronizer = treeSynchronizer ?? throw new ArgumentNullException(nameof(treeSynchronizer));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _world = world;
-        _defaultGameMode = defaultGameMode;
+        _defaultGameMode = terms.DefaultGameMode;
+        _pause = pause;
+        _network = network;
+        _cheatsNever = terms.CheatsNever;
     }
 
     public void HandleLine(string rawLine)
     {
+        if (SidecarControlCommand.TryParseLan(rawLine, out bool open))
+        {
+            if (open)
+            {
+                _network?.Open();
+            }
+            else
+            {
+                _network?.Close();
+            }
+
+            return;
+        }
+
+        if (SidecarControlCommand.TryParseSendOut(rawLine, out string guest))
+        {
+            _network?.SendOut(guest);
+            return;
+        }
+
+        if (SidecarControlCommand.TryParsePause(rawLine, out bool paused))
+        {
+            _pause?.Request(paused);
+            if (_logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Singleplayer parent asked for the world to {Wish}.", paused ? "pause" : "go on");
+            }
+
+            return;
+        }
+
         if (SidecarControlCommand.TryParseCheats(rawLine, out bool enableCheats))
         {
+            // ADR-202 D8: a world of one life never takes them, whoever asks.
+            if (enableCheats && _cheatsNever)
+            {
+                _logger.LogWarning("Rejected singleplayer CHEATS on: a world of one life never allows cheats.");
+                return;
+            }
+
             List<ulong> affected = [];
             _ = _cheatsOverride.SetSingleplayerAllowCheats(enableCheats, affected);
             for (int i = 0; i < affected.Count; i++)
@@ -62,11 +108,12 @@ internal sealed class SingleplayerControlChannel
 
         if (SidecarControlCommand.TryParseGameMode(rawLine, out GameMode requestedMode))
         {
-            if (!_cheatsOverride.IsSingleplayerAllowCheatsEnabled)
+            // ADR-202 D8: asked of the rule itself, not left to the cheats never having been switched on.
+            if (_cheatsNever || !_cheatsOverride.IsSingleplayerAllowCheatsEnabled)
             {
                 if (_logger.IsEnabled(LogLevel.Warning))
                 {
-                    _logger.LogWarning("Rejected singleplayer GAMEMODE change to {Mode}: Allow Cheats is disabled.", requestedMode);
+                    _logger.LogWarning("Rejected singleplayer GAMEMODE change to {Mode}: cheats are not allowed here.", requestedMode);
                 }
 
                 return;

@@ -113,6 +113,14 @@ internal static partial class LocalizationStore
                 keys.Add($"quest.{id}.title");
                 keys.Add($"quest.{id}.goal");
                 keys.Add($"quest.{id}.text");
+
+                // ADR-201: a world boss quest has words of its own for a world where a horn calls the boss.
+                if (quest.GetProperty("kind").GetString() == "WorldBoss")
+                {
+                    keys.Add($"quest.{id}.goal_horn");
+                    keys.Add($"quest.{id}.text_horn");
+                }
+
                 keys.Add($"quest.chapter.{quest.GetProperty("chapter").GetInt32()}");
             }
         }

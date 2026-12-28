@@ -1,8 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Host;
 using Nalix.Environment.Configuration;
 using Nalix.Framework.Injection;
+using Nalix.Hosting;
 using Nalix.Runtime.Middleware.Standard;
 using Nalix.Runtime.Options;
 using Nalix.Runtime.Throttling;
@@ -30,6 +32,21 @@ internal static class RequestLimits
                 (partition, capacity, refill, multiplier);
             DropLimiters();
         };
+    }
+
+    /// <summary>
+    /// Puts the limits a host seeds in force, with nothing counted against any address. The package's own limits count by
+    /// address for the whole process, so one test's lockout of the loopback address would refuse the next test's sign-in.
+    /// </summary>
+    public static void ApplyTheHosts()
+    {
+        // Points the process at server.ini, as the host's first step does.
+        _ = NetworkApplication.CreateBuilder();
+        ConfigurationManager manager = ConfigurationManager.Instance;
+        NetworkLimitDefaults.Seed(manager);
+        manager.Flush();
+        manager.ReloadAll();
+        DropLimiters();
     }
 
     // The process keeps the limiter it built first, with the options and the spent budget of that run.

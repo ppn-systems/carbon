@@ -39,6 +39,9 @@ public interface IGameWindow : IDisposable
     /// </summary>
     bool IsMinimized { get; }
 
+    /// <summary>Gets whether the window has the input focus.</summary>
+    bool IsFocused => true;
+
     /// <summary>
     /// Gets or sets the title bar caption text.
     /// </summary>
@@ -64,6 +67,10 @@ public interface IGameWindow : IDisposable
 
     /// <summary>Switches the display mode at once; a resize follows from the platform.</summary>
     void SetDisplayMode(WindowDisplayMode mode);
+
+    /// <summary>Puts <paramref name="text"/> on the system clipboard; never throws.</summary>
+    /// <returns><see langword="false"/> when the platform did not take it.</returns>
+    bool TrySetClipboard(string text) => false;
 
     /// <summary>
     /// Requests the window to close and exit its presentation loop.

@@ -67,12 +67,14 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private AccountPasswordInteraction? _accountPassword;
     private CreativeFlight? _flight;
     private readonly WorldExit _exit;
+    private Action? _leave;
     private SessionFeeds? _feeds;
     private readonly TreasureInteraction _treasure = new();
     private PlayerFeatures? _players;
     private WindowSync? _sync;
     private HeroFollow? _follow;
     private WorldPicture? _picture;
+    private ScenePause? _pause;
     private float _autoWalked;
 
     private Vector2 _mouseScreenPosition;
@@ -141,15 +143,17 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _appliedModAssetsVersion = _flow.Mods.ModAssetsVersion;
         _hudState = new HudUiState
         {
-            IsSingleplayer = _flow.Target.IsSingleplayer,
-            LocalCheatsEnabled = _flow.Target.IsSingleplayer && _flow.Target.ActiveLocalWorld?.AllowCheats == true,
-            LocalCheatsUsed = _flow.Target.IsSingleplayer && (_flow.Target.ActiveLocalWorld?.CheatsUsed == true || _flow.Target.ActiveLocalWorld?.AllowCheats == true),
+            IsOwnWorld = _flow.Target.IsOwnWorld,
+            LocalCheatsEnabled = _flow.Target.IsOwnWorld && _flow.Target.ActiveLocalWorld?.AllowCheats == true,
+            LocalCheatsNever = _flow.Target.ActiveLocalWorld?.Rules.AllowsCheats == false,
+            LocalCheatsUsed = _flow.Target.IsOwnWorld && (_flow.Target.ActiveLocalWorld?.CheatsUsed == true || _flow.Target.ActiveLocalWorld?.AllowCheats == true),
         };
         _hudRenderer = new HudOverlayRenderer(context.Device, _options.Paths.MapsDirectory, _worldRenderer.VectorArt, _hudState, _flow.Ui, _flow.Files);
         _hudRenderer.Map.Place = _flow.Target.PlayPlace;
         _hudRenderer.Surface.Window = _flow.Window;
         _hudRenderer.Surface.Link = _session;
         _hudRenderer.Surface.OpenLogFolder = _flow.OpenLogFolder;
+        _hudRenderer.Surface.CopyText = text => context.Window.TrySetClipboard(text);
         if (_flow.Audio is not null)
         {
             _sound = new SceneSound(_flow.Audio, _session, _camera, _worldRenderer);
@@ -179,6 +183,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _follow = new HeroFollow(_session, _options.Automation, _cameraRig, _worldRenderer, _hudRenderer.Map);
         _feeds = new SessionFeeds(_session, _flow.Notice, _screenshots, _worldRenderer, _hudRenderer.Map, _hudRenderer.Toasts, _sound?.Director);
         _picture = new WorldPicture(_session, _options.Automation, _worldRenderer, _hudRenderer, _cameraRig, _interaction, _arenaGround);
+        _pause = new ScenePause(_flow, _hudRenderer, _sound);
         this.ApplyZoomPreset(_hudRenderer.Settings.Display.CameraZoomPreset);
 
         _worldRenderer.EnsureWorldBound(_session);
@@ -206,6 +211,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _modChoices?.SaveOnLeave(leavingWorld: true);
         _hudRenderer?.SettingsWindow.ReleaseSlider();
         _follow?.Release(context.Window);
+        _pause?.Release();
 
         base.Leave(context);
     }
@@ -224,6 +230,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
         if (!_session.IsReady || _cameraRig is null || _worldRenderer is null || _hudRenderer is null)
         {
+            _pause?.Release();
             return;
         }
 
@@ -277,7 +284,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _hudState.Chat.InputLine.Cancel();
         }
 
-        if (DeathScreenInput.Handle(_session, _hudRenderer, input.ConfirmPressed && !_hudState.IsCapturingText, input.LeftClickPressed, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight))
+        if (DeathScreenInput.Handle(_session, _hudRenderer, input.ConfirmPressed && !_hudState.IsCapturingText, input.LeftClickPressed, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight, _leave ??= () => _exit.Begin(_flow.ReturnToTitleAsync())))
         {
             if (_hudState.Windows.HasOpen)
             {
@@ -293,6 +300,12 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
             this.EndFrame(context, dt, Vector2.Zero, sprint: false, FrameEnd.DeathScreen);
             return;
+        }
+
+        // ADR-202 D11: looking on takes what moves the view, and nothing that would act.
+        if (_session.Death.IsLookingOn)
+        {
+            input = LookingOnInput.Of(in input, _hudState.Windows.HasOpen);
         }
 
         _accountPassword!.Update(in input);
@@ -402,6 +415,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     // Every frame of the world ends here: the session moves, its changes and notices are taken, the sounds play.
     private void EndFrame(SceneContext context, double dt, Vector2 move, bool sprint, FrameEnd end, bool jump = false)
     {
+        bool held = _pause!.Step(context.Window);
         _session.Update(dt, move, sprint, jump);
         _feeds!.Flush();
         if (end == FrameEnd.DeathScreen)
@@ -410,7 +424,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         }
         else if (end == FrameEnd.Living)
         {
-            _follow!.Follow(context.Window, (float)dt);
+            _follow!.Follow(context.Window, held ? 0f : (float)dt);
         }
 
         _sound?.Play(_hudState, (float)dt);

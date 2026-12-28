@@ -19,6 +19,10 @@ The world is saved every few seconds, at shutdown, and before a commit that depe
 
 Finished auctions are deleted 7 days after they ended ([auction house](../social/auction-house.md)), and mail operations 7 days after they were made ([mail](../social/mail.md)). A failed sweep is one warning and is tried again 6 hours later.
 
+## The clock of a world
+
+Each world of a server keeps its own hour and day, whether time is frozen and at which hour, what it remembers of blood moons with the one going on, and its weather with the time that had left ([ADR-200](../adr/ADR-200-the-world-keeps-its-hour.md)). They are written with every save and the last one, so a crash loses at most the time since the last save. A world with no row begins on day 1 at 10:00.
+
 ## The terrain of a world
 
 The database keeps, for each world whose changes it stores (Skyhaven, the overworld and the caverns), the seed, frequency, tile size and generator the world was first built with ([ADR-175](../adr/ADR-175-what-a-server-keeps-and-how-it-ends.md)). The frequency and tile size come from `worlds.json`; the seed is the one `worlds.json` gives the world, or else the server's (`CARBON_WORLD_SEED`). A server that would build one of them from other values stops with exit code 5 and one line that names the world, both values and where to set them; nothing is changed. A world that has a row is compared even when `worlds.json` now builds it anew at every start. A world the database does not know yet is added to it. A cavern must have the `worldSeed` of the surface world, or neither has one: otherwise `worlds.json` is refused. A `CARBON_*` variable that is set and cannot be read stops the start too, instead of leaving the default in its place ([server settings](server-settings.md#what-stops-the-start)).
@@ -73,6 +77,15 @@ To restore: stop the server, move the database file and its `-wal` and `-shm` fi
 cp backups/carbon-backup-<UTC time>.db carbon_world.db
 ./Carbon.Host --verify-boot
 ```
+
+### Local worlds
+
+`LocalWorldBackup` writes a zip archive into `world-backups/<world id>/` beside the `worlds` folder (so deleting a world keeps its backups). Each archive holds `<world id>/world.ini`, `<world id>/world.db` (when present), and `<world id>/world.db-wal` (when present); lock files, `-shm` files, and host logs are excluded. Archives are written under a temporary `.tmp` name and renamed once complete, and are refused while the world's lock file is held.
+
+- **Manual (`manual-<UTC time>.zip`)**: created from **Back Up** on the world list and never removed by the game.
+- **Automatic (`auto-<UTC time>.zip`)**: created when a running local world saves and exits cleanly (`LocalWorldSave.Saved`), whether by returning to the title or closing the application; the newest 5 automatic backups are kept. A world that was not saved, was killed, or never started makes none and pushes none out.
+
+To restore: make sure the world is not open, move or delete the existing `worlds/<world id>/` folder if present, and unpack the zip into the `worlds` folder so `world.ini`, `world.db`, and `world.db-wal` sit in `worlds/<world id>/`.
 
 ### PostgreSQL
 

@@ -30,9 +30,10 @@ public sealed class SignInHandlers
     private readonly IWorldSessionGateway _world;
     private readonly ISessionTransportRegistry _transports;
     private readonly SignInCompletion _completion;
-    private readonly LoopbackRule _loopback;
+    private readonly IWorldDoor _door;
     private readonly IConnectionRoleTracker? _roleTracker;
     private readonly ICommandDispatcher? _commandDispatcher;
+    private readonly IGuestSeats _seats;
     private readonly Func<IConnectionGroupRegistry?> _groups;
 
     /// <summary>Initializes a new instance of the <see cref="SignInHandlers"/> class.</summary>
@@ -41,7 +42,8 @@ public sealed class SignInHandlers
     /// <param name="world">The world a logout leaves.</param>
     /// <param name="transports">Session transport registry.</param>
     /// <param name="completion">What follows an answer.</param>
-    /// <param name="loopback">Which addresses may sign in.</param>
+    /// <param name="door">Which addresses may sign in.</param>
+    /// <param name="seats">The places of a local world's guests, given up at logout.</param>
     /// <param name="roleTracker">The permissions of a session, cleared at logout; <see langword="null"/> where the host has none.</param>
     /// <param name="commandDispatcher">The command state of a connection, cleared at logout; <see langword="null"/> where the host has none.</param>
     /// <param name="groups">Returns the registry of connection groups, when there is one.</param>
@@ -51,7 +53,8 @@ public sealed class SignInHandlers
         IWorldSessionGateway world,
         ISessionTransportRegistry transports,
         SignInCompletion completion,
-        LoopbackRule loopback,
+        IWorldDoor door,
+        IGuestSeats seats,
         IConnectionRoleTracker? roleTracker,
         ICommandDispatcher? commandDispatcher,
         Func<IConnectionGroupRegistry?> groups)
@@ -61,7 +64,8 @@ public sealed class SignInHandlers
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
         _completion = completion ?? throw new ArgumentNullException(nameof(completion));
-        _loopback = loopback ?? throw new ArgumentNullException(nameof(loopback));
+        _door = door ?? throw new ArgumentNullException(nameof(door));
+        _seats = seats ?? throw new ArgumentNullException(nameof(seats));
         _roleTracker = roleTracker;
         _commandDispatcher = commandDispatcher;
         _groups = groups ?? throw new ArgumentNullException(nameof(groups));
@@ -83,7 +87,7 @@ public sealed class SignInHandlers
         IConnection connection = context.Connection;
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
-        if (_loopback.Refuses(connection.NetworkEndpoint?.Address))
+        if (!_door.Admits(connection.NetworkEndpoint?.Address))
         {
             await SignInCompletion.RefuseAsync(sender, ct).ConfigureAwait(false);
             return;
@@ -113,7 +117,7 @@ public sealed class SignInHandlers
         IConnection connection = context.Connection;
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
-        if (_loopback.Refuses(connection.NetworkEndpoint?.Address))
+        if (!_door.Admits(connection.NetworkEndpoint?.Address))
         {
             await SignInCompletion.RefuseAsync(sender, ct).ConfigureAwait(false);
             return;
@@ -141,6 +145,7 @@ public sealed class SignInHandlers
         ulong connectionId = _transports.ResolveLogicalConnectionId(connection);
         _transports.DisconnectPairedDatagram(connectionId);
         _ = _world.LeaveWorld(connectionId);
+        _seats.Leave(connectionId);
         _roleTracker?.ClearSession(connectionId);
         _commandDispatcher?.ClearConnection(connectionId);
         connection.ClearAccountId();
@@ -173,7 +178,7 @@ public sealed class SignInHandlers
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
 
-        if (_loopback.Refuses(connection.NetworkEndpoint?.Address))
+        if (!_door.Admits(connection.NetworkEndpoint?.Address))
         {
             await SignInCompletion.RefuseAsync(sender, ct).ConfigureAwait(false);
             return;

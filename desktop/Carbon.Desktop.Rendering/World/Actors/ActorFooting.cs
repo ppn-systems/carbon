@@ -71,7 +71,7 @@ internal readonly record struct ActorFooting(
         }
 
         Vector2 position = world.LocalPlayerInterpolatedPosition;
-        bool flying = world.IsLocalPlayerCreativeFlying;
+        bool flying = world.IsLocalPlayerFlying;
         float hoverBob = flying ? MathF.Sin(animTime * 3.0f) * 2.0f : 0f;
         float jump = MathF.Max(0f, MathF.Max(0f, world.LocalPlayerJumpHeight) + hoverBob);
         float radius = sim.Entities.GetCollider(entity).Radius;

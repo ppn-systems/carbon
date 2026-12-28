@@ -21,6 +21,7 @@ internal sealed class ParentProcessWatchdog : IDisposable
     private readonly CancellationTokenSource _monitorCts = new();
     private readonly Task? _parentTask;
     private readonly Thread? _stdinThread;
+    private readonly Action? _beforeStop;
     private int _disposed;
 
     /// <summary>Initializes a new watchdog monitoring <paramref name="parentPid"/> and/or <c>stdin</c> EOF.</summary>
@@ -29,14 +30,16 @@ internal sealed class ParentProcessWatchdog : IDisposable
         bool watchStdinEof,
         CancellationTokenSource shutdownCts,
         Action<string>? onControlLine = null,
-        ILogger? logger = null)
+        ILogger? logger = null,
+        Action? beforeStop = null)
         : this(
             parentPid,
             watchStdinEof && Console.IsInputRedirected ? Console.In : null,
             isProcessAlive: null,
             shutdownCts,
             onControlLine,
-            logger)
+            logger,
+            beforeStop)
     {
     }
 
@@ -47,22 +50,24 @@ internal sealed class ParentProcessWatchdog : IDisposable
         Func<int, bool>? isProcessAlive,
         CancellationTokenSource shutdownCts,
         Action<string>? onControlLine = null,
-        ILogger? logger = null)
+        ILogger? logger = null,
+        Action? beforeStop = null)
     {
         ArgumentNullException.ThrowIfNull(shutdownCts);
+        _beforeStop = beforeStop;
 
         if (parentPid is > 0)
         {
             _parentTask = isProcessAlive is null
-                ? WaitForParentExitAsync(parentPid.Value, shutdownCts, _monitorCts.Token)
-                : WatchParentPollingAsync(parentPid.Value, isProcessAlive, shutdownCts, _monitorCts.Token);
+                ? this.WaitForParentExitAsync(parentPid.Value, shutdownCts, _monitorCts.Token)
+                : this.WatchParentPollingAsync(parentPid.Value, isProcessAlive, shutdownCts, _monitorCts.Token);
         }
 
         if (stdinReader is not null)
         {
             // Console.In uses SyncTextReader, whose ReadLineAsync blocks synchronously on the caller's thread
             // until a line or EOF arrives; pump it on a dedicated background thread so Program.Main never stalls.
-            _stdinThread = new Thread(() => WatchStdinBlocking(stdinReader, shutdownCts, _monitorCts.Token, onControlLine, logger))
+            _stdinThread = new Thread(() => this.WatchStdinBlocking(stdinReader, shutdownCts, _monitorCts.Token, onControlLine, logger))
             {
                 IsBackground = true,
                 Name = "Carbon.ParentStdinWatchdog",
@@ -95,7 +100,7 @@ internal sealed class ParentProcessWatchdog : IDisposable
         _monitorCts.Dispose();
     }
 
-    private static async Task WaitForParentExitAsync(
+    private async Task WaitForParentExitAsync(
         int parentPid,
         CancellationTokenSource shutdownCts,
         CancellationToken monitorToken)
@@ -108,18 +113,18 @@ internal sealed class ParentProcessWatchdog : IDisposable
                 await parent.WaitForExitAsync(monitorToken).ConfigureAwait(false);
             }
 
-            await CancelShutdownAsync(shutdownCts).ConfigureAwait(false);
+            await this.StopHostAsync(shutdownCts).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or Win32Exception)
         {
-            await CancelShutdownAsync(shutdownCts).ConfigureAwait(false);
+            await this.StopHostAsync(shutdownCts).ConfigureAwait(false);
         }
     }
 
-    private static async Task WatchParentPollingAsync(
+    private async Task WatchParentPollingAsync(
         int parentPid,
         Func<int, bool> isProcessAlive,
         CancellationTokenSource shutdownCts,
@@ -131,7 +136,7 @@ internal sealed class ParentProcessWatchdog : IDisposable
             {
                 if (!isProcessAlive(parentPid))
                 {
-                    await CancelShutdownAsync(shutdownCts).ConfigureAwait(false);
+                    await this.StopHostAsync(shutdownCts).ConfigureAwait(false);
                     return;
                 }
 
@@ -143,8 +148,21 @@ internal sealed class ParentProcessWatchdog : IDisposable
         }
     }
 
-    private static async Task CancelShutdownAsync(CancellationTokenSource shutdownCts)
+    private void SayFarewell()
     {
+        try
+        {
+            _beforeStop?.Invoke();
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // The host stops whether or not anybody could be told.
+        }
+    }
+
+    private async Task StopHostAsync(CancellationTokenSource shutdownCts)
+    {
+        this.SayFarewell();
         try
         {
             await shutdownCts.CancelAsync().ConfigureAwait(false);
@@ -154,7 +172,7 @@ internal sealed class ParentProcessWatchdog : IDisposable
         }
     }
 
-    private static void WatchStdinBlocking(
+    private void WatchStdinBlocking(
         TextReader stdinReader,
         CancellationTokenSource shutdownCts,
         CancellationToken monitorToken,
@@ -168,6 +186,7 @@ internal sealed class ParentProcessWatchdog : IDisposable
                 string? line = stdinReader.ReadLine();
                 if (line is null)
                 {
+                    this.SayFarewell();
                     try
                     {
                         shutdownCts.Cancel();

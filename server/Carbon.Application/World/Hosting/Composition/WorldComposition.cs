@@ -26,6 +26,7 @@ internal static class WorldComposition
         built.Settlement = new SettlementParts(built);
         built.Environment = new EnvironmentParts(built);
         built.Field = new FieldParts(built);
+        built.Outpost = new OutpostParts(built);
         built.Building = new BuildingParts(built);
         built.Defence = new DefenceParts(built);
         built.Arena = new ArenaParts(built);
@@ -36,6 +37,7 @@ internal static class WorldComposition
         built.Lifecycle = new LifecycleParts(built);
         built.Entry = new EntryParts(built);
         built.Tick = new TickParts(built);
+        built.Sleep = new SleepParts(built);
         built.Request = new RequestParts(built);
         return WorldFeaturesAssembly.From(built);
     }

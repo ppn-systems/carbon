@@ -10,6 +10,6 @@ internal sealed class WorldTickClock : IWorldClock
 
     public void Advance() => this.CurrentTick++;
 
-    /// <summary>Sets the tick, for the start hour of a debug override.</summary>
+    /// <summary>Sets the tick, for a test that needs a clock standing at a given one. A running host only advances it.</summary>
     public void WindTo(ulong tick) => this.CurrentTick = tick;
 }

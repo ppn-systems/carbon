@@ -152,6 +152,33 @@ internal sealed class SkillTrainingService
                this.CompleteTraining(state);
     }
 
+    /// <summary>
+    /// Shortens an active skill training by <paramref name="trimSeconds"/> on a singleplayer monster kill, never moving
+    /// the finish time before <paramref name="utcNowMs"/> and completing it when reached.
+    /// </summary>
+    public bool TryShortenTraining(PlayerState state, long trimSeconds, long utcNowMs)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        CharacterProgressionState prog = state.Progression;
+        if (trimSeconds <= 0L || !prog.IsTrainingSkill)
+        {
+            return false;
+        }
+
+        long trimMs = trimSeconds > long.MaxValue / 1000L ? long.MaxValue : trimSeconds * 1000L;
+        long nextFinish = prog.TrainingFinishUtcMs - trimMs;
+        if (nextFinish <= utcNowMs)
+        {
+            prog.SetTraining(prog.TrainingSkillId, prog.TrainingTargetRank, utcNowMs);
+            return this.CompleteTraining(state);
+        }
+
+        prog.SetTraining(prog.TrainingSkillId, prog.TrainingTargetRank, nextFinish);
+        state.IsStatsDirty = true;
+        _markCharacterDirty(state);
+        return true;
+    }
+
     private bool CompleteTraining(PlayerState state)
     {
         CharacterProgressionState prog = state.Progression;

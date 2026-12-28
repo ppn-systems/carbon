@@ -153,7 +153,7 @@ internal sealed class ClassSkillsModalWidget
         _wall.DrawText(in f, in layout);
         if (_book.Chosen is { } written)
         {
-            _page.DrawText(in f, in layout, written, in drill);
+            _page.DrawText(in f, in layout, written, in drill, style.IsOwnWorld);
         }
 
         _strip.DrawText(in f, in layout, _equipped);

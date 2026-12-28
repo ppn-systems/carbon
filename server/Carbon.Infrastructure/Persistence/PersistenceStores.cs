@@ -40,6 +40,9 @@ public sealed class PersistenceStores : IDisposable
     /// <summary>Gets the character store.</summary>
     public required ICharacterStore Characters { get; init; }
 
+    /// <summary>Gets where the end of a one-life character is written.</summary>
+    public required ILifeStore Lives { get; init; }
+
     /// <summary>Gets the chunk delta store.</summary>
     public required IChunkDeltaStore ChunkDeltas { get; init; }
 
@@ -90,6 +93,9 @@ public sealed class PersistenceStores : IDisposable
 
     /// <summary>Gets the writer of the rows of a world save that belong together.</summary>
     public required IWorldRowsStore WorldRows { get; init; }
+
+    /// <summary>Gets the store of the kept clocks of the worlds (ADR-200).</summary>
+    public required IWorldClockStore WorldClocks { get; init; }
 
     /// <summary>Gets the mail store (ADR-110).</summary>
     public required IMailStore Mail { get; init; }

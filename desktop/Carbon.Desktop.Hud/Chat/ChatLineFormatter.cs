@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Maps.Landmarks.Outposts;
 using System.Globalization;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Commands;
@@ -95,6 +96,15 @@ internal static class ChatLineFormatter
         return text;
     }
 
+    // An id this client does not know shows as it came.
+    private static string OutpostName(string id) => !OutpostKinds.TryParse(id, out OutpostKind kind) ? id : kind switch
+    {
+        OutpostKind.GnollCamp => GameText.Get("outpost.gnoll_camp.name"),
+        OutpostKind.BrokenWatchtower => GameText.Get("outpost.broken_watchtower.name"),
+        OutpostKind.AshenAltar => GameText.Get("outpost.ashen_altar.name"),
+        _ => id,
+    };
+
     /// <summary>Localizes a system line.</summary>
     /// <param name="line">The line.</param>
     /// <param name="villages">The villages the hero knows.</param>
@@ -115,9 +125,16 @@ internal static class ChatLineFormatter
         {
             SystemNoticeKind.LevelUp => GameText.Format("chat.notice.realm_breakthrough", new TextArg("realm", GameText.PowerRealmName(a0))),
             SystemNoticeKind.BossSpawned => GameText.Format("chat.notice.boss_spawned", new TextArg("monster", GameText.MonsterName(a0, a0))),
-            SystemNoticeKind.WorldBossAnnounced => GameText.Format("chat.notice.world_boss_announced", new TextArg("monster", GameText.MonsterName(a0, a0)), new TextArg("x", a1), new TextArg("y", a2), TextArg.Digits("minutes", a3)),
+            SystemNoticeKind.WorldBossAnnounced => GameText.Format(a3 == "1" ? "chat.notice.world_boss_announced.one" : "chat.notice.world_boss_announced.other", new TextArg("monster", GameText.MonsterName(a0, a0)), new TextArg("x", a1), new TextArg("y", a2), TextArg.Digits("minutes", a3)),
             SystemNoticeKind.WorldBossDefeated => GameText.Format("chat.notice.world_boss_defeated", new TextArg("monster", GameText.MonsterName(a0, a0))),
             SystemNoticeKind.WorldBossEscaped => GameText.Format("chat.notice.world_boss_escaped", new TextArg("monster", GameText.MonsterName(a0, a0))),
+            SystemNoticeKind.WorldBossHornSounded => GameText.Get("chat.notice.boss_horn_sounded"),
+            SystemNoticeKind.WorldBossHornNotHere => GameText.Get("chat.notice.boss_horn_not_here"),
+            SystemNoticeKind.WorldBossHornBusy => GameText.Get("chat.notice.boss_horn_busy"),
+            SystemNoticeKind.WorldBossHornSoon => GameText.Format(a0 == "1" ? "chat.notice.boss_horn_soon.one" : "chat.notice.boss_horn_soon.other", TextArg.Digits("minutes", a0)),
+            SystemNoticeKind.WorldBossHornNoGround => GameText.Get("chat.notice.boss_horn_no_ground"),
+            SystemNoticeKind.WorldBossHornBagBusy => GameText.Get("chat.notice.boss_horn_bag_busy"),
+            SystemNoticeKind.WorldBossHornGone => GameText.Get("chat.notice.boss_horn_gone"),
             SystemNoticeKind.WanderingTraderArrived => VillageNear(villages, a0, a1) is { } reached
                 ? GameText.Format("chat.notice.wandering_trader_arrived_named", new TextArg("village", reached), new TextArg("x", a0), new TextArg("y", a1))
                 : GameText.Format("chat.notice.wandering_trader_arrived", new TextArg("x", a0), new TextArg("y", a1)),
@@ -154,6 +171,8 @@ internal static class ChatLineFormatter
             SystemNoticeKind.RiftRewardSpent => GameText.Get("chat.notice.rift_reward_spent"),
             SystemNoticeKind.RiftFull => GameText.Get("chat.notice.rift_full"),
             SystemNoticeKind.CryptChestRefilled => GameText.Get("chat.notice.crypt_chest_refilled"),
+            SystemNoticeKind.OutpostFreed => GameText.Format("chat.notice.outpost_freed", new TextArg("place", OutpostName(a0))),
+            SystemNoticeKind.BannerStillHeld => GameText.Get("chat.notice.banner_still_held"),
             SystemNoticeKind.GuildUnavailable => GameText.Get("chat.notice.guild_unavailable"),
             SystemNoticeKind.TradeInvite => GameText.Format("chat.notice.trade_invite", new TextArg("name", a0)),
             SystemNoticeKind.DuelInvite => GameText.Format("chat.notice.duel_invite", new TextArg("name", a0)),
@@ -213,6 +232,8 @@ internal static class ChatLineFormatter
             SystemNoticeKind.GemCut => GameText.Format("chat.notice.gem_cut", new TextArg("gems", GemText.Names(line.Args))),
             SystemNoticeKind.Unsaddled => GameText.Get("chat.notice.unsaddled"),
             SystemNoticeKind.EnteredElsewhere => GameText.Get("chat.notice.entered_elsewhere"),
+            SystemNoticeKind.HostClosedWorld => GameText.Get("chat.notice.host_closed"),
+            SystemNoticeKind.SentOutByHost => GameText.Get("chat.notice.sent_out"),
             SystemNoticeKind.HomeSet => GameText.Get("chat.notice.home_set"),
             SystemNoticeKind.QuestCompleted => GameText.Format("chat.notice.quest_completed", new TextArg("quest", GameText.Get("quest." + a0 + ".title"))),
             SystemNoticeKind.QuestReady => GameText.Format("chat.notice.quest_ready", new TextArg("quest", GameText.Get("quest." + a0 + ".title"))),

@@ -24,4 +24,7 @@ public enum SettingsPage : byte
 
     /// <summary>The account of a server: change the password or sign out other devices (ADR-127).</summary>
     Account = 5,
+
+    /// <summary>The door of a local world: open to the local network, the addresses and the guests (ADR-203).</summary>
+    Lan = 6,
 }

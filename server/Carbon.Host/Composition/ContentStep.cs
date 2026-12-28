@@ -2,12 +2,14 @@
 
 using Carbon.Configuration.Modding;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Configuration.Modding.Scripting;
 using Carbon.Economy;
+using Carbon.Economy.Rules;
 using Carbon.Host.Configuration;
 using Carbon.Host.Lifecycle;
 using Carbon.Infrastructure.Config;
@@ -24,7 +26,7 @@ internal static class ContentStep
     /// Config documents the server uses but never sends to clients: drop rates, Lucky Wheel roll weights, price tunables,
     /// and spawn rules are server decisions a client has no reason to see.
     /// </summary>
-    internal static readonly string[] ServerOnlyDocuments = ["chat", "economy", "farming_odds", "fishing", "loot", "lucky_wheel_odds", "mines", "pets", "props", "rift", "roles", "seasons", "spawning", "tower", "traders", "treasure", "weather", "world_boss"];
+    internal static readonly string[] ServerOnlyDocuments = ["chat", "economy", "farming_odds", "fishing", "loot", "lucky_wheel_odds", "mines", "outposts", "pets", "props", "rift", "roles", "seasons", "spawning", "tower", "traders", "treasure", "weather", "world_boss"];
 
     /// <summary>Documents that are the operator's own: a mod cannot overlay them.</summary>
     internal static readonly string[] OperatorDocuments = ["roles"];
@@ -39,7 +41,12 @@ internal static class ContentStep
             // serves to clients, so both sides always run on identical bytes. Community mods (ADR-069) overlay cleanly on top.
             string configDir = ResolveConfigDirectory(launch.Content.ConfigDirectory);
             string? modsDir = ModDirectoryLocator.Resolve(launch.Content.ModsDirectory, configDir);
-            GameConfigStore config = GameConfigStore.Load(configDir, ServerOnlyDocuments, modsDir, operatorDocuments: OperatorDocuments);
+            GameConfigStore config = GameConfigStore.Load(
+                configDir,
+                ServerOnlyDocuments,
+                modsDir,
+                operatorDocuments: OperatorDocuments,
+                rewrite: RewriteOf(launch.Singleplayer, configDir));
             HostModdingComposition.LogLoadedConfigAndMods(config, logger);
 
             ServerGameConfig game = ServerGameConfig.Load(config.Catalog);
@@ -67,6 +74,18 @@ internal static class ContentStep
         {
             throw new RefusedStartException(refused.Message, refused);
         }
+    }
+
+    // A server leaves out what only singleplayer has; a singleplayer world applies its own rules (ADR-202 D2).
+    private static Action<IDictionary<string, byte[]>>? RewriteOf(SingleplayerSettings? singleplayer, string configDir)
+    {
+        if (singleplayer is null)
+        {
+            return documents => SingleplayerOnlyEntries.OmitFrom(documents, configDir);
+        }
+
+        WorldRules rules = singleplayer.Rules;
+        return rules == WorldRules.Standard ? null : documents => RuledDocuments.Apply(rules, documents);
     }
 
     private static AchievementCatalog LoadAchievements(ConfigCatalog catalog) =>

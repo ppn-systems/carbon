@@ -71,8 +71,9 @@ public sealed class RaidDamage
             return resolved.Outcome(BuildOutcomeCode.Ok, ConstructionStage.Complete, remaining);
         }
 
+        bool spoil = _pieces.IsSpoil(resolved.Footprint.AnchorX, resolved.Footprint.AnchorY);
         _pieces.Remove(in resolved);
-        if (dropSink is not null && resolved.Definition is not null)
+        if (!spoil && dropSink is not null && resolved.Definition is not null)
         {
             PlacedPieces.Refund(resolved.Definition, dropSink, _catalog.Rules.DestroyedDropFraction);
         }

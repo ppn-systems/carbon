@@ -5,6 +5,7 @@ using System.Collections.Concurrent;
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Threading;
+using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Permissions;
 
 namespace Carbon.Application.Permissions;
@@ -16,6 +17,7 @@ namespace Carbon.Application.Permissions;
 public sealed class ConnectionRoleTracker : IConnectionRoleTracker, ISingleplayerCheatsOverride
 {
     private readonly ICommandAuthorization _authorization;
+    private readonly IWorldDoor? _door;
     private readonly IConnectionPrivilegeSink? _privilegeSink;
     private int _singleplayerAllowCheats;
     private readonly FrozenSet<string> _ownerUsernames;
@@ -26,8 +28,10 @@ public sealed class ConnectionRoleTracker : IConnectionRoleTracker, ISingleplaye
         ICommandAuthorization authorization,
         bool singleplayerAllowCheats = false,
         string? ownerAccountsCsv = null,
-        IConnectionPrivilegeSink? privilegeSink = null)
+        IConnectionPrivilegeSink? privilegeSink = null,
+        IWorldDoor? door = null)
     {
+        _door = door;
         _authorization = authorization ?? throw new ArgumentNullException(nameof(authorization));
         _singleplayerAllowCheats = singleplayerAllowCheats ? 1 : 0;
         _ownerUsernames = OwnerAccountList.Parse(ownerAccountsCsv).ToFrozenSet(StringComparer.OrdinalIgnoreCase);
@@ -71,9 +75,17 @@ public sealed class ConnectionRoleTracker : IConnectionRoleTracker, ISingleplaye
     public CompiledRole ResolveEffectiveRole(string? username, string? persistedRoleId)
     {
         IRoleCatalog catalog = _authorization.CurrentCatalog;
-        if (Volatile.Read(ref _singleplayerAllowCheats) != 0)
+        if (_door is { IsLocalWorld: true })
         {
-            return catalog.ResolveRoleOrDefault(catalog.SingleplayerCheatsRoleId);
+            // Nobody but the owner has rights in a local world, whatever is stored or listed (ADR-203 D4).
+            if (!_door.IsOwnerName(username))
+            {
+                return catalog.ResolveRoleOrDefault(catalog.DefaultRoleId);
+            }
+
+            return Volatile.Read(ref _singleplayerAllowCheats) != 0
+                ? catalog.ResolveRoleOrDefault(catalog.SingleplayerCheatsRoleId)
+                : _authorization.ResolveRole(persistedRoleId);
         }
 
         if (!string.IsNullOrWhiteSpace(username) && _ownerUsernames.Contains(username.Trim()))
@@ -86,6 +98,10 @@ public sealed class ConnectionRoleTracker : IConnectionRoleTracker, ISingleplaye
 
         return _authorization.ResolveRole(persistedRoleId);
     }
+
+    /// <inheritdoc/>
+    public bool IsOwner(ulong connectionId) =>
+        _sessions.TryGetValue(connectionId, out TrackedSession? session) && _door?.IsOwnerName(session.Username) == true;
 
     /// <inheritdoc/>
     public bool TryGetCaller(ulong connectionId, string characterName, out CommandCaller? caller)

@@ -35,7 +35,8 @@ internal sealed class Respawn(
             return OpStatus.Ok;
         }
 
-        if (isRiftWorld || // ADR-106 D3: the run raises its fallen, never a request.
+        if (state.IsSpectator || // ADR-202 D10: nothing raises one whose life ended, a diamond included.
+            isRiftWorld || // ADR-106 D3: the run raises its fallen, never a request.
             !simulation.Entities.IsAlive(state.Entity))
         {
             return OpStatus.Forbidden;

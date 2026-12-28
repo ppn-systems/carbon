@@ -23,7 +23,7 @@ internal sealed class SeasonNews(SeasonNow now, PlayerRegistry players, SeasonSw
     /// <summary>Brings every player who knows their world up to date.</summary>
     public void UpdateLocked(SeasonKind season, long endsAt)
     {
-        foreach (KeyValuePair<ulong, PlayerState> pair in players)
+        foreach (KeyValuePair<ulong, PlayerState> pair in players.Everyone)
         {
             // A client that does not know its world yet is told by ShowLocked.
             PlayerState state = pair.Value;

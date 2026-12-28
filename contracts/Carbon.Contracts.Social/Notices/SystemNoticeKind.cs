@@ -284,4 +284,41 @@ public enum SystemNoticeKind : byte
 
     /// <summary>A friend list could not be read yet, so nothing changed. Args: none.</summary>
     FriendsUnavailable = 111,
+
+    /// <summary>The player's horn sounded and a place for the boss is looked for (ADR-201). Args: none.</summary>
+    WorldBossHornSounded = 112,
+
+    /// <summary>A horn for a world boss is blown only in the open overworld, away from villages. Args: none.</summary>
+    WorldBossHornNotHere = 113,
+
+    /// <summary>A boss is already coming or there, so the horn stays in the bag. Args: none.</summary>
+    WorldBossHornBusy = 114,
+
+    /// <summary>A scheduled boss is close, so the horn stays in the bag. Args: minutes until it appears.</summary>
+    WorldBossHornSoon = 115,
+
+    /// <summary>No open ground was found for the boss, so the horn stays in the bag. Args: none.</summary>
+    WorldBossHornNoGround = 116,
+
+    /// <summary>The bag was locked when the boss was about to be announced, so the horn stays. Args: none.</summary>
+    WorldBossHornBagBusy = 117,
+
+    /// <summary>The boss a horn called does not come: its player has left or no longer holds a horn.</summary>
+    WorldBossHornGone = 118,
+
+    /// <summary>An outpost nearby fell with its banner (ADR-205 D6). Args: the outpost kind (<c>gnoll_camp</c>, ...).</summary>
+    OutpostFreed = 119,
+
+    /// <summary>A blow on a war banner while its master lives did nothing (ADR-205 D5). Args: none.</summary>
+    BannerStillHeld = 120,
+
+    /// <summary>
+    /// The owner of a local world shut it or left it (ADR-203 D7); this connection is closed after the notice. Args: none.
+    /// </summary>
+    HostClosedWorld = 121,
+
+    /// <summary>
+    /// The owner of a local world sent this player out (ADR-203 D7); this connection is closed after the notice. Args: none.
+    /// </summary>
+    SentOutByHost = 122,
 }

@@ -73,6 +73,7 @@ internal sealed class RequestParts
             built.Pet.PetStable,
             this.FarmRequests,
             this.ShrineRequests,
+            built.Sleep.Requests,
             built.Command.Harvest);
     }
 

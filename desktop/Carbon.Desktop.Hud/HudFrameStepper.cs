@@ -90,9 +90,11 @@ public sealed class HudFrameStepper
         Vector2? mouseScreenPos = mouseWindowPos is { } mouseWindow ? resources.UiScale.ToCanvas(mouseWindow) : null;
 
         this.AnimTime += frameDt;
+        // What counts down with the world stands with it (ADR-199 D5); the interface itself goes on moving.
+        float worldDt = state.IsWorldHeld ? 0f : frameDt;
         state.IsCreativeMode = world.IsLocalPlayerCreative;
-        _forge.Step(frameDt, world);
-        HudStep step = new(world, frameDt, viewportWidth, BackgroundMouse: null, feedback, aimedWorldPos, Covered: state.Windows.IsCovering);
+        _forge.Step(worldDt, world);
+        HudStep step = new(world, worldDt, viewportWidth, BackgroundMouse: null, feedback, aimedWorldPos, Covered: state.Windows.IsCovering);
         HudComposition composition = _elements.Composition;
         HudElementPasses.Step(composition.StepOrder, in step);
 
@@ -118,7 +120,7 @@ public sealed class HudFrameStepper
 
     // The war card is not drawn behind a window, so it holds no place there.
     internal static TopCard WarCardOf(HudUiState state) =>
-        !state.IsSingleplayer && state.GuildWar is { } war && !state.Windows.IsCovering
+        !state.IsAlone && state.GuildWar is { } war && !state.Windows.IsCovering
             ? GuildWarWidget.CardOf(war)
             : default;
 
@@ -126,7 +128,7 @@ public sealed class HudFrameStepper
     private void ArrangeLeftColumn(IWorldReadModel world, int viewportWidth)
     {
         HudUiState state = _surface.State;
-        bool shared = !state.IsSingleplayer;
+        bool shared = !state.IsAlone;
         _surface.LeftColumn.Arrange(
             ChatPanelLayout.GetPanelRect(viewportWidth, _surface.Resources.UiScale.CanvasHeight).Y,
             shared ? _elements.PlayerTarget.Count : 0,

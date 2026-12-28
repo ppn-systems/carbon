@@ -26,6 +26,9 @@ internal sealed class MenuCheckbox
 
     public bool IsFocused { get; set; }
 
+    /// <summary>Gets or sets whether a click changes the box.</summary>
+    public bool IsEnabled { get; set; } = true;
+
     /// <summary>Gets whether the pointer is over the row.</summary>
     public bool IsHovered { get; private set; }
 
@@ -39,7 +42,7 @@ internal sealed class MenuCheckbox
     {
         _time += Math.Max(0f, dt);
         this.IsHovered = this.Bounds.Contains(mousePos);
-        if (leftPressed && this.IsHovered)
+        if (leftPressed && this.IsHovered && this.IsEnabled)
         {
             this.IsChecked = !this.IsChecked;
             return true;
@@ -77,7 +80,7 @@ internal sealed class MenuCheckbox
         ArgumentNullException.ThrowIfNull(font);
         RectangleF box = this.Box;
         float ty = MathF.Floor(this.Bounds.Y + ((this.Bounds.Height - font.LineHeight) * 0.5f));
-        spriteBatch.DrawOutlinedString(font, this.Label, new Vector2(box.Right + 10f, ty), this.IsFocused ? UiPalette.TextWarm : UiPalette.TextPrimary, UiPalette.TextOutline, 1f);
+        spriteBatch.DrawOutlinedString(font, this.Label, new Vector2(box.Right + 10f, ty), !this.IsEnabled ? MenuPalette.DisabledText : this.IsFocused ? UiPalette.TextWarm : UiPalette.TextPrimary, UiPalette.TextOutline, 1f);
         if (this.Note.Length > 0)
         {
             float x = box.Right + 10f;

@@ -37,7 +37,9 @@ public sealed class WorldFrameAllocationTests(ITestOutputHelper output) : IDispo
     private const int Height = 720;
     private const float Step = 1f / 60f;
     private const int Frames = 30;
-    private const long DrawCeiling = 6L;
+    // What stands in the one chunk of the view that has any takes a draw of its own, after the ground of all chunks, so
+    // that no neighbour's ground cuts it off at the edge of its chunk.
+    private const long DrawCeiling = 7L;
 
     private readonly ILocalizer _previous = GameText.Current;
 

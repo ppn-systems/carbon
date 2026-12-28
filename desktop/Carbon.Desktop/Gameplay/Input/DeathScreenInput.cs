@@ -16,7 +16,9 @@ namespace Carbon.Desktop.Gameplay.Input;
 internal static class DeathScreenInput
 {
     /// <summary>Handles one frame of input; returns <see langword="true"/> while the player is dead (the scene skips the rest).</summary>
-    public static bool Handle(IWorldSession session, HudOverlayRenderer hud, bool confirmPressed, bool leftClickPressed, Vector2 mouseScreen, int viewportWidth, int viewportHeight)
+    public static bool Handle(
+        IWorldSession session, HudOverlayRenderer hud, bool confirmPressed, bool leftClickPressed, Vector2 mouseScreen,
+        int viewportWidth, int viewportHeight, Action? leave = null)
     {
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(hud);
@@ -30,6 +32,21 @@ internal static class DeathScreenInput
         leftClickPressed &= hud.Elements.DeathScreen.TakesPointer;
         confirmPressed &= hud.Elements.DeathScreen.TakesConfirm;
         bool clickedRespawn = leftClickPressed && hud.Elements.DeathScreen.GetRespawnButtonRect(viewportWidth, viewportHeight).Contains(in mouseScreen);
+        // Where the life ended the two buttons are: look on, and leave (ADR-202 D11).
+        if (death.IsFinal)
+        {
+            if (leftClickPressed && hud.Elements.DeathScreen.GetReviveInPlaceButtonRect(viewportWidth, viewportHeight).Contains(in mouseScreen))
+            {
+                leave?.Invoke();
+            }
+            else if (confirmPressed || clickedRespawn)
+            {
+                _ = session.Death.LookOn();
+            }
+
+            return true;
+        }
+
         bool clickedReviveHere = leftClickPressed &&
             death.AffordsRevival(session.LocalPlayerDiamonds) &&
             hud.Elements.DeathScreen.GetReviveInPlaceButtonRect(viewportWidth, viewportHeight).Contains(in mouseScreen);

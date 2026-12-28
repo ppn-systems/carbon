@@ -36,6 +36,7 @@ internal sealed class SettingsModalWidget
         this.Controls = new SettingsControlsPage(store);
         this.Audio = new SettingsAudioPage(store);
         this.Mods = new SettingsModsView(Now);
+        this.Lan = new SettingsLanPage(Now);
         _page = this.Menu;
     }
 
@@ -51,6 +52,8 @@ internal sealed class SettingsModalWidget
     public SettingsModsView Mods { get; }
 
     public SettingsAccountPage Account { get; } = new();
+
+    public SettingsLanPage Lan { get; }
 
     /// <summary>Gets or sets the monotonic seconds the questions are timed by (tests).</summary>
     internal Func<double> Clock { get; set; } = static () => Stopwatch.GetElapsedTime(0).TotalSeconds;
@@ -94,15 +97,15 @@ internal sealed class SettingsModalWidget
     }
 
     /// <summary>Scrolls the list under the pointer on the Mods page.</summary>
-    public bool HandleScroll(int wheelDelta, Vector2 mousePos, int viewportWidth, int viewportHeight, bool isSingleplayer = false)
+    public bool HandleScroll(int wheelDelta, Vector2 mousePos, int viewportWidth, int viewportHeight, bool isOwnWorld = false)
     {
-        (float ox, float oy, _, _) = this.ComputeFrame(viewportWidth, viewportHeight, isSingleplayer);
+        (float ox, float oy, _, _) = this.ComputeFrame(viewportWidth, viewportHeight, isOwnWorld);
         return _page == this.Mods && wheelDelta != 0 && this.Mods.Scroll(wheelDelta, mousePos, ox, oy);
     }
 
-    public bool ContainsPoint(Vector2 mousePos, int viewportWidth, int viewportHeight, bool isSingleplayer = false)
+    public bool ContainsPoint(Vector2 mousePos, int viewportWidth, int viewportHeight, bool isOwnWorld = false)
     {
-        (float ox, float oy, float w, float h) = this.ComputeFrame(viewportWidth, viewportHeight, isSingleplayer);
+        (float ox, float oy, float w, float h) = this.ComputeFrame(viewportWidth, viewportHeight, isOwnWorld);
         return _page.IsAsking || (mousePos.X >= ox && mousePos.X <= ox + w && mousePos.Y >= oy && mousePos.Y <= oy + h);
     }
 
@@ -114,10 +117,11 @@ internal sealed class SettingsModalWidget
     }
 
     /// <summary>Adds the keyboard stops of the open page over a world: its rows, Done, then the cross.</summary>
-    internal void CollectStops(HudFocusTargets targets, int viewportWidth, int viewportHeight, bool isSingleplayer)
+    internal void CollectStops(HudFocusTargets targets, int viewportWidth, int viewportHeight, SettingsModalContext context)
     {
-        this.Show(new SettingsModalContext(isSingleplayer));
-        (float ox, float oy, float w, _) = this.ComputeFrame(viewportWidth, viewportHeight, isSingleplayer);
+        bool isOwnWorld = context.IsOwnWorld;
+        this.Show(context);
+        (float ox, float oy, float w, _) = this.ComputeFrame(viewportWidth, viewportHeight, isOwnWorld);
         _page.CollectStops(targets, ox, oy);
         if (_page.MovesOwnFocus)
         {
@@ -126,10 +130,10 @@ internal sealed class SettingsModalWidget
 
         if (_page.HasDone)
         {
-            targets.Add(GetDoneButtonRect(ox, oy, w, _page.Id, isSingleplayer));
+            targets.Add(GetDoneButtonRect(ox, oy, w, _page.Id, isOwnWorld));
         }
 
-        targets.Add(this.CloseRect(viewportWidth, viewportHeight, isSingleplayer));
+        targets.Add(this.CloseRect(viewportWidth, viewportHeight, isOwnWorld));
     }
 
     public SettingsModalAction HandleClick(Vector2 mousePos, int viewportWidth, int viewportHeight, SettingsModalContext context)
@@ -137,32 +141,39 @@ internal sealed class SettingsModalWidget
         this.Show(context);
         if (_page.IsAsking)
         {
-            return _page.AnswerQuestion(mousePos, viewportWidth, viewportHeight);
+            SettingsModalAction answer = _page.AnswerQuestion(mousePos, viewportWidth, viewportHeight);
+            if (answer == SettingsModalAction.OpenLan)
+            {
+                // The page of the door comes up to show the answer as it arrives.
+                this.SelectTab(SettingsPage.Lan);
+            }
+
+            return answer;
         }
 
-        (float ox, float oy, float w, _) = this.ComputeFrame(viewportWidth, viewportHeight, context.IsSingleplayer);
-        bool close = context.InWorld && this.CloseRect(viewportWidth, viewportHeight, context.IsSingleplayer).Contains(mousePos);
+        (float ox, float oy, float w, _) = this.ComputeFrame(viewportWidth, viewportHeight, context.IsOwnWorld);
+        bool close = context.InWorld && this.CloseRect(viewportWidth, viewportHeight, context.IsOwnWorld).Contains(mousePos);
         if (_page == this.Menu)
         {
             return close ? SettingsModalAction.Resume : _page.Click(mousePos, ox, oy);
         }
 
         // The cross of a page does what Done does.
-        return close || GetDoneButtonRect(ox, oy, w, _page.Id, context.IsSingleplayer).Contains(mousePos)
+        return close || GetDoneButtonRect(ox, oy, w, _page.Id, context.IsOwnWorld).Contains(mousePos)
             ? this.CloseSubPage()
             : _page.Click(mousePos, ox, oy);
     }
 
     /// <summary>Gives this frame's keys, and the pointer on the scrollbars, to the Mods page.</summary>
     internal SettingsModalAction UpdateModsPage(
-        in KeyboardSnapshot keyboard, Vector2 pointer, bool leftPressed, bool leftDown, int viewportWidth, int viewportHeight, bool isSingleplayer)
+        in KeyboardSnapshot keyboard, Vector2 pointer, bool leftPressed, bool leftDown, int viewportWidth, int viewportHeight, bool isOwnWorld)
     {
         if (_page != this.Mods)
         {
             return SettingsModalAction.None;
         }
 
-        (float ox, float oy, _, _) = this.ComputeFrame(viewportWidth, viewportHeight, isSingleplayer);
+        (float ox, float oy, _, _) = this.ComputeFrame(viewportWidth, viewportHeight, isOwnWorld);
         return this.Mods.Update(in keyboard, pointer, leftPressed, leftDown, ox, oy) switch
         {
             ModsPageRequest.Close => this.CloseSubPage(),
@@ -186,9 +197,9 @@ internal sealed class SettingsModalWidget
             _page, new SettingsSkinPass(spriteBatch, skin, mouseScreenPos, modIconCache, device), this.Panel(viewportWidth, viewportHeight, context));
     }
 
-    internal RectangleF CloseRect(int viewportWidth, int viewportHeight, bool isSingleplayer)
+    internal RectangleF CloseRect(int viewportWidth, int viewportHeight, bool isOwnWorld)
     {
-        (float ox, float oy, float w, float h) = this.ComputeFrame(viewportWidth, viewportHeight, isSingleplayer);
+        (float ox, float oy, float w, float h) = this.ComputeFrame(viewportWidth, viewportHeight, isOwnWorld);
         return UiWindowFrame.CloseRect(new RectangleF(ox, oy, w, h));
     }
 
@@ -225,7 +236,7 @@ internal sealed class SettingsModalWidget
     }
 
     private void Show(SettingsModalContext context) => this.Display.Context = this.Menu.Context =
-        this.Mods.Context = this.Controls.Context = this.Audio.Context = this.Account.Context = context;
+        this.Mods.Context = this.Controls.Context = this.Audio.Context = this.Account.Context = this.Lan.Context = context;
 
     private SettingsPageView ViewOf(SettingsPage page) => page switch
     {
@@ -234,15 +245,16 @@ internal sealed class SettingsModalWidget
         SettingsPage.Audio => this.Audio,
         SettingsPage.Mods => this.Mods,
         SettingsPage.Account => this.Account,
+        SettingsPage.Lan => this.Lan,
         SettingsPage.Menu or _ => this.Menu,
     };
 
     private RectangleF Panel(int viewportWidth, int viewportHeight, SettingsModalContext context)
     {
-        (float ox, float oy, float w, float h) = this.ComputeFrame(viewportWidth, viewportHeight, context.IsSingleplayer);
+        (float ox, float oy, float w, float h) = this.ComputeFrame(viewportWidth, viewportHeight, context.IsOwnWorld);
         return new RectangleF(ox, oy, w, h);
     }
 
-    private (float Ox, float Oy, float Width, float Height) ComputeFrame(int viewportWidth, int viewportHeight, bool isSingleplayer = false) =>
-        Frame(_page.Id, viewportWidth, viewportHeight, isSingleplayer);
+    private (float Ox, float Oy, float Width, float Height) ComputeFrame(int viewportWidth, int viewportHeight, bool isOwnWorld = false) =>
+        Frame(_page.Id, viewportWidth, viewportHeight, isOwnWorld);
 }

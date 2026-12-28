@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Concurrent;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
@@ -28,6 +29,9 @@ public sealed class SharedWorldState(ITowerStore towerStore, SharedBounties? bou
 
     /// <summary>Gets the tower progress of the server's climbers (ADR-095).</summary>
     internal Tower.TowerLedger TowerLedger { get; } = new(towerStore);
+
+    /// <summary>Gets who only looks on, in any world (ADR-202 D11).</summary>
+    internal Players.SpectatorRoll Spectators { get; } = new();
 
     /// <summary>Gets the Codex cache, so that a zone transfer keeps the state at once (ADR-079).</summary>
     public CodexTransferCache CodexCache { get; } = new();
@@ -85,6 +89,9 @@ public sealed class SharedWorldState(ITowerStore towerStore, SharedBounties? bou
 
     /// <summary>Gets what tells a line to the players of every world; without it a world tells only its own.</summary>
     internal Late<Action<SystemNoticeKind, string[]>> EveryWorld { get; } = new();
+
+    /// <summary>Gets the world each playing connection is in, over all the worlds (ADR-200 D5 counts them).</summary>
+    internal ConcurrentDictionary<ulong, string> ConnectionWorlds { get; } = new();
 
     /// <summary>Fills the party slots (boot, before players connect).</summary>
     /// <param name="roster">The roster of the server.</param>

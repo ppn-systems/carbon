@@ -36,25 +36,32 @@ internal sealed class BuildingParts
         JobWork jobs = new(frames, new TakeDownJob(this.Engine.Upkeep, buildings, orders, feed, changes), new RepairJob(this.Engine.Upkeep, orders, changes));
         this.Jobs = new BuildJobSteps(built.Ground.Players, actors, built.Hand.Stamina, materials, jobs, orders, this.Engine.Catalog);
 
-        this.Strikes = new StructureStrikes(this.Engine.Rights, this.Engine.Authority, new RaidGroundStrikes(built.Settlement.Defence, buildings, this.Engine.Raids), drops, changes);
+        this.Strikes = new StructureStrikes(this.Engine.Rights, this.Engine.Authority, new RaidGroundStrikes(built.Settlement.Defence, buildings, this.Engine.Raids), drops, changes, buildings);
+        if (built.Outpost.Garrisons is { } garrisons)
+        {
+            garrisons.Strikes = this.Strikes;
+        }
+
+        if (built.Outpost.Spoils is { } spoils)
+        {
+            spoils.Changes = changes;
+        }
+
         this.Restoration = new RuinRestoration(this.Engine.Raids, this.Engine.Catalog, changes);
         this.PropSwing = new PropSwing(
             built.Ground.Simulation, built.Hand.SwingTarget, built.Hand.PropBlow, built.Hand.PropNotice,
-            new StructureBlowService(actors, this.Strikes, buildings, built.Ground.Tables, built.Ground.Outbound));
+            new StructureBlowService(actors, this.Strikes, buildings, built.Ground.Tables, built.Ground.Outbound, built.Outpost.Banners));
 
         AutoDoors automatic = new(buildings, this.Engine.Records, built.Ground.BuildRights.Table, this.Engine.Catalog, tileSize);
         this.Doorways = new Doorways(built.Ground.ChunkWorld, automatic, changes);
         this.DoorRound = new DoorRound(
             built.Ground.Players, built.Ground.Simulation, automatic, built.Ground.Occupancy, built.Creature.LyingLoot, changes, tileSize);
 
-        ArrivalGround? arrivalGround = null;
-        if (built.Dependencies.ClosedArrivalGround)
-        {
-            arrivalGround = new ArrivalGround(
-                built.Dependencies.WorldKind == WorldKind.Overworld ? WorldTerrain.TileOf(built.Ground.ChunkWorld.SpawnWorldPosition, tileSize) : null,
-                built.Ground.Generator.Caves,
-                this.Engine.Catalog);
-        }
+        ArrivalGround arrivalGround = new(
+            built.Dependencies.WorldKind == WorldKind.Overworld ? WorldTerrain.TileOf(built.Ground.ChunkWorld.SpawnWorldPosition, tileSize) : null,
+            built.Ground.Generator.Caves,
+            this.Engine.Catalog,
+            built.Dependencies.ClosedArrivalGround);
 
         this.Saplings = new SaplingPlanting(
             built.Hand.Reach, arrivalGround, built.Ground.Tables, built.Hand.Trees, built.Hand.PropNotice, built.Ground.BagReplicator, built.Character.Changes);

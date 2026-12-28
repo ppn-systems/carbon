@@ -25,6 +25,7 @@ public sealed class ConsumedSoundTests
     [InlineData("bread", ConsumedSound.Meal)]
     [InlineData("scroll_whirlwind", ConsumedSound.Silent)]
     [InlineData("war_horn", ConsumedSound.Silent)]
+    [InlineData("titan_horn", ConsumedSound.Horn)]
     [InlineData("old_treasure_map", ConsumedSound.Silent)]
     public async Task Read_WhileTheItemIsUsed_SaysHowItSounds(string code, ConsumedSound expected)
     {

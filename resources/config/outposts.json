@@ -1,0 +1,23 @@
+{
+  "raiseTiles": 40,
+  "viewTiles": 30,
+  "leaveTiles": 56,
+  "leashTiles": 12,
+  "patrolTiles": 3,
+  "refillSeconds": 900,
+  "noticeTiles": 40,
+  "minGuards": 4,
+  "maxGuards": 7,
+  "gnollCamp": {
+    "guards": ["gnoll_raider", "gnoll_trapper"],
+    "leader": "gnoll_raider"
+  },
+  "brokenWatchtower": {
+    "guards": ["skeleton_archer", "bone_stalker"],
+    "leader": "bone_stalker"
+  },
+  "ashenAltar": {
+    "guards": ["ash_wraith", "orc_shaman", "crimson_demon"],
+    "leader": "orc_shaman"
+  }
+}

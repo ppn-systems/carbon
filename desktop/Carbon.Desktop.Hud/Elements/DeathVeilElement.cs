@@ -14,6 +14,6 @@ internal sealed class DeathVeilElement(HudSurface surface) : HudElementView
         // The camera follows the hero, so the middle of the screen is the body unless the scene says otherwise.
         Vector2 body = f.PlayerCanvasPos ?? new Vector2(f.ViewportWidth * 0.5f, f.ViewportHeight * 0.5f);
         float tile = WorldGenerationConfig.DefaultTileSize * f.CameraZoom / surface.Resources.UiScale.Scale;
-        DeathVeil.Draw(f.Geometry, f.ViewportWidth, f.ViewportHeight, body, tile, surface.Death.VeilOpacity);
+        DeathVeil.Draw(f.Geometry, f.ViewportWidth, f.ViewportHeight, body, tile, surface.Death.VeilOpacity, f.Death is { IsFinal: true });
     }
 }

@@ -14,7 +14,7 @@ internal sealed class PlayerObservationStep(PlayerRegistry players, WorldSimulat
     /// <summary>Serves the players one by one.</summary>
     public void StepLocked()
     {
-        foreach (KeyValuePair<ulong, PlayerState> pair in players)
+        foreach (KeyValuePair<ulong, PlayerState> pair in players.Everyone)
         {
             PlayerState observer = pair.Value;
 

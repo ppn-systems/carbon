@@ -48,6 +48,12 @@ ends when that process does) and `--mods-dir <folder>`; `--name=value` is read t
 | `CARBON_SINGLEPLAYER_SECRET` | The local client's secret, at least 16 characters. Secret. |
 | `CARBON_SINGLEPLAYER_ALLOW_CHEATS` | A switch. Singleplayer only. |
 | `CARBON_SINGLEPLAYER_DEFAULT_GAMEMODE` | `survival`, `creative`, `0` or `1`. Singleplayer only. |
+| `CARBON_SINGLEPLAYER_END_FILE` | Where the server writes that the owner's one life ended, for the world list. Set by the client for a one-life world. Singleplayer only. |
+| `CARBON_SINGLEPLAYER_DIFFICULTY` | `relaxed`, `standard`, `harsh` or `one_life` ([world rules](../gameplay/world-rules.md)). Singleplayer only, like the four below. |
+| `CARBON_SINGLEPLAYER_POWER_RATE` | `1`, `2` or `5`. |
+| `CARBON_SINGLEPLAYER_GROWTH_RATE` | `1`, `2` or `4`. |
+| `CARBON_SINGLEPLAYER_TRAINING_RATE` | `1`, `2` or `5`. |
+| `CARBON_SINGLEPLAYER_FESTIVAL` | `calendar`, `none`, `tet`, `hung_kings`, `mid_autumn`, `halloween` or `christmas`. |
 | `CARBON_PARENT_PID` | 1 to 2147483647: the server ends when that process does. |
 | `CARBON_LOG_LEVEL` | `Trace`, `Debug`, `Information`, `Warning`, `Error`, `Critical` or `None`. |
 | `CARBON_STOP_NOTICE_SECONDS` | 0 to 15 ([operations](server-operations.md)). |

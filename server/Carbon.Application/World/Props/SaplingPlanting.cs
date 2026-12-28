@@ -18,7 +18,7 @@ namespace Carbon.Application.World.Props;
 /// <summary>Plants the held sapling on a tile (ADR-040 D1). Call under the world lock.</summary>
 internal sealed class SaplingPlanting(
     TileReach reach,
-    ArrivalGround? arrivals,
+    ArrivalGround arrivals,
     WorldTables tables,
     TreeGround ground,
     PropChangeNotice notice,
@@ -32,7 +32,7 @@ internal sealed class SaplingPlanting(
     /// </returns>
     public OpStatus PlantSapling(PlayerState state, int tileX, int tileY)
     {
-        if (arrivals?.IsClosed(tileX, tileY, StructureKind.None, StructureRotation.North) == true)
+        if (arrivals.IsClosed(tileX, tileY, StructureKind.None, StructureRotation.North))
         {
             return OpStatus.Forbidden;
         }

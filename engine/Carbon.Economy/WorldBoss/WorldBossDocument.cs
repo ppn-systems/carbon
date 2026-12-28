@@ -62,6 +62,15 @@ public sealed class WorldBossDocument
     /// <summary>Boss health over its lair health.</summary>
     public float HealthMultiplier { get; init; }
 
+    /// <summary>Boss health over its lair health in a singleplayer world, where one fights it alone.</summary>
+    public float AloneHealthMultiplier { get; init; }
+
+    /// <summary>Warning before a boss called with a horn appears.</summary>
+    public int CalledAnnounceSeconds { get; init; }
+
+    /// <summary>No horn calls a boss this close before a scheduled one.</summary>
+    public int CallHoldBackSeconds { get; init; }
+
     /// <summary>Health added per participant after the first, as a share of the health for one.</summary>
     public float HealthPerExtraPlayer { get; init; }
 

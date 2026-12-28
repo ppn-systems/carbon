@@ -61,22 +61,17 @@ public sealed class SettingsWindow : HudWindow
     /// <summary>Gets the window's widget, for what the HUD asks of it outside a frame.</summary>
     internal SettingsModalWidget Widget => _widget;
 
-    internal override int FocusPage => ((int)_widget.CurrentPage << 1) | (_widget.Display.IsConfirmingCheats ? 1 : 0);
+    // A question over the open page: of cheats on Options, of the door on the Game Menu.
+    private bool IsAsking => _widget.Display.IsConfirmingCheats || _widget.Menu.IsAsking;
+
+    internal override int FocusPage => ((int)_widget.CurrentPage << 1) | (this.IsAsking ? 1 : 0);
 
     internal override void Render(in HudWindowFrame f)
     {
-        HudUiState state = _surface.State;
         IGraphicsDevice device = _surface.Resources.Device;
         f.DrawScrim(160);
         _widget.Menu.CanLeaveRun = f.World.Rift.View.IsRunning || f.World.Tower.View.IsRunning;
-        SettingsModalContext context = new(
-            state.IsSingleplayer,
-            state.LocalCheatsEnabled,
-            state.LocalCheatsUsed,
-            f.World.IsLocalPlayerCreative ? Contracts.Common.Sidecar.GameMode.Creative : Contracts.Common.Sidecar.GameMode.Survival,
-            InWorld: true,
-            Window: _surface.Window,
-            OpenLogFolder: _surface.OpenLogFolder);
+        SettingsModalContext context = this.Context(f.World.IsLocalPlayerCreative);
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
         _widget.DrawSkin(f.SpriteBatch, f.Skin, f.ViewportWidth, f.ViewportHeight, f.Mouse, context, _modIcons, device);
         f.SpriteBatch.End();
@@ -89,12 +84,12 @@ public sealed class SettingsWindow : HudWindow
         f.SpriteBatch.End();
     }
 
-    internal override bool Contains(Vector2 mouse, int width, int height) => _widget.ContainsPoint(mouse, width, height, _surface.State.IsSingleplayer);
+    internal override bool Contains(Vector2 mouse, int width, int height) => _widget.ContainsPoint(mouse, width, height, _surface.State.IsOwnWorld);
 
     internal override bool TryGetDefaultConfirm(int width, int height, out Vector2 point)
     {
         point = default;
-        if (!_widget.Display.IsConfirmingCheats)
+        if (!this.IsAsking)
         {
             return false;
         }
@@ -144,7 +139,7 @@ public sealed class SettingsWindow : HudWindow
             mouse.IsButtonDown(MouseButton.Left),
             width,
             height,
-            _surface.State.IsSingleplayer);
+            _surface.State.IsOwnWorld);
     }
 
     /// <summary>Routes scroll-wheel input inside the Settings modal when on a scrollable sub-page (ADR-071).</summary>
@@ -156,26 +151,31 @@ public sealed class SettingsWindow : HudWindow
         }
 
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
-        return _widget.HandleScroll(wheelDelta, mousePos, viewportWidth, viewportHeight, _surface.State.IsSingleplayer);
+        return _widget.HandleScroll(wheelDelta, mousePos, viewportWidth, viewportHeight, _surface.State.IsOwnWorld);
     }
+
+    private SettingsModalContext Context(bool creative) => new(
+        _surface.State.IsOwnWorld,
+        _surface.State.LocalCheatsEnabled,
+        _surface.State.LocalCheatsUsed,
+        _surface.State.LocalCheatsNever,
+        this.ShownGameMode(creative),
+        InWorld: true,
+        Window: _surface.Window,
+        OpenLogFolder: _surface.OpenLogFolder,
+        Lan: _surface.State.Lan,
+        CopyText: _surface.CopyText);
+
+    // A paused world shows its new mode only when it goes on; the menu says what was asked until then (ADR-199 D6).
+    private Contracts.Common.Sidecar.GameMode ShownGameMode(bool creative) => _surface.State.AskedGameMode ??
+        (creative ? Contracts.Common.Sidecar.GameMode.Creative : Contracts.Common.Sidecar.GameMode.Survival);
 
     /// <summary>Hit-tests clicks inside the System Settings &amp; Controls modal.</summary>
     public SettingsModalAction HandleSettingsClick(Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
         return _surface.State.IsVisible && this.IsOpen && viewportWidth > 0 && viewportHeight > 0
-            ? _widget.HandleClick(
-                mousePos,
-                viewportWidth,
-                viewportHeight,
-                new SettingsModalContext(
-                    _surface.State.IsSingleplayer,
-                    _surface.State.LocalCheatsEnabled,
-                    _surface.State.LocalCheatsUsed,
-                    _surface.State.IsCreativeMode ? Contracts.Common.Sidecar.GameMode.Creative : Contracts.Common.Sidecar.GameMode.Survival,
-                    InWorld: true,
-                    Window: _surface.Window,
-                    OpenLogFolder: _surface.OpenLogFolder))
+            ? _widget.HandleClick(mousePos, viewportWidth, viewportHeight, this.Context(_surface.State.IsCreativeMode))
             : SettingsModalAction.None;
     }
 
@@ -201,11 +201,11 @@ public sealed class SettingsWindow : HudWindow
     public void ReleaseSlider() => _widget.Audio.Release();
 
     internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches) =>
-        _widget.HandleScroll(notches, p.Mouse, p.ViewportWidth, p.ViewportHeight, _surface.State.IsSingleplayer);
+        _widget.HandleScroll(notches, p.Mouse, p.ViewportWidth, p.ViewportHeight, _surface.State.IsOwnWorld);
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
-        if (_widget.Display.IsConfirmingCheats)
+        if (this.IsAsking)
         {
             RectangleF dialog = SettingsModalLayout.GetCheatsConfirmDialogRect(width, height);
             targets.Add(SettingsModalLayout.GetCheatsConfirmCancelRect(in dialog));
@@ -214,6 +214,6 @@ public sealed class SettingsWindow : HudWindow
         }
 
         _widget.Menu.CanLeaveRun = world.Rift.View.IsRunning || world.Tower.View.IsRunning;
-        _widget.CollectStops(targets, width, height, _surface.State.IsSingleplayer);
+        _widget.CollectStops(targets, width, height, this.Context(world.IsLocalPlayerCreative));
     }
 }

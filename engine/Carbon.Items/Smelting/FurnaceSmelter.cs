@@ -73,6 +73,36 @@ public static class FurnaceSmelter
         return FurnaceStep.Produced;
     }
 
+    /// <summary>
+    /// Advances <paramref name="furnace"/> by <paramref name="ticks"/> ticks at once, to the same state as that many calls
+    /// of <see cref="Advance"/>: it goes from smelt to smelt, and stops where the furnace would go out (ADR-200 D9).
+    /// </summary>
+    /// <param name="furnace">The furnace contents, updated in place.</param>
+    /// <param name="table">The furnace recipes and fuels.</param>
+    /// <param name="tickRate">World ticks per second.</param>
+    /// <param name="ticks">The ticks that passed.</param>
+    public static void Pass(ref FurnaceState furnace, SmeltingTable table, ushort tickRate, long ticks)
+    {
+        ArgumentNullException.ThrowIfNull(table);
+        while (ticks > 0)
+        {
+            FurnaceStep step = Advance(ref furnace, table, tickRate);
+            if (step is not (FurnaceStep.Smelting or FurnaceStep.Produced))
+            {
+                return;
+            }
+
+            ticks--;
+            if (step is FurnaceStep.Smelting && table.TryGetByInput(furnace.InputItemId, out SmeltingRecipe recipe))
+            {
+                // All but the last tick of this smelt, which the next call makes.
+                long jump = Math.Clamp(recipe.SmeltTicks(tickRate) - furnace.ProgressTicks - 1L, 0L, ticks);
+                furnace.ProgressTicks += (ushort)jump;
+                ticks -= jump;
+            }
+        }
+    }
+
     /// <summary>Gets whether <paramref name="furnace"/> has what it needs to start or continue a smelt this tick.</summary>
     /// <param name="furnace">The furnace contents.</param>
     /// <param name="table">The furnace recipes and fuels.</param>

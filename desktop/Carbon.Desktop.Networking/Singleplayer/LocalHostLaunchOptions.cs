@@ -7,6 +7,7 @@ using System.Globalization;
 using System.IO;
 using System.Runtime.Versioning;
 using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Economy.Rules;
 using Nalix.Environment.Random;
 
 namespace Carbon.Desktop.Networking.Singleplayer;
@@ -37,7 +38,7 @@ internal static class LocalHostLaunchOptions
         LocalWorldEntry world,
         string? modsDirectory = null)
     {
-        (ushort tcpPort, ushort udpPort) = LoopbackPortAllocator.AllocatePortPair();
+        (ushort tcpPort, ushort udpPort) = LoopbackPortAllocator.AllocatePortPair(LocalWorld.PreferredPort);
         string secret = Convert.ToHexString(Csprng.GetBytes(32));
 
         ProcessStartInfo startInfo = new()
@@ -73,6 +74,16 @@ internal static class LocalHostLaunchOptions
         {
             _ = startInfo.Environment.Remove("CARBON_MODS_DIR");
         }
+        // Where the host says that the owner's one life ended, for the list of worlds (ADR-202 D12).
+        if (world.Rules.IsOneLife)
+        {
+            startInfo.Environment["CARBON_SINGLEPLAYER_END_FILE"] = Path.Combine(world.WorldDirectory, LocalWorldEnd.FileName);
+        }
+        else
+        {
+            _ = startInfo.Environment.Remove("CARBON_SINGLEPLAYER_END_FILE");
+        }
+
         if (world.AllowCheats)
         {
             startInfo.Environment["CARBON_SINGLEPLAYER_ALLOW_CHEATS"] = "1";
@@ -80,6 +91,12 @@ internal static class LocalHostLaunchOptions
         else
         {
             _ = startInfo.Environment.Remove("CARBON_SINGLEPLAYER_ALLOW_CHEATS");
+        }
+
+        // Every one is set, so that nothing the client itself was started with reaches the world.
+        foreach ((string key, string value) in WorldRulesCodec.Write(world.Rules))
+        {
+            startInfo.Environment["CARBON_SINGLEPLAYER_" + key.ToUpperInvariant()] = value;
         }
 
         startInfo.Environment["CARBON_SINGLEPLAYER_DEFAULT_GAMEMODE"] =

@@ -199,6 +199,26 @@ public sealed class ChunkWorld2D
         return true;
     }
 
+    /// <summary>Gets whether the banner that stood on the tile has fallen (ADR-205 D7), loaded or not.</summary>
+    public bool HasFallen(int tileX, int tileY)
+    {
+        (int cx, int cy, int lx, int ly) = ChunkTile.Of(tileX, tileY);
+        lock (_gate)
+        {
+            return _deltas.TryGet(cx, cy, out ChunkDelta? delta) && delta is not null && delta.Buildings.HasFallen(lx, ly);
+        }
+    }
+
+    /// <summary>Keeps that the banner on the tile has fallen (ADR-205 D7).</summary>
+    public void MarkFallen(int tileX, int tileY)
+    {
+        (int cx, int cy, int lx, int ly) = ChunkTile.Of(tileX, tileY);
+        lock (_gate)
+        {
+            _deltas.GetOrAdd(cx, cy).Buildings.SetFallen(lx, ly);
+        }
+    }
+
     /// <summary>Releases what <paramref name="stream"/> kept cached or resident (a player left the world).</summary>
     /// <param name="stream">The stream passed to <see cref="UpdateAroundPosition"/>.</param>
     public void ReleaseStream(ulong stream)

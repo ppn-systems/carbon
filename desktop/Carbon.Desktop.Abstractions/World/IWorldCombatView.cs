@@ -76,8 +76,11 @@ public interface IWorldCombatView
     /// <summary>Gets whether the local player is currently in Creative Mode (ADR-078).</summary>
     bool IsLocalPlayerCreative => (this.LocalCharacterTraits & CharacterTraits.CreativeMode) != 0;
 
-    /// <summary>Gets whether the local player is currently flying with no-clip in Creative Mode (ADR-078).</summary>
-    bool IsLocalPlayerCreativeFlying =>
+    /// <summary>
+    /// Gets whether the local player flies with no-clip: in Creative Mode (ADR-078), or looking on (ADR-202).
+    /// </summary>
+    bool IsLocalPlayerFlying =>
+        this.Death.IsLookingOn ||
         (this.LocalCharacterTraits & (CharacterTraits.CreativeMode | CharacterTraits.CreativeFlying)) ==
         (CharacterTraits.CreativeMode | CharacterTraits.CreativeFlying);
 

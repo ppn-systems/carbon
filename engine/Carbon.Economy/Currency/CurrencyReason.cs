@@ -103,4 +103,7 @@ public enum CurrencyReason : byte
 
     /// <summary>Gold attached to a letter: the sender's debit and the recipient's credit (ADR-110 D3).</summary>
     Mail = 32,
+
+    /// <summary>Faucet: gold of the old chest of a freed outpost (ADR-205 D9).</summary>
+    Outpost = 33,
 }

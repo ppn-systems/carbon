@@ -19,6 +19,8 @@ namespace Carbon.Abstractions.Persistence;
 /// the active status effects marked <c>persist</c> as <c>key:remainingMs:stacks</c> entries joined by <c>;</c> (ADR-029 D8).
 /// <c>Look</c> is the structured appearance (race, body type, option choices) validated against <c>races.json</c> on
 /// create (ADR-042). <c>Home</c> is the bed slept in last (ADR-139). <c>Pets</c> is the stable and the chosen pet (ADR-104 D8), saved with the bag a treat came from.
+/// <c>LifeEndedOnDay</c> is the world day a one-life character died on, 0 while it lives (ADR-202 D10); the store only
+/// ever writes it once.
 /// The other members above are trailing optional members so existing call sites keep compiling.
 /// </remarks>
 public sealed record CharacterRecord(
@@ -59,8 +61,12 @@ public sealed record CharacterRecord(
     CharacterQuest Quest = default,
     byte[]? Pets = null,
     CharacterShrines Shrines = default,
-    CharacterHome Home = default)
+    CharacterHome Home = default,
+    int LifeEndedOnDay = 0)
 {
+    /// <summary>Gets whether this character's one life is over (ADR-202 D9). No save takes it back.</summary>
+    public bool IsLifeEnded => this.LifeEndedOnDay > 0;
+
     /// <summary>The progression payload; empty for a character that has none, as the column is never null.</summary>
     public byte[] ProgressionBlob { get; init; } = ProgressionBlob ?? [];
 }

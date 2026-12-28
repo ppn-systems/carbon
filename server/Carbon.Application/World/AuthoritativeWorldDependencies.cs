@@ -11,6 +11,7 @@ using Carbon.Contracts.Common.Worlds;
 using Carbon.Creatures;
 using Carbon.Data.Registry;
 using Carbon.Economy;
+using Carbon.Economy.Rules;
 using Carbon.Maps.Building.Structures;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
@@ -130,10 +131,10 @@ public sealed record AuthoritativeWorldDependencies
     public required IBuildPermissionStore? BuildPermissions { get; init; }
 
     /// <summary>
-    /// Gets whether nobody may build where everybody arrives: the Overworld's spawn, cave mouths and cave ladders. A
-    /// server closes this ground; a local world for one player does not.
+    /// Gets whether, at this moment, nobody may build where everybody arrives: the Overworld's spawn, cave mouths and cave
+    /// ladders. A server always closes this ground; a local world while others may come (ADR-203 D4).
     /// </summary>
-    public required bool ClosedArrivalGround { get; init; }
+    public required Func<bool> ClosedArrivalGround { get; init; }
 
     /// <summary>Gets the optional Codex &amp; Cosmetic Wardrobe store (ADR-079).</summary>
     public required ICodexStore? CodexStore { get; init; }
@@ -147,8 +148,17 @@ public sealed record AuthoritativeWorldDependencies
     /// <summary>Gets the harvest odds of <c>farming_odds.json</c>.</summary>
     public required Carbon.Maps.Farming.FarmingOddsDocument? FarmingOdds { get; init; }
 
+    /// <summary>Gets the garrisons of <c>outposts.json</c> (ADR-205); without them the outposts stand empty.</summary>
+    public Carbon.Maps.Landmarks.Outposts.OutpostDocument? Outposts { get; init; }
+
     /// <summary>Gets the farm plot store.</summary>
     public required IFarmPlotStore? FarmPlots { get; init; }
+
+    /// <summary>Gets where the clock of the world is kept (ADR-200).</summary>
+    public required IWorldClockStore WorldClocks { get; init; }
+
+    /// <summary>Where the end of a one-life character is written (ADR-202); a world of one life needs it.</summary>
+    public ILifeStore? Lives { get; init; }
 
     /// <summary>Writes the rows of a save that belong together.</summary>
     public required IWorldRowsStore WorldRows { get; init; }
@@ -170,6 +180,11 @@ public sealed record AuthoritativeWorldDependencies
 
     /// <summary>Gets whether this host runs in singleplayer mode (ADR-078).</summary>
     public required bool SingleplayerMode { get; init; }
+
+    /// <summary>
+    /// Gets the rules of a singleplayer world (ADR-202); what is a number of a document is already in the documents.
+    /// </summary>
+    public WorldRules Rules { get; init; } = WorldRules.Standard;
 
     /// <summary>Gets the default game mode configured for singleplayer worlds (ADR-078).</summary>
     public required GameMode SingleplayerDefaultGameMode { get; init; }

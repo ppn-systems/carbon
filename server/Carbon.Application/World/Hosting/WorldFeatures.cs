@@ -152,6 +152,7 @@ internal sealed class WorldFeatures
     public required WorldBossAnnouncements WorldBossAnnouncements { get; init; }
     public required WorldBossClaimService WorldBossClaims { get; init; }
     public required WorldBossStatusSender WorldBossStatus { get; init; }
+    public required WorldBossCall? WorldBossCall { get; init; }
     public required ProjectileService Projectiles { get; init; }
     public required ShotImpacts ProjectileImpacts { get; init; }
     public required PlayerAttackStep PlayerAttacks { get; init; }
@@ -227,6 +228,15 @@ internal sealed class WorldFeatures
 
     public required FishingRequests FishingRequests { get; init; }
 
+    public required Sleep.SleepRequests SleepRequests { get; init; }
+
+    public required Sleep.SleepWatch SleepWatch { get; init; }
+
+    /// <summary>Gets who of the world lies abed and who is falling asleep.</summary>
+    public required Sleep.Sleepers Sleepers { get; init; }
+
+    public required Sleep.WorldNight NightSlept { get; init; }
+
     public required Inventory.InventoryRequests InventoryRequests { get; init; }
 
     public required Inventory.ForgeRequests ForgeRequests { get; init; }
@@ -267,6 +277,8 @@ internal sealed class WorldFeatures
     public required CryptChestFill CryptFill { get; init; }
 
     public required MinerCacheRefill MinerCaches { get; init; }
+
+    public Outposts.OutpostGarrisons? Outposts { get; init; }
 
     /// <summary>Gets the packs the motherlodes call.</summary>
     public required MotherlodePacks MotherlodePacks { get; init; }
@@ -327,11 +339,14 @@ internal sealed class WorldFeatures
     public required Combat.HitPay HitPay { get; init; }
 
     public required Combat.KillPay KillPay { get; init; }
+    public required Death.DeathNotice DeathNotice { get; init; }
     public required RunningHunts RunningHunts { get; init; }
     public required SaplingPlanting Saplings { get; init; }
     public required Persistence.WorldSaveService Saves { get; init; }
     public required Persistence.WorldFlush Flush { get; init; }
     public required Persistence.WorldStoreHydration StoreHydration { get; init; }
+
+    public required Persistence.KeptClock KeptClock { get; init; }
     public required Persistence.TransferredPlayerFlush TransferredPlayerFlush { get; init; }
     public required Caverns.CavePortalLookup CavePortals { get; init; }
     public required PendingCommandDrain PendingCommandDrain { get; init; }

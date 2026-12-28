@@ -9,7 +9,7 @@ namespace Carbon.Maps.Streaming.Stored;
 /// <summary>The stored chest contents, one entry per occupied slot.</summary>
 internal static class ChestSection
 {
-    private const int HeaderSize = 2 + 1 + 8;
+    private const int HeaderSize = 2 + 1 + 8 + 1;
     private const int SlotSize = 1 + 2 + 4 + 8 + 4 + 1 + 4 + 8 + 1 + 2;
 
     public static int SizeOf(ChunkContents contents)
@@ -17,7 +17,7 @@ internal static class ChestSection
         int size = 2;
         foreach (ChestState chest in contents.ChestEntries.Values)
         {
-            size += HeaderSize + (chest.OccupiedCount * SlotSize);
+            size += HeaderSize + (chest.OccupiedCount * SlotSize) + (chest.Openers.Length * sizeof(ulong));
         }
 
         return size;
@@ -33,6 +33,12 @@ internal static class ChestSection
             writer.UInt16((ushort)key);
             writer.Byte((byte)chest.OccupiedCount);
             writer.Int64(chest.FilledAtUnixMs);
+            writer.Byte((byte)chest.Openers.Length);
+            foreach (ulong opener in chest.Openers)
+            {
+                writer.UInt64(opener);
+            }
+
             ReadOnlySpan<StoredItemSlot> slots = chest.Slots;
             for (int i = 0; i < slots.Length; i++)
             {
@@ -52,7 +58,7 @@ internal static class ChestSection
         {
             int key = reader.TileIndex();
             int occupied = reader.Byte();
-            ChestState chest = new() { FilledAtUnixMs = reader.Int64() };
+            ChestState chest = new() { FilledAtUnixMs = reader.Int64(), Openers = ReadOpeners(ref reader) };
             for (int c = 0; c < occupied; c++)
             {
                 byte slot = reader.Byte();
@@ -69,6 +75,17 @@ internal static class ChestSection
                 contents.RestoreChest(key, chest);
             }
         }
+    }
+
+    private static ulong[] ReadOpeners(ref ChunkReader reader)
+    {
+        ulong[] openers = new ulong[reader.Byte()];
+        for (int i = 0; i < openers.Length; i++)
+        {
+            openers[i] = reader.UInt64();
+        }
+
+        return openers;
     }
 
     private static void WriteSlot(ref ChunkWriter writer, in StoredItemSlot slot)

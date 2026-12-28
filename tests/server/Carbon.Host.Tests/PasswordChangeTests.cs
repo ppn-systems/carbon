@@ -247,12 +247,15 @@ public sealed class PasswordChangeTests
     }
 
     [Fact]
-    public async Task Change_SingleplayerHost_HasNoPasswordToChange()
+    public async Task Change_TheOwnerOfALocalWorld_HasNoPasswordToChange()
     {
-        using TestAccounts accounts = new(singleplayer: new SingleplayerAuthOptions(true, new string('s', 64)));
+        AccountRecord owner = new(Guid.NewGuid(), WorldDoor.LocalOwnerName, "LOCAL", new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, IsBanned: false);
+        IAccountStore store = Substitute.For<IAccountStore>();
+        store.FindByIdAsync(owner.Id, Arg.Any<CancellationToken>()).Returns(Task.FromResult<AccountRecord?>(owner));
+        using TestAccounts accounts = new(store, door: new WorldDoor(localWorld: true), secret: new string('s', 64));
         PasswordChangeService passwords = accounts.PasswordChange(Substitute.For<IConnectionDisconnectPort>());
 
-        (await passwords.ChangeAsync(Guid.NewGuid(), KeptConnection, Old, New, "127.0.0.1").ConfigureAwait(true)).Should().Be(PasswordChangeCode.Unavailable);
+        (await passwords.ChangeAsync(owner.Id, KeptConnection, Old, New, "127.0.0.1").ConfigureAwait(true)).Should().Be(PasswordChangeCode.Unavailable);
     }
 
     [Fact]

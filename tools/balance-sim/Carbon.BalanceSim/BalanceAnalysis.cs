@@ -68,6 +68,8 @@ internal static class BalanceAnalysis
         OutlierModel.Check(outliers, violations);
         IReadOnlyList<DefenceRewardRow> defence = DefenceRewardModel.Measure(content.Economy, run);
         DefenceRewardModel.Check(defence, violations);
+        IReadOnlyList<DefenceRewardRow> outpostChests = DefenceRewardModel.MeasureOutpostChest(content.Economy, run);
+        DefenceRewardModel.Check(outpostChests, violations, "outpost-chest");
         IReadOnlyList<StageMedian> stages = WayUpModel.Stages([run, .. otherRuns]);
         WayUpModel.CheckStages(targets, stages, violations);
         WayUpModel.CheckRealms(targets, [realms, .. otherRuns.Select(r => PowerRealmModel.Measure(content, simulator.Combat, ladder, search, pace, r))], violations);
@@ -94,6 +96,7 @@ internal static class BalanceAnalysis
             Stages = stages,
             BestFarStageGrowth = GrowthFit.Best(targets, content.Progression, pace, [run, .. otherRuns]).GrowthPerStage,
             Defence = defence,
+            OutpostChests = outpostChests,
             WorldBoss = worldBoss,
             SeasonShops = seasons,
             Wheel = wheel,

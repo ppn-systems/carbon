@@ -34,7 +34,7 @@ internal sealed class AchievementRecorder
             return;
         }
 
-        AchievementCounter counter = deed switch
+        AchievementCounter? counter = deed switch
         {
             AchievementDeed.MonsterKilled => AchievementCounter.MonsterKills,
             AchievementDeed.SpeciesDiscovered => AchievementCounter.SpeciesKinds,
@@ -54,9 +54,14 @@ internal sealed class AchievementRecorder
             AchievementDeed.GuildWarWon => AchievementCounter.WarWins,
             AchievementDeed.DefenceWon => AchievementCounter.DefencesWon,
             AchievementDeed.WorldBossWon => AchievementCounter.WorldBossWins,
+            // Recorded for a quest or an achievement to come (ADR-205 D6); nothing counts it yet.
+            AchievementDeed.OutpostFreed => null,
             _ => throw new ArgumentOutOfRangeException(nameof(deed), deed, null),
         };
 
-        achievements.Add(state.SourceCharacter.Id, counter, amount);
+        if (counter is { } counted)
+        {
+            achievements.Add(state.SourceCharacter.Id, counted, amount);
+        }
     }
 }

@@ -80,6 +80,8 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
     global::Carbon.Desktop.Abstractions.World.Travel.ITravelSession global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.Travel => this.Inner.Travel;
 
+    public void HoldWorld(bool held) => this.Inner.HoldWorld(held);
+
     global::System.Threading.Tasks.Task global::Carbon.Desktop.Abstractions.World.IGameplayController.RequestPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY) =>
         this.Inner.RequestPortalInteractAsync(targetWorldId, portalTileX, portalTileY);
 
@@ -302,7 +304,7 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldCombatView.IsLocalPlayerCreative => this.Inner.IsLocalPlayerCreative;
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldCombatView.IsLocalPlayerCreativeFlying => this.Inner.IsLocalPlayerCreativeFlying;
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldCombatView.IsLocalPlayerFlying => this.Inner.IsLocalPlayerFlying;
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TrySetCreativeFlight(global::System.Boolean isFlying) => this.Inner.TrySetCreativeFlight(isFlying);
 

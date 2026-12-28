@@ -203,6 +203,8 @@
   play eat 0.20 0.00
 ## consume Drink
   play drink 0.20 0.00
+## consume Horn
+  play boss_horn 0.29 0.00
 ## own whirlwind tier 1
   play combat_swing_sword 0.23 0.00
 ## another's whirlwind tier 1

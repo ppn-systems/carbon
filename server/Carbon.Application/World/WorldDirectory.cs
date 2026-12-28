@@ -25,7 +25,7 @@ namespace Carbon.Application.World;
 /// (ADR-050). Who plays where is <see cref="WorldSessions"/>, the moves between worlds <see cref="WorldTransfers"/>, the
 /// save of all of them <see cref="WorldSaveRounds"/>, what an operator asks <see cref="WorldOperatorDesk"/>.
 /// </summary>
-public sealed class WorldDirectory : IWorldSessionGateway, IWorldVisibilityService, IWorldSimulationLoop
+public sealed class WorldDirectory : IWorldSessionGateway, IWorldVisibilityService, IWorldSimulationLoop, IWorldSpectators
 {
     private readonly WorldSet _set;
     private readonly WorldLoader _loader;
@@ -34,6 +34,7 @@ public sealed class WorldDirectory : IWorldSessionGateway, IWorldVisibilityServi
     private readonly Parties.PartyPulse _partyPulse;
     private readonly WorldTransfers _transfers;
     private readonly WorldArenas _arenas;
+    private readonly Sleep.NightPassing _nights;
     private readonly WorldFastTravelRouter _fastTravelRouter;
     private readonly WorldTickQueue _onTick = new();
 
@@ -58,6 +59,8 @@ public sealed class WorldDirectory : IWorldSessionGateway, IWorldVisibilityServi
             _set.ById,
             _transfers);
         this.Shared.EveryWorld.Set(_sessions.NotifyEveryWorld);
+        _nights = Sleep.NightPassing.Over(
+            _set.All, () => Math.Max(_set.Shared.ConnectionWorlds.Count - _set.Shared.Spectators.Count, this.CountHeldByPause(ownerLooksOn: false)));
         for (int i = 0; i < _set.All.Count; i++)
         {
             _set.All[i].Features.QuestBest.Source = _arenas;
@@ -112,6 +115,40 @@ public sealed class WorldDirectory : IWorldSessionGateway, IWorldVisibilityServi
 
     /// <summary>Gets what the worlds share; the host fills its slots at boot.</summary>
     public SharedWorldState Shared => _set.Shared;
+
+    /// <summary>Gets how many players the worlds hold, those lingering after a lost connection included.</summary>
+    public int PlayerCount
+    {
+        get
+        {
+            int count = 0;
+            for (int i = 0; i < _set.All.Count; i++)
+            {
+                count += _set.All[i].PlayerCount;
+            }
+
+            return count;
+        }
+    }
+
+    /// <summary>Whether the connection only looks on: its character's one life ended (ADR-202 D11).</summary>
+    public bool IsSpectator(ulong connectionId) => this.Shared.Spectators.Contains(connectionId);
+
+    /// <summary>
+    /// How many a pause would hold up: the living, and the owner too when they only look on at others who live. One who
+    /// looks on holds nothing up (ADR-202 D11).
+    /// </summary>
+    /// <param name="ownerLooksOn">Whether the one who asks for the pause only looks on.</param>
+    public int CountHeldByPause(bool ownerLooksOn)
+    {
+        int living = 0;
+        for (int i = 0; i < _set.All.Count; i++)
+        {
+            living += _set.All[i].LivingCount;
+        }
+
+        return living > 0 && ownerLooksOn ? living + 1 : living;
+    }
 
     /// <summary>All active world instances.</summary>
     public IReadOnlyList<AuthoritativeWorld> Worlds => _set.All;
@@ -189,6 +226,7 @@ public sealed class WorldDirectory : IWorldSessionGateway, IWorldVisibilityServi
 
         _partyPulse.Step(this.TickRate);
         _arenas.Step();
+        _nights.Step();
         _onTick.Drain();
     }
 

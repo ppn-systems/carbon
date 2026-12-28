@@ -103,6 +103,12 @@ internal static class ActorGlyphs
             case MinimapIconKind.Motherlode:
                 LandmarkGlyphs.DrawMotherlode(batch, position, MathF.Round(scale));
                 break;
+            case MinimapIconKind.OutpostHeld:
+                LandmarkGlyphs.DrawOutpostHeld(batch, position, MathF.Round(scale));
+                break;
+            case MinimapIconKind.OutpostFreed:
+                LandmarkGlyphs.DrawOutpostFreed(batch, position, MathF.Round(scale));
+                break;
             case MinimapIconKind.Monster:
             default:
                 batch.FillCircle(position, 2.8f * scale, s_outline, 8);

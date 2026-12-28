@@ -97,7 +97,7 @@ internal sealed class ExploredMapData
     {
         if (!_poiKeys.Add(TileKey.Pack(tileX, tileY)))
         {
-            return false;
+            return kind == MapLandmarkKind.OutpostFreed && this.Free(tileX, tileY);
         }
 
         _pois.Add(new MapLandmark(tileX, tileY, kind));
@@ -121,6 +121,21 @@ internal sealed class ExploredMapData
         }
 
         return true;
+    }
+
+    // A place once held shows as freed; nothing turns a freed one back.
+    private bool Free(int tileX, int tileY)
+    {
+        for (int i = 0; i < _pois.Count; i++)
+        {
+            if (_pois[i].TileX == tileX && _pois[i].TileY == tileY && _pois[i].Type == MapLandmarkKind.OutpostHeld)
+            {
+                _pois[i] = new MapLandmark(tileX, tileY, MapLandmarkKind.OutpostFreed);
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Lays <paramref name="newer"/>, what was recorded while this saved map was being read, on top of it.</summary>

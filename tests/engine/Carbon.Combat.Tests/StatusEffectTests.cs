@@ -400,6 +400,28 @@ public sealed class StatusEffectTests
         world.GetDirtyFlags(target).Should().HaveFlag(EntityDirtyMask.Custom);
     }
 
+    [Fact]
+    public void Pass_RunsEveryEffectDownAtOnce_AndRemovesTheOnesThatRanOut()
+    {
+        StatusEffectBuffer buffer = new();
+        ActiveStatusEffect poison = Create("poisoned");
+        ActiveStatusEffect stun = Create("stunned");
+        _ = buffer.ApplyOrRefresh(in poison);
+        _ = buffer.ApplyOrRefresh(in stun);
+        uint before = buffer.Version;
+
+        buffer.Pass(poison.Time.RemainingTicks - 1).Should().BeTrue();
+
+        buffer.Count.Should().Be(1);
+        buffer.TryGet(poison.EffectId, out ActiveStatusEffect left).Should().BeTrue();
+        left.Time.RemainingTicks.Should().Be(1U);
+        buffer.Version.Should().NotBe(before, "who reads the buffer has to read it again");
+
+        buffer.Pass(1).Should().BeTrue();
+        buffer.Count.Should().Be(0);
+        buffer.Pass(100).Should().BeFalse("there is nothing left to run down");
+    }
+
     private static ActiveStatusEffect Create(string key, byte level = 1)
     {
         s_shipped.TryGetByKey(key, out StatusEffectDefinition def).Should().BeTrue();

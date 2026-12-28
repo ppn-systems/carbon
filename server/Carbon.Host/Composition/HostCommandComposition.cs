@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Threading;
 using Carbon.Abstractions.Commands;
 using Carbon.Application.Commands;
@@ -25,7 +26,9 @@ internal static class HostCommandComposition
         ILogger logger)
     {
         RoleCatalogLoader.BindHotReload(game.Config, accounts.Authorization, accounts.Roles);
-        ServerLifecyclePort lifecycle = new(new ConfigReloader(game.Config, logger), session.Stop);
+        // Guests are told why before the host stops, however it is asked to (ADR-203 D7).
+        Action? farewell = session.Network is { } network ? network.Close : null;
+        ServerLifecyclePort lifecycle = new(new ConfigReloader(game.Config, logger), session.Stop, farewell);
         CommandDispatcher commandDispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
             World = game.World.Operator,
@@ -55,19 +58,23 @@ internal static class HostCommandComposition
         });
 
         SingleplayerControlChannel? controlChannel = session.Singleplayer is { } local
-            ? new SingleplayerControlChannel(accounts.Roles, commandDispatcher, logger, game.World.Operator, local.GameMode)
+            ? new SingleplayerControlChannel(
+                accounts.Roles, commandDispatcher, logger, game.World.Operator,
+                new SidecarWorldTerms(local.GameMode, CheatsNever: !local.Rules.AllowsCheats), session.Pause, session.Network)
             : null;
         ParentProcessWatchdog parentWatchdog = new(
             session.ParentPid,
             watchStdinEof: session.Singleplayer is not null,
             session.Stop,
             onControlLine: controlChannel is not null ? controlChannel.HandleLine : null,
-            logger: logger);
+            logger: logger,
+            beforeStop: farewell);
 
         return (commandDispatcher, parentWatchdog);
     }
 
-    internal sealed class ServerLifecyclePort(ConfigReloader reloader, CancellationTokenSource shutdownCts) : IServerLifecyclePort
+    internal sealed class ServerLifecyclePort(ConfigReloader reloader, CancellationTokenSource shutdownCts, Action? beforeStop = null)
+        : IServerLifecyclePort
     {
         // What fits a chat line; the log has the whole message.
         private const int MaxRefusedLength = 160;
@@ -84,6 +91,10 @@ internal static class HostCommandComposition
             return (false, result.Outcome.ManifestVersion, refused.Length > MaxRefusedLength ? refused[..MaxRefusedLength] : refused);
         }
 
-        public void RequestShutdown() => shutdownCts.Cancel();
+        public void RequestShutdown()
+        {
+            beforeStop?.Invoke();
+            shutdownCts.Cancel();
+        }
     }
 }

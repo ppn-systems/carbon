@@ -160,6 +160,27 @@ public sealed class PropChanges
         }
     }
 
+    /// <summary>Gets the pending ticks, to walk them while they change; adds the local tile index of each to <paramref name="keys"/>.</summary>
+    internal void CollectPending(List<int> keys)
+    {
+        foreach (int key in _propRespawnTicks.Keys)
+        {
+            keys.Add(key);
+        }
+    }
+
+    /// <summary>Brings every pending tick <paramref name="ticks"/> closer, none before <paramref name="earliest"/>.</summary>
+    internal void BringCloser(ulong ticks, ulong earliest, List<int> keys)
+    {
+        keys.Clear();
+        this.CollectPending(keys);
+        for (int i = 0; i < keys.Count; i++)
+        {
+            ulong at = _propRespawnTicks[keys[i]];
+            _propRespawnTicks[keys[i]] = at > earliest + ticks ? at - ticks : earliest;
+        }
+    }
+
     internal bool TryGetRespawnTickByIndex(int key, out ulong respawnAtTick) =>
         _propRespawnTicks.TryGetValue(key, out respawnAtTick);
 

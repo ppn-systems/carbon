@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Networking.Connection;
 using Carbon.Testing;
 using FluentAssertions;
@@ -224,7 +225,7 @@ public sealed class ConnectionStateTests
         "LinkLost" => state.LinkLost(),
         "GiveUp" => state.GiveUp(),
         "ReconnectEnded" => state.ReconnectEnded(),
-        "Dismiss" => state.Dismiss(),
+        "Dismiss" => state.Dismiss(SessionLinkState.PlayedElsewhere),
         "SignOut" => state.SignOut(),
         "ShutDown" => state.ShutDown(),
         "LinksCut" => state.LinksCut(TimeSpan.FromSeconds(1)),
@@ -283,7 +284,7 @@ public sealed class ConnectionStateTests
 
         if (phase == ConnectionPhase.Dismissed)
         {
-            state.Dismiss();
+            state.Dismiss(SessionLinkState.PlayedElsewhere);
         }
 
         if (phase == ConnectionPhase.ShutDown)

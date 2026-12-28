@@ -93,6 +93,11 @@ internal static class WorldSoundCues
             return AudioCueIds.Drink;
         }
 
+        if (consumed == ConsumedSound.Horn)
+        {
+            return AudioCueIds.BossHorn;
+        }
+
         return consumed == ConsumedSound.Meal ? AudioCueIds.Eat : null;
     }
 

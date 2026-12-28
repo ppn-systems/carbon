@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Numerics;
 using Carbon.Contracts.Common.Sidecar;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Singleplayer;
@@ -37,12 +38,18 @@ internal sealed class WorldFormControls(WorldDraft draft)
         Note = GameText.Get("singleplayer.hint.allow_cheats"),
     };
 
+    private readonly MenuButton _dice = new(string.Empty);
+
     private GameMode _wordedMode;
     private int _wordedLanguage = -1;
+    private bool _wordedCheatsOpen = true;
 
     public MenuTextField Name => _name;
 
     public MenuTextField Seed => _seed;
+
+    /// <summary>Gets the button beside the seed that draws a new one.</summary>
+    public MenuButton Dice => _dice;
 
     public MenuPicker Mode => _mode;
 
@@ -63,16 +70,19 @@ internal sealed class WorldFormControls(WorldDraft draft)
     public void Follow()
     {
         _cheats.IsChecked = draft.AllowCheats;
+        _cheats.IsEnabled = draft.CanAllowCheats;
         _mode.IsEnabled = draft.CanChangeMode;
         _mode.Index = draft.Mode == GameMode.Creative ? 1 : 0;
         int language = GameText.Current.Version;
-        if (_wordedLanguage == language && _wordedMode == draft.Mode)
+        if (_wordedLanguage == language && _wordedMode == draft.Mode && _wordedCheatsOpen == draft.CanAllowCheats)
         {
             return;
         }
 
         _wordedLanguage = language;
+        _wordedCheatsOpen = draft.CanAllowCheats;
         _wordedMode = draft.Mode;
+        _cheats.Note = GameText.Get(draft.CanAllowCheats ? "singleplayer.hint.allow_cheats" : "singleplayer.hint.one_life_cheats");
         string label = GameText.Get(_mode.Index == 1 ? "gamemode.creative" : "gamemode.survival");
         _mode.Text = $"{GameText.Get("singleplayer.field.game_mode")}: {label}";
         _mode.IndexText = $"{_mode.Index + 1}/2";
@@ -86,17 +96,22 @@ internal sealed class WorldFormControls(WorldDraft draft)
         _name.Bounds = new RectangleF(x, y, width, 40f);
         if (!draft.IsEdit)
         {
-            _seed.Bounds = new RectangleF(x, y + 86f, width, 40f);
+            _seed.Bounds = new RectangleF(x, y + 86f, width - 50f, 40f);
+            _dice.Bounds = new RectangleF(x + width - 40f, y + 86f, 40f, 40f);
             _mode.Bounds = new RectangleF(x, y + 140f, width, 38f);
             _cheats.Bounds = new RectangleF(x, y + 190f, width, 46f);
         }
         else
         {
             _seed.Bounds = default;
+            _dice.Bounds = default;
             _mode.Bounds = new RectangleF(x, y + 58f, width, 38f);
             _cheats.Bounds = new RectangleF(x, y + 108f, width, 46f);
         }
     }
+
+    /// <summary>Writes a newly drawn number into the seed field.</summary>
+    public void RollSeed() => _seed.Text = WorldSeed.Draw();
 
     public void AppendChar(char ch)
     {
@@ -134,6 +149,8 @@ internal sealed class WorldFormControls(WorldDraft draft)
         if (!draft.IsEdit)
         {
             _seed.DrawCursorGeometry(geometry, font);
+            RectangleF die = _dice.ContentBounds();
+            MenuIcons.DrawDie(geometry, new Vector2(die.X + (die.Width * 0.5f), die.Y + (die.Height * 0.5f)), UiPalette.TextPrimary);
         }
 
         _mode.DrawOverlay(geometry);

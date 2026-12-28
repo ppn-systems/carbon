@@ -3,6 +3,7 @@
 using Carbon.Progression.Quests;
 using Carbon.Desktop.Abstractions.World.Quests;
 using Carbon.Desktop.Hud.Quests;
+using Carbon.Items.Catalog;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -41,9 +42,10 @@ public sealed class QuestTrackerTests
     {
         QuestTrackerWidget tracker = new();
         Quest view = new();
-        (_, string goal) = tracker.Refresh(view);
+        ItemRules rules = ItemRules.LoadShippedDefaults();
+        (_, string goal) = tracker.Refresh(view, rules);
 
-        AllocationResult window = AllocationProbe.Measure(200, warmupIterations: 200, _ => tracker.Refresh(view));
+        AllocationResult window = AllocationProbe.Measure(200, warmupIterations: 200, _ => tracker.Refresh(view, rules));
 
         window.Bytes.Should().Be(0L);
         goal.Should().Contain("3");

@@ -76,7 +76,8 @@ internal static class SchemaText
                 shrine_tiles         TEXT,
                 home_world           TEXT    NOT NULL, -- ADR-139: the bed slept in last, empty for none
                 home_x               INTEGER NOT NULL,
-                home_y               INTEGER NOT NULL
+                home_y               INTEGER NOT NULL,
+                life_ended_day       INTEGER NOT NULL -- ADR-202 D10: written once, no save takes it back
             );
 
             CREATE INDEX ix_characters_account_id ON characters(account_id);
@@ -114,6 +115,22 @@ internal static class SchemaText
                 tile_size     REAL    NOT NULL,
                 generator     TEXT    NOT NULL,
                 generator_version INTEGER NOT NULL
+            );
+
+            -- ADR-200: where the day and the sky of each world stand, rewritten with every save.
+            CREATE TABLE world_clocks (
+                world_id             TEXT    NOT NULL PRIMARY KEY,
+                time_ms              {large} NOT NULL,
+                frozen               {flag}  NOT NULL,
+                frozen_hour          REAL    NOT NULL,
+                moon_evaluated_day   INTEGER NOT NULL,
+                moon_scheduled_day   INTEGER NOT NULL,
+                moon_last_day        INTEGER NOT NULL,
+                moon_called          {flag}  NOT NULL,
+                night_event          INTEGER NOT NULL,
+                night_phase          INTEGER NOT NULL,
+                weather              INTEGER NOT NULL,
+                weather_left_seconds INTEGER NOT NULL
             );
 
             -- ADR-037: only the SHA-256 of a token is stored; deleting the row revokes it.

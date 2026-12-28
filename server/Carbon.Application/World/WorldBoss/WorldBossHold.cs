@@ -48,7 +48,7 @@ internal sealed class WorldBossHold(
         }
 
         HealthComponent hp = simulation.Entities.GetHealth(fight.Entity);
-        float max = WorldBossRules.MaxHealth(settings, fight.LairHealth, fight.Joined);
+        float max = WorldBossRules.MaxHealth(settings, fight.LairHealth, fight.Joined, fight.IsAlone);
         if (max > hp.Max)
         {
             // ADR-102 D3: a newcomer raises the maximum and keeps the share of health left.

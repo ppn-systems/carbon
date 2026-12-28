@@ -13,7 +13,7 @@ internal sealed class EnvironmentBroadcast(PlayerRegistry players, OutboundTickB
     /// <summary>Queues <paramref name="snapshot"/> for every player.</summary>
     public void QueueLocked(in WorldEnvironmentSnapshot snapshot)
     {
-        foreach (KeyValuePair<ulong, PlayerState> pair in players)
+        foreach (KeyValuePair<ulong, PlayerState> pair in players.Everyone)
         {
             outbound.Pending.EnvironmentSyncs.Add((pair.Key, snapshot));
         }

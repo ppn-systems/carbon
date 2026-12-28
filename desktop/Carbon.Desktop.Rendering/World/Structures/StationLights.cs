@@ -40,6 +40,7 @@ internal static class StationLights
         (StructureKind.JackOLantern, new(new Vector2(16f, 19f), 70f, 0.60f, s_pumpkin, LampFlicker)),
         (StructureKind.CryptChest, new(new Vector2(16f, 14f), 90f, 0.60f, s_hoard, LampFlicker)),
         (StructureKind.MinerCache, new(new Vector2(12f, 8f), 62f, 0.55f, s_hoard, LampFlicker)),
+        (StructureKind.OldChest, new(new Vector2(16f, 16f), 70f, 0.55f, s_hoard, LampFlicker)),
     ];
 
     private static readonly StructureKind[] s_kinds = Array.ConvertAll(s_table, static row => row.Kind);

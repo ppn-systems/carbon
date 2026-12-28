@@ -44,6 +44,9 @@ public enum AuthenticationStatus
     /// <summary>The server is shutting down.</summary>
     ServerClosing,
 
+    /// <summary>The local world holds as many players as it takes.</summary>
+    WorldFull,
+
     /// <summary>No answer came.</summary>
     Unreachable,
 

@@ -8,6 +8,7 @@ using System.Text.Json;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt.Compilation;
@@ -103,7 +104,7 @@ public sealed class ActPictureTests
     [InlineData(ActionAnimationKind.Dig)]
     public void WalkingAway_EndsTheAct_AndStoppingDoesNotBringItBack(ActionAnimationKind kind)
     {
-        LocalActionState state = new();
+        LocalActionState state = new(QuietFeatures.Instance);
         state.Begin(kind, Vector2.UnitX, 0U);
         ActContactClock clock = new();
         int bursts = 0;
@@ -188,7 +189,7 @@ public sealed class ActPictureTests
     [Fact]
     public void Dig_IsDrawnForTheThreeSecondsItLasts_AndEndsOnWalkingAway()
     {
-        LocalActionState state = new();
+        LocalActionState state = new(QuietFeatures.Instance);
         Dig();
         int frames = 0;
         for (; state.Action.IsActive; frames++)

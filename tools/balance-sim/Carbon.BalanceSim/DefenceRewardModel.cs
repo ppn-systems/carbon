@@ -11,7 +11,8 @@ namespace Carbon.BalanceSim;
 /// <summary>
 /// The reward of a won base defence battle against the hunting it stands for (ADR-096 D6): the expected gold and the
 /// sale value of the expected materials of the <c>defence_reward</c> table, next to 20 minutes of the run's income at
-/// the same stages.
+/// the same stages. The old chest of a freed outpost (ADR-205 D9) is held to the same measure with its
+/// <c>outpost_chest</c> table and the worth of the map it may hold.
 /// </summary>
 internal static class DefenceRewardModel
 {
@@ -21,16 +22,34 @@ internal static class DefenceRewardModel
     /// <summary>Highest acceptable ratio of reward value to 20 minutes of hunting (ADR-096 D6).</summary>
     public const double MaxRatio = 1.25d;
 
-    private const string TableId = "defence_reward";
+    private const string DefenceTableId = "defence_reward";
+    private const string ChestTableId = "outpost_chest";
     private const double HuntingHours = 20d / 60d;
 
-    /// <summary>Measures one row per gold band of the run.</summary>
-    public static IReadOnlyList<DefenceRewardRow> Measure(GameEconomy economy, SimulationResult run)
+    /// <summary>Measures the battle reward, one row per gold band of the run.</summary>
+    public static IReadOnlyList<DefenceRewardRow> Measure(GameEconomy economy, SimulationResult run) =>
+        Measure(economy, run, DefenceTableId, static (_, _) => 0d);
+
+    /// <summary>Measures the old chest of a freed outpost the same way.</summary>
+    public static IReadOnlyList<DefenceRewardRow> MeasureOutpostChest(GameEconomy economy, SimulationResult run)
+    {
+        ArgumentNullException.ThrowIfNull(economy);
+        if (economy.Treasure is not { } treasure)
+        {
+            return Measure(economy, run, ChestTableId, static (_, _) => 0d);
+        }
+
+        double[] maps = TreasureRewardModel.Values(economy, treasure);
+        return Measure(economy, run, ChestTableId, (_, level) => treasure.Settings.OutpostChestMapChance * maps[treasure.MapForLevel(level).Tier - 1]);
+    }
+
+    private static List<DefenceRewardRow> Measure(
+        GameEconomy economy, SimulationResult run, string tableId, Func<GameEconomy, int, double> extra)
     {
         ArgumentNullException.ThrowIfNull(economy);
         ArgumentNullException.ThrowIfNull(run);
         List<DefenceRewardRow> rows = [];
-        if (!economy.Loot.TryGet(TableId, out LootTable? table))
+        if (!economy.Loot.TryGet(tableId, out LootTable? table))
         {
             return rows;
         }
@@ -63,6 +82,7 @@ internal static class DefenceRewardModel
             }
 
             materials += total <= 0d ? 0d : table.Rolls * weighted / total;
+            materials += extra(economy, level);
             rows.Add(new DefenceRewardRow(band.MinLevel, band.MaxLevel, gold, materials, band.Faucets / band.HuntingPlayHours * HuntingHours));
         }
 
@@ -70,7 +90,7 @@ internal static class DefenceRewardModel
     }
 
     /// <summary>Flags stage bands whose reward-to-hunting ratio falls outside <c>[MinRatio, MaxRatio]</c>.</summary>
-    public static void Check(IReadOnlyList<DefenceRewardRow> rows, List<Violation> violations)
+    public static void Check(IReadOnlyList<DefenceRewardRow> rows, List<Violation> violations, string what = "defence")
     {
         ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(violations);
@@ -80,8 +100,8 @@ internal static class DefenceRewardModel
             {
                 violations.Add(new Violation(
                     Severity.Warning,
-                    "defence-reward",
-                    string.Create(CultureInfo.InvariantCulture, $"defence {row.MinLevel}-{row.MaxLevel}"),
+                    what + "-reward",
+                    string.Create(CultureInfo.InvariantCulture, $"{what} {row.MinLevel}-{row.MaxLevel}"),
                     string.Create(CultureInfo.InvariantCulture, $"reward {row.RewardGold + row.RewardMaterials:N0} gold = {row.Ratio:0.00}× 20 min of hunting ({row.Hunting:N0} gold)")));
             }
         }

@@ -25,7 +25,8 @@ internal sealed class EntryParts
             exploration,
             new PlayerRegistration(built.Ground.Players, built.Field.Handovers.GoldRoom, built.Arena.Warfield, built.Settlement.Replication),
             new PlayerGreeting(built.Settlement.BountyArrivals, built.Character.CodexSaver, built.Character.Codex, built.Character.QuestEntry, built.Command.Shrines),
-            built.Character.Changes);
+            built.Character.Changes,
+            built.Conflict.Spectators);
         PlayerWelcome welcome = new(
             built.Ground.Environment, built.Ground.Clock, built.Lifecycle.Night, built.Ground.Sinks.Environment, built.Character.CodexLoader, built.Treasure.HuntLoads,
             new EntryAnnouncement(built.Character.ProgressionService, () => built.Ground.Shared.LifecycleObserver.OrNull, built.Dependencies.WorldId));

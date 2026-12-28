@@ -10,6 +10,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Fishing;
+using Carbon.Contracts.Maps.Days;
 using Carbon.Contracts.Entities.Vitals;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
@@ -107,8 +108,14 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the first tick at which the protection of ADR-124 is over; 0 when there is none.</summary>
     public ulong ProtectedUntilTick { get; set; }
 
+    /// <summary>Gets or sets until when a blow on a held war banner is refused without saying so again.</summary>
+    public ulong BannerRefusalQuietUntilTick { get; set; }
+
     /// <summary>Gets whether nothing but the player and the water can hurt them at <paramref name="currentTick"/>.</summary>
     public bool IsProtected(ulong currentTick) => currentTick < this.ProtectedUntilTick;
+
+    /// <summary>Gets whether the character's one life ended and it only looks on (ADR-202 D11).</summary>
+    public bool IsSpectator => this.SourceCharacter.IsLifeEnded;
 
     /// <summary>Gets whether nothing hurts this player at <paramref name="currentTick"/>: dead, past harm by an operator or a mode, or protected.</summary>
     public bool IsUnharmable(ulong currentTick) => this.IsDead || this.IsGodMode || this.IsCreative || this.IsProtected(currentTick);
@@ -248,6 +255,13 @@ internal sealed class PlayerState
     public bool PendingAttackFireworkOnly { get; set; }
     public uint EatingItemId { get; set; }
     public RestMode RestMode { get; set; }
+
+    /// <summary>Gets or sets where the player stands with sleeping until dawn, as they were last told (ADR-200 D5).</summary>
+    public NightSleepState NightSleep { get; set; }
+
+    /// <summary>Gets or sets the tick at which the player asked to sleep until dawn.</summary>
+    public ulong DozedSinceTick { get; set; }
+
     public int RestBedTileX { get; set; }
     public int RestBedTileY { get; set; }
     public int RestRoomRevision { get; set; } = -1;

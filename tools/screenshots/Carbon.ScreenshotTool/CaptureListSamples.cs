@@ -5,8 +5,11 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using Carbon.Configuration.Ini;
+using Carbon.Contracts.Common.Seasons;
+using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
+using Carbon.Economy.Rules;
 
 namespace Carbon.ScreenshotTool;
 
@@ -14,6 +17,23 @@ namespace Carbon.ScreenshotTool;
 internal static class CaptureListSamples
 {
     private const int Rows = 9;
+
+    /// <summary>Gets rules that differ from the standard in every way a row can show.</summary>
+    public static WorldRules Harsh { get; } = new()
+    {
+        Difficulty = Difficulty.Harsh,
+        PowerRate = 2,
+        GrowthRate = 4,
+        Festival = SeasonKind.Halloween,
+    };
+
+    // The first sample worlds, by name, show what a row says of its rules; the rest run on the standard ones.
+    private static readonly WorldRules[] s_rules =
+    [
+        Harsh,
+        new() { Difficulty = Difficulty.Relaxed },
+        new() { TrainingRate = 5, Festival = SeasonKind.None },
+    ];
 
     /// <summary>Creates sample worlds when the scenario's own folder has none.</summary>
     public static void Worlds(MenuFlow flow)
@@ -25,11 +45,28 @@ internal static class CaptureListSamples
 
         for (int i = 1; i <= Rows; i++)
         {
-            _ = flow.Worlds.Create($"Sample World {i.ToString(CultureInfo.InvariantCulture)}", (ulong)(1000 + i));
+            _ = flow.Worlds.Create(
+                $"Sample World {i.ToString(CultureInfo.InvariantCulture)}", (ulong)(1000 + i), rules: i <= s_rules.Length ? s_rules[i - 1] : null);
         }
     }
 
     /// <summary>Adds made-up languages, each with the English texts, to the shipped ones.</summary>
+    public static WorldRules OneLife { get; } = new() { Difficulty = Difficulty.OneLife };
+
+    // Three worlds, the newest of them one whose life has ended, as the host would have marked it (ADR-202 D12).
+    public static void EndedWorld(MenuFlow flow)
+    {
+        if (flow.Worlds.List().Count > 0)
+        {
+            return;
+        }
+
+        _ = flow.Worlds.Create("Sample World 2", 1002UL, rules: Harsh);
+        _ = flow.Worlds.Create("Sample World 3", 1003UL);
+        LocalWorldEntry ended = flow.Worlds.Create("A Last Life", 1001UL, rules: OneLife);
+        File.WriteAllText(Path.Combine(ended.WorldDirectory, LocalWorldEnd.FileName), "day = 12\nrealm = forsaken_stray\n");
+    }
+
     public static void Languages()
     {
         string directory = LocaleCatalog.TryFindDirectory() ?? throw new InvalidOperationException("resources/localization not found");

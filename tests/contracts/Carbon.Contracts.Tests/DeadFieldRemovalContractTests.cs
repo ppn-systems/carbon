@@ -230,7 +230,7 @@ public sealed class DeadFieldRemovalContractTests
     [Fact]
     public void PlayerDiedEvent_RoundTrip_KeepsCauseKillerAndDroppedGold()
     {
-        using PlayerDiedEvent packet = new() { Cause = DeathCause.Monster, KillerArchetypeId = 40, GoldDropped = 1250L, LootLifetimeSeconds = 300, ReviveDiamonds = 3 };
+        using PlayerDiedEvent packet = new() { Cause = DeathCause.Monster, KillerArchetypeId = 40, GoldDropped = 1250L, LootLifetimeSeconds = 300, ReviveDiamonds = 3, EndedOnDay = 12 };
         using PlayerDiedEvent copy = PlayerDiedEvent.Deserialize(packet.Serialize());
 
         Assert.Equal(DeathCause.Monster, copy.Cause);
@@ -238,7 +238,8 @@ public sealed class DeadFieldRemovalContractTests
         Assert.Equal(1250L, copy.GoldDropped);
         Assert.Equal((ushort)300, copy.LootLifetimeSeconds);
         Assert.Equal(3, copy.ReviveDiamonds);
-        Assert.Equal(sizeof(byte) + sizeof(ushort) + sizeof(long) + sizeof(ushort) + sizeof(int), PayloadLength(packet.Serialize()));
+        Assert.Equal(12, copy.EndedOnDay);
+        Assert.Equal(sizeof(byte) + sizeof(ushort) + sizeof(long) + sizeof(ushort) + sizeof(int) + sizeof(int), PayloadLength(packet.Serialize()));
     }
 
     [Fact]

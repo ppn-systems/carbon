@@ -315,4 +315,50 @@ public enum StructureKind : byte
     /// A miner's cache in an ore alcove of a cavern: a small world-owned chest that fills again by itself (ADR-194 D5).
     /// </summary>
     MinerCache = 62,
+
+    /// <summary>
+    /// The war banner in the middle of an outpost (ADR-205 D5): a blow harms it only once the place's leader is dead;
+    /// players cannot build it.
+    /// </summary>
+    WarBanner = 63,
+
+    /// <summary>
+    /// A hide tent of a gnoll camp (ADR-205).
+    /// </summary>
+    GnollTent = 64,
+
+    /// <summary>
+    /// The palisade of a gnoll camp (ADR-205).
+    /// </summary>
+    SharpStake = 65,
+
+    /// <summary>
+    /// What a gnoll camp has plundered (ADR-205).
+    /// </summary>
+    SupplyCrates = 66,
+
+    /// <summary>
+    /// A standing stone round an ashen altar (ADR-205).
+    /// </summary>
+    RunedStone = 67,
+
+    /// <summary>
+    /// A broken wall of a fallen watchtower (ADR-205).
+    /// </summary>
+    RuinedWall = 68,
+
+    /// <summary>
+    /// Stones fallen from a ruin; walked over (ADR-205).
+    /// </summary>
+    Rubble = 69,
+
+    /// <summary>
+    /// The slab of an ashen altar (ADR-205).
+    /// </summary>
+    AltarSlab = 70,
+
+    /// <summary>
+    /// The old chest a fallen outpost gives up (ADR-205 D9): the world fills it once, and only who fought there opens it.
+    /// </summary>
+    OldChest = 71,
 }

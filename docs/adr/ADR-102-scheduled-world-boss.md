@@ -4,6 +4,7 @@
 - **Status**: Accepted
 - **Builds on**: [ADR-026](ADR-026-server-secret-gameplay-entropy.md), [ADR-048](ADR-048-race-skills-visual-evolution-and-elite-tiers.md)
 - **Scope**: `contracts/`, `engine/`, `server/`, `desktop/`, `resources/`
+- **Amended by**: [ADR-201](ADR-201-a-horn-for-the-world-boss.md) (D1, D3)
 
 ## Context
 

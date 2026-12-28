@@ -61,6 +61,9 @@ public sealed class GameWindow : IGameWindow
     public bool IsMinimized => _silkWindow.WindowState == WindowState.Minimized;
 
     /// <inheritdoc/>
+    public bool IsFocused { get; private set; } = true;
+
+    /// <inheritdoc/>
     public string Title
     {
         get => _silkWindow.Title;
@@ -202,6 +205,9 @@ public sealed class GameWindow : IGameWindow
     }
 
     /// <inheritdoc/>
+    public bool TrySetClipboard(string text) => !_disposed && (_inputState?.TrySetClipboard(text) ?? false);
+
+    /// <inheritdoc/>
     public void SetDisplayMode(WindowDisplayMode mode)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -279,7 +285,11 @@ public sealed class GameWindow : IGameWindow
         this.Resize?.Invoke(this, size.X, size.Y);
     }
 
-    private void OnFocusChanged(bool focused) => this.FocusChanged?.Invoke(this, focused);
+    private void OnFocusChanged(bool focused)
+    {
+        this.IsFocused = focused;
+        this.FocusChanged?.Invoke(this, focused);
+    }
 
     private void OnClosing() => this.Closing?.Invoke(this);
 

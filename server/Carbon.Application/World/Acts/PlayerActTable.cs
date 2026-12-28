@@ -21,6 +21,7 @@ internal static class PlayerActTable
         [WorldCommandKind.DemolishStructure] = new(PlayerAct.Fell, ActPlace.Tile),
         [WorldCommandKind.ToggleDoor] = new(PlayerAct.Reach, ActPlace.Tile),
         [WorldCommandKind.SetResting] = default,
+        [WorldCommandKind.SleepUntilDawn] = default,
         [WorldCommandKind.PlaceStructureBatch] = new(PlayerAct.Hammer, ActPlace.FirstTile),
         [WorldCommandKind.RepairStructure] = new(PlayerAct.Hammer, ActPlace.Tile),
         [WorldCommandKind.UninstallStructure] = new(PlayerAct.Fell, ActPlace.Tile),

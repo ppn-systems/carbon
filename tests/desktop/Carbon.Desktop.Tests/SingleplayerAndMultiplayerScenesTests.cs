@@ -298,7 +298,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
         loading.Update(_context, 0.5);
 
         loading.Progress.Should().Be(1f);
-        _flow.Target.IsSingleplayer.Should().BeTrue();
+        _flow.Target.IsOwnWorld.Should().BeTrue();
         _flow.Target.ActiveLocalWorld.Should().NotBeNull();
         _changes.Should().ContainSingle().Which.Should().BeOfType<WorldGameplayScene>();
 
@@ -343,7 +343,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
 
         loading.HasFailed.Should().BeTrue();
         loading.ErrorMessage.Should().Be(GameText.Get("singleplayer.error.host_missing"));
-        _flow.Target.IsSingleplayer.Should().BeFalse();
+        _flow.Target.IsOwnWorld.Should().BeFalse();
         await _localWorld.Received(1).StopAsync().ConfigureAwait(true);
 
         this.Click(CenterOf(loading.BackButtonBounds));
@@ -393,7 +393,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
 
         timeoutLoading.HasFailed.Should().BeTrue();
         timeoutLoading.ErrorMessage.Should().Be(GameText.Get("singleplayer.error.start_failed"));
-        _flow.Target.IsSingleplayer.Should().BeFalse();
+        _flow.Target.IsOwnWorld.Should().BeFalse();
         await _localWorld.Received(1).StopAsync().ConfigureAwait(true);
 
         LocalWorldEntry cancelWorld = _worlds.Create("CanceledWorld", 12UL);
@@ -408,7 +408,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
 
         cancelLoading.HasFailed.Should().BeTrue("uncancelled internal OperationCanceledException must surface failure instead of hanging");
         cancelLoading.ErrorMessage.Should().Be(GameText.Get("singleplayer.error.start_failed"));
-        _flow.Target.IsSingleplayer.Should().BeFalse();
+        _flow.Target.IsOwnWorld.Should().BeFalse();
         await _localWorld.Received(1).StopAsync().ConfigureAwait(true);
     }
 
@@ -448,14 +448,14 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
 
         await _session.Received(1).LogoutAsync(Arg.Any<CancellationToken>()).ConfigureAwait(true);
         await _localWorld.Received(1).StopAsync().ConfigureAwait(true);
-        _flow.Target.IsSingleplayer.Should().BeFalse();
+        _flow.Target.IsOwnWorld.Should().BeFalse();
         _flow.Target.ActiveLocalWorld.Should().BeNull();
     }
 
     [Fact]
     public void GameplayHotkeyRouter_InSingleplayer_IgnoresSocialToggle()
     {
-        HudUiState state = new() { IsSingleplayer = true };
+        HudUiState state = new() { IsOwnWorld = true };
         using HudOverlayRenderer hud = new(
             Substitute.For<IGraphicsDevice>(), string.Empty,
             Carbon.Desktop.VectorArt.VectorArtLibrary.LoadOrDefault(),

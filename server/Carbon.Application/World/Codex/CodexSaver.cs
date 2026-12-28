@@ -69,7 +69,7 @@ internal sealed class CodexSaver(
 
         lock (gate)
         {
-            foreach (KeyValuePair<ulong, PlayerState> kvp in players)
+            foreach (KeyValuePair<ulong, PlayerState> kvp in players.Everyone)
             {
                 this.SnapshotLocked(kvp.Value);
             }
@@ -140,7 +140,7 @@ internal sealed class CodexSaver(
         lock (gate)
         {
             HashSet<Guid> online = [];
-            foreach (KeyValuePair<ulong, PlayerState> kvp in players)
+            foreach (KeyValuePair<ulong, PlayerState> kvp in players.Everyone)
             {
                 _ = online.Add(kvp.Value.SourceCharacter.Id);
             }
@@ -189,7 +189,7 @@ internal sealed class CodexSaver(
     {
         lock (gate)
         {
-            foreach (KeyValuePair<ulong, PlayerState> kvp in players)
+            foreach (KeyValuePair<ulong, PlayerState> kvp in players.Everyone)
             {
                 if (kvp.Value.SourceCharacter.Id == characterId)
                 {

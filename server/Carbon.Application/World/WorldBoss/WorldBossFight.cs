@@ -17,17 +17,21 @@ namespace Carbon.Application.World.WorldBoss;
 /// The turn of the event boss a world holds (ADR-102): its phase, the boss and what each fighter did. A world that is not
 /// the Overworld holds no turn and answers no to everything. Call under the world lock.
 /// </summary>
-internal sealed class WorldBossFight(WorldSimulation simulation, IWorldClock clock, ushort tickRate)
+internal sealed class WorldBossFight(WorldSimulation simulation, IWorldClock clock, ushort tickRate, bool isAlone)
 {
     private readonly Dictionary<Guid, BossContribution> _fighters = new(64);
     private ulong _phaseEndTick;
 
     public WorldBossPhase Phase { get; private set; }
 
-    /// <summary>Gets the last turn announced or skipped.</summary>
-    public long Turn { get; private set; } = long.MinValue;
+    /// <summary>Gets whether the world is a singleplayer one, where the boss is weaker (ADR-201).</summary>
+    public bool IsAlone { get; } = isAlone;
 
-    public long AppearUnix { get; private set; }
+    /// <summary>
+    /// Gets the last turn announced or skipped: the second its boss appears, scheduled or called, so it only rises and no two
+    /// turns share a claim.
+    /// </summary>
+    public long Turn { get; private set; } = long.MinValue;
 
     public string Monster { get; private set; } = string.Empty;
 
@@ -96,19 +100,18 @@ internal sealed class WorldBossFight(WorldSimulation simulation, IWorldClock clo
         fighter.Items = items;
     }
 
-    /// <summary>Announces the boss of <paramref name="turn"/>; the fighters of the last one are forgotten.</summary>
-    public void Announce(long turn, string monster, ushort archetype, Vector2 spot, long appearUnix)
+    /// <summary>Announces the boss that appears at <paramref name="appearUnix"/>; the fighters of the last one are forgotten.</summary>
+    public void Announce(string monster, ushort archetype, Vector2 spot, long appearUnix)
     {
-        this.Turn = turn;
+        this.Turn = appearUnix;
         this.Monster = monster;
         this.Archetype = archetype;
         this.Spot = spot;
-        this.AppearUnix = appearUnix;
         _fighters.Clear();
         this.Phase = WorldBossPhase.Announced;
     }
 
-    /// <summary>Marks a turn as handled without a boss.</summary>
+    /// <summary>Marks the turn of <paramref name="turn"/> as handled without a boss.</summary>
     public void Skip(long turn) => this.Turn = turn;
 
     public void Raise(Entity boss, int level, float lairHealth, float maxHealth, int seconds)

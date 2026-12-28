@@ -170,41 +170,41 @@ public sealed class CommandUxTests
         Vector2 cheatsCenter = new(cheatsRect.X + (cheatsRect.Width * 0.5f), cheatsRect.Y + (cheatsRect.Height * 0.5f));
 
         // Multiplayer/Title Screen Options keeps the compact 420px frame and must not respond to Allow Cheats.
-        widget.HandleClick(cheatsCenter, 1280, 720, new SettingsModalContext(IsSingleplayer: false)).Should().Be(SettingsModalAction.None);
+        widget.HandleClick(cheatsCenter, 1280, 720, new SettingsModalContext(IsOwnWorld: false)).Should().Be(SettingsModalAction.None);
 
         // Singleplayer Options expands cleanly to accommodate the Allow Cheats toggle and shifted Done button.
-        widget.ContainsPoint(cheatsCenter, 1280, 720, isSingleplayer: true).Should().BeTrue();
+        widget.ContainsPoint(cheatsCenter, 1280, 720, isOwnWorld: true).Should().BeTrue();
 
         // First-time activation opens the Minecraft-style confirmation dialog before enabling cheats.
-        widget.HandleClick(cheatsCenter, 1280, 720, new SettingsModalContext(IsSingleplayer: true))
+        widget.HandleClick(cheatsCenter, 1280, 720, new SettingsModalContext(IsOwnWorld: true))
             .Should().Be(SettingsModalAction.SettingChanged);
         widget.Display.IsConfirmingCheats.Should().BeTrue();
 
         // Cancel or Escape dismisses the confirmation without enabling cheats.
         RectangleF cancelRect = SettingsRects.CheatsCancel(1280, 720);
         Vector2 cancelCenter = new(cancelRect.X + (cancelRect.Width * 0.5f), cancelRect.Y + (cancelRect.Height * 0.5f));
-        widget.HandleClick(cancelCenter, 1280, 720, new SettingsModalContext(IsSingleplayer: true))
+        widget.HandleClick(cancelCenter, 1280, 720, new SettingsModalContext(IsOwnWorld: true))
             .Should().Be(SettingsModalAction.SettingChanged);
         widget.Display.IsConfirmingCheats.Should().BeFalse();
 
         // Second click opens confirmation again; clicking Continue commits ToggleLocalCheats.
-        _ = widget.HandleClick(cheatsCenter, 1280, 720, new SettingsModalContext(IsSingleplayer: true));
+        _ = widget.HandleClick(cheatsCenter, 1280, 720, new SettingsModalContext(IsOwnWorld: true));
         widget.Display.IsConfirmingCheats.Should().BeTrue();
         RectangleF acceptRect = SettingsRects.CheatsAccept(1280, 720);
         Vector2 acceptCenter = new(acceptRect.X + (acceptRect.Width * 0.5f), acceptRect.Y + (acceptRect.Height * 0.5f));
-        widget.HandleClick(acceptCenter, 1280, 720, new SettingsModalContext(IsSingleplayer: true))
+        widget.HandleClick(acceptCenter, 1280, 720, new SettingsModalContext(IsOwnWorld: true))
             .Should().Be(SettingsModalAction.ToggleLocalCheats);
         widget.Display.IsConfirmingCheats.Should().BeFalse();
 
         // Once cheats have been activated at least once (localCheatsUsed: true), subsequent toggles apply directly without re-prompting.
-        widget.HandleClick(cheatsCenter, 1280, 720, new SettingsModalContext(IsSingleplayer: true, LocalCheatsUsed: true))
+        widget.HandleClick(cheatsCenter, 1280, 720, new SettingsModalContext(IsOwnWorld: true, LocalCheatsUsed: true))
             .Should().Be(SettingsModalAction.ToggleLocalCheats);
         widget.Display.IsConfirmingCheats.Should().BeFalse();
 
-        RectangleF spDone = SettingsRects.Done(1280, 720, SettingsPage.Options, isSingleplayer: true);
+        RectangleF spDone = SettingsRects.Done(1280, 720, SettingsPage.Options, isOwnWorld: true);
         Vector2 doneCenter = new(spDone.X + (spDone.Width * 0.5f), spDone.Y + (spDone.Height * 0.5f));
-        widget.ContainsPoint(doneCenter, 1280, 720, isSingleplayer: true).Should().BeTrue();
-        widget.HandleClick(doneCenter, 1280, 720, new SettingsModalContext(IsSingleplayer: true)).Should().Be(SettingsModalAction.SettingChanged);
+        widget.ContainsPoint(doneCenter, 1280, 720, isOwnWorld: true).Should().BeTrue();
+        widget.HandleClick(doneCenter, 1280, 720, new SettingsModalContext(IsOwnWorld: true)).Should().Be(SettingsModalAction.SettingChanged);
         widget.CurrentPage.Should().Be(SettingsPage.Menu);
     }
 

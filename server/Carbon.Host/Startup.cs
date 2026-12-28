@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Carbon.Application.World;
+using Carbon.Handlers.Gates;
 using Carbon.Host.Composition;
 using Carbon.Host.Configuration;
 using Carbon.Host.Networking.Columns;
@@ -80,11 +81,11 @@ internal static class Startup
         }
 
         WorldPorts ports = new(world);
-        builder = AccountHandlerBindings.Map(builder, signIn, world, commands, endpoint.LoopbackOnly, config, logger);
+        builder = AccountHandlerBindings.Map(builder, signIn, world, commands, config, logger);
         builder = WorldHandlerBindings.Map(builder, ports, world, signIn.Transports);
         builder = CommunityHandlerBindings.Map(builder, community, ports, signIn.Transports);
         builder = CommandHandlerBindings.Map(builder, commands, signIn, endpoint.Stop, logger);
-        builder = DispatchBindings.Configure(builder, endpoint.Probes, logger);
+        builder = DispatchBindings.Configure(builder, [new SpectatorGate(world, signIn.Transports), .. endpoint.Probes], logger);
         // NALIX044 looks for MapTcp only in the method that calls Build.
         builder = DispatchBindings.BindTransports(builder.MapTcp<DefaultProtocol>(), endpoint.Listeners);
 
@@ -101,6 +102,7 @@ internal static class Startup
             signIn.Roles.ClearSession(streamConnectionId);
             commands.Dispatcher.ClearConnection(streamConnectionId);
             _ = world.LeaveWorld(streamConnectionId);
+            signIn.Seats.Leave(streamConnectionId);
         });
 
         return builder.Build();

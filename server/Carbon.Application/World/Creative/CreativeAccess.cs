@@ -19,9 +19,20 @@ internal sealed class CreativeAccess(
 {
     private GameMode _worldMode = worldMode;
 
+    /// <summary>Gets whether the connection's player is a guest of a local world, who follows its mode.</summary>
+    public bool IsGuest(ulong connectionId) => singleplayerMode && cheats?.IsOwner(connectionId) == false;
+
+    /// <summary>Gets how a guest who flies or not stands in this world.</summary>
+    public CreativeStanding OfGuest(bool wasFlying) => CreativeModeRule.OfGuest(_worldMode, wasFlying);
+
     /// <summary>Decides how an entering player stands.</summary>
     public CreativeStanding OnEntry(ulong connectionId, CharacterTraits saved)
     {
+        if (this.IsGuest(connectionId))
+        {
+            return this.OfGuest((saved & CharacterTraits.CreativeFlying) != 0);
+        }
+
         bool roleAllows = singleplayerMode || roles is null ||
             roles.ResolveConnectionRole(connectionId).HasPermission(CommandPermissions.GameMode);
         return CreativeModeRule.OnEntry(

@@ -24,6 +24,12 @@ public sealed class ChestState
     /// </summary>
     public long FilledAtUnixMs { get; set; }
 
+    /// <summary>
+    /// Gets or sets the owner ids of those who alone may open the chest (ADR-205 D9); empty for a chest anyone with the
+    /// right to it opens.
+    /// </summary>
+    public ulong[] Openers { get; set; } = [];
+
     /// <summary>Gets a read-only view of every slot in index order.</summary>
     public ReadOnlySpan<StoredItemSlot> Slots => _slots;
 
@@ -91,7 +97,7 @@ public sealed class ChestState
     /// <summary>Creates an independent copy of this chest.</summary>
     public ChestState Clone()
     {
-        ChestState copy = new() { FilledAtUnixMs = this.FilledAtUnixMs };
+        ChestState copy = new() { FilledAtUnixMs = this.FilledAtUnixMs, Openers = this.Openers };
         Array.Copy(_slots, copy._slots, _slots.Length);
         return copy;
     }

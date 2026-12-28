@@ -11,8 +11,11 @@ namespace Carbon.Desktop.Networking.Player;
 /// How the local player is posed right now: facing, aim, the running action and the flashes after a hit. Predicted by
 /// actions and movement, struck by combat hits, and run down by the frame.
 /// </summary>
-internal sealed class LocalActionState : IHeroPose
+internal sealed class LocalActionState(IHeroSleep sleep) : IHeroPose
 {
+    /// <inheritdoc/>
+    public IHeroSleep Sleep { get; } = sleep ?? throw new ArgumentNullException(nameof(sleep));
+
     private readonly RunningAction _running = new();
     private Vector2 _strikeAim;
     private uint _itemId;

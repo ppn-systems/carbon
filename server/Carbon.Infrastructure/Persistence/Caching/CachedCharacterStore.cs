@@ -12,7 +12,7 @@ namespace Carbon.Infrastructure.Persistence.Caching;
 /// <summary>
 /// Read-through <see cref="IMemoryCache"/> decorator for <see cref="ICharacterStore"/>.
 /// </summary>
-public sealed class CachedCharacterStore : ICharacterStore
+public sealed class CachedCharacterStore : ICharacterStore, ILifeStore
 {
     private static readonly MemoryCacheEntryOptions s_entryOptions = new()
     {
@@ -25,6 +25,9 @@ public sealed class CachedCharacterStore : ICharacterStore
     private readonly IMemoryCache _cache;
     private readonly Lock _cacheGate = new();
     private long _writeEpoch;
+
+    // Records of these may still be saved with their life going on; only the database knows better, so they are read there.
+    private readonly HashSet<Guid> _ended = [];
 
     /// <summary>
     /// Initializes a new <see cref="CachedCharacterStore"/> wrapping <paramref name="inner"/>.
@@ -127,8 +130,40 @@ public sealed class CachedCharacterStore : ICharacterStore
             for (int i = 0; i < characters.Count; i++)
             {
                 CharacterRecord character = characters[i];
-                _ = _cache.Set(("char:id", character.Id), character, s_entryOptions);
+                if (_ended.Contains(character.Id))
+                {
+                    _cache.Remove(("char:id", character.Id));
+                }
+                else
+                {
+                    _ = _cache.Set(("char:id", character.Id), character, s_entryOptions);
+                }
+
                 _cache.Remove(("char:acct", character.AccountId));
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task EndLifeAsync(LifeEnd life, CancellationToken ct = default)
+    {
+        ILifeStore lives = _inner as ILifeStore ?? throw new NotSupportedException("The store under the cache keeps no lives.");
+        lock (_cacheGate)
+        {
+            _ = _ended.Add(life.CharacterId);
+        }
+
+        try
+        {
+            await lives.EndLifeAsync(life, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            lock (_cacheGate)
+            {
+                _ = Interlocked.Increment(ref _writeEpoch);
+                _cache.Remove(("char:id", life.CharacterId));
+                _cache.Remove(("char:acct", life.AccountId));
             }
         }
     }

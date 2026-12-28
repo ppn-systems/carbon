@@ -20,4 +20,8 @@ internal enum DisplayRow
     WindowMode,
     VSync,
     FrameCap,
+    Ping,
+    Debug,
+    LogFolder,
+    PauseWhenAway,
 }

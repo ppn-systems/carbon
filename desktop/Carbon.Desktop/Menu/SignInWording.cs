@@ -20,6 +20,7 @@ internal static class SignInWording
         AuthenticationStatus.InvalidFormat => GameText.Get("auth.invalid_format"),
         AuthenticationStatus.VersionMismatch => GameText.Get("auth.version_mismatch"),
         AuthenticationStatus.ServerClosing => GameText.Get("auth.server_closing"),
+        AuthenticationStatus.WorldFull => GameText.Get("auth.world_full"),
         AuthenticationStatus.Unreachable => GameText.Get("auth.server_unreachable"),
         AuthenticationStatus.TooFast => RefusalWording.RefusedRequest(tooFast: true, outcome.Reason),
         AuthenticationStatus.ServerBusy => RefusalWording.ServerBusy(outcome.RetryAfter),

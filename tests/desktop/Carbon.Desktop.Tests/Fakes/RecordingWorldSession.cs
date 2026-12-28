@@ -107,6 +107,12 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
     bool Carbon.Desktop.Abstractions.World.IDeathSession.IsRespawnPending => false;
 
+    bool Carbon.Desktop.Abstractions.World.IDeathSession.IsLookingOn => false;
+
+    bool Carbon.Desktop.Abstractions.World.IDeathSession.LookOn() => false;
+
+    int Carbon.Desktop.Abstractions.World.IDeathSession.EndedOnDay => 0;
+
     public Carbon.Desktop.Abstractions.World.IDeathSession Death => this;
 
     /// <summary>Gets or sets what <see cref="TryRequestRespawn"/> does; by default it records <c>Respawn(mode)</c>.</summary>
@@ -204,6 +210,12 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     public Carbon.Desktop.Abstractions.World.Travel.ShrineView Shrines { get; set; }
 
     public global::Carbon.Desktop.Abstractions.World.Travel.ITravelSession Travel => new RecordingTravel(this);
+
+    /// <summary>Gets or sets what the server last said about sleeping.</summary>
+    public global::Carbon.Desktop.Abstractions.World.NightSleepView Night { get; set; }
+
+    /// <summary>Gets how often a sleep was asked for.</summary>
+    public int SleepAsks { get; private set; }
 
     public float BuildReachTiles => this.World is null ? Unused<float>() : 4f;
     public StructureCatalog? StructureDefinitions => this.FarmPlots is null && this.World is null ? Unused<StructureCatalog?>() : StructureCatalog.LoadEmbedded();
@@ -306,6 +318,11 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     public bool TryCraftRecipe(ushort recipeId, ushort quantity = 1) => Unused<bool>();
     public IRepairSession Repair => Unused<IRepairSession>();
 
+    // A recorded session has no clocks to stop.
+    public void HoldWorld(bool held)
+    {
+    }
+
     public global::Carbon.Desktop.Abstractions.World.Smelting.IFurnaceSession Smelting => Unused<global::Carbon.Desktop.Abstractions.World.Smelting.IFurnaceSession>();
     public global::Carbon.Desktop.Abstractions.Auction.IAuctionSession Auction => Unused<global::Carbon.Desktop.Abstractions.Auction.IAuctionSession>();
     public global::Carbon.Desktop.Abstractions.Mail.IMailSession Mail => Unused<global::Carbon.Desktop.Abstractions.Mail.IMailSession>();
@@ -340,7 +357,7 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     public void SetLockedTarget(ulong networkId) => Unused<bool>();
     public bool CycleNearestHostileTarget(float maxRange = 340f) => Unused<bool>();
     public bool IsLocalPlayerCreative => false;
-    public bool IsLocalPlayerCreativeFlying => false;
+    public bool IsLocalPlayerFlying => false;
     public bool TryCreativeAdd(ushort itemId, ushort quantity) => this.Record("Creative(AddToBag)");
     public bool TryCreativeSetSlot(ushort itemId, ushort quantity, ushort targetSlot) => this.Record("Creative(SetSlot)");
     public bool TryCreativeClear() => this.Record("Creative(ClearBackpack)");
@@ -392,6 +409,8 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
     private sealed class RecordingPose(RecordingWorldSession owner) : global::Carbon.Desktop.Abstractions.World.IHeroPose
     {
+        public global::Carbon.Desktop.Abstractions.World.IHeroSleep Sleep { get; } = new RecordingSleep(owner);
+
         public Vector2 Facing => Unused<Vector2>();
 
         public Vector2 AimDirection => Unused<Vector2>();
@@ -481,6 +500,22 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
         public bool TryRepair(ushort slotIndex) => throw NotUsed();
 
         public void Close() => throw NotUsed();
+    }
+
+    private sealed class RecordingSleep(RecordingWorldSession owner) : global::Carbon.Desktop.Abstractions.World.IHeroSleep
+    {
+        public global::Carbon.Desktop.Abstractions.World.NightSleepView Night => owner.Night;
+
+        public bool TrySleep()
+        {
+            if (owner.Night.State != global::Carbon.Contracts.Maps.Days.NightSleepState.Offered)
+            {
+                return false;
+            }
+
+            owner.SleepAsks++;
+            return true;
+        }
     }
 
     private sealed class RecordingTravel(RecordingWorldSession owner) : global::Carbon.Desktop.Abstractions.World.Travel.ITravelSession

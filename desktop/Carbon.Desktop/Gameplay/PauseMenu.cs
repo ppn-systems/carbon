@@ -44,6 +44,14 @@ internal sealed class PauseMenu(
     public void HandleModsPageKeys(IInputState input, int windowWidth, int windowHeight) =>
         this.Apply(hud.SettingsWindow.UpdateModsPage(input, windowWidth, windowHeight));
 
+    private void Asked(bool sent)
+    {
+        if (!sent)
+        {
+            hud.Toasts.Push(GameText.Get("settings.lan_no_answer"), NoticeTone.Warning);
+        }
+    }
+
     private void Apply(SettingsModalAction act)
     {
         switch (act)
@@ -69,11 +77,23 @@ internal sealed class PauseMenu(
             case SettingsModalAction.LockedGameModeAttempt:
                 hud.Toasts.Push(GameText.Get("settings.gamemode_requires_cheats"), NoticeTone.Warning);
                 break;
+            case SettingsModalAction.OneLifeCheatsAttempt:
+                hud.Toasts.Push(GameText.Get("singleplayer.hint.one_life_cheats"), NoticeTone.Warning);
+                break;
             case SettingsModalAction.ToggleLocalGameMode:
                 world.ToggleGameMode();
                 break;
             case SettingsModalAction.ToggleLocalCheats:
                 world.ToggleCheats();
+                break;
+            case SettingsModalAction.OpenLan:
+                this.Asked(flow.LocalWorld.TrySetLanOpen(true));
+                break;
+            case SettingsModalAction.CloseLan:
+                this.Asked(flow.LocalWorld.TrySetLanOpen(false));
+                break;
+            case SettingsModalAction.SendOutGuest:
+                this.Asked(flow.LocalWorld.TrySendOut(hud.SettingsWindow.Widget.Lan.Chosen));
                 break;
             case SettingsModalAction.None:
             case SettingsModalAction.SettingChanged:

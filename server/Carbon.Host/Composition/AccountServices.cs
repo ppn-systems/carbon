@@ -24,20 +24,19 @@ internal sealed record AccountServices(
         NewCharacterContent content,
         ILogger logger)
     {
-        RememberTokenIssuer tokens = new(stores.RememberTokens, stores.Accounts, rules.Time, rules.Singleplayer);
+        RememberTokenIssuer tokens = new(stores.RememberTokens, stores.Accounts, rules.Time, rules.Door);
         AccountSignIn signIn = new(
             stores.Accounts,
             passwords.Checker,
             rules.Attempts,
             tokens,
             new PasswordRenewal(stores.Accounts, passwords.Hasher, passwords.Gate, logger),
-            new SingleplayerAccounts(stores.Accounts, passwords.Checker, rules.Singleplayer, rules.Time),
-            rules.Singleplayer,
+            new SingleplayerAccounts(stores.Accounts, passwords.Checker, rules.Door, rules.LaunchSecret, rules.Time),
             rules.Doors,
             rules.Kicked,
             rules.Time);
         AccountRegistration registration = new(
-            stores.Accounts, stores.Characters, passwords.Hasher, passwords.Gate, rules.Attempts.Limiter, rules.Singleplayer, rules.Doors, rules.Time);
+            stores.Accounts, stores.Characters, passwords.Hasher, passwords.Gate, rules.Attempts.Limiter, rules.Door, rules.Doors, rules.Time);
         AccountCharacters characters = new(stores.Characters, rules.Time, content.ItemRules, content.Progression, content.Races, content.DebugKit);
         return new AccountServices(signIn, tokens, registration, characters);
     }

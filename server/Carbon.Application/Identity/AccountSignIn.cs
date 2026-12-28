@@ -26,7 +26,6 @@ public sealed class AccountSignIn : IAccountSignIn
     private readonly RememberTokenIssuer _rememberTokens;
     private readonly PasswordRenewal _renewal;
     private readonly SingleplayerAccounts _localAccount;
-    private readonly SingleplayerAuthOptions _singleplayer;
     private readonly ShutdownDoors _doors;
     private readonly KickedAccounts _kicked;
     private readonly TimeProvider _time;
@@ -37,8 +36,7 @@ public sealed class AccountSignIn : IAccountSignIn
     /// <param name="attempts">The sign-in throttle, shared with <see cref="PasswordChangeService"/>.</param>
     /// <param name="rememberTokens">Signs in by a remembered token.</param>
     /// <param name="renewal">Hashes a password again when its stored cost is old.</param>
-    /// <param name="localAccount">The only account of a singleplayer world.</param>
-    /// <param name="singleplayer">Whether this is a singleplayer world (ADR-064).</param>
+    /// <param name="localAccount">The owner's account of a local world, and whether others may come (ADR-203).</param>
     /// <param name="doors">The doors a stopping server closes; while closed, nobody new signs in.</param>
     /// <param name="kicked">The accounts <c>/kick</c> keeps out; neither a password nor a token signs them in.</param>
     /// <param name="time">The clock the failure windows run on.</param>
@@ -49,7 +47,6 @@ public sealed class AccountSignIn : IAccountSignIn
         RememberTokenIssuer rememberTokens,
         PasswordRenewal renewal,
         SingleplayerAccounts localAccount,
-        SingleplayerAuthOptions singleplayer,
         ShutdownDoors doors,
         KickedAccounts kicked,
         TimeProvider time)
@@ -60,7 +57,6 @@ public sealed class AccountSignIn : IAccountSignIn
         _rememberTokens = rememberTokens ?? throw new ArgumentNullException(nameof(rememberTokens));
         _renewal = renewal ?? throw new ArgumentNullException(nameof(renewal));
         _localAccount = localAccount ?? throw new ArgumentNullException(nameof(localAccount));
-        _singleplayer = singleplayer ?? throw new ArgumentNullException(nameof(singleplayer));
         _doors = doors ?? throw new ArgumentNullException(nameof(doors));
         _kicked = kicked ?? throw new ArgumentNullException(nameof(kicked));
         _time = time ?? throw new ArgumentNullException(nameof(time));
@@ -79,9 +75,14 @@ public sealed class AccountSignIn : IAccountSignIn
             return new AuthOutcome(AuthStatus.ServerClosing, Guid.Empty);
         }
 
-        if (_singleplayer.Enabled)
+        if (_localAccount.Claims(username))
         {
-            return await _localAccount.SignInAsync(username, password, ct).ConfigureAwait(false);
+            return await this.SignInOwnerAsync(username, password, clientAddress, ct).ConfigureAwait(false);
+        }
+
+        if (!_localAccount.AdmitsGuests)
+        {
+            return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
         }
 
         if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password) || password.Length > PasswordRules.MaxLength)
@@ -164,7 +165,7 @@ public sealed class AccountSignIn : IAccountSignIn
     /// <inheritdoc/>
     public async Task<AuthOutcome> LoginWithRememberTokenAsync(Bytes32 token, ushort protocolVersion, CancellationToken ct = default)
     {
-        if (_singleplayer.Enabled)
+        if (!_localAccount.AdmitsGuests)
         {
             return new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty);
         }
@@ -174,9 +175,30 @@ public sealed class AccountSignIn : IAccountSignIn
             return new AuthOutcome(AuthStatus.ProtocolMismatch, Guid.Empty);
         }
 
-        return _doors.IsClosed
-            ? new AuthOutcome(AuthStatus.ServerClosing, Guid.Empty)
-            : this.RefuseKicked(await _rememberTokens.LoginAsync(token, ct).ConfigureAwait(false));
+        if (_doors.IsClosed)
+        {
+            return new AuthOutcome(AuthStatus.ServerClosing, Guid.Empty);
+        }
+
+        AuthOutcome outcome = await _rememberTokens.LoginAsync(token, ct).ConfigureAwait(false);
+
+        // The owner's account has no token, and one kept from before signs nobody into it.
+        return outcome.Status == AuthStatus.Ok && _localAccount.Claims(outcome.Username)
+            ? new AuthOutcome(AuthStatus.InvalidCredentials, Guid.Empty)
+            : this.RefuseKicked(outcome);
+    }
+
+    // Outside the throttle's account windows, so that nobody else can lock the owner out. An attempt from another machine
+    // still counts against its address.
+    private async Task<AuthOutcome> SignInOwnerAsync(string username, string password, string? clientAddress, CancellationToken ct)
+    {
+        AuthOutcome outcome = await _localAccount.SignInAsync(username, password, clientAddress, ct).ConfigureAwait(false);
+        if (outcome.Status != AuthStatus.Ok && !string.IsNullOrWhiteSpace(clientAddress))
+        {
+            _attempts.Limiter.RecordAddressFailure(clientAddress, _time.GetUtcNow());
+        }
+
+        return outcome;
     }
 
     // Locked is the answer at which the client stops signing in by itself. Asked only once the credentials held, so a

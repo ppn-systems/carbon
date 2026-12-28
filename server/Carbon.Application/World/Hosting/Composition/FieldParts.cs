@@ -25,6 +25,7 @@ internal sealed class FieldParts
             Farming.FieldClimate climate = new(farmRules, built.Dependencies.Weather, built.Ground.Entropy, built.Ground.Time);
             Farming.SprinklerCoverage sprinklers = new(built.Ground.ChunkWorld, built.Ground.BuildRights.Table, built.Settlement.Defence, farmRules);
             Farming.PlotNews plotNews = new(climate, built.Ground.Outbound, built.Ground.Area.AppendTileRecipients);
+            this.FieldNight = new(built.Ground.FarmBook, climate, plotNews);
             Farming.PlotFootings footings = new(built.Ground.ChunkWorld, built.Ground.FarmBook, sprinklers, built.Settlement.Defence, climate, plotNews);
             Farming.PlotShelter shelter = new(built.Ground.ChunkWorld, built.Ground.FarmBook, sprinklers, climate, plotNews);
             Farming.BuiltPlots builtPlots = new(built.Ground.FarmBook, sprinklers, footings, shelter);
@@ -87,6 +88,8 @@ internal sealed class FieldParts
                 ? HandCraftedMapCatalog.Skyhaven.BalloonDockTile
                 : null);
     }
+
+    internal Farming.FieldNight? FieldNight { get; }
 
     internal JourneyDepartures JourneyDepartures { get; }
 

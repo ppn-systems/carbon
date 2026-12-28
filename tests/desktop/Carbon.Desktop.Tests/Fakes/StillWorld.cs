@@ -40,6 +40,8 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
     Carbon.Desktop.Abstractions.World.ICombatEventFeed, Carbon.Desktop.Abstractions.World.IChunkChanges,
     Carbon.Desktop.Abstractions.World.INeedsView, Carbon.Desktop.Abstractions.World.ISkillWaitsView, Carbon.Desktop.Abstractions.World.Fishing.IFishingSession, global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession
 {
+    public global::Carbon.Desktop.Abstractions.World.IHeroSleep Sleep => QuietFeatures.Instance;
+
     private const float Tile = 32f;
 
     private readonly ItemSlot[] _slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
@@ -181,7 +183,7 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
     public Carbon.Desktop.Abstractions.World.Achievements.IAchievementSession Achievements => QuietFeatures.Instance;
 
     public Carbon.Desktop.Abstractions.World.IDeathSession Death => QuietFeatures.Instance;
-    public bool IsLocalPlayerCreativeFlying { get; set; }
+    public bool IsLocalPlayerFlying { get; set; }
     public float Cooldown(ushort skillId) => 0f;
 
     public float LockRemaining => 0f;

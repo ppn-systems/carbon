@@ -184,6 +184,36 @@ internal static class LandmarkGlyphs
         ".@@@@@@@@@@.",
     ];
 
+    // A war banner on its pole, torn at the fly: somebody holds the ground.
+    private static readonly string[] s_outpostHeld =
+    [
+        "@@@.........",
+        "@^@@@@@@@@@.",
+        "@^@+++%%%%@.",
+        "@^@+%@@%%@..",
+        "@^@%%@@==@..",
+        "@^@%====@...",
+        "@^@@@@@@@@..",
+        "@-@.........",
+        "@-@.........",
+        "@@@.........",
+    ];
+
+    // A fire on two crossed logs: a safe halt.
+    private static readonly string[] s_outpostFreed =
+    [
+        ".....@......",
+        "....@%@.....",
+        "....@%%@.@..",
+        "..@.@%+%@=@.",
+        ".@=@%++%%=@.",
+        ".@=%+++%%=@.",
+        "..@=%++%=@..",
+        ".@^^@@@@^^@.",
+        ".@--^^^^--@.",
+        "..@@@@@@@@..",
+    ];
+
     // An envelope of three bands over its basket.
     private static readonly string[] s_balloon =
     [
@@ -217,7 +247,8 @@ internal static class LandmarkGlyphs
         MapLandmarkKind.SnowVillage => s_snowVillage,
         MapLandmarkKind.SwampVillage => s_swampVillage,
         MapLandmarkKind.None or MapLandmarkKind.RiverVillage or MapLandmarkKind.MountainShrine or MapLandmarkKind.CaveEntrance or
-            MapLandmarkKind.CaveExit or MapLandmarkKind.Balloon or MapLandmarkKind.Motherlode or _ => s_temperateVillage,
+            MapLandmarkKind.CaveExit or MapLandmarkKind.Balloon or MapLandmarkKind.Motherlode or MapLandmarkKind.OutpostHeld or
+            MapLandmarkKind.OutpostFreed or _ => s_temperateVillage,
     };
 
     /// <summary>Gets the cells of the sign of a place of <paramref name="kind"/>.</summary>
@@ -231,6 +262,8 @@ internal static class LandmarkGlyphs
         MapLandmarkKind.CaveExit => s_caveExit,
         MapLandmarkKind.Balloon => s_balloon,
         MapLandmarkKind.Motherlode => s_motherlode,
+        MapLandmarkKind.OutpostHeld => s_outpostHeld,
+        MapLandmarkKind.OutpostFreed => s_outpostFreed,
         MapLandmarkKind.None or MapLandmarkKind.RiverVillage or _ => s_riverVillage,
     };
 
@@ -292,6 +325,20 @@ internal static class LandmarkGlyphs
     {
         CellColors colors = new(new ColorRgba(255, 245, 190, 255), new ColorRgba(250, 204, 40, 255), new ColorRgba(190, 140, 24, 255), new ColorRgba(148, 163, 184, 255), new ColorRgba(100, 116, 139, 255));
         CellArt.Draw(batch, s_motherlode, center, cell, in colors);
+    }
+
+    /// <summary>Draws a held outpost: a red war banner.</summary>
+    public static void DrawOutpostHeld(GeometryBatch batch, Vector2 center, float cell)
+    {
+        CellColors colors = new(new ColorRgba(255, 120, 110, 255), new ColorRgba(225, 45, 52, 255), new ColorRgba(150, 24, 36, 255), new ColorRgba(214, 178, 122, 255), new ColorRgba(140, 108, 72, 255));
+        CellArt.Draw(batch, s_outpostHeld, center, cell, in colors);
+    }
+
+    /// <summary>Draws a freed outpost: its fire.</summary>
+    public static void DrawOutpostFreed(GeometryBatch batch, Vector2 center, float cell)
+    {
+        CellColors colors = new(new ColorRgba(255, 236, 140, 255), new ColorRgba(251, 164, 40, 255), new ColorRgba(226, 92, 28, 255), new ColorRgba(166, 112, 66, 255), new ColorRgba(104, 68, 42, 255));
+        CellArt.Draw(batch, s_outpostFreed, center, cell, in colors);
     }
 
     /// <summary>Draws the airship balloon.</summary>

@@ -9,9 +9,10 @@ namespace Carbon.Desktop.Hud.Character.Skills;
 /// <param name="ReduceMotion">Nothing swells or grows.</param>
 /// <param name="ReduceFlashes">Flares are faint.</param>
 /// <param name="Rings">Rings are drawn; not on the Low preset.</param>
-internal readonly record struct SkillMomentStyle(bool ReduceMotion, bool ReduceFlashes, bool Rings)
+/// <param name="IsOwnWorld">Whether the current world is a singleplayer world.</param>
+internal readonly record struct SkillMomentStyle(bool ReduceMotion, bool ReduceFlashes, bool Rings, bool IsOwnWorld = false)
 {
     /// <summary>Reads the style from the settings and the quality the HUD draws with.</summary>
     public static SkillMomentStyle Of(HudSurface surface, bool reduceMotion) =>
-        new(reduceMotion, surface.Settings.Display.ReduceFlashes, surface.QualityInUse != GraphicsQuality.Low);
+        new(reduceMotion, surface.Settings.Display.ReduceFlashes, surface.QualityInUse != GraphicsQuality.Low, surface.State.IsOwnWorld);
 }

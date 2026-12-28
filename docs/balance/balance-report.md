@@ -150,6 +150,17 @@ Gold per member without the clock bonus, at most five times a day. Fighting is o
 | 55–74 | 510 | 565 | 1,156 | 0.93 |
 | 75–155 | 666 | 967 | 1,644 | 0.99 |
 
+## Freed outpost: the old chest vs 20 minutes of hunting (ADR-205 D9)
+
+| Stages | Chest gold | Items and map (sale value) | 20 min of hunting | Chest / hunting |
+| --- | ---: | ---: | ---: | ---: |
+| 1–7 | 63 | 79 | 116 | 1.22 |
+| 8–19 | 126 | 236 | 423 | 0.86 |
+| 20–34 | 195 | 251 | 380 | 1.17 |
+| 35–54 | 261 | 445 | 682 | 1.03 |
+| 55–74 | 327 | 1,011 | 1,156 | 1.16 |
+| 75–155 | 429 | 1,503 | 1,644 | 1.18 |
+
 ## World boss: one share vs 15 minutes of hunting (ADR-102 D6)
 
 | Stage | Mean gold | Mean material value | 15 min of hunting | Share / hunting |
@@ -191,7 +202,7 @@ Gold per hour, items at the best price a trader pays, against the gold looted an
 
 | Source | Stages | Gold/h | Hunting/h | Share | Repeatable | Basis |
 | --- | --- | ---: | ---: | ---: | --- | --- |
-| quests | 1–80 | 422 | 2,416 | 0.17 | no | 55 quests, 13,578 gold once, over 32.2 h |
+| quests | 1–80 | 424 | 2,416 | 0.18 | no | 55 quests, 13,632 gold once, over 32.2 h |
 | treasure maps | 1–7 | 282 | 348 | 0.81 | yes | 0.91 maps/h x 310 gold |
 | treasure maps | 8–19 | 282 | 1,268 | 0.22 | yes | 0.91 maps/h x 310 gold |
 | treasure maps | 20–34 | 736 | 1,141 | 0.64 | yes | 0.91 maps/h x 809 gold |

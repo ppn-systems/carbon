@@ -222,6 +222,17 @@ public sealed class SkillWindowsTests
         StripReached().Should().BeTrue("the tab opens on the learned skill again");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SkillMomentStyle_OfSurface_ReadsSingleplayerFlag(bool singleplayer)
+    {
+        using WindowRecordStage stage = new();
+        stage.Hud.State.IsOwnWorld = singleplayer;
+
+        SkillMomentStyle.Of(stage.Hud.Surface, reduceMotion: false).IsOwnWorld.Should().Be(singleplayer);
+    }
+
     private static SkillDefinition Skill(ushort id) => SkillBookCatalog.Embedded.All.ToArray().Single(s => s.Id == id);
 
     private void Learned(ushort skillId, byte rank) => _world.Growth.GetSkillRank(skillId).Returns(rank);

@@ -6,6 +6,7 @@ using System.IO;
 using Carbon.Contracts.Common.Sidecar;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Economy.Rules;
 
 namespace Carbon.Desktop.Menu.Browsing;
 
@@ -25,19 +26,25 @@ internal sealed class WorldDraft
     /// <summary>Gets the name the form starts with.</summary>
     public string Name { get; private set; } = string.Empty;
 
-    /// <summary>Gets the seed the form starts with.</summary>
+    /// <summary>Gets the seed the form starts with; an edited world keeps its own, which is only shown.</summary>
     public string Seed { get; private set; } = string.Empty;
 
     /// <summary>Gets whether the game mode may be chosen.</summary>
-    public bool CanChangeMode => !this.IsEdit || _allowCheats;
+    public bool CanChangeMode => !this.Rules.IsOneLife && (!this.IsEdit || _allowCheats);
+
+    /// <summary>Gets whether cheats may be allowed at all; a world of one life never allows them (ADR-202 D8).</summary>
+    public bool CanAllowCheats => !this.Rules.IsOneLife;
+
+    /// <summary>Gets whether the difficulty may be changed; one life is chosen once.</summary>
+    public bool CanChangeDifficulty => _editing is not { Rules.IsOneLife: true };
 
     /// <summary>Gets or sets whether cheats are allowed; without them an existing world keeps its own game mode.</summary>
     public bool AllowCheats
     {
-        get => _allowCheats;
+        get => _allowCheats && this.CanAllowCheats;
         set
         {
-            _allowCheats = value;
+            _allowCheats = value && this.CanAllowCheats;
             if (!this.CanChangeMode && _editing is { } world)
             {
                 _mode = world.DefaultGameMode;
@@ -48,7 +55,7 @@ internal sealed class WorldDraft
     /// <summary>Gets or sets the game mode; it is not taken while it cannot be changed.</summary>
     public GameMode Mode
     {
-        get => _mode;
+        get => this.Rules.IsOneLife ? GameMode.Survival : _mode;
         set
         {
             if (this.CanChangeMode)
@@ -58,9 +65,12 @@ internal sealed class WorldDraft
         }
     }
 
+    /// <summary>Gets or sets the rules of the world (ADR-202).</summary>
+    public WorldRules Rules { get; set; } = WorldRules.Standard;
+
     /// <summary>Starts a new world.</summary>
     public void OpenCreate() =>
-        this.Open(editing: null, GameText.Get("singleplayer.default_name"), string.Empty, GameMode.Survival, allowCheats: false);
+        this.Open(editing: null, GameText.Get("singleplayer.default_name"), WorldSeed.Draw(), GameMode.Survival, allowCheats: false, WorldRules.Standard);
 
     /// <summary>Starts a new world with a copy of the name of <paramref name="source"/> and its seed and choices.</summary>
     public void OpenRecreate(LocalWorldEntry source)
@@ -71,14 +81,15 @@ internal sealed class WorldDraft
             GameText.Format("singleplayer.copy_name", new TextArg("name", source.Name)),
             source.Seed.ToString(CultureInfo.InvariantCulture),
             source.DefaultGameMode,
-            source.AllowCheats);
+            source.AllowCheats,
+            source.Rules);
     }
 
     /// <summary>Starts editing <paramref name="world"/>.</summary>
     public void OpenEdit(LocalWorldEntry world)
     {
         ArgumentNullException.ThrowIfNull(world);
-        this.Open(world, world.Name, string.Empty, world.DefaultGameMode, world.AllowCheats);
+        this.Open(world, world.Name, world.Seed.ToString(CultureInfo.InvariantCulture), world.DefaultGameMode, world.AllowCheats, world.Rules);
     }
 
     /// <summary>
@@ -94,8 +105,8 @@ internal sealed class WorldDraft
         try
         {
             return _editing is { } target
-                ? worlds.Update(target.Id, worldName, _allowCheats, _mode)
-                : worlds.Create(worldName, WorldSeed.Resolve(seed), _allowCheats, _mode);
+                ? worlds.Update(target.Id, worldName, this.AllowCheats, this.Mode, this.Rules)
+                : worlds.Create(worldName, WorldSeed.Resolve(seed), this.AllowCheats, this.Mode, this.Rules);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -104,8 +115,9 @@ internal sealed class WorldDraft
         }
     }
 
-    private void Open(LocalWorldEntry? editing, string name, string seed, GameMode mode, bool allowCheats)
+    private void Open(LocalWorldEntry? editing, string name, string seed, GameMode mode, bool allowCheats, WorldRules rules)
     {
+        this.Rules = rules;
         _editing = editing;
         this.Name = name;
         this.Seed = seed;

@@ -1,5 +1,5 @@
 source,min_stage,max_stage,gold_per_hour,hunting_per_hour,share,repeatable
-quests,1,80,422,2416,0.175,no
+quests,1,80,424,2416,0.175,no
 treasure maps,1,7,282,348,0.809,yes
 treasure maps,8,19,282,1268,0.222,yes
 treasure maps,20,34,736,1141,0.645,yes

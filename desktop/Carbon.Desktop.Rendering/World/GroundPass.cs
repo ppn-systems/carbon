@@ -148,6 +148,12 @@ internal sealed class GroundPass(LootDropTracker loot, LoadedArt art)
 
     private void DrawLocal(GeometryBatch batch, IWorldReadModel world, in ActorFooting footing, in SunShadow.State sun, MountChoreography mounts, ImpactFeelOptions feel, float animTime)
     {
+        // ADR-202 D11: who looks on casts no shadow and has no ring at their feet.
+        if (world.Death.IsLookingOn)
+        {
+            return;
+        }
+
         (bool slowed, ActorVisualEffectMask effects) = WorldActorRenderer.ResolveLocalStatusVisuals(world);
         _slowTrail.Update(footing.Foot, animTime - _trailTime, slowed);
         _trailTime = animTime;

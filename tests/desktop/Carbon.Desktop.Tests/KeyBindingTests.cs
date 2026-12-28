@@ -306,7 +306,7 @@ public sealed class KeyBindingTests : IDisposable
         (float ox, float oy, float width, _) = SettingsModalLayout.Frame(SettingsPage.Controls, Width, Height);
         RectangleF target = button == "reset"
             ? SettingsModalLayout.GetControlsResetRect(ox, oy)
-            : button == "done" ? SettingsModalLayout.GetDoneButtonRect(ox, oy, width, SettingsPage.Controls) : widget.CloseRect(Width, Height, isSingleplayer: false);
+            : button == "done" ? SettingsModalLayout.GetDoneButtonRect(ox, oy, width, SettingsPage.Controls) : widget.CloseRect(Width, Height, isOwnWorld: false);
         bool[] down = new bool[16];
         down[(int)MouseButton.Left] = true;
 

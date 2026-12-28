@@ -52,7 +52,7 @@ internal abstract class SettingsPageView
     public RectangleF Panel(int viewportWidth, int viewportHeight)
     {
         (float ox, float oy, float width, float height) =
-            SettingsModalLayout.Frame(this.Id, viewportWidth, viewportHeight, this.Context.IsSingleplayer);
+            SettingsModalLayout.Frame(this.Id, viewportWidth, viewportHeight, this.Context.IsOwnWorld);
         return new RectangleF(ox, oy, width, height);
     }
 

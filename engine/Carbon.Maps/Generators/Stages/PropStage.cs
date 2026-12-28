@@ -5,6 +5,7 @@ using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Landmarks.Balloons;
+using Carbon.Maps.Landmarks.Outposts;
 using Carbon.Maps.Noise;
 using Carbon.Maps.Props;
 
@@ -23,6 +24,7 @@ public sealed class PropStage : IChunkStage
     private readonly ElevationStage? _terrain;
     private readonly CaveEntranceResolver? _caves;
     private readonly WildBalloonResolver? _balloons;
+    private readonly OutpostResolver? _outposts;
 
     /// <summary>Initializes a new instance of the <see cref="PropStage"/> class.</summary>
     /// <param name="seed">World seed.</param>
@@ -30,18 +32,21 @@ public sealed class PropStage : IChunkStage
     /// <param name="terrain">Optional terrain elevation stage for cross-chunk cliff edge checks.</param>
     /// <param name="caves">Optional cave entrance resolver whose mouths stay clear of props.</param>
     /// <param name="balloons">Optional resolver of moored balloons, whose camps stay clear of props.</param>
+    /// <param name="outposts">Optional resolver of outposts, whose ground stays clear of props.</param>
     public PropStage(
         ulong seed,
         PointOfInterestResolver landmarks,
         ElevationStage? terrain = null,
         CaveEntranceResolver? caves = null,
-        WildBalloonResolver? balloons = null)
+        WildBalloonResolver? balloons = null,
+        OutpostResolver? outposts = null)
     {
         _seed = seed;
         _landmarks = landmarks ?? throw new ArgumentNullException(nameof(landmarks));
         _terrain = terrain;
         _caves = caves;
         _balloons = balloons;
+        _outposts = outposts;
         _foliage = new FractalNoise2D(seed ^ 0xFEEDFACECAFEBEEFUL);
         _minerals = new FractalNoise2D(seed ^ 0xDEADBEEF1337CAFEUL);
     }
@@ -69,15 +74,17 @@ public sealed class PropStage : IChunkStage
         }
 
         WildBalloonSite camp = this.CampNear(context);
+        OutpostSite outpost = this.OutpostNear(context);
         for (int i = 0; i < tiles.Length; i++)
         {
             ref readonly TileSample s = ref tiles[i];
             int lx = i % Chunk2D.Size;
             int ly = i / Chunk2D.Size;
 
-            // Settlement footprints, cave mouths and balloon camps stay clear.
+            // Settlement footprints, cave mouths, balloon camps and outposts stay clear.
             if (_landmarks.TryGetAt(s.WorldX, s.WorldY, out _) ||
                 WildBalloonResolver.InCamp(in camp, s.WorldX, s.WorldY) ||
+                OutpostResolver.InSite(in outpost, s.WorldX, s.WorldY) ||
                 (chunkNearCave &&
                  (((long)(s.WorldX - cellSite.TileX) * (s.WorldX - cellSite.TileX)) +
                   ((long)(s.WorldY - cellSite.TileY) * (s.WorldY - cellSite.TileY)) <= 16L)))
@@ -129,6 +136,23 @@ public sealed class PropStage : IChunkStage
         return WildBalloonResolver.CouldStandNear(
             cellX, cellY, minX, minY, minX + Chunk2D.Size - 1, minY + Chunk2D.Size - 1, WildBalloonResolver.CampReach)
                 ? _balloons.GetCell(cellX, cellY)
+                : default;
+    }
+
+    // As the camp: an outpost lies well inside its cell.
+    private OutpostSite OutpostNear(ChunkContext context)
+    {
+        if (_outposts is null)
+        {
+            return default;
+        }
+
+        int minX = context.ChunkX * Chunk2D.Size;
+        int minY = context.ChunkY * Chunk2D.Size;
+        (int cellX, int cellY) = OutpostResolver.CellOfTile(minX, minY);
+        return OutpostResolver.CouldStandNear(
+            cellX, cellY, minX, minY, minX + Chunk2D.Size - 1, minY + Chunk2D.Size - 1, OutpostLayouts.MaxReach)
+                ? _outposts.GetCell(cellX, cellY)
                 : default;
     }
 
