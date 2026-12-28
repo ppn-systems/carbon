@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading.Tasks;
+using Carbon.Desktop.Abstractions.Singleplayer;
 
 namespace Carbon.Desktop.Networking.Singleplayer;
 
@@ -12,6 +13,9 @@ internal sealed class LocalHostRun(string worldDirectory)
     public required Process Process { get; init; }
 
     public string WorldDirectory { get; } = worldDirectory;
+
+    /// <summary>Gets or sets the world to back up automatically when this run saves and exits cleanly.</summary>
+    public LocalWorldEntry? BackupWorld { get; set; }
 
     /// <summary>Gets the last lines of standard output; lock it to read.</summary>
     public List<string> StdoutTail { get; } = [];

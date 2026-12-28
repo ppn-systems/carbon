@@ -169,7 +169,7 @@ internal sealed class SkillMasterModalWidget
         _wall.DrawText(in f, in layout);
         if (_book.Chosen is { } written)
         {
-            _page.DrawText(in f, in layout, written, in drill);
+            _page.DrawText(in f, in layout, written, in drill, style.IsSingleplayer);
             _foot.DrawText(in f, in layout, offer, _book);
         }
 

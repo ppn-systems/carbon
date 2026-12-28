@@ -42,6 +42,7 @@ public sealed partial class NumberWritingTests
         ["desktop/Carbon.Desktop.Abstractions/Diagnostics/LogFile.cs"] = "a log line",
         ["desktop/Carbon.Desktop.Abstractions/Identity/FileRememberedAccountStore.cs"] = "account file",
         ["desktop/Carbon.Desktop.Abstractions/Singleplayer/FileLocalWorldStore.cs"] = "world file",
+        ["desktop/Carbon.Desktop.Abstractions/Singleplayer/LocalWorldBackup.cs"] = "a backup file name",
         ["desktop/Carbon.Desktop.Abstractions/Singleplayer/WorldSeed.cs"] = "reads a typed seed",
         ["desktop/Carbon.Desktop.Hud/Auction/AuctionSale.cs"] = "reads a typed price",
         ["desktop/Carbon.Desktop.Hud/Auction/AuctionBrowsing.cs"] = "compares strings",

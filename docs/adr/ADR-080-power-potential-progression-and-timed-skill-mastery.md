@@ -58,3 +58,4 @@ To support open-ended, unlimited progression with direct 1-to-1 stat control, lo
 - Level-up banners, sound cues, and chat notices fire strictly on `PowerRealms.CrossedRealm` breakthroughs.
 - Extracted `SkillTrainingService` (server) and `AttributeUpgradePopupWidget` (desktop top-overlay pass) for strict SRP.
 - 2026-12-26: kills above stage 155 pay more, see [ADR-186](ADR-186-the-long-way-up.md).
+- 2026-12-28: in singleplayer worlds, monster kills shorten a running skill training, see [prompt 369](../execution/369-fighting-teaches.md).

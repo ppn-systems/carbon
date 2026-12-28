@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Menu;
@@ -41,16 +42,29 @@ internal sealed class WorldListPage : IMenuPage
     private readonly WorldFooter _footer;
     private readonly WorldListFocus _focus;
     private readonly WorldDeletion _deletion;
+    private readonly LocalWorldBackup _backup = new();
+    private readonly WorldFolder _folder;
+    private Task<string>? _backupTask;
 
     public WorldListPage(MenuFlow flow, LocalWorldList worlds, WorldDraft draft, Action<MenuStatus> status)
+        : this(flow, worlds, draft, status, new WorldFolder())
+    {
+    }
+
+    internal WorldListPage(MenuFlow flow, LocalWorldList worlds, WorldDraft draft, Action<MenuStatus> status, WorldFolder folder)
     {
         _flow = flow;
         _worlds = worlds;
         _draft = draft;
         _status = status;
+        _folder = folder;
         _view = new MenuListView(VisibleRows, RowHeight, RowPitch, flow.Audio);
         _rows = new WorldRows(worlds, _view, flow.Ui);
-        _footer = new WorldFooter(flow.Audio, () => _worlds.Selected is not null, focused => _search.IsFocused = focused);
+        _footer = new WorldFooter(
+            flow.Audio,
+            () => _worlds.Selected is not null,
+            focused => _search.IsFocused = focused,
+            () => _backupTask is not null);
         _focus = new WorldListFocus(worlds, _view, _footer.Ring, _search);
         _deletion = new WorldDeletion(worlds, _view.Question, status);
     }
@@ -109,6 +123,7 @@ internal sealed class WorldListPage : IMenuPage
 
     public MenuStep Update(in MenuFrame frame)
     {
+        this.PollBackup();
         _focus.Sync();
         bool reducedMotion = _flow.Files.Settings.Settings.Display.ReduceMotion;
         if (_view.UpdateQuestion(in frame, _flow.Ui.CanvasWidth, _flow.Ui.CanvasHeight, reducedMotion, out MenuFormAction answer))
@@ -187,7 +202,7 @@ internal sealed class WorldListPage : IMenuPage
         LocalWorldEntry? selected = _worlds.Selected;
         bool hasSelection = selected is not null;
         MenuButtonRing<WorldStop> ring = _footer.Ring;
-        _footer.Allow(hasSelection);
+        _footer.Allow(hasSelection, _backupTask is not null);
         ring.Show();
         WorldStop? pressed = ring.Update(in frame, activate);
         switch (pressed)
@@ -203,6 +218,17 @@ internal sealed class WorldListPage : IMenuPage
             case WorldStop.Recreate:
                 _draft.OpenRecreate(selected!);
                 return this.OpenForm();
+            case WorldStop.Backup:
+                if (_backupTask is null && selected is not null)
+                {
+                    LocalWorldEntry target = selected;
+                    _backupTask = Task.Run(() => _backup.Write(target, automatic: false));
+                }
+
+                return default;
+            case WorldStop.OpenFolder:
+                _status(_folder.Open(selected!));
+                return default;
             case WorldStop.Delete:
                 _search.IsFocused = false;
                 _deletion.Ask(selected!.Name);
@@ -217,6 +243,30 @@ internal sealed class WorldListPage : IMenuPage
         }
 
         return enter && _focus.IsOnList ? this.Enter(selected) : default;
+    }
+
+    private void PollBackup()
+    {
+        if (_backupTask is not { IsCompleted: true } task)
+        {
+            return;
+        }
+
+        _backupTask = null;
+        try
+        {
+            string path = task.GetAwaiter().GetResult();
+            _status(new MenuStatus(GameText.Format("singleplayer.status.backup_saved", new TextArg("path", path)), IsError: false));
+        }
+        catch (LocalWorldInUseException)
+        {
+            _status(MenuStatus.Failed("singleplayer.error.world_open"));
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            Console.Error.WriteLine($"[Worlds] Could not back up the world: {ex.Message}");
+            _status(MenuStatus.Failed("singleplayer.status.backup_failed"));
+        }
     }
 
     // Enter on the empty list makes a world.

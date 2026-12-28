@@ -79,6 +79,10 @@
     "tierMultipliers": [1.0, 2.5, 5.0],
     "maxDurationSeconds": 1209600,
     "maxSkipDiamondsCap": 400,
+    "singleplayerKillSeconds": 180,
+    "singleplayerKillEliteFactor": 3,
+    "singleplayerKillBossFactor": 30,
+    "singleplayerKillWorldBossFactor": 120,
     "ranks": [
       { "targetRank": 1, "requiredPower": 2000, "potentialCost": 10000, "durationSeconds": 1800, "maxSkipDiamonds": 2, "scrollCount": 1 },
       { "targetRank": 2, "requiredPower": 50000, "potentialCost": 100000, "durationSeconds": 10800, "maxSkipDiamonds": 6, "scrollCount": 3 },
