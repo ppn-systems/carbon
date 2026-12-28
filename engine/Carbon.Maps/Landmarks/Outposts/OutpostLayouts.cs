@@ -42,7 +42,7 @@ public static class OutpostLayouts
                 break;
         }
 
-        grid.OpenAWay();
+        grid.Finish(ref random);
         return new OutpostLayout(grid.Rows());
     }
 }

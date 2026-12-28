@@ -38,4 +38,10 @@ public enum MapLandmarkKind : byte
 
     /// <summary>The motherlode of a mine, marked once seen and gone once spent (ADR-194 D10).</summary>
     Motherlode = 11,
+
+    /// <summary>An outpost whose banner stands, an enemy's sign from the moment it is seen (ADR-205 D12).</summary>
+    OutpostHeld = 12,
+
+    /// <summary>An outpost whose banner has fallen, with a fire for its sign (ADR-205 D12).</summary>
+    OutpostFreed = 13,
 }

@@ -141,7 +141,8 @@ public sealed class StructureMaintenance
             return failure;
         }
 
-        if (resolved.Definition is null || !resolved.Definition.Minifiable)
+        if (resolved.Definition is null || !resolved.Definition.Minifiable ||
+            _pieces.IsSpoil(resolved.Footprint.AnchorX, resolved.Footprint.AnchorY))
         {
             return resolved.Outcome(BuildOutcomeCode.InvalidArgument, ConstructionStage.Complete, 0f);
         }
@@ -184,8 +185,9 @@ public sealed class StructureMaintenance
 
     private void RemoveStructure(in ResolvedStructure resolved, IMaterialSink? sink, float refundFraction)
     {
+        bool spoil = _pieces.IsSpoil(resolved.Footprint.AnchorX, resolved.Footprint.AnchorY);
         _pieces.Remove(in resolved);
-        if (sink is not null && resolved.Definition is not null)
+        if (!spoil && sink is not null && resolved.Definition is not null)
         {
             PlacedPieces.Refund(resolved.Definition, sink, refundFraction);
         }

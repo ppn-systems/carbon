@@ -312,6 +312,11 @@ internal sealed class WorldMapMarkCollector
             return MapMarkKind.Motherlode;
         }
 
+        if (type is MapLandmarkKind.OutpostHeld or MapLandmarkKind.OutpostFreed)
+        {
+            return type == MapLandmarkKind.OutpostHeld ? MapMarkKind.OutpostHeld : MapMarkKind.OutpostFreed;
+        }
+
         return type == MapLandmarkKind.CaveExit ? MapMarkKind.CaveExit : MapMarkKind.CaveEntrance;
     }
 }

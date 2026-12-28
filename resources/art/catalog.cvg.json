@@ -3825,6 +3825,12 @@
       "file": "structures/altar_slab.cvg.json"
     },
     {
+      "structureType": 71,
+      "id": "old_chest",
+      "displayName": "Old Chest",
+      "file": "structures/old_chest.cvg.json"
+    },
+    {
       "structureType": 63,
       "id": "war_banner",
       "displayName": "War Banner",

@@ -14,6 +14,8 @@ internal enum MapMarkKind : byte
     CaveExit,
     Airship,
     Motherlode,
+    OutpostHeld,
+    OutpostFreed,
     Party,
     Boss,
     Quest,

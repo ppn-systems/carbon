@@ -8,7 +8,8 @@ namespace Carbon.Maps.Landmarks.Outposts;
 
 /// <summary>
 /// One drawn layout of an outpost, read from rows of signs with the banner in the middle. <c>X</c> the banner, <c>L</c>
-/// the leader, <c>g</c> a guard, <c>.</c> open ground.
+/// the leader, <c>g</c> a guard, <c>H</c>
+/// the hidden chest, <c>.</c> open ground.
 /// </summary>
 public sealed class OutpostLayout
 {
@@ -30,6 +31,10 @@ public sealed class OutpostLayout
                 if (sign == 'L')
                 {
                     this.Leader = new OutpostSpot(dx, dy, StructureKind.None);
+                }
+                else if (sign == 'H')
+                {
+                    this.Chest = new OutpostSpot(dx, dy, StructureKind.OldChest);
                 }
                 else if (sign == 'g')
                 {
@@ -58,6 +63,9 @@ public sealed class OutpostLayout
 
     /// <summary>Gets where the leader stands.</summary>
     public OutpostSpot Leader { get; }
+
+    /// <summary>Gets where the old chest lies hidden until the banner falls (ADR-205 D9).</summary>
+    public OutpostSpot Chest { get; }
 
     /// <summary>Turns and mirrors an offset as <see cref="OutpostSite.Orientation"/> says.</summary>
     public static (int X, int Y) Orient(int x, int y, byte orientation)

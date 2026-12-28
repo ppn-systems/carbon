@@ -5,12 +5,15 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Hud.Minimap.Land;
 using Carbon.Desktop.Hud.Minimap.Pins;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.VectorArt;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Landmarks.Balloons;
+using Carbon.Maps.Landmarks.Outposts;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Hud.Minimap;
@@ -26,6 +29,9 @@ internal sealed class ExploredChunks
 
     private readonly MapChanges _changes;
     private readonly HashSet<long> _stale = new();
+
+    // Outposts whose banner was seen standing since the map was bound: one gone from there has fallen.
+    private readonly HashSet<long> _banners = new();
     private ExploredMapData _map = new();
     private bool _savedComing;
     private int _lastCaptureChunkX = int.MinValue;
@@ -55,6 +61,7 @@ internal sealed class ExploredChunks
     public void Start(ExploredMapData map, bool savedComing)
     {
         _map = map;
+        _banners.Clear();
         _savedComing = savedComing;
         _stale.Clear();
         _lastCaptureChunkX = int.MinValue;
@@ -212,6 +219,7 @@ internal sealed class ExploredChunks
         }
 
         this.RecordBalloon(chunk, world);
+        this.RecordOutpost(chunk, world);
 
         MapLandmarkKind caveKind = MapLandmarkMapper.FromCavePortal(world.Generator.CavePortalKind);
         if (caveKind != MapLandmarkKind.None && world.Generator.Caves is { } caves)
@@ -222,6 +230,34 @@ internal sealed class ExploredChunks
             {
                 _ = _map.AddPoi(site.TileX, site.TileY, caveKind);
             }
+        }
+    }
+
+    private void RecordOutpost(Chunk2D chunk, ChunkWorld2D world)
+    {
+        if (world.Generator is not IOutpostSites { Outposts: { } outposts })
+        {
+            return;
+        }
+
+        (int cellX, int cellY) = OutpostResolver.CellOfTile(chunk.ChunkX * Chunk2D.Size, chunk.ChunkY * Chunk2D.Size);
+        if (!outposts.TryPeekCell(cellX, cellY, out OutpostSite site) ||
+            Chunk2D.ToChunkCoord(site.TileX) != chunk.ChunkX || Chunk2D.ToChunkCoord(site.TileY) != chunk.ChunkY)
+        {
+            return;
+        }
+
+        long key = Chunk2D.PackKey(site.TileX, site.TileY);
+        bool stands = world.Buildings.TryGetStructure(site.TileX, site.TileY, out StructureTile banner) &&
+            banner.Type == StructureKind.WarBanner;
+        if (world.HasFallen(site.TileX, site.TileY) || (!stands && _banners.Contains(key)))
+        {
+            _ = _map.AddPoi(site.TileX, site.TileY, MapLandmarkKind.OutpostFreed);
+        }
+        else if (stands)
+        {
+            _ = _banners.Add(key);
+            _ = _map.AddPoi(site.TileX, site.TileY, MapLandmarkKind.OutpostHeld);
         }
     }
 

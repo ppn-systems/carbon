@@ -46,7 +46,7 @@ public sealed class ConstructionEngine
         this.Rights = new StructureRights(_grid, _sites, _records, _catalog, environment, authority);
         this.Placement = new PlacementRule(_grid, _sites, _records, _catalog, environment, authority);
         TakeDownWork takeDown = new();
-        PlacedPieces pieces = new(_grid, _records, _catalog, takeDown);
+        PlacedPieces pieces = new(_grid, _records, _catalog, takeDown, environment);
         this.Upkeep = new StructureMaintenance(_grid, _catalog, authority, this.Rights, pieces, takeDown);
         this.Raids = new RaidDamage(_grid, _records, _catalog, this.Rights, pieces);
         this.Sites = new ConstructionSites(_sites, _catalog, this.Rights, this.Placement, pieces);

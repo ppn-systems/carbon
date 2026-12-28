@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Deeds;
@@ -19,6 +20,7 @@ namespace Carbon.Application.World.Outposts;
 internal sealed class OutpostFall(
     OutpostGarrisons garrisons,
     OutpostRaising raising,
+    OutpostSpoils spoils,
     OutpostDocument settings,
     ChunkWorld2D chunkWorld,
     WorldPersistenceFlusher flusher,
@@ -42,8 +44,10 @@ internal sealed class OutpostFall(
             return;
         }
 
-        chunkWorld.MarkFallen(place.Site.TileX, place.Site.TileY);
-        flusher.MarkTileDirty(place.Site.TileX, place.Site.TileY);
+        OutpostSite site = place.Site;
+        OutpostRuin.Release(chunkWorld, in site);
+        this.Save(in site);
+        spoils.Uncover(place);
         raising.Scatter(place);
         place.GoneAtTick = clock.CurrentTick + SimulationTicks.CutOff(FleeSeconds, tickRate);
 
@@ -62,6 +66,16 @@ internal sealed class OutpostFall(
             {
                 notices.QueueSystemNoticeLocked(pair.Key, SystemNoticeKind.OutpostFreed, args);
             }
+        }
+    }
+
+    // Every chunk the place reaches is saved: each holds the marks of its own tiles.
+    private void Save(in OutpostSite site)
+    {
+        const int Reach = OutpostLayouts.Reach;
+        foreach ((int dx, int dy) in (ReadOnlySpan<(int, int)>)[(-Reach, -Reach), (Reach, -Reach), (-Reach, Reach), (Reach, Reach)])
+        {
+            flusher.MarkTileDirty(site.TileX + dx, site.TileY + dy);
         }
     }
 }

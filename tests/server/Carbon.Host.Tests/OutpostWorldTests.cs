@@ -8,6 +8,13 @@ using System.Linq;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Maps.Streaming;
+using Carbon.Maps.Building.Storage;
+using Carbon.Economy.Loot;
+using Carbon.Economy.Currency;
+using Carbon.Contracts.Identity.Characters;
+using Carbon.Contracts.Common;
+using Carbon.Abstractions.World;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Outposts;
 using Carbon.Application.World.Players;
@@ -36,6 +43,9 @@ public sealed class OutpostWorldTests
         File.ReadAllText(Path.Combine(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!, "outposts.json"));
 
     private static readonly OutpostDocument s_settings = OutpostRules.Load(s_json);
+
+    private static readonly GameEconomy s_economy =
+        GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
 
     private readonly MemoryDeltas _deltas = new();
 
@@ -150,6 +160,92 @@ public sealed class OutpostWorldTests
         window.Bytes.Should().Be(0);
     }
 
+    [Fact]
+    public async Task Chest_IsFilledOnce_AndOpensOnlyForWhoFought_ThroughARestart()
+    {
+        (JourneyWorlds worlds, OutpostSite site) = await this.ArriveAsync().ConfigureAwait(true);
+        OutpostPlace place = Place(worlds, site);
+        Chest(worlds, site, out _, out _).Should().BeFalse("the chest is hidden while the banner stands");
+        Free(worlds, place);
+
+        Chest(worlds, site, out int x, out int y).Should().BeTrue();
+        ChestState filled = Held(worlds, x, y);
+        filled.IsEmpty.Should().BeFalse();
+        filled.Openers.Should().Equal(StructureOwners.OwnerIdOf(worlds.Hero.SourceCharacter.Id));
+        (await OpenAsync(worlds, x, y).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+
+        await worlds.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+        (JourneyWorlds later, _) = await this.ArriveAsync().ConfigureAwait(true);
+
+        ChestState kept = Held(later, x, y);
+        kept.FilledAtUnixMs.Should().Be(filled.FilledAtUnixMs);
+        kept.Slots.ToArray().Should().Equal(filled.Slots.ToArray());
+        kept.Openers.Should().Equal(filled.Openers);
+        (await OpenAsync(later, x, y).ConfigureAwait(true)).Should().Be(OpStatus.Forbidden, "another character did not fight there");
+    }
+
+    [Fact]
+    public async Task Gold_OfTheChest_IsSharedOnceBetweenTwoFighters()
+    {
+        (JourneyWorlds worlds, OutpostSite site) = await this.ArriveAsync().ConfigureAwait(true);
+        OutpostPlace place = Place(worlds, site);
+        _ = place.Fighters.Add(worlds.Hero.SourceCharacter.Id);
+        Guid friend = Guid.NewGuid();
+        CharacterRecord record = new(
+            friend, Guid.NewGuid(), "Friend", 1, new CharacterLook(1, 0, []), (site.TileX - 8) * TileSize, site.TileY * TileSize, 100f, 100f,
+            0, [], ManualClock.DefaultStart, WorldId: "overworld");
+        worlds.Directory.TryEnterWorld(JourneyWorlds.Conn + 1UL, record).Status.Should().Be(OpStatus.Ok);
+        _ = place.Fighters.Add(friend);
+
+        Free(worlds, place);
+
+        GroundDrop[] piles = [.. worlds.World.LyingLoot.Entries.Where(drop => drop.CreditReason == CurrencyReason.Outpost)];
+        piles.Select(pile => pile.OwnerCharacterId).Should().BeEquivalentTo([worlds.Hero.SourceCharacter.Id, friend]);
+        piles.Max(pile => pile.CurrencyAmount).Should().BeInRange(1, piles.Min(pile => pile.CurrencyAmount) + 1);
+        SwingAtBanner(worlds, place, swings: 3);
+        worlds.World.LyingLoot.Entries.Count(drop => drop.CreditReason == CurrencyReason.Outpost).Should().Be(2);
+    }
+
+    private static void Free(JourneyWorlds worlds, OutpostPlace place)
+    {
+        Kill(worlds, place.Leader);
+        Step(worlds, 2);
+        SwingAtBanner(worlds, place, swings: 400);
+        place.State.Status.Should().Be(OutpostStatus.Freed);
+    }
+
+    private static bool Chest(JourneyWorlds worlds, OutpostSite site, out int x, out int y)
+    {
+        for (y = site.TileY - OutpostLayouts.Reach; y <= site.TileY + OutpostLayouts.Reach; y++)
+        {
+            for (x = site.TileX - OutpostLayouts.Reach; x <= site.TileX + OutpostLayouts.Reach; x++)
+            {
+                if (worlds.World.Chunks.Buildings.TryGetStructure(x, y, out StructureTile tile) && tile.Type == StructureKind.OldChest)
+                {
+                    return true;
+                }
+            }
+        }
+
+        x = 0;
+        return false;
+    }
+
+    private static ChestState Held(JourneyWorlds worlds, int x, int y)
+    {
+        worlds.World.Chunks.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta).Should().BeTrue();
+        delta!.Contents.TryGetChest(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), out ChestState? chest).Should().BeTrue();
+        return chest!;
+    }
+
+    private static async Task<OpStatus> OpenAsync(JourneyWorlds worlds, int x, int y)
+    {
+        worlds.StandOn(x - 1, y);
+        ValueTask<WorldMutationOutcome> open = worlds.World.Storage.SubmitChestOpenAsync(JourneyWorlds.Conn, x, y, open: true);
+        Step(worlds, 2);
+        return (await open.ConfigureAwait(true)).Status;
+    }
+
     private static float Spread(JourneyWorlds worlds, OutpostPlace place) => place.Guards
         .Where(worlds.World.Simulation.Entities.IsAlive)
         .Sum(guard => Vector2.Distance(worlds.World.Simulation.Entities.GetTransform(guard).Position, place.Centre));
@@ -243,7 +339,7 @@ public sealed class OutpostWorldTests
     {
         JourneyWorlds worlds = await JourneyWorlds.StartAsync(
             enters: (hero, _) => looksOn ? hero with { LifeEndedOnDay = 1 } : hero,
-            configure: d => d with { Outposts = settings ?? s_settings, ChunkDeltaStore = _deltas, WorldRows = new InMemoryWorldRowsStore(chunks: _deltas) })
+            configure: d => d with { Economy = s_economy, Outposts = settings ?? s_settings, ChunkDeltaStore = _deltas, WorldRows = new InMemoryWorldRowsStore(chunks: _deltas) })
             .ConfigureAwait(true);
         IOutpostSites sites = (IOutpostSites)worlds.World.Chunks.Generator;
         OutpostSite site = Enumerable.Range(0, 8).Select(cell => sites.Outposts.GetCell(cell, 1)).First(found => found.Exists);

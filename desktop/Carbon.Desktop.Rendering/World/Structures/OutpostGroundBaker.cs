@@ -54,6 +54,7 @@ internal static class OutpostGroundBaker
         }
 
         StructureSurface t = new(builder, null, 255);
+        bool fallen = world.HasFallen(site.TileX, site.TileY);
         float u = tileSize / 32f;
         for (int j = 0; j < Cells; j++)
         {
@@ -74,6 +75,11 @@ internal static class OutpostGroundBaker
                 }
 
                 ColorRgba colour = Colour(site.Kind, gx, gy, grain, dx, dy);
+                if (fallen && colour == s_ember)
+                {
+                    colour = s_pebble; // the coals are out
+                }
+
                 t.Rect(x + (i * CellUnits * u), y + (j * CellUnits * u), CellUnits * u, CellUnits * u, colour);
             }
         }

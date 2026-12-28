@@ -87,6 +87,12 @@ internal static class WorldMapMarkPainter
             case MapMarkKind.Motherlode:
                 LandmarkGlyphs.DrawMotherlode(batch, at, LandmarkGlyphs.WorldMapCell);
                 break;
+            case MapMarkKind.OutpostHeld:
+                LandmarkGlyphs.DrawOutpostHeld(batch, at, LandmarkGlyphs.WorldMapCell);
+                break;
+            case MapMarkKind.OutpostFreed:
+                LandmarkGlyphs.DrawOutpostFreed(batch, at, LandmarkGlyphs.WorldMapCell);
+                break;
             case MapMarkKind.Party:
                 PartyMapMarkers.Draw(batch, at);
                 break;
