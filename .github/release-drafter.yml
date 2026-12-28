@@ -6,7 +6,6 @@ categories:
     when:
       labels:
         - 'breaking-change'
-        - 'major'
   - title: 'Features'
     semver-increment: minor
     when:
@@ -51,10 +50,10 @@ categories:
     semver-increment: patch
     when:
       labels:
-        - 'internal'
         - 'chore'
         - 'ci'
         - 'build'
+        - 'revert'
   - title: 'Other Changes'
     when:
       labels: []
