@@ -18,4 +18,7 @@ internal sealed class DebugArrival
 
     /// <summary>Gets or sets the effects of entering characters (CARBON_DEBUG_STATUS_EFFECTS).</summary>
     public string StatusEffects { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the hour the world starts at (CARBON_DEBUG_START_HOUR), which a kept clock does not undo.</summary>
+    public float? StartHour { get; set; }
 }

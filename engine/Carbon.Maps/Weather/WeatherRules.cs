@@ -102,6 +102,9 @@ public sealed class WeatherRules
         return key.Sample(GameplayDomain.Weather, unchecked((ulong)period), 2UL) < _rainRoll ? WeatherKind.Rain : WeatherKind.Clear;
     }
 
+    /// <summary>Gets how long the period of <paramref name="unixSeconds"/> still lasts.</summary>
+    public int SecondsLeft(long unixSeconds) => this.PeriodSeconds - (int)(unixSeconds % this.PeriodSeconds);
+
     /// <summary>
     /// Gets how long until the next strike near a player, in seconds: uniform in half to one and a half times the mean.
     /// </summary>

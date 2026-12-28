@@ -3,6 +3,7 @@
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Contracts.Maps.Environment.S2C;
 using Carbon.Creatures.Spawning.Config;
+using Carbon.Maps.Days;
 using Carbon.Maps.Generators;
 using Carbon.Primitives.Random;
 using Carbon.Abstractions.World.Snapshots;
@@ -224,6 +225,33 @@ internal sealed class WorldEnvironmentState
             this.NightEventPhase = NightEventPhase.None;
             environmentChanged = true;
         }
+    }
+
+    /// <summary>Takes what is kept of this world's day and sky (ADR-200 D1).</summary>
+    public WorldClockState Capture(ulong serverTick, ushort tickRate, int weatherSecondsLeft) =>
+        new(
+            WorldClockTime.Milliseconds(serverTick, this.TimeOffsetTicks, tickRate),
+            this.IsTimeFrozen,
+            this.FrozenHour,
+            new BloodMoonMemory(
+                _lastEvaluatedLunarDay, _scheduledBloodMoonLunarDay, _lastBloodMoonLunarDay, _manualEventOverride,
+                this.ActiveNightEvent, this.NightEventPhase),
+            this.Weather,
+            weatherSecondsLeft);
+
+    /// <summary>Takes up where a kept world was left.</summary>
+    public void Restore(in WorldClockState kept, ulong serverTick, ushort tickRate)
+    {
+        this.TimeOffsetTicks = WorldClockTime.OffsetTicks(kept.TimeMilliseconds, serverTick, tickRate);
+        this.IsTimeFrozen = kept.IsTimeFrozen;
+        this.FrozenHour = kept.FrozenHour;
+        _lastEvaluatedLunarDay = kept.BloodMoon.EvaluatedDay;
+        _scheduledBloodMoonLunarDay = kept.BloodMoon.ScheduledDay;
+        _lastBloodMoonLunarDay = kept.BloodMoon.LastDay;
+        _manualEventOverride = kept.BloodMoon.IsCalled;
+        this.ActiveNightEvent = kept.BloodMoon.Event;
+        this.NightEventPhase = kept.BloodMoon.Phase;
+        this.SetWeather(kept.Weather);
     }
 
     /// <summary>Captures a wire-ready snapshot stamped at <paramref name="serverTick"/>.</summary>

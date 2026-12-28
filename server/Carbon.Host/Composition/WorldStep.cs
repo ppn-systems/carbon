@@ -82,6 +82,7 @@ internal static class WorldStep
             TreasureStore = database.TreasureHunts,
             FarmPlots = database.FarmPlots,
             WorldRows = database.WorldRows,
+            WorldClocks = database.WorldClocks,
             Farming = game.Farming,
             FarmingOdds = game.FarmingOdds,
             RiftStore = database.Rift,
