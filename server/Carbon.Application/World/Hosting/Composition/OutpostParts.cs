@@ -22,10 +22,12 @@ internal sealed class OutpostParts
         this.Garrisons = new OutpostGarrisons(
             built.Ground.Simulation, built.Ground.ChunkWorld, built.Ground.Players, raising, settings, built.Ground.Clock,
             built.Dependencies.TickRate, tileSize);
-        this.Banners = new OutpostBanners(
+        OutpostFall fall = new(
             this.Garrisons, raising, settings, built.Ground.ChunkWorld, built.Ground.Flusher, built.Ground.Simulation,
             built.Ground.Players, built.Character.Chat, built.Character.PlayerDeeds, built.Ground.Clock, built.Dependencies.TickRate,
             tileSize);
+        this.Banners = new OutpostBanners(
+            this.Garrisons, fall, built.Ground.ChunkWorld, built.Character.Chat, built.Ground.Clock, built.Dependencies.TickRate);
     }
 
     internal OutpostBanners? Banners { get; }

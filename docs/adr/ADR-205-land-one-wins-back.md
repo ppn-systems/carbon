@@ -18,6 +18,8 @@ after it. Wandering monsters appear by a budget round each player and leave noth
   The places are drawn with pieces of their own: `GnollTent`, `SharpStake`, `SupplyCrates`, `RuinedWall`, `Rubble`,
   `RunedStone` and `AltarSlab`, none of which players build. Each site draws its own layout from its tile, in one of
   three shapes per kind, and the client paints the ground under it from the same site, so nothing of it is stored or sent.
+  On the wire: `StructureKind` 63 to 70 (`WarBanner` and the pieces above), `SystemNoticeKind` 119 `OutpostFreed` and
+  120 `BannerStillHeld`, and `FetchMapChunkReply.FallenIndices`.
 - **D2 Where.** Cells of 600 tiles, at most one site each, from the public seed alone: 250 tiles from the first spawn,
   48 from villages, shrines, balloons and cave mouths, on level dry ground with ways out on foot.
 - **D3 Strength.** The stage is that of the ground. The numbers stand in the server-only `outposts.json`.

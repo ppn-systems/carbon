@@ -9,7 +9,7 @@ namespace Carbon.Application.World.Construction;
 /// <summary>Blows of players and monsters on completed pieces. Call under the world lock.</summary>
 internal sealed class StructureStrikes(
     StructureRights rights,
-    BuildAuthority authority, RaidGroundStrikes ground, MaterialDrops drops, PieceChanges changes)
+    BuildAuthority authority, RaidGroundStrikes ground, MaterialDrops drops, PieceChanges changes, BuildingGrid buildings)
 {
     /// <summary>
     /// Damages a structure by a player's tool strike and drops a fraction of its materials when it is destroyed. A piece
@@ -47,6 +47,15 @@ internal sealed class StructureStrikes(
 
         this.Tell(in result);
         return result.IsSuccess;
+    }
+
+    /// <summary>Makes a world-owned piece whole again (ADR-205 D5); nothing happens to a whole or a fallen one.</summary>
+    public void MendByWorldRule(int tileX, int tileY)
+    {
+        if (buildings.RepairStructure(tileX, tileY, float.MaxValue, out _))
+        {
+            changes.Mended(tileX, tileY);
+        }
     }
 
     /// <summary>

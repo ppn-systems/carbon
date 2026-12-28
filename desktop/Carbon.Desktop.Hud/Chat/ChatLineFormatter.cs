@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Maps.Landmarks.Outposts;
 using System.Globalization;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Commands;
@@ -95,11 +96,13 @@ internal static class ChatLineFormatter
         return text;
     }
 
-    private static string OutpostName(string kind) => kind switch
+    // An id this client does not know shows as it came.
+    private static string OutpostName(string id) => !OutpostKinds.TryParse(id, out OutpostKind kind) ? id : kind switch
     {
-        "broken_watchtower" => GameText.Get("outpost.broken_watchtower.name"),
-        "ashen_altar" => GameText.Get("outpost.ashen_altar.name"),
-        _ => GameText.Get("outpost.gnoll_camp.name"),
+        OutpostKind.GnollCamp => GameText.Get("outpost.gnoll_camp.name"),
+        OutpostKind.BrokenWatchtower => GameText.Get("outpost.broken_watchtower.name"),
+        OutpostKind.AshenAltar => GameText.Get("outpost.ashen_altar.name"),
+        _ => id,
     };
 
     /// <summary>Localizes a system line.</summary>

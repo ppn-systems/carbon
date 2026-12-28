@@ -55,6 +55,13 @@ internal sealed class PieceChanges(
         feed.StructureChanges(in result);
     }
 
+    /// <summary>A piece the world owns is whole again.</summary>
+    public void Mended(int tileX, int tileY)
+    {
+        feed.MarkTileDirty(tileX, tileY);
+        feed.Tile(tileX, tileY);
+    }
+
     /// <summary>A site or the work on a piece changed: nothing new is to be seen on the tiles.</summary>
     public void Touched(in BuildMutationOutcome result) => this.Save(in result);
 

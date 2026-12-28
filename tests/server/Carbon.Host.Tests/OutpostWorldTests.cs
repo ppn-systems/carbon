@@ -31,8 +31,10 @@ public sealed class OutpostWorldTests
     private const float TileSize = 32f;
     private const int Second = 30;
 
-    private static readonly OutpostDocument s_settings = OutpostRules.Load(
-        File.ReadAllText(Path.Combine(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!, "outposts.json")));
+    private static readonly string s_json =
+        File.ReadAllText(Path.Combine(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!, "outposts.json"));
+
+    private static readonly OutpostDocument s_settings = OutpostRules.Load(s_json);
 
     private readonly MemoryDeltas _deltas = new();
 
@@ -77,6 +79,10 @@ public sealed class OutpostWorldTests
 
         place.State.Status.Should().Be(OutpostStatus.Freed);
         worlds.World.Chunks.HasFallen(site.TileX, site.TileY).Should().BeTrue();
+        float before = Spread(worlds, place);
+        Step(worlds, Second * 2);
+        Spread(worlds, place).Should().BeGreaterThan(before, "the guards run from the fallen banner");
+        Step(worlds, Second * 6);
         place.Guards.Should().BeEmpty();
         worlds.Sink.SystemNotices.Should().Contain(notice => notice.Kind == SystemNoticeKind.OutpostFreed);
 
@@ -88,6 +94,27 @@ public sealed class OutpostWorldTests
         gone.Type.Should().NotBe(StructureKind.WarBanner);
         Place(later, site).Guards.Should().BeEmpty();
         Place(later, site).Leader.Should().Be(Entity.Null);
+    }
+
+    [Fact]
+    public async Task Banner_StruckOnAnEarlierVisit_IsWholeWithTheGarrison()
+    {
+        (JourneyWorlds worlds, OutpostSite site) = await this.ArriveAsync(
+            OutpostRules.Load(s_json.Replace("\"refillSeconds\": 900", "\"refillSeconds\": 2", StringComparison.Ordinal))).ConfigureAwait(true);
+        OutpostPlace place = Place(worlds, site);
+        float whole = Banner(worlds, site).CurrentDurability;
+        Kill(worlds, place.Leader);
+        Step(worlds, 2);
+        SwingAtBanner(worlds, place, swings: 1);
+        Banner(worlds, site).CurrentDurability.Should().BeLessThan(whole);
+
+        worlds.StandOn(site.TileX + 120, site.TileY);
+        Step(worlds, Second * 5);
+        StandClear(worlds, site);
+        Step(worlds, Second * 2);
+
+        place.State.Status.Should().Be(OutpostStatus.Held);
+        Banner(worlds, site).CurrentDurability.Should().Be(whole);
     }
 
     [Fact]
@@ -121,6 +148,10 @@ public sealed class OutpostWorldTests
 
         window.Bytes.Should().Be(0);
     }
+
+    private static float Spread(JourneyWorlds worlds, OutpostPlace place) => place.Guards
+        .Where(worlds.World.Simulation.Entities.IsAlive)
+        .Sum(guard => Vector2.Distance(worlds.World.Simulation.Entities.GetTransform(guard).Position, place.Centre));
 
     private static StructureTile Banner(JourneyWorlds worlds, OutpostSite site)
     {
@@ -182,10 +213,10 @@ public sealed class OutpostWorldTests
     }
 
     // A world of the same seed and the same stored chunks, with the traveller come near the first outpost.
-    private async Task<(JourneyWorlds Worlds, OutpostSite Site)> ArriveAsync()
+    private async Task<(JourneyWorlds Worlds, OutpostSite Site)> ArriveAsync(OutpostDocument? settings = null)
     {
         JourneyWorlds worlds = await JourneyWorlds.StartAsync(
-            configure: d => d with { Outposts = s_settings, ChunkDeltaStore = _deltas, WorldRows = new InMemoryWorldRowsStore(chunks: _deltas) })
+            configure: d => d with { Outposts = settings ?? s_settings, ChunkDeltaStore = _deltas, WorldRows = new InMemoryWorldRowsStore(chunks: _deltas) })
             .ConfigureAwait(true);
         IOutpostSites sites = (IOutpostSites)worlds.World.Chunks.Generator;
         OutpostSite site = Enumerable.Range(0, 8).Select(cell => sites.Outposts.GetCell(cell, 1)).First(found => found.Exists);

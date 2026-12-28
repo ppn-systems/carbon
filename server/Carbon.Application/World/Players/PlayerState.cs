@@ -107,6 +107,9 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the first tick at which the protection of ADR-124 is over; 0 when there is none.</summary>
     public ulong ProtectedUntilTick { get; set; }
 
+    /// <summary>Gets or sets until when a blow on a held war banner is refused without saying so again.</summary>
+    public ulong BannerRefusalQuietUntilTick { get; set; }
+
     /// <summary>Gets whether nothing but the player and the water can hurt them at <paramref name="currentTick"/>.</summary>
     public bool IsProtected(ulong currentTick) => currentTick < this.ProtectedUntilTick;
 

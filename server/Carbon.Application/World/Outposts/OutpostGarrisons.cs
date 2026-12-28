@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Construction;
 using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
@@ -34,6 +35,9 @@ internal sealed class OutpostGarrisons(
     private readonly Dictionary<long, OutpostPlace> _places = [];
     private readonly List<OutpostPlace> _order = [];
 
+    /// <summary>Gets or sets what mends a banner; the building rules are made after the outposts.</summary>
+    public StructureStrikes? Strikes { get; set; }
+
     /// <summary>Gets the place whose banner stands on the tile.</summary>
     public bool TryGet(int tileX, int tileY, out OutpostPlace? place) => _places.TryGetValue(TileKey.Pack(tileX, tileY), out place);
 
@@ -60,7 +64,26 @@ internal sealed class OutpostGarrisons(
                 continue;
             }
 
-            switch (place.State.Step(tick, this.NearestTiles(place)))
+            float nearest = this.NearestTiles(place);
+            if (place.State.Status == OutpostStatus.Freed)
+            {
+                if (place.Guards.Count > 0 && (tick >= place.GoneAtTick || nearest > settings.ViewTiles))
+                {
+                    raising.Withdraw(place);
+                }
+
+                continue;
+            }
+
+            OutpostMove move = place.State.Step(tick, nearest);
+
+            // A held place has a whole banner: blows of an earlier visit go with its losses.
+            if (place.State.Status == OutpostStatus.Held && nearest <= settings.RaiseTiles)
+            {
+                this.Strikes?.MendByWorldRule(place.Site.TileX, place.Site.TileY);
+            }
+
+            switch (move)
             {
                 case OutpostMove.Raise:
                     if (place.State.GuardsLeft == place.State.Size && place.State.Status == OutpostStatus.Held)
@@ -68,7 +91,7 @@ internal sealed class OutpostGarrisons(
                         place.Fighters.Clear();
                     }
 
-                    raising.Raise(place, tick, isSeen: this.NearestTiles(place) <= settings.ViewTiles);
+                    raising.Raise(place, tick, isSeen: nearest <= settings.ViewTiles);
                     break;
                 case OutpostMove.Withdraw:
                     raising.Withdraw(place);

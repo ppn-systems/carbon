@@ -25,6 +25,9 @@ internal sealed class OutpostPlace(OutpostSite site, Vector2 centre, OutpostStat
     /// <summary>Gets or sets whether the leader has yet to be given its name.</summary>
     public bool LeaderIsUnnamed { get; set; }
 
+    /// <summary>Gets or sets when the fleeing guards of a fallen place are taken away.</summary>
+    public ulong GoneAtTick { get; set; }
+
     /// <summary>Gets the characters who fought here since the garrison was last whole.</summary>
     public HashSet<System.Guid> Fighters { get; } = [];
 }

@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.AI.Components;
+using Carbon.AI.Threat;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Entropy;
 using Carbon.Contracts.Entities.Presence;
@@ -34,6 +35,7 @@ internal sealed class OutpostRaising(
     float tileSize)
 {
     private const ulong RollSalt = 0x4F5554504F535453UL;
+    private const float FleeTiles = 16f;
 
     /// <summary>Rolls how many guards a place has beside its leader.</summary>
     public int RollSize(in OutpostSite site, ulong tick) =>
@@ -62,6 +64,27 @@ internal sealed class OutpostRaising(
         }
     }
 
+    /// <summary>Turns whoever is left to run from the banner, without a fight (D6).</summary>
+    public void Scatter(OutpostPlace place)
+    {
+        for (int i = 0; i < place.Guards.Count; i++)
+        {
+            Entity guard = place.Guards[i];
+            if (!simulation.Entities.IsAlive(guard) || !simulation.Entities.HasTransform(guard))
+            {
+                continue;
+            }
+
+            Vector2 position = simulation.Entities.GetTransform(guard).Position;
+            Vector2 away = position - place.Centre;
+            Vector2 direction = away.LengthSquared() > 1f ? Vector2.Normalize(away) : Vector2.UnitY;
+            EnemyLoss.ForgetAll(simulation.Entities, guard);
+            ref AiBrainComponent brain = ref simulation.Entities.GetComponent<AiBrainComponent>(guard);
+            Vector2 refuge = position + (direction * FleeTiles * tileSize);
+            brain = brain.MarchingTo(refuge, FleeTiles * tileSize) with { TargetEntity = default, AggroRadius = 0f };
+        }
+    }
+
     /// <summary>Takes away whoever of the garrison is left.</summary>
     public void Withdraw(OutpostPlace place)
     {
@@ -86,7 +109,7 @@ internal sealed class OutpostRaising(
             return;
         }
 
-        actorsByNetworkId[identity.NetworkId] = profile with { Name = OutpostNames.Leader(place.Site.Kind) };
+        actorsByNetworkId[identity.NetworkId] = profile with { Name = "outpost." + OutpostKinds.Id(place.Site.Kind) + ".leader" };
         place.LeaderIsUnnamed = false;
     }
 
