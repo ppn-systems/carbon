@@ -53,7 +53,7 @@ A clay roof is flat: on a rectangular house a parapet 4 art pixels wide with its
 ## Beasts and faces
 
 - **A shape names its view** as `south`, `side`, `north`, `notNorth` or `any`; the compiler draws a shape with any other word in every view.
-- **A face stays open:** hood, bow, quiver and horns stop short of the eyes, and the eyes sit on the markers the night glow is drawn at.
+- **A face at rest stays open:** hood, quiver and horns stop short of the eyes, and the eyes sit on the markers the night glow is drawn at.
 - **A tail seen from behind** grows from the middle of the rump and hangs down the spine line; from the front it stays behind the hips, at most its tip showing low.
 - **A long face** (a horse) is longer than it is wide, ends in a dark muzzle and keeps its nostrils at the outer edges; a pale round snout reads as a pig's.
 - **A face of a few pixels** is drawn as rectangles on the art-pixel grid, so that no eye or nostril falls between two pixels.
