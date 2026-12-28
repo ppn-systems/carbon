@@ -150,6 +150,8 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
     global::System.Threading.Tasks.Task<(global::System.Boolean, global::System.String)> global::Carbon.Desktop.Abstractions.Identity.ICharacterRosterGateway.EnterWorldAsync(global::System.Guid characterId, global::Carbon.Contracts.Identity.Characters.CharacterLook? look, global::System.Threading.CancellationToken ct) => this.Inner.EnterWorldAsync(characterId, look, ct);
 
+    global::System.Threading.Tasks.Task<global::Carbon.Contracts.Common.OpStatus> global::Carbon.Desktop.Abstractions.Identity.ICharacterRosterGateway.LeaveHeroAsync(global::System.Threading.CancellationToken ct) => this.Inner.LeaveHeroAsync(ct);
+
     global::System.Guid global::Carbon.Desktop.Abstractions.Identity.ICharacterProfile.ActiveCharacterId => this.Inner.ActiveCharacterId;
 
     global::System.String global::Carbon.Desktop.Abstractions.Identity.ICharacterProfile.ActiveCharacterName => this.Inner.ActiveCharacterName;

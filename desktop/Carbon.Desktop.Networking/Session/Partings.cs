@@ -31,4 +31,7 @@ internal enum Partings
 
     /// <summary>The server's yes to an entry or a return is taken, under the world's lock.</summary>
     Answer = 64,
+
+    /// <summary>The hero is left and the sign-in stays: another one is about to be chosen (ADR-204 D3).</summary>
+    HeroLeft = 128,
 }

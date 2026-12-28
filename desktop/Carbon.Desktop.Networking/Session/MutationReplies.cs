@@ -19,6 +19,9 @@ internal static class MutationReplies
     /// <summary>Matches the reply to <c>CreateCharacter</c>.</summary>
     public static readonly Func<MutationResult, bool> CreateCharacter = static r => r.RequestOpCode == IdentityOpCode.CreateCharacter;
 
+    /// <summary>Matches the reply to <c>LeaveHero</c>.</summary>
+    public static readonly Func<MutationResult, bool> LeaveHero = static r => r.RequestOpCode == IdentityOpCode.LeaveHero;
+
     /// <summary>Matches the reply to <c>SignOut</c>.</summary>
     public static readonly Func<MutationResult, bool> SignOut = static r => r.RequestOpCode == IdentityOpCode.SignOut;
 

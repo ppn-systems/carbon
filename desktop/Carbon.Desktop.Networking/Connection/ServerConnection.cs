@@ -152,6 +152,15 @@ internal sealed class ServerConnection : IAsyncDisposable
         await _datagrams.BindNowAsync(tcp, ct).ConfigureAwait(false);
     }
 
+    /// <summary>The hero left the world and the account stays signed in: UDP stops with the world.</summary>
+    public async Task HeroLeftAsync(CancellationToken ct)
+    {
+        using GateLease lease = await _links.HoldAsync(ct).ConfigureAwait(false);
+        await _links.Udp.CloseAsync().ConfigureAwait(false);
+        _ = this.State.LeftWorld();
+        _links.Tcp.HeroInWorld(false);
+    }
+
     /// <summary>
     /// The frame's step while in a world: reports a loss once, and starts the reconnect or the UDP bind that is due.
     /// </summary>

@@ -300,6 +300,7 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     public Task InitializeAsync(CancellationToken ct = default) => Unused<Task>();
     public Task<IReadOnlyList<CharacterRosterEntry>> ListCharactersAsync(CancellationToken ct = default) => Unused<Task<IReadOnlyList<CharacterRosterEntry>>>();
     public Task<CharacterCreationOutcome> CreateCharacterAsync(string characterName, CharacterLook look, CancellationToken ct = default) => Unused<Task<CharacterCreationOutcome>>();
+    public Task<Carbon.Contracts.Common.OpStatus> LeaveHeroAsync(CancellationToken ct = default) => Unused<Task<Carbon.Contracts.Common.OpStatus>>();
     public Task<(bool Succeeded, string Message)> EnterWorldAsync(Guid characterId, CharacterLook? look = null, CancellationToken ct = default) => Unused<Task<(bool, string)>>();
 
     public void Update(double dt, Vector2 moveDir, bool sprint, bool jump = false) => Unused<bool>();

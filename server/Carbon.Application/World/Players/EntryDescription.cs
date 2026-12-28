@@ -47,5 +47,8 @@ internal sealed class EntryDescription(
             CharacterProgressionBinaryCodec.GetOrSerializeShared(state.Progression),
             worldId,
             traits.Kind,
-            traits.GeneratorKind);
+            traits.GeneratorKind)
+        {
+            OwnerId = state.OwnerId,
+        };
 }

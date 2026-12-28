@@ -6,7 +6,6 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Maps.Building.Rooms;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Networking.World;
@@ -45,7 +44,7 @@ internal sealed class RoomComfort(ReplicatedWorld world, LocalAvatar avatar, Syn
                 Vector2 pos = _world.Simulation.History.GetInterpolatedPosition(_avatar.Entity);
                 RoomCosiness room = _rooms!.Get(
                     (int)MathF.Floor(pos.X / _avatar.TileSize), (int)MathF.Floor(pos.Y / _avatar.TileSize), catalog);
-                return room.OwnerId == 0 || room.OwnerId == StructureOwners.OwnerIdOf(_avatar.CharacterId) ? room.Level : (byte)0;
+                return room.OwnerId == 0 || room.OwnerId == _avatar.OwnerId ? room.Level : (byte)0;
             }
         }
     }

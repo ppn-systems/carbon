@@ -33,6 +33,9 @@ internal sealed class LocalAvatar(ReplicatedWorld world)
     /// <summary>Gets or sets the character in the world, empty when none is.</summary>
     public Guid CharacterId { get; set; }
 
+    /// <summary>Gets or sets whose that character's things are, as the server said on entry (ADR-204).</summary>
+    public ulong OwnerId { get; set; }
+
     /// <summary>Gets or sets the name of that character.</summary>
     public string CharacterName { get; set; } = string.Empty;
 

@@ -133,4 +133,10 @@ public sealed partial class SelectCharacterReply : PacketBase<SelectCharacterRep
     /// <summary>Terrain generator key for the entered world zone (<c>"skyhaven"</c> or <c>"procedural"</c>) (ADR-050).</summary>
     [SerializeOrder(27)]
     public string GeneratorKind { get; set; } = "skyhaven";
+
+    /// <summary>
+    /// Whose the hero's things are (ADR-204): the hero's own owner id, or the household's on the owner's account.
+    /// </summary>
+    [SerializeOrder(28)]
+    public ulong OwnerId { get; set; }
 }

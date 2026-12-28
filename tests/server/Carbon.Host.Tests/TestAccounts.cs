@@ -8,6 +8,7 @@ using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.Identity;
 using Carbon.Host.Composition;
+using Carbon.Maps.Building.Structures;
 using Carbon.Items.Catalog;
 using Carbon.Progression.Config;
 using Carbon.Progression.Races;
@@ -38,7 +39,8 @@ internal sealed class TestAccounts : IDisposable
         int maxRegistrationsPerAddress = RegistrationLimits.DefaultPerAddress,
         Func<RaceCatalog>? races = null,
         DebugStarterKit? debugKit = null,
-        ILogger? logger = null)
+        ILogger? logger = null,
+        bool oneLife = false)
     {
         _accounts = accounts ?? Substitute.For<IAccountStore>();
         _hasher = hasher ?? Substitute.For<IPasswordHasher>();
@@ -61,10 +63,14 @@ internal sealed class TestAccounts : IDisposable
             new PasswordTools(_hasher, this.HashGate, this.Checker),
             new SignInRules(this.Attempts, this.Door, secret, this.Doors, this.Kicked, this.Time),
             new NewCharacterContent(() => itemRules, () => progression, races, debugKit ?? DebugStarterKit.None),
+            new HouseholdHeroes(_accounts, this.Door, this.Household, oneLife),
             logger ?? NullLogger.Instance);
     }
 
     public AccountServices Services { get; }
+
+    /// <summary>Gets the owner's heroes (ADR-204).</summary>
+    public Household Household { get; } = new();
 
     public IAccountSignIn SignIn => this.Services.SignIn;
 

@@ -124,5 +124,6 @@ internal sealed class WorldArrival(
         _avatar.TileSize = enter.TileSize > 0f ? enter.TileSize : 32f;
         _clock.TickRate = enter.TickRate > 0 ? enter.TickRate : (ushort)30;
         _avatar.NetworkId = enter.PlayerNetworkId;
+        _avatar.OwnerId = enter.OwnerId;
     }
 }

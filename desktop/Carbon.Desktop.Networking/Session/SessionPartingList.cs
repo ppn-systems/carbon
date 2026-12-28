@@ -48,7 +48,9 @@ internal static class SessionPartingList
             }
         }
 
-        const Partings Gone = Partings.LinkLost | Partings.SignOut;
+        // The mods' assets are the sign-in's and stay when only the hero is left.
+        const Partings Left = Partings.SignOut | Partings.HeroLeft;
+        const Partings Gone = Partings.LinkLost | Left;
         const Partings Zone = Gone | Partings.Journey;
 
         _ = core.Partings
@@ -59,12 +61,12 @@ internal static class SessionPartingList
             .Free(nameof(ForgeSession), Gone | Partings.Entry, hero.ForgeResults.Forget)
             .Free(nameof(LuckyWheelSession), Gone | Partings.Entry, hero.LuckyWheel.Forget)
             .Free(nameof(EnvironmentSession), Gone, scene.Sky.Forget)
-            .Free(nameof(ChatSession), Partings.SignOut, services.Chat.Reset)
+            .Free(nameof(ChatSession), Left, services.Chat.Reset)
             .Free(nameof(AchievementSession), Gone | Partings.Entry | Partings.Return, services.Achievements.Reset)
             .Free(nameof(BountySession), Gone, services.Bounties.Reset)
             .Free(nameof(SocialSession), Gone, services.Social.Reset)
             .Free("openMail", Partings.LinkLost, services.Mail.Close) // the unread count is polled again
-            .Free(nameof(MailSession), Partings.SignOut, services.Mail.Reset)
+            .Free(nameof(MailSession), Left, services.Mail.Reset)
             .Free(nameof(AuctionSession), Gone, services.Auction.Close)
             .Free(nameof(TraderSession), Gone, services.Trading.Reset)
             .Free(nameof(FurnaceSession), Gone, services.Smelting.Close)
@@ -92,29 +94,29 @@ internal static class SessionPartingList
             .Free(nameof(NightSleepSession), Zone, carried.NightSleep.Reset)
             .Free(nameof(DefenceSession), Zone, services.Defence.Reset)
             .Free(nameof(LightningSession), Zone, services.Lightning.Reset)
-            .Locked("queuedEvents", Partings.SignOut, core.World.DiscardPending)
-            .Locked("generation", Partings.SignOut, () => _ = core.World.AdvanceGeneration())
+            .Locked("queuedEvents", Left, core.World.DiscardPending)
+            .Locked("generation", Left, () => _ = core.World.AdvanceGeneration())
             .Locked("figures", Gone | Partings.Entry | Partings.Return | Partings.Journey, core.World.Entities.ForgetEverybody)
             .Locked("purse", Partings.Entry, core.Local.Purse.Empty)
             .Locked("walletNumber", Partings.Return, core.Local.Purse.ForgetNumber)
             .Locked("needs", Partings.Entry | Partings.Return, core.Local.Needs.Reset)
-            .Locked("zone", Partings.SignOut, scene.Surroundings.ResetLocked)
-            .Locked("drawn", Partings.SignOut | Partings.Entry | Partings.Journey, core.Feedback.ForgetDrawnLocked)
-            .Locked("notices", Partings.SignOut | Partings.Entry, core.Feedback.ForgetNoticesLocked)
-            .Locked("changedChunks", Partings.SignOut | Partings.Arrival | Partings.Answer, core.World.Changed.Clear)
+            .Locked("zone", Left, scene.Surroundings.ResetLocked)
+            .Locked("drawn", Left | Partings.Entry | Partings.Journey, core.Feedback.ForgetDrawnLocked)
+            .Locked("notices", Left | Partings.Entry, core.Feedback.ForgetNoticesLocked)
+            .Locked("changedChunks", Left | Partings.Arrival | Partings.Answer, core.World.Changed.Clear)
             .Locked("chunkRequests", Partings.Arrival | Partings.Answer, scene.ChunkFetch.Requests.Reset)
-            .Locked("bag", Partings.SignOut | Partings.Entry, carried.Filling.ForgetLocked)
-            .Locked("prediction", Partings.SignOut, hero.Movement.ResetLocked)
-            .Locked("world", Partings.SignOut, core.World.LeaveLocked)
-            .Locked("construction", Partings.SignOut, scene.Construction.ClearLocked)
-            .Locked("comfort", Partings.SignOut, scene.Comfort.ForgetLocked)
-            .Locked("ownFigure", Partings.SignOut, () =>
+            .Locked("bag", Left | Partings.Entry, carried.Filling.ForgetLocked)
+            .Locked("prediction", Left, hero.Movement.ResetLocked)
+            .Locked("world", Left, core.World.LeaveLocked)
+            .Locked("construction", Left, scene.Construction.ClearLocked)
+            .Locked("comfort", Left, scene.Comfort.ForgetLocked)
+            .Locked("ownFigure", Left, () =>
             {
                 core.Avatar.LeaveWorldLocked();
                 core.Avatar.VisualOffset = Vector2.Zero;
             })
-            .Locked("correction", Partings.SignOut | Partings.Arrival | Partings.Entry | Partings.Return, core.Correction.Discard)
-            .Locked("harvest", Partings.SignOut | Partings.Journey, core.Avatar.ForgetHarvest)
+            .Locked("correction", Left | Partings.Arrival | Partings.Entry | Partings.Return, core.Correction.Discard)
+            .Locked("harvest", Left | Partings.Journey, core.Avatar.ForgetHarvest)
             .Locked("facing", Partings.Entry, () => carried.Action.Facing = new Vector2(0f, 1f))
             .Locked("townFacing", Partings.Arrival, (in to) =>
             {
@@ -125,8 +127,8 @@ internal static class SessionPartingList
                 }
             })
             .Locked("waits", Partings.Entry | Partings.Return, core.Local.Waits.Forget)
-            .Locked("stamina", Partings.SignOut, () => hero.Locomotion.Stamina.Reset(100f))
-            .Locked("hero", Partings.SignOut, core.Local.Reset)
+            .Locked("stamina", Left, () => hero.Locomotion.Stamina.Reset(100f))
+            .Locked("hero", Left, core.Local.Reset)
             .Locked("earlierSky", Partings.Arrival, (in to) => scene.Sky.DropOlderThan(to.ServerTick));
     }
 }

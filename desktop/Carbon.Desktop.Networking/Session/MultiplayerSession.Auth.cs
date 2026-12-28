@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Nalix.Abstractions.Primitives;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Networking.Identity;
@@ -56,6 +57,9 @@ public sealed partial class MultiplayerSession
     /// <inheritdoc/>
     public Task<(bool Succeeded, string Message)> EnterWorldAsync(Guid characterId, CharacterLook? look = null, CancellationToken ct = default) =>
         _parts.Scene.Entry.EnterWorldAsync(characterId, look, ct);
+
+    /// <inheritdoc/>
+    public Task<OpStatus> LeaveHeroAsync(CancellationToken ct = default) => _parts.Core.Leaving.RunAsync(ct);
 
     /// <inheritdoc/>
     public async Task LogoutAsync(CancellationToken ct = default)

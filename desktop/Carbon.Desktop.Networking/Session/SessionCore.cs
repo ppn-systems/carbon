@@ -52,6 +52,8 @@ internal sealed class SessionCore
 
     public CharacterRoster Roster { get; }
 
+    public HeroLeaving Leaving { get; }
+
     public SignInAttempt SignIn { get; }
 
     public ProfileNameCheck NameCheck { get; }
@@ -80,6 +82,7 @@ internal sealed class SessionCore
         this.NameCheck = new ProfileNameCheck(this.Connection, this.ClearWorldState);
         this.Tokens = new RememberTokens(this.Connection, this.ClearWorldState);
         this.Roster = new CharacterRoster(this.Connection, look => this.Local.Growth.Look = look, server.CharacterName);
+        this.Leaving = new HeroLeaving(this.Connection, this.Partings, this.Avatar);
         this.Outbox = new PacketOutbox(() => this.Connection.Tcp, () => this.Avatar.IsReady);
         this.Commands = new GameplayCommandSender(this.Connection.Sender);
     }

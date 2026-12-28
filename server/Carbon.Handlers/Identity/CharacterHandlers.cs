@@ -299,6 +299,7 @@ public sealed class CharacterHandlers
             reply.WorldId = result.WorldId;
             reply.WorldKind = result.WorldKind;
             reply.GeneratorKind = result.GeneratorKind;
+            reply.OwnerId = result.OwnerId;
             return sender.ReplyAsync(reply, ct).DisposeOnCompletionAsync(lease);
         }
         catch

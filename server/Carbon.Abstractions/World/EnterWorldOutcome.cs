@@ -74,4 +74,7 @@ public readonly record struct EnterWorldOutcome(
     /// status: each is to be told and closed.
     /// </summary>
     public IReadOnlyList<ulong> EndedConnections { get; init; } = [];
+
+    /// <summary>Gets whose the hero's things are (ADR-204).</summary>
+    public ulong OwnerId { get; init; }
 }

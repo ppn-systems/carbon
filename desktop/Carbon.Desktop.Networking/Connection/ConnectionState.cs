@@ -73,6 +73,22 @@ internal sealed class ConnectionState
     /// <summary>The hero entered the world: a loss is reconnected from now on, and UDP is due shortly.</summary>
     public bool EnteredWorld() => this.EnterWorld(static phase => phase is ConnectionPhase.SignedIn or ConnectionPhase.InWorld);
 
+    /// <summary>The hero was taken out of the world and the account stays signed in: nothing is reconnected to one.</summary>
+    public bool LeftWorld()
+    {
+        lock (_lock)
+        {
+            if (_phase != ConnectionPhase.InWorld)
+            {
+                return false;
+            }
+
+            this.Datagrams.Reset();
+            _phase = ConnectionPhase.SignedIn;
+            return true;
+        }
+    }
+
     /// <summary>The running reconnect brought the hero back into the world.</summary>
     public bool Rejoined() => this.EnterWorld(static phase => phase == ConnectionPhase.Reconnecting);
 

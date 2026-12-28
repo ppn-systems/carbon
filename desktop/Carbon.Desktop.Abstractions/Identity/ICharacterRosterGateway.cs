@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity.Characters;
 
 namespace Carbon.Desktop.Abstractions.Identity;
@@ -22,6 +23,12 @@ public interface ICharacterRosterGateway : ICharacterProfile
     /// look picked in the creator; the server rejects a look <c>races.json</c> does not define (ADR-042).
     /// </summary>
     Task<CharacterCreationOutcome> CreateCharacterAsync(string characterName, CharacterLook look, CancellationToken ct = default);
+
+    /// <summary>
+    /// Takes the hero out of the world and keeps the sign-in, to play another (ADR-204 D3).
+    /// <see cref="OpStatus.Ok"/> when the hero left.
+    /// </summary>
+    Task<OpStatus> LeaveHeroAsync(CancellationToken ct = default);
 
     /// <summary>
     /// Selects a character, optionally applies the player's updated <paramref name="look"/> skin (ADR-074),

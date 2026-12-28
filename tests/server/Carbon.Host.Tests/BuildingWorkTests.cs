@@ -4,6 +4,7 @@ using System;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Data;
+using Carbon.Maps.Building.Structures;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Players;
@@ -38,7 +39,7 @@ public sealed class BuildingWorkTests
         ItemArchetype bestTool = h.BestTool();
         ItemSlot[] inventory = [ItemSlot.Empty, new ItemSlot(bestTool.Id, 1), ItemSlot.Empty];
 
-        h.Actors.TryCreate(player, Guid.NewGuid(), inventory, out BuildActor actor).Should().BeTrue();
+        h.Actors.TryCreate(player, StructureOwners.OwnerIdOf(Guid.NewGuid()), inventory, out BuildActor actor).Should().BeTrue();
 
         (actor.TileX, actor.TileY).Should().Be((3, -2));
         actor.ToolTier.Should().Be(bestTool.HarvestTier);
@@ -50,7 +51,7 @@ public sealed class BuildingWorkTests
     {
         Harness h = new();
         Entity player = h.Simulation.SpawnEntity(Vector2.Zero, 7f);
-        Guid character = Guid.NewGuid();
+        ulong character = StructureOwners.OwnerIdOf(Guid.NewGuid());
 
         _ = h.Actors.TryCreate(player, character, [], out BuildActor first);
         _ = h.Actors.TryCreate(player, character, [], out BuildActor second);
@@ -65,7 +66,7 @@ public sealed class BuildingWorkTests
         Entity player = h.Simulation.SpawnEntity(Vector2.Zero, 7f);
         h.Simulation.DespawnEntity(player);
 
-        h.Actors.TryCreate(player, Guid.NewGuid(), [], out _).Should().BeFalse();
+        h.Actors.TryCreate(player, StructureOwners.OwnerIdOf(Guid.NewGuid()), [], out _).Should().BeFalse();
     }
 
     [Fact]
