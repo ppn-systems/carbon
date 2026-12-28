@@ -151,6 +151,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _hudRenderer.Surface.Window = _flow.Window;
         _hudRenderer.Surface.Link = _session;
         _hudRenderer.Surface.OpenLogFolder = _flow.OpenLogFolder;
+        _hudRenderer.Surface.CopyText = text => context.Window.TrySetClipboard(text);
         if (_flow.Audio is not null)
         {
             _sound = new SceneSound(_flow.Audio, _session, _camera, _worldRenderer);

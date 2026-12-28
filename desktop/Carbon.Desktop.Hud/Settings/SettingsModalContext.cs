@@ -13,7 +13,7 @@ namespace Carbon.Desktop.Hud.Settings;
 /// <param name="OpenLogFolder">Opens the folder of the log; <see langword="null"/> ignores the press.</param>
 /// <param name="ActiveGameMode">Current local world game mode (Survival or Creative, ADR-078).</param>
 /// <param name="Lan">The door of the local world (ADR-203); <see langword="null"/> reads as closed.</param>
-/// <param name="CopyText">Puts a text on the clipboard; <see langword="null"/> offers no copy.</param>
+/// <param name="CopyText">Puts a text on the clipboard and tells whether it was taken; <see langword="null"/> offers no copy.</param>
 internal readonly record struct SettingsModalContext(
     bool IsOwnWorld = false,
     bool LocalCheatsEnabled = false,
@@ -23,4 +23,4 @@ internal readonly record struct SettingsModalContext(
     Carbon.Graphics.Windowing.Abstractions.IGameWindow? Window = null,
     System.Action? OpenLogFolder = null,
     Carbon.Desktop.Abstractions.Singleplayer.LanStatus? Lan = null,
-    System.Action<string>? CopyText = null);
+    System.Func<string, bool>? CopyText = null);

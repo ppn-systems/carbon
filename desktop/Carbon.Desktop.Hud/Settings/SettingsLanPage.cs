@@ -19,7 +19,7 @@ namespace Carbon.Desktop.Hud.Settings;
 /// The door of a local world (ADR-203 D6, D7): whether it is open, where friends reach it, who is in, and the ways to send
 /// one out or to close it.
 /// </summary>
-/// <param name="clock">Times the question before a guest is sent out, and how long "copied" shows.</param>
+/// <param name="clock">Times the question before a guest is sent out, and how long the answer to a copy shows.</param>
 internal sealed class SettingsLanPage(Func<double> clock) : SettingsPageView
 {
     private const double CopiedSeconds = 2.0;
@@ -30,6 +30,7 @@ internal sealed class SettingsLanPage(Func<double> clock) : SettingsPageView
     private LanStatus? _linesOf;
     private int _copiedRow = -1;
     private double _copiedAt;
+    private bool _copyFailed;
 
     public override SettingsPage Id => SettingsPage.Lan;
 
@@ -72,7 +73,7 @@ internal sealed class SettingsLanPage(Func<double> clock) : SettingsPageView
         {
             if (this.Context.CopyText is { } copy && SettingsLanLayout.Copy(ox, oy, row).Contains(point))
             {
-                copy(Endpoint(door, row));
+                _copyFailed = !copy(Endpoint(door, row));
                 (_copiedRow, _copiedAt) = (row, clock());
                 return SettingsModalAction.None;
             }
@@ -145,6 +146,16 @@ internal sealed class SettingsLanPage(Func<double> clock) : SettingsPageView
         this.Line(spriteBatch, font, GameText.Get("settings.lan_close"), SettingsLanLayout.Close(ox, oy), UiPalette.TextPrimary);
     }
 
+    private string CopyKey(int row)
+    {
+        if (row != _copiedRow || clock() - _copiedAt >= CopiedSeconds)
+        {
+            return "settings.lan_copy";
+        }
+
+        return _copyFailed ? "settings.lan_copy_failed" : "settings.lan_copied";
+    }
+
     private bool IsAsked(string guest) => _sendOut.IsAsking(clock()) && _sendOut.WasAskedAbout(guest);
 
     private static string Endpoint(LanStatus door, int row) => $"{door.Addresses[row].Host}:{door.Port}";
@@ -179,8 +190,7 @@ internal sealed class SettingsLanPage(Func<double> clock) : SettingsPageView
             this.Line(spriteBatch, font, _addressLines[row], words, UiPalette.TextPrimary);
             if (this.Context.CopyText is not null)
             {
-                bool copied = row == _copiedRow && clock() - _copiedAt < CopiedSeconds;
-                this.Line(spriteBatch, font, GameText.Get(copied ? "settings.lan_copied" : "settings.lan_copy"), copy, UiPalette.TextPrimary);
+                this.Line(spriteBatch, font, GameText.Get(this.CopyKey(row)), copy, UiPalette.TextPrimary);
             }
         }
     }
