@@ -166,6 +166,26 @@ internal static class CvgGeometryParser
         return pivots;
     }
 
+    /// <summary>
+    /// The joints of a profile: <paramref name="pivots"/>, with those of <paramref name="side"/> in their place. A giant's
+    /// shoulders lie far apart seen from the front and nearly behind each other seen from the side.
+    /// </summary>
+    public static Vector2[] CompileSidePivots(Dictionary<string, CvgPointDto>? side, Vector2[] pivots)
+    {
+        if (side is null)
+        {
+            return pivots;
+        }
+
+        Vector2[] profile = [.. pivots];
+        foreach ((string bone, CvgPointDto point) in side)
+        {
+            profile[(int)ParseBone(bone)] = new Vector2(point.X, point.Y);
+        }
+
+        return profile;
+    }
+
     public static Vector2 ResolveGrip(Dictionary<string, CvgPointDto>? grips, string key, Vector2 fallback)
     {
         if (grips is not null && grips.TryGetValue(key, out CvgPointDto? pt) && pt is not null)
@@ -241,6 +261,7 @@ internal static class CvgGeometryParser
         "side" => VectorFacingFilter.Side,
         "north" => VectorFacingFilter.North,
         "notnorth" => VectorFacingFilter.NotNorth,
+        "notside" => VectorFacingFilter.NotSide,
         "any" or _ => VectorFacingFilter.Any,
     };
 

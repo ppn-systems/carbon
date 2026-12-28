@@ -40,7 +40,7 @@ internal static class BodySettling
             }
             else if (IsSolid(shape.Bone) && shape.IsSeenFrom(view))
             {
-                Vector2 pivot = rig.GetBonePivot(shape.Bone);
+                Vector2 pivot = rig.GetBonePivot(shape.Bone, view);
                 PosedReach.Cover(in shape, pivot, in bones[(int)shape.Bone], tilt, ref min, ref max);
                 if (shape.Bone is VectorBoneId.Body or VectorBoneId.Head)
                 {

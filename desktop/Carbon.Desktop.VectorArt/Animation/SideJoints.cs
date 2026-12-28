@@ -13,12 +13,20 @@ namespace Carbon.Desktop.VectorArt.Animation;
 /// </summary>
 internal static class SideJoints
 {
-    /// <summary>Makes the legs' turns in <paramref name="added"/> turn about their side view joints.</summary>
+    private static readonly VectorBoneId[] s_limbs =
+        [VectorBoneId.ArmFront, VectorBoneId.ArmBack, VectorBoneId.LegLeft, VectorBoneId.LegRight];
+
+    /// <summary>Makes the legs' turns in <paramref name="added"/> turn about their side view joints, and keeps the limbs of a profile on the body.</summary>
     public static void Hold(CompiledVectorRig rig, Span<BonePose> added)
     {
         if (rig.Build is not { } build)
         {
             return;
+        }
+
+        foreach (VectorBoneId limb in s_limbs)
+        {
+            SlideNoFurtherThanTheMiddle(rig, limb, added);
         }
 
         foreach (VectorBoneId leg in build.Legs)
@@ -30,7 +38,7 @@ internal static class SideJoints
             }
 
             // Turning about the joint is turning about the pivot and then moving by what lies between them, less its turn.
-            float between = x - rig.GetBonePivot(leg).X;
+            float between = x - rig.GetBonePivot(leg, RigView.Side).X;
             (float sin, float cos) = MathF.SinCos(bone.RotRad);
             bone.Dx += between * (1f - cos);
             bone.Dy -= between * sin;
@@ -53,6 +61,19 @@ internal static class SideJoints
         (float sin, float cos) = MathF.SinCos(gear.RotRad);
         gear.Dx += between.X - ((between.X * cos) - (between.Y * sin));
         gear.Dy += between.Y - ((between.X * sin) + (between.Y * cos));
+    }
+
+    // A front view draws its limbs out to the sides, and a gesture slides them in over the trunk. A limb of a profile, on
+    // a joint of its own, already hangs near it: it goes no further than the middle, or it leaves the body.
+    private static void SlideNoFurtherThanTheMiddle(CompiledVectorRig rig, VectorBoneId limb, Span<BonePose> added)
+    {
+        if (rig.GetBonePivot(limb, RigView.Side) == rig.GetBonePivot(limb) || !TryFind(rig, limb, out float at))
+        {
+            return;
+        }
+
+        ref BonePose bone = ref added[(int)limb];
+        bone.Dx = Math.Clamp(bone.Dx, MathF.Min(-at, 0f), MathF.Max(-at, 0f));
     }
 
     private static bool TryFind(CompiledVectorRig rig, VectorBoneId bone, out float x)
