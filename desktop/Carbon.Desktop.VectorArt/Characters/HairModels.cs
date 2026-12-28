@@ -35,11 +35,10 @@ internal static class HairModels
         new(PartTone.Light, false, false, (-5.8f, -31.9f), (-3.9f, -33.6f), (-0.4f, -33.8f), (-0.8f, -32.5f), (-3.4f, -32.3f)),
     ];
 
-    // Seen from behind: two ears, a nape that ends in three locks, shade down the side away from the light and the whorl of
-    // the crown.
-    private static readonly RigPart[] s_cropBackOver =
+    // What a short cut shows from behind, below its crown: two ears and a nape that ends in three locks. The ears and the
+    // two outer locks are a shape of ink with the colour inside it, which costs half the vertices of an outline.
+    private static readonly RigPart[] s_earsAndNape =
     [
-        // Ears and the two outer locks: a shape of ink with the colour inside it costs half the vertices of an outline.
         new(PartTone.Dark, false, false, (-9.4f, -28.6f), (-6.0f, -28.0f), (-7.4f, -23.8f)),
         new(PartTone.Trim, false, false, (-8.4f, -27.6f), (-6.4f, -27.2f), (-7.4f, -25.0f)),
         new(PartTone.Dark, false, false, (6.0f, -28.0f), (9.4f, -28.6f), (7.4f, -23.8f)),
@@ -48,6 +47,12 @@ internal static class HairModels
         new(PartTone.Main, false, false, (-6.0f, -26.0f), (-2.0f, -24.4f), (-4.8f, -21.8f)),
         new(PartTone.Dark, false, false, (0.8f, -23.8f), (7.0f, -26.4f), (5.0f, -20.4f)),
         new(PartTone.Main, false, false, (2.0f, -24.4f), (6.0f, -26.0f), (4.8f, -21.8f)),
+    ];
+
+    // Seen from behind: the ears and nape, shade down the side away from the light and the whorl of the crown.
+    private static readonly RigPart[] s_cropBackOver =
+    [
+        .. s_earsAndNape,
         new(PartTone.Main, true, false, (-7.8f, -30.6f), (-5.8f, -34.1f), (0.0f, -35.1f), (5.8f, -34.1f), (7.8f, -30.6f), (7.0f, -25.6f),
             (0.0f, -22.4f), (-7.0f, -25.6f)),
         new(PartTone.Second, false, false, (7.7f, -30.6f), (6.9f, -25.7f), (3.4f, -25.8f), (4.7f, -29.4f)),
@@ -89,15 +94,7 @@ internal static class HairModels
 
     private static readonly RigPart[] s_spikyBackOver =
     [
-        // Ears and the two outer locks: a shape of ink with the colour inside it costs half the vertices of an outline.
-        new(PartTone.Dark, false, false, (-9.4f, -28.6f), (-6.0f, -28.0f), (-7.4f, -23.8f)),
-        new(PartTone.Trim, false, false, (-8.4f, -27.6f), (-6.4f, -27.2f), (-7.4f, -25.0f)),
-        new(PartTone.Dark, false, false, (6.0f, -28.0f), (9.4f, -28.6f), (7.4f, -23.8f)),
-        new(PartTone.Trim, false, false, (6.4f, -27.2f), (8.4f, -27.6f), (7.4f, -25.0f)),
-        new(PartTone.Dark, false, false, (-7.0f, -26.4f), (-0.8f, -23.8f), (-5.0f, -20.4f)),
-        new(PartTone.Main, false, false, (-6.0f, -26.0f), (-2.0f, -24.4f), (-4.8f, -21.8f)),
-        new(PartTone.Dark, false, false, (0.8f, -23.8f), (7.0f, -26.4f), (5.0f, -20.4f)),
-        new(PartTone.Main, false, false, (2.0f, -24.4f), (6.0f, -26.0f), (4.8f, -21.8f)),
+        .. s_earsAndNape,
         new(PartTone.Main, true, false, (-7.8f, -30.6f), (-5.8f, -34.1f), (0.0f, -35.1f), (5.8f, -34.1f), (7.8f, -30.6f), (7.0f, -25.6f),
             (0.0f, -22.4f), (-7.0f, -25.6f)),
         new(PartTone.Second, false, false, (7.7f, -30.6f), (6.9f, -25.7f), (3.4f, -25.8f), (4.7f, -29.4f)),
