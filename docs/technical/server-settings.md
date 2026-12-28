@@ -49,6 +49,8 @@ ends when that process does) and `--mods-dir <folder>`; `--name=value` is read t
 | `CARBON_SINGLEPLAYER_ALLOW_CHEATS` | A switch. Singleplayer only. |
 | `CARBON_SINGLEPLAYER_DEFAULT_GAMEMODE` | `survival`, `creative`, `0` or `1`. Singleplayer only. |
 | `CARBON_SINGLEPLAYER_END_FILE` | Where the server writes that the owner's one life ended, for the world list. Set by the client for a one-life world. Singleplayer only. |
+| `CARBON_SINGLEPLAYER_WORLD_NAME` | What the world is called in the calls of an open world (ADR-203). Set by the client. Singleplayer only. |
+| `CARBON_SINGLEPLAYER_CALL_TO` | `address:port` on this machine that the calls of an open world go to instead of the near networks; any other address is ignored. For tests. Singleplayer only. |
 | `CARBON_SINGLEPLAYER_DIFFICULTY` | `relaxed`, `standard`, `harsh` or `one_life` ([world rules](../gameplay/world-rules.md)). Singleplayer only, like the four below. |
 | `CARBON_SINGLEPLAYER_POWER_RATE` | `1`, `2` or `5`. |
 | `CARBON_SINGLEPLAYER_GROWTH_RATE` | `1`, `2` or `4`. |

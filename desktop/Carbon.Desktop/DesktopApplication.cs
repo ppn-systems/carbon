@@ -14,6 +14,7 @@ using Carbon.Desktop.Diagnostics;
 using Carbon.Desktop.Hud.Diagnostics;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Networking.Discovery;
 using Carbon.Desktop.Networking.Servers;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.Singleplayer;
@@ -196,7 +197,10 @@ internal static class DesktopApplication
             target,
             new EffectiveModAssets(session, options.Paths, modAssets, ui, audio, settings),
             new RememberedSignIns(session, accounts, target, notice),
-            new HeroWorldEntry(session, files.Heroes));
+            new HeroWorldEntry(session, files.Heroes))
+        {
+            Nearby = new LanWorldListener(),
+        };
     }
 
     private static Func<DebugSample, DebugFacts> ComposeDebugFacts(MenuFlow flow)
