@@ -28,7 +28,8 @@ internal readonly record struct FaceExpression(EyeState Eyes, MouthState Mouth)
 
     internal static FaceExpression Of(string clip, float hitRemaining, float time, int actorSeed)
     {
-        if (string.Equals(clip, "downed", StringComparison.Ordinal) || string.Equals(clip, "sleep", StringComparison.Ordinal))
+        if (string.Equals(clip, "downed", StringComparison.Ordinal) || string.Equals(clip, "sleep", StringComparison.Ordinal)
+            || string.Equals(clip, "abed", StringComparison.Ordinal))
         {
             return new FaceExpression(EyeState.Closed, MouthState.Rest);
         }

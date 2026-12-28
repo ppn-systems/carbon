@@ -393,6 +393,9 @@ public sealed partial class MultiplayerSession : IWorldSession, IFigureForgettin
     public ISkyView Sky => _parts.Scene.Sky;
 
     /// <inheritdoc/>
+    public void SetStillFigures(bool still) => _parts.Scene.RemoteFrames.Still = still;
+
+    /// <inheritdoc/>
     public IHeroGrowth Growth => _parts.Hero.Growth;
 
     /// <inheritdoc/>

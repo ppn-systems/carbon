@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Adventures.Fishing.S2C;
 using Carbon.Contracts.Entities.Presence.S2C;
+using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
@@ -103,6 +104,23 @@ internal sealed class RemoteEntitySession : SessionFeature
         }
     }
 
+    /// <summary>Takes how a player rests (ADR-206), the own hero included.</summary>
+    public void OnRestChangedEvent(RestChangedEvent pkt)
+    {
+        lock (_world.Gate)
+        {
+            if (pkt.NetworkId == _avatar.NetworkId)
+            {
+                _local.Rest.Told(pkt);
+            }
+            else if (_world.Entities.TryGet(pkt.NetworkId, out RemoteEntityState? figure))
+            {
+                figure.Rest.Told(pkt);
+                _world.Entities.Changed();
+            }
+        }
+    }
+
     /// <summary>Takes what another player is seen to do with a line (ADR-153).</summary>
     public void OnAnglerSeenEvent(AnglerSeenEvent pkt)
     {
@@ -138,6 +156,7 @@ internal sealed class RemoteEntitySession : SessionFeature
         subscriptions.Add(tcp.On<EntityDeltaBatchEvent>(this.OnEntityDeltaBatchEvent));
         subscriptions.Add(tcp.On<EntityEquipmentChangedEvent>(this.OnEntityEquipmentChangedEvent));
         subscriptions.Add(tcp.On<AnglerSeenEvent>(this.OnAnglerSeenEvent));
+        subscriptions.Add(tcp.On<RestChangedEvent>(this.OnRestChangedEvent));
     }
 
     /// <inheritdoc/>
