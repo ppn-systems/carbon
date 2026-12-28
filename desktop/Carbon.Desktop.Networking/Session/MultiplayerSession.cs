@@ -71,7 +71,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IFigureForgettin
 {
     private readonly SessionComposition _parts;
     private readonly ServerConnection _connection;
-    private readonly SessionHold _hold;
     private readonly AutomaticSignIn _automaticSignIn;
     private readonly Action _onConnectionLost;
     private readonly Func<Task> _reconnect;
@@ -167,7 +166,6 @@ public sealed partial class MultiplayerSession : IWorldSession, IFigureForgettin
         ArgumentNullException.ThrowIfNull(paths);
         _parts = new SessionComposition(server, paths, time ?? TimeProvider.System);
         _connection = _parts.Core.Connection;
-        _hold = new SessionHold(_parts.Core.WorldTime, _connection);
         SessionPartingList.List(_parts);
         _onConnectionLost = this.OnConnectionLost;
         WorldEntry entry = _parts.Scene.Entry;
@@ -468,7 +466,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IFigureForgettin
     public DateTimeOffset WorldNow => _parts.Core.WorldTime.GetUtcNow();
 
     /// <inheritdoc/>
-    public void HoldWorld(bool held) => _hold.Set(held);
+    public void HoldWorld(bool held) => _parts.Core.WorldTime.Hold(held);
 
     /// <inheritdoc/>
     public void Update(double dt, Vector2 moveDir, bool sprint, bool jump = false)
@@ -482,7 +480,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IFigureForgettin
         this.StepConnection();
 
         // A paused world: nothing is stepped, and nothing is asked that the server could not answer (ADR-199 D5).
-        if (_hold.IsHeld)
+        if (_parts.Core.WorldTime.IsHeld)
         {
             return;
         }

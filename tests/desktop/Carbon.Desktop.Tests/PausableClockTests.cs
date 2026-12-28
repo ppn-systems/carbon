@@ -20,20 +20,23 @@ public sealed class PausableClockTests
         long start = clock.GetTimestamp();
         machine.Advance(TimeSpan.FromSeconds(3));
 
-        clock.Hold(held: true).Should().Be(TimeSpan.Zero);
+        clock.Hold(held: true);
         clock.IsHeld.Should().BeTrue();
         machine.Advance(TimeSpan.FromSeconds(100));
 
         clock.GetElapsedTime(start).Should().Be(TimeSpan.FromSeconds(3));
         clock.GetUtcNow().Should().Be(ManualClock.DefaultStart.AddSeconds(3));
-        clock.Hold(held: true).Should().Be(TimeSpan.Zero, "it stands already");
+        clock.Hold(held: true);
+        machine.Advance(TimeSpan.FromSeconds(1));
+        clock.GetElapsedTime(start).Should().Be(TimeSpan.FromSeconds(3), "asked again, it still stands");
 
-        clock.Hold(held: false).Should().Be(TimeSpan.FromSeconds(100));
+        clock.Hold(held: false);
         machine.Advance(TimeSpan.FromSeconds(2));
 
         clock.GetElapsedTime(start).Should().Be(TimeSpan.FromSeconds(5));
         clock.GetUtcNow().Should().Be(ManualClock.DefaultStart.AddSeconds(5));
-        clock.Hold(held: false).Should().Be(TimeSpan.Zero);
+        clock.Hold(held: false);
+        clock.GetElapsedTime(start).Should().Be(TimeSpan.FromSeconds(5), "asked again, nothing changes");
     }
 
     [Theory]

@@ -36,14 +36,13 @@ public sealed class PausableClock(TimeProvider inner) : TimeProvider
     public override long TimestampFrequency => _inner.TimestampFrequency;
 
     /// <summary>Stops the clock, or lets it go on from where it stood.</summary>
-    /// <returns>How long it stood, on the clock underneath; zero unless this ended a stop.</returns>
-    public TimeSpan Hold(bool held)
+    public void Hold(bool held)
     {
         lock (_gate)
         {
             if (held == _held)
             {
-                return TimeSpan.Zero;
+                return;
             }
 
             _held = held;
@@ -51,14 +50,11 @@ public sealed class PausableClock(TimeProvider inner) : TimeProvider
             {
                 _heldSince = _inner.GetTimestamp();
                 _utcHeldSince = _inner.GetUtcNow();
-                return TimeSpan.Zero;
+                return;
             }
 
-            long now = _inner.GetTimestamp();
-            TimeSpan stood = _inner.GetElapsedTime(_heldSince, now);
-            _lost += now - _heldSince;
+            _lost += _inner.GetTimestamp() - _heldSince;
             _utcLost += _inner.GetUtcNow() - _utcHeldSince;
-            return stood;
         }
     }
 
