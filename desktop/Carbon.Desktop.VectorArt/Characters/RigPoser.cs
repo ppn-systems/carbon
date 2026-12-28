@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Rendering;
@@ -22,7 +23,18 @@ internal static class RigPoser
     /// <summary>Where the far arm of a profile hangs from.</summary>
     internal static readonly Vector2 ProfileFarShoulder = new(-2.2f, -19.2f);
 
+    private static readonly Vector2 s_profileFarHand = new(-4.6f, -11.4f);
+
     private const float EatingBend = 0.85f;
+
+    // Arm angles in screen terms: none is straight ahead, minus a quarter turn straight up.
+    private const float ForwardOfTheFace = -33f * MathF.PI / 180f;
+    private const float BehindTheEar = -126f * MathF.PI / 180f;
+    private const float WindUpGain = 4f;
+
+    // How much of a tool's handle reaches back past the fist, and the rise of the hand over which it is drawn through.
+    private const float HandleEnd = 4f;
+    private const float HandleSlidOver = 4f;
 
     internal static bool IsModularHuman(CompiledVectorRig rig) =>
         rig.SupportsModularHuman || string.Equals(rig.Id, "base_hero", StringComparison.OrdinalIgnoreCase);
@@ -77,6 +89,13 @@ internal static class RigPoser
         Vector2 hand = profile ? rig.SideGrip : (view == RigView.Back ? rig.NorthGrip : rig.SouthGrip);
         HeldRest.PoseArm(ref front, shoulder, hand, rest, view, restWeight);
 
+        // A tool wound up over the head passes behind the ear, so that the sleeves and the fists leave the eye clear.
+        if (profile && WindsUp(in action))
+        {
+            WindBehindTheEar(ref front, hand - shoulder);
+            WindBehindTheEar(ref bones[(int)VectorBoneId.ArmBack], s_profileFarHand - ProfileFarShoulder);
+        }
+
         // The eating clip pushes its arm away from the body to make up for the pivot; about the shoulder that would lift
         // it over the face, so the arm stays on the torso and bends a little short to reach the mouth.
         if (profile && string.Equals(clip, "eat", StringComparison.Ordinal))
@@ -97,6 +116,21 @@ internal static class RigPoser
         return restWeight;
     }
 
+    /// <summary>Gets whether the act lifts its tool over the head with a swing of the arms.</summary>
+    internal static bool WindsUp(in ActionState action) =>
+        action.IsActive && ActAnimations.ActOf(action.Kind) is PlayerAct.Hammer or PlayerAct.Till;
+
+    /// <summary>
+    /// Gets how far, in design units, a wound-up tool slides out along itself past the fist: the more the hand is above
+    /// the shoulder, the less of the handle's end is left in front of it, where it would cross the eye.
+    /// </summary>
+    internal static float WoundReach(CompiledVectorRig rig, in BonePose front)
+    {
+        Vector2 pivot = rig.GetBonePivot(VectorBoneId.ArmFront);
+        float rise = Posed(ProfileNearShoulder, pivot, in front).Y - Posed(rig.SideGrip, pivot, in front).Y;
+        return HandleEnd * Math.Clamp(rise / HandleSlidOver, 0f, 1f);
+    }
+
     /// <summary>Gets whether the held item is drawn: eating and lying, the blade would cross the face.</summary>
     internal static bool ShowsHeldItem(string clip) => !IsLying(clip) && !string.Equals(clip, "eat", StringComparison.Ordinal);
 
@@ -112,10 +146,24 @@ internal static class RigPoser
         Vector2 pivot = rig.GetBonePivot(arm);
         Vector2 shoulder = view == RigView.Side ? (near ? ProfileNearShoulder : ProfileFarShoulder) : pivot;
         Vector2 hand = view == RigView.Side
-            ? (near ? rig.SideGrip : new Vector2(-4.6f, -11.4f))
+            ? (near ? rig.SideGrip : s_profileFarHand)
             : (near ? rig.SouthGrip : new Vector2(-rig.SouthGrip.X, rig.SouthGrip.Y));
         BonePose pose = bones[(int)arm];
         return Posed(hand, pivot, in pose).Y < Posed(shoulder, pivot, in pose).Y;
+    }
+
+    // Past the angle where the fist would come up before the face the arm swings back faster than its clip says, as far as
+    // behind the ear; a clip that turns it further than that keeps its own angle.
+    private static void WindBehindTheEar(ref BonePose arm, Vector2 hanging)
+    {
+        float reach = MathF.IEEERemainder(MathF.Atan2(hanging.Y, hanging.X) + arm.RotRad, MathF.Tau);
+        if (reach >= ForwardOfTheFace)
+        {
+            return;
+        }
+
+        float wound = MathF.Max(BehindTheEar, ForwardOfTheFace + ((reach - ForwardOfTheFace) * WindUpGain));
+        arm.RotRad += MathF.Min(0f, wound - reach);
     }
 
     // A design point carried by its bone, in design space.
