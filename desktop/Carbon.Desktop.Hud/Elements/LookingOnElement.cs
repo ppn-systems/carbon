@@ -35,8 +35,7 @@ internal sealed class LookingOnElement : HudElementView
         UiText.DrawCenteredTruncatedText(
             spriteBatch, f.Font,
             _hint.Format(
-                "death.looking_on_hint", new TextArg("sprint", GameText.KeyName(GameAction.Sprint)),
-                new TextArg("menu", "Esc")),
+                "death.looking_on_hint", new TextArg("sprint", GameText.KeyName(GameAction.Sprint))),
             in hint, hint.Width, UiPalette.TextMuted, UiPalette.TextOutline,
             UiMetrics.CaptionScale);
     }
