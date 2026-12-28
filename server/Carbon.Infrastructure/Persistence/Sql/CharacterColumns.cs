@@ -67,7 +67,9 @@ internal static class CharacterColumns
     private static readonly Column s_homeX = s_homeWorld.Then("home_x", static (c, _) => c.Home.TileX);
     private static readonly Column s_homeY = s_homeX.Then("home_y", static (c, _) => c.Home.TileY);
 
-    private static readonly ImmutableArray<Column> s_columns = s_homeY.FromFirst();
+    private static readonly Column s_lifeEnded = s_homeY.Then("life_ended_day", static (c, _) => c.LifeEndedOnDay);
+
+    private static readonly ImmutableArray<Column> s_columns = s_lifeEnded.FromFirst();
 
     private const int FixedColumns = 3;
 
@@ -80,7 +82,19 @@ internal static class CharacterColumns
 
     /// <summary>Updates what changes of the character <c>@id</c>; its parameters are <see cref="UpdateRows"/>.</summary>
     public static string UpdateSql { get; } =
-        $"UPDATE characters SET {string.Join(", ", s_columns.Skip(FixedColumns).Select(static c => c.Name + " = @" + c.Name))} WHERE id = @id;";
+        $"UPDATE characters SET {string.Join(", ", s_columns.Skip(FixedColumns).Select(Assignment))} WHERE id = @id;";
+
+    /// <summary>
+    /// Writes the end of the life of the character <c>@id</c> (ADR-202 D10): the day <c>@day</c> and no health. A life
+    /// that has ended keeps its day.
+    /// </summary>
+    public static string EndLifeSql { get; } =
+        $"UPDATE characters SET {s_lifeEnded.Name} = @day, {s_currentHealth.Name} = 0 WHERE id = @id AND {s_lifeEnded.Name} = 0;";
+
+    // The end of a life is written once: a save collected before the death, or after it, leaves it as it is.
+    private static string Assignment(Column column) => column == s_lifeEnded
+        ? $"{column.Name} = CASE WHEN {column.Name} > 0 THEN {column.Name} ELSE @{column.Name} END"
+        : $"{column.Name} = @{column.Name}";
 
     /// <summary>The parameters of <see cref="InsertSql"/>.</summary>
     public static (string Name, object Value)[] InsertRow(CharacterRecord character, SqlDatabase database)
@@ -161,7 +175,8 @@ internal static class CharacterColumns
             reader.IsDBNull(s_shrineTiles.Ordinal) ? null : reader.GetString(s_shrineTiles.Ordinal)),
         reader.GetString(s_homeWorld.Ordinal) is { Length: > 0 } homeWorld
             ? new CharacterHome(homeWorld, (int)reader.Number(s_homeX.Ordinal), (int)reader.Number(s_homeY.Ordinal))
-            : default);
+            : default,
+        (int)reader.Number(s_lifeEnded.Ordinal));
 
     private sealed class Column
     {

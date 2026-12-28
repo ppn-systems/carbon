@@ -31,6 +31,22 @@ public sealed record WorldRules
         init => field = Enum.IsDefined(value) ? value : throw new ArgumentOutOfRangeException(nameof(value));
     } = Difficulty.Standard;
 
+    /// <summary>Gets a value indicating whether a death ends the life of a character for good (ADR-202 D8).</summary>
+    public bool IsOneLife => this.Difficulty == Difficulty.OneLife;
+
+    /// <summary>Gets a value indicating whether the world may have cheats and creative mode; one life never does.</summary>
+    public bool AllowsCheats => !this.IsOneLife;
+
+    /// <summary>
+    /// Whether a world made with these rules may go on with <paramref name="next"/>: one life is chosen when a world is
+    /// made, so it is neither taken up nor given up later (ADR-202 D8).
+    /// </summary>
+    public bool CanBecome(WorldRules next)
+    {
+        ArgumentNullException.ThrowIfNull(next);
+        return this.IsOneLife == next.IsOneLife;
+    }
+
     /// <summary>Gets what SM and TN are multiplied by.</summary>
     public int PowerRate
     {

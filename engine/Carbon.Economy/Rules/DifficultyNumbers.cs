@@ -23,7 +23,7 @@ public sealed record DifficultyNumbers(
     public static DifficultyNumbers Of(Difficulty difficulty) => difficulty switch
     {
         Difficulty.Relaxed => s_relaxed,
-        Difficulty.Harsh => s_harsh,
+        Difficulty.Harsh or Difficulty.OneLife => s_harsh,
         Difficulty.Standard => s_standard,
         _ => s_standard,
     };

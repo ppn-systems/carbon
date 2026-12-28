@@ -42,6 +42,7 @@ internal sealed class WorldFormControls(WorldDraft draft)
 
     private GameMode _wordedMode;
     private int _wordedLanguage = -1;
+    private bool _wordedCheatsOpen = true;
 
     public MenuTextField Name => _name;
 
@@ -69,16 +70,19 @@ internal sealed class WorldFormControls(WorldDraft draft)
     public void Follow()
     {
         _cheats.IsChecked = draft.AllowCheats;
+        _cheats.IsEnabled = draft.CanAllowCheats;
         _mode.IsEnabled = draft.CanChangeMode;
         _mode.Index = draft.Mode == GameMode.Creative ? 1 : 0;
         int language = GameText.Current.Version;
-        if (_wordedLanguage == language && _wordedMode == draft.Mode)
+        if (_wordedLanguage == language && _wordedMode == draft.Mode && _wordedCheatsOpen == draft.CanAllowCheats)
         {
             return;
         }
 
         _wordedLanguage = language;
+        _wordedCheatsOpen = draft.CanAllowCheats;
         _wordedMode = draft.Mode;
+        _cheats.Note = GameText.Get(draft.CanAllowCheats ? "singleplayer.hint.allow_cheats" : "singleplayer.hint.one_life_cheats");
         string label = GameText.Get(_mode.Index == 1 ? "gamemode.creative" : "gamemode.survival");
         _mode.Text = $"{GameText.Get("singleplayer.field.game_mode")}: {label}";
         _mode.IndexText = $"{_mode.Index + 1}/2";
