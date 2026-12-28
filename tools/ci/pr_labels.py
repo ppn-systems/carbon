@@ -513,21 +513,36 @@ def _verify_repo_label_sync():
         f"only_in_script={sorted(ALL_KNOWN_LABELS - yml_labels)}"
     )
 
-    # release-drafter.yml
+    # release-drafter.yml (v8)
     drafter_path = os.path.join(root, ".github", "release-drafter.yml")
+    drafter_labels = []
     with open(drafter_path, encoding="utf-8") as f:
         in_labels = False
+        labels_indent = 0
         for line in f:
             stripped = line.strip()
-            if stripped == "labels:":
+            indent = len(line) - len(line.lstrip())
+            if stripped.startswith(("change-template:", "pr-template:")):
+                for legacy in ("$TITLE", "$NUMBER", "@$AUTHOR"):
+                    assert legacy not in stripped, f"release-drafter.yml uses legacy v7 placeholder '{legacy}' in {stripped}"
+            single = re.match(r"^(?:-\s+)?label:\s*['\"]([^'\"]+)['\"]", stripped)
+            if single:
+                drafter_labels.append(single.group(1))
+                in_labels = False
+                continue
+            if re.match(r"^(?:-\s+)?labels:\s*$", stripped):
                 in_labels = True
+                labels_indent = indent
                 continue
             if in_labels:
                 m = re.match(r"^-\s+['\"]([^'\"]+)['\"]", stripped)
-                if m:
-                    assert m.group(1) in yml_labels, f"release-drafter.yml references unknown label '{m.group(1)}'"
+                if m and indent >= labels_indent:
+                    drafter_labels.append(m.group(1))
                 elif stripped and not stripped.startswith("#"):
                     in_labels = False
+    assert len(drafter_labels) >= 10, f"Expected >= 10 labels in release-drafter.yml, found {len(drafter_labels)}"
+    for lbl in drafter_labels:
+        assert lbl in yml_labels, f"release-drafter.yml references unknown label '{lbl}'"
 
     # dependabot.yml
     dep_path = os.path.join(root, ".github", "dependabot.yml")
