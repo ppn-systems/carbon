@@ -26,7 +26,7 @@ namespace Carbon.Desktop.Rendering.World.Terrain;
 /// <summary>
 /// Bakes the static geometry of one terrain chunk into a <see cref="ChunkMeshBuilder"/>: the gradient tiles of every
 /// biome, then the borders between land biomes and the shore, then the decals, cliffs and splashes on top of both, and
-/// last the structures. Pure CPU work with no GPU calls, so it runs headless in tests. Owns its scratch buffers, so two
+/// last the structures, in the mesh's raised layer: the ground of every chunk is drawn before what stands on any. Pure CPU work with no GPU calls, so it runs headless in tests. Owns its scratch buffers, so two
 /// renderers never share bake state (audit TS-11). Not thread-safe: one bake at a time per instance.
 /// </summary>
 internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
@@ -141,6 +141,8 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
             }
         }
 
+        // What stands may reach into the next chunk, so it lies apart from the ground (ChunkTerrainRenderer.Render).
+        builder.StartRaised();
         for (int ly = 0; ly < Chunk2D.Size; ly++)
         {
             float tileWorldY = cMinY + (ly * tileSize);
