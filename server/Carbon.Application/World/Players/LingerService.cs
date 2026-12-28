@@ -25,7 +25,7 @@ internal sealed class LingerService(
 
     /// <summary>Gets whether quitting now would leave the player in the world.</summary>
     public bool WouldStay(PlayerState state) =>
-        lingers && !_closed && !state.MustLeaveAtOnce && !state.IsLingering && !state.IsDead && state.Bout is null &&
+        lingers && !_closed && !state.MustLeaveAtOnce && !state.IsLingering && !state.IsDead && !state.IsSpectator && state.Bout is null &&
         !state.IsCreative && !state.IsGodMode && state.IsInCombat(clock.CurrentTick, tickRate);
 
     /// <summary>Keeps the player of <paramref name="connectionId"/> in the world, when a fight holds them there.</summary>

@@ -92,9 +92,18 @@ internal static class CharacterColumns
         $"UPDATE characters SET {s_lifeEnded.Name} = @day, {s_currentHealth.Name} = 0 WHERE id = @id AND {s_lifeEnded.Name} = 0;";
 
     // The end of a life is written once: a save collected before the death, or after it, leaves it as it is.
-    private static string Assignment(Column column) => column == s_lifeEnded
-        ? $"{column.Name} = CASE WHEN {column.Name} > 0 THEN {column.Name} ELSE @{column.Name} END"
-        : $"{column.Name} = @{column.Name}";
+    private static string Assignment(Column column)
+    {
+        if (column == s_lifeEnded)
+        {
+            return $"{column.Name} = CASE WHEN {column.Name} > 0 THEN {column.Name} ELSE @{column.Name} END";
+        }
+
+        // Nor does such a save give health back.
+        return column == s_currentHealth
+            ? $"{column.Name} = CASE WHEN {s_lifeEnded.Name} > 0 THEN 0 ELSE @{column.Name} END"
+            : $"{column.Name} = @{column.Name}";
+    }
 
     /// <summary>The parameters of <see cref="InsertSql"/>.</summary>
     public static (string Name, object Value)[] InsertRow(CharacterRecord character, SqlDatabase database)
