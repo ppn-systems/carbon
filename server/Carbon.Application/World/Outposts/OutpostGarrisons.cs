@@ -32,6 +32,9 @@ internal sealed class OutpostGarrisons(
     // Tiles beyond the layout within which a player counts as having fought at a fall.
     private const int FightMarginTiles = 8;
 
+    // How long the guards are seen running before they are gone.
+    private const int FleeSeconds = 6;
+
     private readonly Dictionary<long, OutpostPlace> _places = [];
     private readonly List<OutpostPlace> _order = [];
 
@@ -110,6 +113,13 @@ internal sealed class OutpostGarrisons(
         {
             raising.Name(_order[i]);
         }
+    }
+
+    /// <summary>Turns the garrison of a fallen place to run; whoever is left is taken away a little later (D6).</summary>
+    public void Rout(OutpostPlace place)
+    {
+        raising.Scatter(place);
+        place.GoneAtTick = clock.CurrentTick + SimulationTicks.CutOff(FleeSeconds, tickRate);
     }
 
     /// <summary>Adds every player at the place to those who fought there.</summary>
