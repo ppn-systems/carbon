@@ -11,7 +11,7 @@ using System.Numerics;
 namespace Carbon.Application.World.Death;
 
 /// <summary>The body of a player who has fallen, for a death and for the rift. Call under the world lock.</summary>
-internal sealed class FallenBody(WorldSimulation simulation, MonsterAggro aggro, StatusEffectService statusEffects)
+internal sealed class FallenBody(WorldSimulation simulation, MonsterAggro aggro, StatusEffectService statusEffects) : IFallenBodies
 {
     /// <summary>Lays the body down: no health, no movement, nothing blocks on it and nothing it asked for is left.</summary>
     public void LayDownLocked(PlayerState victim)

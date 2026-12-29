@@ -52,7 +52,6 @@ World.Construction <> World.Smelting
 World.Construction <> World.Storage
 World.Creative <> World.Players
 World.Death <> World.Needs
-World.Death <> World.Players
 World.Death <> World.Rift
 World.Death <> World.StatusEffects
 World.Defence <> World.Farming

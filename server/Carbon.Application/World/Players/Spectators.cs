@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Application.World.Death;
 using Carbon.Application.World.Pets;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
@@ -18,7 +17,7 @@ internal sealed class Spectators(
     PlayerRegistry players,
     SpatialAoiTracker visibility,
     PetSpawner pets,
-    FallenBody body,
+    IFallenBodies body,
     SpectatorRoll roll)
 {
     public void EnterLocked(PlayerState state)
