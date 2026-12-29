@@ -20,55 +20,100 @@ public sealed class AreaDependencyTests
 {
     private const string PairList = "tests/architecture/Carbon.Architecture.Tests/AreaPairAllowlist.txt";
 
-    private static readonly Lazy<IReadOnlySet<(string From, string To)>> s_edges = new(() => Edges(ApplicationSources()));
+    private const string Composition = "World.Hosting";
+    private const string Shared = "World.Core";
+    private const string Application = "server/Carbon.Application/";
+    private const string TheWorld = "it is the composed world or holds it: it builds the composition and drives it";
+
+    // ADR-215 D3: the files outside World/Hosting that may name a type in it. An entry says why.
+    private static readonly Dictionary<string, string> s_nameTheComposition = new(StringComparer.Ordinal)
+    {
+        ["World/AuthoritativeWorld.cs"] = TheWorld,
+        ["World/AuthoritativeWorldDependencies.cs"] = TheWorld,
+        ["World/ConnectionPort.cs"] = TheWorld,
+        ["World/WorldDirectory.cs"] = TheWorld,
+        ["World/WorldSaveRounds.cs"] = TheWorld,
+        ["World/WorldSessions.cs"] = TheWorld,
+        ["World/WorldSet.cs"] = TheWorld,
+    };
+
+    private static readonly Lazy<IReadOnlySet<Use>> s_uses = new(() => Uses(ApplicationSources()));
+
+    // One file's naming of a type that stands in another area.
+    private sealed record Use(string From, string To, string File);
 
     [Fact]
     public void Areas_DoNotStartToNameEachOther() =>
         Violations.ShouldBeEmpty(
-            Pairs(s_edges.Value).Except(ListedPairs()),
+            Pairs(s_uses.Value).Except(ListedPairs()),
             "a new pair of areas that name each other (ADR-215 D4): move the piece that stands in the wrong area, or put a narrow interface where its user stands");
 
     [Fact]
     public void PairList_NamesOnlyPairsThatStillNameEachOther() =>
-        Violations.ShouldBeEmpty(ListedPairs().Except(Pairs(s_edges.Value)), $"a pair that is broken leaves {PairList}");
+        Violations.ShouldBeEmpty(ListedPairs().Except(Pairs(s_uses.Value)), $"a pair that is broken leaves {PairList}");
+
+    [Fact]
+    public void SharedTypes_NameNoArea() =>
+        Violations.ShouldBeEmpty(
+            s_uses.Value.Where(use => use.From == Shared).Select(use => $"{use.File} names {use.To}"),
+            "World/Core stands below the features (ADR-215 D2): give the type a narrower interface, or leave it with its area");
+
+    [Fact]
+    public void Features_DoNotNameTheComposition() =>
+        Violations.ShouldBeEmpty(
+            FilesNamingTheComposition().Except(s_nameTheComposition.Keys),
+            "a feature does not name World/Hosting (ADR-215 D3): a shared type belongs in World/Core");
+
+    [Fact]
+    public void CompositionExceptions_AreStillNeeded() =>
+        Violations.ShouldBeEmpty(
+            s_nameTheComposition.Keys.Except(FilesNamingTheComposition()),
+            "a file that no longer names World/Hosting leaves the exception list");
 
     [Fact]
     public void Rule_WhenTwoAreasNameEachOther_ReportsThePair() =>
         Assert.Equal(
             ["World.A <> World.B"],
-            Pairs(Edges(
+            Pairs(Uses(Named(
             [
                 "namespace Carbon.Application.World.A; using Carbon.Application.World.B; class One { Two? Other; }",
                 "namespace Carbon.Application.World.B; using Carbon.Application.World.A; class Two { One? Other; }",
-            ])));
+            ]))));
 
     [Fact]
     public void Rule_WhenAPropertyOnlyHasTheNameOfAType_ReportsNothing() =>
-        Assert.Empty(Edges(
+        Assert.Empty(Uses(Named(
         [
             "namespace Carbon.Application.World.A; class One { }",
             "namespace Carbon.Application.World.B; class Two { int One { get; set; } int Get() => this.One; }",
-        ]));
+        ])));
+
+    private static IEnumerable<string> FilesNamingTheComposition() =>
+        s_uses.Value.Where(use => use.To == Composition).Select(use => use.File).Distinct().Order(StringComparer.Ordinal);
+
+    private static IEnumerable<(string File, string Text)> Named(string[] sources) =>
+        sources.Select((source, index) => ($"{index}.cs", source));
 
     private static List<string> ListedPairs() =>
         [.. File.ReadAllLines(Path.Combine(RepositoryLayout.Root, PairList)).Where(line => line.Length > 0 && !line.StartsWith('#'))];
 
-    private static List<string> Pairs(IReadOnlySet<(string From, string To)> edges) =>
-        [.. edges.Where(edge => string.CompareOrdinal(edge.From, edge.To) < 0 && edges.Contains((edge.To, edge.From)))
+    private static List<string> Pairs(IReadOnlySet<Use> uses)
+    {
+        HashSet<(string From, string To)> edges = [.. uses.Select(use => (use.From, use.To))];
+        return [.. edges.Where(edge => string.CompareOrdinal(edge.From, edge.To) < 0 && edges.Contains((edge.To, edge.From)))
             .Select(edge => $"{edge.From} <> {edge.To}")
             .Order(StringComparer.Ordinal)];
+    }
 
-    private static IEnumerable<string> ApplicationSources() =>
+    private static IEnumerable<(string File, string Text)> ApplicationSources() =>
         RepositoryLayout.TrackedFiles("server/Carbon.Application")
-            .Where(file => file.EndsWith(".cs", StringComparison.Ordinal))
-            .Select(file => Path.Combine(RepositoryLayout.Root, file))
-            .Where(File.Exists)
-            .Select(File.ReadAllText);
+            .Where(file => file.EndsWith(".cs", StringComparison.Ordinal) && File.Exists(Path.Combine(RepositoryLayout.Root, file)))
+            .Select(file => (file[Application.Length..], File.ReadAllText(Path.Combine(RepositoryLayout.Root, file))));
 
     // Which area names a type of which other one, as the compiler reads the names.
-    private static HashSet<(string From, string To)> Edges(IEnumerable<string> sources)
+    private static HashSet<Use> Uses(IEnumerable<(string File, string Text)> sources)
     {
-        List<SyntaxTree> trees = [.. sources.Select(source => CSharpSyntaxTree.ParseText(source))];
+        List<SyntaxTree> trees = [.. sources.Select(source => CSharpSyntaxTree.ParseText(source.Text, path: source.File))];
         string platform = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
         CSharpCompilation compilation = CSharpCompilation.Create(
             "Areas",
@@ -84,7 +129,7 @@ public sealed class AreaDependencyTests
                 _ => string.Empty,
             })];
 
-        HashSet<(string From, string To)> edges = [];
+        HashSet<Use> uses = [];
         foreach (SyntaxTree tree in trees)
         {
             SemanticModel model = compilation.GetSemanticModel(tree);
@@ -108,13 +153,13 @@ public sealed class AreaDependencyTests
                     string to = Area(type.ContainingNamespace.ToDisplayString());
                     if (from.Length > 0 && to.Length > 0 && from != to)
                     {
-                        _ = edges.Add((from, to));
+                        _ = uses.Add(new Use(from, to, tree.FilePath));
                     }
                 }
             }
         }
 
-        return edges;
+        return uses;
     }
 
     // "Carbon.Application.World.Hosting.Composition" counts to "World.Hosting".
