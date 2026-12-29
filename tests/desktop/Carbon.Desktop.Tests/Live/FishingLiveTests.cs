@@ -52,10 +52,14 @@ public sealed class FishingLiveTests
 
             FishingSession fishing = alice.Client.Feature<FishingSession>();
             Vector2 pool = new((x + 3.5f) * LiveWorld.TileSize, (y + 0.5f) * LiveWorld.TileSize);
-            fishing.TryAct(pool, seen).Should().BeTrue();
-            await live.UntilAsync(() => fishing.View.Phase == FishingPhase.Bite, "a fish bites", limit: System.TimeSpan.FromSeconds(40)).ConfigureAwait(true);
-            fishing.TryAct(pool, seen).Should().BeTrue();
-            await live.UntilAsync(() => fishing.Fight.IsRunning, "the contest starts").ConfigureAwait(true);
+            // Rubbish comes up without a contest (ADR-209 D7): cast until a fish takes the hook.
+            while (!fishing.Fight.IsRunning)
+            {
+                fishing.TryAct(pool, seen).Should().BeTrue();
+                await live.UntilAsync(() => fishing.View.Phase == FishingPhase.Bite, "a fish bites", limit: System.TimeSpan.FromSeconds(40)).ConfigureAwait(true);
+                fishing.TryAct(pool, seen).Should().BeTrue();
+                await live.UntilAsync(() => fishing.Fight.IsRunning || fishing.View.Phase == FishingPhase.Caught, "the strike tells").ConfigureAwait(true);
+            }
 
             await live.UntilAsync(
                 () =>
@@ -73,7 +77,7 @@ public sealed class FishingLiveTests
                 limit: System.TimeSpan.FromSeconds(40)).ConfigureAwait(true);
 
             fishing.View.Phase.Should().Be(FishingPhase.Caught);
-            await live.UntilAsync(() => alice.Count(fishing.View.ItemId) == 1, "the fish is in the bag").ConfigureAwait(true);
+            await live.UntilAsync(() => alice.Count(fishing.View.ItemId) == FishSizes.Pieces(fishing.View.Size), "the fish is in the bag").ConfigureAwait(true);
             live.ShouldHaveSent(typeof(CastFishingRod), typeof(ReelFishingLine), typeof(PlayFishFight));
         }
     }

@@ -498,8 +498,8 @@
       "facing": "any",
       "x": -6.79,
       "y": 0.0,
-      "rx": 1.07,
-      "ry": 1.07,
+      "rx": 1.0,
+      "ry": 1.0,
       "color": "#FFFFFF",
       "outlineColor": "#0F172A",
       "outlineThickness": 1.0
@@ -508,10 +508,10 @@
       "kind": "ellipse",
       "bone": "root",
       "facing": "any",
-      "x": -6.98,
+      "x": -6.94,
       "y": 0.0,
-      "rx": 0.53,
-      "ry": 0.53,
+      "rx": 0.45,
+      "ry": 0.45,
       "color": "#0F172A"
     }
   ]

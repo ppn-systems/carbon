@@ -3209,7 +3209,7 @@
       "id": "petal_loach",
       "displayName": "Petal Loach",
       "tier": 0,
-      "accentColor": "#FBCFE8",
+      "accentColor": "#FFC1DA",
       "file": "items/petal_loach.cvg.json"
     },
     {
@@ -3225,7 +3225,7 @@
       "id": "mire_catfish",
       "displayName": "Mire Catfish",
       "tier": 0,
-      "accentColor": "#7A7290",
+      "accentColor": "#B6A6CF",
       "file": "items/mire_catfish.cvg.json"
     },
     {
@@ -3281,7 +3281,7 @@
       "id": "ash_lungfish",
       "displayName": "Ash Lungfish",
       "tier": 5,
-      "accentColor": "#B4432E",
+      "accentColor": "#8E716A",
       "file": "items/ash_lungfish.cvg.json"
     },
     {
@@ -3329,7 +3329,7 @@
       "id": "worm_bait",
       "displayName": "Worm Bait",
       "tier": 1,
-      "accentColor": "#E8707E",
+      "accentColor": "#EE7B8B",
       "file": "items/worm_bait.cvg.json"
     },
     {
@@ -3337,7 +3337,7 @@
       "id": "shrimp_bait",
       "displayName": "Shrimp Bait",
       "tier": 1,
-      "accentColor": "#FBBF9B",
+      "accentColor": "#FFC9A8",
       "file": "items/shrimp_bait.cvg.json"
     },
     {
@@ -3345,7 +3345,7 @@
       "id": "heavy_bait",
       "displayName": "Heavy Bait",
       "tier": 1,
-      "accentColor": "#E0B64A",
+      "accentColor": "#E2E8F0",
       "file": "items/heavy_bait.cvg.json"
     },
     {
