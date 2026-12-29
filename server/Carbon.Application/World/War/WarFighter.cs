@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Social.GuildWars;

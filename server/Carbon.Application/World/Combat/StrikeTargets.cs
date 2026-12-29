@@ -5,7 +5,6 @@ using Carbon.Physics.Obstacles;
 using Carbon.Physics.Raycast;
 using System;
 using System.Numerics;
-using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Hitboxes;
 using Carbon.Items.Containers;

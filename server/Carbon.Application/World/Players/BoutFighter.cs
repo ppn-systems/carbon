@@ -1,11 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.World.Players;
 using Carbon.Combat.Statuses;
 using Carbon.Simulation.ECS;
 
-namespace Carbon.Application.World.Bouts;
+namespace Carbon.Application.World.Players;
 
 /// <summary>
 /// A player held in a bout against other players, a duel (ADR-084) or a guild war (ADR-097): nobody dies, nothing wears

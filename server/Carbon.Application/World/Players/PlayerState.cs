@@ -132,7 +132,7 @@ internal sealed class PlayerState
     public bool MustLeaveAtOnce { get; set; }
 
     /// <summary>Gets or sets this player's place in a bout, a duel (ADR-084) or a guild war (ADR-097); <see langword="null"/> otherwise.</summary>
-    public Bouts.BoutFighter? Bout { get; set; }
+    public Players.BoutFighter? Bout { get; set; }
 
     /// <summary>Gets or sets the earliest tick at which a subterranean floor trap may next trigger on this player (ADR-077).</summary>
     public long NextTrapTriggerTick { get; set; }

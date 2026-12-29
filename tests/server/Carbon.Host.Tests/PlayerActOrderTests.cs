@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Projectiles;

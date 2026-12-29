@@ -32,8 +32,6 @@ World.Bounties <> World.Players
 World.Bouts <> World.Combat
 World.Bouts <> World.Duels
 World.Bouts <> World.Needs
-World.Bouts <> World.Players
-World.Bouts <> World.War
 World.Caverns <> World.Combat
 World.Caverns <> World.Players
 World.Caverns <> World.Storage
