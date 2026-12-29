@@ -123,6 +123,11 @@ internal sealed record ServerGameConfig(
                 throw RefusedConfigFile.Because("treasure.json", "treasure.json must be present and valid on the server (ADR-088).");
             }
 
+            if (economy.VillageChests is null)
+            {
+                throw RefusedConfigFile.Because("village_chests.json", "village_chests.json must be present and valid on the server (ADR-072).");
+            }
+
             NeedsConfig needs = Read(catalog, "needs.json", NeedsConfig.LoadFromJson);
             FoodCatalog food = Read(catalog, "food.json", json => FoodCatalog.LoadFromJson(json, needs.FoodMax));
             ProgressionConfig progression = Read(catalog, "progression.json", ProgressionConfig.LoadFromJson);

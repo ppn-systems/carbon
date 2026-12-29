@@ -261,6 +261,26 @@ The walker does not take the same route twice, so the walking rows compare loose
 chunk a frame. What still allocates in steady state is deserialization on the network thread (Nalix and the packet
 formatters).
 
+### First use of an effect sheet
+
+A sheet is read, decoded and halved on the thread pool and uploaded by a later frame, at most two sheets a frame
+(`SpriteVfxLibrary.UploadsPerFrame`). The sheets of the monsters in view and of the hero's ground skills are asked for
+ahead of their first blow. An effect whose sheet is not ready keeps its time and is drawn from the frame it is there.
+
+Time on the loop thread for the first use of the largest sheet (`bubble_burst_large`) and a middle one
+(`impact_blue_large`), on `35fe59e0` and the change on top of it, cloud container, 4 vCPU Intel Xeon at 2.30 GHz,
+software OpenGL under Xvfb, `glFinish` around the timed call, a throwaway harness that is not in the tree. Each figure is
+the range of the medians of three runs of 21 first uses, the two builds run alternately. "Before" is one frame; "after"
+is the frame that asks and, later, the frame that uploads. "Ready" is how long after the request the sheet can be drawn
+in that harness, which looks once a millisecond.
+
+| Sheet, size drawn | Before (ms) | After: asking (ms) | After: uploading (ms) | Ready after (ms) |
+| :--- | ---: | ---: | ---: | ---: |
+| Largest, pixel art | 11.3–27.2 | 0.03 | 0.16 | 12.0–12.2 |
+| Middle, pixel art | 1.3–3.7 | 0.02 | 0.05 | 2.2–2.3 |
+| Largest, full size | 7.2–7.5 | 0.02–0.03 | 0.33–0.36 | 8.0–8.2 |
+| Middle, full size | 0.75–0.84 | 0.02 | 0.08–0.09 | 1.2 |
+
 ### Client start
 
 Recorded on `6a1dc9d`: Release, not AOT-published, cloud container (4 vCPU Intel Xeon, software OpenGL under Xvfb, OpenAL

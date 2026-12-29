@@ -11,7 +11,7 @@ using System;
 namespace Carbon.Application.World.Bouts;
 
 /// <summary>A damage pulse on a fighter of a bout, already applied by the status system. Call under the world lock.</summary>
-internal sealed class BoutPulse(WorldSimulation simulation, CombatService combat, BoutDefeat defeat)
+internal sealed class BoutPulse(WorldSimulation simulation, CombatAnnouncer announcer, BoutDefeat defeat)
 {
     /// <summary>Scales a pulse the opponent caused, shows it, and defeats the fighter it brings down (ADR-084 D4, D6).</summary>
     public void SettleLocked(PlayerState state, BoutFighter fighter, in StatusPulseEvent pulse)
@@ -32,7 +32,7 @@ internal sealed class BoutPulse(WorldSimulation simulation, CombatService combat
             simulation.Entities.SetHealth(state.Entity, hp);
         }
 
-        combat.QueueCombatHit(
+        announcer.QueueCombatHit(
             simulation.Entities.GetTransform(state.Entity).Position,
             simulation.TryGetNetworkIdentity(pulse.Caster, out NetworkIdentity caster)
                 ? caster.NetworkId

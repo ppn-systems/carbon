@@ -224,7 +224,14 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
 
     public long TrainingFinishUtcMs => 0L;
 
-    public void CopyEquippedSkillSlots(Span<ushort> destination) => destination.Clear();
+    public void CopyEquippedSkillSlots(Span<ushort> destination)
+    {
+        destination.Clear();
+        destination[0] = this.EquippedSkill;
+    }
+
+    /// <summary>Gets or sets the skill on the first slot of the bar; 0 for none.</summary>
+    public ushort EquippedSkill { get; set; }
 
     public bool TryAllocateCharacterPoint(global::Carbon.Contracts.Entities.Growth.PointAllocationKind kind, ushort targetId, ushort amount = 1) => false;
 

@@ -17,6 +17,7 @@ using Carbon.Economy.Rift;
 using Carbon.Economy.Seasons;
 using Carbon.Economy.Tower;
 using Carbon.Economy.Trading;
+using Carbon.Economy.Chests;
 using Carbon.Economy.Treasure;
 using Carbon.Economy.Vendor;
 using Carbon.Economy.WorldBoss;
@@ -80,6 +81,8 @@ internal sealed class WorldTables
     public FishingTable? Fishing { get; private set; }
 
     public TreasureTable? Treasure { get; private set; }
+
+    public VillageChestTable? VillageChests { get; private set; }
 
     public TowerTable? Tower { get; private set; }
 
@@ -158,6 +161,7 @@ internal sealed class WorldTables
         this.HunterIncome = economy?.HunterIncome;
         this.Fishing = economy?.Fishing;
         this.Treasure = economy?.Treasure;
+        this.VillageChests = economy?.VillageChests;
         this.Tower = economy?.Tower;
         this.Rift = economy?.Rift;
         this.WorldBoss = economy?.WorldBoss;

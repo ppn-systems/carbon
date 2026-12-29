@@ -275,21 +275,21 @@ public sealed class StaminaPredictionTests : IDisposable
             _session.Feature<GameConfigSession>().Apply(new ConfigCatalog(1, [new ConfigCatalogEntry(StaminaConfig.DocumentName, ConfigContentHash.Compute(json), 1, json)]));
         }
 
-        public void Reset(float current) => this.Locomotion.Stamina.Reset(current);
+        public void Reset(float current) => this.Stamina.Meter.Reset(current);
 
-        public bool Tick(float deltaSeconds, bool wantsSprint, bool isMoving) => this.Locomotion.PredictStaminaTick(deltaSeconds, wantsSprint, isMoving);
+        public bool Tick(float deltaSeconds, bool wantsSprint, bool isMoving) => this.Stamina.PredictTick(deltaSeconds, wantsSprint, isMoving);
 
-        public bool TrySpend(float cost) => this.Locomotion.TryPredictStaminaSpend(cost);
+        public bool TrySpend(float cost) => this.Stamina.TryPredictSpend(cost);
 
-        public bool RefuseSwing(ItemArchetype? held) => this.Locomotion.RefuseSwingWhileExhausted(held);
+        public bool RefuseSwing(ItemArchetype? held) => this.Stamina.RefuseSwingWhileExhausted(held);
 
         public void StatusSync(bool exhausted, uint refusalCount)
         {
             using StaminaChangedEvent sync = new() { Exhausted = exhausted, RefusalCount = refusalCount };
-            this.Locomotion.OnStaminaChangedEvent(sync);
+            this.Stamina.OnStaminaChangedEvent(sync);
         }
 
-        private LocomotionSession Locomotion => _session.Parts.Hero.Locomotion;
+        private StaminaSession Stamina => _session.Parts.Hero.Stamina;
 
         public void SetRegenState(RestMode mode, RestState fatigue, HungerState hunger)
         {

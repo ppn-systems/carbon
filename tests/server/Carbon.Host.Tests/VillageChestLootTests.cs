@@ -2,16 +2,17 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Application.World.Entropy;
-using Carbon.Application.World.Storage;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
+using Carbon.Economy.Chests;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -39,6 +40,9 @@ public sealed class VillageChestLootTests
 {
     private const ulong PlayerConn = 811UL;
 
+    private static readonly VillageChestTable s_table = VillageChestTable.LoadFromJson(
+        File.ReadAllText(RepositoryPaths.ConfigFile(VillageChestTable.FileName)), ItemRules.LoadShippedDefaults().ItemCatalog);
+
     [Fact]
     public void Roll_EveryVillageChestRole_ProducesValidScatteredLoot()
     {
@@ -61,7 +65,7 @@ public sealed class VillageChestLootTests
             HashSet<int> occupiedSlotsSeen = [];
             for (int i = 0; i < 16; i++)
             {
-                ChestState chest = VillageChestLootRoller.Roll(role, tileX: i * 13, tileY: -i * 7, rules, in key);
+                ChestState chest = VillageChestLootRoller.Roll(s_table, role, tileX: i * 13, tileY: -i * 7, rules, in key);
                 chest.IsEmpty.Should().BeFalse($"{role} chest {i} must contain rolled loot");
                 chest.OccupiedCount.Should().BeInRange(2, 6);
 
@@ -103,7 +107,7 @@ public sealed class VillageChestLootTests
 
         for (int i = 0; i < 160 && !(smithyUpgraded && shrineEnchanted && shrineUpgraded); i++)
         {
-            ChestState smithy = VillageChestLootRoller.Roll(VillageBuildingRole.Smithy, i, i * 3, rules, in key);
+            ChestState smithy = VillageChestLootRoller.Roll(s_table, VillageBuildingRole.Smithy, i, i * 3, rules, in key);
             foreach (StoredItemSlot slot in smithy.Slots)
             {
                 if (!slot.IsEmpty && slot.UpgradeLevel > 0)
@@ -112,7 +116,7 @@ public sealed class VillageChestLootTests
                 }
             }
 
-            ChestState shrine = VillageChestLootRoller.Roll(VillageBuildingRole.Shrine, i * 5, -i, rules, in key);
+            ChestState shrine = VillageChestLootRoller.Roll(s_table, VillageBuildingRole.Shrine, i * 5, -i, rules, in key);
             foreach (StoredItemSlot slot in shrine.Slots)
             {
                 if (!slot.IsEmpty && slot.UpgradeLevel > 0)
@@ -139,10 +143,10 @@ public sealed class VillageChestLootTests
         GameplayKey keyA = TestGameplayEntropy.Create(111UL).KeyAt(1UL);
         GameplayKey keyB = TestGameplayEntropy.Create(222UL).KeyAt(1UL);
 
-        ChestState first = VillageChestLootRoller.Roll(VillageBuildingRole.House, 10, 20, rules, in keyA);
-        ChestState same = VillageChestLootRoller.Roll(VillageBuildingRole.House, 10, 20, rules, in keyA);
-        ChestState movedTile = VillageChestLootRoller.Roll(VillageBuildingRole.House, 11, 20, rules, in keyA);
-        ChestState otherKey = VillageChestLootRoller.Roll(VillageBuildingRole.House, 10, 20, rules, in keyB);
+        ChestState first = VillageChestLootRoller.Roll(s_table, VillageBuildingRole.House, 10, 20, rules, in keyA);
+        ChestState same = VillageChestLootRoller.Roll(s_table, VillageBuildingRole.House, 10, 20, rules, in keyA);
+        ChestState movedTile = VillageChestLootRoller.Roll(s_table, VillageBuildingRole.House, 11, 20, rules, in keyA);
+        ChestState otherKey = VillageChestLootRoller.Roll(s_table, VillageBuildingRole.House, 10, 20, rules, in keyB);
 
         first.Slots.ToArray().Should().Equal(same.Slots.ToArray());
         first.Slots.ToArray().Should().NotEqual(movedTile.Slots.ToArray());
@@ -172,14 +176,14 @@ public sealed class VillageChestLootTests
             ];
             for (int c = 0; c < siteChests.Length; c++)
             {
-                if (VillageChestLootRoller.TryRollForSite(siteChests[c], (site * 10) + c, site, site, site * 3, seeded, rules, in key, out ChestState rolled))
+                if (VillageChestLootRoller.TryRollForSite(s_table, siteChests[c], (site * 10) + c, site, site, site * 3, seeded, rules, in key, out ChestState rolled))
                 {
                     rolled.IsEmpty.Should().BeFalse();
                     seeded++;
                 }
             }
 
-            seeded.Should().BeLessThanOrEqualTo(VillageChestLootRoller.MaxStockedChestsPerVillage);
+            seeded.Should().BeLessThanOrEqualTo(s_table.MaxStockedChests);
             if (seeded == 0)
             {
                 emptyVillages++;
@@ -193,7 +197,7 @@ public sealed class VillageChestLootTests
         emptyVillages.Should().BeGreaterThan(5, "some villages have no treasure chests at all");
         stockedVillages.Should().BeGreaterThan(20, "most villages still spawn 2..4 looted chests");
 
-        VillageChestLootRoller.TryRollForSite(VillageBuildingRole.Shrine, 10, 20, 0, 0, VillageChestLootRoller.MaxStockedChestsPerVillage + 5, rules, in key, out ChestState shrineChest)
+        VillageChestLootRoller.TryRollForSite(s_table, VillageBuildingRole.Shrine, 10, 20, 0, 0, s_table.MaxStockedChests + 5, rules, in key, out ChestState shrineChest)
             .Should().BeTrue("shrines always carry loot even beyond village caps");
         shrineChest.IsEmpty.Should().BeFalse();
     }
@@ -224,7 +228,7 @@ public sealed class VillageChestLootTests
                     }
                 }
 
-                snapshots.Count.Should().BeLessThanOrEqualTo(VillageChestLootRoller.MaxStockedChestsPerVillage);
+                snapshots.Count.Should().BeLessThanOrEqualTo(s_table.MaxStockedChests);
                 if (snapshots.Count > 0)
                 {
                     baselineSnapshots = snapshots;

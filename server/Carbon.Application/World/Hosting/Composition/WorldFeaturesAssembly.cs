@@ -158,7 +158,7 @@ internal static class WorldFeaturesAssembly
         Codex = built.Character.Codex,
         CodexLoader = built.Character.CodexLoader,
         CodexSaver = built.Character.CodexSaver,
-        Combat = built.Character.Combat,
+        MonsterDamage = built.Character.MonsterDamage,
         CombatHitScratch = built.Ground.CombatHitScratch,
         Construction = built.Building.Engine,
         CreativeFlight = built.Command.CreativeFlight,

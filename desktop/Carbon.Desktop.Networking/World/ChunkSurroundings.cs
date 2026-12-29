@@ -35,9 +35,14 @@ internal sealed class ChunkSurroundings
         _fetch = fetch ?? throw new ArgumentNullException(nameof(fetch));
     }
 
-    /// <summary>Takes a world just built: its cave mouths and balloons appear as the ring reaches them.</summary>
+    /// <summary>
+    /// Takes a world just built: the building sites of the last one are forgotten, and its cave mouths and balloons appear
+    /// as the ring reaches them.
+    /// </summary>
     public void BeginLocked(ChunkWorld2D world)
     {
+        _construction.ClearLocked();
+
         // The world left behind keeps nothing made ahead for us (ADR-214).
         _ring.World?.ReleaseStream(0);
         _sites = new GeneratedSiteStreamer(world);

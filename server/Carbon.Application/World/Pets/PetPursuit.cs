@@ -1,7 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Physics.Obstacles;
+using Carbon.Physics.Raycast;
 using System.Numerics;
-using Carbon.Application.World.Combat;
 using Carbon.Application.World.Hosting;
 using Carbon.Creatures.Pets;
 using Carbon.Simulation.ECS;
@@ -17,15 +18,15 @@ internal sealed class PetPursuit
 {
     private readonly WorldSimulation _simulation;
     private readonly LivingMonsters _monsters;
-    private readonly CombatService _combat;
+    private readonly IWorldPhysics2D _physics;
     private readonly IWorldClock _clock;
     private readonly float _tileSize;
 
-    public PetPursuit(WorldSimulation simulation, LivingMonsters monsters, CombatService combat, IWorldClock clock, float tileSize)
+    public PetPursuit(WorldSimulation simulation, LivingMonsters monsters, IWorldPhysics2D physics, IWorldClock clock, float tileSize)
     {
         _simulation = simulation;
         _monsters = monsters;
-        _combat = combat;
+        _physics = physics;
         _clock = clock;
         _tileSize = tileSize;
     }
@@ -51,6 +52,6 @@ internal sealed class PetPursuit
 
         float reach = rules.Settings.EngageTiles * _tileSize;
         Vector2 position = _simulation.Entities.GetTransform(monster).Position;
-        return Vector2.DistanceSquared(ownerPosition, position) <= reach * reach && _combat.HasLineOfSight(ownerPosition, position);
+        return Vector2.DistanceSquared(ownerPosition, position) <= reach * reach && LineOfSight.IsClear(_physics, ownerPosition, position);
     }
 }
