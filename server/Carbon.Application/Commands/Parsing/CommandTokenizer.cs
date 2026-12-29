@@ -17,99 +17,95 @@ public static class CommandTokenizer
     {
         if (string.IsNullOrWhiteSpace(rawCommand))
         {
-            return new TokenizedCommand(CommandTokenizeStatus.Empty, string.Empty, []);
+            return Without(CommandTokenizeStatus.Empty);
         }
 
         string trimmed = rawCommand.Trim();
         if (trimmed.Length > ChatLimits.MaxCommandLength)
         {
-            return new TokenizedCommand(CommandTokenizeStatus.TooLong, string.Empty, []);
+            return Without(CommandTokenizeStatus.TooLong);
         }
 
-        ReadOnlySpan<char> span = trimmed.AsSpan();
-        if (span[0] == '/')
+        ReadOnlySpan<char> line = WithoutSlash(trimmed);
+        if (line.IsEmpty)
         {
-            span = span[1..].TrimStart();
-        }
-
-        if (span.IsEmpty)
-        {
-            return new TokenizedCommand(CommandTokenizeStatus.Empty, string.Empty, []);
+            return Without(CommandTokenizeStatus.Empty);
         }
 
         List<string> tokens = [];
-        StringBuilder current = new(32);
-        int i = 0;
-        while (i < span.Length)
+        return TryReadTokens(line, tokens) ? Command(tokens) : Without(CommandTokenizeStatus.UnclosedQuote);
+    }
+
+    private static TokenizedCommand Without(CommandTokenizeStatus status) => new(status, string.Empty, []);
+
+    private static ReadOnlySpan<char> WithoutSlash(string trimmed) =>
+        trimmed[0] == '/' ? trimmed.AsSpan(1).TrimStart() : trimmed;
+
+    /// <summary>Splits a line that does not start with whitespace; <see langword="false"/> when a quote is left open.</summary>
+    private static bool TryReadTokens(ReadOnlySpan<char> line, List<string> tokens)
+    {
+        while (!line.IsEmpty)
         {
-            while (i < span.Length && char.IsWhiteSpace(span[i]))
+            if (line[0] != '"')
             {
-                i++;
+                tokens.Add(ReadWord(ref line));
             }
-
-            if (i >= span.Length)
+            else if (TryReadQuoted(ref line, out string quoted))
             {
-                break;
-            }
-
-            _ = current.Clear();
-            if (span[i] == '"')
-            {
-                i++;
-                bool closed = false;
-                while (i < span.Length)
-                {
-                    char c = span[i++];
-                    if (c == '\\' && i < span.Length)
-                    {
-                        _ = current.Append(span[i++]);
-                        continue;
-                    }
-
-                    if (c == '"')
-                    {
-                        closed = true;
-                        break;
-                    }
-
-                    _ = current.Append(c);
-                }
-
-                if (!closed)
-                {
-                    return new TokenizedCommand(CommandTokenizeStatus.UnclosedQuote, string.Empty, []);
-                }
-
-                tokens.Add(current.ToString());
+                tokens.Add(quoted);
             }
             else
             {
-                while (i < span.Length && !char.IsWhiteSpace(span[i]))
-                {
-                    _ = current.Append(span[i++]);
-                }
-
-                tokens.Add(current.ToString());
+                return false;
             }
+
+            line = line.TrimStart();
         }
 
-        if (tokens.Count == 0)
+        return true;
+    }
+
+    private static string ReadWord(ref ReadOnlySpan<char> line)
+    {
+        int length = 0;
+        while (length < line.Length && !char.IsWhiteSpace(line[length]))
         {
-            return new TokenizedCommand(CommandTokenizeStatus.Empty, string.Empty, []);
+            length++;
         }
 
-        string verb = tokens[0].ToLowerInvariant();
-        if (tokens.Count == 1)
+        string word = line[..length].ToString();
+        line = line[length..];
+        return word;
+    }
+
+    private static bool TryReadQuoted(ref ReadOnlySpan<char> line, out string quoted)
+    {
+        StringBuilder text = new(32);
+        for (int i = 1; i < line.Length; i++)
         {
-            return new TokenizedCommand(CommandTokenizeStatus.Ok, verb, []);
+            if (line[i] == '"')
+            {
+                quoted = text.ToString();
+                line = line[(i + 1)..];
+                return true;
+            }
+
+            if (line[i] == '\\' && i + 1 < line.Length)
+            {
+                i++;
+            }
+
+            _ = text.Append(line[i]);
         }
 
+        quoted = string.Empty;
+        return false;
+    }
+
+    private static TokenizedCommand Command(List<string> tokens)
+    {
         string[] args = new string[tokens.Count - 1];
-        for (int t = 1; t < tokens.Count; t++)
-        {
-            args[t - 1] = tokens[t];
-        }
-
-        return new TokenizedCommand(CommandTokenizeStatus.Ok, verb, args);
+        tokens.CopyTo(1, args, 0, args.Length);
+        return new TokenizedCommand(CommandTokenizeStatus.Ok, tokens[0].ToLowerInvariant(), args);
     }
 }
