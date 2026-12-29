@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Application.World.Hosting;
+namespace Carbon.Application.World.Core;
 
 /// <summary>Why a player moves between worlds; it decides what the journey is allowed to do.</summary>
 internal enum WorldTransferPurpose

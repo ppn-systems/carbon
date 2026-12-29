@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Core;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Abstractions.World.Sinks;

@@ -11,7 +11,6 @@ using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.World;
 using Carbon.Application.Parties;
 using Carbon.Application.World.Arenas;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Rift;
 using System.Threading.Tasks;
 using Carbon.Items.Rift;

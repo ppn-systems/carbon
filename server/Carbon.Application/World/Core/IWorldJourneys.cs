@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
 
-namespace Carbon.Application.World.Hosting;
+namespace Carbon.Application.World.Core;
 
 /// <summary>Moves players between worlds and knows where each one is.</summary>
 internal interface IWorldJourneys

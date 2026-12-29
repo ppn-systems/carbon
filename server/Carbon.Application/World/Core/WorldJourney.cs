@@ -2,7 +2,7 @@
 
 using System.Numerics;
 
-namespace Carbon.Application.World.Hosting;
+namespace Carbon.Application.World.Core;
 
 /// <summary>One move of a player to another place.</summary>
 /// <param name="ConnectionId">Who moves.</param>

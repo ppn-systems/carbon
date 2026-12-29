@@ -5,11 +5,11 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
 using Carbon.Application.World.Arenas;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Quests;
 using Carbon.Application.World.Rift;
 using Carbon.Application.World.Tower;
 using Carbon.Application.World.War;
-using Carbon.Application.World.Hosting;
 using Carbon.Maps.Generators;
 using Carbon.Progression.Quests;
 
