@@ -37,7 +37,7 @@ internal sealed class WorldStoreHydration(
         {
             traderSales.ImportLocked(sales);
             chunks.ImportLocked(deltas);
-            population.PopulateSpawn();
+            population.PopulateAround(chunks.GrowSpawnLocked());
 
             // ADR-096 D8: a restart cancels battles; what broke is built again before the furnaces are counted.
             List<(int X, int Y)> rebuilt = raidRecovery.CancelSavedLocked();
