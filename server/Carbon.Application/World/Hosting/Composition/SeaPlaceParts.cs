@@ -20,12 +20,13 @@ internal sealed class SeaPlaceParts
             built.Ground.Simulation, built.Creature.Creatures, built.Creature.CreatureCatalog, built.Ground.Entropy,
             built.Ground.Clock, tileSize);
         SeaChestFill fill = new(
-            built.Ground.Entropy, built.Ground.Clock, built.Ground.Time, built.Ground.Tables, built.Character.Throws,
-            built.Creature.Creatures, built.Station.ChestContents, built.Ground.Flusher, built.Ground.Players,
-            built.Ground.Simulation, tileSize);
+            new SeaChestRoll(built.Ground.Entropy, built.Ground.Tables, built.Creature.Creatures),
+            new SeaGoldBurst(built.Character.Throws, built.Ground.Players, built.Ground.Simulation, tileSize),
+            built.Station.ChestContents, built.Ground.Flusher, built.Ground.Clock, built.Ground.Time, tileSize);
+        SeaKnownPlaces known = new(
+            built.Ground.ChunkWorld, built.Ground.Players, built.Ground.Simulation, built.Station.SeaLock, tileSize);
         this.Watches = new SeaWatches(
-            built.Ground.Simulation, built.Ground.ChunkWorld, built.Ground.Players, built.Ground.Tables, raising,
-            built.Station.SeaLock, fill, built.Ground.Clock, built.Dependencies.TickRate, tileSize);
+            known, built.Ground.Simulation, built.Ground.Tables, raising, fill, built.Ground.Clock, built.Dependencies.TickRate);
     }
 
     internal SeaWatches? Watches { get; }

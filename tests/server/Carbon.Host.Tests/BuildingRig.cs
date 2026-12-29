@@ -24,6 +24,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
 using Carbon.Application.World.SeaPlaces;
 using Carbon.Simulation.World;
+using Carbon.Testing;
 using NSubstitute;
 
 namespace Carbon.Host.Tests;
@@ -56,7 +57,7 @@ internal sealed class BuildingRig
         ChestHalvesReader halves = new(chunks);
         ChestAccess access = new(
             new LivingPlayers(players, simulation), chunks, permissions, halves,
-            new CryptBossLock(simulation, [], tileSize, WorldLayers.Monster), new SeaChestLock(halves, tables, TimeProvider.System), string.Empty);
+            new CryptBossLock(simulation, [], tileSize, WorldLayers.Monster), new SeaChestLock(halves, tables, new ManualClock()), string.Empty);
         ChestWindows windows = new(players, access, halves, this.Outbound);
         ChestContents contents = new(chunks, halves, windows, static (_, _) => { });
         ChestSpill chests = new(contents, windows, halves, loot.Drops, tileSize);

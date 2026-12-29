@@ -32,7 +32,7 @@ A boat carries its sailor across the open sea, and nothing lies under it to stop
   rough gems, and with a chance of 0.15 a treasure map of that stage. The gold bursts out, shared among those at the
   place. The balance simulation holds one chest to twenty minutes of hunting (check `sea-chest`).
 - **D6 Breath on board.** A sailor above Deep or Abyss water takes back 2 seconds of breath each second
-  (`water.json:aboardDeepRefillPerSecond`); elsewhere the old rate holds. A sailor still spends none. This amends
+  (`water.json:oxygen.aboardDeepRefillPerSecond`); elsewhere the old rate holds. A sailor still spends none. This amends
   ADR-032 D11 and ADR-094 D3, so that diving from a boat is a dive and then a rest, not a tap on the hull.
 - **D7 Seeing it.** From a boat a place is a soft dark shape under the moving water, to a diver it is clear, and bubbles
   rise over it either way. It is marked on the map once seen, is in the legend and is found by `/locate`.

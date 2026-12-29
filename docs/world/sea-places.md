@@ -26,5 +26,5 @@ was emptied.
 
 ## Breath
 
-Sitting in a boat above Deep or Abyss water, breath comes back slowly (`water.json:aboardDeepRefillPerSecond`); see
+Sitting in a boat above Deep or Abyss water, breath comes back slowly (`water.json:oxygen.aboardDeepRefillPerSecond`); see
 [boats](boats.md).
