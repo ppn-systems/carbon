@@ -95,9 +95,16 @@ public sealed class ClothHangTests
     [InlineData(true)]
     public void A_cape_is_blown_east_whichever_way_its_wearer_looks(bool mirrored)
     {
-        CompiledVectorRig rig = new("test", "Test", 1, new ColorRgba(255, 255, 255, 255), 34f, 34f, 30f,
-            Vector2.Zero, Vector2.Zero, Vector2.Zero, new Vector2[(int)VectorBoneId.Count], [], new Dictionary<string, CompiledVectorAnimation>())
+        CompiledVectorRig rig = new(34f, 34f, new Vector2[(int)VectorBoneId.Count], [], new Dictionary<string, CompiledVectorAnimation>())
         {
+            Id = "test",
+            Title = "Test",
+            Level = 1,
+            AccentColor = new ColorRgba(255, 255, 255, 255),
+            HeadTopOffset = 30f,
+            SouthGrip = Vector2.Zero,
+            SideGrip = Vector2.Zero,
+            NorthGrip = Vector2.Zero,
             CapeSpring = new SecondaryMotionConfig(Stiffness: 140f, Damping: 14f, VelocityGain: 0.002f),
         };
         FigureAnimator tracker = new();

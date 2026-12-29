@@ -3,6 +3,7 @@
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
@@ -47,6 +48,11 @@ internal readonly record struct HudWindowFrame(
     bool ReduceMotion = false)
 {
     public BitmapFont Font => this.Fonts.Ui;
+
+    /// <summary>Gets what an item card is drawn on over this window.</summary>
+    public CardSurface CardSurface => new(
+        new CardCanvas(this.SpriteBatch, this.Geometry, this.Skin, this.Fonts, this.Art, this.ScreenProj),
+        this.World, this.ViewportWidth, this.ViewportHeight, this.AnimTime, this.Quality);
 
     /// <summary>Dims the world behind the window; the alpha follows the open/close transition.</summary>
     public void DrawScrim(byte baseAlpha)

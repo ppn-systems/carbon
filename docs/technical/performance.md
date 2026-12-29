@@ -148,6 +148,9 @@ harness, not with a test in the tree.
 
 - Landmark sites are resolved on the thread pool ahead of the player
   ([ADR-114](../adr/ADR-114-landmark-sites-ahead-of-the-player.md)), so that work costs CPU the tick does not.
+- The same workers look for boss lairs in the cells within 4,096 units beyond a lair scan
+  (`BossLairSystem.PrepareDistance`). A cell that nobody looked at ahead, such as one a player is teleported to, costs the
+  tick 80 ms in the median and up to 293 ms, for the search may build river regions far from every player.
 - The river cache counts a region shared by several players once. The price: a region that no player is near, but that
   something still samples (a village's residents), can be trimmed and built again on the tick.
 

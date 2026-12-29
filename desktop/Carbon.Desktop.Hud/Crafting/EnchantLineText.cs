@@ -36,10 +36,11 @@ internal static class EnchantLineText
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(def);
         float value = def.ValueAt(rank);
-        if (def.Effect is EnchantEffect.HealthPerItemLevel or EnchantEffect.ManaPerItemLevel)
+        if (EnchantScaling.GrowsWithItemLevel(def.Effect))
         {
+            // A whole number of points is read more easily than a fraction of one.
             int requiredLevel = rules.Items.TryGet(itemId, out ItemArchetype? item) ? item.RequiredLevel : 1;
-            value = MathF.Round(value * (requiredLevel + 4f));
+            value = MathF.Round(EnchantScaling.Value(def.Effect, value, requiredLevel));
         }
 
         return GameText.Format(EnchantText.EffectKey(def.Effect), new TextArg("value", value, decimals: 1));

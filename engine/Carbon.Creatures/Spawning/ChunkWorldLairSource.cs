@@ -11,7 +11,9 @@ namespace Carbon.Creatures.Spawning;
 /// <summary><see cref="ILairSource"/> over a procedural <see cref="ChunkWorld2D"/>: the <see cref="AbyssLairs"/> of its seed.</summary>
 public sealed class ChunkWorldLairSource : ILairSource
 {
-    private readonly AbyssLairs _lairs;
+    private const int MaxCells = 1024;
+
+    private readonly CellsAhead<(bool Exists, int X, int Y)> _lairs;
     private readonly float _tileSize;
 
     /// <summary>Initializes a new instance of the <see cref="ChunkWorldLairSource"/> class.</summary>
@@ -20,7 +22,11 @@ public sealed class ChunkWorldLairSource : ILairSource
     public ChunkWorldLairSource(ChunkWorld2D world, float lairChance)
     {
         ArgumentNullException.ThrowIfNull(world);
-        _lairs = new AbyssLairs(world.Generator, world.Generator.Seed, lairChance);
+        AbyssLairs lairs = new(world.Generator, world.Generator.Seed, lairChance);
+        _lairs = new CellsAhead<(bool Exists, int X, int Y)>(
+            world,
+            MaxCells,
+            (cellX, cellY) => (lairs.TryGetLair(cellX, cellY, out (int X, int Y) anchor), anchor.X, anchor.Y));
         _tileSize = world.TileSize;
     }
 
@@ -33,8 +39,11 @@ public sealed class ChunkWorldLairSource : ILairSource
     /// <inheritdoc/>
     public bool TryGetLair(int cellX, int cellY, out Vector2 anchor)
     {
-        bool found = _lairs.TryGetLair(cellX, cellY, out (int X, int Y) tile);
-        anchor = found ? new Vector2((tile.X + 0.5f) * _tileSize, (tile.Y + 0.5f) * _tileSize) : default;
-        return found;
+        (bool exists, int x, int y) = _lairs.Get(cellX, cellY);
+        anchor = exists ? new Vector2((x + 0.5f) * _tileSize, (y + 0.5f) * _tileSize) : default;
+        return exists;
     }
+
+    /// <inheritdoc/>
+    public void Prepare(int cellX, int cellY) => _lairs.Prepare(cellX, cellY);
 }

@@ -22,20 +22,22 @@ internal static class PropArtCompiler
 
         List<List<CvgShapeDto>> crowns = Crowns(dto, filePath);
         return new CompiledPropArt(
-            dto.PropType,
-            dto.Id,
-            dto.DisplayName,
             dto.DesignRadius,
-            dto.HasCanopy,
-            dto.AllowMirror,
-            dto.IsWoody,
-            dto.IsIcy,
             dto.RareLastVariantChance,
-            Light(dto),
-            [.. Bodies(dto, filePath).ConvertAll(body => PerPalette(dto, body, filePath))],
-            [.. crowns.ConvertAll(crown => PerPalette(dto, crown, filePath))],
-            PerPalette(dto, dto.RemnantShapes, filePath),
-            new Vector2(dto.CrownAnchor.X, dto.CrownAnchor.Y));
+            [.. Bodies(dto, filePath).ConvertAll(body => PerPalette(dto, body, filePath))])
+        {
+            PropType = dto.PropType,
+            Id = dto.Id,
+            DisplayName = dto.DisplayName,
+            HasCanopy = dto.HasCanopy,
+            AllowMirror = dto.AllowMirror,
+            IsWoody = dto.IsWoody,
+            IsIcy = dto.IsIcy,
+            Light = Light(dto),
+            CanopyCrowns = [.. crowns.ConvertAll(crown => PerPalette(dto, crown, filePath))],
+            RemnantVariants = PerPalette(dto, dto.RemnantShapes, filePath),
+            CrownAnchor = new Vector2(dto.CrownAnchor.X, dto.CrownAnchor.Y),
+        };
     }
 
     // The ground shapes and the other bodies of the prop.

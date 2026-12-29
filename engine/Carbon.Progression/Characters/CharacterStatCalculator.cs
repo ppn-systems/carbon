@@ -177,8 +177,8 @@ public static class CharacterStatCalculator
     }
 
     /// <summary>
-    /// Adds the stat lines of one usable item (ADR-052): Vitality and Arcane Lining scale with the item's required level
-    /// (<c>value × (requiredLevel + 4)</c>), Crit Focus, Swift Hand and Swift Boots add percent points.
+    /// Adds the stat lines of one usable item (ADR-052): Hale Heart and Arcane Lining scale with the item's required level
+    /// (<see cref="EnchantScaling"/>), Crit Focus, Swift Hand and Swift Boots add percent points.
     /// </summary>
     private static void AddEnchantStats(ItemRules rules, in ItemSlot slot, ref float hp, ref float mp, ref float crit, ref float attackSpeed, ref float moveSpeed)
     {
@@ -188,9 +188,9 @@ public static class CharacterStatCalculator
         }
 
         EnchantmentCatalog enchants = rules.Enchantments;
-        float levelScale = (rules.Items.TryGet(slot.ItemId, out ItemArchetype? def) ? def.RequiredLevel : 1) + 4f;
-        hp += enchants.SumEffect(in slot, EnchantEffect.HealthPerItemLevel) * levelScale;
-        mp += enchants.SumEffect(in slot, EnchantEffect.ManaPerItemLevel) * levelScale;
+        int requiredLevel = rules.Items.TryGet(slot.ItemId, out ItemArchetype? def) ? def.RequiredLevel : 1;
+        hp += EnchantScaling.Value(EnchantEffect.HealthPerItemLevel, enchants.SumEffect(in slot, EnchantEffect.HealthPerItemLevel), requiredLevel);
+        mp += EnchantScaling.Value(EnchantEffect.ManaPerItemLevel, enchants.SumEffect(in slot, EnchantEffect.ManaPerItemLevel), requiredLevel);
         crit += enchants.SumEffect(in slot, EnchantEffect.CritChancePercent) * 0.01f;
         attackSpeed += enchants.SumEffect(in slot, EnchantEffect.AttackSpeedPercent) * 0.01f;
         moveSpeed += enchants.SumEffect(in slot, EnchantEffect.MoveSpeedPercent) * 0.01f;
