@@ -135,7 +135,7 @@ public sealed class ArenaBossTests
         foreach ((Entity Entity, ulong NetworkId, NpcActorProfile Profile, Vector2 Position) minion in called)
         {
             MonsterDefinition def = catalog.GetDefinition(simulation.Entities.GetComponent<MonsterComponent>(minion.Entity).MonsterIndex);
-            float expected = ArenaGrounds.StatsAt(def, Systems(f.Tower).Spawner.Scaling.Config.StatCurves, level).MaxHealth;
+            float expected = Systems(f.Tower).Spawner.Scaling.ComputeInArena(level, def).MaxHealth;
             minion.Profile.Level.Should().Be((ushort)level);
             simulation.Entities.GetHealth(minion.Entity).Max.Should().BeApproximately(expected, 0.01f);
             simulation.Entities.GetComponent<AiBrainComponent>(minion.Entity).LeashRadius
@@ -189,7 +189,7 @@ public sealed class ArenaBossTests
         lock (WorldProbe.Gate(f.Tower))
         {
             grounds.SpawnMonster(bossId, 60, MonsterRank.Boss, x, y, 2);
-            grounds.BindSpawned();
+            WorldProbe.BindSpawned(f.Tower);
         }
 
         (Entity Entity, ulong NetworkId, NpcActorProfile Profile, Vector2 Position) boss = f.Monsters().Single(m => !before.Contains(m.NetworkId));

@@ -10,12 +10,12 @@ using Carbon.Progression.Quests;
 namespace Carbon.Application.World.Tower;
 
 /// <summary>What a cleared floor counts for. Call under the tower world's lock.</summary>
-internal sealed class TowerFloorClears(TowerLedger ledger, ArenaGrounds grounds, PlayerDeeds deeds, PlayerRegistry players)
+internal sealed class TowerFloorClears(TowerLedger ledger, ArenaWayHome wayHome, PlayerDeeds deeds, PlayerRegistry players)
 {
     public void Record(TowerRun run)
     {
         ledger.NoteTowerBest(run.CharacterId, run.Floor);
-        grounds.RequestProgressSave();
+        wayHome.RequestProgressSave();
         deeds.ReachCounter(run.CharacterId, AchievementCounter.TowerFloor, (uint)Math.Max(0, run.Floor));
         if (players.TryGetByConnection(run.ConnectionId, out PlayerState? climber))
         {

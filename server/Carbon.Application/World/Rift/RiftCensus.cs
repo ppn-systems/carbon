@@ -19,7 +19,7 @@ internal sealed class RiftCensus(
     PlayerRegistry players,
     Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
     WorldSimulation simulation,
-    ArenaGrounds grounds,
+    ArenaWayHome wayHome,
     RiftBodies bodies,
     RiftModifierEffects effects)
 {
@@ -30,7 +30,7 @@ internal sealed class RiftCensus(
         // Whoever stands here without a place (restart, admin move, ended run) goes back to Skyhaven.
         foreach (KeyValuePair<ulong, PlayerState> kvp in players)
         {
-            if (runs.FindMember(kvp.Value.SourceCharacter.Id, out _) is null && grounds.SendOut(kvp.Key))
+            if (runs.FindMember(kvp.Value.SourceCharacter.Id, out _) is null && wayHome.SendOut(kvp.Key))
             {
                 bodies.Restore(kvp.Value);
             }

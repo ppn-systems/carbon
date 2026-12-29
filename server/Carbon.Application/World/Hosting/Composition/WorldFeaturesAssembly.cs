@@ -134,6 +134,7 @@ internal static class WorldFeaturesAssembly
         StationAccess = built.Field.StationAccess,
         LifecycleEvents = built.Ground.LifecycleEvents,
         Arenas = built.Arena.Arenas,
+        WayHome = built.Arena.WayHome,
         ArenaDispatch = built.Tick.ArenaDispatch,
         Invitations = built.Ground.Invitations,
         Notices = built.Ground.Notices,

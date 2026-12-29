@@ -103,7 +103,7 @@ public sealed class MonsterArrivalWorldTests
         lock (WorldProbe.Gate(f.Tower))
         {
             grounds.SpawnMonster("gnoll_warchief", 60, MonsterRank.Boss, originX, originY, 0);
-            grounds.BindSpawned();
+            WorldProbe.BindSpawned(f.Tower);
         }
 
         Vector2 boss = f.Monsters().Single(m => !before.Contains(m.NetworkId)).Position;
