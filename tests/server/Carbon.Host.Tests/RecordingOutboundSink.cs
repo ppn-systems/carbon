@@ -11,6 +11,7 @@ using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Maps.Days;
 using Carbon.Contracts.Maps.Shrines;
 using Carbon.Contracts.Maps.Travel;
+using Carbon.Simulation.Fishing;
 using Carbon.Contracts.Social.Notices;
 using System;
 using Carbon.Contracts.Items.Storage;
@@ -277,8 +278,21 @@ internal sealed class RecordingOutboundSink : TestSinks
 
     public override void SendQuestChangedEvent(ulong connectionId, CharacterQuest quest) => this.QuestStatuses.Add((connectionId, quest));
 
-    public override void SendFishingChangedEvent(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId) =>
+    /// <summary>Gets who was told that a catch was perfect.</summary>
+    public List<ulong> PerfectCatches { get; } = [];
+
+    public override void SendFishingChangedEvent(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId, bool isPerfect)
+    {
         this.FishingStatuses.Add((connectionId, phase, tileX, tileY, itemId));
+        if (isPerfect)
+        {
+            this.PerfectCatches.Add(connectionId);
+        }
+    }
+
+    public List<(ulong ConnectionId, FishFightSetup Setup)> FishFights { get; } = [];
+
+    public override void SendFishFightStartedEvent(ulong connectionId, FishFightSetup setup) => this.FishFights.Add((connectionId, setup));
 
     public List<(ulong[] Recipients, ulong NetworkId, SeenCast Cast, int TileX, int TileY, ushort ItemId)> AnglersSeen { get; } = [];
 

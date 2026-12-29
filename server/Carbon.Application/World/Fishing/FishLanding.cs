@@ -11,19 +11,14 @@ using Carbon.Items.Containers;
 
 namespace Carbon.Application.World.Fishing;
 
-/// <summary>A reel in time: the fish, what it counts for, the map it may bring up and the wear on the rod.</summary>
+/// <summary>A contest won: the fish, what it counts for, the map it may bring up and the wear on the rod.</summary>
 internal sealed class FishLanding(
-    BitingFish biting, CatchBag bag, PlayerDeeds deeds, MapSources maps, EquipmentWearService toolWear, FishingLines lines)
+    CatchBag bag, PlayerDeeds deeds, MapSources maps, EquipmentWearService toolWear, FishingLines lines)
 {
     public void LandLocked(PlayerState state)
     {
         FishingLine line = state.Fishing;
-        uint fishId = biting.RollLocked(state);
-        if (fishId == 0U)
-        {
-            lines.EndLocked(state, FishingPhase.Cancelled);
-            return;
-        }
+        uint fishId = line.Fight!.FishId;
 
         Span<ItemSlot> before = stackalloc ItemSlot[state.Inventory.Capacity];
         state.Inventory.Slots.CopyTo(before);
@@ -39,6 +34,6 @@ internal sealed class FishLanding(
         }
 
         bag.CommitLocked(state, before);
-        lines.EndLocked(state, FishingPhase.Caught, fishId);
+        lines.EndLocked(state, FishingPhase.Caught, fishId, line.Fight.State.IsPerfect);
     }
 }

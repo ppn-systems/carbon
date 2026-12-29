@@ -181,11 +181,21 @@ A line in the water is read from across the screen, moment by moment ([fishing](
 - **Loud only once.** The bite is the one moment with a mark over it; every other one stays on the water.
 - **The rod keeps clear.** It crosses the face in no direction, resting or cast, and its line starts at its drawn end, bent or straight.
 - **The catch is the fish's picture**, held above the head large enough to tell the species, with its name; rarity is said by the word and a 3 px bar, never by colour alone.
+- The contest on the own line is drawn on square cells of its own, over the world (`FishFightRenderer`); its figure of a fish is one for every species.
 - A cast keeps to a vertex budget besides the figure, the rod and the plate (`FishingStoryTests`), adds no draw call and allocates nothing in a frame; its line is one quad for each straight run of cells.
 
 ## Shots and spells
 
 A shot is told apart from another in solid black by its form, and by whose it is: a hero's has a dark outline and a whole tail, a monster's a red leading edge and a broken one. Its element's colour says what it does, the same colour its danger zone and burst have. The table is in [combat-animation.md §3.12](combat-animation.md#312-shots).
+
+## What a hero carries
+
+- A tool carried on the shoulder goes behind the head, and in profile a hammer or hoe wound up passes behind the ear; neither crosses the eye.
+- The hand on a grip is as round as the free one, with a crease for its thumb.
+- A cape is told from behind by its hem and its work, another for each chest style (`CapeHem`, `CapeTrim`).
+- Short hair from behind has an ear at each side, a nape in locks and shade on the side away from the light; cropped hair shows its crown too.
+- An arrow has a steel or bone point ahead and feathers that open backward, so its way is read in all eight directions.
+- An item icon shows the thing itself, never what it grows into or what a button does: a seed is a tied pouch with an emblem of its crop, a hide is a spread skin, a gem is a cut stone.
 
 ## Nothing on the hero
 

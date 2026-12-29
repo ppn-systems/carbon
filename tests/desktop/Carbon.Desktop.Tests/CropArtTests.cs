@@ -113,7 +113,7 @@ public sealed class CropArtTests
         ((Action)(() => CropArt.LookOf(CropKind.None, 1, 0f))).Should().Throw<ArgumentOutOfRangeException>();
 
     private static IEnumerable<CropBlock> Posed(CropLook look) =>
-        look.Picture.Blocks.ToArray().Select(block => look.Picture.Posed(in block, 0, look.Taller));
+        look.Picture.Blocks.ToArray().Select(block => look.Picture.Posed(in block, 0));
 
     private static int Top(CropLook look) => Posed(look).Min(block => block.Row);
 

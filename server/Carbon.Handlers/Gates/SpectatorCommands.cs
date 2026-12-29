@@ -73,6 +73,7 @@ internal static class SpectatorCommands
         MapOpCode.ClearPlot,
         AdventureOpCode.CastFishingRod,
         AdventureOpCode.ReelFishingLine,
+        AdventureOpCode.PlayFishFight,
         MapOpCode.HarvestProp,
         ItemOpCode.CreateAuction,
         ItemOpCode.BuyAuction,

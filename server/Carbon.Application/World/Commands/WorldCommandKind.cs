@@ -253,4 +253,7 @@ internal enum WorldCommandKind : byte
 
     /// <summary>Sleep until dawn (ADR-200 D6).</summary>
     SleepUntilDawn = 135,
+
+    /// <summary>The next steps of a fishing contest (ADR-208): Arg0 the first step, Arg1 the count, the tile the bits.</summary>
+    FishingPlay = 136,
 }

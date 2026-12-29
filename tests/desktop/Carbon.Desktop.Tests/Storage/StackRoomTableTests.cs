@@ -176,7 +176,7 @@ public sealed class StackRoomTableTests
         ItemSlot[] bag = FullBagBut(3, slot).Slots.ToArray();
         List<string> said = [];
         FishingSession fishing = new(
-            (_, _) => Task.FromResult(OpStatus.Ok), () => Task.FromResult(OpStatus.Ok), said.Add, () => bag, s_rules.GetMaxStackSize);
+            (_, _) => Task.FromResult(OpStatus.Ok), () => Task.FromResult(OpStatus.Ok), (_, _, _) => Task.FromResult(OpStatus.Ok), said.Add, () => bag, s_rules.GetMaxStackSize);
         foreach (FishingPhase phase in (FishingPhase[])[FishingPhase.Waiting, FishingPhase.Bite, FishingPhase.Caught])
         {
             using FishingChangedEvent status = new() { Phase = phase, ItemId = fishId };

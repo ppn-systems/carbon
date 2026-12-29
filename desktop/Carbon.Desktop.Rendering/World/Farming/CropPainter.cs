@@ -19,7 +19,7 @@ internal static class CropPainter
         // The blocks are in painting order: the outline first, then each ink over the ones under it.
         foreach (CropBlock block in look.Picture.Blocks)
         {
-            CropBlock at = look.Picture.Posed(in block, lean, look.Taller);
+            CropBlock at = look.Picture.Posed(in block, lean);
             WildPixels.Block(batch, origin, at.Column, at.Row, at.Columns, at.Rows, CropPalette.ColourOf(at.Ink), cell);
         }
     }

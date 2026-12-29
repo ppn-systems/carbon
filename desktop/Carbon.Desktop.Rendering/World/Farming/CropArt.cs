@@ -16,13 +16,20 @@ internal static class CropArt
         CropDrawings.WheatMound, CropDrawings.CarrotMound, CropDrawings.PotatoMound,
         CropDrawings.TomatoMound, CropDrawings.PumpkinMound, CropDrawings.MoonflowerMound);
 
-    private static readonly CropPicture[] s_plants = Compile(
+    private static readonly CropSketch[] s_sketches =
+    [
         CropDrawings.WheatSprout, CropDrawings.WheatYoung, CropDrawings.WheatGrown, CropDrawings.WheatRipe,
         CropDrawings.CarrotSprout, CropDrawings.CarrotYoung, CropDrawings.CarrotGrown, CropDrawings.CarrotRipe,
         CropDrawings.PotatoSprout, CropDrawings.PotatoYoung, CropDrawings.PotatoGrown, CropDrawings.PotatoRipe,
         CropDrawings.TomatoSprout, CropDrawings.TomatoYoung, CropDrawings.TomatoGrown, CropDrawings.TomatoRipe,
         CropDrawings.PumpkinSprout, CropDrawings.PumpkinYoung, CropDrawings.PumpkinGrown, CropDrawings.PumpkinRipe,
-        CropDrawings.MoonflowerSprout, CropDrawings.MoonflowerYoung, CropDrawings.MoonflowerGrown, CropDrawings.MoonflowerRipe);
+        CropDrawings.MoonflowerSprout, CropDrawings.MoonflowerYoung, CropDrawings.MoonflowerGrown, CropDrawings.MoonflowerRipe,
+    ];
+
+    private static readonly CropPicture[] s_plants = Compile(s_sketches);
+
+    // The same plants in the second half of a stage, each drawn anew round its longer stem.
+    private static readonly CropPicture[] s_taller = Compile(Array.ConvertAll(s_sketches, sketch => sketch.Grown()));
 
     /// <summary>
     /// Gets what a crop shows at a stage: its seed mound for the first half of stage 0, its sprout after, and from stage 1
@@ -39,7 +46,8 @@ internal static class CropArt
         }
 
         int grown = Math.Clamp(stage, 0, FarmingRules.RipeStage);
-        return new CropLook(s_plants[(index * Stages) + grown], Taller: secondHalf && grown > 0 && grown < FarmingRules.RipeStage);
+        bool taller = secondHalf && grown > 0 && grown < FarmingRules.RipeStage;
+        return new CropLook((taller ? s_taller : s_plants)[(index * Stages) + grown], taller);
     }
 
     private static int IndexOf(CropKind crop) => crop switch

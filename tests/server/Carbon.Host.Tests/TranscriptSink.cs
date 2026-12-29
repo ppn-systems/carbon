@@ -22,6 +22,7 @@ using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Commands;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Progression.Quests;
+using Carbon.Simulation.Fishing;
 using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
@@ -110,8 +111,11 @@ internal sealed class TranscriptSink : TestSinks
     public override void SendQuestChangedEvent(ulong connectionId, CharacterQuest quest) =>
         this.Record(nameof(SendQuestChangedEvent), connectionId, quest);
 
-    public override void SendFishingChangedEvent(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId) =>
-        this.Record(nameof(SendFishingChangedEvent), connectionId, phase, tileX, tileY, itemId);
+    public override void SendFishingChangedEvent(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId, bool isPerfect) =>
+        this.Record(nameof(SendFishingChangedEvent), connectionId, phase, tileX, tileY, itemId, isPerfect);
+
+    public override void SendFishFightStartedEvent(ulong connectionId, FishFightSetup setup) =>
+        this.Record(nameof(SendFishFightStartedEvent), connectionId, setup?.ZoneSize, setup?.MarkStart, setup?.GaugeStart, setup?.Moves.Length);
 
     public override void SendAnglerSeenEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, SeenCast cast, int tileX, int tileY, ushort itemId) =>
         this.Record(nameof(SendAnglerSeenEvent), recipientConnectionIds.ToArray(), networkId, cast, tileX, tileY, itemId);

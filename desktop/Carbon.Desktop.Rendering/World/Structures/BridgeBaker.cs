@@ -94,12 +94,12 @@ internal static class BridgeBaker
 
             if (!hasW)
             {
-                RopeAlong(in t, x + (1.5f * u), y, u, upright: true, ends: !bridgeS);
+                RopeAlong(in t, x + (2f * u), y, u, upright: true, ends: !bridgeS);
             }
 
             if (!hasE)
             {
-                RopeAlong(in t, x + (28.5f * u), y, u, upright: true, ends: !bridgeS);
+                RopeAlong(in t, x + (28f * u), y, u, upright: true, ends: !bridgeS);
             }
         }
         else
@@ -138,12 +138,12 @@ internal static class BridgeBaker
 
             if (!hasN)
             {
-                RopeAlong(in t, x, y + (1.5f * u), u, upright: false, ends: !bridgeE);
+                RopeAlong(in t, x, y + (2f * u), u, upright: false, ends: !bridgeE);
             }
 
             if (!hasS)
             {
-                RopeAlong(in t, x, y + (28.5f * u), u, upright: false, ends: !bridgeE);
+                RopeAlong(in t, x, y + (28f * u), u, upright: false, ends: !bridgeE);
             }
         }
     }
@@ -155,23 +155,24 @@ internal static class BridgeBaker
         ColorRgba shadow = new(62, 40, 20, 255);
         ColorRgba rope = new(201, 174, 120, 255);
         ColorRgba post = new(118, 78, 42, 255);
-        float wide = 2f * u;
+        // Every edge lies on an even unit and a twist follows each two units of rope, so that they come out alike.
+        float step = 2f * u;
         float length = 32f * u;
-        t.Rect(x - (0.5f * u), y - (0.5f * u), upright ? wide + u : length + u, upright ? length + u : wide + u, shadow);
-        t.Rect(x, y, upright ? wide : length, upright ? length : wide, rope);
-        for (int twist = 0; twist < 6; twist++)
+        t.Rect(upright ? x + step : x, upright ? y : y + step, upright ? step : length, upright ? length : step, shadow);
+        t.Rect(x, y, upright ? step : length, upright ? length : step, rope);
+        for (int twist = 0; twist < 8; twist++)
         {
-            float along = ((twist * 5f) + 3f) * u;
-            t.Rect(upright ? x : x + along, upright ? y + along : y, upright ? wide : u, upright ? u : wide, shadow);
+            float along = ((twist * 4f) + 2f) * u;
+            t.Rect(upright ? x : x + along, upright ? y + along : y, step, step, shadow);
         }
 
         for (int end = 0; end < (ends ? 2 : 1); end++)
         {
-            float along = (end == 0 ? 1f : 27f) * u;
-            float left = upright ? x - (1f * u) : x + along;
-            float top = upright ? y + along : y - (1f * u);
-            t.Rect(left, top, 4f * u, 4f * u, shadow);
-            t.Rect(left + (0.8f * u), top + (0.8f * u), 2.4f * u, 2.4f * u, post);
+            float along = (end == 0 ? 0f : 26f) * u;
+            float left = upright ? x - step : x + along;
+            float top = upright ? y + along : y - step;
+            t.Rect(left + step, top + step, 2f * step, 2f * step, shadow);
+            t.Rect(left, top, 2f * step, 2f * step, post);
         }
     }
 }

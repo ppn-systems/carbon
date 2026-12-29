@@ -110,6 +110,7 @@ internal sealed class WorldCommandExecutor
             WorldCommandKind.DestroyInventoryItem, WorldCommandKind.RepairItem, WorldCommandKind.EnchantItem,
             WorldCommandKind.SocketItem, WorldCommandKind.DrillSocket, WorldCommandKind.SeasonExchange, WorldCommandKind.CreativeSpawnItem,
             WorldCommandKind.CharacterRespec, WorldCommandKind.FishingCast, WorldCommandKind.FishingReel,
+            WorldCommandKind.FishingPlay,
             WorldCommandKind.QuestTurnIn, WorldCommandKind.FarmPlant, WorldCommandKind.FarmWater,
             WorldCommandKind.FarmHarvest, WorldCommandKind.FarmClear, WorldCommandKind.BountyClaim);
         Require(

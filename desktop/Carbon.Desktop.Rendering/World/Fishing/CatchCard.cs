@@ -9,7 +9,8 @@ namespace Carbon.Desktop.Rendering.World.Fishing;
 /// <param name="ItemId">The fish.</param>
 /// <param name="Anchor">The point of the world the plate stands on: just above the fish.</param>
 /// <param name="Alpha">0 to 1 as it comes and goes.</param>
-internal readonly record struct CatchCard(uint ItemId, Vector2 Anchor, float Alpha)
+/// <param name="IsPerfect">Whether the contest for it was perfect.</param>
+internal readonly record struct CatchCard(uint ItemId, Vector2 Anchor, float Alpha, bool IsPerfect = false)
 {
     private const float EnterSeconds = 0.18f;
     private const float LeaveSeconds = 0.13f;

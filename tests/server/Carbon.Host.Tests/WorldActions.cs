@@ -9,6 +9,11 @@ using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Creative;
+using Carbon.Application.World.Fishing;
+using Carbon.Application.World.Players;
+using Carbon.Contracts.Adventures.Fishing;
+using Carbon.Simulation.Fishing;
+using FluentAssertions;
 using Carbon.Combat.War;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Death;
@@ -47,6 +52,55 @@ internal static class WorldActions
 
     public static OpStatus TryFishingReel(this AuthoritativeWorld world, ulong connectionId) =>
         RunFishing(world, WorldCommandKind.FishingReel, connectionId, 0, 0);
+
+    public static OpStatus TryPlayFishFight(this AuthoritativeWorld world, ulong connectionId, int firstStep, int count, ulong held) =>
+        world.Features.FishingRequests.Run(new WorldCommand(
+            WorldCommandKind.FishingPlay, connectionId, unchecked((int)(uint)held), unchecked((int)(held >> 32)),
+            default, default, (ushort)firstStep, (ushort)count, 0, 0)).Status;
+
+    /// <summary>
+    /// Sends the next half second of a player who holds the mark in the middle of the zone and reacts at once, and says
+    /// whether the contest still runs. The world has to step <see cref="FightBatchTicks"/> before the next one.
+    /// </summary>
+    public static bool PlayFishBatch(this AuthoritativeWorld world, ulong connectionId)
+    {
+        world.Players.TryGetByConnection(connectionId, out PlayerState? angler).Should().BeTrue();
+        FishFight fight = angler!.Fishing.Fight!;
+        FishFightState state = fight.State;
+        int first = state.Step;
+        (int count, ulong held) = HoldingTheMark(fight.Setup, ref state, FightBatchTicks);
+        world.TryPlayFishFight(connectionId, first, count, held).Should().Be(OpStatus.Ok);
+        return angler.Fishing.Phase == FishingPhase.Fighting;
+    }
+
+    /// <summary>Plays the running contest to its end, stepping a world of 30 ticks a second.</summary>
+    public static void LandFish(this AuthoritativeWorld world, ulong connectionId)
+    {
+        while (world.PlayFishBatch(connectionId))
+        {
+            for (int tick = 0; tick < FightBatchTicks; tick++)
+            {
+                world.StepFixedTick();
+            }
+        }
+    }
+
+    /// <summary>The next steps of that player from <paramref name="state"/>, at most <paramref name="most"/>, as bits.</summary>
+    public static (int Count, ulong Held) HoldingTheMark(FishFightSetup setup, ref FishFightState state, int most)
+    {
+        ulong held = 0UL;
+        int count = 0;
+        for (; count < most && state.Outcome == FishFightOutcome.Running; count++)
+        {
+            bool holds = state.Mark > state.Zone + (setup.ZoneSize / 2) + (state.Speed * 4);
+            held |= holds ? 1UL << count : 0UL;
+            FishFightRule.Step(setup, ref state, holds);
+        }
+
+        return (count, held);
+    }
+
+    public const int FightBatchTicks = 15;
 
     private static OpStatus RunFishing(AuthoritativeWorld world, WorldCommandKind kind, ulong connectionId, int tileX, int tileY) =>
         world.Features.FishingRequests.Run(new WorldCommand(kind, connectionId, tileX, tileY, default, default, 0, 0, 0, 0)).Status;

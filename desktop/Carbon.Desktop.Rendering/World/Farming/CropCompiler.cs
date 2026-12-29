@@ -27,7 +27,7 @@ internal static class CropCompiler
             CoverPaint(blocks, cells, sketch.Hinge, head);
         }
 
-        return new CropPicture(sketch.Hinge, [.. blocks], sketch.Rise);
+        return new CropPicture(sketch.Hinge, [.. blocks]);
     }
 
     // The outline of one half may run under any colour of that half.

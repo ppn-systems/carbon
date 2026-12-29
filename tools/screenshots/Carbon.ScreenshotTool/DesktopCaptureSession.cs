@@ -101,7 +101,7 @@ internal sealed class DesktopCaptureSession(PathOptions paths, AutomationOptions
             _capture = new AutoCapture(setup.Automation, setup.Words);
         }
 
-        public DesktopInputFrame PinInput(in DesktopInputFrame input) => _preview.PinInput(
+        public DesktopInputFrame PinInput(in DesktopInputFrame input) => _drivers.PinInput(
             _setup.Words.CaptureMouse is (float x, float y) ? input with { MouseScreenPosition = new Vector2(x, y) } : input);
 
         public void BeforeUpdate(int frame) => _drivers.Update(frame);
