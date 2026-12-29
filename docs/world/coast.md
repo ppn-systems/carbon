@@ -16,7 +16,7 @@ Lighthouses stand on the sand at the sea, each with a pier and an old angler on 
   rail: stepping off a side is stepping into the water, and a swimmer climbs out at the shore or back onto the planks.
 - **The old angler.** He stands near the end and cannot be harmed. He buys every fish, the things of the water and
   what a line brings up by mistake ([fishing](fishing.md)), and sells bait, rope, cloth, planks and the first two rods.
-  He pays no less than a village trader does.
+  He pays what a village trader pays.
 - Nothing there can be broken, built over or taken down.
 
 ## Finding one

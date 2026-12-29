@@ -34,15 +34,6 @@ public sealed class TraderProfile
     /// <summary>Gets the buyback ratio percentage applied when this trader buys items from players.</summary>
     public int BuyRatioPercent { get; init; } = 25;
 
-    /// <summary>Gets the percentage paid for <see cref="PremiumItemIds"/> in place of <see cref="BuyRatioPercent"/>.</summary>
-    public int PremiumBuyRatioPercent { get; init; }
-
-    /// <summary>Gets the items this trader pays <see cref="PremiumBuyRatioPercent"/> for (ADR-210 D5).</summary>
-    public FrozenSet<uint> PremiumItemIds { get; init; } = FrozenSet<uint>.Empty;
-
-    /// <summary>Gets the percentage of its base price this trader pays for an item it takes.</summary>
-    public int BuyRatioOf(uint itemId) => this.PremiumItemIds.Contains(itemId) ? this.PremiumBuyRatioPercent : this.BuyRatioPercent;
-
     /// <summary>Gets the currency used by this trader for purchases (Gold by default, Diamond for the Tome Shop; ADR-080).</summary>
     public CurrencyKind Currency { get; init; } = CurrencyKind.Gold;
 

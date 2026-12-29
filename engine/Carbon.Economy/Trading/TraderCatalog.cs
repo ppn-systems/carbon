@@ -68,8 +68,10 @@ public sealed class TraderCatalog
                     throw Fail($"profile '{profile.Id}' is defined more than once.");
                 }
 
-                maxBuyRatioPercent = Math.Max(
-                    maxBuyRatioPercent, Math.Max(profile.BuyRatioPercent, profile.PremiumBuyRatioPercent));
+                if (profile.BuyRatioPercent > maxBuyRatioPercent)
+                {
+                    maxBuyRatioPercent = profile.BuyRatioPercent;
+                }
             }
 
             // The cheapest roll (list × (100 − variance) %) must stay above the highest buyback ratio: no buy-sell loop mints gold.
@@ -128,14 +130,6 @@ public sealed class TraderCatalog
         if (buyRatioPercent < 0 || buyRatioPercent >= config.Vendor.BuyMarkupPercent)
         {
             throw Fail($"profile '{id}' buyRatioPercent must be within 0..{config.Vendor.BuyMarkupPercent - 1}.");
-        }
-
-        int premium = p.TryGetProperty("premiumBuyRatioPercent", out JsonElement pb) ? pb.GetInt32() : 0;
-        FrozenSet<uint> premiumItemIds = ParseItemIds(p, id, "premiumItems", items);
-        if (premium < 0 || premium >= config.Vendor.BuyMarkupPercent || premium == 0 != (premiumItemIds.Count == 0))
-        {
-            throw Fail(
-                $"profile '{id}' needs premiumItems and a premiumBuyRatioPercent within 1..{config.Vendor.BuyMarkupPercent - 1} together.");
         }
 
         // A markup only raises prices, so it can never open a buy-sell loop.
@@ -223,8 +217,6 @@ public sealed class TraderCatalog
             RestockJitterSeconds = jitterMinutes * 60,
             Entries = entries.AsReadOnly(),
             BuyRatioPercent = buyRatioPercent,
-            PremiumBuyRatioPercent = premium,
-            PremiumItemIds = premiumItemIds,
             Currency = currency,
             AcceptCategories = acceptCategories,
             AcceptTags = acceptTags,

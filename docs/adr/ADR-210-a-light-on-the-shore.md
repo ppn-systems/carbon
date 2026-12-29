@@ -26,12 +26,11 @@ and nobody who buys a catch away from a village.
 - **D4 The map.** It is marked once seen, is in the legend and is found by `/locate lighthouse`.
 - **D5 The angler.** NPC 217 `old_angler` (`WorldActorCatalog.OldAngler`), who cannot be harmed, with the trader
   profile `angler` and `TraderKind.Angler`. He buys every fish, `crab_shell`, `pearl`, `eel_skin`, `siren_scale` and the
-  rubbish a line brings up, at 35 % of the base price, and at `premiumBuyRatioPercent` for the fish that live only in
-  Deep or Abyss water (`premiumItems`). He sells the four baits, rope, cloth, planks, the wood rod and the iron rod.
-- **D6 Gold.** Fishing stays at or below half of hunting with his prices. The 45 % first asked for the deep fish breaks
-  that limit, and so does any price above the villages' for any one of them; the highest percentage that holds is 37,
-  which on today's base prices pays the same whole gold as 35. So he pays what the best village trader pays, and no
-  price, bite weight or limit changes.
+  rubbish a line brings up, all at 35 % of the base price. 45 % for the fish that live only in Deep or Abyss water was
+  wanted; the limit of D6 allows at most 37, which on today's base prices pays the same whole gold as 35, so there is
+  one price. He sells the four baits, rope, cloth, planks, the wood rod and the iron rod.
+- **D6 Gold.** Fishing stays at or below half of hunting with his prices, and no price, bite weight or limit changes. The
+  way to a better price for him leads through the fish prices or that limit.
 - **D7 Protection.** Its pieces are owned by the world: nothing there is broken or built over.
 - **D8 On the wire.** `StructureKind.Lighthouse` (72), `PierDeck` (73), `MooringPost` (74), `FishBarrels` (75) and
   `DryingNet` (76), and `TraderKind.Angler`. No version rises, and worlds saved and clients built before this change are
@@ -47,6 +46,5 @@ and nobody who buys a catch away from a village.
 ## Consequences
 
 - Most cells of a world with a sea hold a lighthouse; `LighthouseSiteTests` prints the counts over several seeds.
-- The angler is worth the trip for bait and for selling far from a village, not for a better price. A later change to
-  fish prices can give the premium room without new code.
+- The angler is worth the trip for bait and for selling far from a village, not for a better price.
 - Finding where lighthouses stand costs time for each cell, so the worlds prewarm the cells off the tick and the frame.

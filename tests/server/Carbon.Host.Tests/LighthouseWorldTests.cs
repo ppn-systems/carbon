@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Admin;
@@ -17,8 +18,10 @@ using Carbon.Items.Containers;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
+using Carbon.Maps.Hydrology;
 using Carbon.Maps.Landmarks.Places;
 using Carbon.Progression.Actors;
+using Carbon.Simulation.ECS.Components;
 using FluentAssertions;
 using Xunit;
 
@@ -31,6 +34,7 @@ public sealed class LighthouseWorldTests
     private const ushort Oarfish = 506;
     private const ushort OldBoot = 545;
     private const ushort WormBait = 550;
+    private const ushort WoodBoat = 403;
 
     [Fact]
     public async Task Angler_FromEveryPlankBesideHim_Trades()
@@ -113,6 +117,28 @@ public sealed class LighthouseWorldTests
     }
 
     [Fact]
+    public async Task Boat_HeldAtThePiersEnd_IsBoardedAndSailsOff()
+    {
+        (JourneyWorlds worlds, LighthousePlan plan) = await ArriveAsync().ConfigureAwait(true);
+        (int ex, int ey) = plan.At(plan.Length - 1, 1);
+        (int ox, int oy) = plan.At(plan.Length, 1);
+        worlds.StandOn(ex, ey);
+        worlds.Hero.Inventory.SetSlot(0, new ItemSlot(WoodBoat, 1, InstanceId: 1, Durability: 120f));
+        worlds.World.TrySelectHotbarSlot(Conn, 0).Should().Be(OpStatus.Ok);
+        Sail(worlds, default, 2);
+        Afloat(worlds).Should().BeFalse("one stands on the planks");
+
+        // Two seconds straight out to sea: off the end and well clear of the pier.
+        Sail(worlds, new Vector2(ox - ex, oy - ey), 60);
+
+        Afloat(worlds).Should().BeTrue("the boat is boarded off the end");
+        worlds.World.TryGetOxygen(Conn, out _, out SwimState swim).Should().BeTrue();
+        swim.Should().Be(SwimState.Walking, "nobody swims on board");
+        plan.Seaward((int)MathF.Floor(worlds.Position.X / 32f), (int)MathF.Floor(worlds.Position.Y / 32f))
+            .Should().BeGreaterThan(plan.Length, "the pier does not hold the boat");
+    }
+
+    [Fact]
     public void Locate_OfALighthouse_AnswersTheNearestOne()
     {
         ProceduralWorldGenerator generator = new(1337UL);
@@ -159,6 +185,18 @@ public sealed class LighthouseWorldTests
         worlds.World.Chunks.Buildings.TryGetStructure(x, y, out StructureTile tile).Should().BeTrue();
         return tile;
     }
+
+    private static void Sail(JourneyWorlds worlds, Vector2 way, int ticks)
+    {
+        for (int i = 0; i < ticks; i++)
+        {
+            worlds.World.EnqueueMoveInput(Conn, worlds.Hero.LastClientTick + 1U, way, sprint: false);
+            worlds.Directory.StepFixedTick();
+        }
+    }
+
+    private static bool Afloat(JourneyWorlds worlds) =>
+        worlds.World.Simulation.Entities.TryGetComponent(worlds.Hero.Entity, out Velocity2D velocity) && velocity.Afloat;
 
     private static void Step(JourneyWorlds worlds, int ticks)
     {

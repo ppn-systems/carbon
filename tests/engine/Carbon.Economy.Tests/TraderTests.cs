@@ -13,7 +13,6 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Primitives.Random;
 using Carbon.Testing;
-using Carbon.Maps.Hydrology;
 using FluentAssertions;
 using Xunit;
 
@@ -74,18 +73,11 @@ public sealed class TraderTests
     }
 
     [Fact]
-    public void Angler_BuysEveryCatch_AndPaysMoreForTheFishOfDeepWater()
+    public void Angler_BuysEveryCatch_AndPaysNoLessThanAnyoneElse()
     {
         Catalog.TryGet(TraderProfiles.Angler, out TraderProfile angler).Should().BeTrue();
+        // One price for all he buys: the fishing ceiling leaves no room for a better one (ADR-210 D6).
         angler.BuyRatioPercent.Should().Be(35);
-        // ADR-210 D6 asks 45 and the fishing ceiling allows no more than 37 (FishingTableTests).
-        angler.PremiumBuyRatioPercent.Should().Be(37);
-
-        const int nearerShore = (1 << (int)WaterDepthTier.Shore) | (1 << (int)WaterDepthTier.Shallow) | (1 << (int)WaterDepthTier.Medium);
-        uint[] deep = [.. ShippedConfig.Fishing.Fish.ToArray()
-            .Where(fish => (fish.TierMask & nearerShore) == 0)
-            .Select(fish => fish.ItemId)];
-        angler.PremiumItemIds.Should().BeEquivalentTo(deep);
 
         foreach (uint caught in ShippedConfig.Fishing.Fish.ToArray().Select(fish => fish.ItemId).Concat(ShippedConfig.Fishing.Rubbish.ToArray()))
         {
@@ -149,8 +141,6 @@ public sealed class TraderTests
     [InlineData("""{ "profiles": [ { "id": "a", "slots": 1, "priceMarkupPercent": -1, "priceVariancePercent": 10, "restockMinutes": 30, "entries": [ { "item": "bread", "min": 1, "max": 1 } ] } ] }""")]
     [InlineData("""{ "profiles": [ { "id": "a", "slots": 1, "buyRatioPercent": 100, "priceVariancePercent": 10, "restockMinutes": 30, "entries": [ { "item": "bread", "min": 1, "max": 1 } ] } ] }""")]
     [InlineData("""{ "maxPriceVariancePercent": 50, "profiles": [ { "id": "a", "slots": 1, "buyRatioPercent": 60, "priceVariancePercent": 10, "restockMinutes": 30, "entries": [ { "item": "bread", "min": 1, "max": 1 } ] } ] }""")]
-    [InlineData("""{ "profiles": [ { "id": "a", "slots": 1, "premiumBuyRatioPercent": 45, "priceVariancePercent": 10, "restockMinutes": 30, "entries": [ { "item": "bread", "min": 1, "max": 1 } ] } ] }""")]
-    [InlineData("""{ "profiles": [ { "id": "a", "slots": 1, "premiumItems": ["bread"], "priceVariancePercent": 10, "restockMinutes": 30, "entries": [ { "item": "bread", "min": 1, "max": 1 } ] } ] }""")]
     public void LoadFromJson_InvalidDocument_IsRejected(string json)
     {
         Action load = () => TraderCatalog.LoadFromJson(json, ShippedConfig.Items, ShippedConfig.Economy);

@@ -851,8 +851,6 @@
       "id": "angler",
       "slots": 9,
       "buyRatioPercent": 35,
-      "premiumBuyRatioPercent": 37,
-      "premiumItems": ["deep_grouper", "abyss_angler", "lantern_pike", "magma_bream", "ember_snapper", "starlight_marlin", "abyssal_coelacanth", "leviathan_oarfish"],
       "priceVariancePercent": 10,
       "restockMinutes": 30,
       "restockJitterMinutes": 10,
