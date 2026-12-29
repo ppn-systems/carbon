@@ -41,6 +41,7 @@ SECONDS_PER_TEST = 0.3
 SHAPES = {
     "Carbon.Desktop.Tests": (4, 1),
     "Carbon.Host.Tests": (3, 2),
+    "Carbon.Maps.Tests": (2, 2),
 }
 DEFAULT_SHAPE = (1, 0)
 
@@ -125,7 +126,10 @@ def missing(part, results_dir):
 
 
 def assemblies(solution):
-    """The built test assemblies of the test projects a solution lists."""
+    """The built test assembly of a test project, or of the one test project a solution lists."""
+    if solution.endswith(".csproj"):
+        name = os.path.splitext(os.path.basename(solution))[0]
+        return os.path.join(ROOT, "artifacts", "bin", name, "release", name + ".dll")
     folder = os.path.dirname(os.path.abspath(solution))
     paths = []
     for project in ET.parse(solution).getroot().iter("Project"):
@@ -325,6 +329,9 @@ def self_test():
         assert missing(["N.Mail", "N.MailBox"], folder) == ["N.MailBox"], "a missing result"
         assert weigh([folder]) == {"N.Mail": 62.5}
         assert missing(["N.Mail"], os.path.join(folder, "absent")) == ["N.Mail"]
+    assert assemblies("tests/engine/Carbon.Maps.Tests/Carbon.Maps.Tests.csproj").endswith(
+        os.path.join("Carbon.Maps.Tests", "release", "Carbon.Maps.Tests.dll")
+    )
     print("shards: self-test OK")
 
 

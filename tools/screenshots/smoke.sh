@@ -2,7 +2,7 @@
 # CI smoke test for the drawn game: capture the scenes of smoke_scenes.txt, and fail when a capture is missing or blank,
 # when the second client never enters, or when a frame costs more than frame-budgets.json allows.
 #
-#   tools/screenshots/smoke.sh [out_dir]
+#   tools/screenshots/smoke.sh [--shard I/J] [out_dir]
 #
 # Without out_dir the PNGs go to a temporary directory that is removed. SKIP_BUILD and SERVER_ARTIFACTS are
 # passed to capture.sh.
@@ -12,9 +12,31 @@
 # run draws the same at any hour.
 set -euo pipefail
 
+SHARD=""
+if [[ "${1:-}" == "--shard" ]]; then
+    SHARD="${2:?--shard needs I/J}"
+    shift 2
+fi
+
 TOOLS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export SCENARIOS="$TOOLS/smoke_scenes.txt"
-mapfile -t SCENES < <(sed -e 's/#.*//' -e 's/|.*//' -e 's/[[:space:]]//g' -e '/^$/d' "$SCENARIOS")
+mapfile -t ALL_SCENES < <(sed -e 's/#.*//' -e 's/|.*//' -e 's/[[:space:]]//g' -e '/^$/d' "$SCENARIOS")
+if [[ -n "$SHARD" ]]; then
+    IFS='/' read -r shard_idx shard_total <<<"$SHARD"
+    [[ "$shard_idx" =~ ^[0-9]+$ && "$shard_total" =~ ^[0-9]+$ && "$shard_idx" -ge 1 && "$shard_idx" -le "$shard_total" ]] || {
+        echo "smoke.sh: invalid --shard '$SHARD' (expected I/J with 1 <= I <= J)" >&2
+        exit 2
+    }
+    SCENES=()
+    for idx in "${!ALL_SCENES[@]}"; do
+        if (( idx % shard_total == shard_idx - 1 )); then
+            SCENES+=("${ALL_SCENES[$idx]}")
+        fi
+    done
+    (( ${#SCENES[@]} > 0 )) || { echo "smoke.sh: shard $SHARD selected no scenes" >&2; exit 2; }
+else
+    SCENES=("${ALL_SCENES[@]}")
+fi
 SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/carbon-smoke.XXXXXX")"
 trap 'rm -rf "$SCRATCH"' EXIT
 if [[ -n "${1:-}" ]]; then
@@ -28,7 +50,12 @@ cp -r "$TOOLS/../../resources/config" "$CONFIG"
 sed -i 's/"periodSeconds": *[0-9]*/"periodSeconds": 2147483647/' "$CONFIG/world_boss.json"
 grep -q '"periodSeconds": 2147483647' "$CONFIG/world_boss.json" || { echo "smoke.sh: world_boss.json has no periodSeconds to set" >&2; exit 2; }
 
-CARBON_CONFIG_DIR="$CONFIG" "$TOOLS/capture.sh" "$OUT"
+if [[ -n "$SHARD" ]]; then
+    FILTER="^($(IFS='|'; echo "${SCENES[*]}"))$"
+    CARBON_CONFIG_DIR="$CONFIG" "$TOOLS/capture.sh" "$OUT" "$FILTER"
+else
+    CARBON_CONFIG_DIR="$CONFIG" "$TOOLS/capture.sh" "$OUT"
+fi
 
 images=()
 logs=()

@@ -162,13 +162,17 @@ jobs:
         run: docker run --rm carbon-host:ci --verify-boot
 
   # The one build with the analyzers, over every project: warnings are errors, and only "CI OK" waits for it. It runs
-  # whenever anything is built. CiCoverageTests holds it to every project that "Build once" compiles without them.
+  # whenever anything is built, split into two parallel halves (core vs client) so even slow runners stay fast.
   analyze:
-    name: Analyze
+    name: Analyze (${{ matrix.part }})
     needs: [changes]
     if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.any_code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [core, client]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -180,14 +184,38 @@ jobs:
           key: ${{ runner.os }}-nuget-v1-${{ hashFiles('**/Directory.Packages.props') }}
           restore-keys: |
             ${{ runner.os }}-nuget-v1-
-      - name: Restore solutions
+      - name: Restore core solutions
+        if: matrix.part == 'core'
         run: |
-          dotnet restore Carbon.slnx
+          dotnet restore tests/Carbon.Contracts.Tests.slnx
+          dotnet restore tests/Carbon.Engine.Tests.slnx
+          dotnet restore tests/Carbon.Host.Tests.slnx
+          dotnet restore tests/Carbon.Server.Tests.slnx
+          dotnet restore tools/benchmarks/Carbon.Benchmarks.slnx
+      - name: Build core projects with the analyzers
+        if: matrix.part == 'core'
+        run: |
+          dotnet build tests/Carbon.Contracts.Tests.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
+          dotnet build tests/Carbon.Engine.Tests.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
+          dotnet build tests/Carbon.Host.Tests.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
+          dotnet build tests/Carbon.Server.Tests.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
+          dotnet build tools/benchmarks/Carbon.Benchmarks.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
+      - name: Restore client and architecture solutions
+        if: matrix.part == 'client'
+        run: |
+          dotnet restore tests/Carbon.Graphics.Tests.slnx
+          dotnet restore tests/Carbon.Desktop.Tests.slnx
+          dotnet restore tests/Carbon.LoadBots.Tests.slnx
           dotnet restore tests/Carbon.Architecture.Tests.slnx
-      - name: Build everything with the analyzers
-        run: dotnet build Carbon.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
+      - name: Build client projects with the analyzers
+        if: matrix.part == 'client'
+        run: |
+          dotnet build tests/Carbon.Graphics.Tests.slnx -c Release --no-restore -p:StageLocalHostSidecar=false -p:EnableSourceControlManagerQueries=false
+          dotnet build tests/Carbon.Desktop.Tests.slnx -c Release --no-restore -p:StageLocalHostSidecar=false -p:EnableSourceControlManagerQueries=false
+          dotnet build tests/Carbon.LoadBots.Tests.slnx -c Release --no-restore -p:StageLocalHostSidecar=false -p:EnableSourceControlManagerQueries=false
       - name: Build the architecture tests with the analyzers
-        run: dotnet build tests/Carbon.Architecture.Tests.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
+        if: matrix.part == 'client'
+        run: dotnet build tests/Carbon.Architecture.Tests.slnx -c Release --no-restore -p:StageLocalHostSidecar=false -p:EnableSourceControlManagerQueries=false
 
   # Compile once, without the analyzers ("Analyze" has them), so every test job runs with --no-build and waits less.
   # NOTE: CiCoverageTests requires a single-line `run: dotnet build <layer>.slnx ...` per layer solution.
@@ -218,62 +246,73 @@ jobs:
           dotnet restore Carbon.slnx
           dotnet restore tests/Carbon.Architecture.Tests.slnx
 
+      - name: Build everything at once when all tiers are in scope
+        id: full-build
+        if: >-
+          needs.changes.outputs.contracts == 'true' &&
+          needs.changes.outputs.engine == 'true' &&
+          needs.changes.outputs.graphics == 'true' &&
+          needs.changes.outputs.server == 'true' &&
+          needs.changes.outputs.desktop == 'true' &&
+          needs.changes.outputs.architecture == 'true'
+        run: dotnet build Carbon.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
+
       - name: Build contracts
-        if: needs.changes.outputs.contracts == 'true'
+        if: steps.full-build.outcome != 'success' && needs.changes.outputs.contracts == 'true'
         run: dotnet build contracts/Carbon.Contracts.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
 
       - name: Build engine
-        if: needs.changes.outputs.engine == 'true'
+        if: steps.full-build.outcome != 'success' && needs.changes.outputs.engine == 'true'
         run: dotnet build engine/Carbon.Engine.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
 
       - name: Build graphics
-        if: needs.changes.outputs.graphics == 'true'
+        if: steps.full-build.outcome != 'success' && needs.changes.outputs.graphics == 'true'
         run: dotnet build graphics/Carbon.Graphics.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
 
       - name: Build server
-        if: needs.changes.outputs.server == 'true'
+        if: steps.full-build.outcome != 'success' && needs.changes.outputs.server == 'true'
         run: dotnet build server/Carbon.Host.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
 
       - name: Build server configuration
-        if: needs.changes.outputs.server == 'true'
+        if: steps.full-build.outcome != 'success' && needs.changes.outputs.server == 'true'
         run: dotnet build server/Carbon.Server.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
 
       - name: Build desktop
-        if: needs.changes.outputs.desktop == 'true'
+        if: steps.full-build.outcome != 'success' && needs.changes.outputs.desktop == 'true'
         run: dotnet build desktop/Carbon.Desktop.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
 
       - name: Build contract test solution
-        if: needs.changes.outputs.contracts == 'true'
+        if: steps.full-build.outcome != 'success' && needs.changes.outputs.contracts == 'true'
         run: |
           dotnet build tests/Carbon.Contracts.Tests.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
 
       - name: Build engine test solution
-        if: needs.changes.outputs.engine == 'true'
+        if: steps.full-build.outcome != 'success' && needs.changes.outputs.engine == 'true'
         run: |
           dotnet build tests/Carbon.Engine.Tests.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
 
       - name: Build graphics test solution
-        if: needs.changes.outputs.graphics == 'true'
+        if: steps.full-build.outcome != 'success' && needs.changes.outputs.graphics == 'true'
         run: |
           dotnet build tests/Carbon.Graphics.Tests.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
 
       - name: Build host test solution
-        if: needs.changes.outputs.server == 'true'
+        if: steps.full-build.outcome != 'success' && needs.changes.outputs.server == 'true'
         run: |
           dotnet build tests/Carbon.Host.Tests.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
 
       - name: Build server config test solution
-        if: needs.changes.outputs.server == 'true'
+        if: steps.full-build.outcome != 'success' && needs.changes.outputs.server == 'true'
         run: |
           dotnet build tests/Carbon.Server.Tests.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
 
       - name: Build desktop test solution
-        if: needs.changes.outputs.desktop == 'true'
+        if: steps.full-build.outcome != 'success' && needs.changes.outputs.desktop == 'true'
         run: |
           dotnet build tests/Carbon.Desktop.Tests.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
 
       - name: Build load bots test solution
-        if: needs.changes.outputs.desktop == 'true'
+        if: steps.full-build.outcome != 'success' && needs.changes.outputs.desktop == 'true'
         run: |
           dotnet build tests/Carbon.LoadBots.Tests.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
 
@@ -308,10 +347,10 @@ jobs:
           path: ~/.nuget/packages
           key: ${{ steps.nuget-cache.outputs.cache-primary-key }}
 
-  # Compile Debug targets and verify Debug-only overrides in parallel with "Build once", so "Debug build and drawn frame"
-  # starts drawing as soon as both builds finish.
-  build-debug:
-    name: Build Debug
+  # Compile the Debug host in parallel with "Build once", so "Debug build and drawn frame" starts immediately once
+  # both builds finish instead of waiting for the Debug client build and Debug override tests.
+  build-debug-host:
+    name: Build Debug host
     needs: [changes]
     if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.smoke == 'true'
     runs-on: ubuntu-latest
@@ -327,22 +366,10 @@ jobs:
           key: ${{ runner.os }}-nuget-v1-${{ hashFiles('**/Directory.Packages.props') }}
           restore-keys: |
             ${{ runner.os }}-nuget-v1-
-      - name: Restore Debug projects
-        run: |
-          dotnet restore server/Carbon.Host/Carbon.Host.csproj
-          dotnet restore desktop/Carbon.Desktop/Carbon.Desktop.csproj
-          dotnet restore tests/server/Carbon.Host.Tests/Carbon.Host.Tests.csproj
+      - name: Restore Debug host
+        run: dotnet restore server/Carbon.Host/Carbon.Host.csproj
       - name: Build the host in Debug
         run: dotnet build server/Carbon.Host/Carbon.Host.csproj -c Debug --no-restore -p:EnableSourceControlManagerQueries=false
-      # What an IDE builds: a block that only Debug compiles fails here, not on the next person who starts the client.
-      - name: Build the client in Debug
-        run: dotnet build desktop/Carbon.Desktop/Carbon.Desktop.csproj -c Debug --no-restore -p:StageLocalHostSidecar=false -p:EnableSourceControlManagerQueries=false
-      - name: Test the Debug overrides
-        run: |
-          set -euo pipefail
-          dotnet test tests/server/Carbon.Host.Tests/Carbon.Host.Tests.csproj -c Debug --no-restore --filter "FullyQualifiedName~Carbon.Host.Tests.WorldDebugOverridesTests." --logger "trx;LogFileName=debug.trx" --results-directory artifacts/test-results/debug
-          # Only a Debug build holds these cases: without them the build was not Debug.
-          grep -q 'testName="[^"]*ReadDebugOverrides_DebugBuild_' artifacts/test-results/debug/debug.trx
       - name: Upload Debug host output
         uses: actions/upload-artifact@v7
         with:
@@ -359,11 +386,44 @@ jobs:
             !artifacts/bin/**/runtimes/osx*/**
             !artifacts/bin/**/runtimes/win*/**
 
+  # Verify the client compiles in Debug and Debug-only override tests pass without blocking "smoke".
+  test-debug:
+    name: Test Debug build
+    needs: [changes]
+    if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.smoke == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/cache/restore@v6
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-v1-${{ hashFiles('**/Directory.Packages.props') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-v1-
+      - name: Restore Debug client and tests
+        run: |
+          dotnet restore desktop/Carbon.Desktop/Carbon.Desktop.csproj
+          dotnet restore tests/server/Carbon.Host.Tests/Carbon.Host.Tests.csproj
+      # What an IDE builds: a block that only Debug compiles fails here, not on the next person who starts the client.
+      - name: Build the client in Debug
+        run: dotnet build desktop/Carbon.Desktop/Carbon.Desktop.csproj -c Debug --no-restore -p:StageLocalHostSidecar=false -p:EnableSourceControlManagerQueries=false
+      - name: Test the Debug overrides
+        run: |
+          set -euo pipefail
+          dotnet build tests/server/Carbon.Host.Tests/Carbon.Host.Tests.csproj -c Debug --no-restore -p:EnableSourceControlManagerQueries=false
+          dotnet test artifacts/bin/Carbon.Host.Tests/debug/Carbon.Host.Tests.dll --filter "FullyQualifiedName~Carbon.Host.Tests.WorldDebugOverridesTests." --logger "trx;LogFileName=debug.trx" --results-directory artifacts/test-results/debug
+          # Only a Debug build holds these cases: without them the build was not Debug.
+          grep -q 'testName="[^"]*ReadDebugOverrides_DebugBuild_' artifacts/test-results/debug/debug.trx
+
   # The small suites share one job: its set-up costs more than they do. A failed suite does not stop the next.
   test-fast-suites:
     name: Test fast suites
     needs: [changes, build-all]
-    if: needs.changes.outputs.dedup_hit != 'true' && (needs.changes.outputs.contracts == 'true' || needs.changes.outputs.graphics == 'true' || needs.changes.outputs.server == 'true')
+    if: needs.changes.outputs.dedup_hit != 'true' && (needs.changes.outputs.contracts == 'true' || needs.changes.outputs.graphics == 'true' || needs.changes.outputs.server == 'true' || needs.changes.outputs.desktop == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -375,6 +435,7 @@ jobs:
             ${{ needs.changes.outputs.contracts == 'true' && 'tests/Carbon.Contracts.Tests.slnx' || '' }}
             ${{ needs.changes.outputs.graphics == 'true' && 'tests/Carbon.Graphics.Tests.slnx' || '' }}
             ${{ needs.changes.outputs.server == 'true' && 'tests/Carbon.Server.Tests.slnx' || '' }}
+            ${{ needs.changes.outputs.desktop == 'true' && 'tests/Carbon.LoadBots.Tests.slnx' || '' }}
       - name: Test contracts
         id: contracts
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' && needs.changes.outputs.contracts == 'true' }}
@@ -387,6 +448,10 @@ jobs:
         id: server-config
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' && needs.changes.outputs.server == 'true' }}
         run: dotnet test tests/Carbon.Server.Tests.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results/server-config
+      - name: Test load bots
+        id: load-bots
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' && needs.changes.outputs.desktop == 'true' }}
+        run: dotnet test tests/Carbon.LoadBots.Tests.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results/load-bots
       - name: Name the suites that failed or ran no test
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         env:
@@ -394,6 +459,7 @@ jobs:
             ${{ needs.changes.outputs.contracts == 'true' && format('contracts=artifacts/test-results/contracts={0}', steps.contracts.outcome) || '' }}
             ${{ needs.changes.outputs.graphics == 'true' && format('graphics=artifacts/test-results/graphics={0}', steps.graphics.outcome) || '' }}
             ${{ needs.changes.outputs.server == 'true' && format('server-config=artifacts/test-results/server-config={0}', steps.server-config.outcome) || '' }}
+            ${{ needs.changes.outputs.desktop == 'true' && format('load-bots=artifacts/test-results/load-bots={0}', steps.load-bots.outcome) || '' }}
         run: python3 -I tools/ci/trx.py check $SUITES
       - name: Upload test results
         if: always()
@@ -434,20 +500,12 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
-  test-engine:
-    name: Test engine (${{ matrix.part.name }})
+  test-engine-core:
+    name: Test engine (core)
     needs: [changes, build-all]
     if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.engine == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        part:
-          - name: maps
-            filter: "FullyQualifiedName~Carbon.Maps.Tests."
-          - name: core
-            filter: "FullyQualifiedName!~Carbon.Maps.Tests."
     steps:
       - uses: actions/checkout@v7
       - id: prepare
@@ -457,17 +515,47 @@ jobs:
       - name: Test engine
         id: engine
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-        run: dotnet test tests/Carbon.Engine.Tests.slnx -c Release --no-build --filter "${{ matrix.part.filter }}" --logger "trx" --results-directory artifacts/test-results/engine
+        run: dotnet test tests/Carbon.Engine.Tests.slnx -c Release --no-build --filter "FullyQualifiedName!~Carbon.Maps.Tests." --logger "trx" --results-directory artifacts/test-results/engine-core
       - name: Name the suite if it failed or ran no test
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-        run: python3 -I tools/ci/trx.py check "engine-${{ matrix.part.name }}=artifacts/test-results/engine=${{ steps.engine.outcome }}"
+        run: python3 -I tools/ci/trx.py check "engine-core=artifacts/test-results/engine-core=${{ steps.engine.outcome }}"
       - name: Upload test results
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
-          name: test-results-engine-${{ matrix.part.name }}
-          path: artifacts/test-results/engine
+          name: test-results-engine-core
+          path: artifacts/test-results/engine-core
+          if-no-files-found: ignore
+          retention-days: 1
+
+  test-engine-maps:
+    name: Test engine (maps ${{ matrix.job }})
+    needs: [changes, build-all]
+    if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.engine == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        job: [1, 2]
+    steps:
+      - uses: actions/checkout@v7
+      - id: prepare
+        uses: ./.github/actions/prepare-tests
+      - name: Test engine maps
+        id: maps
+        run: python3 -I tools/ci/shards.py run tests/engine/Carbon.Maps.Tests/Carbon.Maps.Tests.csproj --job ${{ matrix.job }}/2 --results artifacts/test-results/engine-maps
+      - name: Name the suite if it failed or ran no test
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        run: python3 -I tools/ci/trx.py check "engine-maps=artifacts/test-results/engine-maps=${{ steps.maps.outcome }}"
+      - name: Upload test results
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-engine-maps-${{ matrix.job }}
+          path: artifacts/test-results/engine-maps
           if-no-files-found: ignore
           retention-days: 1
 
@@ -482,14 +570,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: [1, 2, 3]
+        job: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - id: prepare
         uses: ./.github/actions/prepare-tests
       - name: Test desktop
         id: test
-        run: python3 -I tools/ci/shards.py run tests/Carbon.Desktop.Tests.slnx --job ${{ matrix.job }}/3 --exclude Carbon.Desktop.Tests.Live. --results artifacts/test-results/desktop
+        run: python3 -I tools/ci/shards.py run tests/Carbon.Desktop.Tests.slnx --job ${{ matrix.job }}/4 --exclude Carbon.Desktop.Tests.Live. --results artifacts/test-results/desktop
       - name: Name the suite if it failed or ran no test
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         run: python3 -I tools/ci/trx.py check "desktop=artifacts/test-results/desktop=${{ steps.test.outcome }}"
@@ -503,9 +591,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
-  # Real servers and clients over loopback, one suite after the other on an otherwise quiet runner.
+  # Real servers and clients over loopback on an otherwise quiet runner.
   test-live:
-    name: Test live clients and load bots
+    name: Test two live clients
     needs: [changes, build-all]
     if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.desktop == 'true'
     runs-on: ubuntu-latest
@@ -515,28 +603,22 @@ jobs:
       - id: prepare
         uses: ./.github/actions/prepare-tests
         with:
-          restore: tests/Carbon.Desktop.Tests.slnx tests/Carbon.LoadBots.Tests.slnx
+          restore: tests/Carbon.Desktop.Tests.slnx
       - name: Test two live clients
         id: live
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         timeout-minutes: 3
         run: dotnet test tests/Carbon.Desktop.Tests.slnx -c Release --no-build --filter "FullyQualifiedName~Carbon.Desktop.Tests.Live." --logger "trx" --results-directory artifacts/test-results/desktop-live
-      - name: Test load bots
-        id: load-bots
+      - name: Name the suite if it failed or ran no test
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-        run: dotnet test tests/Carbon.LoadBots.Tests.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results/load-bots
-      - name: Name the suites that failed or ran no test
-        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-        run: python3 -I tools/ci/trx.py check "desktop-live=artifacts/test-results/desktop-live=${{ steps.live.outcome }}" "load-bots=artifacts/test-results/load-bots=${{ steps.load-bots.outcome }}"
+        run: python3 -I tools/ci/trx.py check "desktop-live=artifacts/test-results/desktop-live=${{ steps.live.outcome }}"
       - name: Upload test results
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: test-results-live
-          path: |
-            artifacts/test-results/desktop-live
-            artifacts/test-results/load-bots
+          path: artifacts/test-results/desktop-live
           if-no-files-found: ignore
           retention-days: 1
 
@@ -550,14 +632,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: [1, 2, 3]
+        job: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v7
       - id: prepare
         uses: ./.github/actions/prepare-tests
       - name: Test server
         id: test
-        run: python3 -I tools/ci/shards.py run tests/Carbon.Host.Tests.slnx --job ${{ matrix.job }}/3 --results artifacts/test-results/host
+        run: python3 -I tools/ci/shards.py run tests/Carbon.Host.Tests.slnx --job ${{ matrix.job }}/5 --results artifacts/test-results/host
       - name: Name the suite if it failed or ran no test
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         run: python3 -I tools/ci/trx.py check "server=artifacts/test-results/host=${{ steps.test.outcome }}"
@@ -632,11 +714,15 @@ jobs:
 
   # A Debug build and a drawn frame.
   smoke:
-    name: Debug build and drawn frame
-    needs: [changes, build-all, build-debug]
+    name: Debug build and drawn frame (${{ matrix.shard }}/2)
+    needs: [changes, build-all, build-debug-host]
     if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.smoke == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v7
       - id: prepare
@@ -654,16 +740,18 @@ jobs:
           SKIP_BUILD: "1"
         run: |
           set -euo pipefail
-          python3 -I tools/screenshots/check_frame.py --self-test
-          python3 -I tools/screenshots/check_frame_stats.py --self-test
-          tools/screenshots/capture.sh --self-test
-          tools/screenshots/smoke.sh artifacts/smoke
+          if [ "${{ matrix.shard }}" = "1" ]; then
+            python3 -I tools/screenshots/check_frame.py --self-test
+            python3 -I tools/screenshots/check_frame_stats.py --self-test
+            tools/screenshots/capture.sh --self-test
+          fi
+          tools/screenshots/smoke.sh --shard "${{ matrix.shard }}/2" artifacts/smoke
       # The pictures, and of a failed scene its logs and the server's crash report (no dump: KEEP_DUMP is not set).
       - name: Upload the captures
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: smoke-captures
+          name: smoke-captures-${{ matrix.shard }}
           path: |
             artifacts/smoke/*.png
             artifacts/smoke/*.server.log
@@ -677,7 +765,7 @@ jobs:
   # deletes the build output, and on a green run the test results.
   ci-ok:
     name: CI OK
-    needs: [changes, lint-workflows, docker-image, analyze, build-all, build-debug, test-fast-suites, test-architecture, test-engine, test-desktop, test-live, test-host, test-postgres, smoke]
+    needs: [changes, lint-workflows, docker-image, analyze, build-all, build-debug-host, test-debug, test-fast-suites, test-architecture, test-engine-core, test-engine-maps, test-desktop, test-live, test-host, test-postgres, smoke]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -694,10 +782,12 @@ jobs:
             "${{ needs.docker-image.result }}" \
             "${{ needs.analyze.result }}" \
             "${{ needs.build-all.result }}" \
-            "${{ needs.build-debug.result }}" \
+            "${{ needs.build-debug-host.result }}" \
+            "${{ needs.test-debug.result }}" \
             "${{ needs.test-fast-suites.result }}" \
             "${{ needs.test-architecture.result }}" \
-            "${{ needs.test-engine.result }}" \
+            "${{ needs.test-engine-core.result }}" \
+            "${{ needs.test-engine-maps.result }}" \
             "${{ needs.test-desktop.result }}" \
             "${{ needs.test-live.result }}" \
             "${{ needs.test-host.result }}" \
