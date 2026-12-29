@@ -206,46 +206,17 @@ public sealed class MenuScreensTests : IDisposable
     }
 
     [Fact]
-    public void StartScene_HeroChip_AsksForANameUntilOneIsChosen()
+    public void StartScene_HeroFace_IsMarkedUntilTheHeroIsNamed()
     {
         using StartScene start = new(_flow);
         start.Enter(_context);
         start.Update(_context, 0.016);
 
         start.Buttons.MarksUnnamedHero.Should().BeTrue();
-        start.Buttons.ShowsProfileCaption.Should().BeTrue("the caption stays until the hero is named");
 
         _flow.Files.Heroes.Profile.Name = "rowan";
 
         start.Buttons.MarksUnnamedHero.Should().BeFalse();
-        start.Buttons.ShowsProfileCaption.Should().BeFalse();
-        for (int i = 0; i < 5; i++)
-        {
-            this.Press(Key.Down);
-            start.Update(_context, 0.016);
-        }
-
-        start.Focus.Should().Be(StartMenuAction.Profile);
-        start.Buttons.ShowsProfileCaption.Should().BeTrue("the focus asks what the chip is");
-        start.Buttons.ShowsLanguageCaption.Should().BeFalse();
-    }
-
-    [Fact]
-    public void StartScene_Globe_SaysWhatItIsWhenFocused()
-    {
-        using StartScene start = new(_flow);
-        start.Enter(_context);
-        start.Update(_context, 0.016);
-        start.Buttons.ShowsLanguageCaption.Should().BeFalse();
-
-        for (int i = 0; i < 2; i++)
-        {
-            this.Press(Key.Down);
-            start.Update(_context, 0.016);
-        }
-
-        start.Focus.Should().Be(StartMenuAction.Language);
-        start.Buttons.ShowsLanguageCaption.Should().BeTrue();
     }
 
     [Fact]

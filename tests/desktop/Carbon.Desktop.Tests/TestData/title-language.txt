@@ -243,12 +243,12 @@ Down focus=list:vi search='' listed=[en,vi] shown=en saved='' status='' sounds=-
 Enter focus=list:vi search='' listed=[en,vi] shown=vi saved='vi' status='' sounds=- scene=-
 Esc focus=list:vi search='' listed=[en,vi] shown=vi saved='vi' status='' sounds=- scene=Start
 == pictures en 1280
-title focus 0: draws=28 vertices=10500 DBB3FEE24F02B962
-title focus 1: draws=28 vertices=10500 A4B927D05923E485
-title focus 2: draws=28 vertices=10620 A0C3C0CCD1D6E778
-title focus 3: draws=28 vertices=10500 BD465A2E1C91FC03
-title focus 4: draws=28 vertices=10500 C6BDFFD053975217
-title focus 5: draws=28 vertices=10500 0D8AEC12FF1D3BBA
+title focus 0: draws=28 vertices=10396 5553C5E93C0094F1
+title focus 1: draws=28 vertices=10396 B65022F2DD1F4FEF
+title focus 2: draws=28 vertices=10396 9F3A2F57AC4096C7
+title focus 3: draws=28 vertices=10396 69BA0BCDEB5CF4BD
+title focus 4: draws=28 vertices=10396 1D0FDA814ED2BE7A
+title focus 5: draws=28 vertices=10396 0839664B2CC1F484
 language opened: draws=27 vertices=9725 F4ECFD254D845828
 language stop 1: draws=27 vertices=9725 869C1A0B750AD0B9
 language stop 2: draws=27 vertices=9725 F310CC6A41251AEB
@@ -258,12 +258,12 @@ language search one: draws=27 vertices=9537 C883ADB751AC3363
 language search two: draws=27 vertices=9601 D22CB74FA91190C4
 language search none: draws=27 vertices=9461 1FD752339DBA4639
 == pictures en 1920
-title focus 0: draws=28 vertices=10564 37A202C9426D9201
-title focus 1: draws=28 vertices=10564 575BB8CF6C1FF805
-title focus 2: draws=28 vertices=10684 43FAFCCDDFBA6C89
-title focus 3: draws=28 vertices=10564 3F52C8C3FE608228
-title focus 4: draws=28 vertices=10564 6F89CAF1E87AA308
-title focus 5: draws=28 vertices=10564 76440728EB493260
+title focus 0: draws=28 vertices=10460 DB7D39157C6BF974
+title focus 1: draws=28 vertices=10460 2944C25B5BFE386C
+title focus 2: draws=28 vertices=10460 1837745987D8063F
+title focus 3: draws=28 vertices=10460 FE58ED9BA8FB67BC
+title focus 4: draws=28 vertices=10460 0DB2E79D1B143841
+title focus 5: draws=28 vertices=10460 C4375D99D6944E8A
 language opened: draws=27 vertices=9781 4954D31EF2653D08
 language stop 1: draws=27 vertices=9781 963990B756A76B1D
 language stop 2: draws=27 vertices=9781 DB9DBEBC97D1B215
@@ -273,12 +273,12 @@ language search one: draws=27 vertices=9593 2BAF9A90AB6C6E9D
 language search two: draws=27 vertices=9657 B1BCFC28E700AF15
 language search none: draws=27 vertices=9517 B16A4506EA49699C
 == pictures vi 1280
-title focus 0: draws=28 vertices=10492 0D577E9E738AC7F5
-title focus 1: draws=28 vertices=10492 7A61212CE0D52770
-title focus 2: draws=28 vertices=10612 0A199C1CBB6A3843
-title focus 3: draws=28 vertices=10492 D723D49EA967C994
-title focus 4: draws=28 vertices=10492 DF225C681FDB55EE
-title focus 5: draws=28 vertices=10492 56851C0477ED5FEA
+title focus 0: draws=28 vertices=10380 59D02200043A8D1E
+title focus 1: draws=28 vertices=10380 D6C9FFDD3768C692
+title focus 2: draws=28 vertices=10380 A11081A8B88A0291
+title focus 3: draws=28 vertices=10380 98F2203CA229B43E
+title focus 4: draws=28 vertices=10380 E1D1D30E5D1C063B
+title focus 5: draws=28 vertices=10380 8532BA5B08F6E3B2
 language opened: draws=27 vertices=9565 422E446546C91954
 language stop 1: draws=27 vertices=9565 14A49E7A267BA8EB
 language stop 2: draws=27 vertices=9569 CAAF6007C8AD8C96
@@ -288,12 +288,12 @@ language search one: draws=27 vertices=9421 55B748E8364C5ABA
 language search two: draws=27 vertices=9473 D553E13B7B012169
 language search none: draws=27 vertices=9333 CAA40609BC9CCCF8
 == pictures vi 1920
-title focus 0: draws=28 vertices=10556 8A70DD1BB7019D9E
-title focus 1: draws=28 vertices=10556 F827E4AF774D7F90
-title focus 2: draws=28 vertices=10676 00C6E4F5A5F5F76D
-title focus 3: draws=28 vertices=10556 1A4DC83644A76625
-title focus 4: draws=28 vertices=10556 9874E971E80B3B2C
-title focus 5: draws=28 vertices=10556 CAD20C3B40402B65
+title focus 0: draws=28 vertices=10444 E3FCACE9BF2D3BBF
+title focus 1: draws=28 vertices=10444 B91BBACD472F7C10
+title focus 2: draws=28 vertices=10444 E61E0ADDAF290B0C
+title focus 3: draws=28 vertices=10444 75BA8993138CC4F3
+title focus 4: draws=28 vertices=10444 3F7D978C1432333D
+title focus 5: draws=28 vertices=10444 BE0A1D97E5247BED
 language opened: draws=27 vertices=9621 8C4541DD00ED86C3
 language stop 1: draws=27 vertices=9621 A9BA898AA3BFCE5D
 language stop 2: draws=27 vertices=9625 7F9415E8DB8664DE

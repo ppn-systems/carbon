@@ -203,7 +203,7 @@ internal sealed class StartScene : MenuScene
             return;
         }
 
-        _buttons.DrawTexts(spriteBatch, font, this.Flow.Ui.FontSet?.Caption ?? font);
+        _buttons.DrawTexts(spriteBatch, font);
     }
 
     /// <inheritdoc/>
