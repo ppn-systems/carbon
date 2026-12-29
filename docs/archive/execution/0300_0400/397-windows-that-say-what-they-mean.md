@@ -1,4 +1,4 @@
-# 394 — Windows that say what they mean
+# 397 — Windows that say what they mean
 
 > **Type:** `feat`
 > **Scope:** windows that say what they mean
