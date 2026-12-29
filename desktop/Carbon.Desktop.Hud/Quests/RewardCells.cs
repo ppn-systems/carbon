@@ -86,7 +86,7 @@ internal sealed class RewardCells
             if (Hovered(in cell, f.Mouse))
             {
                 ItemSlot slot = new(_items[i].Id, _items[i].Count);
-                _card.Render(in f, in slot, in cell);
+                _card.Render(f.CardSurface, in slot, in cell);
                 return true;
             }
         }

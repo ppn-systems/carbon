@@ -158,8 +158,17 @@ internal sealed class WindowRecordStage : IDisposable
             uint id = (uint)call[0];
             if (!items.TryGetValue(id, out CompiledItemVectorArt? item))
             {
-                item = new CompiledItemVectorArt(
-                    id, "stand_in", "Stand-in", 1, "stand_in", ColorOf(id), Vector2.Zero, 0f, 1f, [Box(VectorBoneId.Body, ColorOf(id), 4f + (id % 7))]);
+                item = new CompiledItemVectorArt(Vector2.Zero, [Box(VectorBoneId.Body, ColorOf(id), 4f + (id % 7))])
+                {
+                    ItemId = id,
+                    Key = "stand_in",
+                    DisplayName = "Stand-in",
+                    Tier = 1,
+                    CategoryLabel = "stand_in",
+                    AccentColor = ColorOf(id),
+                    RestAngleRad = 0f,
+                    WorldScale = 1f,
+                };
                 items[id] = item;
             }
 
@@ -169,12 +178,21 @@ internal sealed class WindowRecordStage : IDisposable
         BonePose[] pose = new BonePose[(int)VectorBoneId.Count];
         Array.Fill(pose, BonePose.Identity);
         CompiledVectorRig rig = new(
-            "stand_in", "Stand-in", 1, ColorOf(1U), 34f, 34f, 30f, Vector2.Zero, Vector2.Zero, Vector2.Zero, new Vector2[(int)VectorBoneId.Count],
-            [Box(VectorBoneId.Body, ColorOf(3U), 8f)],
+            34f, 34f, new Vector2[(int)VectorBoneId.Count], [Box(VectorBoneId.Body, ColorOf(3U), 8f)],
             new Dictionary<string, CompiledVectorAnimation>(StringComparer.OrdinalIgnoreCase)
             {
                 ["idle"] = new CompiledVectorAnimation(1f, true, [new CompiledKeyframe(0f, pose), new CompiledKeyframe(1f, pose)]),
-            });
+            })
+        {
+            Id = "stand_in",
+            Title = "Stand-in",
+            Level = 1,
+            AccentColor = ColorOf(1U),
+            HeadTopOffset = 30f,
+            SouthGrip = Vector2.Zero,
+            SideGrip = Vector2.Zero,
+            NorthGrip = Vector2.Zero,
+        };
         art.DefaultCharacterRig.Returns(rig);
         return art;
     }

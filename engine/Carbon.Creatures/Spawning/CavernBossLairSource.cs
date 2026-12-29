@@ -45,4 +45,10 @@ public sealed class CavernBossLairSource : ILairSource
         anchor = default;
         return false;
     }
+
+    /// <inheritdoc/>
+    public void Prepare(int cellX, int cellY)
+    {
+        // A pocket names its own boss tile; there is nothing to look for ahead.
+    }
 }

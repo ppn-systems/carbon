@@ -78,11 +78,11 @@ internal sealed class ForgeWindowPainter
         if (gear.TryGetHovered(mouse, forge.Slots, forge.Ox, forge.Oy, out ItemSlot item, out RectangleF anchor) ||
             shown.TryHover(mouse, in forge, out item, out anchor))
         {
-            _card.Render(in window, in item, in anchor);
+            _card.Render(window.CardSurface, in item, in anchor);
         }
         else if (forge.Slot >= 0 && stage.Contains(mouse))
         {
-            _card.Render(in window, forge.Item, in stage);
+            _card.Render(window.CardSurface, forge.Item, in stage);
         }
         else
         {
