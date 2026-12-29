@@ -19,14 +19,14 @@ namespace Carbon.Application.World.Actions;
 internal sealed class ConsumableEffects
 {
     private readonly WorldSimulation _simulation;
-    private readonly CombatService _combat;
+    private readonly CombatAnnouncer _announcer;
     private readonly StatusEffectService _statusEffects;
 
     /// <summary>Initializes a new instance of the <see cref="ConsumableEffects"/> class.</summary>
-    public ConsumableEffects(WorldSimulation simulation, CombatService combat, StatusEffectService statusEffects)
+    public ConsumableEffects(WorldSimulation simulation, CombatAnnouncer announcer, StatusEffectService statusEffects)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
-        _combat = combat ?? throw new ArgumentNullException(nameof(combat));
+        _announcer = announcer ?? throw new ArgumentNullException(nameof(announcer));
         _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
     }
 
@@ -99,7 +99,7 @@ internal sealed class ConsumableEffects
 
         if (combatTextAmount < 0f && _simulation.Entities.HasTransform(state.Entity))
         {
-            _combat.QueueCombatHit(
+            _announcer.QueueCombatHit(
                 _simulation.Entities.GetTransform(state.Entity).Position,
                 state.Session.PlayerNetworkId,
                 state.Session.PlayerNetworkId,

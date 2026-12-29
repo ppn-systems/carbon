@@ -479,7 +479,7 @@ public sealed class PlayerActOrderTests
     }
 
     private static bool Predicted(ActionHarness h, float chance, ulong tick, uint nonce) =>
-        CombatService.RollCriticalHit(chance, TestGameplayEntropy.Create(1UL).KeyAt(tick), tick, h.Player.Session.PlayerNetworkId, nonce);
+        CombatRoll.Roll(chance, TestGameplayEntropy.Create(1UL).KeyAt(tick), CombatRoll.CriticalDomain, tick, h.Player.Session.PlayerNetworkId, nonce);
 
     private static ProjectileState[] Arrows(ActionHarness h)
     {

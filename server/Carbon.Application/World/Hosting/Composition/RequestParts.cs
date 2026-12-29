@@ -39,7 +39,7 @@ internal sealed class RequestParts
                 built.Ground.Simulation,
                 built.Character.AttributeAllocation,
                 built.Character.Updates,
-                built.Character.Combat,
+                built.Character.CombatAnnouncer,
                 built.Ground.Tables,
                 built.Character.Codex,
                 built.Character.Changes,

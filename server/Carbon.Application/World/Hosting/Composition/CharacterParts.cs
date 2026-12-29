@@ -78,7 +78,8 @@ internal sealed class CharacterParts
         this.EnchantHooks.Configure(built.Ground.Tables.ItemRules, this.ArchetypeByMonsterId);
         this.LateDeaths = new();
         void Die(Entity monster) => this.LateDeaths.Value.Die(monster);
-        this.Combat = new CombatService(built.Ground.Simulation, built.Ground.ChunkWorld.Physics, WorldLayers.Monster, built.Ground.Outbound, built.Ground.Area.CollectViewers,
+        this.CombatAnnouncer = new CombatAnnouncer(built.Ground.Outbound, built.Ground.Area.CollectViewers);
+        this.MonsterDamage = new MonsterDamage(built.Ground.Simulation, built.Ground.ChunkWorld.Physics, this.CombatAnnouncer,
             // The deaths are built further down, on top of combat.
             Die, built.Ground.Clock, this.EnchantHooks,
             (attacker, monster, damage, killed) => this.LateDeaths.Value.OnHurt(attacker, monster, damage, killed));
@@ -133,7 +134,9 @@ internal sealed class CharacterParts
 
     internal CodexSender CodexSender { get; }
 
-    internal CombatService Combat { get; }
+    internal CombatAnnouncer CombatAnnouncer { get; }
+
+    internal MonsterDamage MonsterDamage { get; }
 
     internal ClaimedThrows Throws { get; }
 
