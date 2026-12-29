@@ -4,53 +4,51 @@ namespace Carbon.Desktop.Rendering.World.Shots;
 
 /// <summary>
 /// The drawings of the shots in art pixels, each facing east and south-east; <see cref="ShotSprite"/> turns them to the other
-/// six ways. <c>r m c</c> are the rim, middle and core of the element, <c>w</c> wood, <c>s</c> the head, <c>b</c> bone and
-/// <c>p</c> feathers; <c>.</c> is empty.
+/// six ways. <c>r m c</c> are the rim, middle and core of the element, <c>w</c> wood, <c>s</c> the head, <c>b</c> bone,
+/// <c>f</c> the fletching, <c>p</c> other pale strands and <c>o</c> a dark core; <c>.</c> is empty.
 /// </summary>
 internal static class ShotArtwork
 {
-    /// <summary>The arrow, facing east and south-east.</summary>
+    /// <summary>The arrow, facing east and south-east: a barbed head wider than the two vanes swept back behind it.</summary>
     public static readonly ShotDrawing Arrow = new(
         [
-            "pp.....s...",
-            ".pp....ss..",
-            "..wwwwwssss",
-            ".pp....ss..",
-            "pp.....s...",
+            "........s....",
+            "ff......sss..",
+            "..wwwwwwsssss",
+            "ff......sss..",
+            "........s....",
         ],
         [
-            ".pp......",
-            ".pw......",
-            "..ww.....",
-            "pp.ww....",
-            ".ppwww...",
-            "....ww...",
-            ".....ww.s",
-            "......wss",
-            ".....ssss",
+            "..f......",
+            "..f......",
+            "ffww.....",
+            "...ww....",
+            "....ww...s",
+            ".....ww..s",
+            "........ss",
+            "......ssss",
+            ".....sssss",
         ]);
 
-    /// <summary>The bone, facing east and south-east.</summary>
+    /// <summary>The bone arrow, facing east and south-east: the same flight, a barbed point of bone with a dark core.</summary>
     public static readonly ShotDrawing BoneArrow = new(
         [
-            "pp......b....",
-            ".pp....b.bb..",
-            "..wwwwwbbbbbb",
-            ".pp....b.bb..",
-            "pp......b....",
+            "......bb.....",
+            "ff.....bbbb..",
+            "..wwwwwbobbbb",
+            "ff.....bbbb..",
+            "......bb.....",
         ],
         [
-            ".pp........",
-            ".pw........",
-            "..ww.......",
-            "pp.ww......",
-            ".ppwww.....",
-            "....ww.....",
-            ".....ww..b.",
-            "......ww.bb",
-            "....b..bbbb",
-            ".....bbbbbb",
-            "......bbbbb",
+            "..f.......",
+            "..f.......",
+            "ffww......",
+            "...ww...b.",
+            "....ww..b.",
+            ".....wb.bb",
+            ".......bob",
+            "......bbbb",
+            "....bbbbbb",
         ]);
 
     /// <summary>The bolt, facing east and south-east.</summary>
