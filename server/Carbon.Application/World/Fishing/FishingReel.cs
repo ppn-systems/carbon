@@ -8,13 +8,13 @@ using Carbon.Contracts.Common;
 
 namespace Carbon.Application.World.Fishing;
 
-/// <summary>Fishing (ADR-083): a player reels the line in.</summary>
+/// <summary>Fishing (ADR-083, ADR-208): a player reels the line in, or strikes a fish that bit.</summary>
 internal sealed class FishingReel(
-    Lock gate, PlayerRegistry players, WorldTables tables, FishingLines lines, FishLanding landing, IWorldClock clock, ushort tickRate)
+    Lock gate, PlayerRegistry players, WorldTables tables, FishingLines lines, FishingStrike strike, IWorldClock clock, ushort tickRate)
 {
     /// <summary>
-    /// Reels in the running cast: a fish after the bite and inside the window, nothing before it. Synchronous form used by
-    /// the tick and tests; handlers queue it for the tick.
+    /// Reels in the running cast: after the bite and inside the window the contest begins, before it nothing is caught. A
+    /// contest that runs is left alone. Synchronous form used by the tick and tests; handlers queue it for the tick.
     /// </summary>
     public OpStatus TryFishingReel(ulong connectionId)
     {
@@ -37,6 +37,11 @@ internal sealed class FishingReel(
                 return OpStatus.NotFound;
             }
 
+            if (state.Fishing.Phase == FishingPhase.Fighting)
+            {
+                return OpStatus.Conflict;
+            }
+
             // A cast that is not broken has a table.
             if (state.Fishing.Phase != FishingPhase.Bite ||
                 tables.Fishing!.IsTooLateToReel(clock.CurrentTick - state.Fishing.BiteTick, tickRate))
@@ -45,7 +50,7 @@ internal sealed class FishingReel(
                 return OpStatus.Ok;
             }
 
-            landing.LandLocked(state);
+            strike.StrikeLocked(state);
             return OpStatus.Ok;
         }
     }

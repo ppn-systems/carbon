@@ -13,4 +13,7 @@ public sealed record FishingRodEntry
 
     /// <summary>Gets or sets the longest wait for a bite, in seconds.</summary>
     public float MaxWaitSeconds { get; set; }
+
+    /// <summary>Gets or sets the share of the track the zone of a contest covers.</summary>
+    public float Zone { get; set; }
 }

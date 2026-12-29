@@ -92,10 +92,13 @@ internal sealed class EnvironmentParts
             built.Gate, built.Ground.Players, built.Ground.Tables, this.FishingLines, new Fishing.CastTarget(built.Ground.ChunkWorld, built.Character.Combat, built.Dependencies.TileSize),
             new Fishing.BiteWait(fishingRolls, built.Ground.Rain, built.Dependencies.Weather?.RainFishingWaitMultiplier ?? 1f, built.Dependencies.TickRate));
         Fishing.FishLanding landing = new(
-            new Fishing.BitingFish(fishingRolls, built.Ground.Tables, built.Ground.Environment, built.Ground.ChunkWorld, built.Ground.Clock, built.Dependencies.TickRate),
             new Fishing.CatchBag(built.Character.Codex, built.Creature.GroundLoot, built.Ground.RewardDelivery, built.Ground.Tables, built.Ground.BagReplicator, built.Character.Changes, built.Ground.Clock, built.Dependencies.TickRate),
             built.Character.PlayerDeeds, built.Treasure.MapSources, built.Hand.Wear, this.FishingLines);
-        this.Reel = new Fishing.FishingReel(built.Gate, built.Ground.Players, built.Ground.Tables, this.FishingLines, landing, built.Ground.Clock, built.Dependencies.TickRate);
+        Fishing.FishingStrike strike = new(
+            new Fishing.BitingFish(fishingRolls, built.Ground.Tables, built.Ground.Environment, built.Ground.ChunkWorld, built.Ground.Clock, built.Dependencies.TickRate),
+            fishingRolls, built.Ground.Tables, this.FishingLines, lineNews, built.Ground.Clock);
+        this.Reel = new Fishing.FishingReel(built.Gate, built.Ground.Players, built.Ground.Tables, this.FishingLines, strike, built.Ground.Clock, built.Dependencies.TickRate);
+        this.Play = new Fishing.FishingPlay(built.Gate, built.Ground.Players, this.FishingLines, landing, built.Ground.Clock, built.Dependencies.TickRate);
         this.HomeBeds = new(built.Ground.ChunkWorld.Buildings, built.Ground.ChunkWorld.Records, built.Ground.BuildRights.Table);
         this.Meals = new(built.Ground.Simulation, built.Character.Needs);
         this.RestNews = new(built.Ground.Players, built.Ground.Onlookers, built.Ground.Outbound);
@@ -127,6 +130,8 @@ internal sealed class EnvironmentParts
     internal PlayerMeals Meals { get; }
 
     internal FishingReel Reel { get; }
+
+    internal FishingPlay Play { get; }
 
     internal PlayerRest Rest { get; }
 

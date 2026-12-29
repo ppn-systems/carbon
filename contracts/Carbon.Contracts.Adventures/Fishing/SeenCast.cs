@@ -30,4 +30,7 @@ public enum SeenCast : byte
 
     /// <summary>It was broken off.</summary>
     CalledOff = 6,
+
+    /// <summary>The angler struck in time and fights the fish (ADR-208 D10).</summary>
+    Fighting = 7,
 }

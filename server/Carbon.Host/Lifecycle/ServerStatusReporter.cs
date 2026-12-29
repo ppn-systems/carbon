@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.World;
+using Carbon.Simulation.Clock;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Lifecycle;
@@ -17,6 +18,10 @@ internal sealed class ServerStatusReporter : IServerStatusPort
 {
     private static readonly TimeSpan s_reportEvery = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan s_saveFailureLimit = TimeSpan.FromSeconds(60);
+
+    // Ten seconds of ticks, a sixth of the minute TickStatistics keeps: one overrun among the first few of a busy start
+    // is no share to speak of, while a server that stays slow is still warned of within seconds.
+    private const int TicksToJudge = FixedTickClock.WorldTickRate * 10;
 
     private readonly TickStatistics _ticks;
     private readonly Func<int> _players;
@@ -93,7 +98,7 @@ internal sealed class ServerStatusReporter : IServerStatusPort
         }
 
         TickReport ticks = _ticks.Report();
-        bool slow = ticks.Overruns * 20 > ticks.Count;
+        bool slow = ticks.Count >= TicksToJudge && ticks.Overruns * 20 > ticks.Count;
         bool unsaved = _ticks.SavesFailingFor() >= s_saveFailureLimit;
         if (!slow && !unsaved)
         {

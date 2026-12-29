@@ -216,6 +216,19 @@ public sealed partial class TreasureAndCatchRecordingTests
             await this.StateAsync(string.Create(CultureInfo.InvariantCulture, $"bite at tick {this.World.CurrentTick}")).ConfigureAwait(true);
         }
 
+        // Wins the contest the strike started; nothing is noted while it runs.
+        public async Task LandAsync()
+        {
+            await this.StepAsync(1, "struck").ConfigureAwait(true);
+            while (this.World.PlayFishBatch(Conn))
+            {
+                for (int i = 0; i < WorldActions.FightBatchTicks; i++)
+                {
+                    this.Tick();
+                }
+            }
+        }
+
         public async Task FlushAsync(string label)
         {
             await this.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
