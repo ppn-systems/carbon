@@ -27,7 +27,6 @@ Carbon.Application.World.PlayerTrade.PlayerTradeService
 Carbon.Application.World.Players.DepartureCleanup
 Carbon.Application.World.Progression.AttributeReset
 Carbon.Application.World.Quests.QuestRequests
-Carbon.Application.World.Replication.ChunkDeltaServer
 Carbon.Application.World.Shrines.ShrineService
 Carbon.Configuration.Modding.ModPack
 Carbon.Creatures.Spawning.MonsterPlacer
