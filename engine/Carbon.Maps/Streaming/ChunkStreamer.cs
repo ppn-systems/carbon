@@ -34,6 +34,7 @@ public sealed class ChunkStreamer
     private Chunk2D[] _activeSnapshot = [];
     private bool _snapshotStale;
     private int _residencyRevision;
+    private readonly ChunksAhead? _ahead;
 
     /// <summary>Initializes a new instance of the <see cref="ChunkStreamer"/> class.</summary>
     /// <param name="generator">The world generator.</param>
@@ -48,7 +49,13 @@ public sealed class ChunkStreamer
         _gate = gate;
         _frequency = frequency;
         _tileSize = tileSize;
+        _ahead = generator is ProceduralWorldGenerator procedural
+            ? new ChunksAhead(procedural, _active, _pool, frequency, tileSize)
+            : null;
     }
+
+    /// <summary>Gets what is made ahead of the streams, or <see langword="null"/> for a generator without workers.</summary>
+    internal ChunksAhead? Ahead => _ahead;
 
     /// <summary>
     /// Raised with a chunk's packed key (<see cref="Chunk2D.PackKey"/>) when streaming evicts it, on the streaming thread
@@ -251,6 +258,7 @@ public sealed class ChunkStreamer
     /// <param name="stream">The stream passed to <see cref="Stream"/>.</param>
     internal void Release(ulong stream)
     {
+        _ahead?.Release(stream);
         lock (_gate)
         {
             _ = _keepers.Remove(stream);
@@ -298,8 +306,17 @@ public sealed class ChunkStreamer
             return existing;
         }
 
-        Chunk2D chunk = _pool.TryDequeue(out Chunk2D? recycled) ? recycled : new Chunk2D(chunkX, chunkY);
-        this.Build(chunk, chunkX, chunkY);
+        // One made ahead holds what the seed makes; the recorded changes are applied here, under the lock (ADR-214).
+        Chunk2D? chunk = _ahead?.Take(chunkX, chunkY);
+        if (chunk is null)
+        {
+            chunk = _pool.TryDequeue(out Chunk2D? recycled) ? recycled : new Chunk2D(chunkX, chunkY);
+            this.Build(chunk, chunkX, chunkY);
+        }
+        else
+        {
+            this.ApplyDelta(chunk, chunkX, chunkY);
+        }
 
         // Publish only once fully populated, so readers never see a half-built chunk.
         _active.Put(chunk);
@@ -325,6 +342,11 @@ public sealed class ChunkStreamer
     private void Build(Chunk2D chunk, int chunkX, int chunkY)
     {
         _generator.PopulateChunk(chunk, chunkX, chunkY, _frequency, _tileSize);
+        this.ApplyDelta(chunk, chunkX, chunkY);
+    }
+
+    private void ApplyDelta(Chunk2D chunk, int chunkX, int chunkY)
+    {
         if (_deltas.TryGet(chunkX, chunkY, out ChunkDelta? delta) && delta != null)
         {
             delta.ApplyTo(chunk, _tileSize); // player-made changes on top of the deterministic baseline

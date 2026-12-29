@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
 using Carbon.Desktop.Networking.World;
 using Carbon.Maps.Data;
@@ -76,6 +77,34 @@ public sealed class ChunkRingStreamerTests
 
         this.AllLoaded(0, 0, ChunkRingStreamer.LoadRadius).Should().BeTrue();
     }
+
+    // ADR-214: the ring the client fills over frames, and one beyond, is made off the frame.
+    [Fact]
+    public void Follow_Step_HasEverythingOneChunkBeyondTheRingMadeAhead()
+    {
+        _ring.Recentre(_world, Centre(0, 0));
+        this.Settle();
+
+        _ = _ring.Follow(_world, Centre(1, 0));
+        this.Settle();
+
+        int reach = ChunkRingStreamer.LoadRadius + 1;
+        int beyond = 0;
+        for (int y = -reach; y <= reach; y++)
+        {
+            for (int x = 1 - reach; x <= 1 + reach; x++)
+            {
+                beyond += _world.Chunks.TryGet(x, y, out Chunk2D? _) ? 0 : 1;
+            }
+        }
+
+        _world.Chunks.Ahead!.ReadyCount.Should().Be(beyond);
+        _world.ReleaseStream(0);
+        _world.Chunks.Ahead.Count.Should().Be(0);
+    }
+
+    private void Settle() =>
+        ((ProceduralWorldGenerator)_world.Generator).Sites.WaitIdle(TimeSpan.FromSeconds(120)).Should().BeTrue();
 
     private static Vector2 Centre(int chunkX, int chunkY) => new((chunkX + 0.5f) * ChunkSpan, (chunkY + 0.5f) * ChunkSpan);
 

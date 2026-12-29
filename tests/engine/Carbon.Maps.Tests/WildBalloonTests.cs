@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
@@ -97,7 +96,7 @@ public sealed class WildBalloonTests
     }
 
     [Fact]
-    public async Task Prewarm_AsksForACellWellBeforeItsChunksLoad()
+    public void Prewarm_AsksForACellWellBeforeItsChunksLoad()
     {
         ProceduralWorldGenerator generator = new(Seed, structures: TestStructures.Shipped);
         (int x, int y) = Sites()[0];
@@ -107,10 +106,7 @@ public sealed class WildBalloonTests
         int middle = (cellY * WildBalloonResolver.CellTiles) + (WildBalloonResolver.CellTiles / 2);
 
         generator.PrewarmSites(Chunk2D.ToChunkCoord(west), Chunk2D.ToChunkCoord(middle), chunkRadius: 4, stream: 0);
-        foreach (Task running in generator.Sites.Running())
-        {
-            await Eventually.CompletesAsync(running, "the prewarm drains its queue").ConfigureAwait(true);
-        }
+        generator.Sites.WaitIdle(TimeSpan.FromSeconds(120)).Should().BeTrue("the prewarm drains its queue");
 
         generator.Balloons.HasCell(cellX, cellY).Should().BeTrue();
     }

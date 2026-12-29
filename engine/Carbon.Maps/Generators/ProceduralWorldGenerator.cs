@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Threading.Tasks;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
@@ -284,15 +283,7 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator, IWildBalloonSite
         long started = Stopwatch.GetTimestamp();
         bool rivers = _rivers.StopBackgroundBuilds(timeout);
         TimeSpan left = timeout - Stopwatch.GetElapsedTime(started);
-        try
-        {
-            return Task.WaitAll(_sites.Running(), left > TimeSpan.Zero ? left : TimeSpan.Zero) && rivers;
-        }
-        catch (AggregateException)
-        {
-            // A failed job was already observed when it faulted.
-            return rivers;
-        }
+        return _sites.WaitIdle(left > TimeSpan.Zero ? left : TimeSpan.Zero) && rivers;
     }
 
     /// <summary>
