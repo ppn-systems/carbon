@@ -90,7 +90,7 @@ public sealed class ChestWindow : HudServerWindow<ChestView>
             if (this.DragBagSlot < 0 && this.DragChestSlot < 0 && f.Mouse is { } mouse &&
                 _widget.TryGetHovered(mouse, chest, f.World, f.ViewportWidth, f.ViewportHeight, out ItemSlot item, out RectangleF anchor, out int bagSlot))
             {
-                _card.Render(in f, in item, in anchor, bagSlot);
+                _card.Render(f.CardSurface, in item, in anchor, bagSlot);
             }
         }
     }

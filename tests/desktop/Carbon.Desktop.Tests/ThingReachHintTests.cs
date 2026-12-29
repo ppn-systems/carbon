@@ -1,17 +1,20 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using System.Threading.Tasks;
 using Carbon.Contracts.Maps.Shrines;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Abstractions.World.Travel;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Economy.Vault;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
+using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -48,6 +51,54 @@ public sealed class ThingReachHintTests
         session.ChunkWorld.Buildings.ForcePlaceStructure(Tx, Ty, StructureKind.Mailbox);
 
         OfferedAt(session, Centre(tile) + new Vector2(dx * tile, dy * tile)).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(StructureKind.WoodChest, InteractionKind.Chest)]
+    [InlineData(StructureKind.CryptChest, InteractionKind.Chest)]
+    [InlineData(StructureKind.MinerCache, InteractionKind.Chest)]
+    [InlineData(StructureKind.OldChest, InteractionKind.Chest)]
+    [InlineData(StructureKind.Furnace, InteractionKind.Furnace)]
+    public void Refresh_BoxOrFurnace_IsOfferedWithinThreeAndAHalfTiles(StructureKind structure, InteractionKind offered)
+    {
+        (RecordingWorldSession session, float tile) = NewWorld();
+        session.ChunkWorld.Buildings.ForcePlaceStructure(Tx, Ty, structure);
+
+        OfferedAt(session, Centre(tile) + new Vector2(3.5f * tile, 0f)).Should().Be(offered);
+        OfferedAt(session, Centre(tile) + new Vector2((3.5f * tile) + 1f, 0f)).Should().Be(InteractionKind.None);
+    }
+
+    [Theory]
+    [InlineData(5, 5, InteractionKind.Forge)]
+    [InlineData(6, 0, InteractionKind.None)]
+    [InlineData(0, -6, InteractionKind.None)]
+    public void Refresh_Station_IsOfferedWithinFiveTilesOnEitherAxis(int dx, int dy, InteractionKind expected)
+    {
+        (RecordingWorldSession session, float tile) = NewWorld();
+        session.ChunkWorld.Buildings.ForcePlaceStructure(Tx, Ty, StructureKind.ForgeAnvil);
+
+        OfferedAt(session, Centre(tile) + new Vector2(dx * tile, dy * tile)).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("skyhaven", 0, InteractionKind.GuildVault)]
+    [InlineData("skyhaven", 1, InteractionKind.Chest)]
+    [InlineData("overworld", 0, InteractionKind.Chest)]
+    public async Task Refresh_TheChestOnTheGuildsTile_IsTheVaultOnlyInItsWorld(string worldId, int besideIt, InteractionKind expected)
+    {
+        (int x, int y) = GuildVaultSite.Tile;
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
+        world.Buildings.ForcePlaceStructure(x + besideIt, y, StructureKind.WoodChest);
+        SubstituteWorldSession session = new() { WorldId = worldId };
+        await using (session.ConfigureAwait(true))
+        {
+            session.Inner.IsReady.Returns(true);
+            session.Inner.ChunkWorld.Returns(world);
+            session.Inner.LocalPlayerInterpolatedPosition.Returns(new Vector2((x + besideIt + 0.5f) * world.TileSize, (y + 0.5f) * world.TileSize));
+            session.Inner.RemoteEntities.Returns([]);
+
+            new InteractionController(session).Refresh().Kind.Should().Be(expected);
+        }
     }
 
     [Fact]

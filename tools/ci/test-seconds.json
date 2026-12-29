@@ -870,6 +870,7 @@
  "Carbon.Host.Tests.WorldTickOrderTests": 0.3,
  "Carbon.Infrastructure.Config.Tests.SingleplayerOnlyConfigTests": 0.2,
  "Carbon.Items.Tests.MotherlodeShareTests": 0.1,
+ "Carbon.Progression.Tests.EnchantItemLevelStatTests": 0.0,
  "Carbon.Maps.Tests.BedSearchTests": 0.1,
  "Carbon.Maps.Tests.RestRuleTests": 0.0,
  "Carbon.Maps.Tests.MotherlodeTests": 9.0,

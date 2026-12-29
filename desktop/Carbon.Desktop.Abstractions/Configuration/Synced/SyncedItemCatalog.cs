@@ -36,18 +36,6 @@ public sealed class SyncedItemCatalog
     /// <summary>Name of the synced repair document (ADR-028).</summary>
     public const string RepairDocumentName = "repair";
 
-    /// <summary>Config document name of the enchant pool (ADR-052).</summary>
-    public const string EnchantmentsDocumentName = "enchantments";
-
-    /// <summary>Config document name of the Lucky Wheel prize pool (ADR-082).</summary>
-    public const string LuckyWheelDocumentName = "lucky_wheel";
-
-    /// <summary>Config document name of the armor sets (ADR-087).</summary>
-    public const string ItemSetsDocumentName = "item_sets";
-
-    /// <summary>Config document name of the sockets and gems (ADR-093).</summary>
-    public const string GemsDocumentName = "gems";
-
     private volatile CraftingFeeConfig? _craftingFees;
     private readonly Lazy<ItemRules> _fallback = new(ItemRules.LoadShippedDefaults);
     private volatile ItemRules? _synced;
