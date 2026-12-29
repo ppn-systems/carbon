@@ -142,7 +142,7 @@ internal readonly record struct RemoteStance(string Clip, float Time, bool IsNor
 
     /// <summary>The stance of a villager.</summary>
     public static RemoteStance OfVillager(in RemoteEntityView remote, bool moving, float jumpHeight, bool isNight, float animTime) =>
-        new(moving && jumpHeight <= AirborneHeight ? Stride.WalkClip : ActorClipResolver.IdleClip, IdleTime(in remote, animTime), false)
+        new(moving && !(jumpHeight > AirborneHeight) ? Stride.WalkClip : ActorClipResolver.IdleClip, IdleTime(in remote, animTime), false)
         {
             Overlays = isNight ? RigOverlay.AfterDark : RigOverlay.None,
         };
