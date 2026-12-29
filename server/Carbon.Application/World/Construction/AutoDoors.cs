@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Construction;
@@ -46,98 +47,71 @@ internal sealed class AutoDoors(
         ArgumentNullException.ThrowIfNull(isTileBlocked);
         ArgumentNullException.ThrowIfNull(onDoorChanged);
 
-        if (_suppressedTimers.Count > 0)
+        this.CountDownSuppressed();
+        for (int i = 0; i < actors.Length; i++)
         {
-            _keysScratch.Clear();
-            foreach (KeyValuePair<(int X, int Y), int> kvp in _suppressedTimers)
-            {
-                _keysScratch.Add(kvp.Key);
-            }
-
-            for (int i = 0; i < _keysScratch.Count; i++)
-            {
-                (int sx, int sy) = _keysScratch[i];
-                int rem = _suppressedTimers[(sx, sy)] - 1;
-                if (rem <= 0)
-                {
-                    _ = _suppressedTimers.Remove((sx, sy));
-                }
-                else
-                {
-                    _suppressedTimers[(sx, sy)] = rem;
-                }
-            }
+            this.OpenAround(in actors[i], onDoorChanged, isHostileNearDoor);
         }
 
-        float maxDistSq = ApproachRadiusTiles * ApproachRadiusTiles;
-        float invTile = 1f / tileSize;
+        this.CloseThoseLeft(actors, isTileBlocked, onDoorChanged);
+    }
 
-        for (int a = 0; a < actors.Length; a++)
+    private void CountDownSuppressed()
+    {
+        ReadOnlySpan<(int X, int Y)> doors = this.KeysOf(_suppressedTimers);
+        for (int i = 0; i < doors.Length; i++)
         {
-            ref readonly DoorActor actor = ref actors[a];
-            float actorTileX = actor.WorldX * invTile;
-            float actorTileY = actor.WorldY * invTile;
-
-            for (int dy = -1; dy <= 1; dy++)
+            int remaining = _suppressedTimers[doors[i]] - 1;
+            if (remaining <= 0)
             {
-                for (int dx = -1; dx <= 1; dx++)
+                _ = _suppressedTimers.Remove(doors[i]);
+            }
+            else
+            {
+                _suppressedTimers[doors[i]] = remaining;
+            }
+        }
+    }
+
+    // Opens the doors within an actor's reach that it may pass, and has those that stand open wait anew.
+    private void OpenAround(in DoorActor actor, Action<int, int> onDoorChanged, Func<int, int, bool>? isHostileNearDoor)
+    {
+        for (int dy = -1; dy <= 1; dy++)
+        {
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                int tx = actor.TileX + dx;
+                int ty = actor.TileY + dy;
+                if (!this.IsWithinReach(in actor, tx, ty) ||
+                    !grid.TryGetStructure(tx, ty, out StructureTile door) || door.Category != StructureCategory.Door ||
+                    !this.CanPass(in actor, tx, ty))
                 {
-                    int tx = actor.TileX + dx;
-                    int ty = actor.TileY + dy;
-                    float distX = tx + 0.5f - actorTileX;
-                    float distY = ty + 0.5f - actorTileY;
-                    if ((distX * distX) + (distY * distY) > maxDistSq)
-                    {
-                        continue;
-                    }
+                    continue;
+                }
 
-                    if (!grid.TryGetStructure(tx, ty, out StructureTile door) || door.Category != StructureCategory.Door)
-                    {
-                        continue;
-                    }
-
-                    if (!CanActorPassDoor(records, permissions, actor.OwnerId, tx, ty))
-                    {
-                        continue;
-                    }
-
-                    int durationTicks = ResolveHoldTicks(catalog, door.Type);
-                    if (door.DoorState == DoorState.Closed)
-                    {
-                        if (_suppressedTimers.ContainsKey((tx, ty)) ||
-                            (isHostileNearDoor is not null && isHostileNearDoor(tx, ty)))
-                        {
-                            continue;
-                        }
-
-                        if (grid.SetDoorState(tx, ty, DoorState.Open, out _))
-                        {
-                            _openTimers[(tx, ty)] = durationTicks;
-                            onDoorChanged(tx, ty);
-                        }
-                    }
-                    else if (door.DoorState == DoorState.Open)
-                    {
-                        _openTimers[(tx, ty)] = durationTicks;
-                    }
+                if (door.DoorState == DoorState.Open)
+                {
+                    _openTimers[(tx, ty)] = this.HoldTicksOf(door.Type);
+                }
+                else if (door.DoorState == DoorState.Closed &&
+                    !_suppressedTimers.ContainsKey((tx, ty)) &&
+                    (isHostileNearDoor is null || !isHostileNearDoor(tx, ty)) &&
+                    grid.SetDoorState(tx, ty, DoorState.Open, out _))
+                {
+                    _openTimers[(tx, ty)] = this.HoldTicksOf(door.Type);
+                    onDoorChanged(tx, ty);
                 }
             }
         }
+    }
 
-        if (_openTimers.Count == 0)
+    // Closes the doors nobody has stood at for their time.
+    private void CloseThoseLeft(ReadOnlySpan<DoorActor> actors, Func<int, int, bool> isTileBlocked, Action<int, int> onDoorChanged)
+    {
+        ReadOnlySpan<(int X, int Y)> doors = this.KeysOf(_openTimers);
+        for (int i = 0; i < doors.Length; i++)
         {
-            return;
-        }
-
-        _keysScratch.Clear();
-        foreach (KeyValuePair<(int X, int Y), int> kvp in _openTimers)
-        {
-            _keysScratch.Add(kvp.Key);
-        }
-
-        for (int i = 0; i < _keysScratch.Count; i++)
-        {
-            (int tx, int ty) = _keysScratch[i];
+            (int tx, int ty) = doors[i];
             if (!grid.TryGetStructure(tx, ty, out StructureTile door) ||
                 door.Category != StructureCategory.Door ||
                 door.DoorState != DoorState.Open)
@@ -146,9 +120,9 @@ internal sealed class AutoDoors(
                 continue;
             }
 
-            if (isTileBlocked(tx, ty) || IsAnyAuthorizedActorNear(records, permissions, actors, tx, ty, invTile, maxDistSq))
+            if (isTileBlocked(tx, ty) || this.IsAnyoneAt(actors, tx, ty))
             {
-                _openTimers[(tx, ty)] = ResolveHoldTicks(catalog, door.Type);
+                _openTimers[(tx, ty)] = this.HoldTicksOf(door.Type);
                 continue;
             }
 
@@ -167,40 +141,42 @@ internal sealed class AutoDoors(
         }
     }
 
-    private static int ResolveHoldTicks(StructureCatalog catalog, StructureKind type) =>
+    // The doors of a table copied out, so that the table may change while they are gone through.
+    private ReadOnlySpan<(int X, int Y)> KeysOf(Dictionary<(int X, int Y), int> timers)
+    {
+        _keysScratch.Clear();
+        foreach (KeyValuePair<(int X, int Y), int> timer in timers)
+        {
+            _keysScratch.Add(timer.Key);
+        }
+
+        return CollectionsMarshal.AsSpan(_keysScratch);
+    }
+
+    private int HoldTicksOf(StructureKind type) =>
         catalog.TryGet(type, out StructureDefinition def)
             ? Math.Max(MinAutoCloseTicks, def.DoorOpenTicks * 4)
             : MinAutoCloseTicks;
 
-    private static bool CanActorPassDoor(RecordBook records, IBuildPermissions permissions, ulong actorOwnerId, int tx, int ty)
+    private bool IsWithinReach(in DoorActor actor, int tx, int ty)
     {
-        if (!records.TryGetRecord(tx, ty, out StructureRecord record) ||
-            record.OwnerId == 0UL ||
-            StructureOwners.IsFaction(record.OwnerId))
-        {
-            return true;
-        }
-
-        return permissions.CanModify(actorOwnerId, record.OwnerId);
+        float invTile = 1f / tileSize;
+        float dx = tx + 0.5f - (actor.WorldX * invTile);
+        float dy = ty + 0.5f - (actor.WorldY * invTile);
+        return (dx * dx) + (dy * dy) <= ApproachRadiusTiles * ApproachRadiusTiles;
     }
 
-    private static bool IsAnyAuthorizedActorNear(
-        RecordBook records,
-        IBuildPermissions permissions,
-        ReadOnlySpan<DoorActor> actors,
-        int tx,
-        int ty,
-        float invTile,
-        float maxDistSq)
+    private bool CanPass(in DoorActor actor, int tx, int ty) =>
+        !records.TryGetRecord(tx, ty, out StructureRecord record) ||
+        record.OwnerId == 0UL ||
+        StructureOwners.IsFaction(record.OwnerId) ||
+        permissions.CanModify(actor.OwnerId, record.OwnerId);
+
+    private bool IsAnyoneAt(ReadOnlySpan<DoorActor> actors, int tx, int ty)
     {
-        float cx = tx + 0.5f;
-        float cy = ty + 0.5f;
         for (int i = 0; i < actors.Length; i++)
         {
-            ref readonly DoorActor actor = ref actors[i];
-            float dx = cx - (actor.WorldX * invTile);
-            float dy = cy - (actor.WorldY * invTile);
-            if ((dx * dx) + (dy * dy) <= maxDistSq && CanActorPassDoor(records, permissions, actor.OwnerId, tx, ty))
+            if (this.IsWithinReach(in actors[i], tx, ty) && this.CanPass(in actors[i], tx, ty))
             {
                 return true;
             }
