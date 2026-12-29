@@ -87,7 +87,6 @@ World.Players <> World.Storage
 World.Players <> World.Tower
 World.Players <> World.Treasure
 World.Players <> World.War
-World.Players <> World.Weather
 World.Replication <> World.WorldChat
 World.SeaPlaces <> World.Storage
 World.StatusEffects <> World.Water

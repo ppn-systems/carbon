@@ -6,7 +6,6 @@ using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Treasure;
-using Carbon.Application.World.Weather;
 
 namespace Carbon.Application.World.Players;
 
@@ -17,7 +16,7 @@ namespace Carbon.Application.World.Players;
 internal sealed class PlayerWelcome(
     WorldEnvironmentState environment,
     IWorldClock clock,
-    NightState night,
+    INightHours night,
     IWorldEnvironmentSink sink,
     CodexLoader codex,
     HuntLoads hunts,

@@ -4,6 +4,8 @@ using System;
 using Carbon.Application.World.Core;
 using Carbon.Creatures;
 
+using Carbon.Application.World.Players;
+
 namespace Carbon.Application.World.Weather;
 
 /// <summary>Night and blood moon: what the monsters are told, and what is announced as changed. Call under the world lock.</summary>
@@ -14,7 +16,7 @@ internal sealed class NightState(
     CreatureSystems creatures,
     WorldLifecycleEventBuffer lifecycleEvents,
     string worldId,
-    Func<bool> hasObserver)
+    Func<bool> hasObserver) : INightHours
 {
     /// <summary>Gets whether it is night, as the monsters see it.</summary>
     public bool IsNight => creatures.Spawner.IsNight;
