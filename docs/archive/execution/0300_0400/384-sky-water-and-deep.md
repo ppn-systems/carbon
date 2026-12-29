@@ -11,7 +11,7 @@ The owner asks: find what is not drawn beautifully yet and make it more beautifu
 
 ## Decisions
 
-- **D0, the measure.** Every rule of [look.md](../art/look.md) holds: one grid, light from the upper left, shade by hue, at most three values and an outline, silhouette first. The numbers below are a start, not a law: draw, look at it enlarged beside its neighbours, and change it until it is beautiful. What is already good stays as it is.
+- **D0, the measure.** Every rule of [look.md](../../../art/look.md) holds: one grid, light from the upper left, shade by hue, at most three values and an outline, silhouette first. The numbers below are a start, not a law: draw, look at it enlarged beside its neighbours, and change it until it is beautiful. What is already good stays as it is.
 - Hit boxes, sizes in the world, anchors of hands and effects, names and ids do not change. No new draw call a frame, no allocation a frame, and the frame budgets hold.
 
 ### D1, Flight cloud bank breaks into loose crescents and floating bars
