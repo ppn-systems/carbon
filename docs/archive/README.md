@@ -14,7 +14,7 @@ Historical records, completed execution prompts, audit snapshots, and an index o
 - `execution/0000_0100/` — Prompts `32` through `100` (all merged).
 - `execution/0100_0200/` — Prompts `101` through `200` (all merged).
 - `execution/0200_0300/` — Prompts `201` through `300` (all merged).
-- `execution/0300_0400/` — Completed prompts `301` through `326`, `365`, `371`, `372`, `373`, `374`, `375`, `376`, `379` and `380` (all merged). In-progress prompts stay in [`docs/execution/`](../execution/).
+- `execution/0300_0400/` — Completed prompts `301` through `326`, `365`, `371`, `372`, `373`, `374`, `375`, `376`, `379`, `380` and `393` (all merged). In-progress prompts stay in [`docs/execution/`](../execution/).
 
 ## Superseded & Retired ADR Decisions
 
