@@ -17,14 +17,13 @@ internal sealed class WornGear(DerivedStats derived, WorldSimulation simulation,
     /// <summary>Chests, shops, letters, crafting and pickups move items without saying so: compare what is held and worn.</summary>
     public void SyncLocked(PlayerState state)
     {
-        GearSignature gear = GearSignature.Of(state);
-        if (gear != state.StatsGear)
+        if (!state.IsStatsGearWorn)
         {
             derived.Recompute(state);
             state.IsStatsDirty = true;
         }
 
-        if (gear != state.LookGear)
+        if (!state.IsLookGearWorn)
         {
             this.BroadcastEquipment(state);
         }
