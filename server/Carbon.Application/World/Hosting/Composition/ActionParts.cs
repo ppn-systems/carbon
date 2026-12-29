@@ -42,7 +42,7 @@ internal sealed class ActionParts
         Combat.SkillStatusService skillStatuses = new(built.Ground.Simulation, built.Character.StatusEffects, built.Ground.Entropy, built.Ground.Clock);
         HeldItemUse held = new(built.Hand.Acts, built.Ground.Tables, built.Ground.BagReplicator, built.Character.Codex, built.Character.Changes);
         Progression.SkillScrollService scrolls = new(
-            built.Ground.Tables, built.Character.DerivedStats, built.Hand.Gear, held, built.Character.Combat, built.Ground.Simulation, built.Ground.BagReplicator);
+            built.Ground.Tables, built.Character.DerivedStats, held, built.Character.Combat, built.Ground.Simulation, built.Ground.BagReplicator);
         ConsumableUseService consumables = new(
             built.Environment.Meals,
             new FireworkLaunch(built.Ground.Cooldowns, built.Ground.Simulation, built.Character.Combat, built.Ground.Tables, held, built.Dependencies.TickRate),
@@ -83,7 +83,7 @@ internal sealed class ActionParts
         this.HeldItemKinds = new(built.Character.Needs, built.Ground.Tables);
         this.Actions = new PrimaryAction(
             new BodyState(built.Ground.Simulation, built.Hand.Vehicles),
-            new HandSlot(built.Hand.Gear, built.Character.Changes),
+            new HandSlot(built.Character.DerivedStats, built.Hand.Gear, built.Character.Changes),
             this.HeldItemKinds,
             consumables,
             built.Hand.Cadence,
