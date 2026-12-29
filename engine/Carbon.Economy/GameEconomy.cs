@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using System.Text;
 using Carbon.Configuration.Catalog;
+using Carbon.Economy.Chests;
 using Carbon.Economy.Config;
 using Carbon.Economy.Crafting;
 using Carbon.Economy.Fishing;
@@ -79,6 +80,9 @@ public sealed class GameEconomy
     /// <summary>Gets the server-only treasure table, or <see langword="null"/> when no <c>treasure.json</c> was loaded.</summary>
     public TreasureTable? Treasure { get; private init; }
 
+    /// <summary>Gets the server-only loot of village chests, or <see langword="null"/> when no <c>village_chests.json</c> was loaded.</summary>
+    public VillageChestTable? VillageChests { get; private init; }
+
     /// <summary>Gets the server-only challenge tower table, or <see langword="null"/> when no <c>tower.json</c> was loaded.</summary>
     public TowerTable? Tower { get; private init; }
 
@@ -125,6 +129,7 @@ public sealed class GameEconomy
             LuckyWheelOdds = document(LuckyWheelOddsTable.FileName) is { } odds ? LuckyWheelOddsTable.LoadFromJson(odds, rules.LuckyWheel) : null,
             Fishing = document(FishingTable.FileName) is { } fishing ? FishingTable.LoadFromJson(fishing, items) : null,
             Treasure = document(TreasureTable.FileName) is { } treasure ? TreasureTable.LoadFromJson(treasure, items) : null,
+            VillageChests = document(VillageChestTable.FileName) is { } chests ? VillageChestTable.LoadFromJson(chests, items) : null,
             Tower = document(TowerTable.FileName) is { } tower ? TowerTable.LoadFromJson(tower, items) : null,
             WorldBoss = document(WorldBossTable.FileName) is { } worldBoss ? WorldBossTable.LoadFromJson(worldBoss, items) : null,
             Seasons = document(SeasonCalendar.FileName) is { } seasons ? SeasonCalendar.LoadFromJson(seasons) : null,

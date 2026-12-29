@@ -2,7 +2,7 @@
 
 namespace Carbon.Economy.Treasure;
 
-/// <summary>One weighted material of a treasure.</summary>
+/// <summary>One weighted item of a treasure or of a chest.</summary>
 public sealed record TreasureLootEntry
 {
     /// <summary>Gets or sets the item code.</summary>
