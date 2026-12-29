@@ -174,7 +174,7 @@ public sealed class ChunkWorld2D
 
     /// <summary>
     /// Imports a delta loaded from storage or received from the server, replacing any existing one.
-    /// When the chunk is resident it is regenerated so the delta takes effect immediately. A delta recorded against
+    /// When the chunk is resident it is replaced, without generating it, so the delta takes effect immediately. A delta recorded against
     /// another generator version would edit a different terrain, so it is ignored and the chunk stays as the seed
     /// makes it (ADR-119).
     /// </summary>

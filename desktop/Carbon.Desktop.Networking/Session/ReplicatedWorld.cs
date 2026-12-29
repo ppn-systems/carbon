@@ -14,12 +14,17 @@ namespace Carbon.Desktop.Networking.Session;
 /// The client's replicated world model: the chunk world, the local simulation, the remote entities and the world's
 /// identity, behind one world lock (<see cref="Gate"/>). Network threads never change the chunk world directly; they
 /// <see cref="Post"/> a <see cref="WorldInboxEvent"/> and the main thread applies the queue in <see cref="Drain"/>
-/// under the lock, so the renderer never reads a chunk mid-change (audit TS-2, the client side of ADR-017).
+/// under the lock, so the renderer never reads a chunk mid-change (audit TS-2, the client side of ADR-017). What one
+/// frame does not take waits in an <see cref="InboxBacklog"/>.
 /// </summary>
 internal sealed class ReplicatedWorld
 {
     private readonly ConcurrentQueue<WorldInboxEvent> _inbox = new();
+    private readonly InboxBacklog _backlog = new();
     private int _generation;
+
+    // Set and read under Gate only.
+    private bool _takeAll;
 
     /// <summary>Gets the monotonic world-generation counter incremented on every zone transfer, world entry, or disconnect.</summary>
     public int Generation => Volatile.Read(ref _generation);
@@ -69,10 +74,22 @@ internal sealed class ReplicatedWorld
     /// <summary>Drops every queued change (disconnect).</summary>
     public void DiscardPending()
     {
-        while (_inbox.TryDequeue(out _))
+        lock (this.Gate)
         {
+            while (_inbox.TryDequeue(out _))
+            {
+            }
+
+            _backlog.Clear();
         }
     }
+
+    /// <summary>
+    /// Makes the next drain that has answers about chunks take all there is: a world was just built around the player, and
+    /// what is known about it goes in before it is shown. A drain with no answer leaves this in place. The caller holds the
+    /// lock.
+    /// </summary>
+    public void TakeAllNextLocked() => _takeAll = true;
 
     /// <summary>Lets go of the world's chunks, simulation and seed; the caller holds the lock.</summary>
     public void LeaveLocked()
@@ -83,68 +100,90 @@ internal sealed class ReplicatedWorld
     }
 
     /// <summary>
-    /// Applies the queued changes in order on the calling (main) thread, under <see cref="Gate"/>. Chunk deltas are
-    /// imported here; the other events go to <paramref name="handler"/>.
+    /// Applies the queued changes on the calling (main) thread, under <see cref="Gate"/>. Chunk deltas are imported here;
+    /// the other events go to <paramref name="handler"/>. Only <see cref="InboxBacklog.ChunkChangesPerFrame"/> deltas are
+    /// taken, nearest <paramref name="centre"/> first; what waits keeps the order it had within its chunk.
     /// </summary>
-    public void Drain(IWorldInboxSink handler)
+    /// <param name="handler">Takes what is not a chunk delta.</param>
+    /// <param name="centre">The player's chunk.</param>
+    public void Drain(IWorldInboxSink handler, (int X, int Y) centre = default)
     {
-        if (_inbox.IsEmpty)
+        if (_inbox.IsEmpty && _backlog.IsEmpty)
         {
             return;
         }
 
         lock (this.Gate)
         {
-            while (_inbox.TryDequeue(out WorldInboxEvent evt))
+            while (_inbox.TryDequeue(out WorldInboxEvent posted))
             {
-                switch (evt.Kind)
-                {
-                    case WorldInboxEventKind.RebuildForRejoin:
-                        handler.RebuildWorldForRejoin(in evt);
-                        break;
-                    case WorldInboxEventKind.ImportChunkDelta:
-                        if (evt.WorldGeneration != 0 && evt.WorldGeneration != this.Generation)
-                        {
-                            break;
-                        }
-
-                        if (this.ChunkWorld is not null && evt.Delta is not null)
-                        {
-                            if (evt.IsStructureRefresh)
-                            {
-                                handler.ImportRefreshedChunkLocked(evt.Delta);
-                                break;
-                            }
-
-                            _ = this.ChunkWorld.ImportDelta(evt.Delta);
-                            handler.OnChunkDeltaImportedLocked(evt.Delta);
-                        }
-
-                        this.Changed.AddWhole(evt.TileX, evt.TileY);
-                        break;
-                    case WorldInboxEventKind.ChunkAnswered:
-                        if (evt.WorldGeneration == 0 || evt.WorldGeneration == this.Generation)
-                        {
-                            this.ChunkWorld?.Told.Note(evt.TileX, evt.TileY);
-                        }
-
-                        break;
-                    case WorldInboxEventKind.MapPropChanged:
-                        handler.ApplyMapPropChanged(in evt);
-                        break;
-                    case WorldInboxEventKind.MapStructureChanged:
-                        handler.ApplyMapStructureChanged(in evt);
-                        break;
-                    case WorldInboxEventKind.ConstructionMarker:
-                        handler.ApplyConstructionMarker(evt.Marker);
-                        break;
-                    case WorldInboxEventKind.ZoneTransfer:
-                        handler.ApplyZoneTransfer(in evt);
-                        break;
-                    default:
-                        break;
-                }
+                _backlog.Add(in posted);
             }
+
+            while (_backlog.TryTakeBeforeMove(out WorldInboxEvent before))
+            {
+                this.ApplyLocked(handler, in before);
+            }
+
+            // Read after the moves: one of them may just have built the world.
+            bool everything = _takeAll && _backlog.HasAnswer(this.Generation);
+            _takeAll &= !everything;
+            _backlog.Choose(centre, this.Generation, everything);
+            while (_backlog.TryTake(out WorldInboxEvent evt))
+            {
+                this.ApplyLocked(handler, in evt);
+            }
+        }
+    }
+
+    private void ApplyLocked(IWorldInboxSink handler, in WorldInboxEvent evt)
+    {
+        switch (evt.Kind)
+        {
+            case WorldInboxEventKind.RebuildForRejoin:
+                handler.RebuildWorldForRejoin(in evt);
+                break;
+            case WorldInboxEventKind.ImportChunkDelta:
+                if (evt.WorldGeneration != 0 && evt.WorldGeneration != this.Generation)
+                {
+                    break;
+                }
+
+                if (this.ChunkWorld is not null && evt.Delta is not null)
+                {
+                    if (evt.IsStructureRefresh)
+                    {
+                        handler.ImportRefreshedChunkLocked(evt.Delta);
+                        break;
+                    }
+
+                    _ = this.ChunkWorld.ImportDelta(evt.Delta);
+                    handler.OnChunkDeltaImportedLocked(evt.Delta);
+                }
+
+                this.Changed.AddWhole(evt.TileX, evt.TileY);
+                break;
+            case WorldInboxEventKind.ChunkAnswered:
+                if (evt.WorldGeneration == 0 || evt.WorldGeneration == this.Generation)
+                {
+                    this.ChunkWorld?.Told.Note(evt.TileX, evt.TileY);
+                }
+
+                break;
+            case WorldInboxEventKind.MapPropChanged:
+                handler.ApplyMapPropChanged(in evt);
+                break;
+            case WorldInboxEventKind.MapStructureChanged:
+                handler.ApplyMapStructureChanged(in evt);
+                break;
+            case WorldInboxEventKind.ConstructionMarker:
+                handler.ApplyConstructionMarker(evt.Marker);
+                break;
+            case WorldInboxEventKind.ZoneTransfer:
+                handler.ApplyZoneTransfer(in evt);
+                break;
+            default:
+                break;
         }
     }
 }

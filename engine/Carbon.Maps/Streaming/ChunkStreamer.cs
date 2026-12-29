@@ -142,7 +142,10 @@ public sealed class ChunkStreamer
         return chunk.Props.FindIndexAt(at.LocalX, at.LocalY);
     }
 
-    /// <summary>Regenerates a resident chunk atomically so readers never see a partially reset chunk. Call under the lock.</summary>
+    /// <summary>
+    /// Puts the recorded changes of a resident chunk into effect again: a copy of the ground and props the seed made takes
+    /// them and replaces the chunk whole, so readers never see it half changed. Nothing is generated. Call under the lock.
+    /// </summary>
     internal void RebuildIfResident(int chunkX, int chunkY)
     {
         if (!_active.TryGet(chunkX, chunkY, out Chunk2D? previous))
@@ -151,7 +154,8 @@ public sealed class ChunkStreamer
         }
 
         Chunk2D replacement = _pool.TryDequeue(out Chunk2D? recycled) ? recycled : new Chunk2D(chunkX, chunkY);
-        this.Build(replacement, chunkX, chunkY);
+        replacement.CopyMadeFrom(previous);
+        this.ApplyDelta(replacement, chunkX, chunkY);
         _active.Put(replacement);
         Span<Resident> residents = CollectionsMarshal.AsSpan(_residents);
         for (int i = 0; i < residents.Length; i++)
@@ -345,8 +349,10 @@ public sealed class ChunkStreamer
         this.ApplyDelta(chunk, chunkX, chunkY);
     }
 
+    // The chunk holds what the seed makes of it, and nothing else yet.
     private void ApplyDelta(Chunk2D chunk, int chunkX, int chunkY)
     {
+        chunk.Props.Seal();
         if (_deltas.TryGet(chunkX, chunkY, out ChunkDelta? delta) && delta != null)
         {
             delta.ApplyTo(chunk, _tileSize); // player-made changes on top of the deterministic baseline

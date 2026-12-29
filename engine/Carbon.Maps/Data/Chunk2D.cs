@@ -104,6 +104,18 @@ public sealed class Chunk2D
         Array.Clear(_tiles, 0, _tiles.Length);
     }
 
+    // Becomes the source as the seed made it, its ground and points of interest included, without its prop edits.
+    // The source was sealed after it was made; no reader holds this chunk yet.
+    internal void CopyMadeFrom(Chunk2D source)
+    {
+        _chunkX = source._chunkX;
+        _chunkY = source._chunkY;
+        this.Props.CopyMadeFrom(source.Props);
+        _pointsOfInterest.Clear();
+        _pointsOfInterest.AddRange(source._pointsOfInterest);
+        Array.Copy(source._tiles, _tiles, _tiles.Length);
+    }
+
     /// <summary>
     /// Calculates the 2D world bounding box of this chunk.
     /// </summary>

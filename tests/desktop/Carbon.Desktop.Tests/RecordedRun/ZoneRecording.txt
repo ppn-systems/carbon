@@ -1,9 +1,9 @@
-entered True Entered world.
 == a ring around the hero, four at a time
 asks -1,-1 after 0
 asks 0,-1 after 0
 asks 1,-1 after 0
 asks 0,0 after 0
+the entry is over before the answers: False
 then asks -1,0 after 0
 then asks 1,0 after 0
 then asks -1,1 after 0
@@ -25,6 +25,7 @@ then asks -1,2 after 0
 then asks 0,2 after 0
 then asks 1,2 after 0
 then asks 2,2 after 0
+entered True Entered world.
 == the ring is answered
 == another player strikes a tree
 == the tree struck
