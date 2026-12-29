@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Progression;
 using Carbon.Contracts.Identity.Characters;

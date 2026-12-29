@@ -22,7 +22,7 @@ using Carbon.Economy.Treasure;
 using Carbon.Economy.Vendor;
 using Carbon.Economy.WorldBoss;
 
-namespace Carbon.Application.World.Hosting;
+namespace Carbon.Application.World.Core;
 
 /// <summary>
 /// The tables a hot reload replaces (ADR-014), and the only place where it does. A service reads a table when it uses it

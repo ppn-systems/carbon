@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Application.World.Combat;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Creatures;
 using Carbon.Economy.Loot;
 using Carbon.Maps.Building.Storage;

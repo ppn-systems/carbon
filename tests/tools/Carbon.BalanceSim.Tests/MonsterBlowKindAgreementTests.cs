@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Progression;

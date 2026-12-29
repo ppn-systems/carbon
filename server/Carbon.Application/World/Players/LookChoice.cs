@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Progression.Races;
 

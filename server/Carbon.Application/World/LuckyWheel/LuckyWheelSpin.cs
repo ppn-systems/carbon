@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Adventures.LuckyWheel;
 using Carbon.Contracts.Common;

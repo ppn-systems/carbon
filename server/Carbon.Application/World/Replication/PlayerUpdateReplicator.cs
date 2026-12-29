@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.WorldChat;

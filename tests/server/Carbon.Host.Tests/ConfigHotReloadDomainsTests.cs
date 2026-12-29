@@ -9,7 +9,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Carbon.Application.World;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Config.Documents.S2C;
 using Carbon.Economy;

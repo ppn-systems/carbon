@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Hosting;
 using Carbon.Economy.Chests;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Settlements.Buildings;

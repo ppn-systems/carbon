@@ -3,8 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Entropy;
-using Carbon.Application.World.Hosting;
 using Carbon.Economy.WorldBoss;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;

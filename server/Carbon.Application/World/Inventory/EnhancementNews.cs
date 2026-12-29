@@ -2,8 +2,8 @@
 
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Deeds;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
 using Carbon.Application.World.Replication;

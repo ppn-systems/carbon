@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Loot;
 using Carbon.Items.Containers;
 

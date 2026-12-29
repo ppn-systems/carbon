@@ -7,7 +7,6 @@ using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Storage;
 using Carbon.Creatures;

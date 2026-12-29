@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Core;
 using Carbon.Maps.Streaming;
 using System;
 using System.Numerics;
 using Carbon.Abstractions.Social;
 using Carbon.Application.World.Commands;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Social.GuildVault;
