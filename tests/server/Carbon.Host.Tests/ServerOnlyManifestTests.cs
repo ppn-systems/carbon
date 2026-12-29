@@ -20,6 +20,6 @@ public sealed class ServerOnlyManifestTests
 
         using ConfigManifestChangedEvent manifest = config.CreateManifest();
 
-        manifest.Documents.Select(static d => d.Name).Should().NotContain("props");
+        manifest.Documents.Select(static d => d.Name).Should().NotContain(["props", "village_chests"]);
     }
 }
