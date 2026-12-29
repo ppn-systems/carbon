@@ -29,7 +29,7 @@ internal static class FishingLinePainter
         float px = PixelGround.Pixel(batch);
         Vector2 across = pose.End - tip;
         across = across.LengthSquared() > 1f ? Vector2.Normalize(new Vector2(-across.Y, across.X)) : Vector2.UnitY;
-        Vector2 bend = Vector2.Lerp(tip, pose.End, 0.55f) + new Vector2(0f, pose.Sag * 2f) + (across * pose.Tremble * 2f);
+        Vector2 bend = Vector2.Lerp(tip, pose.End, 0.55f) + new Vector2(0f, pose.Sag * 2f) + (across * pose.Tremble * 2f) + pose.Bow;
         // The curve runs fastest along its longer leg, at twice that leg per unit of t; a step must not pass a cell.
         int steps = Math.Max(1, (int)MathF.Ceiling(2f * MathF.Max(Vector2.Distance(tip, bend), Vector2.Distance(bend, pose.End)) / px));
         CellRun run = default;
