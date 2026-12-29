@@ -1,6 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Abstractions.World;
+using Carbon.Application.World.Actors;
+using Carbon.Progression.Quests;
+using Carbon.Progression.Actors;
+using Carbon.Contracts.Entities.Presence;
+using System.Threading;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -30,6 +36,7 @@ public sealed partial class FishingWorldTests
     public void ALandedFish_GivesThePiecesOfItsSize_OneSizeUpWhenPerfect(string sizes)
     {
         Fixture f = new(fishingJson: Rigged(sizes));
+        f.Hero.Quest = s_catchQuest;
         FishFight fight = f.Strike();
 
         f.LandFish();
@@ -39,6 +46,7 @@ public sealed partial class FishingWorldTests
         size.Should().Be(expected);
         grams.Should().Be(fight.Grams);
         f.FishInBag().Should().Be(FishSizes.Pieces(expected));
+        f.Hero.Quest.Progress.Should().Be(1L, "a landed fish counts once, whatever its size");
     }
 
     [Fact]
@@ -103,6 +111,26 @@ public sealed partial class FishingWorldTests
         read.TryRecordFish((ushort)fight.FishId, fight.Grams, out _).Should().BeFalse("it is on file");
     }
 
+    [Theory]
+    [InlineData(100)]
+    [InlineData(-1)]
+    public async Task AFishLandedBeforeTheCodexIsRead_KeepsTheHeavierOfTheTwo(int onFileAgainstThisCatch)
+    {
+        GatedLoad store = new();
+        Fixture f = new(codexStore: store);
+        f.Hero.Codex.IsHydrated.Should().BeFalse();
+        FishFight fight = f.Strike();
+        f.LandFish();
+
+        PlayerCodexState saved = new();
+        _ = saved.TryRecordFish((ushort)fight.FishId, (uint)(fight.Grams + onFileAgainstThisCatch), out _);
+        store.Answer(CodexBinaryCodec.Serialize(f.Hero.SourceCharacter.Id, saved));
+        await f.World.WaitForCodexHydrationAsync().ConfigureAwait(true);
+
+        f.Hero.Codex.IsHydrated.Should().BeTrue();
+        f.Hero.Codex.FishRecords[(ushort)fight.FishId].Should().Be((uint)(fight.Grams + Math.Max(0, onFileAgainstThisCatch)));
+    }
+
     [Fact]
     public async Task Rubbish_IsLandedWithoutAContest_AndCountsNowhere()
     {
@@ -118,6 +146,7 @@ public sealed partial class FishingWorldTests
         AchievementProbe achievements = new();
         f.World.Shared.Achievements.Set(achievements.Ledger);
         f.Hero.Codex.IsHydrated = true;
+        f.Hero.Quest = s_catchQuest;
         f.Cast().Should().Be(OpStatus.Ok);
         f.StepToBite();
 
@@ -129,6 +158,8 @@ public sealed partial class FishingWorldTests
         s_economy.Fishing!.Rubbish.ToArray().Should().Contain(caught);
         f.Hero.Inventory.CountItem(caught).Should().Be(1);
         f.Slot(0).Durability.Should().Be(59f, "rubbish wears the rod");
+        f.Hero.Codex.HasDiscoveredItem(caught).Should().BeTrue("it is an item the hero has had, like any other");
+        f.Hero.Quest.Progress.Should().Be(0L);
         f.Sink.FishFights.Should().BeEmpty();
         f.Hero.Codex.FishRecords.Should().BeEmpty();
         f.World.GroundLootItemIds.Should().BeEmpty("rubbish brings up no map");
@@ -190,6 +221,101 @@ public sealed partial class FishingWorldTests
     }
 
     [Fact]
+    public void Bait_MovedDuringTheWait_IsStillTheOnePaidFor_EvenWithAnotherNowFirst()
+    {
+        Fixture f = new();
+        uint worm = f.Carry(5, "worm_bait", 3);
+        uint heavy = f.Carry(12, "heavy_bait", 3);
+        f.Cast().Should().Be(OpStatus.Ok);
+        f.Step(5);
+
+        f.World.TryMoveInventorySlot(Conn, 5, 20).Should().Be(OpStatus.Ok);
+        f.World.TryMoveInventorySlot(Conn, 12, 2).Should().Be(OpStatus.Ok);
+        f.StepToBite();
+
+        (f.Hero.Inventory.CountItem(worm), f.Hero.Inventory.CountItem(heavy)).Should().Be((2, 3));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Bait_DroppedOrThrownAwayDuringTheWait_CallsTheCastOff(bool dropped)
+    {
+        Fixture f = new();
+        uint worm = f.Carry(5, "worm_bait", 3);
+        f.Cast().Should().Be(OpStatus.Ok);
+        f.Step(5);
+
+        OpStatus gone = dropped ? f.World.TryDropInventoryItem(Conn, 5, 3) : f.World.TryDestroyInventoryItem(Conn, 5, 3);
+        gone.Should().Be(OpStatus.Ok);
+        f.Step(13 * TickRate);
+
+        f.Statuses().Should().Equal(FishingPhase.Waiting, FishingPhase.Cancelled);
+        f.Hero.Inventory.CountItem(worm).Should().Be(0);
+    }
+
+    [Fact]
+    public void Bait_PartlyDroppedDuringTheWait_IsPaidForFromWhatIsLeft()
+    {
+        Fixture f = new();
+        uint worm = f.Carry(5, "worm_bait", 3);
+        f.Cast().Should().Be(OpStatus.Ok);
+        f.Step(5);
+
+        f.World.TryDropInventoryItem(Conn, 5, 2).Should().Be(OpStatus.Ok);
+        f.StepToBite();
+
+        f.Hero.Inventory.CountItem(worm).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Bait_OfferedForSaleDuringTheWait_IsNotBought_ForItIsWorthNoGold()
+    {
+        Fixture f = new();
+        uint worm = f.Carry(5, "worm_bait", 3);
+        ulong trader = WorldProbe.Villagers(f.World).Spawn(new NpcActorProfile(
+            EntityKind.Npc, WorldActorCatalog.GeneralTrader, "trader", 1, f.World.Simulation.Entities.GetTransform(f.Hero.Entity).Position + new System.Numerics.Vector2(-40f, 0f), 100f,
+            0f, 8f, 0f, 1UL, TraderProfileId: "general", TraderKey: 1UL));
+        f.Cast().Should().Be(OpStatus.Ok);
+        f.Step(5);
+
+        Task<WorldMutationOutcome> sale = f.World.Trade.SubmitTraderSellBatchAsync(Conn, trader, [5], [(ushort)worm], [3], 0L).AsTask();
+        f.Step(1);
+        (await sale.ConfigureAwait(true)).Status.Should().NotBe(OpStatus.Ok);
+        f.StepToBite();
+
+        f.Hero.Inventory.CountItem(worm).Should().Be(2);
+    }
+
+    [Fact]
+    public void Bait_WhenATradeOpensDuringTheWait_StaysInTheBag()
+    {
+        Fixture f = new(partner: true);
+        uint worm = f.Carry(5, "worm_bait", 3);
+        f.Cast().Should().Be(OpStatus.Ok);
+        f.Step(5);
+
+        f.OpenTrade();
+        f.Step(13 * TickRate);
+
+        f.Statuses().Should().Equal(FishingPhase.Waiting, FishingPhase.Cancelled);
+        f.Hero.Inventory.CountItem(worm).Should().Be(3);
+    }
+
+    [Fact]
+    public void Bait_TheLastOne_IsPaidForAtTheBiteAndStillWorksAtTheStrike()
+    {
+        Fixture f = new(fishingJson: Rigged("[1, 0, 0, 0]"));
+        uint steady = f.Carry(5, "steady_bait", 1);
+
+        FishFight fight = f.Strike();
+
+        f.Hero.Inventory.CountItem(steady).Should().Be(0);
+        s_economy.Fishing!.TryGetRod(f.RodId, out FishingRod rod).Should().BeTrue();
+        fight.Setup.ZoneSize.Should().BeGreaterThan(rod.ZoneSize);
+    }
+
+    [Fact]
     public void ABeastsBait_IsNotFishingBait()
     {
         Fixture f = new();
@@ -200,6 +326,21 @@ public sealed partial class FishingWorldTests
 
         f.Sink.CatchDetails.Should().OnlyContain(c => c.BaitId == 0U);
         f.Hero.Inventory.CountItem(taming).Should().Be(3);
+    }
+
+    // The thirteenth of the chain, taken: three fish to land (quests.json).
+    private static readonly CharacterQuest s_catchQuest = new(12, true, 0L, false, "first_catch");
+
+    /// <summary>A codex store whose row comes only when the test gives it.</summary>
+    private sealed class GatedLoad : ICodexStore
+    {
+        private readonly TaskCompletionSource<CharacterCodexRecord?> _row = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Answer(CharacterCodexRecord row) => _ = _row.TrySetResult(row);
+
+        public Task<CharacterCodexRecord?> LoadAsync(Guid characterId, CancellationToken ct = default) => _row.Task;
+
+        public Task UpsertAsync(CharacterCodexRecord record, CancellationToken ct = default) => Task.CompletedTask;
     }
 
     private static string Shipped() => File.ReadAllText(Path.Combine(s_configDir, FishingTable.FileName));

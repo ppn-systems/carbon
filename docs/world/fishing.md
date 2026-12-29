@@ -96,7 +96,7 @@ Fishing without bait works as before.
 
 ## Rubbish
 
-Now and then the line brings up an old boot, a sodden branch, a broken bottle, a rusty can or a torn net. It is most common at the shore with the first rod (about one bite in seven) and rare in the deep. It does not fight, counts for no quest, achievement, treasure map or record, and wears the rod as a fish does. The workbench takes it apart into a little plain material, and villagers who buy fish buy it too, for one gold a piece.
+Now and then the line brings up an old boot, a sodden branch, a broken bottle, a rusty can or a torn net. It is most common at the shore with the first rod (about one bite in seven) and rare in the deep. It does not fight, counts for no quest, achievement, treasure map or record, and wears the rod as a fish does; like any item that reaches the bag, it is listed in the codex as seen. The workbench takes it apart into a little plain material, and villagers who buy fish buy it too, for one gold a piece.
 
 ## Lands
 
@@ -126,3 +126,5 @@ Fishing must stay at or below half of monster hunting gold (ADR-083 D6, amended 
 `FishingTableTests` takes the best mix of raw sales and recipes over any water, hour and biome, reeling the moment a fish bites, winning every contest in `fishing.json:fight.typicalSeconds` (the upper limit is checked with the shortest contest there can be), paying the station fee, with cooking and growing taking no time. Sizes, rubbish and bait, with what the bait costs, are counted. Wheat, berries and mushrooms count as free, because a player can grow or pick them.
 
 With the current prices the best hour of cooking earns no more than the best hour of selling raw: dishes are for eating. `FishingTableTests` fails a config change that breaks the limit, and prints the best gold per hour of each rod.
+
+Among the fish a rod is the first to land, a harder one never lists for less, and the leviathan oarfish is the dearest of all. The wood rod is the exception: the river perch lists for 3 among harder fish at 2. A trader pays nothing for a fish listed at 2, so a perch at 2 would make cooking the wood rod's fish pay more than selling them, and harder fish at 3 would put the wood rod far over half of hunting. To keep these prices, the marsh meadow stew makes two bowls and the forest river fillet three.
