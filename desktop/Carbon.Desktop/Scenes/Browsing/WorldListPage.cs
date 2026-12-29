@@ -87,6 +87,13 @@ internal sealed class WorldListPage : IMenuPage
 
     internal MenuTextField SearchField => _search;
 
+    /// <summary>Gets or sets the pictures of the worlds' lands that the rows show.</summary>
+    internal LandThumbnailTextures? Lands
+    {
+        get => _rows.Lands;
+        set => _rows.Lands = value;
+    }
+
     internal WorldFooter Footer => _footer;
 
     /// <summary>Reads the worlds again, keeping the selection.</summary>

@@ -28,6 +28,9 @@ internal sealed class WorldRows(LocalWorldList worlds, MenuListView view, UiScal
     private RectangleF _emptyBox;
     private GeometryCellCanvas? _canvas;
 
+    /// <summary>Gets or sets the pictures of the worlds' lands; without them a row shows its emblem.</summary>
+    public LandThumbnailTextures? Lands { get; set; }
+
     /// <summary>Returns where Create stands in the empty box <paramref name="box"/>.</summary>
     public static RectangleF CreateIn(in RectangleF box) =>
         new(MathF.Floor(box.X + ((box.Width - 240f) * 0.5f)), box.Bottom - 56f, 240f, 40f);
@@ -43,6 +46,19 @@ internal sealed class WorldRows(LocalWorldList worlds, MenuListView view, UiScal
         }
 
         view.DrawSkins(spriteBatch, skin, worlds.SelectedIndex);
+        if (this.Lands is not { } lands)
+        {
+            return;
+        }
+
+        for (int i = view.First; i < view.End; i++)
+        {
+            if (lands.Of(worlds.Items[i].Seed) is { } land)
+            {
+                RectangleF thumbnail = LocalWorldRowPainter.Thumbnail(view.Row(i));
+                spriteBatch.Draw(land, in thumbnail, ColorRgba.White);
+            }
+        }
     }
 
     public void DrawGeometry(GeometryBatch geometry, BitmapFont font, bool focused, float time)
@@ -57,7 +73,8 @@ internal sealed class WorldRows(LocalWorldList worlds, MenuListView view, UiScal
         {
             RectangleF row = view.Row(i);
             bool selected = i == worlds.SelectedIndex;
-            _painter.DrawGeometry(geometry, captionFont, i - view.First, worlds.Items[i], in row, selected, i == view.Hovered);
+            bool drawn = this.Lands?.Of(worlds.Items[i].Seed) is not null;
+            _painter.DrawGeometry(geometry, captionFont, i - view.First, worlds.Items[i], in row, selected, i == view.Hovered, drawn);
             view.DrawFocus(geometry, i, selected && focused, time);
         }
     }
