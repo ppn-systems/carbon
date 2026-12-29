@@ -35,9 +35,6 @@ namespace Carbon.Desktop.Rendering.World.Actors;
 /// <summary>Draws one replicated entity: another player, a villager, a monster, a pet, a shot or ground loot (SRP).</summary>
 internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimator motion, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, LootDropTracker loot, MountChoreography mounts, BoatChoreography boats, ActContactEffects acts, MonsterSpectacle spectacle)
 {
-    private const string DownedClip = "downed";
-    private const string WalkClip = "walk";
-
     private readonly HeldTip _rodTip = new();
     private readonly HeadSeat _headSeat = new(FestivalHat.BrimShare);
 
@@ -141,132 +138,25 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
         ActorVisualEffectMask vfx = remote.VisualEffects;
         if (art is not null && hasRig && rig is not null)
         {
-            CompiledItemVectorArt? remoteWeapon = null;
-            RigOverlay overlays = RigOverlay.None;
-            VisualEquipmentLoadout remoteLoadout = default;
-            string clip = moving && !footing.Aboard && !remoteRiding ? WalkClip : "idle";
-            ActionState remoteAction = default;
-            bool norm = false;
-            float eval = animTime + (remote.NetworkId % 7 * 0.13f);
-            float trembleX = 0f;
-
-            if (remote.Kind == EntityKind.Player)
+            if (remote.Kind == EntityKind.Player && remote.EquippedWeaponId != 0 && !footing.Aboard && !remoteRiding && !wade.InSpring)
             {
-                remoteLoadout = new VisualEquipmentLoadout(
-                    remote.EquippedHeadId,
-                    remote.EquippedChestId,
-                    remote.EquippedLegsId,
-                    remote.EquippedFeetId,
-                    footing.Aboard || remoteRiding || wade.InSpring ? (ushort)0 : remote.EquippedWeaponId,
-                    remote.WeaponUpgradeLevel,
-                    remote.WeaponEnchantLines,
-                    WorldActorRenderer.ArmorFxOf(in remote));
-                if (remote.EquippedWeaponId != 0 && !footing.Aboard && !remoteRiding && !wade.InSpring)
-                {
-                    _ = art.TryGetItem(remote.EquippedWeaponId, out remoteWeapon);
-                    HeldItemLight.Add(lights, world, in remote, feel, animTime);
-                }
-
-                if (IsDead(in remote))
-                {
-                    clip = DownedClip;
-                    norm = true;
-                    eval = 1f;
-                }
-                else if (attacking && !body.Posed && ActPicture.IsShown(remote.ActiveActionKind, moving, footing.Aboard || remoteRiding || wade.State != SwimState.Walking))
-                {
-                    remoteAction = new ActionState(
-                        remote.ActiveActionKind,
-                        MathF.Max(0.05f, remote.AttackAnimDuration),
-                        remote.AttackAnimRemaining,
-                        facing,
-                        ActPicture.IsAct(remote.ActiveActionKind) ? remote.ActItemId : remote.EquippedWeaponId,
-                        remote.ComboStep);
-                    clip = ActorClipResolver.ResolveRemotePlayerAttackClip(rig, remote.ActiveActionKind, remote.ComboStep);
-                    norm = true;
-                    eval = remoteAction.Progress;
-                }
-                else if (ActorClipResolver.SwimClip(wade.State) is string swimClip)
-                {
-                    // The terrain is generated on the client, so a remote swimmer's depth needs no extra wire data.
-                    clip = swimClip;
-                }
-                else if (jumpHeight > 1.5f)
-                {
-                    clip = "idle";
-                }
-
-                if (!norm && mounted.RiderClip is { } riderClip)
-                {
-                    clip = riderClip;
-                }
-
-                if (!norm && boat.SailorClip is { } sailorClip)
-                {
-                    clip = sailorClip;
-                    norm = boat.SailorFollowsStroke;
-                    eval = norm ? boat.Stroke : eval;
-                }
-
-                if ((vfx & ActorVisualEffectMask.Preparing) != 0 && !norm && !remoteRiding && !footing.Aboard && JourneyPose.Fits(rig))
-                {
-                    (clip, eval, norm) = (JourneyPose.Clip, JourneyPose.At(animTime, feel.ReduceMotion), true);
-                }
-
-                if (!norm && ActorClipResolver.RestClip(footing.Rest) is { } restClip)
-                {
-                    // A resting figure holds nothing.
-                    (clip, remoteWeapon) = (restClip, null);
-                    remoteLoadout = remoteLoadout with { WeaponId = 0 };
-                }
-
-                if ((vfx & ActorVisualEffectMask.WarHaste) != 0)
-                {
-                    overlays |= RigOverlay.Rage | WorldActorRenderer.StillOverlay(feel);
-                }
+                HeldItemLight.Add(lights, world, in remote, feel, animTime);
             }
-            else if (remote.Kind == EntityKind.Npc)
-            {
-                overlays = isNight ? RigOverlay.AfterDark : RigOverlay.None;
-                if (jumpHeight > 1.5f)
-                {
-                    clip = "idle";
-                }
-            }
-            else if (remote.Kind is EntityKind.Monster or EntityKind.Pet)
-            {
-                if (remote.EquippedHeadId != 0 || remote.EquippedChestId != 0 || remote.EquippedLegsId != 0 || remote.EquippedFeetId != 0 || remote.EquippedWeaponId != 0)
-                {
-                    remoteLoadout = new VisualEquipmentLoadout(
-                        remote.EquippedHeadId,
-                        remote.EquippedChestId,
-                        remote.EquippedLegsId,
-                        remote.EquippedFeetId,
-                        remote.EquippedWeaponId,
-                        remote.WeaponUpgradeLevel,
-                        remote.WeaponEnchantLines);
-                    if (remote.EquippedWeaponId != 0)
-                    {
-                        _ = art.TryGetItem(remote.EquippedWeaponId, out remoteWeapon);
-                    }
-                }
 
-                (clip, eval, norm) = PetPose.Over(MonsterClip.Of(in remote, rig, animTime, jumpHeight), remote.Posture, rig, dir8, feel.ReduceMotion);
-                if (staged && stage.Clip is string stageClip)
-                {
-                    (clip, eval, norm) = (stageClip, stage.ClipProgress, true);
-                }
-
-                // Night, rank, boss phase and rage are painted on the rig (eyes, outline, head mark, palette, flames), never as lights.
-                overlays = (isNight && remote.Kind == EntityKind.Monster ? RigOverlay.NightGlow : RigOverlay.None) |
-                           RigRankLook.Lasting(remote.Rank, rig.IsElite, remote.CurrentHealth, remote.MaxHealth, fallen: false) |
-                           ((vfx & ActorVisualEffectMask.WarHaste) != 0 ? RigOverlay.Rage : RigOverlay.None) |
-                           (remote.Kind == EntityKind.Monster ? RigOverlay.HostileEyes : RigOverlay.None) |
-                           WorldActorRenderer.StillOverlay(feel);
-                if (remote.Attack.IsActive)
-                {
-                    trembleX = MonsterAttackAnimator.WindupTrembleOffset(rig.WindupTremble, remote.Attack, animTime);
-                }
+            RemoteStance stance = remote.Kind switch
+            {
+                EntityKind.Player => RemoteStance.OfPlayer(art, rig, in remote, in footing, in mounted, in boat, body.Posed, moving, feel, animTime),
+                EntityKind.Npc => RemoteStance.OfVillager(in remote, moving, jumpHeight, isNight, animTime),
+                EntityKind.Monster or EntityKind.Pet or EntityKind.Projectile or EntityKind.LootDrop or _ =>
+                    RemoteStance.OfBeast(art, rig, in remote, dir8, jumpHeight, isNight, feel, animTime),
+            };
+            (string clip, float eval, bool norm) = (stance.Clip, stance.Time, stance.IsNormalized);
+            VisualEquipmentLoadout remoteLoadout = stance.Loadout;
+            CompiledItemVectorArt? remoteWeapon = stance.Weapon;
+            ActionState remoteAction = stance.Action;
+            if (staged && remote.Kind is EntityKind.Monster && stage.Clip is string stageClip)
+            {
+                (clip, eval, norm) = (stageClip, stage.ClipProgress, true);
             }
 
             bool acting = remoteAction.IsActive && ActPicture.IsAct(remoteAction.Kind);
@@ -319,38 +209,21 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
                     remoteLoadout = default;
                 }
 
-                // Bosses give way less, and a strike that is under way keeps its timing (ADR-179 D8).
-                float hurtAmplitude = remote.Kind == EntityKind.Monster && remote.Rank == MonsterRank.Boss ? 0.4f : 1f;
-                (bool own, float share) = impact.BlowOn(remote.NetworkId);
-
                 float drawnHeight = ActorClipResolver.DrawnHeight(rig, in remote);
-                FigureFrame frame = motion.Pose(new FigureMoment(remote.NetworkId, rig, clip, eval, norm, remote.Velocity, animTime)
+                FigureMoment moment = new(remote.NetworkId, rig, clip, eval, norm, remote.Velocity, animTime)
                 {
                     Facing = facing,
-                    Gait = motion.GaitOf(world.Monsters.Current, in remote, rig),
                     Feel = feel,
                     Low = plain,
                     OnFoot = !remoteDead && !remoteRiding && !footing.Aboard && !arriving && !body.Posed && footing.Rest == RestMode.None
                         && jumpHeight <= 1.5f && wade.State == SwimState.Walking,
-                    MayWait = remote.Kind != EntityKind.Npc && !remote.Attack.IsActive,
-                    Hero = remote.Kind == EntityKind.Player,
-                    Breathes = remote.Kind != EntityKind.Npc,
-                    HoldsStill = remote.Kind is EntityKind.Monster or EntityKind.Npc,
-                    Down = remoteDead,
                     Held = body.Pose.Clip,
-                    Blow = CapeBlow.Radians(world.ChunkWorld, footPos, motion.Wind, wade.IsWading),
                     Mirrored = VectorRigRenderer.IsMirrored(dir8),
-                    HitFlash = remote.HitFlashRemaining,
-                    BlowAway = own ? remote.Position - world.LocalPlayerInterpolatedPosition : default,
-                    BlowShare = share,
-                    Shoves = remote.Kind == EntityKind.Monster && !remote.Attack.IsActive,
-                    Seen = Sighting.Of(world, in remote),
-                    Posture = remote.Posture,
-                    HurtAmplitude = remote.Attack.IsActive ? hurtAmplitude * MonsterHurtPose.MidSwingAmplitude : hurtAmplitude,
                     LegsClip = legs,
                     LegsTime = legsTime,
                     Upright = acting && feel.ReduceMotion,
-                });
+                };
+                FigureFrame frame = this.Pose(world, in remote, impact, footPos, wade.IsWading, in moment);
                 ActorMotion.DrawBehindFigure(batch, remote.Position, in remoteAction);
                 float glyphTime = feel.ReduceMotion || plain ? 0f : animTime;
                 float figureHeight = drawnHeight * spawnScale;
@@ -364,7 +237,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
                     ? mounted.RiderFoot
                     : stand + jumpOffset + new Vector2(0f, boat.ShowsHull || suppressWade ? 0f : wade.Sink);
                 Vector2 lunge = remoteAction.IsActive ? ActorClipResolver.AttackLean(in remoteAction) : Vector2.Zero;
-                Vector2 figureFoot = seat + frame.Shove + new Vector2(trembleX, 0f) + lunge;
+                Vector2 figureFoot = seat + frame.Shove + new Vector2(stance.Tremble, 0f) + lunge;
                 figureFoot += posed.Offset + new Vector2(0f, (posed.Sink * drawnHeight) - posed.Lift);
                 if (staged)
                 {
@@ -390,7 +263,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
                     palette: palette,
                     equipment: remoteLoadout,
                     art: art,
-                    overlays: overlays,
+                    overlays: stance.Overlays,
                     overlayTime: animTime + (remote.NetworkId % 11 * 0.37f),
                     jumpPose: jumpPose,
                     tilt: mounted.RiderTilt,
@@ -454,10 +327,48 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
             }
         }
 
-        batch.FillCircle(remote.Position + jumpOffset, r, new ColorRgba(250, 204, 21, 255));
-        SignLevels plainLevels = signs.Of(remote.NetworkId, vfx);
-        ActorStatusPainter.DrawBehind(batch, footPos + jumpOffset, r, r * 2f, in plainLevels, animTime, remote.NetworkId);
-        ActorStatusPainter.Draw(batch, footPos + jumpOffset, r, r * 2f, in plainLevels, animTime, remote.NetworkId);
+        DrawDisc(batch, in remote, footPos, jumpOffset, r, signs, animTime);
+    }
+
+    // What the snapshot and the blows taken add to the moment before the figure is posed.
+    private FigureFrame Pose(
+        IWorldReadModel world,
+        in RemoteEntityView remote,
+        ImpactPresenter impact,
+        Vector2 footPos,
+        bool wading,
+        in FigureMoment moment)
+    {
+        // Bosses give way less, and a strike that is under way keeps its timing (ADR-179 D8).
+        float hurtAmplitude = remote.Kind == EntityKind.Monster && remote.Rank == MonsterRank.Boss ? 0.4f : 1f;
+        (bool own, float share) = impact.BlowOn(remote.NetworkId);
+        return motion.Pose(moment with
+        {
+            Gait = motion.GaitOf(world.Monsters.Current, in remote, moment.Rig),
+            MayWait = remote.Kind != EntityKind.Npc && !remote.Attack.IsActive,
+            Hero = remote.Kind == EntityKind.Player,
+            Breathes = remote.Kind != EntityKind.Npc,
+            HoldsStill = remote.Kind is EntityKind.Monster or EntityKind.Npc,
+            Down = IsDead(in remote),
+            Blow = CapeBlow.Radians(world.ChunkWorld, footPos, motion.Wind, wading),
+            HitFlash = remote.HitFlashRemaining,
+            BlowAway = own ? remote.Position - world.LocalPlayerInterpolatedPosition : default,
+            BlowShare = share,
+            Shoves = remote.Kind == EntityKind.Monster && !remote.Attack.IsActive,
+            Seen = Sighting.Of(world, in remote),
+            Posture = remote.Posture,
+            HurtAmplitude = remote.Attack.IsActive ? hurtAmplitude * MonsterHurtPose.MidSwingAmplitude : hurtAmplitude,
+        });
+    }
+
+    // Stands for a body that has no rig.
+    private static void DrawDisc(
+        GeometryBatch batch, in RemoteEntityView remote, Vector2 footPos, Vector2 jumpOffset, float radius, BodySigns signs, float animTime)
+    {
+        batch.FillCircle(remote.Position + jumpOffset, radius, new ColorRgba(250, 204, 21, 255));
+        SignLevels levels = signs.Of(remote.NetworkId, remote.VisualEffects);
+        ActorStatusPainter.DrawBehind(batch, footPos + jumpOffset, radius, radius * 2f, in levels, animTime, remote.NetworkId);
+        ActorStatusPainter.Draw(batch, footPos + jumpOffset, radius, radius * 2f, in levels, animTime, remote.NetworkId);
     }
 
     // A player in a bed is drawn there, with nothing in hand and nothing worn over the blanket (ADR-206 D2).

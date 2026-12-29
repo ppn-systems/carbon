@@ -16,7 +16,7 @@ namespace Carbon.Application.World.Admin;
 internal sealed class AdminSlayer(
     WorldSimulation simulation,
     Dictionary<ulong, NpcActorProfile> actors,
-    CombatService hits,
+    CombatAnnouncer announcer,
     PlayerDeath death)
 {
     /// <summary>Removes the monster of <paramref name="netId"/> and forgets its actor.</summary>
@@ -27,7 +27,7 @@ internal sealed class AdminSlayer(
         if (simulation.TryGetEntityByNetworkId(netId, out Entity monster) && simulation.Entities.IsAlive(monster))
         {
             Vector2 pos = simulation.Entities.HasTransform(monster) ? simulation.Entities.GetTransform(monster).Position : Vector2.Zero;
-            hits.QueueCombatHit(pos, 0UL, netId, 999999f, 0f, false, true);
+            announcer.QueueCombatHit(pos, 0UL, netId, 999999f, 0f, false, true);
             simulation.DespawnEntity(monster);
             slain = true;
         }

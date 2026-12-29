@@ -7,6 +7,7 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
+using Carbon.Maps.Landmarks.Places;
 
 namespace Carbon.WorldgenPreview;
 
@@ -65,6 +66,24 @@ internal static class Program
             }
         }
 
+        Dictionary<PlaceKind, int> places = [];
+        foreach (PlaceSites kind in generator.Places)
+        {
+            int cells = (half / kind.CellTiles) + 1;
+            for (int cy = -cells; cy < cells; cy++)
+            {
+                for (int cx = -cells; cx < cells; cx++)
+                {
+                    PlaceSite site = kind.GetCell(cx, cy);
+                    if (site.Exists && Math.Abs(site.TileX) < half && Math.Abs(site.TileY) < half)
+                    {
+                        places[kind.Kind] = places.GetValueOrDefault(kind.Kind) + 1;
+                        Mark(rgb, size, (site.TileX + half) / stride, (site.TileY + half) / stride, PlaceColor(kind.Kind));
+                    }
+                }
+            }
+        }
+
         PngWriter.WriteRgb(output, size, size, rgb);
         long total = (long)size * size;
         Console.WriteLine($"seed {seed}, {2 * half} x {2 * half} tiles, stride {stride}, spawn {generator.SpawnTile}");
@@ -76,6 +95,11 @@ internal static class Program
         foreach (KeyValuePair<PointOfInterestKind, int> kv in pois)
         {
             Console.WriteLine($"  POI {kv.Key,-16} {kv.Value}");
+        }
+
+        foreach (KeyValuePair<PlaceKind, int> kv in places)
+        {
+            Console.WriteLine($"  place {kv.Key,-14} {kv.Value}");
         }
 
         Console.WriteLine($"wrote {output}");
@@ -120,6 +144,14 @@ internal static class Program
         PointOfInterestKind.MountainShrine => (255, 0, 0),
         PointOfInterestKind.None => (255, 255, 255),
         _ => (255, 255, 255),
+    };
+
+    private static (byte R, byte G, byte B) PlaceColor(PlaceKind kind) => kind switch
+    {
+        PlaceKind.Inn => (150, 90, 255),
+        PlaceKind.Lighthouse => (255, 255, 255),
+        PlaceKind.HotSpring => (0, 230, 230),
+        _ => (128, 128, 128),
     };
 
     private static (byte R, byte G, byte B) BiomeColor(BiomeKind biome) => biome switch

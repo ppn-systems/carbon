@@ -18,7 +18,7 @@ namespace Carbon.Application.World.Weather;
 /// </summary>
 internal sealed class LightningMonsterBlow(
     WorldSimulation simulation,
-    CombatService combat,
+    CombatAnnouncer announcer,
     TreasureGuards treasureGuards,
     MonsterDeath deaths,
     WorldBossFight boss)
@@ -34,7 +34,7 @@ internal sealed class LightningMonsterBlow(
         float left = MathF.Max(floor, hp.Current - damage);
         simulation.Entities.SetHealth(target, new HealthComponent(left, hp.Max));
         simulation.MarkDirty(target, Carbon.Simulation.Networking.EntityDirtyMask.Health);
-        combat.QueueCombatHit(at, 0UL, monster.NetworkId, hp.Current - left, left, false, left <= 0f);
+        announcer.QueueCombatHit(at, 0UL, monster.NetworkId, hp.Current - left, left, false, left <= 0f);
         if (left <= 0f)
         {
             deaths.DieUnpaid(target);

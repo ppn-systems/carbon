@@ -17,13 +17,13 @@ internal sealed class ActionParts
             built.Ground.Simulation,
             new Combat.LifeSteal(built.Ground.Simulation, built.Creature.Creatures),
             built.Character.MonsterHits,
-            new Combat.ThornsReflection(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.Combat),
+            new Combat.ThornsReflection(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.MonsterDamage),
             built.Creature.Creatures,
             built.Ground.Clock);
         this.Damage = new Combat.PlayerDamage(
             built.Ground.Simulation,
             new Combat.PlayerHarm(built.Ground.Simulation, built.Arena.Tower.Fates, built.Ground.Clock),
-            built.Character.IncomingDamage, built.Character.Combat, toll, built.Conflict.Death, survived);
+            built.Character.IncomingDamage, built.Character.CombatAnnouncer, toll, built.Conflict.Death, survived);
         this.Strikes = new Combat.MonsterStrikes(
             built.Ground.Simulation, built.Ground.Players, built.Pet.PetAttention, blows, this.Damage, built.Hand.Projectiles, built.Arena.Rift.Effects);
         built.Creature.LateStrikes.Set(this.Strikes);
@@ -31,30 +31,30 @@ internal sealed class ActionParts
             built.Environment.Storm,
             new Weather.LightningStrike(
                 built.Dependencies.Weather, built.Ground.Rain, built.Ground.Simulation, built.Ground.Players, built.Ground.ChunkWorld,
-                new Weather.LightningPlayerBlow(built.Ground.Simulation, built.Ground.Clock, toll, built.Character.Combat),
-                new Weather.LightningMonsterBlow(built.Ground.Simulation, built.Character.Combat, built.Treasure.TreasureGuards, built.Conflict.Deaths, built.Environment.BossFight)));
+                new Weather.LightningPlayerBlow(built.Ground.Simulation, built.Ground.Clock, toll, built.Character.CombatAnnouncer),
+                new Weather.LightningMonsterBlow(built.Ground.Simulation, built.Character.CombatAnnouncer, built.Treasure.TreasureGuards, built.Conflict.Deaths, built.Environment.BossFight)));
         Combat.ShotPath path = new(built.Ground.Simulation, AuthoritativeWorld.DefaultEntityRadius);
         Combat.ShotAfflictions afflictions = new(built.Character.StatusEffects, built.Ground.Entropy, built.Ground.Clock);
         this.ProjectileImpacts = new Combat.ShotImpacts(
-            new Combat.ShotOnMonster(built.Ground.Players, built.Ground.Simulation, built.Character.Combat, afflictions),
+            new Combat.ShotOnMonster(built.Ground.Players, built.Ground.Simulation, built.Character.MonsterDamage, afflictions),
             new Combat.ShotOnOpponent(built.Ground.Players, path, built.Conflict.BoutStrikes, afflictions),
             new Combat.ShotOnPlayer(built.Ground.Players, built.Ground.Simulation, path, this.Damage, built.Arena.Rift.Effects));
         Combat.SkillStatusService skillStatuses = new(built.Ground.Simulation, built.Character.StatusEffects, built.Ground.Entropy, built.Ground.Clock);
         HeldItemUse held = new(built.Hand.Acts, built.Ground.Tables, built.Ground.BagReplicator, built.Character.Codex, built.Character.Changes);
         Progression.SkillScrollService scrolls = new(
-            built.Ground.Tables, built.Character.DerivedStats, held, built.Character.Combat, built.Ground.Simulation, built.Ground.BagReplicator);
+            built.Ground.Tables, built.Character.DerivedStats, held, built.Character.CombatAnnouncer, built.Ground.Simulation, built.Ground.BagReplicator);
         ConsumableUseService consumables = new(
             built.Environment.Meals,
-            new FireworkLaunch(built.Ground.Cooldowns, built.Ground.Simulation, built.Character.Combat, built.Ground.Tables, held, built.Dependencies.TickRate),
+            new FireworkLaunch(built.Ground.Cooldowns, built.Ground.Simulation, built.Character.CombatAnnouncer, built.Ground.Tables, held, built.Dependencies.TickRate),
             new ConsumableWait(built.Ground.Cooldowns, built.Ground.Tables, built.Dependencies.TickRate),
             new ScrollMapAndBaitUse(built.Pet.PetTaming, built.Treasure.MapUse, scrolls),
             new ConsumablePurpose(
-                built.Character.AttributeAllocation, built.Character.Updates, built.Character.Combat, built.Ground.Simulation, new HornUse(built.Defence.WarHorn, built.Environment.BossHorn), built.Field.Journeys,
+                built.Character.AttributeAllocation, built.Character.Updates, built.Character.CombatAnnouncer, built.Ground.Simulation, new HornUse(built.Defence.WarHorn, built.Environment.BossHorn), built.Field.Journeys,
                 built.Hand.Consumables),
             held,
             built.Treasure.MapUse);
         Combat.CriticalRolls criticals = new(built.Ground.Clock, built.Ground.Entropy, built.Character.DerivedStats);
-        Combat.StrikeTargets targets = new(built.Ground.Simulation, built.Character.Combat, built.Ground.Tables);
+        Combat.StrikeTargets targets = new(built.Ground.Simulation, built.Ground.ChunkWorld.Physics, built.Ground.Tables);
         Combat.DuelBlows duelBlows = new(targets, built.Conflict.BoutStrikes);
         PlayerRousing rousing = new(built.Environment.Rest, built.Hand.Protection);
         Combat.WeaponAttackService weapons = new(
@@ -63,13 +63,13 @@ internal sealed class ActionParts
             built.Hand.Stamina,
             built.Ground.Tables,
             built.Hand.Cadence,
-            new Combat.WeaponShot(built.Character.Combat, built.Hand.Projectiles, criticals, built.Hand.Wear, built.Ground.Tables, built.Dependencies.TickRate),
-            new Combat.MeleeSwing(built.Character.Combat, built.Building.PropSwing, held, criticals, duelBlows, built.Hand.Wear, built.Ground.Tables));
+            new Combat.WeaponShot(built.Character.CombatAnnouncer, built.Hand.Projectiles, criticals, built.Hand.Wear, built.Ground.Tables, built.Dependencies.TickRate),
+            new Combat.MeleeSwing(built.Character.MonsterDamage, built.Building.PropSwing, held, criticals, duelBlows, built.Hand.Wear, built.Ground.Tables));
         Combat.SkillEffects skillEffects = new(
-            new Combat.SelfCast(built.Ground.Simulation, built.Character.Combat, skillStatuses),
+            new Combat.SelfCast(built.Ground.Simulation, built.Character.CombatAnnouncer, skillStatuses),
             new Combat.SkillVolley(built.Hand.Projectiles, criticals, built.Dependencies.TickRate),
-            new Combat.SkillArea(targets, duelBlows, built.Character.Combat, criticals, skillStatuses),
-            built.Character.Combat,
+            new Combat.SkillArea(targets, duelBlows, built.Character.MonsterDamage, criticals, skillStatuses),
+            built.Character.CombatAnnouncer,
             built.Ground.Tables,
             built.Character.Changes);
         Combat.SkillCastService skillCasts = new(
@@ -77,7 +77,7 @@ internal sealed class ActionParts
             new Combat.SkillWaits(built.Ground.Cooldowns, built.Dependencies.TickRate),
             built.Hand.Stamina,
             rousing,
-            new Combat.SkillAim(built.Ground.Simulation, built.Character.Combat),
+            new Combat.SkillAim(built.Ground.Simulation, built.Ground.ChunkWorld.Physics),
             skillEffects,
             built.Ground.Simulation);
         this.HeldItemKinds = new(built.Character.Needs, built.Ground.Tables);
@@ -100,7 +100,7 @@ internal sealed class ActionParts
             built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.Clock,
             traps,
             new Construction.TrapBites(
-                built.Ground.Simulation, traps, built.Character.Combat, built.Building.Strikes, built.Settlement.Defence, built.Environment.BossFight, built.Conflict.Deaths),
+                built.Ground.Simulation, traps, built.Character.CombatAnnouncer, built.Building.Strikes, built.Settlement.Defence, built.Environment.BossFight, built.Conflict.Deaths),
             new Construction.SiegeBreaking(built.Ground.Simulation, built.Ground.ChunkWorld.Buildings, built.Building.Strikes, built.Dependencies.TileSize),
             built.Dependencies.TickRate);
     }

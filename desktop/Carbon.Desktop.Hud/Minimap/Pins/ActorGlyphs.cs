@@ -112,6 +112,9 @@ internal static class ActorGlyphs
             case MinimapIconKind.Inn:
                 LandmarkGlyphs.DrawInn(batch, position, MathF.Round(scale));
                 break;
+            case MinimapIconKind.Lighthouse:
+                LandmarkGlyphs.DrawLighthouse(batch, position, MathF.Round(scale));
+                break;
             case MinimapIconKind.HotSpring:
                 LandmarkGlyphs.DrawHotSpring(batch, position, MathF.Round(scale));
                 break;

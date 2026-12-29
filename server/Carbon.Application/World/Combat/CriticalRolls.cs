@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Progression.Characters;
 using System;
 using Carbon.Primitives.Random;
 using Carbon.Progression.Skills;
@@ -11,7 +12,8 @@ namespace Carbon.Application.World.Combat;
 
 /// <summary>
 /// Rolls whether a player's blow or shot is critical. Each roll takes the player's next running number and the secret
-/// key of the tick (ADR-026), so the order of the rolls is part of what happens. Called only under the world lock.
+/// key of the tick (ADR-026), so a client that knows the world seed, the tick and its nonce cannot predict it, and the
+/// order of the rolls is part of what happens. Called only under the world lock.
 /// </summary>
 internal sealed class CriticalRolls(IWorldClock clock, IGameplayEntropy entropy, DerivedStats derived)
 {
@@ -30,6 +32,6 @@ internal sealed class CriticalRolls(IWorldClock clock, IGameplayEntropy entropy,
     private bool RollAt(PlayerState state, float chance)
     {
         ulong tick = _clock.CurrentTick;
-        return CombatService.RollCriticalHit(chance, _entropy.KeyAt(tick), tick, state.Session.PlayerNetworkId, ++state.CombatRollNonce);
+        return CombatRoll.Roll(chance, _entropy.KeyAt(tick), CombatRoll.CriticalDomain, tick, state.Session.PlayerNetworkId, ++state.CombatRollNonce);
     }
 }

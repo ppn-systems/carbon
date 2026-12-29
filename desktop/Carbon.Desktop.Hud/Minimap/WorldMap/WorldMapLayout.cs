@@ -12,7 +12,7 @@ namespace Carbon.Desktop.Hud.Minimap.WorldMap;
 internal readonly struct WorldMapLayout
 {
     public const int PinIconCount = 5;
-    public const int LegendRowCount = 21;
+    public const int LegendRowCount = 22;
     public const float LegendRowHeight = 16f;
     public const float StatusHeight = 26f;
 

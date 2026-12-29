@@ -520,6 +520,13 @@
       "title": "Innkeeper",
       "accentColor": "#C9584A",
       "file": "npcs/innkeeper.cvg.json"
+    },
+    {
+      "archetypeId": 217,
+      "id": "old_angler",
+      "title": "Old Angler",
+      "accentColor": "#38BDF8",
+      "file": "npcs/old_angler.cvg.json"
     }
   ],
   "items": [
@@ -4184,6 +4191,36 @@
       "id": "inn_counter",
       "displayName": "Inn Counter",
       "file": "structures/inn_counter.cvg.json"
+    },
+    {
+      "structureType": 72,
+      "id": "lighthouse",
+      "displayName": "Lighthouse",
+      "file": "structures/lighthouse.cvg.json"
+    },
+    {
+      "structureType": 73,
+      "id": "pier_deck",
+      "displayName": "Pier",
+      "file": "structures/pier_deck.cvg.json"
+    },
+    {
+      "structureType": 74,
+      "id": "mooring_post",
+      "displayName": "Mooring Post",
+      "file": "structures/mooring_post.cvg.json"
+    },
+    {
+      "structureType": 75,
+      "id": "fish_barrels",
+      "displayName": "Fish Barrels",
+      "file": "structures/fish_barrels.cvg.json"
+    },
+    {
+      "structureType": 76,
+      "id": "drying_net",
+      "displayName": "Drying Net",
+      "file": "structures/drying_net.cvg.json"
     },
     {
       "structureType": 84,

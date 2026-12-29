@@ -18,8 +18,8 @@ Frozen tundra and alpine peaks give a traveller nothing to stop for. A steaming 
 - **D2 Where.** The land is cut into cells (`SpringSites.Cell`, 700 tiles), at most one spring each, from the public seed
   alone, in frozen tundra and on alpine peaks, with snow still 12 tiles out each way, on level dry ground with ways out
   on foot (the rule of the outposts), 14 tiles from a river, `VillageClearance` (150) tiles from every village,
-  `SpawnClearance` (200) from the first spawn and `SiteClearance` (48) from shrines, balloons, cave mouths, outposts and
-  inns. It is one more `PlaceKind` (ADR-212).
+  `SpawnClearance` (200) from the first spawn and `SiteClearance` (48) from shrines, balloons, cave mouths, outposts, inns
+  and lighthouses. It is one more `PlaceKind` (ADR-212).
 - **D3 The soak.** The server counts ten seconds for a player on foot who stands in the water without moving. A step, a
   push or a blow starts the count anew. Then rest is filled, `frostbite` is taken away and `thermal_ease` (status effect
   32, from `StatusSource.Spring`) is given: stamina recovers 1.2 times as fast for 900 seconds, kept through signing out.

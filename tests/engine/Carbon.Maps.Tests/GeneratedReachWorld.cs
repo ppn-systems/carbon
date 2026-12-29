@@ -82,7 +82,7 @@ internal sealed class GeneratedReachWorld(ChunkWorld2D world, ReachCount count, 
     }
 
     /// <summary>Gets whether the last walk came to the tile.</summary>
-    public bool Reached(int x, int y) => _walked.Contains((x, y));
+    public bool Walked(int x, int y) => _walked.Contains((x, y));
 
     /// <summary>Asks for every thing a player uses within the radius.</summary>
     public void Things(int centreX, int centreY, int radius, string place)

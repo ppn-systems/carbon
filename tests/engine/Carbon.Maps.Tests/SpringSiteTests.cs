@@ -27,7 +27,7 @@ public sealed class SpringSiteTests(ITestOutputHelper output)
 
     [Theory]
     [MemberData(nameof(Seeds))]
-    public void Springs_StandInTundraAndOnPeaks_ClearOfVillagesInnsAndOtherPlaces(ulong seed)
+    public void Springs_StandInTundraAndOnPeaks_ClearOfVillagesAndOtherPlaces(ulong seed)
     {
         ProceduralWorldGenerator generator = SharedGenerators.ForSeed(seed);
         List<PlaceSite> springs = [.. Springs(generator, Half)];
@@ -41,7 +41,9 @@ public sealed class SpringSiteTests(ITestOutputHelper output)
             generator.Caves.TryGetNearTile(spring.TileX, spring.TileY, SpringSites.SiteClearance, out _).Should().BeFalse();
             generator.Outposts.IsWithin(spring.TileX, spring.TileY, SpringSites.SiteClearance).Should().BeFalse();
             generator.Balloons.IsWithin(spring.TileX, spring.TileY, SpringSites.SiteClearance).Should().BeFalse();
-            generator.Places[0].IsWithin(spring.TileX, spring.TileY, SpringSites.SiteClearance).Should().BeFalse("an inn keeps its own ground");
+            Of(generator, PlaceKind.Inn).IsWithin(spring.TileX, spring.TileY, SpringSites.SiteClearance).Should().BeFalse("an inn keeps its own ground");
+            Of(generator, PlaceKind.Lighthouse).IsWithin(spring.TileX, spring.TileY, SpringSites.SiteClearance)
+                .Should().BeFalse("a lighthouse keeps its own ground");
         }
 
         output.WriteLine($"seed {seed}: {springs.Count} springs: {string.Join(", ", lands.Select(land => $"{land.Key} {land.Value}"))}");
@@ -82,7 +84,7 @@ public sealed class SpringSiteTests(ITestOutputHelper output)
                         piece.Type is StructureKind.SpringLantern or StructureKind.SpringBench;
                     if (!furniture)
                     {
-                        place.Reached(left + x, top + y).Should().BeTrue("{0}: ({1}, {2}) of the pool is walked to", name, x, y);
+                        place.Walked(left + x, top + y).Should().BeTrue("{0}: ({1}, {2}) of the pool is walked to", name, x, y);
                     }
                 }
             }
@@ -102,15 +104,14 @@ public sealed class SpringSiteTests(ITestOutputHelper output)
         {
             for (int cellX = 1; cellX >= -2; cellX--)
             {
-                backwards.Add(Of(other).GetCell(cellX, cellY));
+                backwards.Add(Of(other, PlaceKind.HotSpring).GetCell(cellX, cellY));
             }
         }
 
         backwards.Where(site => site.Exists).Should().BeEquivalentTo(Springs(SharedGenerators.ForSeed(2UL), 2));
     }
 
-    private static PlaceSites Of(ProceduralWorldGenerator generator) =>
-        generator.Places.Single(sites => sites.Kind == PlaceKind.HotSpring);
+    private static PlaceSites Of(ProceduralWorldGenerator generator, PlaceKind kind) => generator.Places.Single(sites => sites.Kind == kind);
 
     private static int Count(ChunkWorld2D world, int left, int top, StructureKind kind)
     {
@@ -131,7 +132,7 @@ public sealed class SpringSiteTests(ITestOutputHelper output)
 
     private static IEnumerable<PlaceSite> Springs(ProceduralWorldGenerator generator, int half)
     {
-        PlaceSites sites = Of(generator);
+        PlaceSites sites = Of(generator, PlaceKind.HotSpring);
         for (int cellY = -half; cellY < half; cellY++)
         {
             for (int cellX = -half; cellX < half; cellX++)

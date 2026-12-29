@@ -186,7 +186,7 @@ public sealed class SpringWorldTests
     public void Locate_OfAHotSpring_AnswersTheNearestOne()
     {
         ProceduralWorldGenerator generator = new(1337UL);
-        generator.Places[1].TryFindNearest(0, 0, 4, out PlaceSite site).Should().BeTrue();
+        Springs(generator).TryFindNearest(0, 0, 4, out PlaceSite site).Should().BeTrue();
 
         WorldAdminOutcome outcome = WorldLandmarkLocator.LocateTarget(generator, "hotspring", 0, 0);
 
@@ -195,10 +195,12 @@ public sealed class SpringWorldTests
             $"{(int)MathF.Round(MathF.Sqrt(((float)site.TileX * site.TileX) + ((float)site.TileY * site.TileY)))}"));
     }
 
+    private static PlaceSites Springs(IPlaceWorld places) => places.Places.Single(sites => sites.Kind == PlaceKind.HotSpring);
+
     private static async Task<(JourneyWorlds Worlds, PlaceSite Site)> StandInTheWaterAsync()
     {
         JourneyWorlds worlds = await JourneyWorlds.StartAsync().ConfigureAwait(true);
-        PlaceSites springs = ((IPlaceWorld)worlds.World.Chunks.Generator).Places[1];
+        PlaceSites springs = Springs((IPlaceWorld)worlds.World.Chunks.Generator);
         (int sx, int sy) = worlds.World.Chunks.SpawnTile;
         springs.TryFindNearest(sx, sy, 4, out PlaceSite site).Should().BeTrue();
         (int left, int top) = SpringSites.PoolTile(in site);

@@ -30,6 +30,12 @@ internal static class FloorBaker
             return;
         }
 
+        if (floorType == StructureKind.PierDeck)
+        {
+            PierBaker.Bake(in t, wtx, wty, x, y, u, world);
+            return;
+        }
+
         // ADR-205: fallen stones lie loose and cast no edge shadow.
         if (floorType == StructureKind.Rubble)
         {

@@ -23,5 +23,5 @@ internal static class MapLandmarkKinds
             or MapLandmarkKind.OutpostHeld
             or MapLandmarkKind.OutpostFreed
             or MapLandmarkKind.Inn
-            or MapLandmarkKind.HotSpring;
+            or MapLandmarkKind.Lighthouse or MapLandmarkKind.HotSpring;
 }

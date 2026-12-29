@@ -11,7 +11,7 @@ namespace Carbon.Maps.Landmarks.Places;
 
 /// <summary>
 /// The hot springs (ADR-213): pools in frozen tundra and on alpine peaks, on level dry ground one can walk away from,
-/// clear of villages, inns and everything else that is placed.
+/// clear of villages, inns, lighthouses and everything else that is placed.
 /// </summary>
 public sealed class SpringSites : PlaceSites
 {
@@ -24,7 +24,7 @@ public sealed class SpringSites : PlaceSites
     /// <summary>The least distance from the first spawn in tiles.</summary>
     public const int SpawnClearance = 200;
 
-    /// <summary>The least distance from a shrine, a balloon, a cave's mouth, an outpost and an inn in tiles.</summary>
+    /// <summary>The least distance from a shrine, a balloon, a cave's mouth, an outpost, an inn and a lighthouse in tiles.</summary>
     public const int SiteClearance = 48;
 
     private const int Margin = 80;
@@ -38,8 +38,10 @@ public sealed class SpringSites : PlaceSites
     private readonly IRiverDistanceSource _rivers;
     private readonly PlaceNeighbours _neighbours;
     private readonly PlaceSites _inns;
+    private readonly PlaceSites _lighthouses;
 
-    internal SpringSites(ulong seed, ITileSource tiles, IRiverDistanceSource rivers, PlaceNeighbours neighbours, PlaceSites inns)
+    internal SpringSites(
+        ulong seed, ITileSource tiles, IRiverDistanceSource rivers, PlaceNeighbours neighbours, PlaceSites inns, PlaceSites lighthouses)
         : base(seed, PlaceKind.HotSpring, Cell, Margin, SpringLayouts.Reach + 1, Salt)
     {
         _tiles = tiles;
@@ -47,6 +49,7 @@ public sealed class SpringSites : PlaceSites
         _rivers = rivers;
         _neighbours = neighbours;
         _inns = inns;
+        _lighthouses = lighthouses;
     }
 
     /// <summary>Gets the top-left tile of a site's pool.</summary>
@@ -83,6 +86,7 @@ public sealed class SpringSites : PlaceSites
         _rivers.GetDistance(tileX, tileY) >= RiverClearance &&
         _neighbours.IsClearOfSites(tileX, tileY, SiteClearance) &&
         !_inns.IsWithin(tileX, tileY, SiteClearance) &&
+        !_lighthouses.IsWithin(tileX, tileY, SiteClearance) &&
         _neighbours.IsClearOfVillages(tileX, tileY, VillageClearance);
 
     private bool IsSnow(int tileX, int tileY) =>

@@ -38,7 +38,7 @@ public sealed class SpringClientTests : IDisposable
     [Fact]
     public void Spring_OnceSeen_IsMarkedOnTheMapOnce()
     {
-        s_generator.Places[1].TryFindNearest(0, 0, 4, out PlaceSite spring).Should().BeTrue();
+        s_generator.Places.Single(sites => sites.Kind == PlaceKind.HotSpring).TryFindNearest(0, 0, 4, out PlaceSite spring).Should().BeTrue();
         ExploredMap map = new(_directory);
         map.BindWorld(1337UL, "Aria");
         map.TakeLoadedMap(wait: true);

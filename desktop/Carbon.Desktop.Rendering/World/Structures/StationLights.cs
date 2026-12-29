@@ -42,6 +42,7 @@ internal static class StationLights
         (StructureKind.CryptChest, new(new Vector2(16f, 14f), 90f, 0.60f, s_hoard, LampFlicker)),
         (StructureKind.MinerCache, new(new Vector2(12f, 8f), 62f, 0.55f, s_hoard, LampFlicker)),
         (StructureKind.OldChest, new(new Vector2(16f, 16f), 70f, 0.55f, s_hoard, LampFlicker)),
+        (StructureKind.Lighthouse, new(new Vector2(48f, 74f), 48f, 0.16f, s_lantern, LampFlicker)),
         (StructureKind.SpringLantern, new(new Vector2(16f, 2f), 150f, 0.82f, s_lantern, LampFlicker)),
         (StructureKind.HotSpring, new(new Vector2(112f, 80f), 80f, 0.30f, s_spring, 0f)),
     ];

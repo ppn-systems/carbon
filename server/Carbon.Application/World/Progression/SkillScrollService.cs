@@ -23,14 +23,14 @@ internal sealed class SkillScrollService(
     WorldTables tables,
     DerivedStats derived,
     HeldItemUse held,
-    CombatService combat,
+    CombatAnnouncer announcer,
     WorldSimulation simulation,
     BagReplicator replicator)
 {
     private readonly WorldTables _tables = tables ?? throw new ArgumentNullException(nameof(tables));
     private readonly DerivedStats _derived = derived ?? throw new ArgumentNullException(nameof(derived));
     private readonly HeldItemUse _held = held ?? throw new ArgumentNullException(nameof(held));
-    private readonly CombatService _combat = combat ?? throw new ArgumentNullException(nameof(combat));
+    private readonly CombatAnnouncer _announcer = announcer ?? throw new ArgumentNullException(nameof(announcer));
     private readonly WorldSimulation _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
     private readonly BagReplicator _replicator = replicator ?? throw new ArgumentNullException(nameof(replicator));
 
@@ -66,7 +66,7 @@ internal sealed class SkillScrollService(
         if (_simulation.Entities.HasTransform(state.Entity))
         {
             Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
-            _combat.QueueSkillCast(position, Vector2.UnitX, state.Session.PlayerNetworkId, (byte)skillId, skillRank: next.NextRank);
+            _announcer.QueueSkillCast(position, Vector2.UnitX, state.Session.PlayerNetworkId, (byte)skillId, skillRank: next.NextRank);
         }
 
         return true;
