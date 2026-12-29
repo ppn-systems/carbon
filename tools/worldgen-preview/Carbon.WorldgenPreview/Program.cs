@@ -150,6 +150,8 @@ internal static class Program
     {
         PlaceKind.Inn => (150, 90, 255),
         PlaceKind.Lighthouse => (255, 255, 255),
+        PlaceKind.Shipwreck => (255, 140, 60),
+        PlaceKind.SunkenTemple => (90, 255, 210),
         _ => (128, 128, 128),
     };
 
