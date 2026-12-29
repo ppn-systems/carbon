@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Entities.Presence;
 
-namespace Carbon.Application.World.Acts;
+namespace Carbon.Application.World.Players;
 
 /// <summary>The last act of a player that was told, and until which tick it runs.</summary>
 internal readonly record struct PlayerActMemory(PlayerAct Act, ulong ToldTick, ulong UntilTick)

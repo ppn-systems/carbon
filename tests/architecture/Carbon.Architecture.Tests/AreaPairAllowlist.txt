@@ -22,7 +22,6 @@ World.Actions <> World.Players
 World.Actions <> World.Progression
 World.Actors <> World.Pets
 World.Acts <> World.Commands
-World.Acts <> World.Players
 World.Acts <> World.Replication
 World.Admin <> World.Players
 World.Arenas <> World.Rift
