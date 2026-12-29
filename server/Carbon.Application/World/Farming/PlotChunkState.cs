@@ -2,14 +2,11 @@
 
 using System;
 using System.Collections.Generic;
-using System.Numerics;
 using System.Threading;
-using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication;
 using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Farming.S2C;
-using Carbon.Maps.Data;
 using Carbon.Maps.Farming;
-using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Farming;
 
@@ -17,23 +14,18 @@ namespace Carbon.Application.World.Farming;
 internal sealed class PlotChunkState
 {
     private readonly Lock _gate;
-    private readonly PlayerRegistry _players;
-    private readonly WorldSimulation _simulation;
+    private readonly ChunkReach _reach;
     private readonly FarmPlotBook _book;
     private readonly FieldClimate _climate;
     private readonly PlotNews _news;
-    private readonly float _tileSize;
 
-    public PlotChunkState(
-        Lock gate, PlayerRegistry players, WorldSimulation simulation, FarmPlotBook book, FieldClimate climate, PlotNews news, float tileSize)
+    public PlotChunkState(Lock gate, ChunkReach reach, FarmPlotBook book, FieldClimate climate, PlotNews news)
     {
         _gate = gate;
-        _players = players;
-        _simulation = simulation;
+        _reach = reach;
         _book = book;
         _climate = climate;
         _news = news;
-        _tileSize = tileSize;
     }
 
     public bool TryPopulate(ulong connectionId, int chunkX, int chunkY, int start, FarmPlotsChangedEvent packet)
@@ -41,16 +33,8 @@ internal sealed class PlotChunkState
         ArgumentNullException.ThrowIfNull(packet);
         lock (_gate)
         {
-            if (!_players.TryGetByConnection(connectionId, out PlayerState? state) ||
-                !_simulation.Entities.HasTransform(state.Entity) || !_book.TryGetChunk(chunkX, chunkY, out List<FarmPlot> plots) ||
+            if (!_reach.IsWithinLocked(connectionId, chunkX, chunkY) || !_book.TryGetChunk(chunkX, chunkY, out List<FarmPlot> plots) ||
                 start >= plots.Count)
-            {
-                return false;
-            }
-
-            Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
-            if (Math.Abs((long)chunkX - Chunk2D.ToChunkCoord((int)MathF.Floor(position.X / _tileSize))) > AuthoritativeWorld.ChunkRequestReach ||
-                Math.Abs((long)chunkY - Chunk2D.ToChunkCoord((int)MathF.Floor(position.Y / _tileSize))) > AuthoritativeWorld.ChunkRequestReach)
             {
                 return false;
             }

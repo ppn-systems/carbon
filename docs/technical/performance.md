@@ -235,6 +235,35 @@ corner and places or removes a wall every second. No hardware GPU was measured.
 ReadyToRun compiles nothing at first use, as the AOT release does. In a tiered JIT build the slowest coast frame is the
 first compilation of a baker method. Baking ahead costs bakes of chunks that are never seen.
 
+### What a bake and a house survey cost
+
+`ChunkBakeBenchmarks` and `HouseSurveyBenchmarks`, before (`99c80d0`) and after the work of prompt 401, taken in turn
+three times each on a cloud container (4 vCPU Intel Xeon 2.30GHz). The ranges are the means of the three runs.
+
+| What | Before | After |
+| :--- | ---: | ---: |
+| Geometry of a chunk, open land | 619–698 µs | 577–606 µs |
+| Geometry of a chunk, shore with cliffs | 1,990–2,391 µs | 1,923–1,948 µs |
+| Geometry of a chunk, village | 903–1,059 µs | 864–934 µs |
+| House survey after a door opens | 55–80 µs | 0.23–0.29 µs |
+| House survey after a wall goes up far away | 55–66 µs | 0.32 µs |
+| House survey after a wall goes up in the village | 56–82 µs | 56–58 µs |
+
+The geometry gain is small and the village ranges overlap. The median of every bake over three seconds, from a throwaway
+harness that is not in the tree, separates all three: open land 0.61–0.98 to 0.54 ms, shore 1.95–2.15 to 1.91–1.93 ms,
+village 0.85–1.00 to 0.78–0.79 ms. The benchmarks draw on no driver, so the upload is not in them.
+
+A changed chunk now keeps its buffers when they are large enough. Timed by a second throwaway harness on software OpenGL
+(Mesa llvmpipe under Xvfb), new buffers against kept ones, four runs each:
+
+| Vertices | New buffers | Kept buffers |
+| ---: | ---: | ---: |
+| 14,000 | 105–159 µs | 90–105 µs |
+| 27,000 | 167–179 µs | 111–137 µs |
+| 51,000 | 338–351 µs | 190–199 µs |
+
+No hardware GPU was measured. Uploading new buffers in one call instead of two gained nothing.
+
 ### Hitches while exploring and gathering
 
 Single slow frames on the client, recorded in `ecf4ca5` on a cloud container (4 vCPU, software OpenGL, 1280×720, Release
@@ -252,6 +281,26 @@ median of the 120-frame windows, bytes the mean per frame on the loop thread.
 The walker does not take the same route twice, so the walking rows compare loosely. The outer ring of chunks arrives one
 chunk a frame. What still allocates in steady state is deserialization on the network thread (Nalix and the packet
 formatters).
+
+### First use of an effect sheet
+
+A sheet is read, decoded and halved on the thread pool and uploaded by a later frame, at most two sheets a frame
+(`SpriteVfxLibrary.UploadsPerFrame`). The sheets of the monsters in view and of the hero's ground skills are asked for
+ahead of their first blow. An effect whose sheet is not ready keeps its time and is drawn from the frame it is there.
+
+Time on the loop thread for the first use of the largest sheet (`bubble_burst_large`) and a middle one
+(`impact_blue_large`), on `35fe59e0` and the change on top of it, cloud container, 4 vCPU Intel Xeon at 2.30 GHz,
+software OpenGL under Xvfb, `glFinish` around the timed call, a throwaway harness that is not in the tree. Each figure is
+the range of the medians of three runs of 21 first uses, the two builds run alternately. "Before" is one frame; "after"
+is the frame that asks and, later, the frame that uploads. "Ready" is how long after the request the sheet can be drawn
+in that harness, which looks once a millisecond.
+
+| Sheet, size drawn | Before (ms) | After: asking (ms) | After: uploading (ms) | Ready after (ms) |
+| :--- | ---: | ---: | ---: | ---: |
+| Largest, pixel art | 11.3–27.2 | 0.03 | 0.16 | 12.0–12.2 |
+| Middle, pixel art | 1.3–3.7 | 0.02 | 0.05 | 2.2–2.3 |
+| Largest, full size | 7.2–7.5 | 0.02–0.03 | 0.33–0.36 | 8.0–8.2 |
+| Middle, full size | 0.75–0.84 | 0.02 | 0.08–0.09 | 1.2 |
 
 ### Client start
 

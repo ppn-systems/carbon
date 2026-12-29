@@ -47,7 +47,7 @@ internal static class WorldProbe
 
     public static Lock Gate(AuthoritativeWorld world) => Field<Lock>(world, "_gate");
 
-    public static ArenaGrounds Arenas(AuthoritativeWorld world) => Parts(world).Arenas;
+    public static ArenaMonsters ArenaMonsters(AuthoritativeWorld world) => Parts(world).ArenaMonsters;
 
     /// <summary>The step that gives the monsters spawned since its last run their identity, gear and worth.</summary>
     public static void BindSpawned(AuthoritativeWorld world) => Parts(world).MonsterBirths.BindSpawned();

@@ -129,7 +129,7 @@ internal sealed class WorldTickOrder
                 world.Power.SwapLocked();
                 world.JourneyDepartures.SwapLocked();
                 world.LifecycleEvents.SwapBuffers();
-                world.Arenas.SwapLocked();
+                world.WayHome.SwapLocked();
             }),
         ];
 

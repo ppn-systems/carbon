@@ -42,6 +42,11 @@ public sealed class SheetEffectTests : IDisposable
         world.RemoteEntities.Returns([]);
         world.LocalPlayerInterpolatedPosition.Returns(s_hero);
         world.Events.When(w => w.DrainVfxEvents(Arg.Any<List<WorldVfxEvent>>())).Do(call => call.Arg<List<WorldVfxEvent>>().AddRange(events));
+        foreach (WorldVfxEvent played in events)
+        {
+            _ = _library.TryLoad(played.ClipId, _layer.Presentation.ArtPixel > 0f, out _);
+        }
+
         _layer.Update(world, _library, seconds);
     }
 
@@ -70,10 +75,10 @@ public sealed class SheetEffectTests : IDisposable
 
         foreach (ResolvedVfxClip clip in clips)
         {
-            _library.TryGet((VfxClipId)clip.Id, pixelArt: true, out SpriteVfxLibrary.LoadedClip loaded).Should().BeTrue();
+            _library.TryLoad((VfxClipId)clip.Id, pixelArt: true, out SpriteVfxLibrary.LoadedClip? loaded).Should().BeTrue();
             foreach (float eventScale in (float[])[0.15f, 0.78f, 1.05f, 1.3f, 1.43f])
             {
-                float pixels = SpriteVfxLayer.DrawScale(eventScale * clip.DefaultScale, loaded.Shrink, artPixel) / artPixel;
+                float pixels = SpriteVfxLayer.DrawScale(eventScale * clip.DefaultScale, loaded!.Shrink, artPixel) / artPixel;
 
                 pixels.Should().BeGreaterThanOrEqualTo(1f);
                 pixels.Should().BeApproximately(MathF.Round(pixels), 1e-4f, $"clip {clip.Id} at {eventScale}");
@@ -84,11 +89,11 @@ public sealed class SheetEffectTests : IDisposable
     [Fact]
     public void LargeSheets_AreHalvedOnce_AndSmallOnesKept()
     {
-        _library.TryGet(VfxClipId.ImpactBlueLarge, pixelArt: true, out SpriteVfxLibrary.LoadedClip large).Should().BeTrue();
-        _library.TryGet(VfxClipId.ImpactBlueSmall, pixelArt: true, out SpriteVfxLibrary.LoadedClip small).Should().BeTrue();
-        _library.TryGet(VfxClipId.ImpactBlueLarge, out SpriteVfxLibrary.LoadedClip full).Should().BeTrue();
+        _library.TryLoad(VfxClipId.ImpactBlueLarge, pixelArt: true, out SpriteVfxLibrary.LoadedClip? large).Should().BeTrue();
+        _library.TryLoad(VfxClipId.ImpactBlueSmall, pixelArt: true, out SpriteVfxLibrary.LoadedClip? small).Should().BeTrue();
+        _library.TryLoad(VfxClipId.ImpactBlueLarge, pixelArt: false, out SpriteVfxLibrary.LoadedClip? full).Should().BeTrue();
 
-        (large.Shrink, small.Shrink, full.Shrink).Should().Be((2f, 1f, 1f));
+        (large!.Shrink, small!.Shrink, full!.Shrink).Should().Be((2f, 1f, 1f));
         large.Frames[0].Width.Should().Be(full.Frames[0].Width / 2f);
     }
 
@@ -101,7 +106,7 @@ public sealed class SheetEffectTests : IDisposable
 
         // Block 1: two red, one blue, one clear. Block 2: two clear, two blue (the tie goes to the opaque).
         byte[] pixels = [.. red, .. blue, .. none, .. none, .. none, .. red, .. blue, .. blue];
-        (DecodedImage sheet, RectangleF[] frames) = SpriteVfxLibrary.Halved(new DecodedImage(4, 2, pixels), [new RectangleF(0, 0, 4, 2)], 1);
+        (DecodedImage sheet, RectangleF[] frames) = VfxSheetLoader.Halved(new DecodedImage(4, 2, pixels), [new RectangleF(0, 0, 4, 2)], 1);
 
         frames[0].Width.Should().Be(2f);
         sheet.Pixels.ToArray().Should().Equal([.. red, .. blue]);
@@ -116,7 +121,7 @@ public sealed class SheetEffectTests : IDisposable
         pixels.AsSpan().Fill(255);
         RectangleF[] grid = [new(0, 0, 96, 96), new(96, 0, 96, 96), new(0, 96, 96, 96), new(96, 96, 96, 96)];
 
-        (DecodedImage sheet, RectangleF[] frames) = SpriteVfxLibrary.Halved(new DecodedImage(width, height, pixels), grid, 1);
+        (DecodedImage sheet, RectangleF[] frames) = VfxSheetLoader.Halved(new DecodedImage(width, height, pixels), grid, 1);
 
         frames.Should().HaveCount(4);
         frames[0].Width.Should().Be((Math.Min(width, 96) + 1) / 2);

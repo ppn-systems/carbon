@@ -12,11 +12,11 @@ internal sealed class ArenaParts
 {
     public ArenaParts(WorldBlueprint built)
     {
-
-        this.Arenas = new Arenas.ArenaGrounds(
-            built.Ground.ActorsByNetworkId, built.Ground.Simulation, built.Creature.Creatures, built.Creature.CreatureCatalog, built.Dependencies.TileSize, WorldLayers.Monster, WorldLayers.Player, built.Defence.MonsterBirths);
-        this.Tower = new TowerParts(built, this.Arenas);
-        this.Rift = new RiftParts(built, this.Arenas);
+        this.WayHome = new ArenaWayHome();
+        this.Monsters = new ArenaMonsters(
+            built.Ground.ActorsByNetworkId, built.Ground.Simulation, built.Creature.Creatures, built.Creature.CreatureCatalog, built.Dependencies.TileSize, WorldLayers.Monster, WorldLayers.Player);
+        this.Tower = new TowerParts(built, this.Monsters, this.WayHome);
+        this.Rift = new RiftParts(built, this.Monsters, this.WayHome);
         this.Warfield = new War.WarfieldService(
             built.Gate,
             new War.WarGround(built.Ground.Players, built.Ground.Simulation, built.Character.StatusEffects, built.Hand.Protection, built.Ground.Outbound, new WorldTicks(built.Ground.Clock, built.Dependencies.TickRate), built.Dependencies.TileSize),
@@ -40,7 +40,9 @@ internal sealed class ArenaParts
         this.LivingMonsters = new(built.Ground.Simulation);
     }
 
-    internal ArenaGrounds Arenas { get; }
+    internal ArenaMonsters Monsters { get; }
+
+    internal ArenaWayHome WayHome { get; }
 
     internal Pets.LivingMonsters LivingMonsters { get; }
 

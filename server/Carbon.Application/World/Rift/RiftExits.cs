@@ -14,7 +14,7 @@ internal sealed class RiftExits(
     RiftReports reports,
     RiftBodies bodies,
     PlayerRegistry players,
-    ArenaGrounds grounds)
+    ArenaWayHome wayHome)
 {
     /// <summary>Takes a member out of the run; one who is here is told, made whole and sent home.</summary>
     public void Remove(RiftRun run, RiftMember member, RiftEndReason reason, RiftReward reward = default)
@@ -25,7 +25,7 @@ internal sealed class RiftExits(
         if (member.ConnectionId != 0UL && players.TryGetByConnection(member.ConnectionId, out PlayerState? state))
         {
             bodies.Restore(state);
-            _ = grounds.SendOut(member.ConnectionId);
+            _ = wayHome.SendOut(member.ConnectionId);
         }
     }
 

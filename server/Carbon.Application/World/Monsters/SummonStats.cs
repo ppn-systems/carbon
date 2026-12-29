@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Application.World.Arenas;
 using Carbon.Creatures;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
@@ -21,7 +20,7 @@ internal sealed class SummonStats(WorldSimulation simulation, CreatureSystems cr
     /// </summary>
     public ScaledMonsterStats Of(Entity caller, MonsterDefinition definition, Vector2 center) =>
         isArenaWorld && simulation.Entities.TryGetComponent(caller, out MonsterComponent monster)
-            ? ArenaGrounds.StatsAt(definition, creatures.Spawner.Scaling.Config.StatCurves, monster.Level)
+            ? creatures.Spawner.Scaling.ComputeInArena(monster.Level, definition)
             : creatures.Spawner.Scaling.Compute(
                 Vector2.Distance(center, chunkWorld.SpawnWorldPosition), creatures.Spawner.IsNight, definition);
 }

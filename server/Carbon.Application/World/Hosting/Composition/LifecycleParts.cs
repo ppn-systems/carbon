@@ -36,7 +36,7 @@ internal sealed class LifecycleParts
             built.Ground.Players, new LingerDetach(built.Character.PlayerTrade, built.Defence.Duels, built.Environment.Rest, built.Environment.Meals, built.Ground.Simulation, release, built.Ground.ChunkWorld), this.Departure,
             !built.Ground.Traits.IsArena && !built.Ground.Traits.IsWar, built.Dependencies.TickRate, built.Ground.Clock);
         this.TransferExit = new PlayerTransferExit(
-            built.Ground.Players, built.Field.Travel, built.Defence.Duels, built.Ground.Simulation, this.Departure, this.Record, new ArenaAbandon(built.Arena.Arenas, built.Arena.Tower.Fates, built.Arena.Rift.Exits));
+            built.Ground.Players, built.Field.Travel, built.Defence.Duels, built.Ground.Simulation, this.Departure, this.Record, new ArenaAbandon(built.Arena.WayHome, built.Arena.Tower.Fates, built.Arena.Rift.Exits));
         Persistence.ChunkDeltaImport chunks = new(
             built.Dependencies.WorldId, built.Ground.ChunkWorld, built.Ground.Clock, built.Station.FurnaceRebuild,
             built.Station.ChestContents, built.Building.Doorways, built.Ground.Logger);

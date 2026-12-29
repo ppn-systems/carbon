@@ -46,6 +46,8 @@ internal sealed record TestHostNetwork(
 
     public IPartyService? Party { get; init; }
 
+    public IPartyPingService? PartyPings { get; init; }
+
     public IAuctionService? Auction { get; init; }
 
     public IMailService? Mail { get; init; }
@@ -83,6 +85,7 @@ internal sealed record TestHostNetwork(
             this.Chat ?? new ChatRequestPorts(Substitute.For<IChatService>(), Substitute.For<IChatBlockRequests>(), Substitute.For<IOfferAnswers>()),
             this.Social ?? Substitute.For<ISocialService>(),
             this.Party ?? Substitute.For<IPartyService>(),
+            this.PartyPings ?? Substitute.For<IPartyPingService>(),
             this.Auction ?? Substitute.For<IAuctionService>(),
             this.Mail ?? Substitute.For<IMailService>(),
             Substitute.For<IAchievementService>()),
