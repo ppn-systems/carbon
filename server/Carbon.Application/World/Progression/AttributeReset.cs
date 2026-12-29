@@ -25,7 +25,7 @@ internal sealed class AttributeReset(
     WorldSimulation simulation,
     AttributeAllocation attributes,
     PlayerUpdateReplicator updates,
-    CombatService combat,
+    CombatAnnouncer announcer,
     WorldTables tables,
     CodexDiscoveries codex,
     CharacterChanges changes,
@@ -96,7 +96,7 @@ internal sealed class AttributeReset(
             {
                 Vector2 pos = simulation.Entities.GetTransform(state.Entity).Position;
                 updates.StageEquipment(state, pos);
-                combat.QueueSkillCast(pos, Vector2.UnitX, state.Session.PlayerNetworkId, (byte)SkillCatalog.VitalSurgeId);
+                announcer.QueueSkillCast(pos, Vector2.UnitX, state.Session.PlayerNetworkId, (byte)SkillCatalog.VitalSurgeId);
             }
 
             updates.StageStats(state, leveledUp: false);

@@ -87,7 +87,8 @@ public sealed class PropStage : IChunkStage
 
         WildBalloonSite camp = this.CampNear(context);
         OutpostSite outpost = this.OutpostNear(context);
-        List<(PlaceSites Sites, PlaceSite Site)>? places = this.PlacesNear(context);
+        Span<PlaceSite> places = stackalloc PlaceSite[_places.Count];
+        this.FindPlacesNear(context, places);
 
         // Up to three tiles of the border ask for the same tile beyond it, and to sample its height is most of making it.
         Span<byte> heightsBeyond = stackalloc byte[HeightsSide * HeightsSide];
@@ -102,7 +103,7 @@ public sealed class PropStage : IChunkStage
             if (_landmarks.TryGetAt(s.WorldX, s.WorldY, out _) ||
                 WildBalloonResolver.InCamp(in camp, s.WorldX, s.WorldY) ||
                 OutpostResolver.InSite(in outpost, s.WorldX, s.WorldY) ||
-                IsPlaceGround(places, s.WorldX, s.WorldY) ||
+                this.IsPlaceGround(places, s.WorldX, s.WorldY) ||
                 (chunkNearCave &&
                  (((long)(s.WorldX - cellSite.TileX) * (s.WorldX - cellSite.TileX)) +
                   ((long)(s.WorldY - cellSite.TileY) * (s.WorldY - cellSite.TileY)) <= 16L)))
@@ -174,36 +175,28 @@ public sealed class PropStage : IChunkStage
                 : default;
     }
 
-    // As the camp. Most chunks have no place near, and then nothing is made.
-    private List<(PlaceSites Sites, PlaceSite Site)>? PlacesNear(ChunkContext context)
+    // As the camp, one of each kind: the slot of a kind with none near stays empty.
+    private void FindPlacesNear(ChunkContext context, Span<PlaceSite> near)
     {
-        List<(PlaceSites, PlaceSite)>? near = null;
         int minX = context.ChunkX * Chunk2D.Size;
         int minY = context.ChunkY * Chunk2D.Size;
-        for (int i = 0; i < _places.Count; i++)
+        for (int i = 0; i < near.Length; i++)
         {
             PlaceSites sites = _places[i];
             (int cellX, int cellY) = sites.CellOfTile(minX, minY);
-            if (sites.CouldStandNear(cellX, cellY, minX, minY, minX + Chunk2D.Size - 1, minY + Chunk2D.Size - 1, sites.Reach + 2) &&
-                sites.GetCell(cellX, cellY) is { Exists: true } site)
-            {
-                (near ??= []).Add((sites, site));
-            }
+            near[i] = sites.CouldStandNear(cellX, cellY, minX, minY, minX + Chunk2D.Size - 1, minY + Chunk2D.Size - 1, sites.Reach + 2)
+                ? sites.GetCell(cellX, cellY)
+                : default;
         }
-
-        return near;
     }
 
-    private static bool IsPlaceGround(List<(PlaceSites Sites, PlaceSite Site)>? places, int tileX, int tileY)
+    private bool IsPlaceGround(ReadOnlySpan<PlaceSite> near, int tileX, int tileY)
     {
-        if (places is not null)
+        for (int i = 0; i < near.Length; i++)
         {
-            foreach ((PlaceSites sites, PlaceSite site) in places)
+            if (near[i].Exists && _places[i].Covers(in near[i], tileX, tileY))
             {
-                if (sites.Covers(in site, tileX, tileY))
-                {
-                    return true;
-                }
+                return true;
             }
         }
 

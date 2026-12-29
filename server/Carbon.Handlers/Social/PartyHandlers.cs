@@ -10,7 +10,7 @@ using Nalix.Abstractions.Security;
 
 namespace Carbon.Handlers.Social;
 
-/// <summary>Party requests (ADR-101). The rules and every refusal are the party service's.</summary>
+/// <summary>Party requests (ADR-101). The rules and every refusal are the party service's; those of a ping, the pings'.</summary>
 [PacketHandler("Carbon.Social.Parties")]
 public sealed class PartyHandlers
 {
@@ -18,14 +18,17 @@ public sealed class PartyHandlers
     private const string Budget = "social:parties";
 
     private readonly IPartyService _parties;
+    private readonly IPartyPingService _pings;
     private readonly ISessionTransportRegistry _transports;
 
     /// <summary>Initializes a new instance of the <see cref="PartyHandlers"/> class.</summary>
     /// <param name="parties">Parties.</param>
+    /// <param name="pings">Pings of a party.</param>
     /// <param name="transports">Resolves the logical connection of a packet.</param>
-    public PartyHandlers(IPartyService parties, ISessionTransportRegistry transports)
+    public PartyHandlers(IPartyService parties, IPartyPingService pings, ISessionTransportRegistry transports)
     {
         _parties = parties ?? throw new ArgumentNullException(nameof(parties));
+        _pings = pings ?? throw new ArgumentNullException(nameof(pings));
         _transports = transports ?? throw new ArgumentNullException(nameof(transports));
     }
 
@@ -89,7 +92,7 @@ public sealed class PartyHandlers
         _parties.Disband(_transports.ResolveLogicalConnectionId(context.Connection));
     }
 
-    /// <summary>Opcode <c>0x7082</c>. Pings a tile for the sender's party; the service checks it.</summary>
+    /// <summary>Opcode <c>0x7082</c>. Pings a tile for the sender's party; the pings check it.</summary>
     /// <param name="context">The packet context.</param>
     [PacketOpcode(SocialOpCode.PingParty)]
     [PacketPermission(PermissionLevel.USER)]
@@ -99,6 +102,6 @@ public sealed class PartyHandlers
         ArgumentNullException.ThrowIfNull(context);
 
         PingParty ping = context.Packet;
-        _parties.Ping(_transports.ResolveLogicalConnectionId(context.Connection), ping.TileX, ping.TileY, ping.Kind);
+        _pings.Ping(_transports.ResolveLogicalConnectionId(context.Connection), ping.TileX, ping.TileY, ping.Kind);
     }
 }

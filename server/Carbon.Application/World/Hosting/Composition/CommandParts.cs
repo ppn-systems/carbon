@@ -36,7 +36,7 @@ internal sealed class CommandParts
             new Admin.AdminBag(adminTargets, built.Ground.Tables, built.Ground.Simulation, built.Creature.GroundLoot, bagChanges),
             new Admin.AdminSummons(adminTargets, built.Ground.Simulation, built.Ground.ChunkWorld, built.Creature.CreatureCatalog, built.Creature.Creatures, built.Dependencies.TileSize),
             new Admin.AdminKills(
-                adminTargets, new Admin.AdminSlayer(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.Combat, built.Conflict.Death),
+                adminTargets, new Admin.AdminSlayer(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.CombatAnnouncer, built.Conflict.Death),
                 built.Ground.ActorsByNetworkId, selectors, built.Ground.Players),
             new Admin.AdminVitals(adminTargets, built.Ground.Simulation, boutExits, built.Environment.Revival, built.Character.Changes),
             new Admin.AdminStatusEffects(adminTargets, built.Character.StatusEffects, boutExits),
@@ -78,8 +78,8 @@ internal sealed class CommandParts
                 built.Ground.ChunkWorld, built.Hand.PropBlow, built.Hand.PropNotice),
             built.Ground.Commands);
         this.ChunkDeltas = new Replication.ChunkDeltaServer(
-            built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Settlement.VillageSites, built.Settlement.Sites, built.Ground.Flusher, built.Ground.Logger, built.Ground.Clock, built.Dependencies.TileSize, built.Dependencies.TickRate,
-            AuthoritativeWorld.ChunkRequestReach);
+            built.Gate, built.Ground.ChunkWorld, built.Settlement.VillageSites, built.Settlement.Sites, built.Ground.Flusher, built.Ground.ChunkReach,
+            new Replication.ChunkRefusalLog(built.Ground.Logger, built.Ground.Clock, built.Dependencies.TickRate));
     }
 
     internal WorldAdminService Admin { get; }

@@ -11,7 +11,7 @@ using Carbon.Application.World.Combat;
 namespace Carbon.Application.World.StatusEffects;
 
 /// <summary>A damage pulse on a monster: a tinted combat hit, and it may be the death of it. Call under the world lock.</summary>
-internal sealed class MonsterPulses(WorldSimulation simulation, PlayerRegistry players, MonsterDeath monsters, CombatService hits)
+internal sealed class MonsterPulses(WorldSimulation simulation, PlayerRegistry players, MonsterDeath monsters, CombatAnnouncer announcer)
 {
     public void PulseLocked(ulong monsterNetId, in StatusPulseEvent pulse)
     {
@@ -24,7 +24,7 @@ internal sealed class MonsterPulses(WorldSimulation simulation, PlayerRegistry p
             monsters.OnPulse(dotCaster, monsterNetId, pulse.Applied, killed);
         }
 
-        hits.QueueCombatHit(
+        announcer.QueueCombatHit(
             position,
             attackerNetId,
             monsterNetId,

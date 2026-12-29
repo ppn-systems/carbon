@@ -3,9 +3,8 @@
 using System;
 using System.IO;
 using System.Text;
-using Carbon.Application.World.Caverns;
-using Carbon.Application.World.Storage;
 using Carbon.Economy;
+using Carbon.Economy.Chests;
 using Carbon.Economy.Treasure;
 using Carbon.Items.Catalog;
 using Carbon.Items.Enchanting;
@@ -40,10 +39,13 @@ public sealed class ChestPickRecordTests
             VillageBuildingRole.OreExchange, VillageBuildingRole.FoodMarket, VillageBuildingRole.Shrine,
         ];
 
+        VillageChestTable table = VillageChestTable.LoadFromJson(
+            File.ReadAllText(RepositoryPaths.ConfigFile(VillageChestTable.FileName)), rules.ItemCatalog);
+
         string digest = PickRecord.Of(seed =>
         {
             GameplayKey key = TestGameplayKeys.Key(seed);
-            ChestState chest = VillageChestLootRoller.Roll(roles[(int)(seed % 6)], (int)seed * 13, (int)seed * -7, rules, in key);
+            ChestState chest = VillageChestLootRoller.Roll(table, roles[(int)(seed % 6)], (int)seed * 13, (int)seed * -7, rules, in key);
             StringBuilder text = new();
             for (int i = 0; i < ChestState.SlotCount; i++)
             {
@@ -59,7 +61,7 @@ public sealed class ChestPickRecordTests
     [Fact]
     public void CavernChest_FixedSeeds_PicksAsRecorded()
     {
-        MineLootPool pool = TreasureTable.LoadFromJson(
+        ChestLootPool pool = TreasureTable.LoadFromJson(
             File.ReadAllText(Path.Combine(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!, "treasure.json")),
             ItemRules.LoadShippedDefaults().ItemCatalog).MineLoot.All[0].Crypt;
         IGameplayEntropy entropy = TestGameplayKeys.Entropy(203UL);

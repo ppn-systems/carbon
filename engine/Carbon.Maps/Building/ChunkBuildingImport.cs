@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
@@ -26,9 +27,34 @@ internal sealed class ChunkBuildingImport(BuildingGrid grid, SiteBook sites, Rec
 
     internal void ApplyMarks(int chunkX, int chunkY, IReadOnlyCollection<int> noRoof)
     {
+        // Read first: the import replaces the marks of the whole chunk, the same ones over again included.
+        this.NoteMarks(chunkX, chunkY, noRoof);
         if (grid.Roofs.ImportMarks(chunkX, chunkY, noRoof))
         {
             grid.ForgetAnswers();
+        }
+    }
+
+    // Touches the plan where a tile is marked and will not be, or the other way round.
+    private void NoteMarks(int chunkX, int chunkY, IReadOnlyCollection<int> noRoof)
+    {
+        Span<bool> marked = stackalloc bool[Chunk2D.Size * Chunk2D.Size];
+        foreach (int index in noRoof)
+        {
+            if ((uint)index < (uint)marked.Length)
+            {
+                marked[index] = true;
+            }
+        }
+
+        for (int i = 0; i < marked.Length; i++)
+        {
+            int x = (chunkX * Chunk2D.Size) + (i % Chunk2D.Size);
+            int y = (chunkY * Chunk2D.Size) + (i / Chunk2D.Size);
+            if (grid.Roofs.IsNoRoofAt(x, y) != marked[i])
+            {
+                grid.TouchPlan(x, y);
+            }
         }
     }
 
@@ -51,6 +77,7 @@ internal sealed class ChunkBuildingImport(BuildingGrid grid, SiteBook sites, Rec
             {
                 bool stands = pieces.TryGetValue((ly * Chunk2D.Size) + lx, out StructureTile incoming) && incoming.IsOccupied;
                 StructureTile now = stands ? incoming : StructureTile.Empty;
+                grid.NotePlan(baseX + lx, baseY + ly, in now);
                 grid.Pieces.Put(baseX + lx, baseY + ly, in now);
                 grid.Tell(baseX + lx, baseY + ly, in now);
             }

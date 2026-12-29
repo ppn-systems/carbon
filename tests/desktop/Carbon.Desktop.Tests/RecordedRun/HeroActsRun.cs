@@ -219,7 +219,7 @@ internal sealed class HeroActsRun : IAsyncDisposable
     public void Exhausted()
     {
         using StaminaChangedEvent sync = new() { Exhausted = true };
-        this.Session.Feature<LocomotionSession>().OnStaminaChangedEvent(sync);
+        this.Session.Feature<StaminaSession>().OnStaminaChangedEvent(sync);
     }
 
     public void Note(string text) => _ = _text.Append(text).Append('\n');

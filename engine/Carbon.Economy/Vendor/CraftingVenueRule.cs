@@ -24,23 +24,25 @@ public static class CraftingVenueRule
     /// <param name="hand">What the crafter's hand reaches.</param>
     /// <param name="worldPos">The crafter's position in world units.</param>
     /// <param name="hasNearbyNpc">Whether an NPC with the capability stands within the radius of the position.</param>
+    /// <param name="npcReach">How far a station NPC serves, in world units; wider only for a window that is already open.</param>
     public static bool IsAvailable(
         CraftingStation station,
         HandRule hand,
         Vector2 worldPos,
-        Func<Vector2, float, NpcCapabilities, bool> hasNearbyNpc)
+        Func<Vector2, float, NpcCapabilities, bool> hasNearbyNpc,
+        float npcReach = InteractionReach.TalkPx)
     {
         ArgumentNullException.ThrowIfNull(hand);
         ArgumentNullException.ThrowIfNull(hasNearbyNpc);
         return station switch
         {
             CraftingStation.None => true,
-            CraftingStation.Forge => hasNearbyNpc(worldPos, InteractionReach.TalkPx, NpcCapabilities.ForgeArtisan) ||
+            CraftingStation.Forge => hasNearbyNpc(worldPos, npcReach, NpcCapabilities.ForgeArtisan) ||
                                      IsBuilt(StructureKind.ForgeAnvil, StructureKind.ForgeAnvil, hand, worldPos),
             CraftingStation.Workbench => IsBuilt(StructureKind.Workbench, StructureKind.Workbench, hand, worldPos),
             CraftingStation.Stove => IsBuilt(StructureKind.Stove, StructureKind.Campfire, hand, worldPos) ||
                                      IsBuilt(StructureKind.CookingPot, StructureKind.CookingPot, hand, worldPos),
-            CraftingStation.Alchemy => hasNearbyNpc(worldPos, InteractionReach.TalkPx, NpcCapabilities.Shrine) ||
+            CraftingStation.Alchemy => hasNearbyNpc(worldPos, npcReach, NpcCapabilities.Shrine) ||
                                        IsBuilt(StructureKind.AlchemyBench, StructureKind.AlchemyBench, hand, worldPos),
             CraftingStation.Furnace => false,
             _ => false,

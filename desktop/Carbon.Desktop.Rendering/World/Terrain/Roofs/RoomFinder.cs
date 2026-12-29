@@ -22,10 +22,16 @@ internal sealed class RoomFinder
     // Tiles a flood of this scan proved to lie in no room, so that open ground is walked once.
     private readonly HashSet<(int X, int Y)> _openGround = new(1024);
 
+    /// <summary>
+    /// Gets what the last <see cref="Find"/> looked at: the area, and as far beyond it as a search for a room walked.
+    /// </summary>
+    public TileBounds Walked { get; private set; }
+
     /// <summary>Adds to <paramref name="houses"/> every room whose walls stand in <paramref name="area"/>.</summary>
     public void Find(BuildingGrid grid, TileBounds area, HousesInView houses)
     {
         _openGround.Clear();
+        this.Walked = area;
         for (int by = area.MinY >> 4; by <= area.MaxY >> 4; by++)
         {
             int wyStart = Math.Max(area.MinY, by << 4);
@@ -74,6 +80,7 @@ internal sealed class RoomFinder
         _doors.Clear();
         _queue.Enqueue((startX, startY));
         _ = _visited.Add((startX, startY));
+        this.Walk(startX, startY);
         int minX = startX;
         int maxX = startX;
         int minY = startY;
@@ -132,6 +139,7 @@ internal sealed class RoomFinder
                     if (_visited.Add((nx, ny)))
                     {
                         _queue.Enqueue((nx, ny));
+                        this.Walk(nx, ny);
                     }
 
                     continue;
@@ -168,6 +176,13 @@ internal sealed class RoomFinder
         RoofRoom room = new(
             minX - 1, minY - 1, maxX + 1, maxY + 1, 0, 0, StyleOf(wall, floor), emblem, rectangular, stoveX, stoveY, doorX, doorY);
         houses.AddRoom(in room, _floor, _doors);
+    }
+
+    private void Walk(int x, int y)
+    {
+        TileBounds walked = this.Walked;
+        this.Walked = new TileBounds(
+            Math.Min(walked.MinX, x), Math.Min(walked.MinY, y), Math.Max(walked.MaxX, x), Math.Max(walked.MaxY, y));
     }
 
     private static RoofStyle StyleOf(StructureKind wall, StructureKind floor) =>

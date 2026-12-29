@@ -45,7 +45,9 @@ internal sealed class SpriteVfxLayer
         {
             WorldVfxEvent ev = _drainScratch[i];
             this.SoundSink?.OnWorldVfx(in ev);
-            if (!library.TryGet(ev.ClipId, this.Presentation.ArtPixel > 0f, out SpriteVfxLibrary.LoadedClip clip))
+            // A sheet that is not ready keeps the effect's time and is drawn from the frame it is there: it stays in step
+            // with the blow and its sound, and a warning still ends with its windup. One that ends first is left out.
+            if (!library.Request(ev.ClipId, this.Presentation.ArtPixel > 0f, out ResolvedVfxClip? clip))
             {
                 continue;
             }
@@ -164,7 +166,7 @@ internal sealed class SpriteVfxLayer
     {
         draw = default;
         ref readonly SheetInstance inst = ref _instances[index];
-        if (inst.DelayRemaining > 0f || !library.TryGet(inst.ClipId, this.Presentation.ArtPixel > 0f, out SpriteVfxLibrary.LoadedClip clip))
+        if (inst.DelayRemaining > 0f || !library.TryGet(inst.ClipId, this.Presentation.ArtPixel > 0f, out SpriteVfxLibrary.LoadedClip? clip))
         {
             return false;
         }
@@ -191,7 +193,7 @@ internal sealed class SpriteVfxLayer
             ref readonly SheetInstance inst = ref _instances[i];
             float art = this.Presentation.ArtPixel;
             if (inst.DelayRemaining > 0f || inst.Additive != additivePass ||
-                !library.TryGet(inst.ClipId, art > 0f, out SpriteVfxLibrary.LoadedClip clip))
+                !library.TryGet(inst.ClipId, art > 0f, out SpriteVfxLibrary.LoadedClip? clip))
             {
                 continue;
             }

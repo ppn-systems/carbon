@@ -38,6 +38,7 @@ internal static class NetworkStep
                 new ChatRequestPorts(community.Router, community.Chat.BlockLists, community.Chat.Answers),
                 community.Social.Requests,
                 community.Party.Service,
+                community.Party.Pings,
                 community.Auction,
                 community.Mail,
                 community.Achievements),

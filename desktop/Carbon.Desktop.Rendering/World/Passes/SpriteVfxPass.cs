@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Contracts.Entities.Attacks;
 using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
@@ -12,12 +13,14 @@ using Carbon.Graphics.OpenGL.Abstractions;
 
 namespace Carbon.Desktop.Rendering.World.Passes;
 
-/// <summary>The sprite effects and their sheets: loaded on the first draw, drawn under and over the lighting.</summary>
+/// <summary>The sprite effects and their sheets: loaded before or when they are needed, drawn under and over the lighting.</summary>
 internal sealed class SpriteVfxPass(IGraphicsDevice device) : IDisposable
 {
     private readonly SpriteVfxLayer _layer = new();
+    private readonly SheetForecast _forecast = new();
     private SpriteVfxLibrary? _library;
     private string[] _directories = [];
+    private bool _presented;
 
     public IWorldSoundSink? SoundSink
     {
@@ -31,26 +34,39 @@ internal sealed class SpriteVfxPass(IGraphicsDevice device) : IDisposable
         if (_library is not null)
         {
             _library.Dispose();
-            _library = SpriteVfxLibrary.Load(device, _directories);
+            _library = this.Load();
         }
     }
 
     /// <summary>Drops every sheet playing.</summary>
     public void Forget() => _layer.Forget();
 
-    /// <summary>Loads the sheets.</summary>
-    public void CreateResources() => _library = SpriteVfxLibrary.Load(device, _directories);
+    /// <summary>Indexes the sheets.</summary>
+    public void CreateResources() => _library = this.Load();
 
     public void Update(IWorldReadModel world, float dt)
     {
-        if (_library is not null)
+        if (_library is null)
         {
-            _layer.Update(world, _library, dt);
+            return;
         }
+
+        _library.Upload();
+        if (_presented)
+        {
+            // Before the first frame is presented, which size of a sheet will be drawn is not known.
+            _forecast.Ask(world, _library, _layer.Presentation.ArtPixel > 0f);
+        }
+
+        _layer.Update(world, _library, dt);
     }
 
     /// <summary>Tells how this frame is presented.</summary>
-    public void Present(bool reduceFlashes, float artPixel) => _layer.Presentation = new VfxPresentation(reduceFlashes, artPixel);
+    public void Present(bool reduceFlashes, float artPixel)
+    {
+        _layer.Presentation = new VfxPresentation(reduceFlashes, artPixel);
+        _presented = true;
+    }
 
     /// <summary>Draws what the lighting darkens and adds what the effects light up.</summary>
     public void DrawUnder(SpriteBatch? sprites, in WorldFrame frame, List<PointLight> lights)
@@ -75,4 +91,15 @@ internal sealed class SpriteVfxPass(IGraphicsDevice device) : IDisposable
 
     /// <inheritdoc/>
     public void Dispose() => _library?.Dispose();
+
+    private SpriteVfxLibrary Load()
+    {
+        SpriteVfxLibrary library = SpriteVfxLibrary.Load(device, _directories);
+        _forecast.Forget();
+
+        // The two warnings of an elite's blow are small, and may not come late.
+        _ = library.Request(VfxClipId.SymbolWarningSmall, pixelArt: false, out _);
+        _ = library.Request(VfxClipId.ChargeUpSmall, pixelArt: false, out _);
+        return library;
+    }
 }

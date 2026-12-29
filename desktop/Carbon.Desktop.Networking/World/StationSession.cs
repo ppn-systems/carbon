@@ -4,11 +4,12 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Forge;
-using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Economy.Vendor;
+using Carbon.Items.Crafting;
 using Carbon.Items.Repair;
 using Carbon.Progression.Actors;
 using Carbon.Maps.Building;
@@ -22,6 +23,7 @@ internal sealed class StationSession
     private readonly LocalAvatar _avatar;
     private readonly SyncedItemCatalog _items;
     private readonly SyncedNpcCatalog _npcs;
+    private readonly Func<Vector2, float, NpcCapabilities, bool> _hasNearbyNpc;
 
     /// <summary>Initializes the session.</summary>
     public StationSession(
@@ -34,6 +36,7 @@ internal sealed class StationSession
         _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
         _items = items ?? throw new ArgumentNullException(nameof(items));
         _npcs = npcs ?? throw new ArgumentNullException(nameof(npcs));
+        _hasNearbyNpc = this.HasNearbyNpc;
     }
 
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
@@ -44,27 +47,12 @@ internal sealed class StationSession
             return false;
         }
 
-        Vector2 playerPos = _avatar.Position;
-        HandRule hand = _world.ChunkWorld.Hand;
         lock (_world.Gate)
         {
-            foreach (RemoteEntityState s in _world.Entities)
-            {
-                if (s.Kind == EntityKind.Npc &&
-                    (_npcs.Current.GetSpec(s.ArchetypeId).Capabilities & NpcCapabilities.ForgeArtisan) != 0 &&
-                    hand.ReachesPoint(playerPos, s.Motion.Position, maxDistance))
-                {
-                    return true;
-                }
-            }
-
-            return IsAnvilInReach(hand, playerPos);
+            return CraftingVenueRule.IsAvailable(
+                CraftingStation.Forge, _world.ChunkWorld.Hand, _avatar.Position, _hasNearbyNpc, maxDistance);
         }
     }
-
-    /// <summary>Returns whether an intact forge anvil stands within the server's crafting reach (<see cref="InteractionReach.Station"/>).</summary>
-    public static bool IsAnvilInReach(HandRule hand, Vector2 playerPos) =>
-        hand.TryFindPiece(playerPos, StructureKind.ForgeAnvil, StructureKind.ForgeAnvil, InteractionReach.Station, out _, out _);
 
     /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
     public int GetRepairStationTier(RepairVenue venue)
@@ -75,35 +63,25 @@ internal sealed class StationSession
             return 0;
         }
 
-        Vector2 playerPos = _avatar.Position;
         lock (_world.Gate)
         {
-            if (venue == RepairVenue.Blacksmith)
-            {
-                foreach (RemoteEntityState s in _world.Entities)
-                {
-                    if (s.Kind == EntityKind.Npc &&
-                        (_npcs.Current.GetSpec(s.ArchetypeId).Capabilities & NpcCapabilities.ForgeArtisan) != 0 &&
-                        _world.ChunkWorld.Hand.ReachesPoint(playerPos, s.Motion.Position, table.Stations.BlacksmithReach))
-                    {
-                        return table.Stations.Blacksmith;
-                    }
-                }
-
-                return 0;
-            }
-
-            // The order the server asks in: the anvil is the better station, the workbench serves where none is reached.
-            ThingReach reach = new(table.Stations.StationReachTiles, ReachMeasure.TileSquare);
-            HandRule hand = _world.ChunkWorld.Hand;
-            if (hand.TryFindPiece(playerPos, StructureKind.ForgeAnvil, StructureKind.ForgeAnvil, reach, out _, out _))
-            {
-                return table.Stations.ForgeAnvil;
-            }
-
-            return hand.TryFindPiece(playerPos, StructureKind.Workbench, StructureKind.Workbench, reach, out _, out _)
-                ? table.Stations.Workbench
-                : 0;
+            return RepairVenueRule.TierOf(venue, table.Stations, _world.ChunkWorld.Hand, _avatar.Position, _hasNearbyNpc);
         }
+    }
+
+    // Asked by both rules above, under the world gate.
+    private bool HasNearbyNpc(Vector2 position, float radius, NpcCapabilities capability)
+    {
+        foreach (RemoteEntityState s in _world.Entities)
+        {
+            if (s.Kind == EntityKind.Npc &&
+                (_npcs.Current.GetSpec(s.ArchetypeId).Capabilities & capability) != 0 &&
+                _world.ChunkWorld!.Hand.ReachesPoint(position, s.Motion.Position, radius))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

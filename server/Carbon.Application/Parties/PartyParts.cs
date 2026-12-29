@@ -37,7 +37,8 @@ public sealed class PartyParts
         PartyMembership membership = new(book, messages);
         PartyInvitations invitations = new(TimeSpan.FromSeconds(rules.InviteLifetimeSeconds));
         PartyInviter inviter = new(gate, online, book, invitations, messages, notices, blocks, time);
-        this.Service = new PartyService(gate, online, book, inviter, membership, messages, sink, blocks, worldOf, time);
+        this.Service = new PartyService(gate, online, book, inviter, membership, messages);
+        this.Pings = new PartyPings(gate, online, book, sink, blocks, worldOf, time);
         this.Presence = new PartyPresence(gate, online, book, membership, messages, TimeSpan.FromSeconds(rules.SeatHoldSeconds), time);
         this.Roster = new PartyRoster(gate, online, book);
         this.Heartbeat = new PartyHeartbeat(gate, book, membership, sink, time);
@@ -45,6 +46,9 @@ public sealed class PartyParts
 
     /// <summary>Gets the players' requests.</summary>
     public PartyService Service { get; }
+
+    /// <summary>Gets the players' pings.</summary>
+    public PartyPings Pings { get; }
 
     /// <summary>Gets what keeps the seats through a disconnect.</summary>
     public PartyPresence Presence { get; }

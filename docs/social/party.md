@@ -71,4 +71,4 @@ the sender does not see them.
 
 `InviteToParty` (`0x7084`), `LeaveParty` (`0x7086`), `KickPartyMember` (`0x7088`), `PromotePartyMember` (`0x708A`) and `DisbandParty` (`0x708C`), client to server, `PartyChangedEvent` (`0x7880`, the roster), `PartyVitalsChangedEvent` (`0x7881`, one
 member's numbers), `PingParty` (`0x7082`, client to server) and `PartyPingedEvent` (`0x7882`). The rules above live in
-`PartyRules`, `PartyRewardSplit`, `Party` and `PartyBook`, with `PartyService` taking the requests; the limits of pings are in `SocialLimits`.
+`PartyRules`, `PartyRewardSplit`, `Party` and `PartyBook`, with `PartyService` taking the requests and `PartyPings` the pings; the limits of pings are in `SocialLimits`.

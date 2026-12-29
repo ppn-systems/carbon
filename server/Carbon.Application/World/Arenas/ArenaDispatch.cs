@@ -8,12 +8,12 @@ using Microsoft.Extensions.Logging;
 namespace Carbon.Application.World.Arenas;
 
 /// <summary>Sends out the returns from the arenas, and saves what a run reached. Call outside the world lock.</summary>
-internal sealed class ArenaDispatch(ArenaGrounds arenas, TowerLedger tower, RiftProgressSaves? rift, ILogger logger)
+internal sealed class ArenaDispatch(ArenaWayHome wayHome, TowerLedger tower, RiftProgressSaves? rift, ILogger logger)
 {
     /// <summary>Dispatches what the tick staged.</summary>
     public void Dispatch()
     {
-        if (arenas.Dispatch())
+        if (wayHome.Dispatch())
         {
             _ = tower.SaveTowerBestAsync(logger, CancellationToken.None);
             rift?.Start();

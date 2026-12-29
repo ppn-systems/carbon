@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Physics.Raycast;
 using System;
 using System.Numerics;
-using Carbon.Application.World.Combat;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Fishing;
 using Carbon.Maps.Biomes;
@@ -12,7 +12,7 @@ using Carbon.Maps.Streaming;
 namespace Carbon.Application.World.Fishing;
 
 /// <summary>Where a float may land: water within reach, with a clear line of sight to it.</summary>
-internal sealed class CastTarget(ChunkWorld2D chunkWorld, CombatService combat, float tileSize)
+internal sealed class CastTarget(ChunkWorld2D chunkWorld, float tileSize)
 {
     /// <summary>The answer to a cast from <paramref name="from"/> at this tile.</summary>
     public OpStatus JudgeLocked(FishingTable table, Vector2 from, int tileX, int tileY)
@@ -29,7 +29,7 @@ internal sealed class CastTarget(ChunkWorld2D chunkWorld, CombatService combat, 
         }
 
         // A cast is judged by sight alone (ADR-144): water hides nothing, a wall, a cliff or a tree on an islet does.
-        return combat.HasLineOfSight(from, target) ? OpStatus.Ok : OpStatus.OutOfRange;
+        return LineOfSight.IsClear(chunkWorld.Physics, from, target) ? OpStatus.Ok : OpStatus.OutOfRange;
     }
 
     /// <summary>The biome under the fisher's feet, which decides what can bite.</summary>
