@@ -184,10 +184,19 @@ public sealed class ChunksAheadTests
         }
 
         world.Chunks.Ahead!.ReadyCount.Should().BeGreaterThan(0);
-        AllocationResult result = AllocationProbe.Measure(
-            64, warmupIterations: 64, i => world.UpdateAroundPosition(At(i % 4, 0), Radius, evictionRadius: 8, stream: 1UL));
 
-        result.Bytes.Should().Be(0, result.ToString());
+        // The workers are idle before each crossing, so each one that has chunks to queue also starts them.
+        long bytes = 0;
+        for (int i = 0; i < 64; i++)
+        {
+            generator.Sites.WaitIdle(s_timeout).Should().BeTrue();
+            Vector2 position = At(i % 4, 0);
+            AllocationWindow window = AllocationProbe.Start();
+            world.UpdateAroundPosition(position, Radius, evictionRadius: 8, stream: 1UL);
+            bytes += window.Stop(1).Bytes;
+        }
+
+        bytes.Should().Be(0);
     }
 
     private static Vector2 At(int chunkX, int chunkY) => new((chunkX + 0.5f) * ChunkSpan, (chunkY + 0.5f) * ChunkSpan);
