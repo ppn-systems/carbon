@@ -40,7 +40,7 @@ public sealed class ChunkWorldLairSource : ILairSource
     public bool TryGetLair(int cellX, int cellY, out Vector2 anchor)
     {
         (bool exists, int x, int y) = _lairs.Get(cellX, cellY);
-        anchor = exists ? new Vector2((x + 0.5f) * _tileSize, (y + 0.5f) * _tileSize) : default;
+        anchor = exists ? TileSpace.Middle(x, y, _tileSize) : default;
         return exists;
     }
 

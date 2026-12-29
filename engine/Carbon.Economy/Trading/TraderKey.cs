@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Maps.Data;
+
 namespace Carbon.Economy.Trading;
 
 /// <summary>
@@ -26,7 +28,7 @@ public static class TraderKey
     /// <param name="post">The building role the trader works in, or a post of this class.</param>
     public static ulong Of(int tileX, int tileY, byte post)
     {
-        ulong x = ((ulong)(uint)tileX << 32) | (uint)tileY;
+        ulong x = (ulong)TileKey.Pack(tileX, tileY);
         x ^= (post + 1UL) * 0x9E3779B97F4A7C15UL;
         x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9UL;
         x = (x ^ (x >> 27)) * 0x94D049BB133111EBUL;

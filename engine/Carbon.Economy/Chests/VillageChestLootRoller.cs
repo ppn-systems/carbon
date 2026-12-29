@@ -55,7 +55,7 @@ public static class VillageChestLootRoller
             return false;
         }
 
-        ulong packedTile = ((ulong)(uint)tileX << 32) | (uint)tileY;
+        ulong packedTile = (ulong)TileKey.Pack(tileX, tileY);
         DeterministicRandom chanceRng = entropyKey.CreateRandom(GameplayDomain.ChestLoot, packedTile, ((ulong)role << 8) | 1UL);
         if (chanceRng.NextInt(0, 100) >= building.ChancePercent)
         {
@@ -84,7 +84,7 @@ public static class VillageChestLootRoller
             return chest;
         }
 
-        ulong packedTile = ((ulong)(uint)tileX << 32) | (uint)tileY;
+        ulong packedTile = (ulong)TileKey.Pack(tileX, tileY);
         DeterministicRandom random = entropyKey.CreateRandom(GameplayDomain.ChestLoot, packedTile, (ulong)role);
 
         Span<byte> slots = stackalloc byte[ChestState.SlotCount];

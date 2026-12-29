@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.AI.Systems;
+using Carbon.Maps.Data;
 using Carbon.Maps.Navigation;
 using Carbon.Primitives.Math;
 
@@ -61,8 +62,7 @@ internal sealed class PatrolSteering
             float radialFraction = 0.35f + (0.65f * (((hash >> 16) & 0xFFFF) / 65535f));
             Vector2 candidate = home + (new Vector2(DeterministicMath.Cos(angle), DeterministicMath.Sin(angle)) * (patrolRadius * radialFraction));
 
-            int tx = (int)MathF.Floor(candidate.X / _tileSize);
-            int ty = (int)MathF.Floor(candidate.Y / _tileSize);
+            (int tx, int ty) = TileSpace.TileOf(candidate, _tileSize);
             if (context.Terrain.EntityGrid is not null && !context.Terrain.EntityGrid.IsWalkable(tx, ty))
             {
                 continue;
@@ -83,5 +83,5 @@ internal sealed class PatrolSteering
     }
 
     private bool IsClear(ITileWalkabilityGrid grid, Vector2 position) =>
-        grid.IsClearToStandOn((int)MathF.Floor(position.X / _tileSize), (int)MathF.Floor(position.Y / _tileSize));
+        grid.IsClearToStandOn(TileSpace.TileOf(position.X, _tileSize), TileSpace.TileOf(position.Y, _tileSize));
 }

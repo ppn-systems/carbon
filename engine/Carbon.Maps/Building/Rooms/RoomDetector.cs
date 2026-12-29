@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Maps.Data;
 
 namespace Carbon.Maps.Building.Rooms;
 
@@ -255,7 +256,7 @@ public static class RoomDetector
 
     private static bool TryMarkVisited(int x, int y, long[] keys, int[] stamps, int mask, int stamp)
     {
-        long packed = ((long)x << 32) | (uint)y;
+        long packed = TileKey.Pack(x, y);
         int slot = ((x * 73856093) ^ (y * 19349663)) & mask;
 
         while (true)

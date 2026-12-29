@@ -6,6 +6,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Catalog.Tools;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
 using Carbon.Primitives.Random;
@@ -61,7 +62,7 @@ public static class PropYield
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(harvest);
         ArgumentNullException.ThrowIfNull(trees);
-        Roll roll = new(key, tick, ((ulong)(uint)prop.TileX << 32) | (uint)prop.TileY);
+        Roll roll = new(key, tick, (ulong)TileKey.Pack(prop.TileX, prop.TileY));
         return MapProp.IsTree(prop.Type)
             ? FromTree(rules, harvest, trees, in prop, in harvester, in roll, drops)
             : FromProp(rules, harvest, in prop, in harvester, in roll, drops);

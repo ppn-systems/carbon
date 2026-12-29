@@ -11,7 +11,7 @@ public static class TileCircle
     public static bool Holds(Vector2 position, int tileX, int tileY, int radius, float tileSize)
     {
         float reach = (radius + 0.5f) * tileSize;
-        Vector2 center = new((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize);
+        Vector2 center = TileSpace.Middle(tileX, tileY, tileSize);
         return Vector2.DistanceSquared(position, center) <= reach * reach;
     }
 }

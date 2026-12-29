@@ -96,7 +96,7 @@ public sealed class ChunkWorld2D
         get
         {
             (int sx, int sy) = _spawn.Value;
-            return new Vector2((sx * _tileSize) + (_tileSize * 0.5f), (sy * _tileSize) + (_tileSize * 0.5f));
+            return TileSpace.Middle(sx, sy, _tileSize);
         }
     }
 
@@ -243,10 +243,8 @@ public sealed class ChunkWorld2D
     public void UpdateAroundPosition(
         Vector2 centerWorldPos, int chunkRadius = 4, int evictionRadius = 7, ulong stream = 0, int fillRadius = 0)
     {
-        float chunkSizeWorld = Chunk2D.Size * _tileSize;
         int reach = Math.Max(chunkRadius, fillRadius);
-        int centerChunkX = (int)MathF.Floor(centerWorldPos.X / chunkSizeWorld);
-        int centerChunkY = (int)MathF.Floor(centerWorldPos.Y / chunkSizeWorld);
+        (int centerChunkX, int centerChunkY) = TileSpace.ChunkOf(centerWorldPos, _tileSize);
 
         // 0. Start building river regions a little beyond the load radius in the background.
         _generator.PrewarmHydrology(

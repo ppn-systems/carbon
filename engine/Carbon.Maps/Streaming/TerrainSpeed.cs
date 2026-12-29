@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
@@ -19,8 +18,7 @@ internal sealed class TerrainSpeed(TileGround ground, PieceStore pieces, WorldWa
 
     public float Multiplier(Vector2 worldPosition)
     {
-        int tx = (int)MathF.Floor(worldPosition.X / ground.TileSize);
-        int ty = (int)MathF.Floor(worldPosition.Y / ground.TileSize);
+        (int tx, int ty) = TileSpace.TileOf(worldPosition, ground.TileSize);
         if (pieces.TryGet(tx, ty, out StructureTile structure) && !structure.IsSolid && structure.MoveSpeedMultiplier > 0f)
         {
             return structure.MoveSpeedMultiplier;

@@ -42,13 +42,12 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
     /// <inheritdoc/>
     public bool TrySampleSpawnBiome(Vector2 worldPosition, out BiomeKind biome) =>
         this.TrySampleGroupBiome(worldPosition, out biome) &&
-        !this.IsBlockedByBuilding((int)MathF.Floor(worldPosition.X / _world.TileSize), (int)MathF.Floor(worldPosition.Y / _world.TileSize));
+        !this.IsBlockedByBuilding(TileSpace.TileOf(worldPosition.X, _world.TileSize), TileSpace.TileOf(worldPosition.Y, _world.TileSize));
 
     /// <inheritdoc/>
     public bool TrySampleGroupBiome(Vector2 worldPosition, out BiomeKind biome)
     {
-        int tx = (int)MathF.Floor(worldPosition.X / _world.TileSize);
-        int ty = (int)MathF.Floor(worldPosition.Y / _world.TileSize);
+        (int tx, int ty) = TileSpace.TileOf(worldPosition, _world.TileSize);
         MapTile tile = _world.Ground.PeekTile(tx, ty);
         biome = tile.Biome;
         return tile.IsDryGround &&
@@ -57,14 +56,12 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
     }
 
     /// <inheritdoc/>
-    public MineKind MineAt(Vector2 worldPosition) => _world.Generator.Caves?.MineOfTile(
-        (int)MathF.Floor(worldPosition.X / _world.TileSize), (int)MathF.Floor(worldPosition.Y / _world.TileSize)) ?? MineKind.Stone;
+    public MineKind MineAt(Vector2 worldPosition) => _world.Generator.Caves?.MineOfTile(TileSpace.TileOf(worldPosition.X, _world.TileSize), TileSpace.TileOf(worldPosition.Y, _world.TileSize)) ?? MineKind.Stone;
 
     /// <inheritdoc/>
     public bool TrySampleSpawnWater(Vector2 worldPosition, out WaterDepthTier tier)
     {
-        int tx = (int)MathF.Floor(worldPosition.X / _world.TileSize);
-        int ty = (int)MathF.Floor(worldPosition.Y / _world.TileSize);
+        (int tx, int ty) = TileSpace.TileOf(worldPosition, _world.TileSize);
         tier = _world.Water.GetWaterTierAt(worldPosition);
         return tier != WaterDepthTier.Dry &&
                !_world.Props.HasSolidPropAt(tx, ty) &&

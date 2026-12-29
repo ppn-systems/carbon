@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 
 namespace Carbon.Maps.Building.Beds;
 
@@ -26,8 +27,7 @@ public static class BedSearch
         ArgumentNullException.ThrowIfNull(records);
         float reach = reachTiles * tileSize;
         int radius = (int)MathF.Ceiling(reachTiles);
-        int centreX = (int)MathF.Floor(position.X / tileSize);
-        int centreY = (int)MathF.Floor(position.Y / tileSize);
+        (int centreX, int centreY) = TileSpace.TileOf(position, tileSize);
         float freeBest = float.MaxValue;
         float takenBest = float.MaxValue;
         BedPlace free = default;
@@ -41,7 +41,7 @@ public static class BedSearch
                     continue;
                 }
 
-                float distance = Vector2.Distance(new Vector2((x + 0.5f) * tileSize, (y + 0.5f) * tileSize), position);
+                float distance = Vector2.Distance(TileSpace.Middle(x, y, tileSize), position);
                 if (distance > reach)
                 {
                     continue;

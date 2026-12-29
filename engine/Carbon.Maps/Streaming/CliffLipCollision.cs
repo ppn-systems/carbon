@@ -37,8 +37,7 @@ internal sealed class CliffLipCollision
     /// <summary>Pushes a circle back from the lips around it; a water creature has no deck to stand on.</summary>
     public bool Push(ref Vector2 position, float radius, uint terrainMask, bool waterBound, ref Vector2 pushNormal)
     {
-        int currentTileX = (int)MathF.Floor(position.X / _tileSize);
-        int currentTileY = (int)MathF.Floor(position.Y / _tileSize);
+        (int currentTileX, int currentTileY) = TileSpace.TileOf(position, _tileSize);
         byte currentHeight = _surface.HeightLevelAt(position);
         if (currentHeight == 0 || (!waterBound && _decks.IsBridgeAt(currentTileX, currentTileY)))
         {

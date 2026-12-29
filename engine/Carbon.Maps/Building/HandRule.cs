@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Physics.Shapes;
 
@@ -47,7 +48,7 @@ public sealed class HandRule
     /// </summary>
     public bool ReachesPoint(Vector2 from, Vector2 point, float radius) =>
         Vector2.DistanceSquared(from, point) <= radius * radius &&
-        this.IsOpen(from, (int)MathF.Floor(point.X / this.TileSize), (int)MathF.Floor(point.Y / this.TileSize), point);
+        this.IsOpen(from, TileSpace.TileOf(point.X, this.TileSize), TileSpace.TileOf(point.Y, this.TileSize), point);
 
     /// <summary>
     /// Finds the nearest intact piece of either kind that a hand at <paramref name="from"/> reaches (pass
@@ -55,8 +56,7 @@ public sealed class HandRule
     /// </summary>
     public bool TryFindPiece(Vector2 from, StructureKind first, StructureKind second, ThingReach reach, out int tileX, out int tileY)
     {
-        int ownX = (int)MathF.Floor(from.X / this.TileSize);
-        int ownY = (int)MathF.Floor(from.Y / this.TileSize);
+        (int ownX, int ownY) = TileSpace.TileOf(from, this.TileSize);
         int span = reach.WholeTiles + 1;
         int best = int.MaxValue;
         tileX = 0;
@@ -112,7 +112,7 @@ public sealed class HandRule
     private bool IsOpen(Vector2 from, int tileX, int tileY, Vector2 stands)
     {
         float size = this.TileSize;
-        (int X, int Y) start = ((int)MathF.Floor(from.X / size), (int)MathF.Floor(from.Y / size));
+        (int X, int Y) start = TileSpace.TileOf(from, size);
         if (start == (tileX, tileY))
         {
             return true;

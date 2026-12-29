@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Carbon.Contracts.Common.Worlds;
+using Carbon.Maps.Data;
 
 namespace Carbon.Maps.Travel;
 
@@ -22,6 +23,6 @@ public static class ReturnPlaceRule
     public static Vector2? Remember(
         WorldKind source, bool sourceIsArena, WorldKind target, Vector2 standing, (int X, int Y)? used, float tileSize) =>
         source != WorldKind.Overworld || sourceIsArena || target != WorldKind.TownHub ? null
-        : used is { } tile ? new Vector2((tile.X + 0.5f) * tileSize, (tile.Y + 0.5f) * tileSize)
+        : used is { } tile ? TileSpace.Middle(tile.X, tile.Y, tileSize)
         : standing;
 }

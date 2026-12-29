@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Maps.Data;
 
 namespace Carbon.Maps.Streaming;
 
@@ -27,8 +28,8 @@ internal readonly struct RayLevels
     {
         _jumped = jumped;
         _terrain = terrain;
-        _start = TileAt(from, terrain.Ground.TileSize);
-        _end = TileAt(to, terrain.Ground.TileSize);
+        _start = TileSpace.TileOf(from, terrain.Ground.TileSize);
+        _end = TileSpace.TileOf(to, terrain.Ground.TileSize);
         _startHeight = terrain.Surface.HeightLevelAt(from);
         _endHeight = terrain.Surface.HeightLevelAt(to);
     }
@@ -39,9 +40,6 @@ internal readonly struct RayLevels
     /// <summary>Gets whether a step in height lies between two tiles next to each other.</summary>
     public bool Steps(int fromX, int fromY, int x, int y) =>
         Math.Abs(this.HeightOf(x, y) - this.HeightOf(fromX, fromY)) > _jumped && !DeckRule.CrossesADeck(_terrain.Decks, fromX, fromY, x, y);
-
-    private static (int X, int Y) TileAt(Vector2 point, float tileSize) =>
-        ((int)MathF.Floor(point.X / tileSize), (int)MathF.Floor(point.Y / tileSize));
 
     private byte HeightOf(int x, int y) =>
         (x, y) == _start ? _startHeight : (x, y) == _end ? _endHeight : _terrain.Ground.PeekTile(x, y).HeightLevel;

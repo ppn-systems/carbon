@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Maps.Data;
 using Carbon.Maps.Navigation;
 using Carbon.Simulation.ECS;
 
@@ -66,8 +67,8 @@ public sealed class PathWaypointBuffer : IReusableAttachment
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(tileSize);
 
-        (int X, int Y) start = ((int)MathF.Floor(fromWorld.X / tileSize), (int)MathF.Floor(fromWorld.Y / tileSize));
-        (int X, int Y) goal = ((int)MathF.Floor(toWorld.X / tileSize), (int)MathF.Floor(toWorld.Y / tileSize));
+        (int X, int Y) start = TileSpace.TileOf(fromWorld, tileSize);
+        (int X, int Y) goal = TileSpace.TileOf(toWorld, tileSize);
 
         PathSearchStatus status = pathfinder.FindPath(grid, start, goal, _waypoints, out int length, maxExpandedNodes);
         if (status == PathSearchStatus.Found)
@@ -108,7 +109,7 @@ public sealed class PathWaypointBuffer : IReusableAttachment
         while (_cursor < _count)
         {
             (int wx, int wy) = _waypoints[_cursor];
-            Vector2 targetCenter = new((wx + 0.5f) * tileSize, (wy + 0.5f) * tileSize);
+            Vector2 targetCenter = TileSpace.Middle(wx, wy, tileSize);
             Vector2 delta = targetCenter - currentWorldPos;
             float distSq = delta.LengthSquared();
 

@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
+using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 
 namespace Carbon.Maps.Streaming;
@@ -41,8 +42,7 @@ public sealed class WorldWater
     /// <returns>The depth; 0 out of the water.</returns>
     public float GetWaterDepthAt(Vector2 worldPosition)
     {
-        int tx = (int)MathF.Floor(worldPosition.X / _tileSize);
-        int ty = (int)MathF.Floor(worldPosition.Y / _tileSize);
+        (int tx, int ty) = TileSpace.TileOf(worldPosition, _tileSize);
         if (!WaterWading.IsWater(_ground.PeekTile(tx, ty).Biome) || _decks.IsBridgeAt(tx, ty))
         {
             return 0f;
@@ -68,8 +68,7 @@ public sealed class WorldWater
     /// <returns>The tier.</returns>
     public WaterDepthTier GetWaterTierAt(Vector2 worldPosition)
     {
-        int tx = (int)MathF.Floor(worldPosition.X / _tileSize);
-        int ty = (int)MathF.Floor(worldPosition.Y / _tileSize);
+        (int tx, int ty) = TileSpace.TileOf(worldPosition, _tileSize);
         return this.GetWaterTierAt(tx, ty);
     }
 
@@ -93,8 +92,7 @@ public sealed class WorldWater
     /// <returns>Depth in [0, 1]: near 0 at the waterline, 1 at full wading depth.</returns>
     public float GetWaterDepth(Vector2 worldPosition)
     {
-        int tx = (int)MathF.Floor(worldPosition.X / _tileSize);
-        int ty = (int)MathF.Floor(worldPosition.Y / _tileSize);
+        (int tx, int ty) = TileSpace.TileOf(worldPosition, _tileSize);
         if (_ground.PeekTile(tx, ty).Biome != BiomeKind.ShallowWater ||
             _decks.IsBridgeAt(tx, ty))
         {

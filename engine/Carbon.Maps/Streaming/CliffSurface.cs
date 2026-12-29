@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
+using Carbon.Maps.Data;
 using Carbon.Maps.Topography;
 
 namespace Carbon.Maps.Streaming;
@@ -24,8 +24,7 @@ public sealed class CliffSurface
     /// </summary>
     public byte HeightLevelAt(Vector2 position)
     {
-        int tx = (int)MathF.Floor(position.X / _tileSize);
-        int ty = (int)MathF.Floor(position.Y / _tileSize);
+        (int tx, int ty) = TileSpace.TileOf(position, _tileSize);
         return this.HeightLevelAt(position, tx, ty, _ground.PeekTile(tx, ty).HeightLevel);
     }
 

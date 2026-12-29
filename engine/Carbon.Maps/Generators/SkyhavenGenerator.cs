@@ -188,8 +188,8 @@ public sealed class SkyhavenGenerator : IWorldGenerator
         int worldY,
         float tileSizePx)
     {
-        float cx = (worldX + 0.5f) * tileSizePx;
-        float cy = (worldY + 0.5f) * tileSizePx;
+        float cx = TileSpace.Middle(worldX, tileSizePx);
+        float cy = TileSpace.Middle(worldY, tileSizePx);
         if (TryGetPropSpec(type, out (PropCategory Category, PropDestructibility Destructibility, float VisualRadius, float CollisionRadius, float CanopyHeight, float CanopyOffsetY, bool HasCanopy, uint PrimaryColor, uint SecondaryColor) spec))
         {
             return new MapProp(

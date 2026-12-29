@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Maps.Data;
 
 namespace Carbon.Maps.Streaming;
 
@@ -68,5 +69,5 @@ internal ref struct WideWayBarrier(WayBarrier way, Span<long> steps) : IRayBarri
         return false;
     }
 
-    private static long Pack(int x, int y) => ((long)x << 32) | (uint)y;
+    private static long Pack(int x, int y) => TileKey.Pack(x, y);
 }
