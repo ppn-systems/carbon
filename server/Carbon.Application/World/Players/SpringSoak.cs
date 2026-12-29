@@ -2,7 +2,7 @@
 
 using System.Numerics;
 
-namespace Carbon.Application.World.Springs;
+namespace Carbon.Application.World.Players;
 
 /// <summary>A soak in a hot spring as the server counts it (ADR-213 D3).</summary>
 /// <param name="Origin">Where the bather stood when the count began.</param>

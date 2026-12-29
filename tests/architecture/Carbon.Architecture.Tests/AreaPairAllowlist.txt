@@ -90,7 +90,6 @@ World.Players <> World.Replication
 World.Players <> World.Rift
 World.Players <> World.Shrines
 World.Players <> World.Smelting
-World.Players <> World.Springs
 World.Players <> World.Stamina
 World.Players <> World.StatusEffects
 World.Players <> World.Storage
