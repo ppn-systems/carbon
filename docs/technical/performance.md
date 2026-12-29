@@ -134,9 +134,12 @@ harness, not with a test in the tree.
 | :--- | ---: |
 | Room comfort, 200 players standing apart on open ground, per tick | 0.022–0.030 ms, no scan |
 | The same with a wall placed far away every tick | 0.095–0.13 ms, no scan |
-| One player walking into new land, per chunk crossing, median | 7.7–8.1 ms |
-| The same, p95 | 15–16 ms |
-| The same, worst of 100 | 24–31 ms |
+| Ten players walking into new land, a tick in which one crosses into a new chunk, median ([ADR-214](../adr/ADR-214-land-made-ahead.md)) | 1.0–1.4 ms |
+| The same, p95 | 2.9–4.2 ms |
+| The same, worst of 181 | 15–23 ms |
+| Client step into a new chunk (chunks and generated sites, without drawing), median ([ADR-214](../adr/ADR-214-land-made-ahead.md)) | 0.21–0.24 ms |
+| The same, p95 of 32 | 1.2–1.8 ms |
+| Client frame while the ring fills after a step, p95 | 0.03 ms |
 | One crossing with 200 others resident (9,884 chunks, no terrain generation) | 0.16–0.17 ms, 0.3 KB |
 | River cache after 200 players in one square and 160 lookups far away | 79 MB |
 | Importing 20,000 stored deltas | 46–54 ms, 31 MB |
@@ -149,6 +152,11 @@ harness, not with a test in the tree.
 
 - Landmark sites are resolved on the thread pool ahead of the player
   ([ADR-114](../adr/ADR-114-landmark-sites-ahead-of-the-player.md)), so that work costs CPU the tick does not.
+- The same workers make the chunks one beyond what a player has loaded
+  ([ADR-214](../adr/ADR-214-land-made-ahead.md)). The ADR-214 rows are four runs on a cloud container, 4 vCPU Intel Xeon
+  at 2.30 GHz: ten players moving 300 units a second in eight headings, 1,800 ticks in real time after 300 to warm up,
+  and six client routes of 900 frames at 60 frames a second. A teleport or a first entry still makes its chunks on the
+  streaming thread.
 - The same workers look for boss lairs in the cells within 4,096 units beyond a lair scan
   (`BossLairSystem.PrepareDistance`). A cell that nobody looked at ahead, such as one a player is teleported to, costs the
   tick 80 ms in the median and up to 293 ms, for the search may build river regions far from every player.
