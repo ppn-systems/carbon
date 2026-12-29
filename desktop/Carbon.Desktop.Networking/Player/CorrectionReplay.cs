@@ -20,7 +20,7 @@ internal sealed class CorrectionReplay
     private readonly LocalAvatar _avatar;
     private readonly PendingCorrection _correction;
     private readonly StatusEffectState _statusEffects;
-    private readonly LocomotionSession _locomotion;
+    private readonly FlightBody _body;
     private readonly PredictionReconciler _reconciler = new(128);
 
     /// <summary>Initializes the replay with nothing recorded.</summary>
@@ -29,13 +29,13 @@ internal sealed class CorrectionReplay
         LocalAvatar avatar,
         PendingCorrection correction,
         StatusEffectState statusEffects,
-        LocomotionSession locomotion)
+        FlightBody body)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
         _correction = correction ?? throw new ArgumentNullException(nameof(correction));
         _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
-        _locomotion = locomotion ?? throw new ArgumentNullException(nameof(locomotion));
+        _body = body ?? throw new ArgumentNullException(nameof(body));
     }
 
     /// <summary>Gets how many predicted ticks the server has not acknowledged yet.</summary>
@@ -104,9 +104,9 @@ internal sealed class CorrectionReplay
         }
 
         _correction.Consume();
-        if (_locomotion.IsFlying)
+        if (_body.IsFlying)
         {
-            _locomotion.SyncCreativePhysicsLocked();
+            _body.SyncPhysicsLocked();
         }
     }
 }

@@ -15,28 +15,32 @@ namespace Carbon.Desktop.Networking.Player;
 internal sealed class HandAction
 {
     private readonly PacketOutbox _outbox;
-    private readonly LocomotionSession _locomotion;
+    private readonly Func<bool> _isHandTaken;
+    private readonly StaminaSession _stamina;
     private readonly HeldItemRules _held;
-    private readonly FishingSession _fishing;
-    private readonly ReplicatedWorld _world;
+    private readonly Func<Vector2, bool> _tryFish;
     private readonly OwnActs _acts;
     private readonly AimedAttack _attack;
 
     /// <summary>Initializes the action.</summary>
+    /// <remarks>
+    /// <paramref name="isHandTaken"/> says whether a fight with a fish, a boat or the saddle has the hands;
+    /// <paramref name="tryFish"/> casts or reels at a point, and returns false where there is no water.
+    /// </remarks>
     public HandAction(
         PacketOutbox outbox,
-        LocomotionSession locomotion,
+        Func<bool> isHandTaken,
+        StaminaSession stamina,
         HeldItemRules held,
-        FishingSession fishing,
-        ReplicatedWorld world,
+        Func<Vector2, bool> tryFish,
         OwnActs acts,
         AimedAttack attack)
     {
         _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
-        _locomotion = locomotion ?? throw new ArgumentNullException(nameof(locomotion));
+        _isHandTaken = isHandTaken ?? throw new ArgumentNullException(nameof(isHandTaken));
+        _stamina = stamina ?? throw new ArgumentNullException(nameof(stamina));
         _held = held ?? throw new ArgumentNullException(nameof(held));
-        _fishing = fishing ?? throw new ArgumentNullException(nameof(fishing));
-        _world = world ?? throw new ArgumentNullException(nameof(world));
+        _tryFish = tryFish ?? throw new ArgumentNullException(nameof(tryFish));
         _acts = acts ?? throw new ArgumentNullException(nameof(acts));
         _attack = attack ?? throw new ArgumentNullException(nameof(attack));
     }
@@ -45,7 +49,7 @@ internal sealed class HandAction
     public bool TryAct(Vector2 aimWorldPosition)
     {
         // ADR-208 D9: in a contest the button drives the zone, and a press of it casts, swings and turns nothing.
-        if (!_outbox.CanSend || _fishing.IsFighting || _locomotion.IsAboardNow() || _locomotion.IsRidingNow())
+        if (!_outbox.CanSend || _isHandTaken())
         {
             return false;
         }
@@ -60,8 +64,7 @@ internal sealed class HandAction
         ItemArchetype? item = held.Item;
 
         // ADR-083: a rod pointed at water casts, and the same action reels the line in; on land it swings like any tool.
-        if (item is not null && (item.Capabilities & ToolCapabilities.Fishing) != 0 &&
-            _world.ChunkWorld is { } water && _fishing.TryAct(aimWorldPosition, water))
+        if (item is not null && (item.Capabilities & ToolCapabilities.Fishing) != 0 && _tryFish(aimWorldPosition))
         {
             return false;
         }
@@ -80,7 +83,7 @@ internal sealed class HandAction
 
         // ADR-033 amendment: a melee, tool or bare-hand whiff is free, so only the server knows whether an exhausted swing
         // connects (refused, the bar flashes from StaminaChangedEvent) or whiffs. A shot always pays, so it is refused here.
-        if (item is { ProjectileSpeed: > 0f } && _locomotion.RefuseSwingWhileExhausted(item))
+        if (item is { ProjectileSpeed: > 0f } && _stamina.RefuseSwingWhileExhausted(item))
         {
             return false;
         }

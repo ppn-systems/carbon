@@ -76,7 +76,7 @@ internal sealed class SessionScene
         this.ChunkFetch = new ChunkDeltaFetch(world, ring, core.Connection, data.Structures, services.Farming.Plots, core.Lifetime.Token);
         this.Surroundings = new ChunkSurroundings(world, ring, avatar, this.Construction, this.ChunkFetch);
         this.Zone = new ZoneWorldSession(
-            world, avatar, core.Clock, new ZoneGenerators(data.Structures), hero.Locomotion, this.Construction, this.Surroundings);
+            world, avatar, core.Clock, new ZoneGenerators(data.Structures), hero.Swim, hero.Body, this.Construction, this.Surroundings);
         this.MapNews = new MapNews(world, avatar, this.ChunkFetch, bag, data.Items, feedback);
         this.Comfort = new RoomComfort(world, avatar, data.Structures);
         PlacementChecks placementChecks = new(

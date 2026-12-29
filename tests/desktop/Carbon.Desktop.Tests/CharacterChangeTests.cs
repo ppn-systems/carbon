@@ -259,7 +259,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
             static c =>
             {
                 using PlayerOxygenChangedEvent oxygen = new() { OxygenMs = 5_000, MaxOxygenMs = 30_000 };
-                Invoke(Get(c, "Parts.Hero.Locomotion.Oxygen")!, "OnPlayerOxygenChangedEvent", oxygen);
+                Invoke(Get(c, "Parts.Hero.Swim.Oxygen")!, "OnPlayerOxygenChangedEvent", oxygen);
             }),
         ["WorldBossSession"] = new(
             static c => Get(c, "Parts.Services.WorldBoss._view"),
@@ -278,7 +278,6 @@ public sealed class CharacterChangeTests : IAsyncDisposable
         ["GameConfigSession"] = "the server's config",
         ["GrowthSession"] = "sends requests",
         ["LocalStatsSession"] = "writes the local player state, which is reset as a whole",
-        ["LocomotionSession"] = "predicts from the local player state; its oxygen is the water session",
         ["MovementSession"] = "movement ticks, restarted on every entry",
         ["MultiplayerSession"] = "composes the others",
         ["RemoteEntitySession"] = "the entities of the world",
@@ -286,7 +285,9 @@ public sealed class CharacterChangeTests : IAsyncDisposable
         ["OtherActsSession"] = "what the others do",
         ["CombatHitSession"] = "shows blows",
         ["RepairSession"] = "the last answer, read only when its serial moves",
+        ["StaminaSession"] = "its meter is filled anew on the stamina line and on every entry",
         ["StationSession"] = "reads the world",
+        ["SwimSession"] = "reads the world; its oxygen is the water session",
         ["ZoneWorldSession"] = "the world itself",
     };
 
@@ -298,7 +299,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
     [
         ("GameConfigSession", Partings.SignOut),
         ("StatusEffectSession", Partings.LinkLost | Partings.SignOut | Partings.Entry),
-        ("LocomotionSession", Partings.LinkLost | Partings.SignOut),
+        ("SwimSession", Partings.LinkLost | Partings.SignOut),
         ("LocalActionState", Partings.LinkLost | Partings.SignOut | Partings.Entry),
         ("ForgeSession", Partings.LinkLost | Partings.SignOut | Partings.Entry),
         ("LuckyWheelSession", Partings.LinkLost | Partings.SignOut | Partings.Entry),
@@ -438,7 +439,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
         string who = session switch
         {
             "GuildVaultSession" => "SocialSession",
-            "WaterSession" => "LocomotionSession",
+            "WaterSession" => "SwimSession",
             _ => session,
         };
         Partings raised = happened switch

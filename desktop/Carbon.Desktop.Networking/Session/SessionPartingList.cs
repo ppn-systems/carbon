@@ -54,7 +54,7 @@ internal static class SessionPartingList
         _ = core.Partings
             .Free(nameof(GameConfigSession), Partings.SignOut, core.GameData.ModAssets.ClearSessionAssets)
             .Free(nameof(StatusEffectSession), Gone | Partings.Entry, hero.StatusEffects.Clear)
-            .Free(nameof(LocomotionSession), Gone, hero.Locomotion.ForgetOxygen)
+            .Free(nameof(SwimSession), Gone, hero.Swim.ForgetOxygen)
             .Free(nameof(LocalActionState), Gone | Partings.Entry, ForgetActs)
             .Free(nameof(ForgeSession), Gone | Partings.Entry, hero.ForgeResults.Forget)
             .Free(nameof(LuckyWheelSession), Gone | Partings.Entry, hero.LuckyWheel.Forget)
@@ -125,7 +125,7 @@ internal static class SessionPartingList
                 }
             })
             .Locked("waits", Partings.Entry | Partings.Return, core.Local.Waits.Forget)
-            .Locked("stamina", Partings.SignOut, () => hero.Locomotion.Stamina.Reset(100f))
+            .Locked("stamina", Partings.SignOut, () => hero.Stamina.Meter.Reset(100f))
             .Locked("hero", Partings.SignOut, core.Local.Reset)
             .Locked("earlierSky", Partings.Arrival, (in to) => scene.Sky.DropOlderThan(to.ServerTick));
     }
