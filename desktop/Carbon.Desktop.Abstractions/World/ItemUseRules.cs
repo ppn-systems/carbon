@@ -13,6 +13,7 @@ using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Generators;
 using Carbon.Progression.Skills;
 
 namespace Carbon.Desktop.Abstractions.World;
@@ -71,6 +72,11 @@ public static class ItemUseRules
             return Warning("treasure.overworld_only");
         }
 
+        if (IsInTown(world) && !ConsumableRules.IsUsableInTown(item))
+        {
+            return Warning("hud.town.no_use");
+        }
+
         if (world.Foods.TryGet(world.Items, held.ItemId, out _))
         {
             return Meal(world);
@@ -78,6 +84,10 @@ public static class ItemUseRules
 
         return item.UnlocksSkillId > 0 ? Scroll(world, item) : Potion(world, item);
     }
+
+    // The war is fought in a world ruled as a town, and is open to its own blows (ADR-097).
+    private static bool IsInTown(IWorldReadModel world) =>
+        world.WorldKind == WorldKind.TownHub && !string.Equals(world.WorldId, WorldGeneratorFactory.WarfieldKind, StringComparison.Ordinal);
 
     private static bool IsTreasureMap(IWorldReadModel world, uint itemId) =>
         world.Items.Rules.ItemCatalog.TryGet(itemId, out ItemCatalogEntry? entry) && ConsumableRules.HasTag(entry, ConsumableRules.TreasureMapTag);
