@@ -11,7 +11,7 @@ namespace Carbon.Desktop.Rendering.World.Fishing;
 /// </summary>
 internal static class HeadClearance
 {
-    /// <summary>How far above the feet a standing hero's head and hair reach, in world units.</summary>
+    /// <summary>How far above the point a fisher is drawn from their head, and what they wear on it, reach at most.</summary>
     public const float HeadTop = 38f;
 
     /// <summary>Half the width of that head.</summary>
