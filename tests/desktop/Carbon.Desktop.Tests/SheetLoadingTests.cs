@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
+using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Contracts.Entities.Presence;
@@ -79,20 +80,30 @@ public sealed class SheetLoadingTests : IDisposable
             _library.Request(id, pixelArt: true, out _).Should().BeTrue();
         }
 
+        await Eventually.CompletesAsync(Task.Run(this.ReadEverySheet), "every sheet is read");
         _library.LoadingCount.Should().Be(s_large.Length, "nothing is uploaded before the loop asks");
-        List<int> taken = [];
-        await Eventually.UntilAsync(
-            () => _library.LoadingCount == 0,
-            "every sheet is read",
-            () =>
-            {
-                int before = _library.LoadingCount;
-                _library.Upload();
-                taken.Add(before - _library.LoadingCount);
-            });
 
-        taken.Max().Should().BeInRange(1, SpriteVfxLibrary.UploadsPerFrame);
+        List<int> taken = [];
+        for (int call = 0; call < 3; call++)
+        {
+            int before = _library.LoadingCount;
+            _library.Upload();
+            taken.Add(before - _library.LoadingCount);
+        }
+
+        taken.Should().Equal(2, 2, 1);
         s_large.Count(id => _library.TryGet(id, true, out SpriteVfxLibrary.LoadedClip? _)).Should().Be(s_large.Length);
+    }
+
+    // Waits for the reads without uploading, which only the loader can do.
+    private void ReadEverySheet()
+    {
+        VfxSheetLoader loader = (VfxSheetLoader)typeof(SpriteVfxLibrary).GetFields(BindingFlags.Instance | BindingFlags.NonPublic)
+            .Single(static f => f.FieldType == typeof(VfxSheetLoader)).GetValue(_library)!;
+        for (int slot = 0; slot < 512; slot++)
+        {
+            loader.Wait(slot);
+        }
     }
 
     [Fact]
