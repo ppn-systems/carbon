@@ -31,6 +31,11 @@ public sealed class SeaSites : PlaceSites
     /// <summary>How far about the anchor every tile is Deep water: farther than any guard is leashed to.</summary>
     public const int DeepRadius = 18;
 
+    // The tiles the pieces and the chest of a place cover, from the anchor.
+    private const int FootprintHalfWidth = 9;
+    private const int FootprintNorth = 7;
+    private const int FootprintSouth = 7;
+
     /// <summary>How far about the anchor no water is the abyss, where a lair could lie.</summary>
     public const int LairClearance = 32;
 
@@ -92,6 +97,7 @@ public sealed class SeaSites : PlaceSites
         _neighbours.IsFarFromSpawn(tileX, tileY, SpawnClearance) &&
         this.LiesOffShore(tileX, tileY) &&
         this.IsDeepAbout(tileX, tileY) &&
+        this.IsDeepUnder(tileX, tileY) &&
         this.IsNowhere(tileX, tileY, LairClearance, WaterDepthTier.Abyss) &&
         (_others is null || !_others.IsWithin(tileX, tileY, SiteClearance));
 
@@ -133,6 +139,23 @@ public sealed class SeaSites : PlaceSites
             for (int dx = -radius; dx <= radius; dx += 8)
             {
                 if (WaterDepth.TierOf(_world.SampleTile(tileX + dx, tileY + dy)) == tier)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    // Every tile under the pieces and the chest, which the coarse look below steps over.
+    private bool IsDeepUnder(int tileX, int tileY)
+    {
+        for (int dy = -FootprintNorth; dy <= FootprintSouth; dy++)
+        {
+            for (int dx = -FootprintHalfWidth; dx <= FootprintHalfWidth; dx++)
+            {
+                if (WaterDepth.TierOf(_world.SampleTile(tileX + dx, tileY + dy)) != WaterDepthTier.Deep)
                 {
                     return false;
                 }

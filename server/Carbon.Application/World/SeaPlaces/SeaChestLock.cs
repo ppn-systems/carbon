@@ -8,9 +8,9 @@ using Carbon.Maps.Building.Storage;
 namespace Carbon.Application.World.SeaPlaces;
 
 /// <summary>
-/// Whether a sea chest is shut (ADR-211 D4): always, but from the fall of the last guard until the guards are back. The
-/// time of that fall is the chest's own fill time, saved with its chunk, so a restart changes nothing. Call under the
-/// world lock.
+/// Whether a sea chest is shut (ADR-211 D4). It is open only for the refill hours after the last guard fell: shut until
+/// the first fall, and shut again once those hours are over, until the guards fall again. The time of the fall is the
+/// chest's own fill time, saved with its chunk, so a restart changes nothing. Call under the world lock.
 /// </summary>
 internal sealed class SeaChestLock(ChestHalvesReader halves, WorldTables tables, TimeProvider time)
 {
