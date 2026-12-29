@@ -23,6 +23,8 @@ internal static class HeldRest
     // A sword hand in profile is held out in front of the body and keeps a part of the walking swing.
     private const float SwordSwingKept = 0.4f;
 
+    private const float ShoulderSlide = 4f;
+
     private static readonly Vector2 s_swordHand = new(6.8f, -12.4f);
 
     /// <summary>Where a sword lies on the back, in design units.</summary>
@@ -51,12 +53,14 @@ internal static class HeldRest
         }
 
         // The angle of the blade, the head or the staff above the ground line; item art points up and right by 45 degrees.
+        // A tool on the shoulder lies flat enough in profile for its head to show behind the back, under the hair; seen from
+        // the front or from behind it stands beside the head.
         bool front = view == RigView.Front;
         float tip = style switch
         {
             // Up and forward, clear of the body; on the back when seen from behind.
             HeldRestStyle.Sword => view == RigView.Back ? -118f : -62f,
-            HeldRestStyle.Shoulder => front ? -66f : -142f,
+            HeldRestStyle.Shoulder => view == RigView.Side ? -160f : -66f,
             HeldRestStyle.Rod => front ? -56f : view == RigView.Back ? -124f : -128f,
             HeldRestStyle.Free or HeldRestStyle.Staff or HeldRestStyle.Bow or _ => -90f,
         };
@@ -67,6 +71,13 @@ internal static class HeldRest
 
         return (tip + 45f) * Degrees;
     }
+
+    /// <summary>
+    /// Gets how far, in design units, the item at rest slides out along itself past the hand: a tool in profile is held
+    /// nearer the end of its handle, so that its head clears the hair.
+    /// </summary>
+    internal static float Slide(HeldRestStyle style, RigView view) =>
+        style == HeldRestStyle.Shoulder && view == RigView.Side ? ShoulderSlide : 0f;
 
     /// <summary>Turns, and for a shoulder weapon or a staff shortens, the front arm so that its hand carries the item.</summary>
     /// <param name="arm">The front arm's evaluated pose.</param>

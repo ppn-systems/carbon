@@ -12,19 +12,18 @@ using Carbon.Graphics.Batching.Geometry;
 namespace Carbon.Desktop.VectorArt.Characters;
 
 /// <summary>
-/// The cape a chest piece wears on the Cape bone: two panels, the lower one swinging further than the upper.
+/// The cape a chest piece wears on the Cape bone: two panels, the lower one swinging further than the upper, with folds
+/// that widen as they fall and the light on the left edge. Its hem and trim are <see cref="CapeTrim"/>'s.
 /// </summary>
 internal static class CapeRenderer
 {
     /// <summary>How much further the lower panel swings than the spring turns the whole cape.</summary>
     internal const float LowerSwing = 1.7f;
 
-    private const float JointY = -13f;
-
     private static readonly ColorRgba s_base = new(0xA6, 0x1E, 0x2B, 255);
     private static readonly ColorRgba s_shade = new(0x6E, 0x12, 0x20, 255);
     private static readonly ColorRgba s_light = new(0xC9, 0x38, 0x44, 255);
-    private static readonly ColorRgba s_clasp = new(0xE0, 0xB8, 0x4A, 255);
+    private static readonly ColorRgba s_warm = new(0xFF, 0xD9, 0x9C, 255);
 
     internal static void Draw(
         GeometryBatch batch,
@@ -53,34 +52,30 @@ internal static class CapeRenderer
 
         // Profile capes trail behind the back; from the front and the back they spread from both shoulders.
         float wide = view == RigView.Back ? 1.1f : 1f;
-        Span<Vector2> upper = stackalloc Vector2[4];
-        Span<Vector2> lower = stackalloc Vector2[5];
-        upper[0] = profile ? new Vector2(-5.6f, -21.4f) : new Vector2(-6.6f * wide, -21.4f);
-        upper[1] = profile ? new Vector2(1.6f, -21.4f) : new Vector2(6.6f * wide, -21.4f);
-        upper[2] = profile ? new Vector2(-1.4f, JointY) : new Vector2(7.8f * wide, JointY);
-        upper[3] = profile ? new Vector2(-8.6f, JointY) : new Vector2(-7.8f * wide, JointY);
-        lower[0] = upper[3];
-        lower[1] = upper[2];
-        lower[2] = profile ? new Vector2(-3.2f, -4.6f) : new Vector2(9f * wide, -4.6f);
-        lower[3] = profile ? new Vector2(-7.4f, -2.8f) : new Vector2(0f, -3f);
-        lower[4] = profile ? new Vector2(-11.2f, -5f) : new Vector2(-9f * wide, -4.6f);
-        Swing(lower, extra);
-
-        ToScreen(upper, pivot, in capePose, origin, sx, sy);
-        ToScreen(lower, pivot, in capePose, origin, sx, sy);
-        Outline(batch, upper, ink, 2.2f * MathF.Abs(sx));
-        Outline(batch, lower, ink, 2.2f * MathF.Abs(sx));
+        Span<Vector2> upper =
+        [
+            profile ? new Vector2(-5.6f, -21.4f) : new Vector2(-6.6f * wide, -21.4f),
+            profile ? new Vector2(1.6f, -21.4f) : new Vector2(6.6f * wide, -21.4f),
+            profile ? new Vector2(-1.4f, CapeSpace.JointY) : new Vector2(7.8f * wide, CapeSpace.JointY),
+            profile ? new Vector2(-8.6f, CapeSpace.JointY) : new Vector2(-7.8f * wide, CapeSpace.JointY),
+        ];
+        ArmourStyle style = ArmorFinish.StyleOf(chestId, art);
+        CapeHem hem = HemOf(style, profile, wide);
+        CapeSpace space = new(pivot, in capePose, origin, sx, sy, extra);
+        float pixel = (batch.MinLineThickness > 0f ? batch.MinLineThickness : 1.5f * MathF.Abs(sx)) / MathF.Max(0.01f, MathF.Abs(sx));
         ColorRgba fill = HitFlash.Apply(view == RigView.Back ? main : shade, hitFlash);
-        batch.FillConvexPolygon(upper, fill);
-        batch.FillConvexPolygon(lower, fill);
+
+        DrawPanels(batch, in space, upper, in hem, style, fill, ink, 2.2f * MathF.Abs(sx), shaded ? pixel : 0f);
 
         if (shaded)
         {
-            // Two folds, lit on the left one and shaded on the right.
+            // Two folds, lit on the left one and shaded on the right, and the light down the edge that faces it.
             float left = profile ? -6.2f : -4.2f;
             float right = profile ? -3.4f : 3.2f;
-            Fold(batch, pivot, in capePose, origin, sx, sy, left, extra, HitFlash.Apply(view == RigView.Back ? light : main, hitFlash));
-            Fold(batch, pivot, in capePose, origin, sx, sy, right, extra, HitFlash.Apply(view == RigView.Back ? shade : main, hitFlash));
+            Fold(batch, in space, left, HitFlash.Apply(view == RigView.Back ? light : main, hitFlash));
+            Fold(batch, in space, right, HitFlash.Apply(view == RigView.Back ? shade : main, hitFlash));
+            LitEdge(batch, in space, upper, in hem, sx < 0f, HitFlash.Apply(Warm(view == RigView.Back ? light : main), hitFlash), pixel);
+            CapeTrim.DrawOn(batch, in space, in hem, style, HitFlash.Apply(Warm(light), hitFlash), view == RigView.Back, pixel);
         }
 
         Span<Vector2> clasp =
@@ -90,7 +85,59 @@ internal static class CapeRenderer
             Vector2.Lerp(upper[1], upper[2], 0.16f),
             Vector2.Lerp(upper[0], upper[3], 0.16f),
         ];
-        batch.FillConvexPolygon(clasp, HitFlash.Apply(s_clasp, hitFlash));
+        space.Lay(clasp);
+        batch.FillConvexPolygon(clasp, HitFlash.Apply(CapeTrim.Gold, hitFlash));
+    }
+
+    // The shoulders' panel and the one that hangs from it, whole or in two tails about a deep notch: all their ink, then
+    // what hangs below the hem (none at low detail, where the art pixel is given as zero), then their cloth.
+    private static void DrawPanels(
+        GeometryBatch batch, in CapeSpace space, ReadOnlySpan<Vector2> upper, in CapeHem hem, ArmourStyle style,
+        ColorRgba fill, ColorRgba ink, float width, float pixel)
+    {
+        Span<Vector2> shoulders = [upper[0], upper[1], upper[2], upper[3]];
+        space.Lay(shoulders);
+        CapeSpace.Outline(batch, shoulders, ink, width);
+        if (CapeTrim.IsSplit(style))
+        {
+            Vector2 waist = Vector2.Lerp(upper[3], upper[2], 0.5f);
+            Span<Vector2> one = [upper[3], waist, hem.Middle, hem.LeftTip, hem.Left];
+            Span<Vector2> other = [waist, upper[2], hem.Right, hem.RightTip, hem.Middle];
+            space.Hang(one);
+            space.Hang(other);
+            CapeSpace.Outline(batch, one, ink, width);
+            CapeSpace.Outline(batch, other, ink, width);
+            CapeTrim.DrawBelow(batch, in space, in hem, style, fill, ink, pixel);
+            batch.FillConvexPolygon(one, fill);
+            batch.FillConvexPolygon(other, fill);
+        }
+        else
+        {
+            Span<Vector2> lower = [upper[3], upper[2], hem.Right, hem.Middle, hem.Left];
+            space.Hang(lower);
+            CapeSpace.Outline(batch, lower, ink, width);
+            CapeTrim.DrawBelow(batch, in space, in hem, style, fill, ink, pixel);
+            batch.FillConvexPolygon(lower, fill);
+        }
+
+        batch.FillConvexPolygon(shoulders, fill);
+    }
+
+    // A whole cape ends in one curve. A cape in two tails opens from a notch low enough to leave cloth under the crest, its
+    // tips far enough apart that their ink does not close the gap.
+    private static CapeHem HemOf(ArmourStyle style, bool profile, float wide)
+    {
+        CapeHem hem = profile
+            ? new CapeHem(new Vector2(-11.2f, -5f), new Vector2(-7.4f, -2.8f), new Vector2(-3.2f, -4.6f))
+            : new CapeHem(new Vector2(-9f * wide, -4.6f), new Vector2(0f, -3f), new Vector2(9f * wide, -4.6f));
+        if (!CapeTrim.IsSplit(style))
+        {
+            return hem;
+        }
+
+        return profile
+            ? hem with { Middle = new Vector2(-7.2f, -7.8f), LeftTip = new Vector2(-9.4f, -2.6f), RightTip = new Vector2(-5f, -2.6f) }
+            : hem with { Middle = new Vector2(0f, -8.2f), LeftTip = new Vector2(-4.2f * wide, -2.6f), RightTip = new Vector2(4.2f * wide, -2.6f) };
     }
 
     /// <summary>Gets the cape colours: the item's cape colour, or the plain red when its art gives none.</summary>
@@ -105,45 +152,36 @@ internal static class CapeRenderer
         return (item.ArmorCapeColor, top, bottom);
     }
 
-    private static void Swing(Span<Vector2> points, float radians)
-    {
-        (float sin, float cos) = MathF.SinCos(radians);
-        Vector2 joint = new(0f, JointY);
-        for (int i = 2; i < points.Length; i++)
-        {
-            Vector2 d = points[i] - joint;
-            points[i] = joint + new Vector2((d.X * cos) - (d.Y * sin), (d.X * sin) + (d.Y * cos));
-        }
-    }
-
-    private static void Fold(GeometryBatch batch, Vector2 pivot, in BonePose pose, Vector2 origin, float sx, float sy, float x, float extra, ColorRgba colour)
+    // Narrow at the shoulders, three times as wide at the hem.
+    private static void Fold(GeometryBatch batch, in CapeSpace space, float x, ColorRgba colour)
     {
         Span<Vector2> strip =
         [
-            new Vector2(x - 0.7f, -18f),
-            new Vector2(x + 0.7f, -18f),
-            new Vector2((x * 1.3f) + 0.9f, -4.6f),
-            new Vector2((x * 1.3f) - 0.9f, -4.6f),
+            new Vector2(x - 0.6f, -18f),
+            new Vector2(x + 0.6f, -18f),
+            new Vector2((x * 1.3f) + 1.8f, -5.6f),
+            new Vector2((x * 1.3f) - 1.8f, -5.6f),
         ];
-        Swing(strip, extra);
-        ToScreen(strip, pivot, in pose, origin, sx, sy);
+        space.Hang(strip);
         batch.FillConvexPolygon(strip, colour);
     }
 
-    private static void ToScreen(Span<Vector2> points, Vector2 pivot, in BonePose pose, Vector2 origin, float sx, float sy)
+    // One art pixel inside the edge on the screen's left, where the light comes from; a mirrored cape's is its other edge.
+    private static void LitEdge(
+        GeometryBatch batch, in CapeSpace space, ReadOnlySpan<Vector2> upper, in CapeHem hem, bool mirrored, ColorRgba colour, float pixel)
     {
-        ShapePlacement at = new(pivot, in pose, origin, sx, sy);
-        for (int i = 0; i < points.Length; i++)
-        {
-            points[i] = at.Place(points[i]);
-        }
+        Vector2 top = mirrored ? upper[1] : upper[0];
+        Vector2 waist = mirrored ? upper[2] : upper[3];
+        Vector2 foot = mirrored ? hem.Right : hem.Left;
+        Vector2 inward = new(mirrored ? -pixel : pixel, 0f);
+        Span<Vector2> above = [top, top + inward, waist + inward, waist];
+        Span<Vector2> below = [waist, waist + inward, foot + inward - new Vector2(0f, pixel), foot - new Vector2(0f, pixel)];
+        space.Lay(above);
+        space.Hang(below);
+        batch.FillConvexPolygon(above, colour);
+        batch.FillConvexPolygon(below, colour);
     }
 
-    private static void Outline(GeometryBatch batch, ReadOnlySpan<Vector2> points, ColorRgba ink, float width)
-    {
-        for (int i = 0; i < points.Length; i++)
-        {
-            batch.DrawLine(points[i], points[(i + 1) % points.Length], ink, width);
-        }
-    }
+    private static ColorRgba Warm(ColorRgba colour) => new(
+        (byte)((colour.R + colour.R + s_warm.R) / 3), (byte)((colour.G + colour.G + s_warm.G) / 3), (byte)((colour.B + colour.B + s_warm.B) / 3), colour.A);
 }
