@@ -243,6 +243,35 @@ corner and places or removes a wall every second. No hardware GPU was measured.
 ReadyToRun compiles nothing at first use, as the AOT release does. In a tiered JIT build the slowest coast frame is the
 first compilation of a baker method. Baking ahead costs bakes of chunks that are never seen.
 
+### What a bake and a house survey cost
+
+`ChunkBakeBenchmarks` and `HouseSurveyBenchmarks`, before (`99c80d0`) and after the work of prompt 401, taken in turn
+three times each on a cloud container (4 vCPU Intel Xeon 2.30GHz). The ranges are the means of the three runs.
+
+| What | Before | After |
+| :--- | ---: | ---: |
+| Geometry of a chunk, open land | 619–698 µs | 577–606 µs |
+| Geometry of a chunk, shore with cliffs | 1,990–2,391 µs | 1,923–1,948 µs |
+| Geometry of a chunk, village | 903–1,059 µs | 864–934 µs |
+| House survey after a door opens | 55–80 µs | 0.23–0.29 µs |
+| House survey after a wall goes up far away | 55–66 µs | 0.32 µs |
+| House survey after a wall goes up in the village | 56–82 µs | 56–58 µs |
+
+The geometry gain is small and the village ranges overlap. The median of every bake over three seconds, from a throwaway
+harness that is not in the tree, separates all three: open land 0.61–0.98 to 0.54 ms, shore 1.95–2.15 to 1.91–1.93 ms,
+village 0.85–1.00 to 0.78–0.79 ms. The benchmarks draw on no driver, so the upload is not in them.
+
+A changed chunk now keeps its buffers when they are large enough. Timed by a second throwaway harness on software OpenGL
+(Mesa llvmpipe under Xvfb), new buffers against kept ones, four runs each:
+
+| Vertices | New buffers | Kept buffers |
+| ---: | ---: | ---: |
+| 14,000 | 105–159 µs | 90–105 µs |
+| 27,000 | 167–179 µs | 111–137 µs |
+| 51,000 | 338–351 µs | 190–199 µs |
+
+No hardware GPU was measured. Uploading new buffers in one call instead of two gained nothing.
+
 ### Hitches while exploring and gathering
 
 Single slow frames on the client, recorded in `ecf4ca5` on a cloud container (4 vCPU, software OpenGL, 1280×720, Release

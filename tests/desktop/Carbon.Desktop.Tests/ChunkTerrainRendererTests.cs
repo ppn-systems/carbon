@@ -1,7 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Biomes;
@@ -94,6 +97,40 @@ public sealed class ChunkTerrainRendererTests : IDisposable
         }
 
         this.MeshOf(0, 0).Should().NotBeSameAs(old);
+    }
+
+    [Fact]
+    public void Bake_InTheBuffersOfAReplacedMesh_UploadsWhatAFreshBakeDoes()
+    {
+        VectorArtLibrary? art = VectorArtLibrary.LoadOrDefault();
+        _world.Chunks.TryGet(0, 0, out Chunk2D? chunk).Should().BeTrue();
+        for (int x = 4; x < 12; x++)
+        {
+            _world.Buildings.ForcePlaceStructure(x, 6, StructureKind.WoodWall);
+        }
+
+        ChunkMeshBaker baker = new(_device, art);
+        BakedChunk old = baker.Bake(chunk!, _world);
+        for (int x = 6; x < 12; x++)
+        {
+            _world.Buildings.TryDemolishStructure(x, 6).Should().BeTrue();
+        }
+
+        BakedChunk reused = default;
+        IReadOnlyList<object> inPlace = HeadlessGl.CaptureDraws(() => reused = baker.Bake(chunk!, _world, old.Mesh));
+        BakedChunk fresh = default;
+        IReadOnlyList<object> anew = HeadlessGl.CaptureDraws(() => fresh = new ChunkMeshBaker(_device, art).Bake(chunk!, _world));
+
+        reused.Mesh.VertexCapacity.Should().Be(old.Mesh.VertexCapacity, "the buffers were taken over");
+        fresh.Mesh.VertexCapacity.Should().BeLessThan(reused.Mesh.VertexCapacity);
+        inPlace.Cast<HeadlessGl.BufferUpload>().Should().HaveCount(2)
+            .And.BeEquivalentTo(anew.Cast<HeadlessGl.BufferUpload>(), o => o.WithStrictOrdering());
+        reused.Mesh.RaisedStart.Should().Be(fresh.Mesh.RaisedStart);
+        reused.Mesh.IndexCount.Should().Be(fresh.Mesh.IndexCount);
+        reused.Waterfalls.Should().Equal(fresh.Waterfalls);
+        reused.ShoreSpots.Should().Equal(fresh.ShoreSpots);
+        reused.Mesh.Dispose();
+        fresh.Mesh.Dispose();
     }
 
     // The wall stands beside the east edge of chunk (1, 1), which the walk reaches last, and every bake outlasts the budget.

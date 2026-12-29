@@ -20,6 +20,7 @@ public sealed class BuildingGrid
 
     private readonly PieceStore _pieces = new();
     private readonly LayoutStamps _layout = new();
+    private readonly LayoutStamps _plan = new();
     private readonly StructureCatalog _catalog;
     private readonly WallJoints _joints;
     private readonly PieceListeners _listeners;
@@ -60,6 +61,14 @@ public sealed class BuildingGrid
     /// <summary>Gets a counter bumped by every change of shape or state and by chunk imports, for readers that cache.</summary>
     public int Revision => Volatile.Read(ref _revision);
 
+    /// <summary>
+    /// Gets a number over the cells that cover a tile rectangle which grows exactly when the plan of one of them changes: a
+    /// piece of another kind stands on a tile, one comes, goes or falls, or a tile is marked or cleared as open to the sky.
+    /// A door or a furnace that changes its state, damage that leaves a piece standing and a repair leave it as it is.
+    /// </summary>
+    public long PlanStampOf(int minTileX, int minTileY, int maxTileX, int maxTileY) => _plan.StampOfCells(
+        minTileX >> LayoutCellShift, minTileY >> LayoutCellShift, maxTileX >> LayoutCellShift, maxTileY >> LayoutCellShift);
+
     /// <summary>Gets which cells changed their shape, for readers that keep what they worked out per region.</summary>
     internal LayoutStamps Layout => _layout;
 
@@ -91,6 +100,7 @@ public sealed class BuildingGrid
         }
 
         this.ForgetAnswers();
+        this.TouchPlan(worldTileX, worldTileY);
         _listeners.NoRoofChanged?.Invoke(worldTileX, worldTileY, noRoof);
         return true;
     }
@@ -121,6 +131,7 @@ public sealed class BuildingGrid
     private void Place(int worldTileX, int worldTileY, StructureTile placed)
     {
         placed = _joints.Fitted(worldTileX, worldTileY, placed);
+        this.NotePlan(worldTileX, worldTileY, in placed);
         _pieces.Set(worldTileX, worldTileY, in placed);
         this.Changed(worldTileX, worldTileY, in placed, PieceEffect.Shape);
     }
@@ -132,6 +143,19 @@ public sealed class BuildingGrid
         this.FiresAndTraps.Note(worldTileX, worldTileY, in now);
         this.Roofs.Note(worldTileX, worldTileY, in now);
     }
+
+    // Called before a piece is written, with what the tile will hold.
+    internal void NotePlan(int worldTileX, int worldTileY, in StructureTile next)
+    {
+        _ = _pieces.TryGet(worldTileX, worldTileY, out StructureTile now);
+        if (now.Type != next.Type || now.Category != next.Category || now.IsDestroyed != next.IsDestroyed)
+        {
+            this.TouchPlan(worldTileX, worldTileY);
+        }
+    }
+
+    internal void TouchPlan(int worldTileX, int worldTileY) =>
+        _plan.Touch(worldTileX >> LayoutCellShift, worldTileY >> LayoutCellShift);
 
     internal void ForgetAnswers()
     {
@@ -165,6 +189,7 @@ public sealed class BuildingGrid
             return false;
         }
 
+        this.TouchPlan(worldTileX, worldTileY);
         this.Changed(worldTileX, worldTileY, StructureTile.Empty, PieceEffect.Shape);
         return true;
     }
@@ -232,6 +257,7 @@ public sealed class BuildingGrid
     // A piece that stays on its tile and is not what it was.
     private void Replace(int worldTileX, int worldTileY, in StructureTile updated, PieceEffect effect)
     {
+        this.NotePlan(worldTileX, worldTileY, in updated);
         _pieces.Set(worldTileX, worldTileY, in updated);
         this.Changed(worldTileX, worldTileY, in updated, effect);
     }
