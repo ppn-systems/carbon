@@ -5,11 +5,14 @@ enum Carbon.Contracts.Adventures.Bounties.BountyObjectiveKind : Byte None=0 Kill
 enum Carbon.Contracts.Adventures.Bounties.BountySlotState : Byte Available=0 Accepted=1 Completed=2
 enum Carbon.Contracts.Adventures.Bounties.BountyTier : Byte Wood=0 Bronze=1 Iron=2 Silver=3 Gold=4 Platinum=5 Mythril=6 Mythic=7
 row Carbon.Contracts.Adventures.Codex.CodexDropWire 0:ArchetypeId:UInt16 1:ItemId:UInt16
+row Carbon.Contracts.Adventures.Codex.CodexFishWire 0:ItemId:UInt16 1:Grams:UInt32
 row Carbon.Contracts.Adventures.Codex.CodexKillWire 0:ArchetypeId:UInt16 1:Kills:UInt32
-enum Carbon.Contracts.Adventures.Codex.CodexProgressKind : Byte None=0 MonsterKill=1 BiomeDiscovered=2 ItemDiscovered=3
+enum Carbon.Contracts.Adventures.Codex.CodexProgressKind : Byte None=0 MonsterKill=1 BiomeDiscovered=2 ItemDiscovered=3 FishRecord=4
 enum Carbon.Contracts.Adventures.Defence.DefencePhase : Byte None=0 Active=1 Won=2 PostFallen=3 Abandoned=4 Cancelled=5 NoRights=6 NoPost=7 Forbidden=8 Cooldown=9 Busy=10 WorldFull=11 HornOwed=12 BagLocked=13
-enum Carbon.Contracts.Adventures.Fishing.FishingPhase : Byte None=0 Waiting=1 Bite=2 Caught=3 Missed=4 Cancelled=5
-enum Carbon.Contracts.Adventures.Fishing.SeenCast : Byte None=0 Thrown=1 Lying=2 Landed=3 Empty=4 GotAway=5 CalledOff=6
+row Carbon.Contracts.Adventures.Fishing.FishMoveWire 0:Target:UInt16 1:Steps:UInt16
+enum Carbon.Contracts.Adventures.Fishing.FishSize : Byte None=0 Small=1 Common=2 Large=3 Giant=4
+enum Carbon.Contracts.Adventures.Fishing.FishingPhase : Byte None=0 Waiting=1 Bite=2 Caught=3 Missed=4 Cancelled=5 Fighting=6 Lost=7
+enum Carbon.Contracts.Adventures.Fishing.SeenCast : Byte None=0 Thrown=1 Lying=2 Landed=3 Empty=4 GotAway=5 CalledOff=6 Fighting=7
 enum Carbon.Contracts.Adventures.LuckyWheel.LuckyWheelError : Byte None=0 InvalidRequest=1 NotConfigured=2 OutOfRange=3 BagFrozen=4 InsufficientTickets=5 InventoryFull=6 WalletCapReached=7
 enum Carbon.Contracts.Adventures.Rifts.RiftEndReason : Byte None=0 Completed=1 TimedOut=2 Left=3 Disconnected=4 PartyDisbanded=5 Cancelled=6 Full=7
 enum Carbon.Contracts.Adventures.Rifts.RiftError : Byte None=0 Unavailable=1 InvalidRequest=2 OutOfRange=3 NotLeader=4 TierLocked=6 Busy=7 Full=8

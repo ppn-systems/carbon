@@ -101,7 +101,7 @@ The reward models add rules of their own (rift, tower, world boss, season shop a
 - Quests: all rewards once, over the hours to the chain's last level goal.
 - Treasure maps: the expected treasure of the stage's map times the maps an hour of the better of hunting or fishing drops.
 - Fishing: the best rod, water, hour and biome, raw or cooked.
-- Bounties: the best-paying rank under the gold cap, with `BountyTripSeconds` per contract and `BossSearchSeconds` per boss or elite (`BalanceProfile`). Target pools mirror `BountyBoardPolicy`, pinned by `IncomeSourceTests`.
+- Bounties: the best-paying rank under the gold cap, with `BountyTripSeconds` per contract and `BossSearchSeconds` per boss or elite (`BalanceProfile`). Target pools are the game's own (`BountyPools`).
 - Lucky wheel: Diamonds have no gold price and count for nothing.
 
 ### Accepted warnings

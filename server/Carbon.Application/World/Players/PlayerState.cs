@@ -175,16 +175,24 @@ internal sealed class PlayerState
     public GearGains Gains { get; } = new();
 
     /// <summary>Gets or sets the gear <see cref="Stats"/> were last computed from.</summary>
-    public GearSignature StatsGear { get; set; }
+    public GearSignature StatsGear { get => _statsGear; set => _statsGear = value; }
+
+    /// <summary>Gets whether <see cref="StatsGear"/> is still what is held and worn.</summary>
+    public bool IsStatsGearWorn => _statsGear.Fits(this);
 
     /// <summary>Gets or sets the gear of the look last sent to those nearby.</summary>
-    public GearSignature LookGear { get; set; }
+    public GearSignature LookGear { get => _lookGear; set => _lookGear = value; }
+
+    /// <summary>Gets whether <see cref="LookGear"/> is still what is held and worn.</summary>
+    public bool IsLookGearWorn => _lookGear.Fits(this);
 
     /// <summary>Gets or sets the seconds since the last Renewal Weave repair (ADR-052).</summary>
     public float MendSeconds { get; set; }
     public float CurrentMana { get; set; } = 80f;
     private StaminaMeter _stamina = new(100f);
     private EnchantProfile _enchants;
+    private GearSignature _statsGear;
+    private GearSignature _lookGear;
 
     /// <summary>Gets the stamina meter (ADR-033); mutate through the reference.</summary>
     public ref StaminaMeter Stamina => ref _stamina;
@@ -262,6 +270,10 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the tick at which the player asked to sleep until dawn.</summary>
     public ulong DozedSinceTick { get; set; }
 
+    /// <summary>Gets or sets what was last told of this player's rest (ADR-206 D4).</summary>
+    public Needs.ToldRest ToldRest { get; set; }
+
+    /// <summary>Gets or sets the anchor of the bed slept in; meaningless unless sleeping.</summary>
     public int RestBedTileX { get; set; }
     public int RestBedTileY { get; set; }
     public int RestRoomRevision { get; set; } = -1;

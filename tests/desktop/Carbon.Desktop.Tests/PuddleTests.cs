@@ -10,6 +10,10 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
+using System.Linq;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Vertices;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -148,6 +152,67 @@ public sealed class PuddleTests
         }
 
         rings.Should().BePositive();
+    }
+
+    [Fact]
+    public void A_puddles_bank_lies_two_cells_deep_along_its_upper_edge()
+    {
+        (_, _, PuddleSpot spot) = First(World());
+        PuddleShape shape = new();
+        shape.Fill(in spot, 1f);
+        int top = Enumerable.Range(0, shape.Rows).First(row => shape.Row(row) != 0UL);
+        int column = BitOperations.TrailingZeroCount(shape.Row(top) & shape.Row(top + 1));
+        uint bank = new ColorRgba(0x12, 0x16, 0x28, 150).PackedValue;
+        using GeometryCapture capture = new();
+
+        VertexColor[] drawn = [.. capture.Draw(batch => PuddlePainter.Draw(batch, in spot, shape, ColorRgba.White, 0f, 0f))
+            .Where(vertex => vertex.Color == bank)];
+
+        Vector2 second = spot.Corner + (new Vector2(column + 0.5f, top + 1.5f) * PuddleSpot.Cell);
+        drawn.Chunk(4).Should().Contain(
+            quad => quad.Min(v => v.Position.X) < second.X && quad.Max(v => v.Position.X) > second.X
+                && quad.Min(v => v.Position.Y) < second.Y && quad.Max(v => v.Position.Y) > second.Y,
+            "the bank is mirrored two cells deep");
+    }
+
+    [Fact]
+    public void A_column_of_water_two_cells_high_keeps_its_lit_lip()
+    {
+        (_, _, PuddleSpot spot) = First(World());
+        PuddleShape shape = new();
+        (int column, int top) = TwoCellsHigh(spot, shape);
+        uint bank = new ColorRgba(0x12, 0x16, 0x28, 150).PackedValue;
+        uint alpha = new ColorRgba(0, 0, 0, 255).PackedValue;
+        uint lit = new ColorRgba(0, 0, 0, 110).PackedValue;
+        using GeometryCapture capture = new();
+
+        VertexColor[] drawn = [.. capture.Draw(batch => PuddlePainter.Draw(batch, in spot, shape, ColorRgba.White, 0f, 0f))];
+
+        Vector2 second = spot.Corner + (new Vector2(column + 0.5f, top + 1.5f) * PuddleSpot.Cell);
+        VertexColor[][] over = [.. drawn.Chunk(4).Where(
+            quad => quad.Min(v => v.Position.X) < second.X && quad.Max(v => v.Position.X) > second.X
+                && quad.Min(v => v.Position.Y) < second.Y && quad.Max(v => v.Position.Y) > second.Y)];
+        over.Should().Contain(quad => (quad[0].Color & alpha) == lit, "the lowest cell is lit");
+        over.Should().NotContain(quad => quad[0].Color == bank, "the bank stays one cell deep there");
+    }
+
+    // Fills the puddle ever fuller until some column of it holds exactly two cells, and gives that column and its top.
+    private static (int Column, int Top) TwoCellsHigh(in PuddleSpot spot, PuddleShape shape)
+    {
+        for (float level = 1f; level > PuddleShape.Dry; level -= 0.01f)
+        {
+            shape.Fill(in spot, level);
+            for (int row = 0; row < shape.Rows; row++)
+            {
+                ulong two = shape.Row(row) & shape.Row(row + 1) & ~shape.Row(row - 1) & ~shape.Row(row + 2);
+                if (two != 0UL)
+                {
+                    return (BitOperations.TrailingZeroCount(two), row);
+                }
+            }
+        }
+
+        throw new InvalidOperationException("No column of two cells.");
     }
 
     private static bool Inside(PuddleShape shape, float column, float row) => shape.Holds((int)MathF.Floor(column), (int)MathF.Floor(row));

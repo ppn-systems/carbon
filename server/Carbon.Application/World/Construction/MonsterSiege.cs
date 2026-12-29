@@ -1,10 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Creatures.Components;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 
@@ -30,7 +32,7 @@ internal sealed class MonsterSiege(
 
         bool checkSiegeThisTick = (clock.CurrentTick % tickRate) == 0UL;
         bool hasTraps = field.HasTraps;
-        if (!checkSiegeThisTick && !hasTraps)
+        if (!checkSiegeThisTick && !(hasTraps && this.IsAnyMonsterOnATrap()))
         {
             return;
         }
@@ -59,5 +61,23 @@ internal sealed class MonsterSiege(
         }
 
         traps.BuryLocked();
+    }
+
+    // Read off the monsters side by side: going through the actors costs far more, and mostly nobody stands on a trap.
+    private bool IsAnyMonsterOnATrap()
+    {
+        EntityRegistry entities = simulation.Entities;
+        ReadOnlySpan<int> slots = entities.GetPool<MonsterComponent>().EntitySlots;
+        for (int i = 0; i < slots.Length; i++)
+        {
+            Entity monster = entities.GetEntity(slots[i]);
+            if (monster.IsValid && entities.HasTransform(monster) &&
+                field.TryGetAt(entities.GetTransform(monster).Position, out _, out _, out _))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

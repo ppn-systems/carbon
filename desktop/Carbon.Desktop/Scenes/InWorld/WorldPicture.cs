@@ -32,6 +32,7 @@ internal sealed class WorldPicture
     private readonly Func<Vector2, Vector2> _worldToScreen;
     private Func<ulong, RectangleF>? _textBoxOf;
     private readonly LostSessionMenu _lostSession;
+    private readonly RestPromptBuilder _rest;
 
     public WorldPicture(
         IWorldSession session,
@@ -50,6 +51,7 @@ internal sealed class WorldPicture
         _interaction = interaction;
         _arenaGround = arenaGround;
         _lostSession = new LostSessionMenu(hud);
+        _rest = new RestPromptBuilder(session);
         _worldToScreen = point => _rig.Camera.WorldToScreen(in point);
     }
 
@@ -74,6 +76,7 @@ internal sealed class WorldPicture
         state.InteractPrompt = _session.Death.View is null
             ? _interaction.BuildPrompt(_worldToScreen, HeroOutline.LocalBox(_session, _world.VectorArt), _textBoxOf ??= _world.TextBoxOf, _world.HeroPlateBox)
             : null;
+        state.RestPrompt = _rest.Build(_worldToScreen, _world.VectorArt, _world.HeroPlateBox);
         Vector2 playerScreen = _worldToScreen(_session.LocalPlayerInterpolatedPosition - new Vector2(0f, _session.LocalPlayerJumpHeight));
         _hud.Stepper.Update(_session, context.WindowWidth, context.WindowHeight, frameDt, mouseScreen, _world.FeedbackTracker, mouseWorld);
         _lostSession.Check();
@@ -102,6 +105,7 @@ internal sealed class WorldPicture
         DisplaySettings display = _hud.Settings.Display;
         _world.EnsureWorldBound(_session);
         _world.Feel = FeelOf(_hud.Settings);
+        _session.SetStillFigures(display.ReduceMotion);
         _world.QualityChoice = display.GraphicsQuality; // cosmetic only (ADR-041)
         _world.PixelArtMode = display.PixelArtMode; // cosmetic only (ADR-051)
         _world.PixelScaleChoice = display.PixelScaleChoice;

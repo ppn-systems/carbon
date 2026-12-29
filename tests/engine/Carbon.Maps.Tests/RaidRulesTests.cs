@@ -177,6 +177,13 @@ public sealed class RaidRulesTests
         SiegeRules.IsRebuilt(kind).Should().Be(rebuilt);
     }
 
+    [Theory]
+    [InlineData(0f, 10f)]
+    [InlineData(9.5f, 10f)]
+    [InlineData(25f, 25f)]
+    public void Siege_ABlowOnAStructure_DoesTheAttackAndNoLessThanTen(float attack, float damage) =>
+        SiegeRules.StructureDamage(attack).Should().Be(damage);
+
     [Fact]
     public void Wave_DrawsEveryMonsterButTheElite()
     {

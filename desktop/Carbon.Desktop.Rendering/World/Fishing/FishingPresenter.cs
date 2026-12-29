@@ -10,7 +10,8 @@ namespace Carbon.Desktop.Rendering.World.Fishing;
 
 /// <summary>
 /// Paints a <see cref="CastScene"/> over the fisher it belongs to, in order from the water up: shadow, rings, line, float,
-/// catch. It knows the fisher only by where they stand and where their rod's tip was drawn.
+/// catch. It knows the fisher only by where they stand and where their rod's tip was drawn, and keeps the float off their
+/// head (<see cref="HeadClearance"/>).
 /// </summary>
 internal static class FishingPresenter
 {
@@ -31,7 +32,9 @@ internal static class FishingPresenter
             return;
         }
 
-        CastBeat beat = scene.Beat;
+        CastScene shown = HeadClearance.Of(in scene, fisher);
+        bool cleared = shown.Water != scene.Water;
+        CastBeat beat = shown.Beat;
         CompiledItemVectorArt? fish = null;
         if (beat.Moment is CastMoment.Lift or CastMoment.Hold && art is not null)
         {
@@ -42,7 +45,7 @@ internal static class FishingPresenter
         {
             if (fish is not null)
             {
-                FishingCatchPainter.DrawHeld(batch, fish, in scene, fisher, rarity);
+                FishingCatchPainter.DrawHeld(batch, fish, in shown, fisher, rarity);
             }
 
             return;
@@ -51,26 +54,31 @@ internal static class FishingPresenter
         bool detailed = batch.MinLineThickness > 0f;
         if (detailed)
         {
-            Vector2 away = scene.Water - fisher;
+            Vector2 away = shown.Water - fisher;
             away = away.LengthSquared() > 1f ? Vector2.Normalize(away) : Vector2.UnitY;
-            FishShadowPainter.Draw(batch, in scene, away, rarity);
-            FishingWaterPainter.Draw(batch, in scene);
+            FishShadowPainter.Draw(batch, in shown, away, rarity);
+            FishingWaterPainter.Draw(batch, in shown);
         }
 
-        FloatPose pose = CastFloat.Of(in scene, tip, fisher);
+        FloatPose pose = CastFloat.Of(in shown, tip, fisher);
         float share = beat.Moment == CastMoment.Lift ? FishingCatchPainter.LeapShare(beat.Progress) : -1f;
         if (beat.Moment == CastMoment.Snap)
         {
-            float curl = scene.Still ? 0.6f : Math.Min(1f, beat.Age * 4f);
-            FishingLinePainter.DrawLoose(batch, tip, curl, scene.Water.X >= fisher.X ? 1f : -1f);
+            float curl = shown.Still ? 0.6f : Math.Min(1f, beat.Age * 4f);
+            FishingLinePainter.DrawLoose(batch, tip, curl, shown.Water.X >= fisher.X ? 1f : -1f);
         }
         else
         {
             // The line ends on the float's top, wherever it rides, or in the mouth of a fish in the air.
             Vector2 end = share >= 0f
-                ? FishingCatchPainter.Leap(scene.Water, fisher, share) + new Vector2(0f, -MouthOffset)
+                ? FishingCatchPainter.Leap(shown.Water, fisher, share, shown.Size) + new Vector2(0f, -MouthOffset)
                 : FishingFloatPainter.Top(batch, in pose);
-            LinePose line = CastLine.Of(in scene, tip, end);
+            LinePose line = CastLine.Of(in shown, tip, end);
+            if (cleared && share < 0f)
+            {
+                line = HeadClearance.Past(in line, tip, fisher);
+            }
+
             FishingLinePainter.Draw(batch, tip, in line);
         }
 
@@ -78,7 +86,7 @@ internal static class FishingPresenter
 
         if (share >= 0f && fish is not null)
         {
-            FishingCatchPainter.DrawLeap(batch, fish, in scene, fisher, share);
+            FishingCatchPainter.DrawLeap(batch, fish, in shown, fisher, share);
         }
     }
 
@@ -89,7 +97,7 @@ internal static class FishingPresenter
     {
         if (scene.Beat.Moment == CastMoment.Bite)
         {
-            FishingBitePainter.Draw(batch, scene.Water, fisher, scene.Beat.Age, scene.Still);
+            FishingBitePainter.Draw(batch, HeadClearance.Of(in scene, fisher).Water, fisher, scene.Beat.Age, scene.Still);
         }
     }
 }

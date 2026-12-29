@@ -19,6 +19,7 @@ internal static class DriverList
         List<CaptureDriver> drivers =
         [
             new CaptureSubject(setup.Words.CaptureSubject),
+            new RestCaptureDriver(setup.Session, setup.Words.CaptureRest),
             new ReducedMotionDriver(setup),
             new EnchantCaptureDriver(setup),
             equip,

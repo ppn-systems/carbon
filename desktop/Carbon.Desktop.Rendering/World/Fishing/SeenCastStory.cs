@@ -25,8 +25,12 @@ internal static class SeenCastStory
             SeenCast.Thrown => At(in cast, FishingPhase.None, FishingPhase.Waiting, age),
             // Found lying: past its flight and its landing ring from the first frame.
             SeenCast.Lying => At(in cast, FishingPhase.Waiting, FishingPhase.Waiting, age + CastStory.LandsAfter(still) + FishingWaterPainter.LandingSeconds),
+            SeenCast.Fighting => At(in cast, FishingPhase.Bite, FishingPhase.Fighting, age),
+            // The contest was seen: its end needs no bite before it.
+            SeenCast.Landed when cast.AfterFight => At(in cast, FishingPhase.Fighting, FishingPhase.Caught, age) with { ItemId = cast.ItemId, Size = cast.Size },
+            SeenCast.GotAway when cast.AfterFight => At(in cast, FishingPhase.Fighting, FishingPhase.Lost, age),
             SeenCast.Landed or SeenCast.GotAway when age < BiteSeconds => At(in cast, FishingPhase.Waiting, FishingPhase.Bite, age),
-            SeenCast.Landed => At(in cast, FishingPhase.Bite, FishingPhase.Caught, age - BiteSeconds) with { ItemId = cast.ItemId },
+            SeenCast.Landed => At(in cast, FishingPhase.Bite, FishingPhase.Caught, age - BiteSeconds) with { ItemId = cast.ItemId, Size = cast.Size },
             SeenCast.GotAway => At(in cast, FishingPhase.Bite, FishingPhase.Missed, age - BiteSeconds),
             SeenCast.Empty => At(in cast, FishingPhase.Waiting, FishingPhase.Missed, age),
             SeenCast.CalledOff => At(in cast, FishingPhase.Waiting, FishingPhase.Cancelled, age),

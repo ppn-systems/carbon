@@ -213,9 +213,7 @@ internal sealed class CodexItemUses
         {
             _ = layout.IngredientRows(_range, _sources.Length).TryGetRect(index, out RectangleF row);
             ItemSlot item = CodexItemDetail.Sample(frame.World, _lines[index].ItemId);
-            _card.Render(
-                spriteBatch, geometryBatch, skin, frame.Fonts, frame.Art, frame.ScreenProj, frame.World, in item, in row,
-                frame.ViewportWidth, frame.ViewportHeight, frame.Time, frame.Quality);
+            _card.Render(frame.CardSurface(spriteBatch, geometryBatch, skin), in item, in row);
             return;
         }
 

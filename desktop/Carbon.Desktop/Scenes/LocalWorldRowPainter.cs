@@ -20,8 +20,8 @@ using Carbon.Graphics.Fonts.Rendering;
 namespace Carbon.Desktop.Scenes;
 
 /// <summary>
-/// What a world's row shows over the shared row: the seed emblem, the name, when it was played, its mode, id and seed,
-/// and the play mark. The texts of a slot are built once per world and language.
+/// What a world's row shows over the shared row: the seed emblem, the name, when it was played, its mode and seed, and
+/// the play mark. The texts of a slot are built once per world and language.
 /// </summary>
 internal sealed class LocalWorldRowPainter(int slots)
 {
@@ -31,7 +31,6 @@ internal sealed class LocalWorldRowPainter(int slots)
     private static readonly ColorRgba s_playRestFill = new(28, 36, 52, 175);
     private static readonly ColorRgba s_playSelectedFill = new(38, 92, 66, 235);
     private static readonly ColorRgba s_timestampText = new(170, 184, 206, 235);
-    private static readonly ColorRgba s_idText = new(148, 162, 184, 220);
     private static readonly ColorRgba s_seedText = new(138, 152, 176, 220);
     private static readonly ColorRgba s_titleShadow = new(4, 6, 12, 195);
     private static readonly ColorRgba s_rulesPillFill = new(62, 46, 18, 220);
@@ -44,14 +43,31 @@ internal sealed class LocalWorldRowPainter(int slots)
 
     private readonly RowTexts[] _texts = new RowTexts[slots];
 
-    /// <summary>Draws the emblem, the mode pill and the play mark of the row in <paramref name="b"/>.</summary>
+    /// <summary>Gets where the picture of a row's world stands.</summary>
+    public static RectangleF Thumbnail(in RectangleF row) => new(row.X + 14f, row.Y + 9f, 56f, 56f);
+
+    /// <summary>
+    /// Draws the emblem, the mode pill and the play mark of the row in <paramref name="b"/>. With the picture of its land
+    /// already drawn (<paramref name="pictured"/>), only the rim goes round it.
+    /// </summary>
     public void DrawGeometry(
-        GeometryBatch geometry, BitmapFont captionFont, int slot, LocalWorldEntry world, in RectangleF b, bool selected, bool hovered)
+        GeometryBatch geometry, BitmapFont captionFont, int slot, LocalWorldEntry world, in RectangleF b, bool selected, bool hovered, bool pictured)
     {
         ref RowTexts cache = ref this.Texts(slot, world);
         float hot = hovered ? 1f : 0f;
-        RectangleF thumb = new(b.X + 14f, b.Y + 9f, 56f, 56f);
-        MenuEmblems.DrawWorldEmblem(geometry, in thumb, world.Seed, selected);
+        RectangleF thumb = Thumbnail(in b);
+        if (pictured)
+        {
+            geometry.DrawRectangle(new RectangleF(thumb.X - 0.5f, thumb.Y - 0.5f, thumb.Width + 1f, thumb.Height + 1f), UiPalette.BarRim, 1f);
+            geometry.DrawRectangle(
+                new RectangleF(thumb.X - 2f, thumb.Y - 2f, thumb.Width + 4f, thumb.Height + 4f),
+                selected ? UiPalette.BorderActive : UiPalette.BorderOuter,
+                1.5f);
+        }
+        else
+        {
+            MenuEmblems.DrawWorldEmblem(geometry, in thumb, world.Seed, selected);
+        }
 
         float textX = b.X + 82f;
         float modeW = captionFont.MeasureString(cache.ModeText, TextLayoutOptions.Default, 1f).Width;
@@ -106,9 +122,6 @@ internal sealed class LocalWorldRowPainter(int slots)
         {
             DrawTruncatedCleanString(spriteBatch, captionFont, cache.RulesText, new Vector2(textX + pillW + 15f, b.Y + 35f), rulesW - 14f, s_rulesPillText);
         }
-
-        float idX = textX + pillW + 10f + (rulesW > 0f ? rulesW + 8f : 0f);
-        DrawTruncatedCleanString(spriteBatch, captionFont, world.Id, new Vector2(idX, b.Y + 35f), rightEdge - idX, s_idText);
 
         DrawTruncatedCleanString(spriteBatch, captionFont, cache.SeedLine, new Vector2(textX, b.Y + 54f), rightEdge - textX, s_seedText);
     }

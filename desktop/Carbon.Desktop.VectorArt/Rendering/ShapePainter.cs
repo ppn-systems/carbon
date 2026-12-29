@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using System.Runtime.Intrinsics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
@@ -17,6 +18,10 @@ internal static class ShapePainter
     private const float DarkShare = 0.25f;
     private const int RingPts = 16;
     private static readonly Vector2[] s_unitCircle = UnitCircle.Of(EllipsePts);
+    private static readonly float[] s_ellipseX = Array.ConvertAll(s_unitCircle, corner => corner.X);
+    private static readonly float[] s_ellipseY = Array.ConvertAll(s_unitCircle, corner => corner.Y);
+    private static readonly float[] s_ellipseXBack = Backwards(s_ellipseX);
+    private static readonly float[] s_ellipseYBack = Backwards(s_ellipseY);
     private static readonly Vector2[] s_ringCircle = UnitCircle.Of(RingPts);
 
     /// <summary>Paints <paramref name="s"/> where <paramref name="at"/> says.</summary>
@@ -131,12 +136,13 @@ internal static class ShapePainter
             float darkShare = jaw
                 ? MathF.Min(DarkShare, batch.MinLineThickness > 0f ? batch.MinLineThickness / (2f * s.P1.Y * MathF.Abs(at.ScaleY)) : 1.5f / (2f * s.P1.Y))
                 : DarkShare;
-            Body(batch, in s, pts, in ink, darkShare);
+            Body(batch, in s, pts, in ink, in at, darkShare);
         }
     }
 
     /// <summary>Fills a body polygon with cel-shading bands, or flat when the shape opts out (<c>shade: 0</c>) or renders a solid tint silhouette.</summary>
-    private static void Body(GeometryBatch batch, in CompiledVectorShape s, ReadOnlySpan<Vector2> pts, in ShapeInk ink, float darkShare = DarkShare)
+    private static void Body(
+        GeometryBatch batch, in CompiledVectorShape s, ReadOnlySpan<Vector2> pts, in ShapeInk ink, in ShapePlacement at, float darkShare = DarkShare)
     {
         if (ink.Flat || s.Shade <= 0f || pts.Length > GeometryBatch.MaxBandedVertices)
         {
@@ -145,18 +151,33 @@ internal static class ShapePainter
         }
 
         (ColorRgba top, ColorRgba bottom) = ShapeColouring.BandsOf(in s, ink.Fill);
+        // The batch bands from the top of the screen; a figure that lies is shaded from its own head, as one that stands.
+        if (at.IsLyingDown(out Vector2 down))
+        {
+            TurnedBands.Fill(batch, pts, down, new TurnedBands.Colours(top, ink.Fill, bottom), darkShare);
+            return;
+        }
+
         batch.FillConvexPolygonBanded(pts, top, ink.Fill, bottom, darkFrac: darkShare);
     }
 
     private static void EllipseCorners(Span<Vector2> pts, Vector2 center, Vector2 radii, Vector2 turn, bool invertOrder, in ShapePlacement at)
     {
-        for (int i = 0; i < EllipsePts; i++)
+        // Four corners at a time: a figure is mostly ellipses, and their corners were most of what it costs to draw.
+        ReadOnlySpan<float> xs = invertOrder ? s_ellipseXBack : s_ellipseX;
+        ReadOnlySpan<float> ys = invertOrder ? s_ellipseYBack : s_ellipseY;
+        for (int i = 0; i < EllipsePts; i += Vector128<float>.Count)
         {
-            Vector2 u = s_unitCircle[invertOrder ? (EllipsePts - 1 - i) : i];
-            float lx = u.X * radii.X;
-            float ly = u.Y * radii.Y;
-            Vector2 local = new(center.X + (lx * turn.X) - (ly * turn.Y), center.Y + (lx * turn.Y) + (ly * turn.X));
-            pts[i] = at.Place(local);
+            Vector128<float> lx = Vector128.Create(xs.Slice(i, 4)) * radii.X;
+            Vector128<float> ly = Vector128.Create(ys.Slice(i, 4)) * radii.Y;
+            (Vector128<float> x, Vector128<float> y) = at.Place(
+                Vector128.Create(center.X) + (lx * turn.X) - (ly * turn.Y),
+                Vector128.Create(center.Y) + (lx * turn.Y) + (ly * turn.X));
+            Span<Vector2> four = pts.Slice(i, 4);
+            four[0] = new Vector2(x.GetElement(0), y.GetElement(0));
+            four[1] = new Vector2(x.GetElement(1), y.GetElement(1));
+            four[2] = new Vector2(x.GetElement(2), y.GetElement(2));
+            four[3] = new Vector2(x.GetElement(3), y.GetElement(3));
         }
     }
 
@@ -179,7 +200,7 @@ internal static class ShapePainter
         if (!s.HasOutline || !ink.Flat || ink.Outline != ink.Fill)
         {
             QuadCorners(quad, c, new Vector2(hw, hh), new Vector2(cosL, sinL), in at);
-            Body(batch, in s, quad, in ink);
+            Body(batch, in s, quad, in ink, in at);
         }
     }
 
@@ -205,7 +226,7 @@ internal static class ShapePainter
             pts[i] = at.Place(rawPts[i]);
         }
 
-        Body(batch, in s, pts, in ink);
+        Body(batch, in s, pts, in ink, in at);
         if (s.HasOutline)
         {
             float stroke = MathF.Max(1f, s.OutlineThickness * MathF.Abs(at.ScaleX));
@@ -214,6 +235,13 @@ internal static class ShapePainter
                 batch.DrawLine(pts[i], pts[(i + 1) % pts.Length], ink.Outline, stroke);
             }
         }
+    }
+
+    private static float[] Backwards(float[] values)
+    {
+        float[] turned = [.. values];
+        Array.Reverse(turned);
+        return turned;
     }
 
     private static Vector2 Turn(float x, float y, float cos, float sin) => new((x * cos) - (y * sin), (x * sin) + (y * cos));

@@ -27,7 +27,7 @@ internal static class TreasureRewardModel
 
         double[] values = Values(content.Economy, table);
         double fishing = content.Economy.Fishing is { } water
-            ? FishingRewardModel.CastsPerHour(water.Rods[^1]) * table.Settings.FishingMapChance
+            ? FishingRewardModel.MostFishPerHour(water, water.Rods[^1]) * table.Settings.FishingMapChance
             : 0d;
 
         List<IncomeSourceRow> rows = [];

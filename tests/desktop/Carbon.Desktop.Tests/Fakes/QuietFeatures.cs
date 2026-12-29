@@ -56,6 +56,12 @@ internal sealed class QuietFeatures :
 
     FishingView IFishingSession.View => default;
 
+    FishFightView IFishingSession.Fight => default;
+
+    void IFishingSession.Advance(float seconds, bool held)
+    {
+    }
+
     FarmPlotStore? IFarmingSession.Plots => null;
 
     bool IFarmingSession.TryPlant(int tileX, int tileY) => false;

@@ -6,6 +6,7 @@ using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World.Props;
 using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Props;
 
@@ -23,10 +24,11 @@ internal sealed class CanopyPass(PropsInView props, LoadedArt art, HeroSight sig
             ref readonly CanopyPayload crown = ref crowns[order[i].Index];
             MapProp tree = crown.Prop;
             float sway = frame.Wind.Sway(tree.WorldPosition, tree.Scale);
-            byte alpha = sight.Over(SightKeys.Of(in tree, trunk: false), PropStance.CrownBox(in tree, art.Library), HeroSight.CrownFaded);
+            RectangleF box = PropStance.CrownBox(in tree, art.Library);
+            byte alpha = sight.Over(SightKeys.Of(in tree, trunk: false), box, HeroSight.CrownFaded);
             VectorPropRenderer.DrawCanopy(batch, in tree, art.Library, alpha, sway + crown.ShakeX);
             marks.Caps.OnCrown(batch, frame.Chunks, in tree, art.Library, sway + crown.ShakeX, alpha);
-            marks.Drips.AddCrown(frame.Chunks, in tree, PropStance.CrownBox(in tree, art.Library));
+            marks.Drips.AddCrown(frame.Chunks, in tree, box);
             if (alpha == 255)
             {
                 // Leaves leave the canopy centre and land on the ground about 12 units below the prop origin.

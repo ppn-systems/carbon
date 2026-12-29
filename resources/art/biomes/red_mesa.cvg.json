@@ -158,18 +158,73 @@
   "surface": {
     "pattern": "strata",
     "colors": [
-      "#A5553D",
-      "#BE6F4C",
-      "#974834",
-      "#CD875B",
-      "#B36245",
-      "#8B4130"
+      "#A85642",
+      "#B05C46",
+      "#BC6A4C"
     ],
-    "scale": 1.0,
+    "scale": 0.25,
     "variation": 0.03,
     "grain": 0.04
   },
   "decals": [
+    {
+      "id": "sandstone", "field": "litter",
+      "chance": 0.09,
+      "maxCount": 1,
+      "placement": "dry",
+      "jitter": true,
+      "variants": [
+        {
+          "shapes": [
+            {"kind": "rect", "x": 7.5, "y": 12, "w": 3, "h": 1.5, "color": "#CD875B"},
+            {"kind": "rect", "x": 6, "y": 13.5, "w": 9, "h": 1.5, "color": "#CD875B"},
+            {"kind": "rect", "x": 13.5, "y": 15, "w": 10.5, "h": 1.5, "color": "#CD875B"},
+            {"kind": "rect", "x": 24, "y": 16.5, "w": 3, "h": 1.5, "color": "#CD875B"},
+            {"kind": "rect", "x": 7.5, "y": 15, "w": 6, "h": 1.5, "color": "#974834"},
+            {"kind": "rect", "x": 12, "y": 16.5, "w": 10.5, "h": 1.5, "color": "#974834"},
+            {"kind": "rect", "x": 19.5, "y": 18, "w": 3, "h": 1.5, "color": "#974834"}
+          ]
+        },
+        {
+          "shapes": [
+            {"kind": "rect", "x": 4.5, "y": 19.5, "w": 4.5, "h": 1.5, "color": "#CD875B"},
+            {"kind": "rect", "x": 7.5, "y": 18, "w": 7.5, "h": 1.5, "color": "#CD875B"},
+            {"kind": "rect", "x": 13.5, "y": 16.5, "w": 9, "h": 1.5, "color": "#CD875B"},
+            {"kind": "rect", "x": 21, "y": 18, "w": 7.5, "h": 1.5, "color": "#CD875B"},
+            {"kind": "rect", "x": 9, "y": 19.5, "w": 4.5, "h": 1.5, "color": "#974834"},
+            {"kind": "rect", "x": 15, "y": 18, "w": 6, "h": 1.5, "color": "#974834"},
+            {"kind": "rect", "x": 22.5, "y": 19.5, "w": 4.5, "h": 1.5, "color": "#974834"},
+            {"kind": "rect", "x": 24, "y": 21, "w": 1.5, "h": 1.5, "color": "#974834"}
+          ]
+        },
+        {
+          "shapes": [
+            {"kind": "rect", "x": 7.5, "y": 12, "w": 4.5, "h": 1.5, "color": "#CD875B"},
+            {"kind": "rect", "x": 4.5, "y": 13.5, "w": 9, "h": 1.5, "color": "#CD875B"},
+            {"kind": "rect", "x": 6, "y": 15, "w": 4.5, "h": 1.5, "color": "#974834"},
+            {"kind": "rect", "x": 10.5, "y": 15, "w": 1.5, "h": 1.5, "color": "#974834"},
+            {"kind": "rect", "x": 19.5, "y": 19.5, "w": 6, "h": 1.5, "color": "#CD875B"},
+            {"kind": "rect", "x": 15, "y": 21, "w": 6, "h": 1.5, "color": "#CD875B"},
+            {"kind": "rect", "x": 24, "y": 18, "w": 3, "h": 1.5, "color": "#CD875B"},
+            {"kind": "rect", "x": 16.5, "y": 22.5, "w": 3, "h": 1.5, "color": "#974834"},
+            {"kind": "rect", "x": 21, "y": 21, "w": 4.5, "h": 1.5, "color": "#974834"}
+          ]
+        },
+        {
+          "shapes": [
+            {"kind": "rect", "x": 12, "y": 15, "w": 3, "h": 1.5, "color": "#CD875B"},
+            {"kind": "rect", "x": 9, "y": 16.5, "w": 9, "h": 1.5, "color": "#CD875B"},
+            {"kind": "rect", "x": 6, "y": 18, "w": 6, "h": 1.5, "color": "#CD875B"},
+            {"kind": "rect", "x": 12, "y": 18, "w": 10.5, "h": 1.5, "color": "#CD875B"},
+            {"kind": "rect", "x": 7.5, "y": 19.5, "w": 3, "h": 1.5, "color": "#974834"},
+            {"kind": "rect", "x": 10.5, "y": 19.5, "w": 9, "h": 1.5, "color": "#974834"},
+            {"kind": "rect", "x": 15, "y": 21, "w": 3, "h": 1.5, "color": "#974834"},
+            {"kind": "rect", "x": 24, "y": 19.5, "w": 3, "h": 1.5, "color": "#CD875B"},
+            {"kind": "rect", "x": 25.5, "y": 21, "w": 1.5, "h": 1.5, "color": "#974834"}
+          ]
+        }
+      ]
+    },
     {
       "id": "grave_litter",
       "chance": 0.035,

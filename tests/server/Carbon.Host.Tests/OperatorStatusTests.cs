@@ -124,17 +124,19 @@ public sealed partial class OperatorStatusTests
     }
 
     [Theory]
-    [InlineData(5, false)]
-    [InlineData(6, true)]
-    public void Reporter_Warns_WhenMoreThanFivePercentOfTheMinuteOverran_AtMostOnceAMinute(int slowOfAHundred, bool warns)
+    [InlineData(TickRate * 10, 15, false)]
+    [InlineData(TickRate * 10, 16, true)]
+    [InlineData(7, 1, false)]
+    [InlineData((TickRate * 10) - 1, (TickRate * 10) - 1, false)]
+    public void Reporter_Warns_WhenMoreThanFivePercentOfEnoughTicksOverran_AtMostOnceAMinute(int ticks, int slowTicks, bool warns)
     {
         ManualClock clock = new();
         TickStatistics statistics = new(TickRate, clock);
         ListLogger logger = new();
         ServerStatusReporter reporter = Reporter(statistics, clock, logger);
-        for (int i = 0; i < 100; i++)
+        for (int i = 0; i < ticks; i++)
         {
-            Tick(statistics, clock, i < slowOfAHundred ? 50 : 1, 0);
+            Tick(statistics, clock, i < slowTicks ? 50 : 1, 0);
         }
 
         reporter.Step();

@@ -12,23 +12,19 @@ using Carbon.Graphics.Batching.Common;
 namespace Carbon.Desktop.Hud.PlayerTrade;
 
 /// <summary>
-/// The gold steps and the Lock, Confirm and Cancel buttons of a trade. Only the step that can be taken next is ember: Lock
-/// while my offer is open, then Confirm once the countdown is over.
+/// The gold steps (<see cref="PlayerTradeGoldChips"/>) and the Lock, Confirm and Cancel buttons of a trade. Only the step
+/// that can be taken next is ember: Lock while my offer is open, then Confirm once the countdown is over.
 /// </summary>
 internal sealed class PlayerTradeActions
 {
-    private static readonly string[] s_chips = ["+1", "+10", "+100", "+1,000"];
     private static readonly ColorRgba s_countdown = UiPalette.EmberLight;
 
     private readonly CachedLabel<(int Seconds, int Version)> _countdown = new();
+    private readonly PlayerTradeGoldChips _gold = new();
 
     public void DrawSkin(in HudWindowFrame f, in PlayerTradeLayout layout, PlayerTradeView trade, DateTimeOffset now, bool pointerDown)
     {
-        for (int i = 0; i < PlayerTradeLayout.GoldChipCount; i++)
-        {
-            RectangleF chip = layout.GoldChip(i);
-            UiButton.Draw(f.SpriteBatch, f.Skin, in chip, UiButtonKind.Secondary, UiButton.Resolve(in chip, f.Mouse, pointerDown, !trade.MyLocked));
-        }
+        _gold.DrawSkin(in f, in layout, trade, pointerDown);
 
         foreach (PlayerTradeTarget target in (ReadOnlySpan<PlayerTradeTarget>)[PlayerTradeTarget.Lock, PlayerTradeTarget.Confirm, PlayerTradeTarget.Cancel])
         {
@@ -51,13 +47,7 @@ internal sealed class PlayerTradeActions
 
     public void DrawText(in HudWindowFrame f, in PlayerTradeLayout layout, PlayerTradeView trade, DateTimeOffset now, bool pointerDown)
     {
-        for (int i = 0; i < PlayerTradeLayout.GoldChipCount; i++)
-        {
-            RectangleF chip = layout.GoldChip(i);
-            string label = i < s_chips.Length ? s_chips[i] : GameText.Get("player_trade.gold_clear");
-            UiButton.DrawLabel(f.SpriteBatch, f.Font, label, in chip, UiButton.Resolve(in chip, f.Mouse, pointerDown, !trade.MyLocked));
-        }
-
+        _gold.DrawText(in f, in layout, trade, pointerDown);
         this.DrawLabel(in f, in layout, trade, PlayerTradeTarget.Lock, GameText.Get(trade.MyLocked ? "player_trade.unlock" : "player_trade.lock"), now, pointerDown);
         this.DrawLabel(in f, in layout, trade, PlayerTradeTarget.Confirm, this.ConfirmLabel(trade, now), now, pointerDown);
         this.DrawLabel(in f, in layout, trade, PlayerTradeTarget.Cancel, GameText.Get("player_trade.cancel"), now, pointerDown);

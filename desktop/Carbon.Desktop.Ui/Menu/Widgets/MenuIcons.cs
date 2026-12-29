@@ -34,6 +34,10 @@ internal static class MenuIcons
                 batch.DrawLine(c + new Vector2(-6f, 7f), c + new Vector2(6f, -7f), color, 2.5f);
                 batch.DrawLine(c + new Vector2(-6f, 1f), c + new Vector2(0f, 7f), color, 2f);
                 break;
+            case MenuFieldIcon.Search:
+                batch.DrawCircle(c + new Vector2(-2f, -2f), 5f, color, segments: 16, thickness: 2f);
+                batch.DrawLine(c + new Vector2(1.5f, 1.5f), c + new Vector2(6.5f, 6.5f), color, 2.5f);
+                break;
             case MenuFieldIcon.None:
             default:
                 break;

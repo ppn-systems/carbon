@@ -23,4 +23,16 @@ public sealed record FishingDocument
 
     /// <summary>Gets or sets the fish table.</summary>
     public IReadOnlyList<FishingFishEntry> Fish { get; set; } = [];
+
+    /// <summary>Gets or sets the rules of the contest after a strike.</summary>
+    public FishingFightEntry Fight { get; set; } = new();
+
+    /// <summary>Gets or sets the classes of weight.</summary>
+    public FishingSizeEntry Size { get; set; } = new();
+
+    /// <summary>Gets or sets what comes up instead of a fish.</summary>
+    public FishingRubbishEntry Rubbish { get; set; } = new();
+
+    /// <summary>Gets or sets the baits.</summary>
+    public IReadOnlyList<FishingBaitEntry> Bait { get; set; } = [];
 }

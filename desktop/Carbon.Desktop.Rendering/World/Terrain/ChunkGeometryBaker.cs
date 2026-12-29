@@ -3,7 +3,9 @@
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Desktop.Rendering.World.Terrain.Drifts;
 using Carbon.Desktop.Rendering.World.Terrain.Seams;
 using Carbon.Desktop.Rendering.World.Terrain.Shores;
 using Carbon.Desktop.Rendering.World.Terrain.Underground;
@@ -47,6 +49,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
     private readonly ShoreEdgeFinder _finder;
     private readonly ShoreBaker _shore;
     private readonly SeamBaker _seams;
+    private readonly PavingDriftBaker _drifts;
     private readonly CliffBaker _cliffs;
     private readonly UndergroundBaker _underground;
 
@@ -66,6 +69,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
         _finder = new ShoreEdgeFinder(_ground);
         _shore = new ShoreBaker(_ground, _finder);
         _seams = new SeamBaker(_ground);
+        _drifts = new PavingDriftBaker(_ground);
         _cliffs = new CliffBaker(this, _waterfalls);
         _underground = new UndergroundBaker(_ground);
     }
@@ -132,7 +136,11 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
                 int wtx = (chunk.ChunkX * Chunk2D.Size) + lx;
                 int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
                 int first = builder.VertexCount;
-                StructureTileBaker.BakeFloors(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize);
+                if (StructureTileBaker.BakeFloors(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize) == StructureKind.StoneFloor)
+                {
+                    _drifts.Bake(builder, world, lx, ly, new Vector2(tileWorldX, tileWorldY), (wtx, wty), art);
+                }
+
                 if (_traced[(ly * Chunk2D.Size) + lx])
                 {
                     TraceBaker.Bake(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize, art);

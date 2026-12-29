@@ -68,7 +68,7 @@ public sealed class FurnaceWindow : HudServerWindow<FurnaceView>
             if (this.DragSlot < 0 && f.Mouse is { } mouse &&
                 _widget.TryGetHovered(mouse, furnace, f.World, f.ViewportWidth, f.ViewportHeight, out ItemSlot item, out RectangleF anchor, out int bagSlot))
             {
-                _card.Render(in f, in item, in anchor, bagSlot);
+                _card.Render(f.CardSurface, in item, in anchor, bagSlot);
             }
         }
     }

@@ -3,8 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Carbon.Application.Bounties;
-using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -86,23 +84,5 @@ public sealed class IncomeSourceTests
             "wood_rod", "iron_rod", "crystal_rod", "silverthorn_rod", "emberite_rod", "starfall_rod");
         rows[0].GoldPerHour.Should().BeLessThan(rows[^1].GoldPerHour);
         rows.Should().OnlyContain(r => r.GoldPerHour / r.Hunting >= 0.18d);
-    }
-
-    [Fact]
-    public void BountyPools_MirrorTheServerBoard()
-    {
-        BalanceContent content = s_content.Value;
-        BountyBoardPolicy policy = BountyBoardPolicy.FromCatalogs(content.Creatures.Catalog, content.Economy.Items, content.Creatures.Spawning);
-
-        foreach (BountyTier tier in Enum.GetValues<BountyTier>())
-        {
-            if (tier is < BountyTier.Wood or > BountyTier.Mythic)
-            {
-                continue;
-            }
-
-            BountyRewardModel.Pool(content, tier).Select(d => d.ArchetypeId).Should()
-                .BeEquivalentTo(policy.GetTargetsForTier(tier), "tier {0}", tier);
-        }
     }
 }

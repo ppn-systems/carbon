@@ -8,6 +8,7 @@ using Carbon.Contracts.Items.Exchange.S2C;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Hud.Invitations;
 using Carbon.Desktop.Hud.PlayerTrade;
@@ -44,6 +45,26 @@ public sealed class PlayerTradePressTests : IDisposable
     }
 
     public void Dispose() => _stage.Dispose();
+
+    [Theory]
+    [InlineData("en", "+1,000")]
+    [InlineData("vi", "+1.000")]
+    public void TheGoldSteps_AreWrittenWithTheMarksOfTheLanguage(string language, string thousand)
+    {
+        string previous = GameText.Current.Language;
+        try
+        {
+            GameText.Current.SetLanguage(language).Should().BeTrue();
+            PlayerTradeGoldChips chips = new();
+
+            chips.Label(0).Should().Be("+1");
+            chips.Label(PlayerTradeLayout.GoldSteps.Length - 1).Should().Be(thousand);
+        }
+        finally
+        {
+            _ = GameText.Current.SetLanguage(previous);
+        }
+    }
 
     [Fact]
     public void Lock_AfterAStatusCameInSinceTheDrawing_NamesTheDrawnRevision()

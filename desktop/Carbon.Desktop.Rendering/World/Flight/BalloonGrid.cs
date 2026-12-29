@@ -7,14 +7,14 @@ namespace Carbon.Desktop.Rendering.World.Flight;
 
 /// <summary>
 /// A scratch picture the balloon's shapes are drawn into once, then read back as runs. Columns run from -26 to 25, rows
-/// from -86 to 1, both measured from the middle of the basket's foot.
+/// from -96 to 1, both measured from the middle of the basket's foot.
 /// </summary>
 internal sealed class BalloonGrid
 {
     private const int Left = -26;
-    private const int Top = -86;
+    private const int Top = -96;
     private const int Width = 52;
-    private const int Height = 88;
+    private const int Height = 98;
 
     private readonly (BalloonMaterial Material, byte Value)?[] _cells = new (BalloonMaterial, byte)?[Width * Height];
 

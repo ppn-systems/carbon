@@ -95,21 +95,9 @@ internal static class ConvexBandClipper
     /// <summary>Appends one convex slice as a fan of flat-coloured vertices. Slices with fewer than three points are skipped.</summary>
     private static void AppendSlice(ReadOnlySpan<Vector2> slice, ColorRgba color, ShapeBuffer shapes)
     {
-        if (slice.Length < 3)
+        if (slice.Length >= 3)
         {
-            return;
-        }
-
-        int first = shapes.NextVertex;
-        uint packedColor = color.PackedValue;
-        for (int i = 0; i < slice.Length; i++)
-        {
-            shapes.AddVertex(slice[i].X, slice[i].Y, packedColor);
-        }
-
-        for (int i = 1; i < slice.Length - 1; i++)
-        {
-            shapes.AddTriangle(first, first + i, first + i + 1);
+            shapes.AddFan(slice, color.PackedValue);
         }
     }
 
@@ -123,14 +111,18 @@ internal static class ConvexBandClipper
     /// <returns>Number of vertices written to <paramref name="dst"/>.</returns>
     private static int ClipByY(ReadOnlySpan<Vector2> src, Span<Vector2> dst, float y, bool keepAbove)
     {
-        int count = 0;
-        for (int i = 0; i < src.Length; i++)
+        if (src.IsEmpty)
         {
-            Vector2 a = src[i];
-            Vector2 b = src[(i + 1) % src.Length];
-            bool aInside = keepAbove ? a.Y <= y : a.Y >= y;
-            bool bInside = keepAbove ? b.Y <= y : b.Y >= y;
+            return 0;
+        }
 
+        int count = 0;
+        Vector2 a = src[0];
+        bool aInside = keepAbove ? a.Y <= y : a.Y >= y;
+        for (int i = 1; i <= src.Length; i++)
+        {
+            Vector2 b = i < src.Length ? src[i] : src[0];
+            bool bInside = keepAbove ? b.Y <= y : b.Y >= y;
             if (aInside)
             {
                 dst[count++] = a;
@@ -141,6 +133,9 @@ internal static class ConvexBandClipper
                 float t = (y - a.Y) / (b.Y - a.Y);
                 dst[count++] = Vector2.Lerp(a, b, t);
             }
+
+            a = b;
+            aInside = bInside;
         }
 
         return count;

@@ -20,6 +20,7 @@ public sealed class GameFontSet : IDisposable
         this.Arcane = shared;
         this.Numeric = shared;
         this.Wordmark = shared;
+        this.Heading = shared;
         this.Caption = shared;
         this.NumericCaption = shared;
     }
@@ -54,6 +55,7 @@ public sealed class GameFontSet : IDisposable
         this.Arcane = arcane;
         this.Numeric = numeric;
         this.Wordmark = wordmark;
+        this.Heading = display;
         this.Caption = caption;
         this.NumericCaption = numericCaption;
     }
@@ -73,6 +75,12 @@ public sealed class GameFontSet : IDisposable
     /// <summary>Gets the font of the game's name, baked for 3x drawing; its face is the same in every language.</summary>
     public BitmapFont Wordmark { get; }
 
+    /// <summary>
+    /// Gets the display face baked at the size of a page heading (20 px at 1x); draw it at scale 1. The display font
+    /// itself when none was baked.
+    /// </summary>
+    public BitmapFont Heading { get; init; }
+
     /// <summary>Gets the UI font baked at the caption size (12 px at 1x); draw it at scale 1.</summary>
     public BitmapFont Caption { get; }
 
@@ -91,7 +99,7 @@ public sealed class GameFontSet : IDisposable
     /// <inheritdoc/>
     public void Dispose()
     {
-        BitmapFont[] fonts = [this.Ui, this.Display, this.Arcane, this.Numeric, this.Wordmark, this.Caption, this.NumericCaption];
+        BitmapFont[] fonts = [this.Ui, this.Display, this.Arcane, this.Numeric, this.Wordmark, this.Heading, this.Caption, this.NumericCaption];
         for (int i = 0; i < fonts.Length; i++)
         {
             if (Array.IndexOf(fonts, fonts[i], 0, i) < 0)

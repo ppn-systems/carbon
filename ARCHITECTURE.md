@@ -266,15 +266,23 @@ flowchart LR
     scope["Scope & Tree-Dedup (tools/ci/scope.py)"] --> analyze["Analyze (TreatWarningsAsErrors + Roslyn Guards)"]
     scope --> docker["Docker Native AOT (--verify-boot)"]
     scope --> build["Build Once (layer and test solutions)"]
-    build --> suites["Layer, Engine, Graphics & Architecture Suites"]
-    build --> desktop["Sharded Desktop + Live Loopback"]
-    build --> host["Sharded Server"]
+    scope --> dbg["Build Debug (Host, Desktop & Debug Overrides)"]
+    build --> fast["Test Fast Suites (Contracts, Graphics, Server Config)"]
+    build --> arch["Test Architecture"]
+    build --> engine["Test Engine (maps + core)"]
+    build --> desktop["Sharded Desktop (3 jobs)"]
+    build --> live["Live Loopback & Load Bots"]
+    build --> host["Sharded Server (3 jobs)"]
     build --> pg["PostgreSQL 17 Stores"]
     build --> smoke["Headless Xvfb GL Smoke (tools/screenshots/smoke.sh)"]
+    dbg --> smoke
     analyze --> ok["CI OK"]
     docker --> ok
-    suites --> ok
+    fast --> ok
+    arch --> ok
+    engine --> ok
     desktop --> ok
+    live --> ok
     host --> ok
     pg --> ok
     smoke --> ok

@@ -65,14 +65,20 @@ internal static class HeldItemRenderer
         return held.ToWorld(item.TipPoint);
     }
 
-    // Three art pixels of hand closed over the grip, inside one pixel of ink.
-    private static void DrawFist(GeometryBatch batch, Vector2 hand, float pixel, ColorRgba skin)
+    // A round hand of four art pixels closed over the grip, inside one pixel of ink, lit from the upper left, with the crease
+    // of the thumb across the side the grip leaves by.
+    internal static void DrawFist(GeometryBatch batch, Vector2 hand, float pixel, ColorRgba skin)
     {
-        float left = MathF.Round((hand.X / pixel) - 1.5f) * pixel;
-        float top = MathF.Round((hand.Y / pixel) - 1.5f) * pixel;
-        batch.FillRectangle(new RectangleF(left - pixel, top, 5f * pixel, 3f * pixel), RigInk.Outline);
-        batch.FillRectangle(new RectangleF(left, top - pixel, 3f * pixel, 5f * pixel), RigInk.Outline);
-        batch.FillRectangle(new RectangleF(left, top, 3f * pixel, 3f * pixel), skin);
-        batch.FillRectangle(new RectangleF(left, top + (2f * pixel), 3f * pixel, pixel), ShadeRamp.For(skin).Bottom);
+        float left = MathF.Round((hand.X / pixel) - 2f) * pixel;
+        float top = MathF.Round((hand.Y / pixel) - 2f) * pixel;
+        (ColorRgba lit, ColorRgba shade) = ShadeRamp.ForSkin(skin);
+        batch.FillRectangle(new RectangleF(left - pixel, top, 6f * pixel, 4f * pixel), RigInk.Outline);
+        batch.FillRectangle(new RectangleF(left, top - pixel, 4f * pixel, 6f * pixel), RigInk.Outline);
+        batch.FillRectangle(new RectangleF(left, top + pixel, 4f * pixel, 2f * pixel), skin);
+        batch.FillRectangle(new RectangleF(left + pixel, top, 2f * pixel, 4f * pixel), skin);
+        batch.FillRectangle(new RectangleF(left + (3f * pixel), top + pixel, pixel, 2f * pixel), shade);
+        batch.FillRectangle(new RectangleF(left + pixel, top + (3f * pixel), 2f * pixel, pixel), shade);
+        batch.FillRectangle(new RectangleF(left + pixel, top + pixel, pixel, pixel), lit);
+        batch.FillRectangle(new RectangleF(left + (2f * pixel), top + (2f * pixel), 2f * pixel, pixel), RigInk.Outline);
     }
 }

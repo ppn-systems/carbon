@@ -95,7 +95,7 @@ public sealed class MenuCheckboxNoteTests : IDisposable
     private static SingleplayerWorldScene WorldForm(MenuRecordStage stage)
     {
         SingleplayerWorldScene worlds = (SingleplayerWorldScene)stage.Open("worlds");
-        stage.Send(worlds, "click:823,624");
+        stage.Send(worlds, "click:640,424"); // Create, in the empty box
         worlds.IsCreateMode.Should().BeTrue();
         return worlds;
     }

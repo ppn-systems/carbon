@@ -177,7 +177,7 @@ public sealed class PrimaryActionTests
         ActionHarness h = new();
         h.Player.Progression.SetSkillRank(SkillCatalog.VitalSurgeId, 1);
         _ = h.Player.Progression.TryAutoAssignSkill(SkillCatalog.VitalSurgeId);
-        h.Host.RecomputeDerivedStats(h.Player);
+        h.Host.RecomputeStats(h.Player);
         h.Player.RestoreMana(999f);
         h.Player.CurrentStamina = 10f;
         float maxMana = h.Player.Stats.MaxMana;
@@ -203,7 +203,7 @@ public sealed class PrimaryActionTests
 
         h.Player.Progression.SetSkillRank(SkillCatalog.VitalSurgeId, 1);
         _ = h.Player.Progression.TryAutoAssignSkill(SkillCatalog.VitalSurgeId);
-        h.Host.RecomputeDerivedStats(h.Player);
+        h.Host.RecomputeStats(h.Player);
         h.Player.CurrentMana = 0f;
         h.Attack(); // no mana
 
@@ -218,7 +218,7 @@ public sealed class PrimaryActionTests
         h.Player.Progression.SetSkillRank(TestSkillIds.ThunderstrikeId, 1);
         _ = h.Player.Progression.TryAutoAssignSkill(TestSkillIds.ShadowDashId);
         _ = h.Player.Progression.TryAutoAssignSkill(TestSkillIds.ThunderstrikeId);
-        h.Host.RecomputeDerivedStats(h.Player);
+        h.Host.RecomputeStats(h.Player);
         h.Player.RestoreMana(999f);
         h.Player.RestoreStamina(999f);
         h.Hold(new ItemSlot(h.Find(i => i.BaseDamage > 0f && i.ProjectileSpeed <= 0f).Id, 1));
@@ -347,7 +347,7 @@ public sealed class PrimaryActionTests
                 h.Player.Inventory.SetSlot(PlayerInventoryLayout.HeadSlot + i, new ItemSlot(h.Rules.ItemCatalog.ResolveId(armor[i]), 1, Durability: 100f));
             }
 
-            h.Host.RecomputeDerivedStats(h.Player);
+            h.Host.RecomputeStats(h.Player);
             Entity mob = h.SpawnMonster(100_000f);
 
             h.Attack();
@@ -393,7 +393,7 @@ public sealed class PrimaryActionTests
         ActionHarness h = new();
         uint chest = h.Rules.ItemCatalog.ResolveId("iron_chestplate");
         h.Player.Inventory.SetSlot(PlayerInventoryLayout.ChestSlot, new ItemSlot(chest, 1, InstanceId: 5, Durability: 0.4f));
-        h.Host.RecomputeDerivedStats(h.Player);
+        h.Host.RecomputeStats(h.Player);
         float defenseWithArmor = h.Player.Stats.Defense;
 
         h.Wear.WearArmor(h.Player, 0.5f);
@@ -857,7 +857,7 @@ public sealed class PrimaryActionTests
     {
         ActionHarness h = new();
         h.Player.Progression.SetSkillRank(SkillCatalog.WhirlwindId, 1);
-        h.Host.RecomputeDerivedStats(h.Player);
+        h.Host.RecomputeStats(h.Player);
         h.Player.RestoreMana(999f);
         h.Player.RestoreStamina(999f);
         float manaBefore = h.Player.CurrentMana;
@@ -925,7 +925,7 @@ public sealed class PrimaryActionTests
         ActionHarness h = new();
         h.Host.EffectiveLevel = level;
         h.Hold(held);
-        h.Host.RecomputeDerivedStats(h.Player);
+        h.Host.RecomputeStats(h.Player);
         Entity mob = h.SpawnMonster(100000f);
         h.Attack();
         return 100000f - h.Simulation.Entities.GetHealth(mob).Current;
@@ -938,7 +938,7 @@ public sealed class PrimaryActionTests
         h.Player.Progression.SetSkillRank(SkillCatalog.WhirlwindId, 1);
         _ = h.Player.Progression.TryAutoAssignSkill(SkillCatalog.WhirlwindId);
         h.Hold(held);
-        h.Host.RecomputeDerivedStats(h.Player);
+        h.Host.RecomputeStats(h.Player);
         h.Player.RestoreMana(999f);
         h.Player.RestoreStamina(999f);
         Entity mob = h.SpawnMonster(100000f);

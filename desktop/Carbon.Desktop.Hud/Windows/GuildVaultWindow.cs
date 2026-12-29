@@ -83,7 +83,7 @@ public sealed class GuildVaultWindow : HudServerWindow<GuildVaultContents>
             if (!view.ShowLog && view.DragBagSlot < 0 && view.DragVaultSlot < 0 && f.Mouse is { } mouse &&
                 GuildVaultModalWidget.TryGetHovered(mouse, vault, f.World, f.ViewportWidth, f.ViewportHeight, out ItemSlot item, out RectangleF anchor, out int bagSlot))
             {
-                _card.Render(in f, in item, in anchor, bagSlot);
+                _card.Render(f.CardSurface, in item, in anchor, bagSlot);
             }
         }
     }

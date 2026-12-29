@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
@@ -168,6 +169,22 @@ public sealed class BossLairSystemTests
         arena.Boss.IsValid.Should().BeTrue("the boss rises once the timer has run out");
     }
 
+    [Theory]
+    [InlineData(BossLairSystem.PrepareDistance - 100f, true)]
+    [InlineData(BossLairSystem.PrepareDistance + 100f, false)]
+    public void Update_ACellBeyondTheScan_IsAnnouncedOnlyWhenItIsNear(float beyondTheScan, bool announced)
+    {
+        const float cellEdge = 32_768f;
+        LairArena arena = new();
+        arena.Player(new Vector2(cellEdge - arena.Lairs.ActivationRadius - beyondTheScan, 16_000f));
+
+        arena.Step(arena.Config.ScanIntervalTicks);
+
+        arena.Source.Prepared.Contains((1, 0)).Should().Be(announced);
+        arena.Source.Prepared.Should().NotContain((0, 0), "the scan itself looks that cell up");
+        arena.Source.Lookups.Should().Be(1, "announcing a cell looks nothing up");
+    }
+
     [Fact]
     public void Constructor_NonBossMonster_IsRejected()
     {
@@ -236,6 +253,9 @@ public sealed class BossLairSystemTests
 
         public int Lookups { get; private set; }
 
+        /// <summary>Gets the cells announced to the source.</summary>
+        public HashSet<(int X, int Y)> Prepared { get; } = [];
+
         /// <summary>Where the lair is now; <see langword="null"/> once its ground is all built on.</summary>
         public Vector2? Free { get; set; } = s_lair;
 
@@ -245,6 +265,8 @@ public sealed class BossLairSystemTests
             anchor = this.Free ?? default;
             return this.Free is not null && cellX == 1 && cellY == 0;
         }
+
+        public void Prepare(int cellX, int cellY) => _ = this.Prepared.Add((cellX, cellY));
     }
 
     private sealed class LairArena

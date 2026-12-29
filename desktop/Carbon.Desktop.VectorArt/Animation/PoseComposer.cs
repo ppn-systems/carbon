@@ -102,6 +102,7 @@ internal static class PoseComposer
             if (sideways is not null)
             {
                 SideJoints.Hold(sideways, added);
+                ProfileLimbs.Hold(sideways, added);
                 if (crowned)
                 {
                     SideJoints.Crown(sideways, added);

@@ -174,13 +174,17 @@ Pull requests to `master` are validated by the CI workflow (`.github/workflows/c
 | Job | Description |
 | :--- | :--- |
 | **Build once** | The layer and test solutions in `Release` with `TreatWarningsAsErrors`, without analyzers, for the test jobs |
+| **Build Debug** | `Carbon.Host` and `Carbon.Desktop` in `Debug`, and the `Debug` override tests, in parallel with **Build once** |
 | **Lint workflow YAML** | The workflow files under `.github/` |
-| **Analyze** | `Carbon.slnx` and the architecture tests in `Release` with the analyzers |
-| **Test suites** | Contracts, engine, graphics, server configuration, architecture and load bots, one after another; the job names each suite that failed |
-| **Test desktop** | The desktop suite in several processes, then two live clients |
-| **Test server** | The server suite in two jobs of several processes |
+| **Analyze** | `Carbon.slnx` and `tests/Carbon.Architecture.Tests.slnx` in `Release` with the analyzers |
+| **Test fast suites** | Contracts, graphics and server configuration, one after another; the job names each suite that failed |
+| **Test architecture** | The repository architecture and living-document guards (`tests/Carbon.Architecture.Tests.slnx`) |
+| **Test engine** | The engine and tool suites split across parallel `maps` and `core` jobs |
+| **Test desktop** | The desktop suite split across three jobs of several processes |
+| **Test live clients and load bots** | Two live clients over loopback and `tests/Carbon.LoadBots.Tests.slnx`, one after the other on a quiet runner |
+| **Test server** | The server suite in three jobs of several processes |
 | **Test PostgreSQL stores** | The PostgreSQL cases of the store tests |
-| **Debug build and drawn frame** | A Debug server and one rendered frame |
+| **Debug build and drawn frame** | The headless scenes of `tools/screenshots/smoke.sh` against the `Debug` server |
 | **Build the server image** | `deploy/Dockerfile.host`, started with `--verify-boot` |
 | **CI OK** | The one verdict of all of the above |
 

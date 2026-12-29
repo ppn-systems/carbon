@@ -11,8 +11,10 @@ namespace Carbon.Abstractions.World.Codex;
 /// <param name="Kills">Monsters with recorded kills.</param>
 /// <param name="DiscoveredItemIds">Discovered item IDs.</param>
 /// <param name="Drops">Unlocked Tier-3 drops.</param>
+/// <param name="FishRecords">The heaviest landed of each fish.</param>
 public readonly record struct WorldCodexOutcome(
     uint DiscoveredBiomeMask,
     CodexKillWire[] Kills,
     ushort[] DiscoveredItemIds,
-    CodexDropWire[] Drops);
+    CodexDropWire[] Drops,
+    CodexFishWire[] FishRecords);

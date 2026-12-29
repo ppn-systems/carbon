@@ -32,4 +32,8 @@ public sealed partial class CodexChangedEvent : PacketBase<CodexChangedEvent>, I
     /// <summary>Unlocked Tier-3 drops.</summary>
     [SerializeOrder(3)]
     public CodexDropWire[] Drops { get; set; } = [];
+
+    /// <summary>The heaviest landed of each fish.</summary>
+    [SerializeOrder(4)]
+    public CodexFishWire[] FishRecords { get; set; } = [];
 }

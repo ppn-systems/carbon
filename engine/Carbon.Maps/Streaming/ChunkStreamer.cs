@@ -24,7 +24,7 @@ public sealed class ChunkStreamer
     private readonly Lock _gate;
     private readonly float _frequency;
     private readonly float _tileSize;
-    private readonly ConcurrentDictionary<long, Chunk2D> _active = new(ChunkKeyComparer.Instance);
+    private readonly ResidentChunks _active = new();
     private readonly List<Resident> _residents = new(128);
     private readonly ConcurrentQueue<Chunk2D> _pool = new();
     private readonly List<Chunk2D> _evictionBuffer = new();
@@ -93,20 +93,19 @@ public sealed class ChunkStreamer
 
     /// <summary>Gets a resident chunk without generating it.</summary>
     public bool TryGet(int chunkX, int chunkY, out Chunk2D? chunk) =>
-        _active.TryGetValue(Chunk2D.PackKey(chunkX, chunkY), out chunk);
+        _active.TryGet(chunkX, chunkY, out chunk);
 
     /// <summary>Gets a resident chunk or generates it (recycling a pooled instance).</summary>
     public Chunk2D GetOrCreate(int chunkX, int chunkY)
     {
-        long key = Chunk2D.PackKey(chunkX, chunkY);
-        if (_active.TryGetValue(key, out Chunk2D? existing))
+        if (_active.TryGet(chunkX, chunkY, out Chunk2D? existing))
         {
             return existing;
         }
 
         lock (_gate)
         {
-            Chunk2D chunk = this.GetOrCreateLocked(key, chunkX, chunkY, out bool created);
+            Chunk2D chunk = this.GetOrCreateLocked(chunkX, chunkY, out bool created);
             if (created)
             {
                 this.MarkResidencyChangedLocked();
@@ -139,15 +138,14 @@ public sealed class ChunkStreamer
     /// <summary>Regenerates a resident chunk atomically so readers never see a partially reset chunk. Call under the lock.</summary>
     internal void RebuildIfResident(int chunkX, int chunkY)
     {
-        long key = Chunk2D.PackKey(chunkX, chunkY);
-        if (!_active.TryGetValue(key, out Chunk2D? previous))
+        if (!_active.TryGet(chunkX, chunkY, out Chunk2D? previous))
         {
             return;
         }
 
         Chunk2D replacement = _pool.TryDequeue(out Chunk2D? recycled) ? recycled : new Chunk2D(chunkX, chunkY);
         this.Build(replacement, chunkX, chunkY);
-        _active[key] = replacement;
+        _active.Put(replacement);
         Span<Resident> residents = CollectionsMarshal.AsSpan(_residents);
         for (int i = 0; i < residents.Length; i++)
         {
@@ -186,15 +184,14 @@ public sealed class ChunkStreamer
         {
             for (int cx = centerChunkX - loadRadius; cx <= centerChunkX + loadRadius; cx++)
             {
-                long key = Chunk2D.PackKey(cx, cy);
-                if (_active.ContainsKey(key))
+                if (_active.TryGet(cx, cy, out _))
                 {
                     continue;
                 }
 
                 lock (_gate)
                 {
-                    _ = this.GetOrCreateLocked(key, cx, cy, out bool created);
+                    _ = this.GetOrCreateLocked(cx, cy, out bool created);
                     changed |= created;
                 }
             }
@@ -234,12 +231,12 @@ public sealed class ChunkStreamer
             _evictionBuffer.Sort(s_rowMajor);
             for (int i = 0; i < _evictionBuffer.Count; i++)
             {
-                long key = _evictionBuffer[i].Key;
-                if (_active.TryRemove(key, out Chunk2D? evicted))
+                Chunk2D evicted = _evictionBuffer[i];
+                if (_active.Remove(evicted))
                 {
                     _pool.Enqueue(evicted);
                     changed = true;
-                    this.Evicted?.Invoke(key);
+                    this.Evicted?.Invoke(evicted.Key);
                 }
             }
 
@@ -292,10 +289,10 @@ public sealed class ChunkStreamer
         Math.Max(Math.Abs(chunk.ChunkX - keeper.X), Math.Abs(chunk.ChunkY - keeper.Y)) <= keeper.Radius;
 
     // Call under the lock. Publishes a fully built chunk to _active; the caller rebuilds the snapshot.
-    private Chunk2D GetOrCreateLocked(long key, int chunkX, int chunkY, out bool created)
+    private Chunk2D GetOrCreateLocked(int chunkX, int chunkY, out bool created)
     {
         // Double-check: another thread may have created it while we waited for the lock.
-        if (_active.TryGetValue(key, out Chunk2D? existing))
+        if (_active.TryGet(chunkX, chunkY, out Chunk2D? existing))
         {
             created = false;
             return existing;
@@ -305,7 +302,7 @@ public sealed class ChunkStreamer
         this.Build(chunk, chunkX, chunkY);
 
         // Publish only once fully populated, so readers never see a half-built chunk.
-        _active[key] = chunk;
+        _active.Put(chunk);
         _residents.Add(new Resident { Chunk = chunk });
         created = true;
         return chunk;

@@ -132,7 +132,7 @@ internal sealed class ClassSkillsModalWidget
             _page.DrawSkin(in f, in layout, shown, in drill);
         }
 
-        _strip.DrawSkin(in f, in layout, open);
+        _strip.DrawSkin(in f, in layout, _book, _equipped, open);
         f.SpriteBatch.End();
 
         f.Geometry.Begin(f.ScreenProj);

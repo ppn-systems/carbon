@@ -24,10 +24,11 @@ public sealed partial class FishingWorldTests
         f.StepToBite();
         f.World.TryFishingReel(Conn).Should().Be(OpStatus.Ok);
         f.Step(1);
+        f.LandFish();
 
         f.Sink.AnglersSeen.Should().OnlyContain(seen => seen.Recipients.SequenceEqual(new[] { PartnerConn }));
         f.Sink.AnglersSeen.Should().OnlyContain(seen => seen.NetworkId == f.HeroNetworkId && seen.TileX == f.WaterX && seen.TileY == f.StandY);
-        f.Sink.AnglersSeen.Select(seen => seen.Cast).Should().Equal(SeenCast.Thrown, SeenCast.Landed);
+        f.Sink.AnglersSeen.Select(seen => seen.Cast).Should().Equal(SeenCast.Thrown, SeenCast.Fighting, SeenCast.Landed);
     }
 
     [Fact]
@@ -38,6 +39,7 @@ public sealed partial class FishingWorldTests
         f.StepToBite();
         f.World.TryFishingReel(Conn).Should().Be(OpStatus.Ok);
         f.Step(1);
+        f.LandFish();
 
         f.Sink.AnglersSeen.Should().BeEmpty();
     }
@@ -115,7 +117,7 @@ public sealed partial class FishingWorldTests
 
         string[] since = [.. sink.Text.Split('\n').Skip(before - 1)];
         string[] seen = [.. since.Where(line => line.StartsWith("SendAnglerSeenEvent", System.StringComparison.Ordinal))];
-        seen.Should().Equal($"SendAnglerSeenEvent [{PartnerConn},] {f.HeroNetworkId} {SeenCast.Lying} {f.WaterX} {f.StandY} 0");
+        seen.Should().Equal($"SendAnglerSeenEvent [{PartnerConn},] {f.HeroNetworkId} {SeenCast.Lying} {f.WaterX} {f.StandY} 0 None");
         int spawn = System.Array.FindIndex(since, line => line.StartsWith($"SendEntityEnteredViewEvent {PartnerConn} ", System.StringComparison.Ordinal) &&
             line.Contains($"{f.HeroNetworkId}", System.StringComparison.Ordinal));
         spawn.Should().BeInRange(0, System.Array.IndexOf(since, seen[0]) - 1, "the angler is spawned before their line is told of");
@@ -148,6 +150,8 @@ public sealed partial class FishingWorldTests
 
         f.World.TryFishingReel(Conn).Should().Be(OpStatus.Ok);
         f.Step(1);
+        f.Sink.AnglersSeen.Should().OnlyContain(seen => seen.ItemId == 0, "a contest names no fish either");
+        f.LandFish();
 
         f.Sink.AnglersSeen[^1].Cast.Should().Be(SeenCast.Landed);
         f.Sink.AnglersSeen[^1].ItemId.Should().Be((ushort)f.LastStatus().ItemId).And.NotBe(0);
@@ -176,6 +180,9 @@ public sealed partial class FishingWorldTests
     [InlineData(FishingPhase.Bite, FishingPhase.Caught, SeenCast.Landed)]
     [InlineData(FishingPhase.Waiting, FishingPhase.Cancelled, SeenCast.CalledOff)]
     [InlineData(FishingPhase.Bite, FishingPhase.Cancelled, SeenCast.CalledOff)]
+    [InlineData(FishingPhase.Fighting, FishingPhase.Caught, SeenCast.Landed)]
+    [InlineData(FishingPhase.Fighting, FishingPhase.Lost, SeenCast.GotAway)]
+    [InlineData(FishingPhase.Fighting, FishingPhase.Cancelled, SeenCast.CalledOff)]
     public void EveryEnd_LooksLikeWhatItWas(FishingPhase before, FishingPhase result, SeenCast seen) =>
         EndSeenByOthers.Of(before, result).Should().Be(seen);
 

@@ -42,6 +42,16 @@ public sealed class SeenCastTests
     public void ASeenCast_PlaysItsBiteFirst(SeenCast cast, float age, string moment) =>
         SeenCastStory.MomentOf(new RemoteCast(cast, 4, 5, Age: age), still: false).ToString().Should().Be(moment);
 
+    [Theory]
+    [InlineData(SeenCast.Fighting, 0f, "Fight")]
+    [InlineData(SeenCast.Fighting, 9f, "Fight")]
+    [InlineData(SeenCast.Landed, 0f, "Lift")]
+    [InlineData(SeenCast.Landed, 0.49f, "Lift")]
+    [InlineData(SeenCast.GotAway, 0f, "Snap")]
+    public void ACastSeenFighting_EndsWithoutPlayingABite(SeenCast cast, float age, string moment) =>
+        SeenCastStory.MomentOf(new RemoteCast(cast, 4, 5, Age: age, AfterFight: cast != SeenCast.Fighting), still: false)
+            .ToString().Should().Be(moment);
+
     [Fact]
     public void ALineFoundLying_ShowsNoLandingRing()
     {

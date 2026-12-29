@@ -13,21 +13,21 @@ internal static class AchievementMedal
 
     private const float Cell = 2f;
 
-    // o outline, b brass, l lit brass, d shaded brass, r ribbon, s ribbon shade
+    // o outline, b brass, l lit rim, d shaded rim, G the star's lit half, g its shaded half, r ribbon, s ribbon shade
     private static readonly string[] s_rows =
     [
-        ".oooo..oooo.",
         ".orro..orso.",
         "..orsoorso..",
-        "...orssso...",
         "...oooooo...",
         "..ollllbbo..",
-        ".ollboobbdo.",
-        ".olboooobdo.",
-        ".olbboobbdo.",
-        ".obbobbobdo.",
+        ".olbbGgbbdo.",
+        "olbbbGgbbbdo",
+        "olGGGGggggdo",
+        "olbGGGgggbdo",
+        "olbbGGggbbdo",
+        ".obGGbbggdo.",
         "..obbbbbdo..",
-        "...oddddo...",
+        "...oooooo...",
     ];
 
     /// <summary>Draws the medal with its upper left corner at <paramref name="at"/>.</summary>
@@ -60,8 +60,10 @@ internal static class AchievementMedal
     private static ColorRgba Colour(char ink) => ink switch
     {
         'l' => new ColorRgba(255, 240, 196),
-        'b' => new ColorRgba(224, 202, 152),
+        'b' => new ColorRgba(236, 214, 160),
         'd' => new ColorRgba(160, 124, 86),
+        'G' => new ColorRgba(228, 154, 32),
+        'g' => new ColorRgba(188, 114, 24),
         'r' => new ColorRgba(188, 76, 82),
         's' => new ColorRgba(112, 42, 66),
         _ => new ColorRgba(15, 23, 42),

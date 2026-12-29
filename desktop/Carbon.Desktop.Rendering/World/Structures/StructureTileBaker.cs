@@ -23,8 +23,11 @@ namespace Carbon.Desktop.Rendering.World.Structures;
 /// </summary>
 internal static class StructureTileBaker
 {
-    /// <summary>Bakes the floor of one tile: its own, or the one beneath what stands on it.</summary>
-    public static void BakeFloors(
+    /// <summary>
+    /// Bakes the floor of one tile: its own, or the one beneath what stands on it, and returns which floor that is;
+    /// <see cref="StructureKind.None"/> where none shows.
+    /// </summary>
+    public static StructureKind BakeFloors(
         ChunkMeshBuilder builder,
         int wtx,
         int wty,
@@ -36,30 +39,48 @@ internal static class StructureTileBaker
         OutpostGroundBaker.Bake(builder, wtx, wty, x, y, world, tileSize);
         if (!world.Buildings.TryGetStructure(wtx, wty, out StructureTile structure))
         {
-            return;
+            return StructureKind.None;
         }
 
-        if (structure.Category == StructureCategory.Floor)
+        StructureKind laid = FloorOf(world, wtx, wty, in structure);
+        if (laid != StructureKind.None)
         {
-            FloorBaker.Bake(builder, wtx, wty, x, y, structure.Type, world, tileSize);
-        }
-        else if (world.Records.TryGetRecord(wtx, wty, out StructureRecord record) && record.FloorBeneath != StructureKind.None)
-        {
-            FloorBaker.Bake(builder, wtx, wty, x, y, record.FloorBeneath, world, tileSize);
-        }
-        else if (structure.Category == StructureCategory.Door && TryGetRoomFloor(world, wtx, wty, out StructureKind floor))
-        {
-            FloorBaker.Bake(builder, wtx, wty, x, y, floor, world, tileSize);
-        }
-        else if (structure.Category == StructureCategory.Pillar && TryGetFloorAround(world, wtx, wty, out StructureKind paving))
-        {
-            FloorBaker.Bake(builder, wtx, wty, x, y, paving, world, tileSize);
+            FloorBaker.Bake(builder, wtx, wty, x, y, laid, world, tileSize);
         }
 
         if (FloorSitesUnderPieces.StageAt(world, wtx, wty) is var stage and not ConstructionStage.None)
         {
             UnderFloorSiteBaker.Bake(builder, x, y, tileSize, stage);
         }
+
+        return laid;
+    }
+
+    // The floor of a tile that holds something: the floor itself, the one recorded beneath, or the one a door or a post
+    // takes from what lies beside it.
+    private static StructureKind FloorOf(ChunkWorld2D world, int wtx, int wty, in StructureTile structure)
+    {
+        if (structure.Category == StructureCategory.Floor)
+        {
+            return structure.Type;
+        }
+
+        if (world.Records.TryGetRecord(wtx, wty, out StructureRecord record) && record.FloorBeneath != StructureKind.None)
+        {
+            return record.FloorBeneath;
+        }
+
+        StructureKind floor = StructureKind.None;
+        if (structure.Category == StructureCategory.Door)
+        {
+            _ = TryGetRoomFloor(world, wtx, wty, out floor);
+        }
+        else if (structure.Category == StructureCategory.Pillar)
+        {
+            _ = TryGetFloorAround(world, wtx, wty, out floor);
+        }
+
+        return floor;
     }
 
     // A post with nothing recorded beneath it stands on the floor that lies beside it on two sides or more, the floor of
@@ -187,6 +208,7 @@ internal static class StructureTileBaker
                     ? ChestPairing.Resolve(world.Buildings, wtx, wty)
                     : default;
 
+                SprinklerBedBaker.Bake(builder, wtx, wty, x, y, world, s, art);
                 if (isAnchor && !structure.IsDestroyed && StructureNeighbours.Stands(structure))
                 {
                     ContactShadeBaker.Foot foot = structArt is null

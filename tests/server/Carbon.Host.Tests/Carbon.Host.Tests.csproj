@@ -34,6 +34,7 @@
         <None Include="..\..\..\tools\screenshots\smoke_scenes.txt" Link="screenshots\smoke_scenes.txt" CopyToOutputDirectory="PreserveNewest" />
         <!-- The world a test builds, shared by the Host and Desktop tests. -->
         <Compile Include="..\..\shared\ShippedDocuments.cs" Link="shared\ShippedDocuments.cs" />
+        <Compile Include="..\..\shared\CurrencyLedgerBuffer.cs" Link="shared\CurrencyLedgerBuffer.cs" />
         <Compile Include="..\..\shared\TestWorld.cs" Link="shared/TestWorld.cs" />
         <Compile Include="..\..\shared\TestHostNetwork.cs" Link="shared/TestHostNetwork.cs" />
         <Compile Include="..\..\shared\TestSinks.cs" Link="shared\TestSinks.cs" />

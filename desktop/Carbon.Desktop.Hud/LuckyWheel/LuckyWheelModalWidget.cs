@@ -298,7 +298,7 @@ internal sealed class LuckyWheelModalWidget
         {
             float maxDurability = f.World.Items.Rules.Items.TryGet(wedge.ItemId, out ItemArchetype? item) ? item.MaxDurability : 0f;
             ItemSlot preview = new(wedge.ItemId, Math.Max(1, wedge.Amount), Durability: maxDurability);
-            _card.Render(in f, in preview, in anchor);
+            _card.Render(f.CardSurface, in preview, in anchor);
             return;
         }
 
