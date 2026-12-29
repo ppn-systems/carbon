@@ -60,7 +60,7 @@ internal sealed class AdminGear(
         if (repairedCount > 0)
         {
             changes.StageLocked(target, before);
-            gear.RecomputeDerivedStats(target);
+            gear.RecomputeStats(target);
             updates.StageStats(target, leveledUp: false);
         }
 
@@ -125,7 +125,7 @@ internal sealed class AdminGear(
         inv.SetSlot(slotIdx, held with { Enchantments = updatedEnchants });
 
         changes.StageLocked(target, before);
-        gear.RecomputeDerivedStats(target);
+        gear.RecomputeStats(target);
         updates.StageStats(target, leveledUp: false);
         gear.BroadcastEquipment(target);
 
