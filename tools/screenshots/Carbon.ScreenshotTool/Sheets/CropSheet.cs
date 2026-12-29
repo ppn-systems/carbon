@@ -91,7 +91,7 @@ internal sealed class CropSheet : IShowcaseSheet
         float cell = FieldCell.Of(geom);
         foreach (CropBlock block in look.Picture.Blocks)
         {
-            CropBlock at = look.Picture.Posed(in block, lean: 0, look.Taller);
+            CropBlock at = look.Picture.Posed(in block, lean: 0);
             WildPixels.Block(geom, origin, at.Column, at.Row, at.Columns, at.Rows, SheetColours.Black, cell);
         }
     }

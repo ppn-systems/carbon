@@ -37,7 +37,7 @@ internal static class FieldSoil
     {
         float pixel = WildPixels.Of(batch);
         float cell = FieldCell.Of(batch);
-        DrawRim(batch, plot.TileX, plot.TileY, neighbours, origin, tile, cell);
+        DrawRim(batch, plot.TileX, plot.TileY, neighbours, origin, tile);
         DrawClods(batch, plot.TileX, plot.TileY, origin, tile, pixel, cell);
         if (plot.Watered)
         {
@@ -45,9 +45,13 @@ internal static class FieldSoil
         }
     }
 
-    // Two cells wide: a whole bank of one cell and two lumps of the other colour beside it, so the edge is never straight.
-    private static void DrawRim(GeometryBatch batch, int x, int y, PlotSides neighbours, Vector2 origin, float tile, float cell)
+    /// <summary>
+    /// Draws the rim of the tile at (<paramref name="x"/>, <paramref name="y"/>) on the sides no soil goes on into: two cells
+    /// wide, a whole bank of one cell and two lumps of the other colour beside it, so the edge is never straight.
+    /// </summary>
+    public static void DrawRim(GeometryBatch batch, int x, int y, PlotSides neighbours, Vector2 origin, float tile)
     {
+        float cell = FieldCell.Of(batch);
         for (int side = 0; side < 4; side++)
         {
             if ((neighbours & (PlotSides)(1 << side)) != 0)

@@ -49,6 +49,39 @@ public sealed class StatusSignTests
         shapes.Should().OnlyHaveUniqueItems().And.NotContain(string.Empty);
     }
 
+    [Theory]
+    [InlineData(ActorVisualEffectMask.Burning)]
+    [InlineData(ActorVisualEffectMask.Poisoned)]
+    [InlineData(ActorVisualEffectMask.Bleeding)]
+    [InlineData(ActorVisualEffectMask.Frostbite)]
+    [InlineData(ActorVisualEffectMask.Stunned)]
+    [InlineData(ActorVisualEffectMask.Weakened)]
+    public void A_sign_never_stands_over_the_face(ActorVisualEffectMask effect)
+    {
+        using GeometryCapture capture = new();
+        SignLevels levels = SignLevels.Whole(effect);
+
+        // Two seconds of play at the art pixel of 720p, on a hero of radius 7 and height 35 whose face these bounds hold.
+        for (int step = 0; step < 40; step++)
+        {
+            float time = step * 0.05f;
+            IReadOnlyList<VertexColor> drawn = capture.Draw(batch =>
+            {
+                batch.MinLineThickness = 1.5f;
+                ActorStatusPainter.Draw(batch, new Vector2(0f, 0f), 7f, 35f, in levels, time, 5);
+            });
+
+            for (int quad = 0; quad < drawn.Count / 4; quad++)
+            {
+                VertexColor[] corners = [.. drawn.Skip(quad * 4).Take(4)];
+                bool onFace = corners.Min(v => v.Position.X) < 6f && corners.Max(v => v.Position.X) > -6f
+                    && corners.Min(v => v.Position.Y) < -23f && corners.Max(v => v.Position.Y) > -32f;
+
+                onFace.Should().BeFalse("{0} at {1} s would hide the face", effect, time);
+            }
+        }
+    }
+
     // The pixels a sign covers on a figure, each dark (the outline) or light (any colour): what one ink shows.
     private static Dictionary<(int X, int Y), bool> Cells(GeometryCapture capture, SignLevels levels)
     {

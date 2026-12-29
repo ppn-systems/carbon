@@ -3,7 +3,6 @@
 using System;
 using System.Diagnostics;
 using System.Numerics;
-using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Farming;
 using Carbon.Desktop.Rendering.Atmospherics;
@@ -11,7 +10,6 @@ using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.World.Farming;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Farming;
 using Carbon.Maps.Streaming;
@@ -48,14 +46,17 @@ internal static class FarmPlotRenderer
         {
             for (int x = firstX; x <= lastX; x++)
             {
-                if (!IsPlot(chunks.Buildings, x, y) || !plots.TryGet(x, y, now, out FarmPlotView plot))
-                {
-                    continue;
-                }
-
                 Vector2 origin = new(x * tile, y * tile);
-                FieldSoil.Draw(batch, in plot, NeighboursOf(chunks.Buildings, x, y), origin, tile);
-                PlotCrops.Draw(batch, in plot, origin, tile, in wind, still);
+                if (FieldGround.IsPlot(chunks.Buildings, x, y) && plots.TryGet(x, y, now, out FarmPlotView plot))
+                {
+                    FieldSoil.Draw(batch, in plot, FieldGround.SoilBeside(chunks.Buildings, x, y), origin, tile);
+                    PlotCrops.Draw(batch, in plot, origin, tile, in wind, still);
+                }
+                else if (FieldGround.IsBed(chunks.Buildings, x, y))
+                {
+                    // Its furrows and wet are baked under the sprinkler (SprinklerBedBaker).
+                    FieldSoil.DrawRim(batch, x, y, FieldGround.SoilBeside(chunks.Buildings, x, y), origin, tile);
+                }
             }
         }
 
@@ -72,17 +73,4 @@ internal static class FarmPlotRenderer
             }
         }
     }
-
-    private static PlotSides NeighboursOf(BuildingGrid buildings, int x, int y)
-    {
-        PlotSides sides = PlotSides.None;
-        sides |= IsPlot(buildings, x, y - 1) ? PlotSides.North : PlotSides.None;
-        sides |= IsPlot(buildings, x + 1, y) ? PlotSides.East : PlotSides.None;
-        sides |= IsPlot(buildings, x, y + 1) ? PlotSides.South : PlotSides.None;
-        sides |= IsPlot(buildings, x - 1, y) ? PlotSides.West : PlotSides.None;
-        return sides;
-    }
-
-    private static bool IsPlot(BuildingGrid buildings, int x, int y) =>
-        buildings.TryGetStructure(x, y, out StructureTile structure) && !structure.IsDestroyed && structure.Type == StructureKind.FarmPlot;
 }
