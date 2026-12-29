@@ -42,7 +42,7 @@ internal static class WorldSeams
 
         internal Application.World.Combat.MonsterStrikes MonsterStrikes => world.Features.MonsterStrikes;
 
-        internal Application.World.Combat.CombatService Combat => world.Features.Combat;
+        internal Application.World.Combat.MonsterDamage MonsterDamage => world.Features.MonsterDamage;
 
         internal Application.World.Combat.HitPay HitPay => world.Features.HitPay;
 
@@ -310,7 +310,7 @@ internal static class WorldSeams
             if (parts.Players.TryGetByConnection(connectionId, out PlayerState? state))
             {
                 parts.CombatHitScratch[0] = parts.BossFight.Entity;
-                _ = parts.Combat.ApplyMonsterHits(
+                _ = parts.MonsterDamage.ApplyMonsterHits(
                     state, parts.Simulation.Entities.GetTransform(parts.BossFight.Entity).Position, Vector2.UnitX,
                     parts.CombatHitScratch.AsSpan(0, 1), damage, false, 0f, false);
             }

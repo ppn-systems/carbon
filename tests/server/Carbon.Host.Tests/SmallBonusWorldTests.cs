@@ -110,7 +110,7 @@ public sealed class SmallBonusWorldTests
         SetHealth(world, monster, 1f);
         Vector2 at = world.Simulation.Entities.GetTransform(hero.Entity).Position;
 
-        world.Combat.ApplyMonsterHits(hero, at, Vector2.UnitX, [monster], 1000f, false, 0f, weaponStrike: true).Should().BeTrue();
+        world.MonsterDamage.ApplyMonsterHits(hero, at, Vector2.UnitX, [monster], 1000f, false, 0f, weaponStrike: true).Should().BeTrue();
 
         world.Simulation.Entities.GetHealth(hero.Entity).Current.Should().BeApproximately(50.03f, 0.001f);
     }

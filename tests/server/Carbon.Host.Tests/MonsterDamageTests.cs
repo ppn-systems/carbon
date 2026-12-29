@@ -22,7 +22,6 @@ using Carbon.Items.Containers;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Raycast;
 using Carbon.Physics.Shapes;
-using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
@@ -31,19 +30,10 @@ using Xunit;
 
 namespace Carbon.Host.Tests;
 
-public sealed class CombatServiceTests
+public sealed class MonsterDamageTests
 {
     private const uint MonsterLayer = 2U;
     private const ulong Viewer = 77UL;
-
-    [Fact]
-    public void RollCriticalHit_IsDeterministicAndBoundedByTheChance()
-    {
-        GameplayKey key = TestGameplayEntropy.Key(3UL);
-        CombatService.RollCriticalHit(0f, key, 10UL, 900UL, 123U).Should().BeFalse();
-        CombatService.RollCriticalHit(1f, key, 10UL, 900UL, 123U).Should().BeTrue();
-        CombatService.RollCriticalHit(0.5f, key, 10UL, 900UL, 99U).Should().Be(CombatService.RollCriticalHit(0.5f, key, 10UL, 900UL, 99U));
-    }
 
     [Fact]
     public void ApplyMonsterHits_SurvivingMonster_TakesDamageAggroesAndIsKnockedBack()
@@ -51,7 +41,7 @@ public sealed class CombatServiceTests
         Harness h = new();
         Entity mob = h.SpawnMonster(500UL, new Vector2(20f, 0f), health: 50f);
 
-        bool damaged = h.Combat.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, isCritical: true, knockbackSpeed: 135f);
+        bool damaged = h.Damage.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, isCritical: true, knockbackSpeed: 135f);
 
         damaged.Should().BeTrue();
         h.Simulation.Entities.GetHealth(mob).Current.Should().Be(40f);
@@ -77,7 +67,7 @@ public sealed class CombatServiceTests
         _ = h.Simulation.Entities.GetAttachmentStore<StatusEffectBuffer>().GetOrAdd(h.Player.Entity, static () => new StatusEffectBuffer())
             .ApplyOrRefresh(new StatusApplication(weakness, Entity.Null, StatusSource.Monster, 106, Level: 2).ToEffect(30, 0f));
 
-        _ = h.Combat.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, isCritical: false, knockbackSpeed: 0f);
+        _ = h.Damage.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, isCritical: false, knockbackSpeed: 0f);
 
         h.Simulation.Entities.GetHealth(mob).Current.Should().BeApproximately(43.5f, 1e-4f, "weakness II deals 65 % of 10");
         h.Outbound.Pending.CombatHits.Should().ContainSingle().Which.Damage.Should().BeApproximately(6.5f, 1e-4f);
@@ -90,7 +80,7 @@ public sealed class CombatServiceTests
         Entity mob = h.SpawnMonster(500UL, new Vector2(20f, 0f), health: 50f);
         h.Simulation.Entities.SetComponent(mob, new CombatStateComponent(CrowdControlMask.Invulnerable));
 
-        bool damaged = h.Combat.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, isCritical: false, knockbackSpeed: 0f);
+        bool damaged = h.Damage.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, isCritical: false, knockbackSpeed: 0f);
 
         damaged.Should().BeFalse("player hits go through CombatDamage.TryResolve, which honours invulnerability (audit DOM-1)");
         h.Simulation.Entities.GetHealth(mob).Current.Should().Be(50f);
@@ -106,7 +96,7 @@ public sealed class CombatServiceTests
         sheet.SetBase(StatKind.Defense, 100f);
         float expected = new ArmorDamageMitigation().Mitigate(h.Simulation, mob, 100f);
 
-        _ = h.Combat.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 100f, isCritical: false, knockbackSpeed: 0f);
+        _ = h.Damage.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 100f, isCritical: false, knockbackSpeed: 0f);
 
         expected.Should().BeApproximately(50f, 1e-3f);
         h.Simulation.Entities.GetHealth(mob).Current.Should().BeApproximately(500f - expected, 1e-3f);
@@ -118,7 +108,7 @@ public sealed class CombatServiceTests
         Harness h = new() { Tick = 4321UL };
         Entity mob = h.SpawnMonster(500UL, new Vector2(20f, 0f), health: 50f);
 
-        _ = h.Combat.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, isCritical: false, knockbackSpeed: 0f);
+        _ = h.Damage.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, isCritical: false, knockbackSpeed: 0f);
 
         h.Player.LastCombatDamageTick.Should().Be(4321UL, "attacking pauses out-of-combat regeneration just like being hit");
     }
@@ -130,7 +120,7 @@ public sealed class CombatServiceTests
         Entity mob = h.SpawnMonster(500UL, new Vector2(20f, 0f), health: 50f);
         h.Physics.WallHit = true;
 
-        _ = h.Combat.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, isCritical: false, knockbackSpeed: 0f);
+        _ = h.Damage.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, isCritical: false, knockbackSpeed: 0f);
 
         h.Player.LastCombatDamageTick.Should().Be(0UL);
     }
@@ -142,7 +132,7 @@ public sealed class CombatServiceTests
         Entity mob = h.SpawnMonster(500UL, new Vector2(20f, 0f), health: 50f);
         Entity ally = h.SpawnMonster(501UL, new Vector2(60f, 0f), health: 50f);
 
-        _ = h.Combat.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, isCritical: false, knockbackSpeed: 0f);
+        _ = h.Damage.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, isCritical: false, knockbackSpeed: 0f);
 
         h.Simulation.Entities.GetComponent<AiBrainComponent>(ally).State.Should().Be(AiState.Chase);
         h.Simulation.Entities.GetHealth(ally).Current.Should().Be(50f, "packmates are alerted, not hit");
@@ -154,7 +144,7 @@ public sealed class CombatServiceTests
         Harness h = new();
         Entity mob = h.SpawnMonster(500UL, new Vector2(20f, 0f), health: 5f);
 
-        _ = h.Combat.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, isCritical: false, knockbackSpeed: 135f);
+        _ = h.Damage.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, isCritical: false, knockbackSpeed: 135f);
 
         h.Kills.Should().Equal((500UL, new Vector2(20f, 0f)));
         h.Damages.Should().Equal((500UL, 5f, true));
@@ -168,7 +158,7 @@ public sealed class CombatServiceTests
         Harness h = new();
         Entity mob = h.SpawnMonster(500UL, new Vector2(20f, 0f), health: 50f);
 
-        _ = h.Combat.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 18f, isCritical: false, knockbackSpeed: 0f);
+        _ = h.Damage.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 18f, isCritical: false, knockbackSpeed: 0f);
 
         h.Damages.Should().Equal((500UL, 18f, false));
         h.Kills.Should().BeEmpty();
@@ -180,7 +170,7 @@ public sealed class CombatServiceTests
         Harness h = new();
         Entity mob = h.SpawnMonster(500UL, new Vector2(20f, 0f), health: 20.3f);
 
-        _ = h.Combat.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 100f, false, 0f, leavesOneHealth: true);
+        _ = h.Damage.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 100f, false, 0f, leavesOneHealth: true);
 
         h.Simulation.Entities.GetHealth(mob).Current.Should().Be(1f);
         h.Outbound.Pending.CombatHits.Should().ContainSingle().Which.IsKilled.Should().BeFalse();
@@ -194,7 +184,7 @@ public sealed class CombatServiceTests
         Entity mob = h.SpawnMonster(500UL, new Vector2(20f, 0f), health: 1f);
         Entity ally = h.SpawnMonster(501UL, new Vector2(60f, 0f), health: 50f);
 
-        bool damaged = h.Combat.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, false, 0f, leavesOneHealth: true);
+        bool damaged = h.Damage.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, false, 0f, leavesOneHealth: true);
 
         damaged.Should().BeFalse();
         h.Simulation.Entities.GetHealth(mob).Current.Should().Be(1f);
@@ -212,99 +202,26 @@ public sealed class CombatServiceTests
         h.Physics.WallHit = true;
         Entity mob = h.SpawnMonster(500UL, new Vector2(40f, 0f), health: 50f);
 
-        h.Combat.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, false, 135f).Should().BeFalse();
+        h.Damage.ApplyMonsterHits(h.Player, Vector2.Zero, Vector2.UnitX, [mob], 10f, false, 135f).Should().BeFalse();
 
         h.Simulation.Entities.GetHealth(mob).Current.Should().Be(50f);
         h.Outbound.Pending.CombatHits.Should().BeEmpty();
-    }
-
-    [Fact]
-    public void QueueSkillCast_PlayersNearby_BroadcastsTheCastAimedSixtyFourPixelsOut()
-    {
-        Harness h = new();
-
-        h.Combat.QueueSkillCast(new Vector2(10f, 20f), Vector2.UnitY, 900UL, 3);
-
-        OutboundSkillCast cast = h.Outbound.Pending.SkillCasts.Should().ContainSingle().Subject;
-        (cast.AimX, cast.AimY).Should().Be((10f, 84f));
-        h.Outbound.Pending.Recipients[cast.RecipientsOffset].Should().Be(Viewer);
-    }
-
-    [Fact]
-    public void QueueCombatHit_NobodyNearby_SendsNothing()
-    {
-        Harness h = new() { NobodyNearby = true };
-
-        h.Combat.QueueCombatHit(Vector2.Zero, 1UL, 2UL, 5f, 10f, false, false);
-
-        h.Outbound.Pending.CombatHits.Should().BeEmpty();
-        h.Outbound.Pending.Recipients.Should().BeEmpty();
-    }
-
-    [Theory]
-    [InlineData(100f, null, 100f)] // open ground: the whole way
-    [InlineData(100f, 70f, 58f)] // stopped: 12 short of what stops the body
-    [InlineData(100f, 5f, 0f)] // nearer than that: stays
-    [InlineData(1f, null, 0f)] // too short to be a dash
-    public void ComputeDashLanding_LandsShortOfWhatStopsTheBody(float distance, float? wall, float travelled)
-    {
-        Harness h = new();
-        h.Physics.HitDistance = wall;
-
-        Vector2 landing = h.Combat.ComputeDashLanding(new Vector2(10f, 20f), new Vector2(0f, 3f), distance, 9U);
-
-        landing.Should().Be(new Vector2(10f, 20f + travelled));
-        if (distance > 1f)
-        {
-            h.Physics.WayRay.Should().Be((110f, 9U), "the way is looked at 10 past the distance, with the body's mask");
-        }
-    }
-
-    [Theory]
-    [InlineData(100f, null, 100f)]
-    [InlineData(100f, 70f, 64f)] // hidden: 6 short of what hides it
-    [InlineData(100f, 2f, 0f)]
-    [InlineData(1f, null, 0f)]
-    public void ComputeGroundCastPoint_LandsShortOfWhatHidesIt(float distance, float? wall, float travelled)
-    {
-        Harness h = new();
-        h.Physics.HitDistance = wall;
-
-        Vector2 point = h.Combat.ComputeGroundCastPoint(new Vector2(10f, 20f), new Vector2(0f, 3f), distance);
-
-        point.Should().Be(new Vector2(10f, 20f + travelled));
-        if (distance > 1f)
-        {
-            h.Physics.SightLength.Should().Be(100f);
-        }
-    }
-
-    [Fact]
-    public void AimLanding_NoDirection_StaysWhereItStarts()
-    {
-        Harness h = new();
-
-        h.Combat.ComputeDashLanding(new Vector2(10f, 20f), Vector2.Zero, 100f, 9U).Should().Be(new Vector2(10f, 20f));
-        h.Combat.ComputeGroundCastPoint(new Vector2(10f, 20f), Vector2.Zero, 100f).Should().Be(new Vector2(10f, 20f));
     }
 
     private sealed class Harness
     {
         public Harness()
         {
-            this.Combat = new CombatService(
+            this.Damage = new MonsterDamage(
                 this.Simulation,
                 this.Physics,
-                MonsterLayer,
-                this.Outbound,
-                (_, output) =>
-                {
-                    output.Clear();
-                    if (!this.NobodyNearby)
+                new CombatAnnouncer(
+                    this.Outbound,
+                    (_, output) =>
                     {
+                        output.Clear();
                         output.Add(Viewer);
-                    }
-                },
+                    }),
                 monster =>
                 {
                     _ = this.Simulation.TryGetNetworkIdentity(monster, out NetworkIdentity identity);
@@ -334,11 +251,9 @@ public sealed class CombatServiceTests
 
         public OutboundTickBuffer Outbound { get; } = new();
 
-        public CombatService Combat { get; }
+        public MonsterDamage Damage { get; }
 
         public PlayerState Player { get; }
-
-        public bool NobodyNearby { get; set; }
 
         public List<(ulong NetworkId, Vector2 Position)> Kills { get; } = [];
 
@@ -367,23 +282,12 @@ public sealed class CombatServiceTests
             return false;
         }
 
-        public float? HitDistance { get; set; }
-
-        public float SightLength { get; private set; }
-
-        public (float Length, uint Mask) WayRay { get; private set; }
-
         public bool RaycastSight(in Ray2D ray, out RaycastHit2D hit)
         {
-            this.SightLength = ray.MaxDistance;
-            hit = new RaycastHit2D(true, this.HitDistance ?? 0f, default, default);
-            return this.WallHit || this.HitDistance.HasValue;
+            hit = default;
+            return this.WallHit;
         }
 
-        public bool RaycastWay(in Ray2D ray, uint terrainMask, out RaycastHit2D hit)
-        {
-            this.WayRay = (ray.MaxDistance, terrainMask);
-            return this.RaycastSight(in ray, out hit);
-        }
+        public bool RaycastWay(in Ray2D ray, uint terrainMask, out RaycastHit2D hit) => this.RaycastSight(in ray, out hit);
     }
 }

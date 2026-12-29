@@ -35,7 +35,7 @@ internal sealed class ConflictParts
 
         Bouts.BoutDefeat defeat = new(built.Defence.Duels, built.Arena.Warfield);
         this.BoutStrikes = new Bouts.BoutStrike(
-            built.Ground.Simulation, built.Character.Combat, built.Character.StatusEffects, built.Character.EnchantHooks,
+            built.Ground.Simulation, built.Ground.ChunkWorld.Physics, built.Character.CombatAnnouncer, built.Character.EnchantHooks,
             built.Character.IncomingDamage, built.Ground.Clock, defeat);
         Needs.EatenMeal eaten = new(
             built.Ground.Tables, built.Character.Codex, built.Hand.Consumables,
@@ -43,7 +43,7 @@ internal sealed class ConflictParts
             built.Ground.BagReplicator, built.Character.Changes);
         this.SurvivalEvents = new(
             built.Ground.Players, built.Ground.Simulation, built.Character.StatusEffects, built.Character.Needs, eaten,
-            new Needs.Starvation(built.Ground.Simulation, built.Character.Changes, this.Death, defeat, built.Character.Combat),
+            new Needs.Starvation(built.Ground.Simulation, built.Character.Changes, this.Death, defeat, built.Character.CombatAnnouncer),
             built.Character.Changes);
 
         Combat.KillClaims claims = new(
@@ -73,9 +73,9 @@ internal sealed class ConflictParts
         this.StatusPulses = new StatusEffects.StatusPulses(
             built.Ground.Simulation, built.Ground.Players,
             new StatusEffects.PlayerPulses(
-                built.Ground.Simulation, new Bouts.BoutPulse(built.Ground.Simulation, built.Character.Combat, defeat), built.Character.Combat,
+                built.Ground.Simulation, new Bouts.BoutPulse(built.Ground.Simulation, built.Character.CombatAnnouncer, defeat), built.Character.CombatAnnouncer,
                 this.Death, built.Hand.Oxygen),
-            new StatusEffects.MonsterPulses(built.Ground.Simulation, built.Ground.Players, this.Deaths, built.Character.Combat));
+            new StatusEffects.MonsterPulses(built.Ground.Simulation, built.Ground.Players, this.Deaths, built.Character.CombatAnnouncer));
         this.OwnerStatuses = new StatusEffects.OwnerStatusSync(
             built.Character.StatusEffects, built.Character.NeedsStatuses, built.Character.Needs,
             new OwnerStatusList(built.Character.StatusEffects, built.Character.NeedsStatuses, built.Dependencies.TickRate),

@@ -19,7 +19,7 @@ internal sealed class PlayerDamage(
     WorldSimulation simulation,
     PlayerHarm harm,
     IncomingDamage incoming,
-    CombatService combat,
+    CombatAnnouncer announcer,
     BlowToll toll,
     PlayerDeath death,
     SurvivedBlow survived)
@@ -46,7 +46,7 @@ internal sealed class PlayerDamage(
         if (avoided)
         {
             // A dodged (or refused) hit deals nothing and does not count as a hit; clients show it as a miss.
-            combat.QueueCombatHit(defPos, attackerNetId, targetNetId, 0f, simulation.Entities.GetHealth(targetEntity).Current, false, false);
+            announcer.QueueCombatHit(defPos, attackerNetId, targetNetId, 0f, simulation.Entities.GetHealth(targetEntity).Current, false, false);
             return 0f;
         }
 
@@ -67,7 +67,7 @@ internal sealed class PlayerDamage(
         }
 
         simulation.MarkDirty(targetEntity, EntityDirtyMask.Health);
-        combat.QueueCombatHit(defPos, attackerNetId, targetNetId, dealt, nextHp, false, killed);
+        announcer.QueueCombatHit(defPos, attackerNetId, targetNetId, dealt, nextHp, false, killed);
         return dealt;
     }
 }

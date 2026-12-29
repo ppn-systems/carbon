@@ -23,7 +23,7 @@ internal sealed class CavernHazardStrike(
     WorldSimulation simulation,
     BlowInterruption blows,
     StatusEffectService statusEffects,
-    CombatService combat,
+    CombatAnnouncer announcer,
     PlayerDeath death,
     IWorldClock clock)
 {
@@ -57,7 +57,7 @@ internal sealed class CavernHazardStrike(
         bool killed = nextHp <= 0f;
         if (simulation.TryGetNetworkIdentity(state.Entity, out NetworkIdentity netId))
         {
-            combat.QueueCombatHit(pos, 0UL, netId.NetworkId, effect.Damage, nextHp, false, killed);
+            announcer.QueueCombatHit(pos, 0UL, netId.NetworkId, effect.Damage, nextHp, false, killed);
         }
 
         if (killed)
