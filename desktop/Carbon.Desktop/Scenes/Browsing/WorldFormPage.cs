@@ -87,11 +87,10 @@ internal sealed class WorldFormPage : IMenuPage
     public RectangleF Layout(int width, float bandTop, float bandBottom)
     {
         const float formW = 520f;
-        float fx = MathF.Floor((width - formW) * 0.5f);
+        float fx = _land.Layout(formW, width, bandTop + 46f, bandBottom);
         _controls.Layout(fx, bandTop + 46f, formW);
         _rules.Bounds = new RectangleF(fx, _controls.Cheats.Bounds.Bottom + 24f, formW, 40f);
         _summaryBox = new RectangleF(fx, _rules.Bounds.Bottom + 6f, formW, 20f);
-        _land.Layout(fx + formW, width, bandTop + 46f, bandBottom);
         float halfW = MathF.Floor((formW - 14f) * 0.5f);
         float btnY = bandBottom + 24f;
         _confirm.Bounds = new RectangleF(fx, btnY, halfW, 40f);
