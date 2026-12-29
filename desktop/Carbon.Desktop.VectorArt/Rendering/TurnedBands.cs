@@ -50,12 +50,17 @@ internal static class TurnedBands
     // Sutherland-Hodgman against one line: keeps what lies no further than limit along the axis.
     private static int Clip(ReadOnlySpan<Vector2> source, Span<Vector2> target, Vector2 axis, float limit)
     {
-        int count = 0;
-        for (int i = 0; i < source.Length; i++)
+        if (source.IsEmpty)
         {
-            Vector2 a = source[i];
-            Vector2 b = source[(i + 1) % source.Length];
-            float alongA = Vector2.Dot(a, axis);
+            return 0;
+        }
+
+        int count = 0;
+        Vector2 a = source[0];
+        float alongA = Vector2.Dot(a, axis);
+        for (int i = 1; i <= source.Length; i++)
+        {
+            Vector2 b = i < source.Length ? source[i] : source[0];
             float alongB = Vector2.Dot(b, axis);
             if (alongA <= limit)
             {
@@ -66,6 +71,9 @@ internal static class TurnedBands
             {
                 target[count++] = Vector2.Lerp(a, b, (limit - alongA) / (alongB - alongA));
             }
+
+            a = b;
+            alongA = alongB;
         }
 
         return count;

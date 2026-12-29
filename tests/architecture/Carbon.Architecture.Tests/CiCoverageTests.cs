@@ -155,7 +155,8 @@ public sealed partial class CiCoverageTests
     [Fact]
     public void PlannedSuites_StartEveryJobAndRunWhatTheyLeaveOut()
     {
-        KeyValuePair<string, string>[] planned = [.. CiJobs().Where(job => job.Value.Contains("shards.py run ", StringComparison.Ordinal))];
+        Dictionary<string, string> allJobs = CiJobs();
+        KeyValuePair<string, string>[] planned = [.. allJobs.Where(job => job.Value.Contains("shards.py run ", StringComparison.Ordinal))];
 
         planned.Select(job => job.Key).Should().Contain(["test-desktop", "test-host"]);
         foreach ((string id, string job) in planned)
@@ -172,9 +173,23 @@ public sealed partial class CiCoverageTests
 
             foreach (string prefix in Excluded().Matches(job).Select(match => match.Groups["prefix"].Value))
             {
-                job.Should().Contain($"--filter \"FullyQualifiedName~{prefix}\"", "another step of {0} runs what the plan leaves out", id);
+                string filter = $"--filter \"FullyQualifiedName~{prefix}\"";
+                string[] runners = [.. allJobs.Where(pair => pair.Value.Contains(filter, StringComparison.Ordinal)).Select(pair => pair.Key)];
+                runners.Should().ContainSingle("exactly one CI job must run what {0} excluded ({1})", id, prefix);
+                allJobs[runners[0]].Should().NotContain("matrix:", "what {0} excluded ({1}) must run once, not once per matrix shard", id, prefix);
             }
         }
+    }
+
+    [Fact]
+    public void EngineSuite_MatrixFiltersPartitionEveryTest()
+    {
+        string engine = CiJobs()["test-engine"];
+
+        engine.Should().Contain("filter: \"FullyQualifiedName~Carbon.Maps.Tests.\"")
+            .And.Contain("filter: \"FullyQualifiedName!~Carbon.Maps.Tests.\"",
+                "the two parts of test-engine must form an exact complement so no engine test is skipped or run twice")
+            .And.Contain("run: dotnet test tests/Carbon.Engine.Tests.slnx -c Release --no-build --filter \"${{ matrix.part.filter }}\"");
     }
 
     [Fact]

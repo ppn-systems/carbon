@@ -2,8 +2,11 @@
 
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using System.Threading;
 using Carbon.Maps.Data;
+using Carbon.Maps.Streaming.Changes;
 
 namespace Carbon.Maps.Streaming;
 
@@ -15,6 +18,8 @@ namespace Carbon.Maps.Streaming;
 public sealed class ChunkDeltaStore
 {
     private readonly ConcurrentDictionary<long, ChunkDelta> _deltas = new();
+    private readonly List<ChunkDelta> _bySlot = [];
+    private readonly List<ulong> _dueByOrder = [];
     private readonly Lock _snapshotGate = new();
     private ChunkDelta[] _snapshot = [];
     private bool _snapshotStale;
@@ -42,6 +47,12 @@ public sealed class ChunkDeltaStore
         }
     }
 
+    /// <summary>Gets when props of each delta come back or grow, in world ticks. Read under the world lock.</summary>
+    internal DueTimes Respawns { get; } = new();
+
+    /// <summary>Gets when props of each delta come back by the real clock. Read under the world lock.</summary>
+    internal DueTimes Restores { get; } = new();
+
     /// <summary>Gets the number of snapshots built so far (tests).</summary>
     internal int SnapshotBuilds { get; private set; }
 
@@ -68,6 +79,7 @@ public sealed class ChunkDeltaStore
         ChunkDelta created = new(chunkX, chunkY);
         if (_deltas.TryAdd(key, created))
         {
+            this.Seat(created, _bySlot.Count);
             Volatile.Write(ref _snapshotStale, true);
             return created;
         }
@@ -79,8 +91,61 @@ public sealed class ChunkDeltaStore
     /// <param name="delta">The delta.</param>
     internal void Set(ChunkDelta delta)
     {
+        int slot = _deltas.TryGetValue(delta.Key, out ChunkDelta? replaced) ? replaced.Slot : _bySlot.Count;
         _deltas[delta.Key] = delta;
+        this.Seat(delta, slot);
         Volatile.Write(ref _snapshotStale, true);
+    }
+
+    /// <summary>
+    /// Finds the deltas where something may be due, in the order of <see cref="All"/>. Call under the world lock.
+    /// </summary>
+    /// <param name="times"><see cref="Respawns"/> or <see cref="Restores"/>.</param>
+    /// <param name="now">The time now, as <paramref name="times"/> keeps it.</param>
+    /// <param name="due">Receives the deltas; what it held is cleared.</param>
+    internal void CollectDue(DueTimes times, ulong now, List<ChunkDelta> due)
+    {
+        due.Clear();
+        for (int slot = times.Next(0, now); slot >= 0; slot = times.Next(slot + 1, now))
+        {
+            due.Add(_bySlot[slot]);
+        }
+
+        if (due.Count < 2)
+        {
+            return;
+        }
+
+        // Reading All gives the deltas their order.
+        _ = this.All;
+        _dueByOrder.Clear();
+        for (int i = 0; i < due.Count; i++)
+        {
+            _dueByOrder.Add(((ulong)due[i].Order << 32) | (uint)due[i].Slot);
+        }
+
+        Span<ulong> ordered = CollectionsMarshal.AsSpan(_dueByOrder);
+        ordered.Sort();
+        for (int i = 0; i < ordered.Length; i++)
+        {
+            due[i] = _bySlot[(int)(uint)ordered[i]];
+        }
+    }
+
+    // Every delta has a place of its own for good; one that replaces another takes its place.
+    private void Seat(ChunkDelta delta, int slot)
+    {
+        if (slot == _bySlot.Count)
+        {
+            _bySlot.Add(delta);
+        }
+        else
+        {
+            _bySlot[slot] = delta;
+        }
+
+        delta.Slot = slot;
+        delta.Props.ReportTo(slot, this.Respawns, this.Restores);
     }
 
     // Call under _snapshotGate. The flag is cleared first, so a write during the copy marks the snapshot stale again.
@@ -90,6 +155,12 @@ public sealed class ChunkDeltaStore
         _ = Interlocked.Exchange(ref _snapshotStale, false);
 
         // Values is a consistent copy of the dictionary, safe against the writer on another thread.
-        Volatile.Write(ref _snapshot, [.. _deltas.Values]);
+        ChunkDelta[] all = [.. _deltas.Values];
+        for (int i = 0; i < all.Length; i++)
+        {
+            all[i].Order = i;
+        }
+
+        Volatile.Write(ref _snapshot, all);
     }
 }

@@ -51,6 +51,28 @@ internal sealed class ShapeBuffer
         _indices[_indexCount++] = (ushort)third;
     }
 
+    /// <summary>Queues a convex polygon of at least three points as a fan of one colour; the caller has made sure it fits.</summary>
+    public void AddFan(ReadOnlySpan<Vector2> points, uint color)
+    {
+        int first = _vertexCount;
+        Span<VertexColor> vertices = _vertices.AsSpan(first, points.Length);
+        for (int i = 0; i < points.Length; i++)
+        {
+            vertices[i] = new VertexColor(in points[i], color);
+        }
+
+        Span<ushort> indices = _indices.AsSpan(_indexCount, (points.Length - 2) * 3);
+        for (int i = 0, corner = first + 1; i + 2 < indices.Length; i += 3, corner++)
+        {
+            indices[i] = (ushort)first;
+            indices[i + 1] = (ushort)corner;
+            indices[i + 2] = (ushort)(corner + 1);
+        }
+
+        _vertexCount += points.Length;
+        _indexCount += indices.Length;
+    }
+
     /// <summary>
     /// Changes the vertices queued since <paramref name="first"/>: their height is held between <paramref name="top"/> and
     /// <paramref name="bottom"/>, and their colour goes <paramref name="mix"/> of the way to <paramref name="colour"/>,

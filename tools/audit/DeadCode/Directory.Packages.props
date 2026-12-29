@@ -3,6 +3,7 @@
          the repo-wide central package list. -->
     <PropertyGroup>
         <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+        <NoWarn>$(NoWarn);NU1507</NoWarn>
     </PropertyGroup>
     <ItemGroup>
         <PackageVersion Include="Microsoft.Build.Framework" Version="17.11.31" />

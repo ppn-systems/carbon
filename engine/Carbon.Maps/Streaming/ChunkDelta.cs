@@ -76,6 +76,12 @@ public sealed class ChunkDelta
     internal static Footprint FootprintAt(int chunkX, int chunkY, int localIndex, int width, int height) =>
         new((chunkX * Chunk2D.Size) + (localIndex % Chunk2D.Size), (chunkY * Chunk2D.Size) + (localIndex / Chunk2D.Size), width, height);
 
+    /// <summary>Gets or sets the place <see cref="ChunkDeltaStore"/> keeps this delta at.</summary>
+    internal int Slot { get; set; }
+
+    /// <summary>Gets or sets the place of this delta in <see cref="ChunkDeltaStore.All"/>.</summary>
+    internal int Order { get; set; }
+
     /// <summary>Overrides the revision, used when importing a persisted or received delta.</summary>
     /// <param name="revision">The stored revision.</param>
     public void RestoreRevision(uint revision) => _revision.Restore(revision);
