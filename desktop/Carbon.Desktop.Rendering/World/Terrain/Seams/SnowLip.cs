@@ -24,7 +24,7 @@ internal static class SnowLip
 
     /// <summary>Gets whether the seam is one of snow over a green land.</summary>
     public static bool Lies(in SeamEdge seam) =>
-        seam.Strong is BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks && SeamStrength.CastsShade(seam.Weak);
+        SnowLand.Is(seam.Strong) && SeamStrength.CastsShade(seam.Weak);
 
     /// <summary>Paints the lip and the half tone beside the line, as far as the cell holds them.</summary>
     public static void PaintEdge(

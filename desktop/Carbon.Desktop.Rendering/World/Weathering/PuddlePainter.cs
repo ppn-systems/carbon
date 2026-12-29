@@ -7,8 +7,8 @@ using Carbon.Graphics.Batching.Geometry;
 namespace Carbon.Desktop.Rendering.World.Weathering;
 
 /// <summary>
-/// Draws a puddle: the sky in the water, a value above the wet ground, two dark rows under its upper edge where the bank
-/// is mirrored, a lit lip along its lower edge, broken glints that drift like a cloud and, in grass, blades that stand over
+/// Draws a puddle: the sky in the water, a value above the wet ground, a dark bank under its upper edge, two rows deep
+/// where the water is at least three rows high, a lit lip along its lower edge, broken glints that drift like a cloud and, in grass, blades that stand over
 /// the edge. At night the water takes the colour of a moonlit sky and the bank all but goes.
 /// </summary>
 internal static class PuddlePainter
@@ -50,10 +50,13 @@ internal static class PuddlePainter
         for (int row = 0; row < shape.Rows; row++)
         {
             ulong edge = shape.Row(row) & ~shape.Row(row - 1);
-            Runs(batch, in spot, edge & shape.Row(row + 1), row, bank, 2);
-            Runs(batch, in spot, edge & ~shape.Row(row + 1), row, bank);
-            ulong mirrored = shape.Row(row) & ~(shape.Row(row - 1) & shape.Row(row - 2));
-            Runs(batch, in spot, shape.Row(row) & ~shape.Row(row + 1) & ~mirrored, row, lip);
+            ulong roomy = edge & shape.Row(row + 1) & shape.Row(row + 2);
+            Runs(batch, in spot, roomy, row, bank, 2);
+            Runs(batch, in spot, edge & ~roomy, row, bank);
+
+            // The lip is the lowest cell of the water, unless the bank already covers it.
+            ulong covered = shape.Row(row - 1) & ~shape.Row(row - 2) & shape.Row(row + 1);
+            Runs(batch, in spot, shape.Row(row) & shape.Row(row - 1) & ~shape.Row(row + 1) & ~covered, row, lip);
         }
 
         ColorRgba glint = Toward(water, ColorRgba.White, 0.85f) with { A = 170 };

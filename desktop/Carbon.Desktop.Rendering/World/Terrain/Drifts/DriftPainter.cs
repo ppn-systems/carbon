@@ -114,6 +114,9 @@ internal static class DriftPainter
 
         int lower = edge.LipInShade ? deep - 1 : deep;
         edge.Fill(builder, from, to, 0, lower, FreshSnow.Light);
-        edge.Fill(builder, from, to, lower, deep, s_snowShade);
+        if (lower < deep)
+        {
+            edge.Fill(builder, from, to, lower, deep, s_snowShade);
+        }
     }
 }

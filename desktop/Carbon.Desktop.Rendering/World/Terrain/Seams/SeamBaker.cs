@@ -13,8 +13,8 @@ namespace Carbon.Desktop.Rendering.World.Terrain.Seams;
 
 /// <summary>
 /// The seams between land biomes at one height: the line moves into both sides, patches lie beyond it and each side's
-/// plants reach over it; snow over a green land has a lip of its own. Everything comes from world coordinates and stays inside the cell that bakes it, so chunks
-/// agree without knowing each other.
+/// plants reach over it; snow over a green land has a lip of its own. Everything comes from world coordinates and stays
+/// inside the cell that bakes it, so chunks agree without knowing each other.
 /// </summary>
 internal sealed class SeamBaker(ChunkGroundSampler ground)
 {

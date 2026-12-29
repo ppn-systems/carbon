@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Biomes;
 using Carbon.Graphics.Batching.Common;
@@ -65,14 +66,15 @@ internal sealed class PavingDriftBaker(ChunkGroundSampler ground)
         }
     }
 
-    private static DriftLand LandOf(BiomeKind biome) => biome switch
+    private static DriftLand LandOf(BiomeKind biome)
     {
-        BiomeKind.BeachSand or BiomeKind.DuneDesert => DriftLand.Sand,
-        BiomeKind.FrozenTundra or BiomeKind.AlpinePeaks => DriftLand.Snow,
-        BiomeKind.LushPlains or BiomeKind.BlossomWoods or BiomeKind.Savanna or BiomeKind.AncientForest or
-        BiomeKind.TropicalJungle or BiomeKind.MistySwamp or BiomeKind.RedMesa or BiomeKind.VolcanicAshland or
-        BiomeKind.DeepOcean or BiomeKind.ShallowWater or BiomeKind.SkyAbyss or BiomeKind.Cavern or _ => DriftLand.None,
-    };
+        if (SnowLand.Is(biome))
+        {
+            return DriftLand.Snow;
+        }
+
+        return biome is BiomeKind.BeachSand or BiomeKind.DuneDesert ? DriftLand.Sand : DriftLand.None;
+    }
 
     // The lightest of the colours the land is painted in.
     private static ColorRgba LightOf(BiomeKind biome, IVectorArtLibrary? art)
