@@ -208,6 +208,7 @@ internal static class StructureTileBaker
                     ? ChestPairing.Resolve(world.Buildings, wtx, wty)
                     : default;
 
+                SprinklerBedBaker.Bake(builder, wtx, wty, x, y, world, s, art);
                 if (isAnchor && !structure.IsDestroyed && StructureNeighbours.Stands(structure))
                 {
                     ContactShadeBaker.Foot foot = structArt is null

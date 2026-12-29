@@ -8,8 +8,9 @@ namespace Carbon.Desktop.Rendering.World.Weathering;
 
 /// <summary>
 /// Draws a puddle: the sky in the water, a value above the wet ground, a dark bank under its upper edge, two rows deep
-/// where the water is at least three rows high, a lit lip along its lower edge, broken glints that drift like a cloud and, in grass, blades that stand over
-/// the edge. At night the water takes the colour of a moonlit sky and the bank all but goes.
+/// where the water is at least three rows high, a lit lip along its lower edge, broken glints that drift like a cloud
+/// and, in grass, blades that stand over the edge. At night the water takes the colour of a moonlit sky and the bank all
+/// but goes.
 /// </summary>
 internal static class PuddlePainter
 {

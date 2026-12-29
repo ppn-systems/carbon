@@ -4,50 +4,328 @@
   "id": "wood_fence",
   "displayName": "Wood Fence",
   "palette": {
-    "post": "#6E4B2A",
+    "outline": "#141824",
     "rail": "#A87747",
-    "trim": "#3E2916"
+    "railLight": "#D2A46C",
+    "post": "#7C5330",
+    "postLight": "#A5784A",
+    "postDark": "#553720",
+    "nail": "#C3C8D2"
   },
   "shapes": [
     {
       "kind": "rect",
-      "x": 2,
-      "y": 11,
-      "w": 28,
-      "h": 5,
-      "color": "$rail",
-      "outlineColor": "$trim",
-      "outlineThickness": 1.0
+      "x": 0,
+      "y": 10,
+      "w": 32,
+      "h": 7,
+      "color": "$outline"
     },
     {
       "kind": "rect",
-      "x": 2,
+      "x": 0,
+      "y": 11,
+      "w": 32,
+      "h": 5,
+      "color": "$rail"
+    },
+    {
+      "kind": "rect",
+      "x": 0,
+      "y": 11,
+      "w": 32,
+      "h": 1.5,
+      "color": "$railLight"
+    },
+    {
+      "kind": "rect",
+      "x": 0,
+      "y": 15,
+      "w": 32,
+      "h": 1,
+      "color": "$postDark"
+    },
+    {
+      "kind": "rect",
+      "x": 0,
+      "y": 19,
+      "w": 32,
+      "h": 6,
+      "color": "$outline"
+    },
+    {
+      "kind": "rect",
+      "x": 0,
       "y": 20,
-      "w": 28,
+      "w": 32,
       "h": 4,
-      "color": "$rail",
-      "outlineColor": "$trim",
-      "outlineThickness": 1.0
+      "color": "$rail"
+    },
+    {
+      "kind": "rect",
+      "x": 0,
+      "y": 20,
+      "w": 32,
+      "h": 1.5,
+      "color": "$railLight"
+    },
+    {
+      "kind": "rect",
+      "x": 0,
+      "y": 23,
+      "w": 32,
+      "h": 1,
+      "color": "$postDark"
+    },
+    {
+      "kind": "rect",
+      "x": 14,
+      "y": 13,
+      "w": 3,
+      "h": 1,
+      "color": "$postDark"
+    },
+    {
+      "kind": "rect",
+      "x": 17,
+      "y": 22,
+      "w": 4,
+      "h": 1,
+      "color": "$postDark"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          3,
+          30
+        ],
+        [
+          3,
+          8
+        ],
+        [
+          7,
+          2
+        ],
+        [
+          11,
+          8
+        ],
+        [
+          11,
+          30
+        ]
+      ],
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          4,
+          29
+        ],
+        [
+          4,
+          8.5
+        ],
+        [
+          7,
+          4
+        ],
+        [
+          10,
+          8.5
+        ],
+        [
+          10,
+          29
+        ]
+      ],
+      "color": "$post",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          4,
+          29
+        ],
+        [
+          4,
+          8.5
+        ],
+        [
+          7,
+          4
+        ],
+        [
+          7,
+          29
+        ]
+      ],
+      "color": "$postLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "x": 9,
+      "y": 8,
+      "w": 1,
+      "h": 21,
+      "color": "$postDark"
+    },
+    {
+      "kind": "rect",
+      "x": 6,
+      "y": 12,
+      "w": 2,
+      "h": 2,
+      "color": "$nail"
+    },
+    {
+      "kind": "rect",
+      "x": 6,
+      "y": 21,
+      "w": 2,
+      "h": 2,
+      "color": "$nail"
     },
     {
       "kind": "rect",
       "x": 5,
-      "y": 5,
-      "w": 5,
-      "h": 24,
-      "color": "$post",
-      "outlineColor": "$trim",
-      "outlineThickness": 1.0
+      "y": 16,
+      "w": 1,
+      "h": 3,
+      "color": "$postDark"
     },
     {
       "kind": "rect",
-      "x": 22,
-      "y": 5,
-      "w": 5,
-      "h": 24,
+      "x": 8,
+      "y": 25,
+      "w": 1,
+      "h": 2,
+      "color": "$postDark"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          21,
+          30
+        ],
+        [
+          21,
+          8
+        ],
+        [
+          25,
+          2
+        ],
+        [
+          29,
+          8
+        ],
+        [
+          29,
+          30
+        ]
+      ],
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          22,
+          29
+        ],
+        [
+          22,
+          8.5
+        ],
+        [
+          25,
+          4
+        ],
+        [
+          28,
+          8.5
+        ],
+        [
+          28,
+          29
+        ]
+      ],
       "color": "$post",
-      "outlineColor": "$trim",
-      "outlineThickness": 1.0
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          22,
+          29
+        ],
+        [
+          22,
+          8.5
+        ],
+        [
+          25,
+          4
+        ],
+        [
+          25,
+          29
+        ]
+      ],
+      "color": "$postLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "x": 27,
+      "y": 8,
+      "w": 1,
+      "h": 21,
+      "color": "$postDark"
+    },
+    {
+      "kind": "rect",
+      "x": 24,
+      "y": 12,
+      "w": 2,
+      "h": 2,
+      "color": "$nail"
+    },
+    {
+      "kind": "rect",
+      "x": 24,
+      "y": 21,
+      "w": 2,
+      "h": 2,
+      "color": "$nail"
+    },
+    {
+      "kind": "rect",
+      "x": 23,
+      "y": 16,
+      "w": 1,
+      "h": 3,
+      "color": "$postDark"
+    },
+    {
+      "kind": "rect",
+      "x": 26,
+      "y": 25,
+      "w": 1,
+      "h": 2,
+      "color": "$postDark"
     }
   ]
 }

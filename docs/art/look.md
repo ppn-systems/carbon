@@ -72,6 +72,14 @@ A clay roof is flat: on a rectangular house a parapet 4 art pixels wide with its
 - **Contact shade** follows the art: as wide as its opaque foot less one art pixel each side, two rows of `#121628` and a paler one; a round foot steps in row by row.
 - **Paving** is of one grey, `#7E8490`; one small stone in six is a little warmer (`#828284`) and one in six a little cooler (`#797F8D`), single stones and no blocks. It has a faintly warm ring `#868380` around a waystone, and cracks or moss in groups of 2 to 4 slabs, about one group to forty slabs. Where paving meets open sand or snow at its own height, tongues of the land lie over the curb: sand one to three pixels deep in the ground's own tones, snow up to four and heavier on the north and west. A door without a floor of its own stands on the floor of the room it opens into.
 
+## Field, nodes and signs
+
+- **A crop** is drawn as it looks (`CropDrawings`), a grown or ripe plant about eleven cells square and a young one about eight by ten, with its outline round the outer contour and between its parts only, three plants to a plot.
+- **A sprinkler** against a farm plot stands on tilled, damp soil (`SprinklerBedBaker`), and no rim forms between the two.
+- **An ore node** has an outline of its own and is never mirrored, so the seven are told apart in solid black and each keeps its light on the upper left.
+- **A status sign** keeps the face clear: flames stand low, on the shoulders and on the head, bubbles rise beside the head, stars circle above it, and only the blindfold, which is what blindness is, crosses the eyes.
+- **A buildable** is built of its material at three values from the upper left, with the marks of how it was joined: straps and rivets, nails, a rope lashing or a rope rail.
+
 ## Under the ground
 
 Dark is a colour with an edge: the walls, the floor and the landmark of a place are read by their own tones, and the brightest thing is what one came for. All of it is cosmetic; walking follows the tiles. Code is in `desktop/Carbon.Desktop.Rendering/World/Underground` and `World/Terrain/Underground`. `UndergroundPlaces` says what a tile is (cave, crypt, rift room, tower arena) from the generator alone, and floor, light, air and landmark ask it.
