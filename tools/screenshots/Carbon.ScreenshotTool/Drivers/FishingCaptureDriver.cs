@@ -4,8 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Adventures.Fishing;
-using Carbon.Contracts.Adventures.Fishing.S2C;
-using Carbon.Desktop.Networking.Player;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
@@ -25,8 +23,8 @@ namespace Carbon.ScreenshotTool.Drivers;
 /// would: <c>fight</c> is its start, <c>fightdown</c> a moment the fish swims down, <c>fightnear</c> the gauge nearly full, <c>fightloss</c> a hand that never holds with
 /// the gauge nearly empty. A <c>see_*</c> moment casts nothing: it stands at the water and waits for somebody else's cast
 /// (<see cref="FishingSighting"/>). With <c>,again</c> the client is the one seen: it fishes from the water's edge, over
-/// and over, until it is stopped. <c>catch,shore,small</c>, <c>giant</c> or <c>record</c> says that catch of the real one, so the
-/// plate of a size that chance seldom gives can be looked at.
+/// and over, until it is stopped. <c>catch,shore,small</c>, <c>giant</c> or <c>record</c> casts until a real catch is one, so that
+/// the plate, the toast and the bag name the same fish.
 /// </summary>
 /// <param name="setup">What the drivers are built from.</param>
 internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
@@ -79,7 +77,6 @@ internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
     private bool _ready;
     private bool _holding;
     private int _peak;
-    private bool _said;
 
     public override DesktopInputFrame PinInput(in DesktopInputFrame input) => _holding ? input with { AttackDown = true } : input;
 
@@ -115,7 +112,8 @@ internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
         }
 
         bool beaten = _stage == "catch" && phase is FishingPhase.Lost or FishingPhase.Missed;
-        if (_cast >= 0 && !lost && (_reeled < 0 || beaten) && frame > _cast + SettleFrames && phase is not (FishingPhase.Waiting or FishingPhase.Bite or FishingPhase.Fighting))
+        bool spurned = _stage == "catch" && phase == FishingPhase.Caught && !this.IsAskedFor(_session.Fishing.View);
+        if (_cast >= 0 && !lost && (_reeled < 0 || beaten || spurned) && frame > _cast + SettleFrames && phase is not (FishingPhase.Waiting or FishingPhase.Bite or FishingPhase.Fighting))
         {
             _cast = -1;
             (_found, _arrived, _reeled) = (false, false, -1);
@@ -135,7 +133,6 @@ internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
             return;
         }
 
-        this.SayAsAsked(phase);
         CastBeat beat = this.Beat();
         bool reels = _stage switch
         {
@@ -160,50 +157,22 @@ internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
             "fightnear" => this.Fight() is { IsRunning: true } near && near.Gauge >= 0.82f * FishFightRule.Full,
             "fightloss" => this.Fight() is { IsRunning: true } losing && losing.Gauge <= 0.16f * FishFightRule.Full,
             "lift" => beat.Moment == CastMoment.Lift && beat.Progress >= 0.6f,
-            "catch" => beat.Moment == CastMoment.Hold && beat.Age >= 0.4f,
+            // A monster in the shot would draw its warning on the ground.
+            "catch" => beat.Moment == CastMoment.Hold && beat.Age >= 0.4f && this.IsQuiet(_session.LocalPlayerInterpolatedPosition),
             "empty" => beat.Moment == CastMoment.Empty && beat.Progress >= 0.3f,
             "gotaway" => beat.Moment == CastMoment.Snap && beat.Progress >= 0.12f,
             _ => throw new InvalidOperationException($"Unknown fishing shot '{_plan}'"),
         };
     }
 
-    // The catch the shot asks for, said in place of the real one the moment it lands.
-    private void SayAsAsked(FishingPhase phase)
+    // Whether this is the catch the shot asks for; a plain one takes any.
+    private bool IsAskedFor(in FishingView view) => _plan.Split(',') is not [_, _, var word] || word switch
     {
-        if (_said || _stage != "catch" || phase != FishingPhase.Caught || _session.Fishing is not FishingSession fishing)
-        {
-            return;
-        }
-
-        (uint Item, uint Grams, FishSize Size, bool Perfect, bool Record)? asked = _plan.Split(',') is [_, _, var word]
-            ? word switch
-            {
-                "small" => (534U, 320U, FishSize.Small, false, false),
-                "giant" => (540U, 38_400U, FishSize.Giant, false, false),
-                "record" => (536U, 2_700U, FishSize.Large, true, true),
-                _ => null,
-            }
-            : null;
-        if (asked is not { } shot)
-        {
-            return;
-        }
-
-        _said = true;
-        FishingView view = fishing.View;
-        using FishingChangedEvent said = new()
-        {
-            Phase = FishingPhase.Caught,
-            TileX = view.TileX,
-            TileY = view.TileY,
-            ItemId = (ushort)shot.Item,
-            IsPerfect = shot.Perfect,
-            WeightGrams = shot.Grams,
-            Size = shot.Size,
-            IsRecord = shot.Record,
-        };
-        fishing.OnStatus(said);
-    }
+        "small" => view.Size == FishSize.Small,
+        "giant" => view.Size == FishSize.Giant,
+        "record" => view.IsRecord,
+        _ => true,
+    };
 
     private FishFightView Fight() => _session.Fishing.Fight;
 

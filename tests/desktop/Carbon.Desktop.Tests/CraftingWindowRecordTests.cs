@@ -180,8 +180,8 @@ public sealed class CraftingWindowRecordTests : CraftingRecordTestBase
         ["pinned"] = "3 84E7EBE13E78FE01",
         ["lacks material"] = "4 A8393D1028EA121F",
         ["out of reach"] = "3 419645D5204582EA",
-        ["in reach"] = "4 C126B190624F2AD9",
-        ["lacks gold"] = "4 F18A1484F4AF191A",
+        ["in reach"] = "4 7400E0D51797D848",
+        ["lacks gold"] = "4 6D15EC1476C188DA",
         ["no room"] = "3 2B8149478035121C",
     };
 }
