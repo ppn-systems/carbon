@@ -120,10 +120,12 @@ public sealed class SeaSites : PlaceSites
             }
         }
 
-        for (int i = 0; i < 16; i++)
+        // Sixteen points 112 tiles out, as a table: the platform's sine may differ in the last bit (ADR-211).
+        foreach ((int dx, int dy) in (ReadOnlySpan<(int, int)>)[
+            (112, 0), (103, 42), (79, 79), (42, 103), (0, 112), (-42, 103), (-79, 79), (-103, 42),
+            (-112, 0), (-103, -42), (-79, -79), (-42, -103), (0, -112), (42, -103), (79, -79), (103, -42)])
         {
-            float turn = i * MathF.Tau / 16f;
-            if (!this.IsSea(tileX + (int)(112f * MathF.Cos(turn)), tileY + (int)(112f * MathF.Sin(turn))))
+            if (!this.IsSea(tileX + dx, tileY + dy))
             {
                 return true;
             }
