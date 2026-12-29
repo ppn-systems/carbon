@@ -120,7 +120,8 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
             : ItemSlot.Empty;
         bool hasRod = CastDirector.HoldsRod(ActorMotion.HeldDefinition(world, activeItem.ItemId), downed, riding, footing.Aboard);
         FishingView line = world.Fishing.View;
-        CastScene fishing = _fishing.Prepare(in line, entityPos, tileSize, hasRod, feel, animTime);
+        bool slipping = world.Fishing.Fight is { IsRunning: true, IsCovering: false };
+        CastScene fishing = _fishing.Prepare(in line, entityPos, tileSize, hasRod, feel, animTime, slipping);
         CastBody body = CastBody.Of(in fishing, entityPos, moving);
         dir8 = body.Facing(dir8);
         float swingTimer = world.Pose.SwingTimer;
@@ -366,6 +367,6 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
         Vector2 standing = entityPos + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink);
         FishingPresenter.Draw(batch, art, in fishing, rodTip, standing, ItemRarities.Of(world.Items.Rules, fishing.ItemId));
         FishingPresenter.DrawBiteMark(batch, in fishing, standing);
-        this.Catch = CatchCard.Of(in fishing, standing);
+        this.Catch = CatchCard.Of(in fishing, standing) is { } card ? card with { IsPerfect = line.IsPerfect } : null;
     }
 }

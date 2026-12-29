@@ -123,7 +123,8 @@ internal sealed class WorldSoundProbe
                 line,
                 new Vector2((line.TileX + 0.5f) * tileSize, (line.TileY + 0.5f) * tileSize),
                 CastStory.LandsAfter(still),
-                CastStory.BreaksAfter(still)),
+                CastStory.BreaksAfter(still),
+                session.Fishing.Fight is { IsRunning: true, IsCovering: false }),
             Fireworks = _sky.AsMemory(0, shots),
             Passers = _passers.Look(session, listener),
             Made = new MadeGoods(

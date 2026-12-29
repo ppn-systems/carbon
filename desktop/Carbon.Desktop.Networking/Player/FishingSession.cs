@@ -22,16 +22,19 @@ namespace Carbon.Desktop.Networking.Player;
 /// <summary>
 /// The client side of fishing (ADR-083): one action casts at the pointed water tile or reels the line in, and the view
 /// follows the server's pushes. A refusal and a line that came back empty are reported as a locale key; a catch is said by
-/// the gain itself. The client decides nothing about the catch.
+/// the gain itself. The contest after a strike is played here at once and its steps sent (ADR-208), and the client decides
+/// nothing about the catch.
 /// </summary>
 /// <param name="sendCast">Sends a cast and returns the server's answer.</param>
 /// <param name="sendReel">Sends a reel and returns the server's answer.</param>
+/// <param name="sendPlay">Sends steps of a contest and returns the server's answer.</param>
 /// <param name="refused">Shows the notice for a locale key.</param>
 /// <param name="bag">Copies the bag, to tell a catch that could not fit; <see langword="null"/> says nothing about it.</param>
 /// <param name="maxStack">Largest stack of an item.</param>
 internal sealed class FishingSession(
     Func<int, int, Task<OpStatus>> sendCast,
     Func<Task<OpStatus>> sendReel,
+    Func<ushort, byte, ulong, Task<OpStatus>> sendPlay,
     Action<string> refused,
     Func<ItemSlot[]>? bag = null,
     Func<uint, int>? maxStack = null) : SessionFeature, IFishingSession
@@ -40,14 +43,17 @@ internal sealed class FishingSession(
     private const string RefusedKey = "fishing.refused";
     private const string MissedKey = "fishing.missed";
     private const string CancelledKey = "fishing.cancelled";
+    private const string LostKey = "fishing.lost";
     internal const string BagFullKey = "fishing.bag_full";
 
     private readonly Func<int, int, Task<OpStatus>> _sendCast = sendCast ?? throw new ArgumentNullException(nameof(sendCast));
     private readonly Func<Task<OpStatus>> _sendReel = sendReel ?? throw new ArgumentNullException(nameof(sendReel));
+    private readonly Func<ushort, byte, ulong, Task<OpStatus>> _sendPlay = sendPlay ?? throw new ArgumentNullException(nameof(sendPlay));
     private readonly Action<string> _refused = refused ?? throw new ArgumentNullException(nameof(refused));
     private readonly Lock _gate = new();
     private FishingView _view;
     private ItemSlot[]? _bagAtBite;
+    private FishFightPlay? _play;
 
     /// <summary>Gets the line in the water, or how the last cast ended.</summary>
     public FishingView View
@@ -61,6 +67,30 @@ internal sealed class FishingSession(
         }
     }
 
+    /// <inheritdoc/>
+    public FishFightView Fight
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _play?.View ?? default;
+            }
+        }
+    }
+
+    /// <summary>Gets whether a contest runs, in which the primary action drives the zone and does nothing else.</summary>
+    public bool IsFighting
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _play is not null || _view.Phase == FishingPhase.Fighting;
+            }
+        }
+    }
+
     /// <summary>
     /// The primary action with a rod in hand: reels a line that is out, else casts at <paramref name="aim"/> when it
     /// points at water.
@@ -69,6 +99,11 @@ internal sealed class FishingSession(
     public bool TryAct(Vector2 aim, ChunkWorld2D world)
     {
         ArgumentNullException.ThrowIfNull(world);
+        if (this.IsFighting)
+        {
+            return true;
+        }
+
         if (this.View.IsActive)
         {
             _ = this.ReportAsync(_sendReel());
@@ -91,7 +126,7 @@ internal sealed class FishingSession(
     public void OnStatus(FishingChangedEvent packet)
     {
         ArgumentNullException.ThrowIfNull(packet);
-        FishingView next = new(packet.Phase, packet.TileX, packet.TileY, packet.ItemId);
+        FishingView next = new(packet.Phase, packet.TileX, packet.TileY, packet.ItemId, packet.IsPerfect);
 
         // The bag as it was before the catch: the slot changes may arrive on either side of the Caught push.
         if (packet.Phase == FishingPhase.Bite)
@@ -104,18 +139,66 @@ internal sealed class FishingSession(
         {
             wasOut = _view.IsActive;
             _view = next;
+            if (packet.Phase != FishingPhase.Fighting)
+            {
+                _play = null;
+            }
         }
 
         string? ended = packet.Phase switch
         {
             FishingPhase.Missed => MissedKey,
+            FishingPhase.Lost => LostKey,
             FishingPhase.Cancelled => CancelledKey,
             FishingPhase.Caught when !this.FitsTheBag(packet.ItemId) => BagFullKey,
-            FishingPhase.None or FishingPhase.Waiting or FishingPhase.Bite or FishingPhase.Caught or _ => null,
+            FishingPhase.None or FishingPhase.Waiting or FishingPhase.Bite or FishingPhase.Caught or FishingPhase.Fighting or _ => null,
         };
         if (wasOut && ended is not null)
         {
             _refused(ended);
+        }
+    }
+
+    /// <summary>Takes up the contest the server started; its first step is the next frame's.</summary>
+    public void OnFight(FishFightStartedEvent packet)
+    {
+        ArgumentNullException.ThrowIfNull(packet);
+        FishFightPlay play = new(FishFightPlay.Read(packet));
+        lock (_gate)
+        {
+            _play = play;
+        }
+    }
+
+    /// <inheritdoc/>
+    public void Advance(float seconds, bool held)
+    {
+        FishFightPlay? play;
+        ushort first;
+        byte count;
+        ulong bits;
+        lock (_gate)
+        {
+            play = _play;
+            if (play is null || !play.TryTakeBatch(play.Advance(seconds, held), out first, out count, out bits))
+            {
+                return;
+            }
+        }
+
+        _ = this.PlayAsync(play, first, count, bits);
+    }
+
+    // Refused steps are sent again. Without a contest on the server the status push says how it ended.
+    private async Task PlayAsync(FishFightPlay play, ushort first, byte count, ulong held)
+    {
+        OpStatus status = await _sendPlay(first, count, held).ConfigureAwait(false);
+        if (status is OpStatus.Conflict or OpStatus.Invalid or OpStatus.RateLimited)
+        {
+            lock (_gate)
+            {
+                play.Rewind(first);
+            }
         }
     }
 
@@ -137,6 +220,7 @@ internal sealed class FishingSession(
         lock (_gate)
         {
             _view = default;
+            _play = null;
         }
     }
 
@@ -157,5 +241,9 @@ internal sealed class FishingSession(
     }
 
     /// <inheritdoc/>
-    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions) => subscriptions.Add(tcp.On<FishingChangedEvent>(this.OnStatus));
+    public override void Subscribe(TcpSession tcp, CompositeSubscription subscriptions)
+    {
+        subscriptions.Add(tcp.On<FishingChangedEvent>(this.OnStatus));
+        subscriptions.Add(tcp.On<FishFightStartedEvent>(this.OnFight));
+    }
 }

@@ -31,6 +31,7 @@ public sealed partial class TreasureAndCatchRecordingTests
             case "caught":
                 await s.StepToBiteAsync().ConfigureAwait(true);
                 s.Note($"reel {s.World.TryFishingReel(Conn)}");
+                await s.LandAsync().ConfigureAwait(true);
                 break;
             case "reel_early":
                 s.Note($"reel {s.World.TryFishingReel(Conn)}");

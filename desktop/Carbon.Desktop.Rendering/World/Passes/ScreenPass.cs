@@ -17,7 +17,7 @@ using Carbon.Graphics.Fonts.Rendering;
 
 namespace Carbon.Desktop.Rendering.World.Passes;
 
-/// <summary>What is drawn on the screen over the world: lit glass, plates, bars, numbers, the catch, ghost and sites.</summary>
+/// <summary>What is drawn on the screen over the world: lit glass, plates, bars, numbers, the catch, the contest, ghost and sites.</summary>
 internal sealed class ScreenPass(
     LoadedArt art,
     WorldSky sky,
@@ -28,6 +28,7 @@ internal sealed class ScreenPass(
     AimPass aim)
 {
     private readonly CatchPlateRenderer _catch = new();
+    private readonly FishFightRenderer _fight = new();
 
     public void Draw(
         in WorldFrame frame, GeometryBatch batch, SpriteBatch? sprites, in OverlayText text, List<PointLight> lights)
@@ -57,15 +58,19 @@ internal sealed class ScreenPass(
 
         RectangleF kept = _catch.Layout(art.Actors.LocalCatch, frame.World, frame.Camera, font, scale, frame.Feel.ReduceMotion);
         OverlayFrame over = overlays.FrameOf(in frame, in text, lights, (maskHouses, activeBuilding), kept);
+        _fight.Layout(
+            frame.World, frame.Camera, font, scale, frame.Width, frame.Height, new FightMoment(frame.Time, frame.Dt, frame.Feel, frame.Plain));
         overlays.DrawGeometry(batch, in over, props.Damaged);
         _catch.DrawGeometry(batch);
         aim.DrawBars(in frame, batch, scale);
+        _fight.DrawGeometry(batch);
         batch.End();
 
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: units);
         overlays.DrawText(sprites, in over);
         _catch.DrawText(sprites, font);
         aim.DrawText(in frame, sprites, font, scale);
+        _fight.DrawText(sprites, font);
         sprites.End();
     }
 }

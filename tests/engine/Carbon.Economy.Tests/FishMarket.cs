@@ -79,10 +79,13 @@ internal sealed class FishMarket
         return new FishMarket(fish, [.. fish.Select(id => (double)Sale(id))], [.. recipes]);
     }
 
-    /// <summary>The distinct mixes of fish per hour this rod lands, over every water, hour and biome, reeling at once.</summary>
-    public double[][] CatchesPerHour(FishingTable table, FishingRod rod)
+    /// <summary>
+    /// The distinct mixes of fish per hour this rod lands, over every water, hour and biome, reeling at once, each contest
+    /// taking <paramref name="contestSeconds"/>.
+    /// </summary>
+    public double[][] CatchesPerHour(FishingTable table, FishingRod rod, double contestSeconds)
     {
-        double casts = 3600.0 / ((rod.MinWaitSeconds + rod.MaxWaitSeconds) / 2.0);
+        double casts = 3600.0 / (((rod.MinWaitSeconds + rod.MaxWaitSeconds) / 2.0) + contestSeconds);
         Dictionary<string, double[]> mixes = new(StringComparer.Ordinal);
         for (WaterDepthTier tier = WaterDepthTier.Shore; tier <= WaterDepthTier.Abyss; tier++)
         {

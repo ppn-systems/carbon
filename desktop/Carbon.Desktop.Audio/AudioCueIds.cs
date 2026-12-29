@@ -70,6 +70,8 @@ internal static class AudioCueIds
     public const string FishingLand = "fishing_land";
     public const string FishingLift = "fishing_lift";
     public const string FishingSnap = "fishing_snap";
+    public const string FishingReel = "fishing_reel";
+    public const string FishingSlip = "fishing_slip";
     public const string HarvestChop = "harvest_chop";
     public const string HarvestMine = "harvest_mine";
     public const string HarvestPick = "harvest_pick";
