@@ -3889,7 +3889,7 @@
       "rarity": "uncommon",
       "tier": 2,
       "maxStack": 99,
-      "basePrice": 6,
+      "basePrice": 5,
       "maxDurability": 0,
       "vendorBuyable": false,
       "tags": [
@@ -3907,7 +3907,7 @@
       "rarity": "uncommon",
       "tier": 2,
       "maxStack": 99,
-      "basePrice": 6,
+      "basePrice": 9,
       "maxDurability": 0,
       "vendorBuyable": false,
       "tags": [
@@ -5587,7 +5587,7 @@
       "rarity": "epic",
       "tier": 5,
       "maxStack": 99,
-      "basePrice": 7,
+      "basePrice": 12,
       "maxDurability": 0,
       "vendorBuyable": false,
       "tags": [
@@ -5605,7 +5605,7 @@
       "rarity": "epic",
       "tier": 5,
       "maxStack": 99,
-      "basePrice": 12,
+      "basePrice": 7,
       "maxDurability": 0,
       "vendorBuyable": false,
       "tags": [
@@ -5641,7 +5641,7 @@
       "rarity": "legendary",
       "tier": 6,
       "maxStack": 99,
-      "basePrice": 5,
+      "basePrice": 9,
       "maxDurability": 0,
       "vendorBuyable": false,
       "tags": [
@@ -5659,7 +5659,7 @@
       "rarity": "legendary",
       "tier": 6,
       "maxStack": 99,
-      "basePrice": 18,
+      "basePrice": 12,
       "maxDurability": 0,
       "vendorBuyable": false,
       "tags": [
@@ -5677,7 +5677,7 @@
       "rarity": "legendary",
       "tier": 6,
       "maxStack": 99,
-      "basePrice": 9,
+      "basePrice": 8,
       "maxDurability": 0,
       "vendorBuyable": false,
       "tags": [
@@ -6119,6 +6119,366 @@
         "beast"
       ],
       "actionHint": "Horn | Blow in the open overworld: a world boss answers"
+    },
+    {
+      "id": 533,
+      "code": "reef_snapper",
+      "name": "Reef Snapper",
+      "category": "consumable",
+      "rarity": "rare",
+      "tier": 2,
+      "maxStack": 99,
+      "basePrice": 18,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 534,
+      "code": "meadow_carp",
+      "name": "Meadow Carp",
+      "category": "consumable",
+      "rarity": "common",
+      "tier": 0,
+      "maxStack": 99,
+      "basePrice": 2,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 535,
+      "code": "petal_loach",
+      "name": "Petal Loach",
+      "category": "consumable",
+      "rarity": "common",
+      "tier": 0,
+      "maxStack": 99,
+      "basePrice": 2,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 536,
+      "code": "mossback_trout",
+      "name": "Mossback Trout",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 2,
+      "maxStack": 99,
+      "basePrice": 6,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 537,
+      "code": "mire_catfish",
+      "name": "Mire Catfish",
+      "category": "consumable",
+      "rarity": "common",
+      "tier": 0,
+      "maxStack": 99,
+      "basePrice": 2,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 538,
+      "code": "canopy_arowana",
+      "name": "Canopy Arowana",
+      "category": "consumable",
+      "rarity": "rare",
+      "tier": 3,
+      "maxStack": 99,
+      "basePrice": 6,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 539,
+      "code": "oasis_tilapia",
+      "name": "Oasis Tilapia",
+      "category": "consumable",
+      "rarity": "common",
+      "tier": 0,
+      "maxStack": 99,
+      "basePrice": 2,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 540,
+      "code": "clay_sturgeon",
+      "name": "Clay Sturgeon",
+      "category": "consumable",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 99,
+      "basePrice": 6,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 541,
+      "code": "golden_mudskipper",
+      "name": "Golden Mudskipper",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 2,
+      "maxStack": 99,
+      "basePrice": 6,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 542,
+      "code": "ice_smelt",
+      "name": "Ice Smelt",
+      "category": "consumable",
+      "rarity": "uncommon",
+      "tier": 3,
+      "maxStack": 99,
+      "basePrice": 3,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 543,
+      "code": "snow_char",
+      "name": "Snow Char",
+      "category": "consumable",
+      "rarity": "rare",
+      "tier": 4,
+      "maxStack": 99,
+      "basePrice": 6,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 544,
+      "code": "ash_lungfish",
+      "name": "Ash Lungfish",
+      "category": "consumable",
+      "rarity": "epic",
+      "tier": 5,
+      "maxStack": 99,
+      "basePrice": 9,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "food",
+        "water"
+      ],
+      "healHealth": 5.0,
+      "actionHint": "Raw Fish | Cook it first"
+    },
+    {
+      "id": 545,
+      "code": "old_boot",
+      "name": "Old Boot",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 0,
+      "maxStack": 99,
+      "basePrice": 1,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "rubbish"
+      ],
+      "actionHint": "Rubbish | Salvage at a workbench"
+    },
+    {
+      "id": 546,
+      "code": "sodden_branch",
+      "name": "Sodden Branch",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 0,
+      "maxStack": 99,
+      "basePrice": 1,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "rubbish"
+      ],
+      "actionHint": "Rubbish | Salvage at a workbench"
+    },
+    {
+      "id": 547,
+      "code": "broken_bottle",
+      "name": "Broken Bottle",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 0,
+      "maxStack": 99,
+      "basePrice": 1,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "rubbish"
+      ],
+      "actionHint": "Rubbish | Salvage at a workbench"
+    },
+    {
+      "id": 548,
+      "code": "rusty_can",
+      "name": "Rusty Can",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 0,
+      "maxStack": 99,
+      "basePrice": 1,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "rubbish"
+      ],
+      "actionHint": "Rubbish | Salvage at a workbench"
+    },
+    {
+      "id": 549,
+      "code": "torn_net",
+      "name": "Torn Net",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 0,
+      "maxStack": 99,
+      "basePrice": 1,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "rubbish"
+      ],
+      "actionHint": "Rubbish | Salvage at a workbench"
+    },
+    {
+      "id": 550,
+      "code": "worm_bait",
+      "name": "Worm Bait",
+      "category": "resource",
+      "rarity": "common",
+      "tier": 1,
+      "maxStack": 99,
+      "basePrice": 1,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "fishing_bait"
+      ],
+      "actionHint": "Bait | Fish bite sooner"
+    },
+    {
+      "id": 551,
+      "code": "shrimp_bait",
+      "name": "Shrimp Bait",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 1,
+      "maxStack": 99,
+      "basePrice": 1,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "fishing_bait"
+      ],
+      "actionHint": "Bait | Draws rare fish"
+    },
+    {
+      "id": 552,
+      "code": "heavy_bait",
+      "name": "Heavy Bait",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 1,
+      "maxStack": 99,
+      "basePrice": 1,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "fishing_bait"
+      ],
+      "actionHint": "Bait | Draws heavy fish"
+    },
+    {
+      "id": 553,
+      "code": "steady_bait",
+      "name": "Steady Bait",
+      "category": "resource",
+      "rarity": "uncommon",
+      "tier": 1,
+      "maxStack": 99,
+      "basePrice": 1,
+      "maxDurability": 0,
+      "vendorBuyable": false,
+      "tags": [
+        "fishing_bait"
+      ],
+      "actionHint": "Bait | A larger net"
     }
   ]
 }

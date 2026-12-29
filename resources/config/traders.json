@@ -710,7 +710,7 @@
       "acceptTags": [
         "wood",
         "building"
-      ],
+      , "rubbish", "fishing_bait"],
       "acceptItems": [
         "rope",
         "plant_fiber",

@@ -21,6 +21,7 @@ internal sealed class FishingLines(
     BagLocks bags,
     IWorldClock clock,
     LineNews news,
+    BaitSupply bait,
     ushort tickRate)
 {
     /// <summary>Whether this player can fish at all, and where they stand.</summary>
@@ -69,6 +70,7 @@ internal sealed class FishingLines(
             {
                 line.Phase = FishingPhase.Bite;
                 line.BiteTick = clock.CurrentTick;
+                bait.UseOneLocked(state, line.BaitId);
                 news.BitLocked(state, in line);
             }
             else if (line.Phase == FishingPhase.Bite && tables.Fishing!.EndsBite(clock.CurrentTick - line.BiteTick, tickRate))
@@ -97,12 +99,14 @@ internal sealed class FishingLines(
         }
 
         ItemSlot held = state.Inventory.GetSlot(line.Slot);
-        return held.ItemId != line.RodItemId ||
+        // The wait was rolled for the bait, so taking it off the hook before the bite ends the cast (ADR-209 D8).
+        bool baitGone = line.Phase == FishingPhase.Waiting && line.BaitId != 0U && !BaitSupply.Holds(state, line.BaitId);
+        return baitGone || held.ItemId != line.RodItemId ||
             line.Still.IsBroken(simulation.Entities.GetTransform(state.Entity).Position, simulation.Entities.GetHealth(state.Entity).Current);
     }
 
     /// <summary>The one way a line ends. Does nothing without one.</summary>
-    public void EndLocked(PlayerState state, FishingPhase result, uint itemId = 0U, bool isPerfect = false)
+    public void EndLocked(PlayerState state, FishingPhase result, CatchReport caught = default)
     {
         if (!state.Fishing.IsActive)
         {
@@ -111,7 +115,7 @@ internal sealed class FishingLines(
 
         FishingLine line = state.Fishing;
         state.Fishing = default;
-        news.EndedLocked(state, in line, result, itemId, isPerfect);
+        news.EndedLocked(state, in line, result, in caught);
     }
 
     private bool CanHoldLineLocked(PlayerState state) =>

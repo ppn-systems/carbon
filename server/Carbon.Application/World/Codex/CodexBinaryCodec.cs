@@ -70,11 +70,21 @@ internal static class CodexBinaryCodec
             BinaryPrimitives.WriteUInt16LittleEndian(itemsBlob.AsSpan(i * 2, 2), itemIds[i]);
         }
 
+        byte[] fishBlob = state.FishRecords.Count == 0 ? [] : new byte[state.FishRecords.Count * 6];
+        int fOff = 0;
+        foreach ((ushort itemId, uint grams) in state.FishRecords)
+        {
+            BinaryPrimitives.WriteUInt16LittleEndian(fishBlob.AsSpan(fOff, 2), itemId);
+            BinaryPrimitives.WriteUInt32LittleEndian(fishBlob.AsSpan(fOff + 2, 4), grams);
+            fOff += 6;
+        }
+
         return new CharacterCodexRecord(
             characterId,
             killsBlob,
             state.DiscoveredBiomeMask,
-            itemsBlob);
+            itemsBlob,
+            fishBlob);
     }
 
     /// <summary>Hydrates <paramref name="destination"/> from a persisted <paramref name="record"/>.</summary>
@@ -87,7 +97,10 @@ internal static class CodexBinaryCodec
         Add(record, destination);
     }
 
-    /// <summary>Adds what <paramref name="record"/> holds to <paramref name="destination"/>: kills add up, discoveries unite.</summary>
+    /// <summary>
+    /// Adds what <paramref name="record"/> holds to <paramref name="destination"/>: kills add up, discoveries unite and
+    /// the heavier fish stays.
+    /// </summary>
     public static void Add(CharacterCodexRecord record, PlayerCodexState destination)
     {
         ArgumentNullException.ThrowIfNull(record);
@@ -108,6 +121,15 @@ internal static class CodexBinaryCodec
         {
             ushort itemId = BinaryPrimitives.ReadUInt16LittleEndian(items.Slice(off, 2));
             _ = destination.TryDiscoverItem(itemId);
+        }
+
+        ReadOnlySpan<byte> fish = record.FishRecordsBlob;
+        for (int off = 0; off + 6 <= fish.Length; off += 6)
+        {
+            _ = destination.TryRecordFish(
+                BinaryPrimitives.ReadUInt16LittleEndian(fish.Slice(off, 2)),
+                BinaryPrimitives.ReadUInt32LittleEndian(fish.Slice(off + 2, 4)),
+                out _);
         }
     }
 }

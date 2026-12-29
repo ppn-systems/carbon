@@ -8,4 +8,7 @@ namespace Carbon.Economy.Fishing;
 /// <param name="MinWaitSeconds">Shortest wait for a bite.</param>
 /// <param name="MaxWaitSeconds">Longest wait for a bite.</param>
 /// <param name="ZoneSize">Height of the zone in a contest, in track units.</param>
-public readonly record struct FishingRod(uint ItemId, int Rank, float MinWaitSeconds, float MaxWaitSeconds, int ZoneSize);
+/// <param name="Sizes">How often it hooks each size of fish.</param>
+/// <param name="RubbishScale">What the chance of rubbish is multiplied by.</param>
+public readonly record struct FishingRod(
+    uint ItemId, int Rank, float MinWaitSeconds, float MaxWaitSeconds, int ZoneSize, FishSizeShares Sizes, float RubbishScale);

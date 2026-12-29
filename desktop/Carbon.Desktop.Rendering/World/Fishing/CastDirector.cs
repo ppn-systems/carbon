@@ -61,6 +61,6 @@ internal sealed class CastDirector
         Direction8 facing = beat.Moment == CastMoment.Hold
             ? Direction8.South
             : DirectionExtensions.FromVector(water - fisher, Direction8.South);
-        return new CastScene(beat, water, facing, report.ItemId, time, feel);
+        return new CastScene(beat, water, facing, report.ItemId, time, feel, Size: report.Size);
     }
 }

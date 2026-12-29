@@ -68,7 +68,7 @@ internal static class FishingPresenter
         {
             // The line ends on the float's top, wherever it rides, or in the mouth of a fish in the air.
             Vector2 end = share >= 0f
-                ? FishingCatchPainter.Leap(scene.Water, fisher, share) + new Vector2(0f, -MouthOffset)
+                ? FishingCatchPainter.Leap(scene.Water, fisher, share, scene.Size) + new Vector2(0f, -MouthOffset)
                 : FishingFloatPainter.Top(batch, in pose);
             LinePose line = CastLine.Of(in scene, tip, end);
             FishingLinePainter.Draw(batch, tip, in line);

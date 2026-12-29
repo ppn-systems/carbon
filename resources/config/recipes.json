@@ -4707,7 +4707,7 @@
       "ingredients": [
         {
           "item": "deep_grouper",
-          "qty": 1
+          "qty": 2
         },
         {
           "item": "abyss_angler",
@@ -6089,6 +6089,375 @@
       "outputs": [
         {
           "item": "titan_horn",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 274,
+      "code": "worm_bait",
+      "station": "workbench",
+      "ingredients": [
+        {
+          "item": "rotten_food",
+          "qty": 2
+        },
+        {
+          "item": "plant_fiber",
+          "qty": 5
+        }
+      ],
+      "outputs": [
+        {
+          "item": "worm_bait",
+          "qty": 8
+        }
+      ]
+    },
+    {
+      "id": 275,
+      "code": "shrimp_bait",
+      "station": "workbench",
+      "ingredients": [
+        {
+          "item": "crab_shell",
+          "qty": 2
+        },
+        {
+          "item": "berries",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "shrimp_bait",
+          "qty": 8
+        }
+      ]
+    },
+    {
+      "id": 276,
+      "code": "heavy_bait",
+      "station": "workbench",
+      "ingredients": [
+        {
+          "item": "raw_meat",
+          "qty": 1
+        },
+        {
+          "item": "wheat",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "heavy_bait",
+          "qty": 8
+        }
+      ]
+    },
+    {
+      "id": 277,
+      "code": "steady_bait",
+      "station": "workbench",
+      "ingredients": [
+        {
+          "item": "slime_gel",
+          "qty": 1
+        },
+        {
+          "item": "plant_fiber",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "steady_bait",
+          "qty": 8
+        }
+      ]
+    },
+    {
+      "id": 278,
+      "code": "salvage_old_boot",
+      "station": "workbench",
+      "ingredients": [
+        {
+          "item": "old_boot",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "plant_fiber",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 279,
+      "code": "salvage_sodden_branch",
+      "station": "workbench",
+      "ingredients": [
+        {
+          "item": "sodden_branch",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "wood_plank",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 280,
+      "code": "salvage_broken_bottle",
+      "station": "workbench",
+      "ingredients": [
+        {
+          "item": "broken_bottle",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "stone_chunk",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 281,
+      "code": "salvage_rusty_can",
+      "station": "workbench",
+      "ingredients": [
+        {
+          "item": "rusty_can",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "iron_nails",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 282,
+      "code": "salvage_torn_net",
+      "station": "workbench",
+      "ingredients": [
+        {
+          "item": "torn_net",
+          "qty": 2
+        }
+      ],
+      "outputs": [
+        {
+          "item": "plant_fiber",
+          "qty": 2
+        }
+      ]
+    },
+    {
+      "id": 283,
+      "code": "grilled_meadow_smelt",
+      "station": "stove",
+      "ingredients": [
+        {
+          "item": "meadow_carp",
+          "qty": 1
+        },
+        {
+          "item": "oasis_tilapia",
+          "qty": 1
+        },
+        {
+          "item": "ice_smelt",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "grilled_fish",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 284,
+      "code": "marsh_meadow_stew",
+      "station": "stove",
+      "ingredients": [
+        {
+          "item": "mire_catfish",
+          "qty": 1
+        },
+        {
+          "item": "meadow_carp",
+          "qty": 1
+        },
+        {
+          "item": "mossback_trout",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "fish_stew",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 285,
+      "code": "oasis_blossom_stew",
+      "station": "stove",
+      "ingredients": [
+        {
+          "item": "oasis_tilapia",
+          "qty": 1
+        },
+        {
+          "item": "petal_loach",
+          "qty": 1
+        },
+        {
+          "item": "golden_mudskipper",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "fish_stew",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 286,
+      "code": "seared_reef_blossom",
+      "station": "stove",
+      "ingredients": [
+        {
+          "item": "reef_snapper",
+          "qty": 1
+        },
+        {
+          "item": "petal_loach",
+          "qty": 1
+        },
+        {
+          "item": "ice_smelt",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "seared_fillet",
+          "qty": 2
+        }
+      ]
+    },
+    {
+      "id": 287,
+      "code": "reef_marsh_fillet",
+      "station": "stove",
+      "ingredients": [
+        {
+          "item": "reef_snapper",
+          "qty": 1
+        },
+        {
+          "item": "mire_catfish",
+          "qty": 1
+        },
+        {
+          "item": "golden_mudskipper",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "seared_fillet",
+          "qty": 3
+        }
+      ]
+    },
+    {
+      "id": 288,
+      "code": "forest_river_fillet",
+      "station": "stove",
+      "ingredients": [
+        {
+          "item": "mossback_trout",
+          "qty": 1
+        },
+        {
+          "item": "canopy_arowana",
+          "qty": 1
+        },
+        {
+          "item": "clay_sturgeon",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "seared_fillet",
+          "qty": 2
+        }
+      ]
+    },
+    {
+      "id": 289,
+      "code": "jungle_peak_pot",
+      "station": "stove",
+      "ingredients": [
+        {
+          "item": "canopy_arowana",
+          "qty": 1
+        },
+        {
+          "item": "snow_char",
+          "qty": 1
+        },
+        {
+          "item": "ash_lungfish",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "ember_bouillabaisse",
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": 290,
+      "code": "cinder_peak_pot",
+      "station": "stove",
+      "ingredients": [
+        {
+          "item": "clay_sturgeon",
+          "qty": 1
+        },
+        {
+          "item": "snow_char",
+          "qty": 1
+        },
+        {
+          "item": "ash_lungfish",
+          "qty": 1
+        }
+      ],
+      "outputs": [
+        {
+          "item": "ember_bouillabaisse",
           "qty": 1
         }
       ]
