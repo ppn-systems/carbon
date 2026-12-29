@@ -16,6 +16,7 @@ internal sealed class SingleplayerWorldScene : PagedMenuScene
 {
     private readonly WorldListPage _list;
     private readonly LandPicturePanel _land;
+    private readonly LandThumbnailTextures _lands;
     private readonly WorldFormPage _form;
     private readonly WorldRulesPage _rules;
 
@@ -25,7 +26,10 @@ internal sealed class SingleplayerWorldScene : PagedMenuScene
         WorldDraft draft = new();
         LocalWorldList worlds = new(flow.Worlds);
         _list = new WorldListPage(flow, worlds, draft, this.Show);
-        _land = NewLandPanel(flow);
+        LandPictureArtist artist = new(flow.LocalWorld.Land, () => flow.Mods.VectorArt.Value);
+        _land = NewLandPanel(flow, artist);
+        _lands = new LandThumbnailTextures(artist.Draw);
+        _list.Lands = _lands;
         _form = new WorldFormPage(flow, worlds, draft, _list, _land, this.Show);
         _rules = new WorldRulesPage(flow, draft);
     }
@@ -40,19 +44,22 @@ internal sealed class SingleplayerWorldScene : PagedMenuScene
     protected override IMenuPage ListPage => _list;
 
     /// <inheritdoc/>
-    protected override bool ReadyForCapture => this.Page != _form || !_land.Preview.IsBehind;
+    protected override bool ReadyForCapture =>
+        this.Page == _form ? !_land.Preview.IsBehind : this.Page != _list || _lands.Pictures.IsIdle;
 
     /// <inheritdoc/>
     public override void Load(SceneContext context)
     {
         base.Load(context);
         _land.Load(context.Device);
+        _lands.Load(context.Device);
     }
 
     /// <inheritdoc/>
     public override void Leave(SceneContext context)
     {
         _land.Close();
+        _lands.Dispose();
         base.Leave(context);
     }
 
@@ -83,15 +90,15 @@ internal sealed class SingleplayerWorldScene : PagedMenuScene
         if (disposing)
         {
             _land.Dispose();
+            _lands.Dispose();
         }
 
         base.Dispose(disposing);
     }
 
-    private static LandPicturePanel NewLandPanel(MenuFlow flow)
+    private static LandPicturePanel NewLandPanel(MenuFlow flow, LandPictureArtist artist)
     {
         IVectorArtLibrary? Art() => flow.Mods.VectorArt.Value;
-        LandPictureArtist artist = new(flow.LocalWorld.Land, Art);
         return new LandPicturePanel(new LandPreview(new LandPictureWorker(artist.Draw)), new LandLegend(Art));
     }
 }

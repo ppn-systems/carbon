@@ -211,7 +211,8 @@ internal static class SchemaText
                 character_id          {id}    NOT NULL PRIMARY KEY,
                 kills_blob            {bytes} NOT NULL,
                 discovered_biome_mask {large} NOT NULL,
-                discovered_items_blob {bytes} NOT NULL
+                discovered_items_blob {bytes} NOT NULL,
+                fish_records_blob     {bytes} NOT NULL
             );
 
             -- ADR-085, and ADR-099 D3 for the sockets.

@@ -21,7 +21,7 @@ internal sealed class ProfileScene : MenuPageScene
         ArgumentNullException.ThrowIfNull(flow);
         _page = new ProfilePage(
             flow.Files.Heroes,
-            races ?? flow.Session.Races.Current ?? RaceCatalog.LoadShippedDefaults(),
+            races ?? flow.Races,
             flow.Mods.VectorArt,
             flow.Options.View.MenuMotion,
             flow.Audio,

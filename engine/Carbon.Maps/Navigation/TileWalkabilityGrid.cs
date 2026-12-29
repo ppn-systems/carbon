@@ -47,7 +47,10 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
         _surface.HeightLevelAt(new Vector2(worldX, worldY));
 
     /// <inheritdoc/>
-    public TileWalkability GetWalkability(int worldTileX, int worldTileY)
+    public TileWalkability GetWalkability(int worldTileX, int worldTileY) =>
+        this.GetWalkability(worldTileX, worldTileY, _ground.PeekTile(worldTileX, worldTileY));
+
+    private TileWalkability GetWalkability(int worldTileX, int worldTileY, in MapTile tile)
     {
         // 1. Check constructed buildings (highest priority)
         if (_pieces.TryGet(worldTileX, worldTileY, out StructureTile structure))
@@ -76,8 +79,6 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
         }
 
         // 4. Natural terrain
-        MapTile tile = _ground.PeekTile(worldTileX, worldTileY);
-
         if (tile.IsSolid || tile.Biome is BiomeKind.DeepOcean)
         {
             return TileWalkability.Impassable;
@@ -179,10 +180,18 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
     /// <param name="toY">Target tile Y.</param>
     /// <param name="terrainMask">The mover's collision mask.</param>
     /// <returns><c>true</c> when the move is allowed.</returns>
-    public bool CanTraverse(int fromX, int fromY, int toX, int toY, uint terrainMask)
+    public bool CanTraverse(int fromX, int fromY, int toX, int toY, uint terrainMask) =>
+        this.CanTraverse(
+            fromX, fromY, _ground.PeekTile(fromX, fromY), toX, toY, _ground.PeekTile(toX, toY), terrainMask);
+
+    /// <summary>
+    /// Gets what <see cref="CanTraverse(int, int, int, int, uint)"/> does, for one who has read both tiles already: a body
+    /// asks this of every tile it touches, each tick.
+    /// </summary>
+    internal bool CanTraverse(int fromX, int fromY, in MapTile from, int toX, int toY, in MapTile to, uint terrainMask)
     {
         // Target tile must be walkable
-        if (!this.IsOpen(toX, toY, terrainMask))
+        if (!this.IsOpen(toX, toY, in to, terrainMask))
         {
             return false;
         }
@@ -205,8 +214,8 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
         }
 
         // Check height level transition and vertical cliff barriers
-        byte fromHeight = this.GetHeightLevel(fromX, fromY);
-        byte toHeight = this.GetHeightLevel(toX, toY);
+        byte fromHeight = from.HeightLevel;
+        byte toHeight = to.HeightLevel;
 
         if (fromHeight != toHeight && !this.CrossesADeck(fromX, fromY, toX, toY, terrainMask))
         {
@@ -243,15 +252,17 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
     /// <param name="y">World tile Y.</param>
     /// <param name="terrainMask">The mover's collision mask.</param>
     /// <returns><c>true</c> when the tile is open.</returns>
-    public bool IsOpen(int x, int y, uint terrainMask)
+    public bool IsOpen(int x, int y, uint terrainMask) => this.IsOpen(x, y, _ground.PeekTile(x, y), terrainMask);
+
+    /// <summary>Gets what <see cref="IsOpen(int, int, uint)"/> does, for one who has read the tile already.</summary>
+    internal bool IsOpen(int x, int y, in MapTile tile, uint terrainMask)
     {
         bool waterBound = TerrainMask.IsWaterBound(terrainMask);
-        if (!waterBound && this.GetWalkability(x, y) != TileWalkability.Impassable)
+        if (!waterBound && this.GetWalkability(x, y, in tile) != TileWalkability.Impassable)
         {
             return true;
         }
 
-        MapTile tile = _ground.PeekTile(x, y);
         bool waterOpen = waterBound
             ? TerrainMask.AllowsWaterTier(terrainMask, (int)WaterDepth.TierOf(tile))
             : TerrainMask.CanSwim(terrainMask) && WaterWading.IsWater(tile.Biome);

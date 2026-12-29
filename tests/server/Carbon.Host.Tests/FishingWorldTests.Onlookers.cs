@@ -117,7 +117,7 @@ public sealed partial class FishingWorldTests
 
         string[] since = [.. sink.Text.Split('\n').Skip(before - 1)];
         string[] seen = [.. since.Where(line => line.StartsWith("SendAnglerSeenEvent", System.StringComparison.Ordinal))];
-        seen.Should().Equal($"SendAnglerSeenEvent [{PartnerConn},] {f.HeroNetworkId} {SeenCast.Lying} {f.WaterX} {f.StandY} 0");
+        seen.Should().Equal($"SendAnglerSeenEvent [{PartnerConn},] {f.HeroNetworkId} {SeenCast.Lying} {f.WaterX} {f.StandY} 0 None");
         int spawn = System.Array.FindIndex(since, line => line.StartsWith($"SendEntityEnteredViewEvent {PartnerConn} ", System.StringComparison.Ordinal) &&
             line.Contains($"{f.HeroNetworkId}", System.StringComparison.Ordinal));
         spawn.Should().BeInRange(0, System.Array.IndexOf(since, seen[0]) - 1, "the angler is spawned before their line is told of");

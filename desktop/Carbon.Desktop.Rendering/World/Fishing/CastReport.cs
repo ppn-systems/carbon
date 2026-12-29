@@ -11,4 +11,6 @@ namespace Carbon.Desktop.Rendering.World.Fishing;
 /// <param name="TileX">Water tile X of the float.</param>
 /// <param name="TileY">Water tile Y of the float.</param>
 /// <param name="ItemId">The fish of a catch.</param>
-internal readonly record struct CastReport(FishingPhase Before, FishingPhase Now, float Age, int TileX, int TileY, uint ItemId);
+/// <param name="Size">The size of the fish of a catch.</param>
+internal readonly record struct CastReport(
+    FishingPhase Before, FishingPhase Now, float Age, int TileX, int TileY, uint ItemId, FishSize Size = FishSize.None);

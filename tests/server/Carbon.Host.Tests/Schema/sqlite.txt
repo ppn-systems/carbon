@@ -58,6 +58,7 @@ column character_achievements.title_id TEXT not null
 column character_codex.character_id TEXT not null key 1
 column character_codex.discovered_biome_mask INTEGER not null
 column character_codex.discovered_items_blob BLOB not null
+column character_codex.fish_records_blob BLOB not null
 column character_codex.kills_blob BLOB not null
 column characters.account_id TEXT not null
 column characters.appearance BLOB not null

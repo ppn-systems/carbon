@@ -132,7 +132,7 @@ public sealed class HudCardOverlapTests
         IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         hud.Surface.TopStack.Arrange(new TopCards(new TopCard(440f, 116f), new TopCard(420f, 30f), default, s_targetCard, default, default, default, default, default), 248f, 720, 0f);
 
-        float top = hud.Elements.Toasts.Anchor(world, 1280).Top;
+        float top = hud.Elements.Toasts.Anchor(world, 1280, 720).Top;
 
         top.Should().Be(hud.Surface.TopStack.Target + s_targetCard.Height + HudColumnLayout.Gap);
     }

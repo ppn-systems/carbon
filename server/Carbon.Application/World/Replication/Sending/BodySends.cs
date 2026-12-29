@@ -54,7 +54,7 @@ internal static class BodySends
 
     public static void AnglerSeen(in OutboundAnglerSeen m, OutboundBatch batch, WorldSinks sinks) =>
         sinks.Fishing.SendAnglerSeenEvent(
-            batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount), m.NetworkId, m.Cast, m.TileX, m.TileY, m.ItemId);
+            batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount), m.NetworkId, m.Cast, m.TileX, m.TileY, m.ItemId, m.Size);
 
     public static void EquipmentChange(in OutboundEquipmentChange m, OutboundBatch batch, WorldSinks sinks) =>
         sinks.Entities.SendEntityEquipmentChangedEvent(

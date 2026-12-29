@@ -11,7 +11,9 @@ namespace Carbon.Desktop.Abstractions.World;
 /// <param name="ItemId">The fish of a catch; 0 otherwise.</param>
 /// <param name="Age">Seconds since it was told.</param>
 /// <param name="AfterFight">Whether a contest was seen before this end, so that no bite is left to play.</param>
-public readonly record struct RemoteCast(SeenCast Cast, int TileX, int TileY, ushort ItemId = 0, float Age = 0f, bool AfterFight = false)
+/// <param name="Size">The size of the fish of a catch.</param>
+public readonly record struct RemoteCast(
+    SeenCast Cast, int TileX, int TileY, ushort ItemId = 0, float Age = 0f, bool AfterFight = false, FishSize Size = FishSize.None)
 {
     /// <summary>Gets whether a line is out.</summary>
     public bool IsOut => this.Cast is SeenCast.Thrown or SeenCast.Lying or SeenCast.Fighting;
@@ -20,13 +22,13 @@ public readonly record struct RemoteCast(SeenCast Cast, int TileX, int TileY, us
     /// Gets the cast as of what is told now. A number this client does not know changes nothing, and neither does a line
     /// told lying where one is already out.
     /// </summary>
-    public RemoteCast Told(SeenCast cast, int tileX, int tileY, ushort itemId) =>
+    public RemoteCast Told(SeenCast cast, int tileX, int tileY, ushort itemId, FishSize size = FishSize.None) =>
         cast is SeenCast.None or > SeenCast.Fighting ||
         ((cast == SeenCast.Lying || (cast == SeenCast.Fighting && this.Cast == SeenCast.Fighting)) &&
             this.IsOut && this.TileX == tileX && this.TileY == tileY)
             ? this
             : new RemoteCast(
-                cast, tileX, tileY, itemId, AfterFight: cast is SeenCast.Landed or SeenCast.GotAway && this.Cast == SeenCast.Fighting);
+                cast, tileX, tileY, itemId, AfterFight: cast is SeenCast.Landed or SeenCast.GotAway && this.Cast == SeenCast.Fighting, Size: size);
 
     /// <summary>
     /// Gets the cast of an angler who walks. A catch walked off with is put away for good, as one's own is; anything else

@@ -33,4 +33,10 @@ public sealed record FishingFishEntry
 
     /// <summary>Gets or sets how it moves: a <see cref="FishTemperament"/> name in lower case.</summary>
     public string Temperament { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the least weight of the species, in grams.</summary>
+    public int MinGrams { get; set; }
+
+    /// <summary>Gets or sets the greatest weight of the species, in grams.</summary>
+    public int MaxGrams { get; set; }
 }

@@ -17,7 +17,7 @@ namespace Carbon.Desktop.Scenes.Browsing;
 /// <summary>The land picture beside the world form: where it stands and how it is drawn.</summary>
 internal sealed class LandPicturePanel(LandPreview preview, LandLegend legend) : IDisposable
 {
-    private const float Gap = 36f;
+    private const float Gap = 32f;
     private const float Margin = 20f;
     private const float Largest = 344f;
     private const float Smallest = 180f;
@@ -41,12 +41,23 @@ internal sealed class LandPicturePanel(LandPreview preview, LandLegend legend) :
 
     public void Load(IGraphicsDevice device) => _texture.Load(device);
 
-    /// <summary>Places the map right of the column, whose right edge is <paramref name="columnRight"/>.</summary>
-    public void Layout(float columnRight, float canvasWidth, float top, float bottom)
+    /// <summary>
+    /// Places a column of <paramref name="columnWidth"/> and the map right of it, the two centred as one pair; with no
+    /// room for a map the column is centred alone. Returns the column's left edge.
+    /// </summary>
+    public float Layout(float columnWidth, float canvasWidth, float top, float bottom)
     {
-        float room = canvasWidth - columnRight - Gap - Margin;
+        float room = canvasWidth - columnWidth - Gap - (Frame * 2f) - (Margin * 2f);
         float size = MathF.Floor(MathF.Min(MathF.Min(room, Largest), bottom - top - LandLegend.Height - LegendGap - Frame - 4f));
-        _map = size < Smallest ? default : new RectangleF(MathF.Floor(columnRight + Gap), top, size, size);
+        if (size < Smallest)
+        {
+            _map = default;
+            return MathF.Floor((canvasWidth - columnWidth) * 0.5f);
+        }
+
+        float left = MathF.Floor((canvasWidth - (columnWidth + Gap + size + (Frame * 2f))) * 0.5f);
+        _map = new RectangleF(left + columnWidth + Gap + Frame, top, size, size);
+        return left;
     }
 
     /// <summary>Takes the seed field's text for one frame.</summary>

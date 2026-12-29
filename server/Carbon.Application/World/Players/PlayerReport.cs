@@ -21,6 +21,9 @@ internal sealed class PlayerReport(
 {
     private const ulong StatsPeriodTicks = 10UL;
 
+    /// <summary>Begins to tell all players anew.</summary>
+    public void StartRoundLocked() => replication.StartRound();
+
     /// <summary>Sends what is around the player.</summary>
     public void SendSurroundingsLocked(PlayerState observer, Vector2 position)
     {

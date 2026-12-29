@@ -47,8 +47,18 @@ internal sealed class FishingCast(Lock gate, PlayerRegistry players, WorldTables
                 return target;
             }
 
-            FishingLine line = new() { TileX = tileX, TileY = tileY, RodItemId = held.ItemId, Slot = slot, Biome = targets.BiomeUnder(position) };
-            lines.StartLocked(state, line, waits.RollLocked(in rod, state.Session.PlayerNetworkId, position));
+            uint baitId = BaitSupply.First(table, state);
+            _ = table.TryGetBait(baitId, out FishingBait bait);
+            FishingLine line = new()
+            {
+                TileX = tileX,
+                TileY = tileY,
+                RodItemId = held.ItemId,
+                Slot = slot,
+                BaitId = baitId,
+                Biome = targets.BiomeUnder(position),
+            };
+            lines.StartLocked(state, line, waits.RollLocked(in rod, in bait, state.Session.PlayerNetworkId, position));
             return OpStatus.Ok;
         }
     }

@@ -133,7 +133,7 @@ SendCodexProgress 18446744073709550614 BiomeDiscovered 12 1 []
 = gone
   row none; no hunt
   ground
-SendCodexStatus 71 WorldCodexOutcome{DiscoveredBiomeMask=4104;Kills=[];DiscoveredItemIds=[371,385,];Drops=[];}
+SendCodexStatus 71 WorldCodexOutcome{DiscoveredBiomeMask=4104;Kills=[];DiscoveredItemIds=[371,385,];Drops=[];FishRecords=[];}
 SendTreasureChangedEvent 71 Circle 1 -5 36 24
 SendQuestChangedEvent 71 CharacterQuest{Completed=0;Accepted=True;Progress=0;Hidden=False;QuestId="first_wood";}
 SendShrineChangedEvent 71 Snapshot []
