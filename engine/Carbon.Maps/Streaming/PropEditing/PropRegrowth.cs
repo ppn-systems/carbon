@@ -16,6 +16,7 @@ public sealed class PropRegrowth
     private readonly ChunkDeltaStore _deltas;
     private readonly ChunkStreamer _streamer;
     private readonly TakenGround _taken;
+    private readonly List<ChunkDelta> _dueChunks = [];
     private readonly List<int> _respawnKeysScratch = [];
 
     internal PropRegrowth(
@@ -59,16 +60,12 @@ public sealed class PropRegrowth
         ulong retryAt = currentTick + rules.BlockedRetryTicks(tickRate);
         lock (_gate)
         {
-            ReadOnlySpan<ChunkDelta> all = _deltas.All;
-            for (int i = 0; i < all.Length; i++)
+            _deltas.CollectDue(_deltas.Respawns, currentTick, _dueChunks);
+            for (int i = 0; i < _dueChunks.Count; i++)
             {
-                ChunkDelta delta = all[i];
-                if (delta.Props.PendingRespawnCount == 0)
-                {
-                    continue;
-                }
-
+                ChunkDelta delta = _dueChunks[i];
                 respawned += this.ProcessDeltaRespawns(delta, currentTick, retryAt, rules, tickRate, isTileBlocked, isTileWatched, respawnedProps);
+                delta.Props.ReportEarliest();
             }
 
             _respawnKeysScratch.Clear();

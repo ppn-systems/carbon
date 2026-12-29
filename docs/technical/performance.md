@@ -140,6 +140,7 @@ harness, not with a test in the tree.
 | One crossing with 200 others resident (9,884 chunks, no terrain generation) | 0.16–0.17 ms, 0.3 KB |
 | River cache after 200 players in one square and 160 lookups far away | 79 MB |
 | Importing 20,000 stored deltas | 46–54 ms, 31 MB |
+| Looking once a second for props that are due among 20,000 edited chunks, none due (on `1ec90246`, Intel Xeon at 2.30 GHz) | 0.2 ms |
 
 | Benchmark (`--job short`, range of three means) | Cost |
 | :--- | ---: |
