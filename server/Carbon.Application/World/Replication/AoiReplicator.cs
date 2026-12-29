@@ -59,6 +59,9 @@ internal sealed class AoiReplicator
     /// <summary>Gets the view radius in world units.</summary>
     public float ViewRadius => _tracker.ViewRadius;
 
+    /// <summary>Begins to tell all observers anew. Call before the first <see cref="ReplicateTo"/> of a tick.</summary>
+    public void StartRound() => _tracker.StartRound();
+
     /// <summary>Starts (or resets) visibility tracking for a connection; everything in view spawns again.</summary>
     public void Track(ulong connectionId) => _tracker.TrackConnection(connectionId);
 

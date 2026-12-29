@@ -87,8 +87,27 @@ public sealed class SpatialAoiTrackerTests
         _entered.Should().Equal(42UL);
     }
 
-    private void Compute() =>
+    /// <summary>A slot that another body took since the last round is looked at anew.</summary>
+    [Fact]
+    public void ComputeVisibility_AnotherBodyInTheSlotOfOneThatIsGone_IsSeenForItself()
+    {
+        Entity gone = _simulation.SpawnNetworkEntity(42UL, new Vector2(8f, 0f), 7f);
+        this.Compute();
+        _simulation.DespawnEntity(gone);
+        Entity next = _simulation.SpawnNetworkEntity(43UL, new Vector2(16f, 0f), 7f);
+        next.Id.Should().Be(gone.Id, "the slot has to be the same for this test to say anything");
+
+        this.Compute();
+
+        _entered.Should().Equal(43UL);
+        _exited.Should().Equal(42UL);
+    }
+
+    private void Compute()
+    {
+        _tracker.StartRound();
         _tracker.ComputeVisibility(Connection, ObserverNetId, Vector2.Zero, _simulation, _entered, _visible, _exited);
+    }
 
     private void MoveTo(Entity entity, Vector2 position)
     {
