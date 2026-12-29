@@ -60,10 +60,8 @@ internal readonly record struct CodexAchievementsLayout(CodexModalLayout Modal)
     public static Vector2 MedalAt(in RectangleF row) =>
         new(row.X + ((MedalRoom - AchievementMedal.Size) * 0.5f), row.Y + ((row.Height - AchievementMedal.Size) * 0.5f));
 
-    /// <summary>
-    /// Gets the gauge of a row: every row's is as long as the longest progress line, and passes under a title button.
-    /// </summary>
-    public RectangleF Gauge(in RectangleF row) => new(row.X + MedalRoom, row.Bottom - 8f, this.ProgressWidth(titled: false), UiGauge.Thin);
+    /// <summary>Gets the gauge of a row: it ends where the row's words may end, clear of a title button.</summary>
+    public RectangleF Gauge(in RectangleF row, bool titled) => new(row.X + MedalRoom, row.Bottom - 8f, this.ProgressWidth(titled), UiGauge.Thin);
 
     public RectangleF Track => new(
         this.Modal.RightPane.Right - UiMetrics.CardInset - UiScrollBar.Width, this.ListBounds.Y, UiScrollBar.Width, this.ListBounds.Height);

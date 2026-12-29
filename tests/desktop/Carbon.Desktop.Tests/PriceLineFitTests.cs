@@ -102,16 +102,21 @@ public sealed class PriceLineFitTests : IDisposable
         }
     }
 
-    [Fact]
-    public void AchievementGauge_IsAsLongAsAProgressLine_AndPassesUnderTheTitleButton()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AchievementGauge_EndsWhereItsWordsMayEnd(bool titled)
     {
         CodexAchievementsLayout layout = new(CodexModalLayout.Compute(1280, 720));
         RectangleF row = new(layout.ListBounds.X, layout.ListBounds.Y, layout.ListBounds.Width, CodexAchievementsLayout.RowHeight);
 
-        RectangleF gauge = layout.Gauge(in row);
+        RectangleF gauge = layout.Gauge(in row, titled);
 
-        gauge.Width.Should().Be(layout.ProgressWidth(titled: false), "an untitled line never runs past it");
-        gauge.Y.Should().BeGreaterThanOrEqualTo(layout.UseTitleRect(0).Bottom);
+        gauge.Width.Should().Be(layout.ProgressWidth(titled));
+        if (titled)
+        {
+            gauge.Right.Should().BeLessThan(layout.UseTitleRect(0).X, "a gap stays before the title button");
+        }
     }
 
     [Theory]

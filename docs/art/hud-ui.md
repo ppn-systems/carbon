@@ -169,7 +169,7 @@ The window about the hero shows the hero. Left card: the name across it, the bus
 - **Never met is a shape.** One tone that stands off its cell, no name anywhere, `???` as the cell's tip.
 - **One page for the chosen creature.** A stage with the floor of the first land known, the name, health, attack and defense, and the way of knowledge: a gauge with marks where `BestiaryTiers` opens something, and one line that says what comes next. Drops not yet known are three empty cells, so their number is not told.
 
-- **Achievements** have a medal at the left of each row, full once earned and faded until then, one gauge of one length, as long as the longest progress line (it passes under a title button), and under each group's button a gauge of how many of it are earned.
+- **Achievements** have a medal at the left of each row, full once earned and faded until then, a gauge that ends where its row's words may end (short of a title button), and under each group's button a gauge of how many of it are earned.
 
 ## The guild page
 

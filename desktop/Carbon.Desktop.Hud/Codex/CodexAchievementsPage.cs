@@ -93,7 +93,7 @@ internal sealed class CodexAchievementsPage : ICodexPage
             bool shown = row.Title.Length > 0 && _view.TitleId == row.Title;
             UiRow.Draw(spriteBatch, skin, in rect, hover: false, chosen: shown);
             float done = earned ? 1f : Math.Clamp((float)_view.Count(row.Counter) / row.Goal, 0f, 1f);
-            RectangleF gauge = layout.Gauge(in rect);
+            RectangleF gauge = layout.Gauge(in rect, earned && row.Title.Length > 0);
             UiGauge.Draw(spriteBatch, skin, in gauge, done, earned ? UiPalette.ConfirmBorder : UiPalette.Ember);
 
             if (earned && row.Title.Length > 0)
