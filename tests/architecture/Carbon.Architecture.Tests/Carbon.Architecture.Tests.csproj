@@ -57,6 +57,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <None Include="ConstructorSizeAllowlist.txt" />
         <None Include="LiveOpcodeAllowlist.txt" />
         <None Include="LocalizationLiteralAllowlist.txt" />
     </ItemGroup>

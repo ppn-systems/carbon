@@ -16,6 +16,10 @@ internal static class BodySends
         sinks.Entities.SendEntityEnteredViewEvent(m.ConnectionId, in snapshot);
     }
 
+    public static void Rest(in OutboundRest m, OutboundBatch batch, WorldSinks sinks) =>
+        sinks.Entities.SendRestChangedEvent(
+            batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount), m.NetworkId, m.Mode, m.BedTileX, m.BedTileY);
+
     public static void SkillCast(in OutboundSkillCast m, OutboundBatch batch, WorldSinks sinks) =>
         sinks.Combat.SendSkillCastEvent(
             batch.RecipientsOf(m.RecipientsOffset, m.RecipientsCount), m.CasterNetworkId, m.AbilitySlot, m.AimX, m.AimY, m.SkillRank);

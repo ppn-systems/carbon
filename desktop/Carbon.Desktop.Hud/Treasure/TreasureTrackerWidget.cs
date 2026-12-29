@@ -93,19 +93,9 @@ public sealed class TreasureTrackerWidget
         DrawCentred(spriteBatch, font, _giveUp.Format(confirmingGiveUp ? "treasure.give_up_confirm" : "treasure.give_up"), GiveUpRect(viewportWidth, top));
     }
 
-    private static string? KeyOf(TreasureEvent happened) => happened switch
-    {
-        TreasureEvent.Searching => "treasure.searching",
-        TreasureEvent.Circle => "treasure.circle",
-        TreasureEvent.Digging => "treasure.digging",
-        TreasureEvent.DigCancelled => "treasure.cancelled",
-        TreasureEvent.Far => "treasure.far",
-        TreasureEvent.Near => "treasure.near",
-        TreasureEvent.VeryNear => "treasure.very_near",
-        TreasureEvent.Guarded => "treasure.guarded",
-        TreasureEvent.GuardsGone => "treasure.guards_gone",
-        TreasureEvent.None or TreasureEvent.Found or TreasureEvent.Abandoned or TreasureEvent.NoSite or _ => null,
-    };
+    // The card says nothing of how a hunt ended: a notice does.
+    private static string? KeyOf(TreasureEvent happened) =>
+        happened is TreasureEvent.Found or TreasureEvent.Abandoned or TreasureEvent.NoSite ? null : TreasureEventText.KeyOf(happened);
 
     private static void DrawCentred(SpriteBatch spriteBatch, BitmapFont font, string text, in RectangleF box)
     {

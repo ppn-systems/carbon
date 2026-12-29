@@ -19,7 +19,7 @@ namespace Carbon.Application.World.Creative;
 /// <summary>What a change of mode or of flight does to one player (ADR-078). Called under the world lock.</summary>
 internal sealed class CreativeSwitch(
     WorldSimulation simulation,
-    CharacterProgressionService progression,
+    DerivedStats derived,
     CodexSender codex,
     ICharacterChanges characters,
     AchievementRecorder achievements,
@@ -48,7 +48,7 @@ internal sealed class CreativeSwitch(
         }
 
         this.ShapeBody(state, standing.Flying);
-        progression.RecomputeDerivedStats(state);
+        derived.Recompute(state);
         state.IsStatsDirty = true;
 
         // Deeds done in Creative Mode do not count (ADR-108 D2).

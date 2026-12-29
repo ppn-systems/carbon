@@ -140,23 +140,12 @@ internal static class PavingBaker
     }
 
     /// <summary>Bakes the part of the slabs that lies in one tile, their wear and the edge of the paving.</summary>
-    public static void Bake(
-        in StructureSurface t,
-        int wtx,
-        int wty,
-        float x,
-        float y,
-        float s,
-        float u,
-        bool hasN,
-        bool hasE,
-        bool hasS,
-        bool hasW,
-        ChunkWorld2D world)
+    public static void Bake(in StructureSurface t, in TileCell tile, ChunkWorld2D world)
     {
+        (int wtx, int wty, float x, float y, float u) = (tile.TileX, tile.TileY, tile.X, tile.Y, tile.Unit);
         int firstX = wtx * 2;
         int firstY = wty * 2;
-        float cell = s * 0.5f;
+        float cell = tile.Size * 0.5f;
         bool ringed = TryFindWaystone(world, wtx, wty, out Vector2 waystone);
         for (int cy = firstY; cy < firstY + 2; cy++)
         {
@@ -204,7 +193,7 @@ internal static class PavingBaker
             }
         }
 
-        BakePavingEdge(in t, wtx, wty, x, y, s, u, hasN, hasE, hasS, hasW, world);
+        BakePavingEdge(in t, in tile, world);
     }
 
     private static ColorRgba SlabColor(in Slab slab, bool ring)
@@ -273,20 +262,10 @@ internal static class PavingBaker
     }
 
     // The curb where the paving ends, and grass leaning over it where grass grows beyond.
-    private static void BakePavingEdge(
-        in StructureSurface t,
-        int wtx,
-        int wty,
-        float x,
-        float y,
-        float s,
-        float u,
-        bool hasN,
-        bool hasE,
-        bool hasS,
-        bool hasW,
-        ChunkWorld2D world)
+    private static void BakePavingEdge(in StructureSurface t, in TileCell tile, ChunkWorld2D world)
     {
+        (int wtx, int wty, float x, float y, float s, float u) = (tile.TileX, tile.TileY, tile.X, tile.Y, tile.Size, tile.Unit);
+        (bool hasN, bool hasE, bool hasS, bool hasW) = (tile.HasNorth, tile.HasEast, tile.HasSouth, tile.HasWest);
         float curb = 2f * u;
         if (!hasN)
         {

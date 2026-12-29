@@ -14,11 +14,12 @@ namespace Carbon.Desktop.Gameplay.Input;
 /// </summary>
 internal static class PressOrder
 {
-    /// <summary>The left button: the HUD first, then what is in hand, then what is under the cursor, then the strike.</summary>
+    /// <summary>The left button: a contest on the line first, then the HUD, then what is in hand, then what is under the cursor, then the strike.</summary>
     public static PressList Left(IWorldSession session, HudOverlayRenderer hud, PointerOverHud pointer, TraderSearch traders, IWindowOpener windows, SkillCasting skills, Striking striking)
     {
         BuildPaletteState palette = hud.State.BuildPalette;
         return new PressList(
+            new FishFightPress(session),               // ADR-208 D9: a press in a contest is only the zone's
             new NavigationBannerPress(session, hud),
             new MinimapPress(session, hud),
             new BuildPalettePress(session, hud),       // the palette is drawn over the hotbar's corner

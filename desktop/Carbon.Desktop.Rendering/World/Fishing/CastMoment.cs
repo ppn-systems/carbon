@@ -20,6 +20,9 @@ internal enum CastMoment
     /// <summary>A fish has the hook.</summary>
     Bite,
 
+    /// <summary>The contest (ADR-208): the fish runs on a taut line.</summary>
+    Fight,
+
     /// <summary>The fish is drawn in and leaps out of the water.</summary>
     Lift,
 

@@ -8,6 +8,7 @@
         <Compile Include="..\..\shared\RefusalRecording.cs" Link="shared\RefusalRecording.cs" />
         <Compile Include="..\..\shared\TestGameplayKeys.cs" Link="shared\TestGameplayKeys.cs" />
         <Compile Include="..\..\shared\LeftOutKey.cs" Link="shared\LeftOutKey.cs" />
+        <Compile Include="..\..\shared\FixedStackSizeProvider.cs" Link="shared\FixedStackSizeProvider.cs" />
         <ProjectReference Include="..\..\..\engine\Carbon.Items\Carbon.Items.csproj" />
         <ProjectReference Include="..\..\..\engine\Carbon.Progression\Carbon.Progression.csproj" />
         <ProjectReference Include="..\..\..\engine\Carbon.Creatures\Carbon.Creatures.csproj" />

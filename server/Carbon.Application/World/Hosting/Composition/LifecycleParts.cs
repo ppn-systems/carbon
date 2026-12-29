@@ -12,7 +12,7 @@ internal sealed class LifecycleParts
         this.Saves = SavesOf(built, out Persistence.SaveSoon soon);
         built.Character.LateSaves.Set(soon);
         this.Reload = new WorldReload(
-            built.Ground.Tables, built.Character.EnchantHooks, built.Character.ArchetypeByMonsterId, built.Character.Needs, built.Ground.Players, built.Character.ProgressionService, built.Character.StatusEffects, built.Character.MonsterHits,
+            built.Ground.Tables, built.Character.EnchantHooks, built.Character.ArchetypeByMonsterId, built.Character.Needs, built.Ground.Players, built.Character.DerivedStats, built.Character.StatusEffects, built.Character.MonsterHits,
             built.Hand.Stamina, built.Ground.ChunkWorld, built.Ground.CodexMetadata, built.Creature.CreatureCatalog);
         built.Environment.WorldBossSearch?.PrepareSites();
         this.MoveInputs = new PlayerMoveInputs(built.Ground.Players);
@@ -37,21 +37,27 @@ internal sealed class LifecycleParts
             !built.Ground.Traits.IsArena && !built.Ground.Traits.IsWar, built.Dependencies.TickRate, built.Ground.Clock);
         this.TransferExit = new PlayerTransferExit(
             built.Ground.Players, built.Field.Travel, built.Defence.Duels, built.Ground.Simulation, this.Departure, this.Record, new ArenaAbandon(built.Arena.Arenas, built.Arena.Tower.Fates, built.Arena.Rift.Exits));
+        Persistence.ChunkDeltaImport chunks = new(
+            built.Dependencies.WorldId, built.Ground.ChunkWorld, built.Ground.Clock, built.Station.FurnaceRebuild,
+            built.Station.ChestContents, built.Building.Doorways, built.Ground.Logger);
         this.StoreHydration = new Persistence.WorldStoreHydration(
-            built.Dependencies.WorldId, built.Gate, built.Ground.ChunkDeltaStore, built.Station.TraderSales, built.Field.Fields,
-            built.Ground.Clock, built.Ground.ChunkWorld, built.Settlement.Population, built.Defence.RaidRecovery,
-            built.Station.FurnaceRebuild, built.Station.ChestContents, built.Building.Doorways, built.Ground.Logger,
-            AuthoritativeWorld.StreamChunkRadius);
+            built.Ground.ChunkDeltaStore, built.Gate, built.Station.TraderSales, built.Field.Fields, chunks,
+            built.Settlement.Population, built.Defence.RaidRecovery);
         this.TransferredPlayerFlush = new Persistence.TransferredPlayerFlush(
             built.Gate, built.Character.Owed, built.Treasure.HuntFlush, built.Arena.Rift.Saves, this.Saves,
             built.Ground.Shared.Bounties?.Progress, built.Character.CodexSaver);
         this.CavePortals = new Caverns.CavePortalLookup(
             built.Gate, built.Ground.Generator, built.Ground.Players, built.Ground.ChunkWorld, built.Ground.Simulation);
+        // Under the lock no tick is left: nothing is won any more (the prize), then the duels end so that the final flush
+        // saves restored players, and only then the lingering leave.
         this.PendingCommandDrain = new PendingCommandDrain(
-            built.Gate, built.Ground.Commands, built.Station.Trade, built.Station.Furnaces, built.Station.Chests,
-            built.Field.Handovers.GuildVault, built.Field.Handovers.Auction, built.Field.Handovers.Mail,
-            built.Character.PlayerTrade, built.Defence.Duels, built.Arena.Warfield, built.Treasure.Prize,
-            this.Linger, built.Environment.LuckyWheel, built.Arena.Tower.Keeper, built.Character.Chat, built.Command.Admin);
+            built.Gate,
+            [
+                built.Ground.Commands, built.Station.Trade, built.Station.Furnaces, built.Station.Chests,
+                built.Field.Handovers.GuildVault, built.Field.Handovers.Auction, built.Field.Handovers.Mail,
+                built.Character.PlayerTrade, built.Treasure.Prize, built.Defence.Duels, built.Arena.Warfield, this.Linger,
+                built.Environment.LuckyWheel, built.Arena.Tower.Keeper, built.Character.Chat, built.Command.Admin,
+            ]);
         this.DebugStaging = new WorldDebugStaging(
             built.Gate, built.Dependencies.TileSize, built.Ground.ChunkWorld,
             built.Ground.Generator, built.Ground.DebugArrival,

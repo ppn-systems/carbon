@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -24,7 +25,7 @@ internal sealed class TowerKeeperService(
     TowerLedger ledger,
     BagLocks bags,
     TimeProvider time,
-    ILogger logger)
+    ILogger logger) : IClosesWithWorld
 {
     private readonly AnsweredQueue<Payment, TowerError> _payments = new();
     private readonly Func<Payment, TowerError> _pay = payment => PayLocked(reach, payout, payment);
@@ -218,7 +219,12 @@ internal sealed class TowerKeeperService(
     public void DrainTowerPaymentsLocked() => _payments.Drain(_pay);
 
     /// <summary>Answers the claims a stopping world pays no more, waiting or later, so they are given back.</summary>
-    public void FailPendingTowerPayments() => _payments.Close(TowerError.Unavailable);
+    public void FailPending() => _payments.Close(TowerError.Unavailable);
+
+    /// <inheritdoc/>
+    public void CloseLocked()
+    {
+    }
 
     private static TowerError PayLocked(TowerKeeperReach reach, TowerPayout payout, Payment payment)
     {

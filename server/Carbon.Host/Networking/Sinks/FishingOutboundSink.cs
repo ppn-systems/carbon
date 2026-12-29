@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Adventures.Fishing.S2C;
+using Carbon.Simulation.Fishing;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
@@ -19,11 +20,54 @@ internal sealed class FishingOutboundSink : IFishingOutboundSink
     public FishingOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
 
     /// <inheritdoc/>
-    public void SendFishingChangedEvent(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId)
+    public void SendFishingChangedEvent(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId, bool isPerfect)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
         {
-            _ = DispatchFishingChangedEventAsync(conn, phase, tileX, tileY, itemId, _sender);
+            _ = DispatchFishingChangedEventAsync(conn, phase, tileX, tileY, itemId, isPerfect, _sender);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void SendFishFightStartedEvent(ulong connectionId, FishFightSetup setup)
+    {
+        ArgumentNullException.ThrowIfNull(setup);
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchFishFightStartedEventAsync(conn, setup, _sender);
+        }
+    }
+
+    private static async Task DispatchFishFightStartedEventAsync(IConnection connection, FishFightSetup setup, StreamSender sender)
+    {
+        try
+        {
+            ReadOnlySpan<FishMove> moves = setup.Moves.Span;
+            FishMoveWire[] rows = new FishMoveWire[moves.Length];
+            for (int i = 0; i < rows.Length; i++)
+            {
+                rows[i] = new FishMoveWire { Target = moves[i].Target, Steps = moves[i].Steps };
+            }
+
+            using PacketScope<FishFightStartedEvent> lease = PacketFactory<FishFightStartedEvent>.Acquire();
+            FishFightStartedEvent pkt = lease.Value;
+            pkt.ZoneSize = (ushort)setup.ZoneSize;
+            pkt.MarkStart = (ushort)setup.MarkStart;
+            pkt.GaugeStart = (ushort)setup.GaugeStart;
+            pkt.Fill = (ushort)setup.Fill;
+            pkt.Drain = (ushort)setup.Drain;
+            pkt.GraceSteps = (ushort)setup.GraceSteps;
+            pkt.MaxSteps = (ushort)setup.MaxSteps;
+            pkt.Rise = (ushort)setup.Rise;
+            pkt.Fall = (ushort)setup.Fall;
+            pkt.TopSpeed = (ushort)setup.TopSpeed;
+            pkt.Bounce = (ushort)setup.Bounce;
+            pkt.Moves = rows;
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            sender.Report(nameof(FishFightStartedEvent), ex);
         }
     }
 
@@ -60,7 +104,7 @@ internal sealed class FishingOutboundSink : IFishingOutboundSink
         }
     }
 
-    private static async Task DispatchFishingChangedEventAsync(IConnection connection, FishingPhase phase, int tileX, int tileY, uint itemId, StreamSender sender)
+    private static async Task DispatchFishingChangedEventAsync(IConnection connection, FishingPhase phase, int tileX, int tileY, uint itemId, bool isPerfect, StreamSender sender)
     {
         try
         {
@@ -70,6 +114,7 @@ internal sealed class FishingOutboundSink : IFishingOutboundSink
             pkt.TileX = tileX;
             pkt.TileY = tileY;
             pkt.ItemId = (ushort)itemId;
+            pkt.IsPerfect = isPerfect;
 
             await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
         }

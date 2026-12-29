@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Contracts.Entities.Vitals;
 
 namespace Carbon.Abstractions.World.Sinks;
 
@@ -15,6 +16,9 @@ public interface IEntityReplicationSink
 
     /// <summary>Sends an entity despawn notification to the target connection.</summary>
     void SendEntityLeftViewEvent(ulong connectionId, ulong networkId);
+
+    /// <summary>Tells how a player rests (ADR-206).</summary>
+    void SendRestChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, RestMode mode, int bedTileX, int bedTileY);
 
     /// <summary>Sends a batched AoI entity delta update to the target connection.</summary>
     void SendEntityDeltaBatchEvent(

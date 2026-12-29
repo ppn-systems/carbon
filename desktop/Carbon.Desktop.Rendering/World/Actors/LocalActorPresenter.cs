@@ -83,6 +83,16 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
         CharacterPalette palette = CharacterPalette.Default;
         bool hasRig = art is not null && CharacterLookResolver.TryResolve(art, world.Races.Current, world.LocalPlayerLook, out rig, out palette);
         bool fallen = WorldActorRenderer.IsLocalFallen(world);
+        // ADR-206 D2: in a bed the figure is all there is to draw.
+        if (footing.InBed && art is not null && hasRig && rig is not null)
+        {
+            RestPicture rest = world.Needs.RestPicture;
+            SleeperPainter.Draw(batch, art, rig, palette, in rest, rest.Body + new Vector2(0f, col.Radius), tileSize, feel.ReduceMotion ? 0f : animTime);
+            SleeperPainter.DrawSigns(batch, in rest, tileSize, animTime);
+            this.Catch = null;
+            return;
+        }
+
         WadingRenderer.Wade wade = footing.Wade;
         ActorVisualEffectMask localVfx = WorldActorRenderer.ResolveLocalStatusVisuals(world).VisualEffects;
         bool riding = footing.IsRiding;
@@ -110,7 +120,8 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
             : ItemSlot.Empty;
         bool hasRod = CastDirector.HoldsRod(ActorMotion.HeldDefinition(world, activeItem.ItemId), downed, riding, footing.Aboard);
         FishingView line = world.Fishing.View;
-        CastScene fishing = _fishing.Prepare(in line, entityPos, tileSize, hasRod, feel, animTime);
+        bool slipping = world.Fishing.Fight is { IsRunning: true, IsCovering: false };
+        CastScene fishing = _fishing.Prepare(in line, entityPos, tileSize, hasRod, feel, animTime, slipping);
         CastBody body = CastBody.Of(in fishing, entityPos, moving);
         dir8 = body.Facing(dir8);
         float swingTimer = world.Pose.SwingTimer;
@@ -356,6 +367,6 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
         Vector2 standing = entityPos + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink);
         FishingPresenter.Draw(batch, art, in fishing, rodTip, standing, ItemRarities.Of(world.Items.Rules, fishing.ItemId));
         FishingPresenter.DrawBiteMark(batch, in fishing, standing);
-        this.Catch = CatchCard.Of(in fishing, standing);
+        this.Catch = CatchCard.Of(in fishing, standing) is { } card ? card with { IsPerfect = line.IsPerfect } : null;
     }
 }

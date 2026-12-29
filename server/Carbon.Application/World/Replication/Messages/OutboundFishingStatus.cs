@@ -5,4 +5,4 @@ using Carbon.Contracts.Adventures.Fishing;
 namespace Carbon.Application.World.Replication.Messages;
 
 /// <summary>A cast state queued for its owner (ADR-083).</summary>
-internal readonly record struct OutboundFishingStatus(ulong ConnectionId, FishingPhase Phase, int TileX, int TileY, uint ItemId);
+internal readonly record struct OutboundFishingStatus(ulong ConnectionId, FishingPhase Phase, int TileX, int TileY, uint ItemId, bool IsPerfect);

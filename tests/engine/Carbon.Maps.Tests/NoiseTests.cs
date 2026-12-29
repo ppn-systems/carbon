@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Maps.Noise;
 using Xunit;
 
@@ -20,6 +21,27 @@ public sealed class NoiseTests
                 Assert.InRange(val, -1.0f, 1.0f);
             }
         }
+    }
+
+    /// <summary>
+    /// The land of a seed is made of these values, on the server and on every client, so not one bit of them may change:
+    /// a sum in another order or a fused multiply-add already moves a coast.
+    /// </summary>
+    [Fact]
+    public void Evaluate_ManyPoints_GivesEveryBitOfTheRecordedValues()
+    {
+        SimplexNoise2D noise = new(1337UL);
+        ulong fingerprint = 14695981039346656037UL;
+        for (int i = 0; i < 20_000; i++)
+        {
+            // Near the origin and far out, across cells on both sides of zero, on the diagonal and on whole numbers.
+            float scale = (i & 3) switch { 0 => 0.01f, 1 => 1f, 2 => 97f, _ => 0.25f };
+            float x = ((i * 37 % 401) - 200) * scale;
+            float y = i % 11 == 0 ? x : ((i * 91 % 397) - 198) * scale;
+            fingerprint = (fingerprint ^ BitConverter.SingleToUInt32Bits(noise.Evaluate(x, y) + 0f)) * 1099511628211UL;
+        }
+
+        Assert.Equal(4875357032900120889UL, fingerprint);
     }
 
     [Fact]

@@ -15,7 +15,8 @@ namespace Carbon.Maps.Generators;
 /// <summary>
 /// Resolves landmark sites, cave, balloon and outpost cells on the thread pool ahead of the players (ADR-114), so the chunks they are about
 /// to load find them ready. At most <see cref="MaxWorkers"/> jobs run at once (ADR-045 D5); a queued cell no stream still
-/// wants is dropped before it starts (D6); jobs take no world lock (D9) and stop with the server (D10).
+/// wants is dropped before it starts (D6); jobs take no world lock (D9) and stop with the server (D10). Other work that only
+/// samples the world is run by the same workers once no cell waits (<see cref="Run"/>).
 /// </summary>
 internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntranceResolver caves, WildBalloonResolver balloons, OutpostResolver outposts)
 {
@@ -35,6 +36,7 @@ internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntra
     private readonly Dictionary<ulong, Wanted> _wanted = [];
     private readonly Queue<Cell> _queue = new();
     private readonly HashSet<Cell> _queued = [];
+    private readonly Queue<Action> _others = new();
     private readonly List<Task> _workers = [];
     private int _running;
     private bool _stopped;
@@ -46,7 +48,7 @@ internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntra
         {
             lock (_gate)
             {
-                return _running == 0 && _queue.Count == 0;
+                return _running == 0 && _queue.Count == 0 && _others.Count == 0;
             }
         }
     }
@@ -143,6 +145,25 @@ internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntra
         }
     }
 
+    /// <summary>Runs <paramref name="work"/> on the same workers, after the cells that wait. Dropped once stopped.</summary>
+    /// <param name="work">Work that samples the world and takes no world lock.</param>
+    public void Run(Action work)
+    {
+        lock (_gate)
+        {
+            if (_stopped)
+            {
+                return;
+            }
+
+            _others.Enqueue(work);
+            if (_running < MaxWorkers)
+            {
+                this.StartWorkerLocked();
+            }
+        }
+    }
+
     /// <summary>Forgets what <paramref name="stream"/> wanted (the player left).</summary>
     public void Release(ulong stream)
     {
@@ -160,6 +181,7 @@ internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntra
             _stopped = true;
             _queue.Clear();
             _queued.Clear();
+            _others.Clear();
         }
     }
 
@@ -200,9 +222,10 @@ internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntra
         while (true)
         {
             Cell cell;
+            Action? other = null;
             lock (_gate)
             {
-                if (!this.TryDequeueLocked(out cell))
+                if (!this.TryDequeueLocked(out cell) && !_others.TryDequeue(out other))
                 {
                     _running--;
                     return;
@@ -211,7 +234,14 @@ internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntra
 
             try
             {
-                this.Resolve(cell);
+                if (other is not null)
+                {
+                    other();
+                }
+                else
+                {
+                    this.Resolve(cell);
+                }
             }
             catch (OperationCanceledException)
             {

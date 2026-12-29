@@ -87,12 +87,13 @@ internal sealed class FramePictures
         // A projectile is drawn at the newest time: delayed, it would hit before it is seen to arrive.
         double sampleTime = s.Kind == EntityKind.Projectile ? _clock.Time : renderTime;
         TransformSnapshot drawn = s.Motion.Sample(sampleTime);
+        RestPicture rest = s.Rest.IsIdle ? default : s.Rest.Picture(_world.ChunkWorld, drawn.Position);
 
         return new RemoteEntityView(
             s.NetworkId,
             s.Kind,
             s.NameKey is not null && text.TryGet(s.NameKey, out string localizedName) ? localizedName : s.Name,
-            drawn.Position,
+            rest.InBed ? rest.Anchor(_world.ChunkWorld!.TileSize) : drawn.Position,
             drawn.Velocity,
             s.Radius,
             s.CurrentHealth,
@@ -129,7 +130,8 @@ internal sealed class FramePictures
             s.Repose?.Posture ?? default,
             s.Cast,
             SilentAct: s.SilentAct,
-            IsHostile: s.IsHostile);
+            IsHostile: s.IsHostile,
+            Rest: rest);
     }
 
     /// <summary>Gets whether ground loot <paramref name="s"/> is still reserved for another player (ADR-019); the server decides.</summary>

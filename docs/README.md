@@ -20,6 +20,7 @@ Active design specifications, architecture decision records, balance reports, an
 - [achievements.md](gameplay/achievements.md) — Achievements, titles, the codex tab and how progress is counted ([ADR-108](adr/ADR-108-achievements-and-titles.md)).
 - [pets.md](gameplay/pets.md) — Taming, caring for and fighting beside a pet ([ADR-104](adr/ADR-104-pets.md)).
 - [death-and-leaving.md](gameplay/death-and-leaving.md) — Protection after standing up and staying in the world when quitting a fight ([ADR-124](adr/ADR-124-fair-fights.md)).
+- [resting.md](gameplay/resting.md) — Lying down in a bed and sitting, what others see and what ends a rest ([ADR-206](adr/ADR-206-asleep-in-the-bed.md)).
 
 ## World, Homestead & Survival (`world/`)
 
@@ -30,7 +31,7 @@ Active design specifications, architecture decision records, balance reports, an
 - [building.md](world/building.md) — Tile construction lifecycle, Builder's Hammer, smart autotiling, room bonuses, and permissions.
 - [base-defence.md](world/base-defence.md) — Guard post, war horn, monster waves, rebuilding and the victory reward ([ADR-096](adr/ADR-096-base-defence-waves.md)).
 - [farming.md](world/farming.md) — Farm plots, crops, water and rain, cooking and the gold limit ([ADR-103](adr/ADR-103-farming.md)).
-- [fishing.md](world/fishing.md) — Rods, fish, bite timing, cooking and the gold limit ([ADR-083](adr/ADR-083-fishing.md)).
+- [fishing.md](world/fishing.md) — Rods, fish, bite timing, the contest, cooking and the gold limit ([ADR-083](adr/ADR-083-fishing.md), [ADR-208](adr/ADR-208-a-fish-that-fights.md)).
 - [boats.md](world/boats.md) — Held boats: speed on water, what is refused on board, wear and prediction ([ADR-094](adr/ADR-094-boats.md)).
 - [mounts.md](world/mounts.md) — Held mounts: speeds, being thrown by a hit, where no one rides ([ADR-105](adr/ADR-105-mounts.md)).
 - [mines.md](world/mines.md) — Cave entrances, the five kinds of mine, traps, crypt chests and miner's caches ([ADR-194](adr/ADR-194-mines-worth-the-way-down.md)).
@@ -41,6 +42,7 @@ Active design specifications, architecture decision records, balance reports, an
 
 - [chat.md](social/chat.md) — Always-on chat panel, channels, Diamond World fee, rate-limit mutes, and `ISystemNoticeService` ([ADR-058](adr/ADR-058-chat.md)).
 - [social.md](social/social.md) — Social & Guild Hub, Friends, Guild ranks, Guild Directory, and presence metadata ([ADR-060](adr/ADR-060-friends-guilds.md), [ADR-066](adr/ADR-066-social-hub-guild-directory-and-presence-metadata.md)).
+- [local-network.md](social/local-network.md) — Opening an own world to friends, how they find it and what to do when they cannot ([ADR-203](adr/ADR-203-friends-on-the-same-network.md)).
 - [party.md](social/party.md) — Parties: invites, shared Power, gold and drops, the party frame and `/p` ([ADR-101](adr/ADR-101-party.md)).
 - [trade.md](social/trade.md) — Atomic face-to-face player-to-player item and gold trading ([ADR-059](adr/ADR-059-p2p-trade.md)).
 - [auction-house.md](social/auction-house.md) — Buy-now listings, fee and tax, and the claim box ([ADR-086](adr/ADR-086-auction-house.md)).

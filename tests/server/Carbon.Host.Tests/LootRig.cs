@@ -20,9 +20,9 @@ internal sealed class LootRig
         GameplayEntropy entropy, IWorldClock clock, WorldTables tables, GroundLootService drops, BagReplicator replicator, ushort tickRate = 30)
     {
         ClaimedThrows throws = new(drops, tables, clock, tickRate);
-        this.Kill = new(entropy, clock, tables, throws, progression: null!, bonus: null!, spoils: null!);
+        this.Kill = new(entropy, clock, tables, throws, derived: null!, bonus: null!, spoils: null!);
         this.Defence = new(entropy, clock, tables, throws);
-        this.Death = new(holds: null!, progression: null!, entropy, clock, tables, throws, replicator);
+        this.Death = new(holds: null!, derived: null!, entropy, clock, tables, throws, replicator);
     }
 
     public KillLoot Kill { get; }

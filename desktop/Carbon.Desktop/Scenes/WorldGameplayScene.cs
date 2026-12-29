@@ -43,6 +43,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private SceneSound? _sound;
     private readonly IWorldSession _session;
     private readonly AutoAttackDriver _autoAttack = new();
+    private readonly AutoRestDriver _autoRest = new();
     private readonly DesktopOptions _options;
     private readonly Camera2D _camera;
     private readonly ScreenshotKeeper _screenshots;
@@ -399,6 +400,11 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _autoAttack.Update((float)dt, _options.Automation.AutoAttackSeconds, _session, _session);
         }
 
+        if (listens && _options.Automation.AutoRest)
+        {
+            _autoRest.Update((float)dt, _session, _session.Growth);
+        }
+
         Vector2 move = !listens || _hudState.IsCapturingText
             ? Vector2.Zero
             : (_options.Automation.AutoWalk is (float awx, float awy) ? this.AutoWalk(awx, awy, (float)dt) : input.MoveDirection);
@@ -417,6 +423,13 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     {
         bool held = _pause!.Step(context.Window);
         _session.Update(dt, move, sprint, jump);
+        bool lifting = _worldInput!.TakeAttackHeld();
+        if (!held)
+        {
+            // ADR-208 D3: the contest is played by this frame; a paused world's waits with it.
+            _session.Fishing.Advance((float)dt, lifting);
+        }
+
         _feeds!.Flush();
         if (end == FrameEnd.DeathScreen)
         {

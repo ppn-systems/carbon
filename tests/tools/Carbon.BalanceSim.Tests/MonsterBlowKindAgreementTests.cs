@@ -29,7 +29,7 @@ public sealed class MonsterBlowKindAgreementTests
     public void The_simulation_and_the_server_agree_on_every_attack_of_every_monster()
     {
         BalanceContent content = BalanceContent.LoadFromDirectory(RepositoryPaths.ConfigDirectory);
-        CharacterProgressionService server = Server(content);
+        IncomingDamage server = Server(content);
         CombatModel simulation = new(content);
         // Armour and magic resistance far apart: the two kinds cannot be mistaken for each other.
         DerivedCharacterStats stats = new(1_000f, 100f, 100f, Defense: 0f, 1f, 1f, MagicResist: 500f);
@@ -44,7 +44,7 @@ public sealed class MonsterBlowKindAgreementTests
             List<string> kinds = [];
             foreach (AttackProfileDefinition attack in def.Attacks.Where(a => a.DamageMultiplier > 0f))
             {
-                DamageKind kind = server.ResolveMonsterDamageKind(def.ArchetypeId, attack.Kind);
+                DamageKind kind = server.KindOfMonsterBlow(def.ArchetypeId, attack.Kind);
                 uint swingTicks = attack.WindupTicks + attack.TravelTicks + attack.ActiveTicks + attack.RecoveryTicks;
                 double cycle = Math.Max(0.1d, Math.Max(attack.CooldownTicks, swingTicks) / (double)FixedTickClock.WorldTickRate);
                 double hit = content.Progression.Mitigation.Mitigate(monster.Damage * attack.DamageMultiplier, kind, in stats, monster.Level);
@@ -69,15 +69,17 @@ public sealed class MonsterBlowKindAgreementTests
         differences.Should().BeEmpty();
     }
 
-    private static CharacterProgressionService Server(BalanceContent content) => new(
-        new WorldSimulation(),
-        content.Progression,
-        content.Creatures.Catalog,
-        new WorldTables(
+    private static IncomingDamage Server(BalanceContent content)
+    {
+        WorldSimulation simulation = new();
+        WorldTables tables = new(
             content.Economy.ItemRules, content.Economy, content.Skills, RaceCatalog.LoadShippedDefaults(), PropHarvestTable.LoadEmbedded(),
-            PropRegrowthRules.LoadEmbedded()),
-        new WorldTickClock(),
-        static _ => { },
-        static _ => { },
-        new GameplayEntropy(GameplayKey.FromBytes([.. Enumerable.Repeat((byte)1, GameplayKey.SizeInBytes)]), 0UL, 30, GameplayEntropy.DefaultEpochSeconds));
+            PropRegrowthRules.LoadEmbedded());
+        return new IncomingDamage(
+            simulation,
+            new DerivedStats(simulation, content.Progression, tables),
+            content.Creatures.Catalog,
+            new WorldTickClock(),
+            new GameplayEntropy(GameplayKey.FromBytes([.. Enumerable.Repeat((byte)1, GameplayKey.SizeInBytes)]), 0UL, 30, GameplayEntropy.DefaultEpochSeconds));
+    }
 }

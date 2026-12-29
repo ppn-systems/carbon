@@ -49,6 +49,7 @@ public sealed partial class TreasureAndCatchRecordingTests
                 s.Note($"cast {s.Cast()}");
                 await s.StepToBiteAsync().ConfigureAwait(true);
                 s.Note($"reel {s.World.TryFishingReel(Conn)}");
+                await s.LandAsync().ConfigureAwait(true);
                 await s.StepAsync(1, "caught").ConfigureAwait(true);
             }
         }
@@ -60,6 +61,7 @@ public sealed partial class TreasureAndCatchRecordingTests
             full.Note($"cast {full.Cast()}");
             await full.StepToBiteAsync().ConfigureAwait(true);
             full.Note($"reel {full.World.TryFishingReel(Conn)}");
+            await full.LandAsync().ConfigureAwait(true);
             await full.StepAsync(1, "caught").ConfigureAwait(true);
         }
 
@@ -261,6 +263,7 @@ public sealed partial class TreasureAndCatchRecordingTests
             s.Note($"cast {s.Cast()}");
             await s.StepToBiteAsync().ConfigureAwait(true);
             s.Note($"reel {s.World.TryFishingReel(Conn)}");
+            await s.LandAsync().ConfigureAwait(true);
             await s.StepAsync(2, "caught").ConfigureAwait(true);
         }
 

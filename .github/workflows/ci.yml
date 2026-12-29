@@ -69,6 +69,7 @@ jobs:
           python3 -I tools/ci/trx.py self-test
           python3 -I tools/ci/postgres_tests.py self-test
           python3 -I tools/ci/shards.py self-test
+          python3 -I tools/ci/pr_labels.py self-test
 
       # What master proved. Without a readable answer the plan below runs everything.
       - name: Read the successful push runs of master

@@ -13,7 +13,8 @@ internal static class EndSeenByOthers
         FishingPhase.Caught => SeenCast.Landed,
         // A reel after the bite came too late, or the window ran out.
         FishingPhase.Missed => before == FishingPhase.Bite ? SeenCast.GotAway : SeenCast.Empty,
+        FishingPhase.Lost => SeenCast.GotAway,
         // Cancelled, and the same whether a fish was on the hook or not (D2).
-        FishingPhase.None or FishingPhase.Waiting or FishingPhase.Bite or FishingPhase.Cancelled or _ => SeenCast.CalledOff,
+        FishingPhase.None or FishingPhase.Waiting or FishingPhase.Bite or FishingPhase.Cancelled or FishingPhase.Fighting or _ => SeenCast.CalledOff,
     };
 }

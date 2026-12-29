@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Collections.Generic;
+using System;
 using System.Numerics;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Simulation.ECS;
@@ -18,8 +18,22 @@ namespace Carbon.Application.World.Replication;
 /// </summary>
 internal sealed class TickChanges(WorldSimulation simulation, EntityPicture picture)
 {
-    // The rows of this tick, each with whether its body had changed when it was built.
-    private readonly Dictionary<Entity, (EntityDeltaEntry Row, bool Changed)> _rows = new(64);
+    private const int InitialSlots = 1024;
+
+    // What was found out about a body in the tick an answer was given in.
+    private enum News : byte
+    {
+        None,
+        Repetition,
+        Change
+    }
+
+    // The last answer for the body of each entity slot. Every observer that sees a body asks for it, so most questions of a
+    // tick are answered from here; an answer of an earlier tick, or for the slot's earlier body, counts for nothing.
+    private Answer[] _answers = new Answer[InitialSlots];
+
+    // Never zero, so an answer that was never given is of no tick.
+    private ulong _tick = 1UL;
 
     private readonly RepeatTimetable _repeats = new();
 
@@ -39,18 +53,27 @@ internal sealed class TickChanges(WorldSimulation simulation, EntityPicture pict
     /// <summary>Gets the row of a body to be told of in this tick, as it is now; <see langword="false"/> for any other.</summary>
     public bool TryGetRow(Entity entity, ulong networkId, out EntityDeltaEntry row)
     {
-        // A row built to repeat a body is the old word once the body changes: it is built again for who asks next.
-        if (_rows.TryGetValue(entity, out (EntityDeltaEntry Row, bool Changed) built) &&
-            (built.Changed || simulation.GetDirtyFlags(entity) == EntityDirtyMask.None))
+        if (entity.Id >= _answers.Length)
         {
-            row = built.Row;
-            return true;
+            Array.Resize(ref _answers, Math.Max(entity.Id + 1, _answers.Length * 2));
+        }
+
+        ref Answer answer = ref _answers[entity.Id];
+
+        // A row built to repeat a body is the old word once the body changes, and so is silence: both are looked into again
+        // for who asks next.
+        if (answer.Tick == _tick && answer.Entity == entity &&
+            (answer.News == News.Change || simulation.GetDirtyFlags(entity) == EntityDirtyMask.None))
+        {
+            row = answer.Row;
+            return answer.News != News.None;
         }
 
         this.Note(entity);
         if (!this.HasNews(entity))
         {
             row = default;
+            answer = new Answer(_tick, entity, News.None, row);
             return false;
         }
 
@@ -65,15 +88,17 @@ internal sealed class TickChanges(WorldSimulation simulation, EntityPicture pict
             ? jump.VisualHeight
             : 0f;
         row = new EntityDeltaEntry(networkId, pos.X, pos.Y, vel.X, vel.Y, hp, jumpHeight, picture.VisualEffectsOf(entity));
-        _rows[entity] = (row, simulation.GetDirtyFlags(entity) != EntityDirtyMask.None);
+        answer = new Answer(_tick, entity, simulation.GetDirtyFlags(entity) != EntityDirtyMask.None ? News.Change : News.Repetition, row);
         return true;
     }
 
-    /// <summary>Ends the tick once all observers were replicated: clears the dirty flags and the rows.</summary>
+    /// <summary>Ends the tick once all observers were replicated: clears the dirty flags and forgets the rows.</summary>
     public void ClearDirtyFlags()
     {
         _repeats.NextTick();
-        _rows.Clear();
+        _tick++;
         simulation.ClearAllDirtyFlags();
     }
+
+    private readonly record struct Answer(ulong Tick, Entity Entity, News News, EntityDeltaEntry Row);
 }

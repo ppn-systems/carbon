@@ -13,18 +13,18 @@ namespace Carbon.Application.World.Progression;
 internal sealed class PowerAwardService
 {
     private readonly WorldSimulation _simulation;
-    private readonly CharacterProgressionService _progression;
+    private readonly DerivedStats _derived;
     private readonly PlayerUpdateReplicator _updates;
     private readonly ulong _rate;
     private List<(ulong ConnectionId, Guid CharacterId, ulong Power)> _pendingLevelChanges = new(4);
     private List<(ulong ConnectionId, Guid CharacterId, ulong Power)> _dispatchLevelChanges = new(4);
 
     /// <summary>Initializes a new instance of the <see cref="PowerAwardService"/> class.</summary>
-    public PowerAwardService(WorldSimulation simulation, CharacterProgressionService progression, PlayerUpdateReplicator updates, int rate = 1)
+    public PowerAwardService(WorldSimulation simulation, DerivedStats derived, PlayerUpdateReplicator updates, int rate = 1)
     {
         _rate = (ulong)Math.Max(1, rate);
         _simulation = simulation;
-        _progression = progression;
+        _derived = derived;
         _updates = updates;
     }
 
@@ -56,17 +56,17 @@ internal sealed class PowerAwardService
         }
 
         ulong oldPower = state.Power;
-        int oldStage = _progression.Config.StagePower.GetEquivalentStage(oldPower);
+        int oldStage = _derived.Config.StagePower.GetEquivalentStage(oldPower);
         state.Power = state.Power <= ulong.MaxValue - power ? state.Power + power : ulong.MaxValue;
         state.Potential = state.Potential <= ulong.MaxValue - potential ? state.Potential + potential : ulong.MaxValue;
 
-        bool brokeThrough = _progression.Config.PowerRealms.CrossedRealm(oldPower, state.Power, out _);
+        bool brokeThrough = _derived.Config.PowerRealms.CrossedRealm(oldPower, state.Power, out _);
         if (brokeThrough)
         {
             state.HasLeveledUpPending = true;
         }
 
-        int newStage = _progression.Config.StagePower.GetEquivalentStage(state.Power);
+        int newStage = _derived.Config.StagePower.GetEquivalentStage(state.Power);
         if (brokeThrough || newStage > oldStage)
         {
             this.StageLevelChange(state);

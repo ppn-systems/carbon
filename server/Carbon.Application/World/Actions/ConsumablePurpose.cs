@@ -19,7 +19,7 @@ namespace Carbon.Application.World.Actions;
 /// restores and effects of a potion. Called only under the world lock.
 /// </summary>
 internal sealed class ConsumablePurpose(
-    CharacterProgressionService progression,
+    AttributeAllocation attributes,
     PlayerUpdateReplicator updates,
     CombatService combat,
     WorldSimulation simulation,
@@ -27,7 +27,7 @@ internal sealed class ConsumablePurpose(
     JourneyPreparations journeys,
     ConsumableEffects effects)
 {
-    private readonly CharacterProgressionService _progression = progression ?? throw new ArgumentNullException(nameof(progression));
+    private readonly AttributeAllocation _attributes = attributes ?? throw new ArgumentNullException(nameof(attributes));
     private readonly PlayerUpdateReplicator _updates = updates ?? throw new ArgumentNullException(nameof(updates));
     private readonly CombatService _combat = combat ?? throw new ArgumentNullException(nameof(combat));
     private readonly WorldSimulation _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
@@ -60,7 +60,7 @@ internal sealed class ConsumablePurpose(
 
     private bool TryResetAttributes(PlayerState state)
     {
-        if (_progression.TryResetAttributes(state, out _) != OpStatus.Ok)
+        if (_attributes.TryReset(state, out _) != OpStatus.Ok)
         {
             return false;
         }

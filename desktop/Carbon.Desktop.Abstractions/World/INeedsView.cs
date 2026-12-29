@@ -33,4 +33,7 @@ public interface INeedsView
 
     /// <summary>Gets how the player is resting.</summary>
     RestMode RestMode { get; }
+
+    /// <summary>Gets how the own hero rests as a frame draws it (ADR-206).</summary>
+    RestPicture RestPicture => default;
 }

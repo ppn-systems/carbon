@@ -5,17 +5,14 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Needs;
-using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Maps.Building;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 using Carbon.Survival.Components;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
-using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -23,8 +20,6 @@ namespace Carbon.Host.Tests;
 
 public sealed class NeedsServiceTests
 {
-    private const float TileSize = 32f;
-
     [Fact]
     public void AdvanceSpoilage_UnstampedPerishable_StampsAndReportsTheSlot()
     {
@@ -115,20 +110,6 @@ public sealed class NeedsServiceTests
             .Should().Be(h.Needs.Config.FoodMax * NeedsService.RespawnFoodFraction);
     }
 
-    [Fact]
-    public void TryFindBed_TwoIntactBedsInReach_PicksTheClosest()
-    {
-        Harness h = new();
-        h.Buildings.ForcePlaceStructure(1, 0, StructureKind.WoodBed);
-        h.Buildings.ForcePlaceStructure(0, 0, StructureKind.WoodBed);
-        Vector2 nearFirstBed = new(0.6f * TileSize, 0.5f * TileSize);
-
-        h.Needs.TryFindBed(nearFirstBed, out int bedX, out int bedY).Should().BeTrue();
-
-        (bedX, bedY).Should().Be((0, 0));
-        h.Needs.TryFindBed(new Vector2(20f * TileSize, 0f), out _, out _).Should().BeFalse("no bed is within reach");
-    }
-
     private static CharacterRecord Character(float needsFood, float malnutrition = 0f) => new(
         Guid.NewGuid(),
         Guid.NewGuid(),
@@ -160,12 +141,10 @@ public sealed class NeedsServiceTests
             this.RawMeatId = IdOf(rules, "raw_meat");
             this.CookedMeatId = IdOf(rules, "cooked_meat");
             this.RottenFoodId = IdOf(rules, "rotten_food");
-            this.Needs = new NeedsService(this.Simulation, this.Buildings, TileSize, TestTables.Of(rules), new NeedsConfig(), food, TestGameplayEntropy.Create(42UL));
+            this.Needs = new NeedsService(this.Simulation, TestTables.Of(rules), new NeedsConfig(), food, TestGameplayEntropy.Create(42UL));
         }
 
         public WorldSimulation Simulation { get; } = new();
-
-        public BuildingGrid Buildings { get; } = new(TestStructures.Shipped, PieceListeners.None);
 
         public NeedsService Needs { get; }
 

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Configuration.Launch;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.Collections.Generic;
@@ -159,6 +160,13 @@ public sealed class CaptureSceneTests
     [InlineData("claim")]
     public void MailSceneShown_WindowWithNoOpenLetter_IsNot(string mode) =>
         MailAutomation.IsSceneShown(mode, new MailContents(0, 0, [], 0, 0, 0, 0), new MailViewState()).Should().BeFalse();
+
+    [Fact]
+    public void SampleLanguages_OfTheLanguageList_AreWhole_AndFillIt()
+    {
+        CaptureListSamples.SampleLanguages("vi").Should().Match<Localizer>(static localizer =>
+            localizer.Language == "vi" && localizer.Locales.Count(static locale => locale.Code.StartsWith('x')) == 9);
+    }
 
     // A sample preview's failure needs no HUD.
     private static PreviewSeed Seed(string name) =>

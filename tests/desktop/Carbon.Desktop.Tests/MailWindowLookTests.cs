@@ -6,12 +6,15 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Mail;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Items.Containers;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Testing;
 using FluentAssertions;
@@ -157,6 +160,24 @@ public sealed class MailWindowLookTests : IDisposable
         {
             _ = GameText.Current.SetLanguage(language);
         }
+    }
+
+    [Theory]
+    [InlineData("", 80L, 80L)]
+    [InlineData("500", 90L, 590L)]
+    [InlineData("49", 80L, 129L)]
+    public void TheNewLettersCost_ChargesEachStackAndTwoPercentOfTheGold_RoundedDown(string gold, long postage, long total)
+    {
+        MailViewState view = this.Window.View;
+        view.Toggle(0, new ItemSlot(4U, 1));
+        view.Toggle(1, new ItemSlot(5U, 1));
+        view.Gold.SetText(gold);
+        using BitmapFont font = UnevenFont.Create();
+        MailLayout layout = Layout;
+
+        view.Labels.Refresh(_contents, view, Substitute.For<IWorldInventoryView>(), font, in layout);
+
+        (view.Labels.Postage, view.Labels.Total).Should().Be((postage, total));
     }
 
     [Fact]

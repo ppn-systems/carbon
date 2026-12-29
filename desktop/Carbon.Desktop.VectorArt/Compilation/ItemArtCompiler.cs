@@ -42,22 +42,20 @@ internal static class ItemArtCompiler
     private static CompiledItemVectorArt Item(CvgItemBlueprintDto dto, CompiledVectorShape[] drawn, CompiledItemVectorArt? inHand, string filePath)
     {
         CvgEquipmentVisualDto? worn = dto.ArmorVisual;
-        return new CompiledItemVectorArt(
-            dto.ItemId,
-            dto.Id,
-            dto.DisplayName,
-            dto.Tier,
-            dto.CategoryLabel,
-            CvgGeometryParser.ParseColor(dto.AccentColor, dto.Palette),
-            new Vector2(dto.GripX, dto.GripY),
-            dto.RestAngleDeg * (MathF.PI / 180f),
-            dto.WorldScale > 0f ? dto.WorldScale : 1f,
-            drawn,
-            dto.HeldVisible,
-            worn is null ? default : Colour(worn.PrimaryColor, dto),
-            worn is null ? default : Colour(worn.SecondaryColor, dto),
-            worn is null ? default : Colour(worn.TrimColor, dto))
+        return new CompiledItemVectorArt(new Vector2(dto.GripX, dto.GripY), drawn)
         {
+            ItemId = dto.ItemId,
+            Key = dto.Id,
+            DisplayName = dto.DisplayName,
+            Tier = dto.Tier,
+            CategoryLabel = dto.CategoryLabel,
+            AccentColor = CvgGeometryParser.ParseColor(dto.AccentColor, dto.Palette),
+            RestAngleRad = dto.RestAngleDeg * (MathF.PI / 180f),
+            WorldScale = dto.WorldScale > 0f ? dto.WorldScale : 1f,
+            IsHeldVisible = dto.HeldVisible,
+            ArmorPrimaryColor = worn is null ? default : Colour(worn.PrimaryColor, dto),
+            ArmorSecondaryColor = worn is null ? default : Colour(worn.SecondaryColor, dto),
+            ArmorTrimColor = worn is null ? default : Colour(worn.TrimColor, dto),
             InHand = inHand,
             HeldRest = dto.HeldRest is null
                 ? HeldRestStyle.Free

@@ -28,9 +28,6 @@ internal sealed class SettingsModsPage
     /// <summary>The Done button, after the two columns in the Tab ring.</summary>
     public const int DoneStop = 2;
 
-    /// <summary>The window's cross, after Done.</summary>
-    public const int CloseStop = 3;
-
     private const float PadX = 24f;
     private const float ColGap = 20f;
     private const float ColW = (ModsPanelW - (PadX * 2f) - ColGap) * 0.5f; // 406f
@@ -47,7 +44,7 @@ internal sealed class SettingsModsPage
     private ModPackColumnPainter? _available;
     private ModPackColumnPainter? _chosen;
 
-    /// <summary>Gets the button the keys are on: <see cref="DoneStop"/>, <see cref="CloseStop"/> or <see cref="NoButton"/>.</summary>
+    /// <summary>Gets the button the keys are on: <see cref="DoneStop"/>, the window's cross after it, or <see cref="NoButton"/>.</summary>
     public int FocusedButton { get; private set; } = NoButton;
 
     /// <summary>Computes the emblem rectangle for visible slot <paramref name="slot"/> in Available (tests).</summary>
