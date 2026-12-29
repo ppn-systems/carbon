@@ -3281,7 +3281,7 @@
       "id": "ash_lungfish",
       "displayName": "Ash Lungfish",
       "tier": 5,
-      "accentColor": "#8A3B2E",
+      "accentColor": "#B4432E",
       "file": "items/ash_lungfish.cvg.json"
     },
     {
@@ -3321,7 +3321,7 @@
       "id": "torn_net",
       "displayName": "Torn Net",
       "tier": 0,
-      "accentColor": "#D9C79A",
+      "accentColor": "#3D6E72",
       "file": "items/torn_net.cvg.json"
     },
     {
@@ -3353,7 +3353,7 @@
       "id": "steady_bait",
       "displayName": "Steady Bait",
       "tier": 1,
-      "accentColor": "#C9B27C",
+      "accentColor": "#CBD5E1",
       "file": "items/steady_bait.cvg.json"
     }
   ],

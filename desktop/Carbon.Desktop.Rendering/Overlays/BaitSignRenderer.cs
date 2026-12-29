@@ -27,7 +27,7 @@ namespace Carbon.Desktop.Rendering.Overlays;
 internal sealed class BaitSignRenderer
 {
     private const float Pad = 3f;
-    private const float Icon = 14f;
+    private const float Icon = 16f;
     private const float Gap = 2f;
     private const float TextScale = 0.75f;
 
