@@ -75,6 +75,7 @@ public sealed class MaterialSourceTests
         using JsonDocument monsters = Config("monsters");
         using JsonDocument loot = Config("loot");
         using JsonDocument fishing = Config("fishing");
+        using JsonDocument food = Config("food");
         using JsonDocument farming = Config("farming");
         using JsonDocument traders = Config("traders");
         using JsonDocument rift = Config("rift");
@@ -88,13 +89,15 @@ public sealed class MaterialSourceTests
                 loot.RootElement.GetProperty("tables").EnumerateArray().Any(table =>
                     Is(table, "id", monster.GetProperty("lootTableId").GetString()!) &&
                     (Lists(table, "entries", code) || Lists(table, "guaranteed", code)))),
-            ItemSourceKind.Fishing => fishing.RootElement.GetProperty("fish").EnumerateArray().Any(fish => Is(fish, "item", code)),
+            ItemSourceKind.Fishing => fishing.RootElement.GetProperty("fish").EnumerateArray().Any(fish => Is(fish, "item", code)) ||
+                fishing.RootElement.GetProperty("rubbish").GetProperty("items").EnumerateArray().Any(item => item.GetString() == code),
             ItemSourceKind.Farming => farming.RootElement.GetProperty("crops").EnumerateArray()
                 .Any(crop => Is(crop, "id", source.Id) && Is(crop, "produce", code)),
             ItemSourceKind.Trader => traders.RootElement.GetProperty("profiles").EnumerateArray()
                 .Any(profile => Is(profile, "id", source.Id) && Lists(profile, "entries", code)),
             // The server grants the shard for a cleared tier (ADR-120).
             ItemSourceKind.Rift => code == RiftRules.ShardItem && rift.RootElement.GetProperty("bands").GetArrayLength() > 0,
+            ItemSourceKind.Spoilage => food.RootElement.EnumerateArray().Any(entry => Is(entry, "spoilsInto", code)),
             _ => false,
         };
 
