@@ -18,7 +18,6 @@ World <> World.Sleep
 World <> World.War
 World.Actions <> World.Combat
 World.Actions <> World.Needs
-World.Actions <> World.Players
 World.Actions <> World.Progression
 World.Actors <> World.Pets
 World.Acts <> World.Commands

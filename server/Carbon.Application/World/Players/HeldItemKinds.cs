@@ -8,7 +8,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 
-namespace Carbon.Application.World.Actions;
+namespace Carbon.Application.World.Players;
 
 /// <summary>What kind of item a hand holds, where only some kinds may act.</summary>
 internal sealed class HeldItemKinds(NeedsService needs, WorldTables tables)
