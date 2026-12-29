@@ -3,6 +3,7 @@
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Numerics;
+using Carbon.Contracts.Maps.Travel;
 using Carbon.Contracts.Maps.Travel.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud;
@@ -41,6 +42,15 @@ public sealed class WaystoneWindowTests : IDisposable
         _ui.Dispose();
         _world.DisposeAsync().AsTask().GetAwaiter().GetResult();
     }
+
+    [Theory]
+    [InlineData(WaystoneDestinationKind.HomeBed, "overworld", "HomeBed")]
+    [InlineData(WaystoneDestinationKind.HomeBed, "caverns", "HomeBed")]
+    [InlineData(WaystoneDestinationKind.Skyhaven, "skyhaven", "Village")]
+    [InlineData(WaystoneDestinationKind.Waystone, "overworld", "Waystone")]
+    [InlineData(WaystoneDestinationKind.Waystone, "caverns", "CaveEntrance")]
+    public void TheSignOfADestination_IsTheMapsMarkOfThatPlace(WaystoneDestinationKind kind, string worldId, string mark) =>
+        WaystoneDestinationSigns.SignOf(kind, worldId).ToString().Should().Be(mark);
 
     [Fact]
     public void TheWheel_ShowsLaterAndEarlierPagesAndStopsAtBothEnds()

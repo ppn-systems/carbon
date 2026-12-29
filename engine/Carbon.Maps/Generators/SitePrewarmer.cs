@@ -38,6 +38,9 @@ internal sealed class SitePrewarmer(
     /// <summary>Background jobs running at once.</summary>
     public const int MaxWorkers = 2;
 
+    // In the order they are queued.
+    private static readonly CellKind[] s_kinds = [CellKind.Site, CellKind.Cave, CellKind.Balloon, CellKind.Outpost];
+
     private readonly Lock _gate = new();
     private readonly Dictionary<ulong, Wanted> _wanted = [];
     private readonly Queue<Cell> _queue = new();
@@ -67,28 +70,18 @@ internal sealed class SitePrewarmer(
     public void Request(int centerChunkX, int centerChunkY, int chunkRadius, ulong stream)
     {
         int reach = chunkRadius + MarginChunks;
-        int x0 = (centerChunkX - reach) * Chunk2D.Size;
-        int y0 = (centerChunkY - reach) * Chunk2D.Size;
-        int x1 = (centerChunkX + reach) * Chunk2D.Size;
-        int y1 = (centerChunkY + reach) * Chunk2D.Size;
+        CellRect loaded = new(
+            (centerChunkX - reach) * Chunk2D.Size,
+            (centerChunkY - reach) * Chunk2D.Size,
+            (centerChunkX + reach) * Chunk2D.Size,
+            (centerChunkY + reach) * Chunk2D.Size);
+        CellRect ahead = loaded.Grown(BalloonAheadTiles);
         Wanted wanted = new(
-            new CellRect(
-                SiteOf(x0) - 1,
-                SiteOf(y0) - 1,
-                SiteOf(x1 + Chunk2D.Size - 1) + 1,
-                SiteOf(y1 + Chunk2D.Size - 1) + 1),
-            new CellRect(CaveOf(x0), CaveOf(y0), CaveOf(x1), CaveOf(y1)),
-            new CellRect(
-                BalloonOf(x0 - BalloonAheadTiles),
-                BalloonOf(y0 - BalloonAheadTiles),
-                BalloonOf(x1 + BalloonAheadTiles),
-                BalloonOf(y1 + BalloonAheadTiles)),
-            new CellRect(
-                OutpostOf(x0 - BalloonAheadTiles),
-                OutpostOf(y0 - BalloonAheadTiles),
-                OutpostOf(x1 + BalloonAheadTiles),
-                OutpostOf(y1 + BalloonAheadTiles)),
-            new CellRect(x0 - BalloonAheadTiles, y0 - BalloonAheadTiles, x1 + BalloonAheadTiles, y1 + BalloonAheadTiles));
+            new CellRect(SiteOf(loaded.X0), SiteOf(loaded.Y0), SiteOf(loaded.X1 + Chunk2D.Size - 1), SiteOf(loaded.Y1 + Chunk2D.Size - 1)).Grown(1),
+            new CellRect(CaveOf(loaded.X0), CaveOf(loaded.Y0), CaveOf(loaded.X1), CaveOf(loaded.Y1)),
+            new CellRect(BalloonOf(ahead.X0), BalloonOf(ahead.Y0), BalloonOf(ahead.X1), BalloonOf(ahead.Y1)),
+            new CellRect(OutpostOf(ahead.X0), OutpostOf(ahead.Y0), OutpostOf(ahead.X1), OutpostOf(ahead.Y1)),
+            ahead);
 
         lock (_gate)
         {
@@ -98,69 +91,12 @@ internal sealed class SitePrewarmer(
             }
 
             _wanted[stream] = wanted;
-            for (int y = wanted.Sites.Y0; y <= wanted.Sites.Y1; y++)
+            foreach (CellKind kind in s_kinds)
             {
-                for (int x = wanted.Sites.X0; x <= wanted.Sites.X1; x++)
-                {
-                    if (!landmarks.HasSite(x, y))
-                    {
-                        this.EnqueueLocked(new Cell(CellKind.Site, x, y));
-                    }
-                }
+                this.EnqueueMissingLocked(kind, wanted.Of(kind), in loaded);
             }
 
-            for (int y = wanted.Caves.Y0; y <= wanted.Caves.Y1; y++)
-            {
-                for (int x = wanted.Caves.X0; x <= wanted.Caves.X1; x++)
-                {
-                    if (!caves.HasCell(x, y))
-                    {
-                        this.EnqueueLocked(new Cell(CellKind.Cave, x, y));
-                    }
-                }
-            }
-
-            // Only the cells whose balloon could stand near what loads, as the chunks ask (ADR-187 D10).
-            for (int y = wanted.Balloons.Y0; y <= wanted.Balloons.Y1; y++)
-            {
-                for (int x = wanted.Balloons.X0; x <= wanted.Balloons.X1; x++)
-                {
-                    if (WildBalloonResolver.CouldStandNear(x, y, x0, y0, x1, y1, BalloonAheadTiles) &&
-                        !balloons.HasCell(x, y))
-                    {
-                        this.EnqueueLocked(new Cell(CellKind.Balloon, x, y));
-                    }
-                }
-            }
-
-            for (int y = wanted.Outposts.Y0; y <= wanted.Outposts.Y1; y++)
-            {
-                for (int x = wanted.Outposts.X0; x <= wanted.Outposts.X1; x++)
-                {
-                    if (OutpostResolver.CouldStandNear(x, y, x0, y0, x1, y1, BalloonAheadTiles) &&
-                        !outposts.HasCell(x, y))
-                    {
-                        this.EnqueueLocked(new Cell(CellKind.Outpost, x, y));
-                    }
-                }
-            }
-
-            for (int i = 0; i < places.Count; i++)
-            {
-                PlaceSites sites = places[i];
-                (int firstX, int firstY) = sites.CellOfTile(wanted.PlaceTiles.X0, wanted.PlaceTiles.Y0);
-                (int lastX, int lastY) = sites.CellOfTile(wanted.PlaceTiles.X1, wanted.PlaceTiles.Y1);
-                for (int y = firstY; y <= lastY; y++)
-                {
-                    for (int x = firstX; x <= lastX; x++)
-                    {
-                        if (sites.CouldStandNear(x, y, x0, y0, x1, y1, BalloonAheadTiles) && !sites.HasCell(x, y))
-                        {
-                            this.EnqueueLocked(new Cell(CellKind.Place, x, y, (byte)i));
-                        }
-                    }
-                }
-            }
+            this.EnqueuePlacesLocked(in loaded, in ahead);
 
             while (_running < MaxWorkers && _running < _queue.Count)
             {
@@ -218,13 +154,60 @@ internal sealed class SitePrewarmer(
         }
     }
 
-    private void EnqueueLocked(Cell cell)
+    private void EnqueueMissingLocked(CellKind kind, in CellRect cells, in CellRect loaded)
     {
-        if (_queued.Add(cell))
+        for (int y = cells.Y0; y <= cells.Y1; y++)
         {
-            _queue.Enqueue(cell);
+            for (int x = cells.X0; x <= cells.X1; x++)
+            {
+                Cell cell = new(kind, x, y);
+                if (IsAskedFor(in cell, in loaded) && !this.IsKnown(in cell) && _queued.Add(cell))
+                {
+                    _queue.Enqueue(cell);
+                }
+            }
         }
     }
+
+    // The places too are asked for only where one could stand near what loads.
+    private void EnqueuePlacesLocked(in CellRect loaded, in CellRect ahead)
+    {
+        for (int i = 0; i < places.Count; i++)
+        {
+            PlaceSites sites = places[i];
+            (int firstX, int firstY) = sites.CellOfTile(ahead.X0, ahead.Y0);
+            (int lastX, int lastY) = sites.CellOfTile(ahead.X1, ahead.Y1);
+            for (int y = firstY; y <= lastY; y++)
+            {
+                for (int x = firstX; x <= lastX; x++)
+                {
+                    Cell cell = new(CellKind.Place, x, y, (byte)i);
+                    if (sites.CouldStandNear(x, y, loaded.X0, loaded.Y0, loaded.X1, loaded.Y1, BalloonAheadTiles) &&
+                        !sites.HasCell(x, y) && _queued.Add(cell))
+                    {
+                        _queue.Enqueue(cell);
+                    }
+                }
+            }
+        }
+    }
+
+    // Only the cells whose balloon or outpost could stand near what loads, as the chunks ask (ADR-187 D10).
+    private static bool IsAskedFor(in Cell cell, in CellRect loaded) => cell.Kind switch
+    {
+        CellKind.Balloon => WildBalloonResolver.CouldStandNear(cell.X, cell.Y, loaded.X0, loaded.Y0, loaded.X1, loaded.Y1, BalloonAheadTiles),
+        CellKind.Outpost => OutpostResolver.CouldStandNear(cell.X, cell.Y, loaded.X0, loaded.Y0, loaded.X1, loaded.Y1, BalloonAheadTiles),
+        CellKind.Site or CellKind.Cave or CellKind.Place or _ => true,
+    };
+
+    private bool IsKnown(in Cell cell) => cell.Kind switch
+    {
+        CellKind.Cave => caves.HasCell(cell.X, cell.Y),
+        CellKind.Balloon => balloons.HasCell(cell.X, cell.Y),
+        CellKind.Outpost => outposts.HasCell(cell.X, cell.Y),
+        CellKind.Place => places[cell.Place].HasCell(cell.X, cell.Y),
+        CellKind.Site or _ => landmarks.HasSite(cell.X, cell.Y),
+    };
 
     private void StartWorkerLocked()
     {
@@ -342,6 +325,8 @@ internal sealed class SitePrewarmer(
 
     private readonly record struct CellRect(int X0, int Y0, int X1, int Y1)
     {
+        public CellRect Grown(int by) => new(this.X0 - by, this.Y0 - by, this.X1 + by, this.Y1 + by);
+
         public bool Contains(int x, int y) => x >= this.X0 && x <= this.X1 && y >= this.Y0 && y <= this.Y1;
     }
 

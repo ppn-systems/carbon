@@ -22,6 +22,16 @@ internal static class FishingWaterPainter
     private const float SplashSeconds = 0.4f;
     private const float FightSplashEvery = 1.1f;
 
+    // The widest crown of drops, that of a fish breaking out, and how far past its reach a drop is flung.
+    private const float LeapCrown = 15f;
+    private const float Flung = 1.35f;
+
+    /// <summary>How far to either side of its float the widest thing drawn on the water reaches, a drop's width with it.</summary>
+    public const float WidestAside = (LeapCrown * Flung) + 1.5f;
+
+    /// <summary>How far above and below its float the widest ring reaches.</summary>
+    public const float RingRise = 10f;
+
     private static readonly ColorRgba s_ring = new(225, 242, 255, 200);
     private static readonly ColorRgba s_drop = new(214, 236, 255, 240);
     private static readonly ColorRgba s_dropDeep = new(150, 196, 240, 235);
@@ -95,7 +105,7 @@ internal static class FishingWaterPainter
                 if (since < SplashSeconds)
                 {
                     Ring(batch, at, 7f + (since / SplashSeconds * 13f), since / SplashSeconds, 0.9f);
-                    Crown(batch, at, since / SplashSeconds, 15f, 20f);
+                    Crown(batch, at, since / SplashSeconds, LeapCrown, 20f);
                 }
 
                 break;
@@ -138,7 +148,7 @@ internal static class FishingWaterPainter
             float angle = (i * MathF.Tau / 6f) + 0.5f;
             (float sin, float cos) = MathF.SinCos(angle);
             float lift = MathF.Sin(MathF.PI * p) * height * (i % 2 == 0 ? 1f : 0.65f);
-            Vector2 drop = at + new Vector2(cos * reach * (0.35f + p), (sin * reach * 0.4f * (0.35f + p)) - lift);
+            Vector2 drop = at + new Vector2(cos * reach * (Flung - 1f + p), (sin * reach * 0.4f * (Flung - 1f + p)) - lift);
             int rows = p < 0.6f ? 2 : 1;
             PixelGround.Block(batch, px, (int)MathF.Round(drop.X / px), (int)MathF.Round(drop.Y / px), 1, rows, i % 2 == 0 ? s_drop : s_dropDeep);
         }

@@ -144,7 +144,7 @@ internal sealed class ActionHarness
     {
         this.Player.Progression.SetSkillRank(skillId, 1);
         _ = this.Player.Progression.TryAutoAssignSkill(skillId);
-        this.Host.RecomputeDerivedStats(this.Player);
+        this.Host.RecomputeStats(this.Player);
         this.Player.RestoreMana(999f);
         this.Player.RestoreStamina(999f);
         this.Player.PendingAttackAim = new Vector2(100f, 0f);

@@ -46,7 +46,7 @@ internal sealed class SettlementParts
         this.Sites = new Carbon.Maps.Landmarks.GeneratedSiteStreamer(
             built.Ground.ChunkWorld, built.Treasure.CryptFill.SeedLocked, built.Treasure.MinerCaches.OnCacheLocked, inns.OnPlaceRaised);
         this.Population = new WorldPopulation(
-            villagePopulation, this.Sites, built.Ground.Flusher, built.Ground.ChunkWorld, built.Dependencies.TileSize);
+            villagePopulation, this.Sites, built.Ground.Flusher, built.Dependencies.TileSize);
         BountyProgressBook? bountyBook = built.Ground.Shared.Bounties?.Progress;
         BountyToday bountyToday = new(built.Ground.Clock, built.Dependencies.TickRate);
         BountyGoldCap bountyGoldCap = new(built.Ground.Tables, built.Character.DerivedStats);

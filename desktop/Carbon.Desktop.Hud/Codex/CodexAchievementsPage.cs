@@ -7,10 +7,12 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Achievements;
+using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Progression.Achievements;
 
@@ -27,6 +29,7 @@ internal sealed class CodexAchievementsPage : ICodexPage
 
     private const float ReopenSeconds = 0.5f;
     private const int Cached = 16;
+    private const float OpenMedalOpacity = 0.3f;
 
     private static readonly string[] s_groupKeys =
     [
@@ -75,6 +78,8 @@ internal sealed class CodexAchievementsPage : ICodexPage
         {
             RectangleF rect = layout.GroupRect(g);
             UiRow.Draw(spriteBatch, skin, in rect, Over(rect, frame.Mouse), (int)state.SelectedAchievementGroup == g);
+            RectangleF share = new(rect.X, rect.Bottom - CodexAchievementsLayout.GroupGauge, rect.Width, CodexAchievementsLayout.GroupGauge);
+            UiGauge.Draw(spriteBatch, skin, in share, _totalByGroup[g] == 0 ? 0f : (float)_earnedByGroup[g] / _totalByGroup[g], UiPalette.Ember);
         }
 
         RectangleF none = layout.ClearTitleRect;
@@ -87,13 +92,8 @@ internal sealed class CodexAchievementsPage : ICodexPage
             bool earned = _view.Earned.Contains(row.Id);
             bool shown = row.Title.Length > 0 && _view.TitleId == row.Title;
             UiRow.Draw(spriteBatch, skin, in rect, hover: false, chosen: shown);
-            if (earned)
-            {
-                UiPixelGlyphs.Draw(spriteBatch, skin, UiPixelGlyph.Tick, new Vector2(rect.X + 15f, rect.Y + 15f), UiPalette.SuccessText);
-            }
-
             float done = earned ? 1f : Math.Clamp((float)_view.Count(row.Counter) / row.Goal, 0f, 1f);
-            RectangleF gauge = new(rect.X + CodexAchievementsLayout.TickWidth, rect.Bottom - 8f, layout.ProgressWidth(earned && row.Title.Length > 0), UiGauge.Thin);
+            RectangleF gauge = layout.Gauge(in rect, earned && row.Title.Length > 0);
             UiGauge.Draw(spriteBatch, skin, in gauge, done, earned ? UiPalette.ConfirmBorder : UiPalette.Ember);
 
             if (earned && row.Title.Length > 0)
@@ -104,6 +104,19 @@ internal sealed class CodexAchievementsPage : ICodexPage
         }
 
         _bar.Draw(spriteBatch, skin, layout.Track, state.AchievementScroll, frame.Mouse);
+    }
+
+    /// <summary>Draws a medal at the left of each row: in full once earned, faded until then.</summary>
+    public void DrawGeometry(GeometryBatch batch, in CodexFrame frame)
+    {
+        CodexAchievementsLayout layout = new(frame.Layout);
+        ScrollRange scroll = frame.State.AchievementScroll;
+        UiRowList rows = layout.Rows(scroll);
+        for (int i = scroll.First; rows.TryGetRect(i, out RectangleF rect); i++)
+        {
+            float opacity = _view.Earned.Contains(_rows[i].Id) ? 1f : OpenMedalOpacity;
+            AchievementMedal.Draw(batch, CodexAchievementsLayout.MedalAt(in rect), opacity);
+        }
     }
 
     public void DrawText(SpriteBatch spriteBatch, NineSliceUiSkin skin, in CodexFrame frame)
@@ -138,13 +151,13 @@ internal sealed class CodexAchievementsPage : ICodexPage
             bool earned = _view.Earned.Contains(row.Id);
             float width = layout.ProgressWidth(earned && row.Title.Length > 0);
             string name = _names[i % Cached].Get((row.Id, version), static k => AchievementText.Name(k.Id));
-            CodexText.At(spriteBatch, font, name, rect.X + CodexAchievementsLayout.TickWidth, rect.Y + 5f, width, earned ? UiPalette.TextWarm : UiPalette.TextPrimary);
+            CodexText.At(spriteBatch, font, name, rect.X + CodexAchievementsLayout.MedalRoom, rect.Y + 5f, width, earned ? UiPalette.TextWarm : UiPalette.TextPrimary);
 
             uint count = earned ? row.Goal : Math.Min(_view.Count(row.Counter), row.Goal);
-            // An earned title stands alone beside its button: the tick and the full gauge already tell the count.
+            // An earned title stands alone beside its button: the medal and the full gauge already tell the count.
             CodexText.At(
                 spriteBatch, font, _progress[i % Cached].Get((row.Id, count, earned, version), _formatProgress),
-                rect.X + CodexAchievementsLayout.TickWidth, rect.Y + 23f, width, UiPalette.TextMuted);
+                rect.X + CodexAchievementsLayout.MedalRoom, rect.Y + 23f, width, UiPalette.TextMuted);
 
             if (earned && row.Title.Length > 0)
             {

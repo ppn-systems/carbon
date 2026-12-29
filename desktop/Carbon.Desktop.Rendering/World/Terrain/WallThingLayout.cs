@@ -7,10 +7,9 @@ using Carbon.Desktop.VectorArt;
 namespace Carbon.Desktop.Rendering.World.Terrain;
 
 /// <summary>
-/// Where the things of a house hang on the front of a room: two kinds taking turns, one for every
-/// <see cref="TilesEach"/> free wall tiles or part of them, at most <see cref="Most"/>, spread along the wall and never
-/// over a door, a window or the sign. The kinds are the first two, in the order the household likes them, that the wall
-/// has room for.
+/// Where the things of a house hang on the front of a room: one for every <see cref="TilesEach"/> free wall tiles or part
+/// of them, at most <see cref="Most"/>, each of another kind, spread along the wall and never over a door, a window or the
+/// sign. A kind the household likes more comes first; where no other fits, the wall stays bare.
 /// </summary>
 internal static class WallThingLayout
 {
@@ -25,7 +24,6 @@ internal static class WallThingLayout
     private const float WindowHalf = 10f;
     private const float SignHalf = 13f;
     private const float End = 3f;
-    private const int Kinds = 2;
     private const float Apart = 3f;
     private const int MostBlocked = 24;
 
@@ -60,50 +58,22 @@ internal static class WallThingLayout
 
         int wanted = Math.Min(Most, (free + TilesEach - 1) / TilesEach);
         int first = into.Count;
-        if (wall.OneOfEach)
-        {
-            wanted = Math.Min(wanted, kinds.Length);
-            for (int i = 0; i < wanted; i++)
-            {
-                if (kinds[i].Shapes.Length <= spare && TryFind(in wall, kinds[i].Width, (i + 0.5f) * length / wanted, into, first, out float x, out int row))
-                {
-                    into.Add(new WallThing(kinds[i], x, row));
-                    spare -= kinds[i].Shapes.Length;
-                }
-            }
-
-            return;
-        }
-
-        Span<int> kept = stackalloc int[Kinds];
-        int keeps = 0;
+        Span<bool> hung = stackalloc bool[kinds.Length];
         for (int i = 0; i < wanted; i++)
         {
             // Where along the whole front the thing would best be.
             float along = (i + 0.5f) * length / wanted;
-
-            // While the house has not its two kinds, a new one comes first; then the two take turns.
-            for (int turn = 0; turn < (keeps == Kinds ? Kinds : kinds.Length + keeps); turn++)
+            for (int kind = 0; kind < kinds.Length; kind++)
             {
-                int kind =
-                    keeps == Kinds ? kept[(i + turn) % Kinds] :
-                    turn < kinds.Length ? turn :
-                    kept[turn - kinds.Length];
                 CompiledHouseArt art = kinds[kind];
-                if ((keeps < Kinds && turn < kinds.Length && kept[..keeps].Contains(kind))
-                    || art.Shapes.Length > spare
-                    || !TryFind(in wall, art.Width, along, into, first, out float x, out int row))
+                if (hung[kind] || art.Shapes.Length > spare || !TryFind(in wall, art.Width, along, into, first, out float x, out int row))
                 {
                     continue;
                 }
 
                 into.Add(new WallThing(art, x, row));
                 spare -= art.Shapes.Length;
-                if (keeps < Kinds && !kept[..keeps].Contains(kind))
-                {
-                    kept[keeps++] = kind;
-                }
-
+                hung[kind] = true;
                 break;
             }
         }

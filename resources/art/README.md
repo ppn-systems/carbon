@@ -88,7 +88,7 @@ drawn through `GeometryBatch`.
   replaces one by giving the same `id`. `on` is `wall` (the front, a box at most 48 wide and 30 high, its foot at
   `y = 30`) or `deck` (a flat clay roof, at most 21 × 15); `homes` holds `home`, `smithy` or `shop`; `walls` holds
   `plaster`, `stone` or `clay`. Only `rect` shapes with `shade: 0` and no outline, at most 14 (one shape is one quad);
-  anything else refuses the pack with the name of the thing. A house takes two kinds of wall thing and repeats them.
+  anything else refuses the pack with the name of the thing. No kind of wall thing hangs twice on one house.
 
 ## Rules and checks
 

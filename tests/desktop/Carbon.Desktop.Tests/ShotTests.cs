@@ -81,6 +81,45 @@ public sealed class ShotTests
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void An_arrow_has_its_head_ahead_and_its_feathers_behind_all_eight_ways(bool ofBone)
+    {
+        ShotSprite arrow = new(ofBone ? ShotArtwork.BoneArrow : ShotArtwork.Arrow, hostile: ofBone, heavy: false);
+
+        for (int way = 0; way < ShotSprite.Ways; way++)
+        {
+            (int x, int y) = ShotSprite.Step(way);
+            Vector2 ahead = Vector2.Normalize(new Vector2(x, y));
+            ShotInk[] head = ofBone ? [ShotInk.Bone] : [ShotInk.Head, ShotInk.Glint];
+
+            float point = Along(arrow.Cells(way), ahead, head);
+            float feathers = Along(arrow.Cells(way), ahead, [ShotInk.Fletch]);
+
+            (point - feathers).Should().BeGreaterThan(5f, $"way {way}");
+        }
+    }
+
+    // Where the pixels of the given inks lie on the whole, measured along a direction.
+    private static float Along(ReadOnlySpan<ShotCell> cells, Vector2 direction, ShotInk[] inks)
+    {
+        float sum = 0f;
+        int count = 0;
+        foreach (ShotCell cell in cells)
+        {
+            if (inks.Contains(cell.Ink))
+            {
+                int pixels = cell.Width * cell.Height;
+                sum += Vector2.Dot(new Vector2(cell.X + ((cell.Width - 1) * 0.5f), cell.Y + ((cell.Height - 1) * 0.5f)), direction) * pixels;
+                count += pixels;
+            }
+        }
+
+        count.Should().BeGreaterThan(0, $"the arrow has {string.Join(" or ", inks)}");
+        return sum / count;
+    }
+
     [Fact]
     public void A_monsters_shot_differs_from_a_heros_in_one_ink()
     {

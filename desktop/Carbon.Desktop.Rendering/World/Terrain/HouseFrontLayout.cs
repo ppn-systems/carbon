@@ -29,6 +29,7 @@ internal sealed class HouseFrontLayout
     private readonly List<Window> _windows = new(192);
     private readonly List<(int Row, int Column)> _scratch = new(64);
     private readonly HashSet<(int X, int Y)> _claimed = new(256);
+    private readonly HashSet<(uint House, CompiledHouseArt Art)> _hung = new(64);
     private readonly List<WallThing> _things = new(64);
     private readonly HouseShelf _shelf;
     private readonly CompiledHouseArt[] _picks = new CompiledHouseArt[Liked];
@@ -79,6 +80,7 @@ internal sealed class HouseFrontLayout
         _spans.Clear();
         _windows.Clear();
         _claimed.Clear();
+        _hung.Clear();
         _things.Clear();
     }
 
@@ -87,7 +89,7 @@ internal sealed class HouseFrontLayout
     /// <param name="room">The room.</param>
     /// <param name="floor">The room's floor tiles.</param>
     /// <param name="roofed">Every floor and door tile under some roof.</param>
-    /// <param name="house">A number of the whole house, so that all its rooms keep the same kinds of thing.</param>
+    /// <param name="house">A number of the whole house: its rooms like the same things, and none hangs one twice.</param>
     /// <param name="spare">The quads the house still has for its things.</param>
     public void AddRoom(
         BuildingGrid grid,
@@ -140,7 +142,7 @@ internal sealed class HouseFrontLayout
         }
 
         int thingStart = _things.Count;
-        int count = _shelf.Pick(HouseThingPlace.Wall, room.Use, HouseShelf.WallsOf(room.Style), house, _picks);
+        int count = this.PickUnhung(in room, house);
         FrontWall wall = new()
         {
             Grid = grid,
@@ -148,9 +150,12 @@ internal sealed class HouseFrontLayout
             Windows = CollectionsMarshal.AsSpan(_windows)[windowStart..],
             Sign = (signColumn, signRow),
             TileSize = _tileSize,
-            OneOfEach = room.Use is HouseUses.Inn or HouseUses.SnowedInn,
         };
         WallThingLayout.Place(in wall, _picks.AsSpan(0, count), ref spare, _things);
+        for (int i = thingStart; i < _things.Count; i++)
+        {
+            _ = _hung.Add((house, _things[i].Art));
+        }
 
         _fronts.Add(new Front(
             spanStart,
@@ -161,6 +166,22 @@ internal sealed class HouseFrontLayout
             signRow,
             thingStart,
             _things.Count - thingStart));
+    }
+
+    // What the household likes and no room of this house has hung yet, best first.
+    private int PickUnhung(in RoofRoom room, uint house)
+    {
+        int picked = _shelf.Pick(HouseThingPlace.Wall, room.Use, HouseShelf.WallsOf(room.Style), house, _picks);
+        int count = 0;
+        for (int i = 0; i < picked; i++)
+        {
+            if (!_hung.Contains((house, _picks[i])))
+            {
+                _picks[count++] = _picks[i];
+            }
+        }
+
+        return count;
     }
 
     internal static bool TryGetDoor(BuildingGrid grid, int x, int y, out StructureTile door) =>

@@ -12,7 +12,7 @@ Lone houses in volcanic ashland, on alpine peaks and in the red mesa, where vill
 - **A roof and a bed.** Walk in and sleep in a free bed. It is sleep under a roof, and it costs nothing. The bed does
   not become home: the recall scroll still takes you to your own.
 - **Warm food and torches**, sold by the innkeeper behind the counter. The innkeeper buys nothing.
-- **A board by the path.** It points to the nearest village and the nearest cave mouth, with the direction and the
+- **A board by the porch.** It points to the nearest village and the nearest cave mouth, with the direction and the
   distance. A village you have not seen is only "a village". Reading it adds nothing to your map.
 - **A fire.** It keeps monsters from appearing beside it. One that is already after you follows you there.
 

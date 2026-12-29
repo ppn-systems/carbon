@@ -175,7 +175,7 @@ internal sealed class CraftingModalWidget
         if (this.Browser.TryGetChosen(world.Items.Rules, out CraftingRecipe? chosen))
         {
             this.Pane.Plan(_planner, world, this.Browser.Bag, chosen);
-            _paneView.DrawSkin(spriteBatch, skin, world, in layout, this.Pane, chosen, mouseScreenPos, pointerDown);
+            _paneView.DrawSkin(spriteBatch, skin, in layout, this.Pane, chosen, mouseScreenPos, pointerDown);
         }
     }
 
@@ -196,7 +196,7 @@ internal sealed class CraftingModalWidget
         _rows.DrawIcons(batch, art, world, in layout, time, under.Sheen);
         if (this.Browser.TryGetChosen(world.Items.Rules, out CraftingRecipe? chosen))
         {
-            _paneView.DrawGeometry(batch, world, art, in layout, chosen, this.Browser.Bag, time, in under);
+            _paneView.DrawGeometry(batch, world, art, in layout, chosen, this.Pane.Rows, this.Browser.Bag, time, in under);
         }
     }
 

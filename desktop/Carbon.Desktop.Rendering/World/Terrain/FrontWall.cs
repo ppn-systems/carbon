@@ -18,7 +18,4 @@ internal readonly ref struct FrontWall
     public required (int Column, int Row) Sign { get; init; }
 
     public required float TileSize { get; init; }
-
-    /// <summary>Gets whether each kind hangs once at most, so that no thing is seen twice (ADR-212 D2).</summary>
-    public bool OneOfEach { get; init; }
 }

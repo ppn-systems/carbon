@@ -41,6 +41,14 @@ public sealed class BountyRankTests
     }
 
     [Fact]
+    public void Pool_OfMythic_HoldsEveryBoss()
+    {
+        ushort[] bosses = [.. s_creatures.Catalog.Definitions.ToArray().Where(d => d is { IsBoss: true, ArchetypeId: not 0 }).Select(d => d.ArchetypeId)];
+
+        s_policy.GetTargetsForTier(BountyTier.Mythic).Should().BeEquivalentTo(bosses);
+    }
+
+    [Fact]
     public void Hunt_IsACavernContract_ExactlyWhenItsSpeciesLivesThere()
     {
         BountyService service = new(TestGameplayEntropy.Create(1UL), TestGameplayEntropy.Key(1UL), s_policy);
