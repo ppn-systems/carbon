@@ -241,6 +241,53 @@ public sealed class CombatServiceTests
         h.Outbound.Pending.Recipients.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData(100f, null, 100f)] // open ground: the whole way
+    [InlineData(100f, 70f, 58f)] // stopped: 12 short of what stops the body
+    [InlineData(100f, 5f, 0f)] // nearer than that: stays
+    [InlineData(1f, null, 0f)] // too short to be a dash
+    public void ComputeDashLanding_LandsShortOfWhatStopsTheBody(float distance, float? wall, float travelled)
+    {
+        Harness h = new();
+        h.Physics.HitDistance = wall;
+
+        Vector2 landing = h.Combat.ComputeDashLanding(new Vector2(10f, 20f), new Vector2(0f, 3f), distance, 9U);
+
+        landing.Should().Be(new Vector2(10f, 20f + travelled));
+        if (distance > 1f)
+        {
+            h.Physics.WayRay.Should().Be((110f, 9U), "the way is looked at 10 past the distance, with the body's mask");
+        }
+    }
+
+    [Theory]
+    [InlineData(100f, null, 100f)]
+    [InlineData(100f, 70f, 64f)] // hidden: 6 short of what hides it
+    [InlineData(100f, 2f, 0f)]
+    [InlineData(1f, null, 0f)]
+    public void ComputeGroundCastPoint_LandsShortOfWhatHidesIt(float distance, float? wall, float travelled)
+    {
+        Harness h = new();
+        h.Physics.HitDistance = wall;
+
+        Vector2 point = h.Combat.ComputeGroundCastPoint(new Vector2(10f, 20f), new Vector2(0f, 3f), distance);
+
+        point.Should().Be(new Vector2(10f, 20f + travelled));
+        if (distance > 1f)
+        {
+            h.Physics.SightLength.Should().Be(100f);
+        }
+    }
+
+    [Fact]
+    public void AimLanding_NoDirection_StaysWhereItStarts()
+    {
+        Harness h = new();
+
+        h.Combat.ComputeDashLanding(new Vector2(10f, 20f), Vector2.Zero, 100f, 9U).Should().Be(new Vector2(10f, 20f));
+        h.Combat.ComputeGroundCastPoint(new Vector2(10f, 20f), Vector2.Zero, 100f).Should().Be(new Vector2(10f, 20f));
+    }
+
     private sealed class Harness
     {
         public Harness()
@@ -320,12 +367,23 @@ public sealed class CombatServiceTests
             return false;
         }
 
+        public float? HitDistance { get; set; }
+
+        public float SightLength { get; private set; }
+
+        public (float Length, uint Mask) WayRay { get; private set; }
+
         public bool RaycastSight(in Ray2D ray, out RaycastHit2D hit)
         {
-            hit = default;
-            return this.WallHit;
+            this.SightLength = ray.MaxDistance;
+            hit = new RaycastHit2D(true, this.HitDistance ?? 0f, default, default);
+            return this.WallHit || this.HitDistance.HasValue;
         }
 
-        public bool RaycastWay(in Ray2D ray, uint terrainMask, out RaycastHit2D hit) => this.RaycastSight(in ray, out hit);
+        public bool RaycastWay(in Ray2D ray, uint terrainMask, out RaycastHit2D hit)
+        {
+            this.WayRay = (ray.MaxDistance, terrainMask);
+            return this.RaycastSight(in ray, out hit);
+        }
     }
 }
