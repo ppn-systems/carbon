@@ -239,4 +239,66 @@ public sealed class VectorArtCatalogTests
 
         lowest.Should().BeInRange(-4f, 2f);
     }
+
+    [Fact]
+    public void Every_ore_node_is_told_apart_in_solid_black()
+    {
+        VectorArtLibrary art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory()!);
+        MapPropKind[] ores =
+        [
+            MapPropKind.CopperVein, MapPropKind.IronVein, MapPropKind.CoalDeposit, MapPropKind.SilverVein,
+            MapPropKind.GoldVein, MapPropKind.EmberiteVein, MapPropKind.StarfallVein,
+        ];
+        HashSet<(int, int)>[] shapes = [.. ores.Select(ore =>
+        {
+            art.TryGetProp((byte)ore, out CompiledPropArt? prop).Should().BeTrue();
+            return SolidCells(prop!.GroundBodies[0][0]);
+        })];
+
+        for (int i = 0; i < ores.Length; i++)
+        {
+            for (int j = i + 1; j < ores.Length; j++)
+            {
+                int shared = shapes[i].Count(shapes[j].Contains);
+                int either = shapes[i].Count + shapes[j].Count - shared;
+
+                (either - shared).Should().BeGreaterThan(either / 8, "{0} and {1} would be one rock in black", ores[i], ores[j]);
+            }
+        }
+    }
+
+    // The half units a solid polygon of a prop covers: what is left of it with no colour to go by.
+    private static HashSet<(int, int)> SolidCells(CompiledVectorShape[] shapes)
+    {
+        HashSet<(int, int)> cells = [];
+        foreach (CompiledVectorShape shape in shapes)
+        {
+            if (shape.Kind != VectorShapeKind.Polygon || shape.Color.A != byte.MaxValue || shape.PolygonPoints is not { } points)
+            {
+                continue;
+            }
+
+            for (int x = -40; x <= 40; x++)
+            {
+                for (int y = -40; y <= 40; y++)
+                {
+                    Vector2 at = new((x * 0.5f) + 0.25f, (y * 0.5f) + 0.25f);
+                    int turns = 0;
+                    for (int i = 0; i < points.Length; i++)
+                    {
+                        Vector2 edge = points[(i + 1) % points.Length] - points[i];
+                        Vector2 to = at - points[i];
+                        turns += (edge.X * to.Y) - (edge.Y * to.X) > 0f ? 1 : -1;
+                    }
+
+                    if (Math.Abs(turns) == points.Length)
+                    {
+                        _ = cells.Add((x, y));
+                    }
+                }
+            }
+        }
+
+        return cells;
+    }
 }
