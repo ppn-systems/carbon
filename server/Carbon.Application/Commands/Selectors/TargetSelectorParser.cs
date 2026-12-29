@@ -25,173 +25,167 @@ internal static class TargetSelectorParser
             return false;
         }
 
-        TargetSelectorKind kind;
-        switch (char.ToLowerInvariant(trimmed[1]))
+        if (!TryReadKind(trimmed[1], out TargetSelectorKind kind))
         {
-            case 's':
-                kind = TargetSelectorKind.Self;
-                break;
-            case 'p':
-                kind = TargetSelectorKind.NearestPlayer;
-                break;
-            case 'a':
-                kind = TargetSelectorKind.AllPlayers;
-                break;
-            case 'r':
-                kind = TargetSelectorKind.RandomPlayer;
-                break;
-            case 'e':
-                kind = TargetSelectorKind.Entities;
-                break;
-            default:
-                error = trimmed[..2];
-                return false;
-        }
-
-        if (trimmed.Length == 2)
-        {
-            selector = new TargetSelector(kind, trimmed);
-            return true;
-        }
-
-        if (trimmed[2] != '[' || trimmed[^1] != ']')
-        {
-            error = trimmed;
+            error = trimmed[..2];
             return false;
         }
 
-        string body = trimmed[3..^1].Trim();
+        return TryApplyFilters(new TargetSelector(kind, trimmed), out selector, out error);
+    }
+
+    private static bool TryReadKind(char letter, out TargetSelectorKind kind)
+    {
+        TargetSelectorKind? read = char.ToLowerInvariant(letter) switch
+        {
+            's' => TargetSelectorKind.Self,
+            'p' => TargetSelectorKind.NearestPlayer,
+            'a' => TargetSelectorKind.AllPlayers,
+            'r' => TargetSelectorKind.RandomPlayer,
+            'e' => TargetSelectorKind.Entities,
+            _ => null,
+        };
+        kind = read.GetValueOrDefault();
+        return read.HasValue;
+    }
+
+    private static bool TryApplyFilters(TargetSelector bare, out TargetSelector? selector, out string? error)
+    {
+        selector = null;
+        error = null;
+        string token = bare.RawToken;
+        if (token.Length == 2)
+        {
+            selector = bare;
+            return true;
+        }
+
+        if (token[2] != '[' || token[^1] != ']')
+        {
+            error = token;
+            return false;
+        }
+
+        string body = token[3..^1].Trim();
         if (body.Length == 0)
         {
-            selector = new TargetSelector(kind, trimmed);
+            selector = bare;
             return true;
         }
 
-        string? typeFilter = null;
-        bool negateType = false;
-        float? minDist = null;
-        float? maxDist = null;
-        int? limit = null;
-        string? nameFilter = null;
-        bool negateName = false;
-
-        string[] pairs = body.Split(',', StringSplitOptions.TrimEntries);
-        for (int i = 0; i < pairs.Length; i++)
+        TargetSelector filtered = bare;
+        foreach (string entry in body.Split(',', StringSplitOptions.TrimEntries))
         {
-            string entry = pairs[i];
-            if (entry.Length == 0)
+            if (!TryApplyFilter(ref filtered, entry, out error))
             {
-                error = trimmed;
                 return false;
-            }
-
-            int eq = entry.IndexOf('=', StringComparison.Ordinal);
-            if (eq <= 0 || eq == entry.Length - 1)
-            {
-                error = entry;
-                return false;
-            }
-
-            string key = entry[..eq].Trim().ToLowerInvariant();
-            string rawVal = entry[(eq + 1)..].Trim();
-
-            switch (key)
-            {
-                case "type":
-                    if (!TryParseNegatableFilter(rawVal, ref typeFilter, ref negateType))
-                    {
-                        error = entry;
-                        return false;
-                    }
-
-                    break;
-                case "name":
-                    if (!TryParseNegatableFilter(rawVal, ref nameFilter, ref negateName))
-                    {
-                        error = entry;
-                        return false;
-                    }
-
-                    break;
-                case "r":
-                    if (!TryParseNonNegativeFloat(rawVal, out float maxR))
-                    {
-                        error = entry;
-                        return false;
-                    }
-
-                    maxDist = maxDist is { } curMaxR ? MathF.Min(curMaxR, maxR) : maxR;
-                    break;
-                case "rm":
-                    if (!TryParseNonNegativeFloat(rawVal, out float minRm))
-                    {
-                        error = entry;
-                        return false;
-                    }
-
-                    minDist = minDist is { } curMinRm ? MathF.Max(curMinRm, minRm) : minRm;
-                    break;
-                case "distance":
-                    if (!TryParseDistanceRange(rawVal, out float? rangeMin, out float? rangeMax))
-                    {
-                        error = entry;
-                        return false;
-                    }
-
-                    if (rangeMin is { } rMin)
-                    {
-                        minDist = minDist is { } curMinD ? MathF.Max(curMinD, rMin) : rMin;
-                    }
-
-                    if (rangeMax is { } rMax)
-                    {
-                        maxDist = maxDist is { } curMaxD ? MathF.Min(curMaxD, rMax) : rMax;
-                    }
-
-                    break;
-                case "limit":
-                case "c":
-                    if (!int.TryParse(rawVal, NumberStyles.Integer, CultureInfo.InvariantCulture, out int lim) || lim <= 0)
-                    {
-                        error = entry;
-                        return false;
-                    }
-
-                    limit = limit is { } curLim ? Math.Min(curLim, lim) : lim;
-                    break;
-                default:
-                    error = key;
-                    return false;
             }
         }
 
-        if (minDist.HasValue && maxDist.HasValue && minDist.Value > maxDist.Value)
+        if (filtered.MinDistanceTiles > filtered.MaxDistanceTiles)
         {
-            error = trimmed;
+            error = token;
             return false;
         }
 
-        selector = new TargetSelector(kind, trimmed, typeFilter, negateType, minDist, maxDist, limit, nameFilter, negateName);
+        selector = filtered;
         return true;
     }
 
-    private static bool TryParseNegatableFilter(string rawVal, ref string? existing, ref bool negate)
+    private static bool TryApplyFilter(ref TargetSelector selector, string entry, out string? error)
     {
-        if (existing is not null)
+        error = null;
+        if (entry.Length == 0)
         {
+            error = selector.RawToken;
             return false;
         }
 
-        bool hasBang = rawVal[0] == '!';
-        string clean = (hasBang ? rawVal[1..] : rawVal).Trim();
-        if (clean.Length == 0)
+        int eq = entry.IndexOf('=', StringComparison.Ordinal);
+        if (eq <= 0 || eq == entry.Length - 1)
         {
+            error = entry;
             return false;
         }
 
-        negate = hasBang;
-        existing = clean;
+        string key = entry[..eq].Trim().ToLowerInvariant();
+        string value = entry[(eq + 1)..].Trim();
+        TargetSelector? applied;
+        switch (key)
+        {
+            case "type":
+                applied = WithType(selector, value);
+                break;
+            case "name":
+                applied = WithName(selector, value);
+                break;
+            case "r":
+                applied = WithMaxRadius(selector, value);
+                break;
+            case "rm":
+                applied = WithMinRadius(selector, value);
+                break;
+            case "distance":
+                applied = WithDistance(selector, value);
+                break;
+            case "limit":
+            case "c":
+                applied = WithLimit(selector, value);
+                break;
+            default:
+                error = key;
+                return false;
+        }
+
+        if (applied is null)
+        {
+            error = entry;
+            return false;
+        }
+
+        selector = applied;
         return true;
+    }
+
+    private static TargetSelector? WithType(TargetSelector selector, string value) =>
+        selector.TypeFilter is null && TryReadNegatable(value, out string text, out bool negated)
+            ? selector with { TypeFilter = text, NegateType = negated }
+            : null;
+
+    private static TargetSelector? WithName(TargetSelector selector, string value) =>
+        selector.NameFilter is null && TryReadNegatable(value, out string text, out bool negated)
+            ? selector with { NameFilter = text, NegateName = negated }
+            : null;
+
+    private static TargetSelector? WithMaxRadius(TargetSelector selector, string value) =>
+        TryParseNonNegativeFloat(value, out float radius) ? Narrow(selector, null, radius) : null;
+
+    private static TargetSelector? WithMinRadius(TargetSelector selector, string value) =>
+        TryParseNonNegativeFloat(value, out float radius) ? Narrow(selector, radius, null) : null;
+
+    private static TargetSelector? WithDistance(TargetSelector selector, string value) =>
+        TryParseDistanceRange(value, out float? min, out float? max) ? Narrow(selector, min, max) : null;
+
+    private static TargetSelector? WithLimit(TargetSelector selector, string value) =>
+        int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int limit) && limit > 0
+            ? selector with { Limit = Math.Min(selector.Limit ?? limit, limit) }
+            : null;
+
+    private static TargetSelector Narrow(TargetSelector selector, float? min, float? max) => selector with
+    {
+        MinDistanceTiles = selector.MinDistanceTiles is { } currentMin && min is { } nextMin
+            ? MathF.Max(currentMin, nextMin)
+            : selector.MinDistanceTiles ?? min,
+        MaxDistanceTiles = selector.MaxDistanceTiles is { } currentMax && max is { } nextMax
+            ? MathF.Min(currentMax, nextMax)
+            : selector.MaxDistanceTiles ?? max,
+    };
+
+    private static bool TryReadNegatable(string value, out string text, out bool negated)
+    {
+        negated = value[0] == '!';
+        text = (negated ? value[1..] : value).Trim();
+        return text.Length > 0;
     }
 
     private static bool TryParseNonNegativeFloat(string rawVal, out float value) =>
@@ -206,14 +200,7 @@ internal static class TargetSelectorParser
         int dots = raw.IndexOf("..", StringComparison.Ordinal);
         if (dots < 0)
         {
-            if (!float.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out float radius) ||
-                !float.IsFinite(radius) || radius < 0f)
-            {
-                return false;
-            }
-
-            max = radius;
-            return true;
+            return TryReadBound(raw, out max);
         }
 
         string left = raw[..dots].Trim();
@@ -223,28 +210,19 @@ internal static class TargetSelectorParser
             return false;
         }
 
-        if (left.Length > 0)
-        {
-            if (!float.TryParse(left, NumberStyles.Float, CultureInfo.InvariantCulture, out float v) ||
-                !float.IsFinite(v) || v < 0f)
-            {
-                return false;
-            }
+        return TryReadOpenBound(left, out min) && TryReadOpenBound(right, out max) && !(min > max);
+    }
 
-            min = v;
-        }
+    private static bool TryReadOpenBound(string text, out float? bound)
+    {
+        bound = null;
+        return text.Length == 0 || TryReadBound(text, out bound);
+    }
 
-        if (right.Length > 0)
-        {
-            if (!float.TryParse(right, NumberStyles.Float, CultureInfo.InvariantCulture, out float v) ||
-                !float.IsFinite(v) || v < 0f)
-            {
-                return false;
-            }
-
-            max = v;
-        }
-
-        return !min.HasValue || !max.HasValue || min.Value <= max.Value;
+    private static bool TryReadBound(string text, out float? bound)
+    {
+        bool read = TryParseNonNegativeFloat(text, out float value);
+        bound = read ? value : null;
+        return read;
     }
 }
