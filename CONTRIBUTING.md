@@ -180,7 +180,7 @@ Pull requests to `master` are validated by the CI workflow (`.github/workflows/c
 | **Test fast suites** | Contracts, graphics and server configuration, one after another; the job names each suite that failed |
 | **Test architecture** | The repository architecture and living-document guards (`tests/Carbon.Architecture.Tests.slnx`) |
 | **Test engine** | The engine and tool suites split across parallel `maps` and `core` jobs |
-| **Test desktop** | The desktop suite split across two jobs of several processes |
+| **Test desktop** | The desktop suite split across three jobs of several processes |
 | **Test live clients and load bots** | Two live clients over loopback and `tests/Carbon.LoadBots.Tests.slnx`, one after the other on a quiet runner |
 | **Test server** | The server suite in three jobs of several processes |
 | **Test PostgreSQL stores** | The PostgreSQL cases of the store tests |

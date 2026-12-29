@@ -270,7 +270,7 @@ flowchart LR
     build --> fast["Test Fast Suites (Contracts, Graphics, Server Config)"]
     build --> arch["Test Architecture"]
     build --> engine["Test Engine (maps + core)"]
-    build --> desktop["Sharded Desktop (2 jobs)"]
+    build --> desktop["Sharded Desktop (3 jobs)"]
     build --> live["Live Loopback & Load Bots"]
     build --> host["Sharded Server (3 jobs)"]
     build --> pg["PostgreSQL 17 Stores"]
