@@ -6,28 +6,28 @@ using System.Numerics;
 namespace Carbon.Desktop.Rendering.World.Flight;
 
 /// <summary>
-/// The form of the balloon, about 46 cells wide and 78 high: an envelope of eight gores with a brass band, a scalloped
+/// The form of the balloon, about 46 cells wide and 87 high: an envelope of eight gores with a brass band, a scalloped
 /// skirt and a net, ropes, a woven basket with sandbags and lanterns. Built once; painting replays its runs.
 /// </summary>
 internal static class BalloonShape
 {
     /// <summary>The envelope's top row, above the basket's foot.</summary>
-    public const int CrownRow = -76;
+    public const int CrownRow = -85;
 
     /// <summary>The rows the mast and its pennant take above the crown.</summary>
     public const int PennantRows = 10;
 
     /// <summary>The first row of the lower third of the envelope, which the burner lights from inside.</summary>
-    public const int LitRow = -50;
+    public const int LitRow = -59;
 
     /// <summary>The first row of the envelope's foot, which the flame lights most.</summary>
-    public const int GlowRow = -42;
+    public const int GlowRow = -51;
 
     /// <summary>The rows the skirt ring takes.</summary>
-    public const int SkirtRow = -36;
+    public const int SkirtRow = -45;
 
     /// <summary>The row of the burner's mouth, where its flame stands.</summary>
-    public const int BurnerRow = -30;
+    public const int BurnerRow = -39;
 
     /// <summary>The top row of the basket's rim: what stands in the basket shows above it.</summary>
     public const int RimRow = -13;
@@ -72,8 +72,8 @@ internal static class BalloonShape
         // Ropes from the skirt to the corners of the rim, and two struts that carry the burner.
         grid.Line(-7, SkirtRow + 2, -10, RimRow - 1, BalloonMaterial.Rope, 2);
         grid.Line(7, SkirtRow + 2, 10, RimRow - 1, BalloonMaterial.Rope, 0);
-        grid.Line(-3, SkirtRow + 2, -6, RimRow - 2, BalloonMaterial.Rope, 1);
-        grid.Line(3, SkirtRow + 2, 6, RimRow - 2, BalloonMaterial.Rope, 0);
+        grid.Line(-4, SkirtRow + 2, -8, RimRow - 2, BalloonMaterial.Rope, 1);
+        grid.Line(4, SkirtRow + 2, 8, RimRow - 2, BalloonMaterial.Rope, 0);
         grid.Line(-6, SkirtRow + 2, -3, BurnerRow + 1, BalloonMaterial.Rope, 0);
         grid.Line(6, SkirtRow + 2, 3, BurnerRow + 1, BalloonMaterial.Rope, 0);
         grid.Rectangle(-3, BurnerRow, 7, 1, BalloonMaterial.Brass, 2);

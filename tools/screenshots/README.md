@@ -242,3 +242,11 @@ or raise the budget in the same pull request and say why. Milliseconds are print
 Christmas event, so the date does not change their figures. Nor
 does the hour: the world boss is announced by the wall clock, and `smoke.sh` gives the servers a copy of `resources/config`
 whose boss period never comes due, so its card is in no scene.
+
+## Pictures of a pull request
+
+`publish.sh` puts pictures in the folder of the pull request's number on the branch `screenshots`, which starts no CI, and prints the markdown to paste into the pull request. A picture published again under the same name replaces the one there; earlier links keep showing the old one.
+
+```bash
+tools/screenshots/publish.sh 123 /tmp/shots/night.png /tmp/shots/dune_desert.png
+```

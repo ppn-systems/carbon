@@ -179,7 +179,7 @@ Music is stereo Ogg Vorbis at 112 kbps and all of it together stays under `Shipp
 5. Play it with `GameAudio.Play("cue_id")` (non-positional) or `PlayAt("cue_id", worldPosition)`.
 6. Run `Carbon.Graphics.Audio.Tests`. It checks that every file exists, decodes, is mono where required, and has a CC0 attribution entry. Run `CueCatalogueTests` too: it checks that every id the client can request is in the catalog, and that no cue is left unused.
 
-The sounds with a seed of their own are built without any download by `tools/audio/build_audio_assets.py --synthesized` (`--force <path>` builds one of them again); the same seed gives the same samples. `tools/audio/listening_reel.py` writes the listening sheet of the newest of them to `docs/audio/`.
+The sounds with a seed of their own are built without any download by `tools/audio/build_audio_assets.py --synthesized` (`--force <path>` builds one of them again); the same seed gives the same samples.
 
 To regenerate the whole shipped set from the sources, run `tools/audio/build_audio_assets.py`, then run the mastering pass below. It needs the sound effect pack named in the script and, in one folder, the file of every `MUSIC` entry (each entry names its page). The script also holds each track's loop points.
 

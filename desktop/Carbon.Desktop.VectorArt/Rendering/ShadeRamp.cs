@@ -91,8 +91,20 @@ internal static class ShadeRamp
     // Moves a hue toward a target by at most step degrees, the short way round the wheel.
     private static float Turn(float hue, float target, float step)
     {
-        float delta = ((target - hue + 540f) % 360f) - 180f;
-        return (hue + Math.Clamp(delta, -step, step) + 360f) % 360f;
+        float delta = Wrap(target - hue + 540f, 360f) - 180f;
+        return Wrap(hue + Math.Clamp(delta, -step, step) + 360f, 360f);
+    }
+
+    // What is left of a few turns, as the remainder gives it to the bit: taking a turn off never rounds. The remainder is a
+    // call into the C library, and a crown asks for eleven of them a shape.
+    private static float Wrap(float angle, float turn)
+    {
+        while (angle >= turn)
+        {
+            angle -= turn;
+        }
+
+        return angle;
     }
 
     private static float Luminance(ColorRgba c) =>
@@ -111,7 +123,7 @@ internal static class ShadeRamp
         }
 
         float sector = max == r ? (g - b) / delta : (max == g ? ((b - r) / delta) + 2f : ((r - g) / delta) + 4f);
-        return (((sector * 60f) + 360f) % 360f, delta / max, max);
+        return (Wrap((sector * 60f) + 360f, 360f), delta / max, max);
     }
 
     private static ColorRgba FromHsv(float hue, float saturation, float value, byte alpha)
@@ -122,7 +134,7 @@ internal static class ShadeRamp
 
         byte Channel(float n)
         {
-            float k = (n + (hue / 60f)) % 6f;
+            float k = Wrap(n + (hue / 60f), 6f);
             return (byte)MathF.Round(255f * (v - (v * s * Math.Clamp(MathF.Min(k, 4f - k), 0f, 1f))));
         }
     }
