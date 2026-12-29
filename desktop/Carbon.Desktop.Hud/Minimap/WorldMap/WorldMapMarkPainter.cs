@@ -96,6 +96,9 @@ internal static class WorldMapMarkPainter
             case MapMarkKind.Inn:
                 LandmarkGlyphs.DrawInn(batch, at, LandmarkGlyphs.WorldMapCell);
                 break;
+            case MapMarkKind.Lighthouse:
+                LandmarkGlyphs.DrawLighthouse(batch, at, LandmarkGlyphs.WorldMapCell);
+                break;
             case MapMarkKind.Party:
                 PartyMapMarkers.Draw(batch, at);
                 break;

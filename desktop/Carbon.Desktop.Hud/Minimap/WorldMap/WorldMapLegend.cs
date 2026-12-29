@@ -38,6 +38,7 @@ internal static class WorldMapLegend
         "world_map.legend_outpost_held",
         "world_map.legend_outpost_freed",
         "world_map.legend_inn",
+        "world_map.legend_lighthouse",
     ];
 
     public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in WorldMapLayout layout)
@@ -68,6 +69,7 @@ internal static class WorldMapLegend
         LandmarkGlyphs.DrawOutpostHeld(batch, layout.GetLegendGlyphCenter(17), 1f);
         LandmarkGlyphs.DrawOutpostFreed(batch, layout.GetLegendGlyphCenter(18), 1f);
         LandmarkGlyphs.DrawInn(batch, layout.GetLegendGlyphCenter(19), 1f);
+        LandmarkGlyphs.DrawLighthouse(batch, layout.GetLegendGlyphCenter(20), 1f);
     }
 
     public static void DrawText(SpriteBatch spriteBatch, BitmapFont font, in WorldMapLayout layout)
