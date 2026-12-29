@@ -90,9 +90,9 @@ internal static class CropDrawings
     public static CropSketch CarrotGrown { get; } = new(
         -2,
         [
-            "...WWW...",
-            ".W.WnW.W.",
-            "..WWdWW..",
+            "...666...",
+            ".6.6n6.6.",
+            "..66d66..",
             "l..gdg..l",
             ".gl.g.lg.",
             "l.gldlg.l",
@@ -166,7 +166,7 @@ internal static class CropDrawings
             "zzzzqqzzz",
         ]);
 
-    public static CropSketch TomatoMound { get; } = Mound('R');
+    public static CropSketch TomatoMound { get; } = Mound('2');
 
     public static CropSketch TomatoSprout { get; } = new(
         -2,
@@ -210,16 +210,16 @@ internal static class CropDrawings
             "....k....",
             "....k....",
             ".llgkgg..",
-            "lTRdgTRg.",
-            "gRDdlRDgd",
+            "l32dg32g.",
+            "g21dl21gd",
             "lddgldddd",
-            ".gdTRdgd.",
-            "..dRDddd.",
+            ".gd32dgd.",
+            "..d21ddd.",
             "....k....",
             "....k....",
         ]);
 
-    public static CropSketch PumpkinMound { get; } = Mound('L');
+    public static CropSketch PumpkinMound { get; } = Mound('5');
 
     public static CropSketch PumpkinSprout { get; } = new(
         -1,
@@ -252,7 +252,7 @@ internal static class CropDrawings
             "nnnggggdd",
             "gngdlgddd",
             ".ll.d..d.",
-            ".dd.mPm..",
+            ".dd.m4m..",
         ]);
 
     public static CropSketch PumpkinRipe { get; } = new(
@@ -260,12 +260,12 @@ internal static class CropDrawings
         [
             "....kk...",
             "...dk.ll.",
-            "...PkPgl.",
-            ".LLPmPPP.",
-            "LLPPmPPPm",
-            "LPPmPPPmm",
-            "PPPmPPPmm",
-            ".PPmPPmm.",
+            "...4k4gl.",
+            ".554m444.",
+            "5544m444m",
+            "544m444mm",
+            "444m444mm",
+            ".44m44mm.",
             "..mmmmm..",
         ]);
 
@@ -311,11 +311,11 @@ internal static class CropDrawings
         -3,
         [
             "....e....",
-            ".e.eWe.e.",
-            ".eeWWWee.",
-            "eWWnnnWWe",
-            ".eWnnnWa.",
-            ".aaWWWaa.",
+            ".e.e6e.e.",
+            ".ee666ee.",
+            "e66nnn66e",
+            ".e6nnn6a.",
+            ".aa666aa.",
             "aa.aga.aa",
             "ll..g..ll",
             ".llgggll.",
@@ -326,7 +326,7 @@ internal static class CropDrawings
     private static CropSketch Mound(char seed) => new(
         NoHinge,
         [
-            ".ZZZ.",
-            $"ZZ{seed}zz",
+            ".777.",
+            $"77{seed}zz",
         ]);
 }

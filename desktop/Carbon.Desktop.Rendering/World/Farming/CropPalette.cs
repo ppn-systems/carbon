@@ -8,8 +8,8 @@ namespace Carbon.Desktop.Rendering.World.Farming;
 /// <summary>The colour of each ink, and the letter a drawing writes it with.</summary>
 internal static class CropPalette
 {
-    // In the order of CropInk.
-    private const string Letters = "#dglsywropkqtubnDRTmPLaeWzZ";
+    // In the order of CropInk. No capitals: a row of them would read as a word of the screen.
+    private const string Letters = "#dglsywropkqtubn123m45ae6z7";
 
     private static readonly ColorRgba[] s_colours =
     [

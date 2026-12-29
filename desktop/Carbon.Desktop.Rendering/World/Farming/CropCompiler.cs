@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
 namespace Carbon.Desktop.Rendering.World.Farming;
 
@@ -17,29 +16,76 @@ internal static class CropCompiler
     {
         Dictionary<(int Column, int Row), CropInk> cells = CellsOf(sketch);
         HashSet<(int Column, int Row)> outline = OutlineOf(cells);
-        Dictionary<(int Column, int Row), CropInk> paint = cells.Where(cell => cell.Value != CropInk.Outline).ToDictionary();
         List<CropBlock> blocks = [];
         foreach (bool head in (bool[])[true, false])
         {
-            HashSet<(int Column, int Row)> wanted = [.. outline.Where(cell => (cell.Row < sketch.Hinge) == head)];
-            HashSet<(int Column, int Row)> allowed = [.. wanted, .. cells.Keys.Where(cell => (cell.Row < sketch.Hinge) == head)];
-            Cover(blocks, wanted, allowed, CropInk.Outline);
+            CoverOutline(blocks, outline, cells, sketch.Hinge, head);
         }
 
         foreach (bool head in (bool[])[true, false])
         {
-            Dictionary<(int Column, int Row), CropInk> half = paint.Where(cell => (cell.Key.Row < sketch.Hinge) == head).ToDictionary();
-            CropInk[] inks = [.. half.Values.GroupBy(ink => ink).OrderByDescending(group => group.Count()).ThenBy(group => group.Key).Select(g => g.Key)];
-            for (int i = 0; i < inks.Length; i++)
-            {
-                // An ink may run under the inks painted after it, never over the ones before.
-                HashSet<(int Column, int Row)> wanted = [.. half.Where(cell => cell.Value == inks[i]).Select(cell => cell.Key)];
-                HashSet<(int Column, int Row)> allowed = [.. half.Where(cell => Array.IndexOf(inks, cell.Value) >= i).Select(cell => cell.Key)];
-                Cover(blocks, wanted, allowed, inks[i]);
-            }
+            CoverPaint(blocks, cells, sketch.Hinge, head);
         }
 
         return new CropPicture(sketch.Hinge, [.. blocks], sketch.Rise);
+    }
+
+    // The outline of one half may run under any colour of that half.
+    private static void CoverOutline(
+        List<CropBlock> blocks, HashSet<(int Column, int Row)> outline, Dictionary<(int Column, int Row), CropInk> cells, int hinge, bool head)
+    {
+        HashSet<(int Column, int Row)> wanted = [];
+        foreach ((int Column, int Row) cell in outline)
+        {
+            if ((cell.Row < hinge) == head)
+            {
+                _ = wanted.Add(cell);
+            }
+        }
+
+        HashSet<(int Column, int Row)> allowed = [.. wanted];
+        foreach ((int Column, int Row) cell in cells.Keys)
+        {
+            if ((cell.Row < hinge) == head)
+            {
+                _ = allowed.Add(cell);
+            }
+        }
+
+        Cover(blocks, wanted, allowed, CropInk.Outline);
+    }
+
+    // The widest ink first, so that it may run under the inks painted after it, never over the ones before.
+    private static void CoverPaint(List<CropBlock> blocks, Dictionary<(int Column, int Row), CropInk> cells, int hinge, bool head)
+    {
+        SortedDictionary<CropInk, HashSet<(int Column, int Row)>> byInk = [];
+        foreach (((int Column, int Row) cell, CropInk ink) in cells)
+        {
+            if (ink == CropInk.Outline || (cell.Row < hinge) != head)
+            {
+                continue;
+            }
+
+            if (!byInk.TryGetValue(ink, out HashSet<(int Column, int Row)>? held))
+            {
+                byInk[ink] = held = [];
+            }
+
+            _ = held.Add(cell);
+        }
+
+        List<CropInk> inks = [.. byInk.Keys];
+        inks.Sort((a, b) => byInk[a].Count == byInk[b].Count ? a.CompareTo(b) : byInk[b].Count.CompareTo(byInk[a].Count));
+        for (int i = 0; i < inks.Count; i++)
+        {
+            HashSet<(int Column, int Row)> allowed = [];
+            for (int j = i; j < inks.Count; j++)
+            {
+                allowed.UnionWith(byInk[inks[j]]);
+            }
+
+            Cover(blocks, byInk[inks[i]], allowed, inks[i]);
+        }
     }
 
     private static Dictionary<(int Column, int Row), CropInk> CellsOf(CropSketch sketch)
@@ -62,9 +108,14 @@ internal static class CropCompiler
 
     private static HashSet<(int Column, int Row)> OutlineOf(Dictionary<(int Column, int Row), CropInk> cells)
     {
-        HashSet<(int, int)> outline = [.. cells.Where(cell => cell.Value == CropInk.Outline).Select(cell => cell.Key)];
-        foreach ((int column, int row) in cells.Keys)
+        HashSet<(int, int)> outline = [];
+        foreach (((int column, int row), CropInk ink) in cells)
         {
+            if (ink == CropInk.Outline)
+            {
+                _ = outline.Add((column, row));
+            }
+
             foreach ((int, int) side in (ReadOnlySpan<(int, int)>)[(column - 1, row), (column + 1, row), (column, row - 1), (column, row + 1)])
             {
                 if (!cells.ContainsKey(side))
