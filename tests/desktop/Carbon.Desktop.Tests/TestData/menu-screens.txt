@@ -685,6 +685,7 @@ focus 6: draws=27 vertices=10702 09D6B65177EF3847
 focus 7: draws=27 vertices=10702 557ADE6E3CE1ED95
 focus 8: draws=27 vertices=10702 34C33988D644FD8E
 search: draws=27 vertices=9874 1EC75685AB5BC835
+search none: draws=27 vertices=9680 0A6EB714E6C76CDA
 question: draws=27 vertices=10694 B3D5C9B278F5CC4A
 question delete focused: draws=27 vertices=11382 EB4EAC69636192E1
 create 0: draws=27 vertices=10301 098D1C3BE0D88C6C
@@ -726,6 +727,7 @@ focus 6: draws=27 vertices=10678 AF0300FECB8E4456
 focus 7: draws=27 vertices=10678 B077FA9D5C794052
 focus 8: draws=27 vertices=10678 38E98FE83044948F
 search: draws=27 vertices=9834 72B8B7B9B6A6796F
+search none: draws=27 vertices=9688 AA7B53B7E1FDDB81
 question: draws=27 vertices=10670 4863AC7FEE82D59F
 question delete focused: draws=27 vertices=11206 D80F51F3FDABA647
 create 0: draws=27 vertices=10269 0C1FB84FAE69A3FC
@@ -767,6 +769,7 @@ focus 6: draws=27 vertices=10734 B01B2E1985B3BA9A
 focus 7: draws=27 vertices=10734 431F2DFF715179F4
 focus 8: draws=27 vertices=10734 A5120BBF8B52E3B4
 search: draws=27 vertices=9890 65059015FA823608
+search none: draws=27 vertices=9744 3E352276F0528980
 question: draws=27 vertices=10726 0C126BBFB296EFC2
 question delete focused: draws=27 vertices=11262 E8D9941D4E0EEC3A
 create 0: draws=27 vertices=10325 9B696D1B75C017CD
@@ -808,6 +811,7 @@ focus 6: draws=27 vertices=10758 C950E27A30D89426
 focus 7: draws=27 vertices=10758 0FB68C4C851F4BE3
 focus 8: draws=27 vertices=10758 F959C88F76DA318E
 search: draws=27 vertices=9930 4D0FD39824A6D8A7
+search none: draws=27 vertices=9736 6B173524367EE634
 question: draws=27 vertices=10750 3EFE392D1219CB5E
 question delete focused: draws=27 vertices=11438 ADCFA2D88D88C072
 create 0: draws=27 vertices=10357 C4333527FAB02C0B

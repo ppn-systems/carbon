@@ -34,7 +34,7 @@ internal sealed class LanguagePage : IMenuPage
         isPassword: false,
         maxLength: 32)
     {
-        Icon = MenuFieldIcon.Globe,
+        Icon = MenuFieldIcon.Search,
     };
 
     private readonly MenuButton _doneButton = new(GameText.Get("settings.done"), MenuButtonStyle.Primary);

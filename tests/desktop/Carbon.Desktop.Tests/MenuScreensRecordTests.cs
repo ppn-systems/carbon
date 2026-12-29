@@ -100,6 +100,7 @@ public sealed partial class MenuScreensRecordTests : IDisposable
         }
 
         Shot("search", 3, "click:640,73", "type:world 1");
+        Shot("search none", 3, "click:640,73", "type:zzz");
         Shot("question", 3, "click:457,665");
         Shot("question delete focused", 3, "click:457,665", "Tab");
         foreach ((string form, string[] open) in new[]
