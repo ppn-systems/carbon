@@ -46,4 +46,8 @@ public sealed class WorldPhysics : IWorldPhysics2D
     /// <inheritdoc/>
     public bool RaycastWay(in Ray2D ray, uint terrainMask, out RaycastHit2D hit) =>
         _ray.Cast(in ray, new WayBarrier(_terrain, terrainMask), out hit);
+
+    /// <inheritdoc/>
+    public bool IsWayOpen(in Ray2D middle, Vector2 shoulder, uint terrainMask) =>
+        _ray.IsWayOpen(in middle, shoulder, new WayBarrier(_terrain, terrainMask));
 }

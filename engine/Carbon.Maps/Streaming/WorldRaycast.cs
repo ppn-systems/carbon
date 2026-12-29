@@ -16,6 +16,12 @@ internal sealed class WorldRaycast
 {
     private const int MaxSteps = 512;
 
+    // Tiles of a wide way's first ray that are remembered for the others.
+    private const int WideWaySteps = 64;
+
+    // Added to how near a trunk must stand before it is tested exactly: more than rounding far from the origin.
+    private const float TrunkSlack = 1f;
+
     // How near two crossings lie, as a part of a tile, to be one corner.
     private const float CornerPart = 1e-4f;
 
@@ -35,7 +41,7 @@ internal sealed class WorldRaycast
     public bool Cast<TBarrier>(in Ray2D ray, TBarrier barrier, out RaycastHit2D hit)
         where TBarrier : struct, IRayBarrier
     {
-        float maxDist = float.IsInfinity(ray.MaxDistance) ? (128f * _tileSize) : MathF.Min(ray.MaxDistance, 512f * _tileSize);
+        float maxDist = this.FarthestOf(in ray);
         if (maxDist <= 0f)
         {
             hit = RaycastHit2D.None;
@@ -45,7 +51,7 @@ internal sealed class WorldRaycast
         Ray2D bounded = new(ray.Origin, ray.Direction, maxDist);
         hit = RaycastHit2D.None;
         float bestDist = maxDist;
-        bool found = this.CastTiles(in bounded, barrier, ref hit, ref bestDist);
+        bool found = this.CastTiles(in bounded, ref barrier, ref hit, ref bestDist);
         found |= this.CastTrunks(in bounded, ref hit, ref bestDist);
         return found;
     }
@@ -56,12 +62,50 @@ internal sealed class WorldRaycast
     {
         RaycastHit2D hit = RaycastHit2D.None;
         float farthest = ray.MaxDistance;
-        return this.CastTiles(in ray, barrier, ref hit, ref farthest);
+        return this.CastTiles(in ray, ref barrier, ref hit, ref farthest);
     }
 
+    /// <summary>
+    /// Gets whether <see cref="Cast"/> would hit nothing with any of three rays: <paramref name="middle"/>, and it moved by
+    /// <paramref name="shoulder"/> to either side. Allocation-free.
+    /// </summary>
+    public bool IsWayOpen(in Ray2D middle, Vector2 shoulder, WayBarrier barrier)
+    {
+        float dist = this.FarthestOf(in middle);
+        if (dist <= 0f)
+        {
+            return true;
+        }
+
+        Span<long> steps = stackalloc long[WideWaySteps];
+        WideWayBarrier wide = new(barrier, steps);
+        ReadOnlySpan<Ray2D> rays =
+        [
+            new(middle.Origin, middle.Direction, dist),
+            new(middle.Origin + shoulder, middle.Direction, dist),
+            new(middle.Origin - shoulder, middle.Direction, dist),
+        ];
+        for (int i = 0; i < rays.Length; i++)
+        {
+            RaycastHit2D hit = RaycastHit2D.None;
+            float farthest = dist;
+            if (this.CastTiles(in rays[i], ref wide, ref hit, ref farthest))
+            {
+                return false;
+            }
+
+            wide.NextRay();
+        }
+
+        return !this.IsTrunkIn(rays, shoulder.Length());
+    }
+
+    private float FarthestOf(in Ray2D ray) =>
+        float.IsInfinity(ray.MaxDistance) ? (128f * _tileSize) : MathF.Min(ray.MaxDistance, 512f * _tileSize);
+
     // A walk over the tiles the ray crosses, up to the first that blocks.
-    private bool CastTiles<TBarrier>(in Ray2D ray, TBarrier barrier, ref RaycastHit2D bestHit, ref float bestDist)
-        where TBarrier : struct, IRayBarrier
+    private bool CastTiles<TBarrier>(in Ray2D ray, ref TBarrier barrier, ref RaycastHit2D bestHit, ref float bestDist)
+        where TBarrier : struct, IRayBarrier, allows ref struct
     {
         int tx = (int)MathF.Floor(ray.Origin.X / _tileSize);
         int ty = (int)MathF.Floor(ray.Origin.Y / _tileSize);
@@ -98,7 +142,7 @@ internal sealed class WorldRaycast
 
             // Through a corner the walk takes the row's side first; a hand takes it only when that one is open.
             bool byColumn = TBarrier.PassesCorners && stepX != 0 && stepY != 0 && MathF.Abs(tMaxX - tMaxY) <= _tileSize * CornerPart &&
-                !IsOpenRound(barrier, (tx, ty), (tx, ty + stepY), (tx + stepX, ty + stepY));
+                !IsOpenRound(ref barrier, (tx, ty), (tx, ty + stepY), (tx + stepX, ty + stepY));
             if (tMaxX < tMaxY || byColumn)
             {
                 if (tMaxX > bestDist)
@@ -128,8 +172,8 @@ internal sealed class WorldRaycast
         return false;
     }
 
-    private static bool IsOpenRound<TBarrier>(TBarrier barrier, (int X, int Y) from, (int X, int Y) beside, (int X, int Y) to)
-        where TBarrier : struct, IRayBarrier =>
+    private static bool IsOpenRound<TBarrier>(ref TBarrier barrier, (int X, int Y) from, (int X, int Y) beside, (int X, int Y) to)
+        where TBarrier : struct, IRayBarrier, allows ref struct =>
         !barrier.Closes(from.X, from.Y, beside.X, beside.Y) && !barrier.Closes(beside.X, beside.Y, to.X, to.Y);
 
     // The exact test of the tile's box, and where that misses by rounding, the point at which the walk entered it.
@@ -141,6 +185,43 @@ internal sealed class WorldRaycast
         return Raycaster2D.IntersectAabb(in ray, in tileBox, out RaycastHit2D hit) && hit.Distance <= farthest
             ? hit
             : new RaycastHit2D(true, entered, ray.GetPoint(entered), face);
+    }
+
+    // Whether a trunk stands in the way of any of the rays of a wide way, the middle one first.
+    private bool IsTrunkIn(ReadOnlySpan<Ray2D> rays, float shoulder)
+    {
+        ref readonly Ray2D middle = ref rays[0];
+        float dist = middle.MaxDistance;
+        Vector2 end = middle.GetPoint(dist);
+        Vector2 margin = new(shoulder + NearbyTrunks.Margin);
+        NearbyTrunks near = new(
+            _chunks, _tileSize, Vector2.Min(middle.Origin, end) - margin, Vector2.Max(middle.Origin, end) + margin);
+        while (near.TryNext(out ReadOnlySpan<PropCircle> trunks))
+        {
+            for (int i = 0; i < trunks.Length; i++)
+            {
+                (Vector2 centre, float radius) = trunks[i];
+                Vector2 off = centre - middle.Origin;
+                float along = Vector2.Dot(off, middle.Direction);
+                float across = MathF.Abs((off.X * middle.Direction.Y) - (off.Y * middle.Direction.X));
+                float reach = radius + TrunkSlack;
+                if (across > reach + shoulder || along < -reach || along > dist + reach)
+                {
+                    continue;
+                }
+
+                Circle2D circle = new(centre, radius);
+                for (int r = 0; r < rays.Length; r++)
+                {
+                    if (Raycaster2D.IntersectCircle(in rays[r], in circle, out RaycastHit2D hit) && hit.Distance < dist)
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
     }
 
     private bool CastTrunks(in Ray2D ray, ref RaycastHit2D bestHit, ref float bestDist)
