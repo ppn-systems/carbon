@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Common.Worlds;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -478,6 +479,25 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         this.Click(MouseButton.Left, new Vector2(640f, 300f));
 
         _session.DidNotReceiveWithAnyArgs().TryTriggerPrimaryAction(default);
+    }
+
+    [Theory]
+    [InlineData("small_health_potion", 0)]
+    [InlineData("scroll_whirlwind", 1)]
+    public void LeftClick_InATown_SendsOnlyWhatAHandMayUseThere(string code, int sends)
+    {
+        SyncedItemCatalog items = new();
+        items.Apply(ShippedConfig.Catalog("items", "recipes", "enhancement", "repair")).Should().BeTrue();
+        _session.Items.Returns(items);
+        _session.Foods.Returns(new SyncedFoodCatalog());
+        _session.Skills.Returns(new SyncedSkillCatalog());
+        _session.WorldKind.Returns(WorldKind.TownHub);
+        _session.WorldId.Returns("skyhaven");
+        _fake.Inventory[0] = new ItemSlot(items.Rules.ItemCatalog.ResolveId(code), 1);
+
+        this.Click(MouseButton.Left, new Vector2(640f, 300f));
+
+        _session.ReceivedWithAnyArgs(sends).TryTriggerPrimaryAction(default);
     }
 
     [Fact]

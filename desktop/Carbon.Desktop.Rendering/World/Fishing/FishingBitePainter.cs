@@ -19,11 +19,6 @@ internal static class FishingBitePainter
     private const float SettleSeconds = 0.14f;
     private const float Rise = 14f;
 
-    // The box a standing hero takes around their position.
-    private const float FigureHalfWidth = 10f;
-    private const float FigureHeight = 28f;
-    private const float FigureBelow = 7f;
-
     private static readonly ColorRgba s_outline = new(20, 24, 36, 255);
     private static readonly ColorRgba s_brass = new(224, 202, 152, 255);
 
@@ -40,8 +35,8 @@ internal static class FishingBitePainter
     {
         float cell = PixelGround.Pixel(batch) * (still ? 1f : Scale(age));
         Vector2 foot = point + new Vector2(0f, -Rise);
-        float clear = FigureHalfWidth + (2f * cell);
-        if (MathF.Abs(foot.X - fisher.X) < clear && foot.Y + cell > fisher.Y - FigureHeight && foot.Y - (9f * cell) < fisher.Y + FigureBelow)
+        float clear = FisherFigure.HalfWidth + (2f * cell);
+        if (MathF.Abs(foot.X - fisher.X) < clear && foot.Y + cell > fisher.Y - FisherFigure.HeadTop && foot.Y - (9f * cell) < fisher.Y + FisherFigure.Below)
         {
             foot.X = fisher.X + (foot.X < fisher.X ? -clear : clear);
         }

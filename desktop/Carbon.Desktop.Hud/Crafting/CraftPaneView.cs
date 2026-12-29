@@ -27,7 +27,6 @@ internal sealed class CraftPaneView
     public void DrawSkin(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
-        IWorldReadModel world,
         in PlayerModalLayout layout,
         CraftRecipePane pane,
         CraftingRecipe recipe,
@@ -36,7 +35,7 @@ internal sealed class CraftPaneView
     {
         UiSurface.DrawCard(spriteBatch, skin, GetRightPaneRect(in layout));
         CraftHeadView.DrawSkin(spriteBatch, skin, in layout);
-        _ingredients.DrawSkin(spriteBatch, skin, world, in layout, recipe, mouse);
+        CraftIngredientsView.DrawSkin(spriteBatch, skin, in layout, pane.Rows, mouse);
         CraftFootView.DrawSkin(spriteBatch, skin, in layout, pane, recipe, mouse, pointerDown);
     }
 
@@ -49,12 +48,13 @@ internal sealed class CraftPaneView
         IVectorArtLibrary? art,
         in PlayerModalLayout layout,
         CraftingRecipe recipe,
+        IngredientRows rows,
         ReadOnlySpan<ItemSlot> slots,
         float time,
         in ThingStageStyle style)
     {
         _head.DrawGeometry(batch, world, art, in layout, recipe, slots, time, in style);
-        _ingredients.DrawGeometry(batch, world, art, in layout, recipe, time, style.Sheen);
+        CraftIngredientsView.DrawGeometry(batch, world, art, in layout, recipe, rows, time, style.Sheen);
     }
 
     public void DrawText(

@@ -188,7 +188,8 @@
       "acceptTags": [
         "food",
         "crop",
-        "seed"
+        "seed",
+        "rubbish"
       ],
       "acceptItems": [
         "berry_herb"
@@ -709,7 +710,8 @@
       ],
       "acceptTags": [
         "wood",
-        "building"
+        "building",
+        "fishing_bait"
       ],
       "acceptItems": [
         "rope",
@@ -778,6 +780,70 @@
           "weight": 1,
           "min": 1,
           "max": 1
+        }
+      ]
+    },
+    {
+      "id": "innkeeper",
+      "slots": 8,
+      "buyRatioPercent": 25,
+      "priceVariancePercent": 10,
+      "restockMinutes": 30,
+      "restockJitterMinutes": 10,
+      "acceptTags": ["food", "plant", "crop", "seed", "wood", "stone", "fuel", "cloth", "beast", "wolf"],
+      "acceptItems": ["rope"],
+      "excludeTags": ["accessory", "boss", "taming_treat"],
+      "excludeItems": ["war_horn", "warchief_fang_talisman", "hydra_scale_pendant"],
+      "entries": [
+        {
+          "item": "tomato_soup",
+          "weight": 5,
+          "min": 3,
+          "max": 8
+        },
+        {
+          "item": "pumpkin_soup",
+          "weight": 5,
+          "min": 3,
+          "max": 8
+        },
+        {
+          "item": "stew",
+          "weight": 4,
+          "min": 3,
+          "max": 6
+        },
+        {
+          "item": "farmhouse_stew",
+          "weight": 4,
+          "min": 2,
+          "max": 5
+        },
+        {
+          "item": "bread",
+          "weight": 6,
+          "min": 6,
+          "max": 14
+        },
+        {
+          "item": "hand_torch",
+          "weight": 4,
+          "min": 1,
+          "max": 3
+        },
+        {
+          "item": "silk_bandage",
+          "weight": 3,
+          "min": 1,
+          "max": 3,
+          "guaranteed": true
+        },
+        {
+          "item": "small_health_potion",
+          "weight": 3,
+          "min": 1,
+          "max": 3,
+          "guaranteed": true
         }
       ]
     }

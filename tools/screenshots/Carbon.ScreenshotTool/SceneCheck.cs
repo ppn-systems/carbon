@@ -110,6 +110,7 @@ internal static class SceneCheck
         "codex_compendium" or "codex_bestiary" or "codex_boss" or "codex_recipe" or "codex_new" or "codex_atlas" => state.Windows.Current is CodexWindow,
         "scroll_shop" => state.Windows.Current is TradeWindow,
         "bounty" => state.Windows.Current is BountyBoardWindow,
+        "inn_board" => state.Windows.Current is InnBoardWindow,
         "tower" => state.Windows.Current is TowerWindow,
         "waystone" => state.Windows.Current is WaystoneWindow,
         "map_pins" or "map_far" or "map_panned" or "map_own" => state.Windows.Current is WorldMapWindow,

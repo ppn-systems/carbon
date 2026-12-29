@@ -93,7 +93,7 @@ public sealed class ResourceTests
     [Fact]
     public void RasterImages_ShouldOnlyExistInAllowedResourceFolders()
     {
-        // Committed files only: git-ignored local reference art (tools/assets/import-assets.sh) is not checked.
+        // Committed files only: git-ignored local reference art (resources/thirdparty) is not checked.
         List<string> violations = [.. RepositoryLayout.TrackedFiles("resources")
             .Where(rel => s_rasterExtensions.Contains(Path.GetExtension(rel), StringComparer.OrdinalIgnoreCase))
             .Where(rel => !s_rasterAllowedFolders.Any(f => rel.StartsWith(f, StringComparison.Ordinal)))];

@@ -15,7 +15,7 @@ internal static class RealLocalHost
     /// Starts a host whose database, keys and settings are in <paramref name="directory"/>. Its standard error is read and
     /// dropped; the caller reads its standard output.
     /// </summary>
-    public static Process Start(string directory, ushort port, string secret, string mode)
+    public static Process Start(string directory, ushort port, string secret, string mode, string worldName = "", int? callPort = null)
     {
         ProcessStartInfo start = new()
         {
@@ -41,6 +41,11 @@ internal static class RealLocalHost
         start.Environment["CARBON_TCP_PORT"] = port.ToString(CultureInfo.InvariantCulture);
         start.Environment["CARBON_UDP_PORT"] = LiveServer.FreeUdpPort().ToString(CultureInfo.InvariantCulture);
         start.Environment["CARBON_WS_PORT"] = "0";
+
+        // ADR-203 D10: no test broadcasts. An open world calls a port of this machine, the test's own when it listens.
+        start.Environment["CARBON_SINGLEPLAYER_WORLD_NAME"] = worldName;
+        start.Environment["CARBON_SINGLEPLAYER_CALL_TO"] =
+            "127.0.0.1:" + (callPort ?? LiveServer.FreeUdpPort()).ToString(CultureInfo.InvariantCulture);
 
         Process host = Process.Start(start)!;
         host.ErrorDataReceived += static (_, _) => { };

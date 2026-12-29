@@ -13,10 +13,12 @@ using Carbon.Desktop.Abstractions.World.Farming;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Farming;
+using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Economy;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Batching.Procedural;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Maps.Farming;
 using Carbon.Maps.Generators;
@@ -219,8 +221,9 @@ public sealed class FieldDrawingTests : IDisposable
             }
         }
 
-        inside.Should().BeLessThanOrEqualTo(200);
-        alone.Should().BeLessThanOrEqualTo(248);
+        // Three plants drawn about eleven cells square each (prompt 383): 508 inside a field and 556 alone, measured.
+        inside.Should().BeLessThanOrEqualTo(520);
+        alone.Should().BeLessThanOrEqualTo(570);
     }
 
     [Fact]
@@ -230,7 +233,7 @@ public sealed class FieldDrawingTests : IDisposable
         RectangleF view = new(0f, 0f, Tile * 16f, Tile * 10f);
         GeometryBatch batch = _capture.Batch;
 
-        _capture.Draw(b => FarmPlotRenderer.Draw(b, store, world, in view, 0d, 1f, default)).Count.Should().BeInRange(60 * 12, 12_500);
+        _capture.Draw(b => FarmPlotRenderer.Draw(b, store, world, in view, 0d, 1f, default)).Count.Should().BeInRange(60 * 12, 20_500);
 
         AllocationResult result;
         batch.Begin();
@@ -251,6 +254,39 @@ public sealed class FieldDrawingTests : IDisposable
         RectangleF view = new(Tile * 40f, Tile * 40f, Tile * 4f, Tile * 4f);
 
         _capture.Draw(b => FarmPlotRenderer.Draw(b, store, world, in view, 0d, 0f, default)).Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(StructureKind.Sprinkler)]
+    [InlineData(StructureKind.SteelSprinkler)]
+    public void Bed_OfASprinklerAgainstAPlot_IsBakedAndOneOnGrassIsNot(StructureKind sprinkler)
+    {
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(11UL));
+        world.Buildings.ForcePlaceStructure(3, 4, sprinkler);
+        world.Buildings.ForcePlaceStructure(9, 4, sprinkler);
+        world.Buildings.ForcePlaceStructure(10, 4, StructureKind.FarmPlot);
+
+        ChunkMeshBuilder alone = new();
+        SprinklerBedBaker.Bake(alone, 3, 4, 3 * Tile, 4 * Tile, world, Tile, art: null);
+        ChunkMeshBuilder beside = new();
+        SprinklerBedBaker.Bake(beside, 9, 4, 9 * Tile, 4 * Tile, world, Tile, art: null);
+
+        alone.VertexCount.Should().Be(0);
+        beside.VertexCount.Should().Be(7 * 4, "the wet of the bed and the six rows of the damp patch");
+    }
+
+    [Fact]
+    public void Rim_OfAPlot_DoesNotFormAgainstASprinklerBed()
+    {
+        (FarmPlotStore store, ChunkWorld2D world) = Field(columns: 1, rows: 1);
+        world.Buildings.ForcePlaceStructure(1, 0, StructureKind.Sprinkler);
+        RectangleF view = new(0f, 0f, Tile * 3f, Tile * 3f);
+
+        IEnumerable<Box> drawn = Boxes(_capture.Draw(b => FarmPlotRenderer.Draw(b, store, world, in view, 0d, 0f, default)));
+
+        // A rim between the two would be a tall narrow block that ends or starts on the edge they share.
+        drawn.Where(box => box.Height > 8f * Pixel && box.Width <= 2.5f * Pixel)
+            .Should().NotContain(box => MathF.Abs(box.Right - Tile) < 2f * Pixel || MathF.Abs(box.Left - Tile) < 2f * Pixel);
     }
 
     private static (FarmPlotStore Store, ChunkWorld2D World) Field(int columns, int rows)

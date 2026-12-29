@@ -104,7 +104,7 @@ internal sealed class FestivalShopWidget
         if (hovered >= 0)
         {
             ItemSlot goods = new(festival!.Offers[hovered].ItemId, 1);
-            _card.Render(in f, in goods, FestivalWindowLayout.Row(in panel, hovered));
+            _card.Render(f.CardSurface, in goods, FestivalWindowLayout.Row(in panel, hovered));
         }
         else
         {

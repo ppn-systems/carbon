@@ -11,6 +11,8 @@ using Carbon.Creatures;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.Identity;
 using Carbon.Application.World;
+using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Host.Configuration;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Live;
@@ -38,7 +40,7 @@ namespace Carbon.Desktop.Tests.Fakes;
 
 /// <summary>
 /// A live server with one hero entered by a real client. The hero's stored bag, progression and wallet are seeded before
-/// entry, so a test asks the server's own rule what a client request does. It runs one overworld, stepped by hand;
+/// entry, so a test asks the server's own rule what a client request does. It runs one world, the overworld or the town, stepped by hand;
 /// <see cref="LiveWorld"/> is the whole server, for scenarios between two heroes.
 /// </summary>
 internal sealed class LiveHero : IAsyncDisposable
@@ -64,7 +66,7 @@ internal sealed class LiveHero : IAsyncDisposable
 
     public MultiplayerSession Client { get; }
 
-    public static async Task<LiveHero> EnterAsync(Action<InventoryContainer> bag, Action<CharacterProgressionState>? progression = null, ulong power = 100UL, bool farming = false)
+    public static async Task<LiveHero> EnterAsync(Action<InventoryContainer> bag, Action<CharacterProgressionState>? progression = null, ulong power = 100UL, bool farming = false, bool town = false, bool creative = false)
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-hero-{Guid.NewGuid():N}.db");
         SqliteConnectionFactory database = new($"Data Source={dbPath}");
@@ -91,7 +93,11 @@ internal sealed class LiveHero : IAsyncDisposable
         CreatureContent creatures = loaded with { Spawning = loaded.Spawning with { PlayerBudget = 0 } };
         WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
         {
-            WorldSeed = file.WorldSeed,
+            WorldId = town ? "skyhaven" : d.WorldId,
+            WorldKind = town ? WorldKind.TownHub : d.WorldKind,
+            GeneratorKind = town ? "skyhaven" : d.GeneratorKind,
+            WorldSeed = town ? 50501UL : file.WorldSeed,
+            Frequency = town ? 0.02f : d.Frequency,
             TickRate = FixedTickClock.WorldTickRate,
             ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
             CharacterStore = characters,
@@ -119,6 +125,7 @@ internal sealed class LiveHero : IAsyncDisposable
         await characters.SaveBatchAsync([record with
         {
             Power = power,
+            Flags = creative ? record.Flags | CharacterTraits.CreativeMode : record.Flags,
             InventoryBlob = InventoryBinaryCodec.Serialize(items),
             ProgressionBlob = CharacterProgressionBinaryCodec.Serialize(state),
         }]).ConfigureAwait(true);

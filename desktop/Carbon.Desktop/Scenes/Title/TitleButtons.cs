@@ -34,9 +34,11 @@ internal sealed class TitleButtons
     ];
 
     private readonly MenuButtonRing<StartMenuAction> _ring;
+    private readonly TitleHeroChip _chip;
 
-    public TitleButtons(IUiSoundSink? sounds)
+    public TitleButtons(IUiSoundSink? sounds, TitleHeroChip chip)
     {
+        _chip = chip;
         StartMenuAction[] actions = Enum.GetValues<StartMenuAction>();
         MenuStop<StartMenuAction>[] stops = new MenuStop<StartMenuAction>[actions.Length];
         for (int i = 0; i < actions.Length; i++)
@@ -54,7 +56,10 @@ internal sealed class TitleButtons
     /// <summary>Gets where the button of <paramref name="action"/> is, in canvas units.</summary>
     public RectangleF Bounds(StartMenuAction action) => _buttons[(int)action].Bounds;
 
-    /// <summary>Words the buttons in the language in use; Language and Profile are signs without words.</summary>
+    /// <summary>Gets whether the hero still has the name it came with.</summary>
+    internal bool MarksUnnamedHero => _chip.IsUnnamed;
+
+    /// <summary>Words the buttons in the language in use. Language is a sign and Profile a face.</summary>
     public void Relabel()
     {
         _buttons[(int)StartMenuAction.Singleplayer].Text = GameText.Get("menu.singleplayer");
@@ -124,14 +129,13 @@ internal sealed class TitleButtons
 
     public void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin) => _ring.DrawSkins(spriteBatch, skin);
 
-    /// <summary>Draws the focus marks, then the globe of Language and the head of Profile.</summary>
+    /// <summary>Draws the focus marks, then the globe of Language and the face of the hero.</summary>
     public void DrawGeometry(GeometryBatch geometry)
     {
         _ring.DrawOverlays(geometry);
         MenuButton language = _buttons[(int)StartMenuAction.Language];
         MenuIcons.DrawLanguageGlobe(geometry, Center(language), IconRadius, SignColor(language));
-        MenuButton profile = _buttons[(int)StartMenuAction.Profile];
-        MenuIcons.DrawProfileIcon(geometry, Center(profile), IconRadius, SignColor(profile));
+        _chip.DrawGeometry(geometry, _buttons[(int)StartMenuAction.Profile]);
     }
 
     public void DrawTexts(SpriteBatch spriteBatch, BitmapFont font) => _ring.DrawTexts(spriteBatch, font);

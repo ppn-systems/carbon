@@ -18,6 +18,11 @@ public sealed class HeroProfile : IPlayerFileGroup
     private byte _bodyType;
     private byte[] _options = [0, 0, 0, 0];
 
+    /// <summary>
+    /// Gets whether <paramref name="name"/> is the default one, in any casing: a hero with it has not been named.
+    /// </summary>
+    public static bool IsDefaultName(string name) => string.Equals(name, DefaultName, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Gets or sets the hero's name; a name the rules refuse is <see cref="DefaultName"/>.</summary>
     public string Name
     {

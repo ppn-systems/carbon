@@ -111,11 +111,11 @@ jobs:
           print("platforms=" + json.dumps(platforms, separators=(",", ":")))
           PY
 
-  build:
-    name: Build (${{ matrix.platform.rid }}, ${{ inputs.publish_mode }})
+  build-desktop:
+    name: Build desktop (${{ matrix.platform.rid }}, ${{ inputs.publish_mode }})
     needs: [plan]
     runs-on: ${{ matrix.platform.os }}
-    timeout-minutes: 35
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -150,13 +150,183 @@ jobs:
         if: inputs.publish_mode == 'aot'
         shell: bash
         run: |
-          dotnet publish desktop/Carbon.Desktop/Carbon.Desktop.csproj -c Release -r "${{ matrix.platform.rid }}" -p:PublishAot=true -p:Version="${{ needs.plan.outputs.version }}" -p:AssemblyVersion="${{ needs.plan.outputs.assembly_version }}.0" -p:FileVersion="${{ needs.plan.outputs.assembly_version }}.0"
+          dotnet publish desktop/Carbon.Desktop/Carbon.Desktop.csproj -c Release -r "${{ matrix.platform.rid }}" -p:PublishAot=true -p:StageLocalHostSidecar=false -p:Version="${{ needs.plan.outputs.version }}" -p:AssemblyVersion="${{ needs.plan.outputs.assembly_version }}.0" -p:FileVersion="${{ needs.plan.outputs.assembly_version }}.0"
 
       - name: Publish Carbon Desktop (Self-contained)
         if: inputs.publish_mode == 'self-contained'
         shell: bash
         run: |
-          dotnet publish desktop/Carbon.Desktop/Carbon.Desktop.csproj -c Release -r "${{ matrix.platform.rid }}" --self-contained -p:PublishAot=false -p:PublishSingleFile=true -p:Version="${{ needs.plan.outputs.version }}" -p:AssemblyVersion="${{ needs.plan.outputs.assembly_version }}.0" -p:FileVersion="${{ needs.plan.outputs.assembly_version }}.0"
+          dotnet publish desktop/Carbon.Desktop/Carbon.Desktop.csproj -c Release -r "${{ matrix.platform.rid }}" --self-contained -p:PublishAot=false -p:PublishSingleFile=true -p:StageLocalHostSidecar=false -p:Version="${{ needs.plan.outputs.version }}" -p:AssemblyVersion="${{ needs.plan.outputs.assembly_version }}.0" -p:FileVersion="${{ needs.plan.outputs.assembly_version }}.0"
+
+      - name: Save NuGet package cache
+        if: steps.nuget-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.nuget/packages
+          key: ${{ steps.nuget-cache.outputs.cache-primary-key }}
+
+      - name: Upload raw desktop publish output
+        uses: actions/upload-artifact@v7
+        with:
+          name: desktop-raw-${{ matrix.platform.rid }}
+          path: artifacts/publish/Carbon.Desktop/release_${{ matrix.platform.rid }}/**
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 1
+
+  build-host:
+    name: Build host (${{ matrix.platform.rid }}, ${{ inputs.publish_mode }})
+    needs: [plan]
+    runs-on: ${{ matrix.platform.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: ${{ fromJson(needs.plan.outputs.platforms) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - uses: actions/cache/restore@v6
+        id: nuget-cache
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-v1-${{ hashFiles('**/Directory.Packages.props') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-v1-
+
+      - name: Setup MSVC toolchain (Windows NativeAOT)
+        if: runner.os == 'Windows' && inputs.publish_mode == 'aot'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Install AOT prerequisites (Linux)
+        if: runner.os == 'Linux' && inputs.publish_mode == 'aot'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang zlib1g-dev
+
+      - name: Publish Carbon Host (NativeAOT)
+        if: inputs.publish_mode == 'aot'
+        shell: bash
+        run: |
+          dotnet publish server/Carbon.Host/Carbon.Host.csproj -c Release -r "${{ matrix.platform.rid }}" -p:PublishAot=true -p:CopyOutputSymbolsToPublishDirectory=false -p:PublishDocumentationFiles=false -p:Version="${{ needs.plan.outputs.version }}" -p:AssemblyVersion="${{ needs.plan.outputs.assembly_version }}.0" -p:FileVersion="${{ needs.plan.outputs.assembly_version }}.0"
+
+      - name: Publish Carbon Host (Self-contained)
+        if: inputs.publish_mode == 'self-contained'
+        shell: bash
+        run: |
+          dotnet publish server/Carbon.Host/Carbon.Host.csproj -c Release -r "${{ matrix.platform.rid }}" --self-contained -p:PublishAot=false -p:PublishSingleFile=true -p:CopyOutputSymbolsToPublishDirectory=false -p:PublishDocumentationFiles=false -p:Version="${{ needs.plan.outputs.version }}" -p:AssemblyVersion="${{ needs.plan.outputs.assembly_version }}.0" -p:FileVersion="${{ needs.plan.outputs.assembly_version }}.0"
+
+      - name: Remove debug symbols and XML docs from host output
+        shell: bash
+        run: |
+          find "artifacts/publish/Carbon.Host/release_${{ matrix.platform.rid }}" -type f \( -name "*.pdb" -o -name "*.xml" -o -name "*.dbg" \) -delete
+
+      - name: Save NuGet package cache
+        if: steps.nuget-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.nuget/packages
+          key: ${{ steps.nuget-cache.outputs.cache-primary-key }}
+
+      - name: Upload raw host publish output
+        uses: actions/upload-artifact@v7
+        with:
+          name: host-raw-${{ matrix.platform.rid }}
+          path: artifacts/publish/Carbon.Host/release_${{ matrix.platform.rid }}/**
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 1
+
+  build-installer:
+    name: Build Windows installer & MSI
+    needs: [plan]
+    if: inputs.build_win_x64
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - uses: actions/cache/restore@v6
+        id: nuget-cache
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-v1-${{ hashFiles('**/Directory.Packages.props') }}
+          restore-keys: |
+            ${{ runner.os }}-nuget-v1-
+
+      - name: Setup MSVC toolchain (Windows NativeAOT)
+        if: inputs.publish_mode == 'aot'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Install WiX Toolset (Windows)
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          wix extension add --global WixToolset.UI.wixext/5.0.2
+
+      - name: Publish & Package Carbon Installer + MSI (Windows)
+        shell: pwsh
+        env:
+          RID: win-x64
+          TAG: ${{ needs.plan.outputs.tag }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          ASM_VERSION: ${{ needs.plan.outputs.assembly_version }}
+          PUBLISH_MODE: ${{ inputs.publish_mode }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $installerProj = "tools/installer/Carbon.Installer/Carbon.Installer.csproj"
+          if ($env:PUBLISH_MODE -eq 'aot') {
+            dotnet publish $installerProj -c Release -r $env:RID -p:PublishAot=true -p:Version="$env:VERSION" -p:AssemblyVersion="$($env:ASM_VERSION).0" -p:FileVersion="$($env:ASM_VERSION).0"
+          } else {
+            dotnet publish $installerProj -c Release -r $env:RID --self-contained -p:PublishAot=false -p:PublishSingleFile=true -p:Version="$env:VERSION" -p:AssemblyVersion="$($env:ASM_VERSION).0" -p:FileVersion="$($env:ASM_VERSION).0"
+          }
+          $pubInstaller = "artifacts/publish/Carbon.Installer/release_$($env:RID)/Installer.exe"
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          Copy-Item $pubInstaller "dist/carbon-installer-$($env:TAG)-$($env:RID).exe" -Force
+          pwsh -NoProfile -File tools/installer/msi/Build-Msi.ps1 -Version "$env:VERSION" -InstallerExePath $pubInstaller -OutputMsi "dist/carbon-installer-$($env:TAG)-$($env:RID).msi"
+
+      - name: Upload installer archives
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-installer-win-x64
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 1
+
+  package:
+    name: Verify & package (${{ matrix.platform.rid }})
+    needs: [plan, build-desktop, build-host]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: ${{ fromJson(needs.plan.outputs.platforms) }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: desktop-raw-${{ matrix.platform.rid }}
+          path: staging/${{ matrix.platform.rid }}
+          if-no-files-found: error
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: host-raw-${{ matrix.platform.rid }}
+          path: staging/${{ matrix.platform.rid }}/host
+          if-no-files-found: error
 
       - name: Verify & package Carbon Desktop
         shell: bash
@@ -166,7 +336,7 @@ jobs:
           ARCHIVE: ${{ matrix.platform.archive }}
         run: |
           set -euo pipefail
-          pub_dir="artifacts/publish/Carbon.Desktop/release_${RID}"
+          pub_dir="staging/${RID}"
           ext=""
           if [[ "$RID" == win-* ]]; then ext=".exe"; fi
 
@@ -195,19 +365,12 @@ jobs:
           mkdir -p dist
           out="dist/carbon-desktop-${TAG}-${RID}.${ARCHIVE}"
           if [ "$ARCHIVE" = "zip" ]; then
-            pwsh -NoProfile -Command "Compress-Archive -Path '${pub_dir}/*' -DestinationPath '${out}' -Force"
+            (cd "$pub_dir" && zip -qr "$OLDPWD/$out" .)
           else
             chmod +x "$client_bin" "$host_bin"
             tar -czf "$out" -C "$pub_dir" .
           fi
           ls -lh "$out"
-
-      - name: Save NuGet package cache
-        if: steps.nuget-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: ~/.nuget/packages
-          key: ${{ steps.nuget-cache.outputs.cache-primary-key }}
 
       - name: Upload release archives
         uses: actions/upload-artifact@v7
@@ -219,7 +382,12 @@ jobs:
 
   release:
     name: Publish GitHub Release (${{ needs.plan.outputs.tag }})
-    needs: [plan, build]
+    needs: [plan, package, build-installer]
+    if: >-
+      !cancelled() &&
+      needs.plan.result == 'success' &&
+      needs.package.result == 'success' &&
+      (needs.build-installer.result == 'success' || needs.build-installer.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -237,18 +405,35 @@ jobs:
         run: |
           set -euo pipefail
           cd dist
-          sha256sum carbon-desktop-* > SHA256SUMS.txt
+          sha256sum carbon-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
+
+      - name: Check for existing Release Drafter notes
+        id: check_notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          set -euo pipefail
+          has_notes=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=30" \
+            --jq "[.[] | select(.tag_name == env.TAG and ((.body // \"\") | length > 0))] | length > 0" 2>/dev/null || echo "false")
+          if [ "$has_notes" = "true" ]; then
+            echo "Found existing release/draft notes for ${TAG} — preserving curated Release Drafter body."
+            echo "generate=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "No existing release/draft notes for ${TAG} — enabling GitHub auto-generated release notes."
+            echo "generate=true" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Create or update GitHub Release
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.plan.outputs.tag }}
-          name: Carbon ${{ needs.plan.outputs.tag }}
+          name: ${{ needs.plan.outputs.tag }}
           target_commitish: ${{ github.sha }}
           draft: ${{ inputs.draft }}
           prerelease: ${{ needs.plan.outputs.is_prerelease == 'true' }}
-          generate_release_notes: true
+          generate_release_notes: ${{ steps.check_notes.outputs.generate == 'true' }}
           files: dist/*
 
       - name: Write release summary

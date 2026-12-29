@@ -35,7 +35,7 @@ internal static class FishShadowPainter
     {
         CastBeat beat = scene.Beat;
         Vector2 under = scene.Water + new Vector2(0f, Below);
-        if (beat.Moment == CastMoment.Bite)
+        if (beat.Moment is CastMoment.Bite or CastMoment.Fight)
         {
             float turn = scene.Still ? 0.8f : beat.Age * Turns;
             (float sin, float cos) = MathF.SinCos(turn);

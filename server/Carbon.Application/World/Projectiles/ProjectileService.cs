@@ -115,80 +115,14 @@ internal sealed class ProjectileService
 
         for (int i = 0; i < _tickScratch.Count; i++)
         {
-            (ulong netId, ProjectileState meta) = _tickScratch[i];
-            if (!_simulation.Entities.IsAlive(meta.Entity) || !_simulation.Entities.HasTransform(meta.Entity))
-            {
-                _expiredScratch.Add(netId);
-                continue;
-            }
-
-            Vector2 currentPos = _simulation.Entities.GetTransform(meta.Entity).Position;
-            Vector2 startPos = _simulation.Entities.TryGetComponent(meta.Entity, out PreviousTransform2D prev)
-                ? prev.Position
-                : currentPos;
-            Vector2 delta = currentPos - startPos;
-            float dist = delta.Length();
-
-            if (this.IsHidden(meta.Shooter ?? startPos, currentPos))
-            {
-                _expiredScratch.Add(netId);
-                continue;
-            }
-
-            bool hitEntity = false;
-            Vector2 shotDir = meta.Velocity.LengthSquared() > 1e-4f ? Vector2.Normalize(meta.Velocity) : Vector2.UnitX;
-
-            bool duelist = false;
-            if (meta.FromPlayer)
-            {
-                hitEntity = hits.TryHitOpponent(in meta, startPos, currentPos, out duelist);
-            }
-
-            if (meta.FromPlayer && !duelist)
-            {
-                Vector2 mid = (startPos + currentPos) * 0.5f;
-                _simulation.Overlaps.Circle(mid, (dist * 0.5f) + 20f, _overlapScratch, out int candidateCount, _monsterLayer);
-
-                Entity closestMob = Entity.Null;
-                float bestProjT = float.MaxValue;
-                for (int c = 0; c < candidateCount; c++)
-                {
-                    Entity candidate = _overlapScratch[c];
-                    if (!_simulation.Entities.IsAlive(candidate) ||
-                        !_simulation.Entities.HasHealth(candidate) ||
-                        !_simulation.Entities.HasTransform(candidate))
-                    {
-                        continue;
-                    }
-
-                    Vector2 mobPos = _simulation.Entities.GetTransform(candidate).Position;
-                    float mobR = _simulation.Entities.HasCollider(candidate) ? _simulation.Entities.GetCollider(candidate).Radius : 8f;
-                    float hitR = mobR + 5f;
-                    if (DistancePointToSegmentSq(mobPos, startPos, currentPos, out float segT) <= (hitR * hitR) && segT < bestProjT)
-                    {
-                        bestProjT = segT;
-                        closestMob = candidate;
-                    }
-                }
-
-                if (closestMob.IsValid)
-                {
-                    hitEntity = true;
-                    hits.OnMonsterHit(in meta, closestMob, startPos, shotDir);
-                }
-            }
-            else if (!meta.FromPlayer)
-            {
-                hitEntity = hits.TryHitPlayer(in meta, startPos, currentPos);
-            }
-
-            if (hitEntity || meta.RemainingTicks <= 1U)
+            (ulong netId, ProjectileState shot) = _tickScratch[i];
+            if (this.IsOver(in shot, hits))
             {
                 _expiredScratch.Add(netId);
             }
             else
             {
-                _byNetworkId[netId] = meta with { RemainingTicks = meta.RemainingTicks - 1U, Shooter = null };
+                _byNetworkId[netId] = shot with { RemainingTicks = shot.RemainingTicks - 1U, Shooter = null };
             }
         }
 
@@ -201,6 +135,76 @@ internal sealed class ProjectileService
                 _simulation.DespawnEntity(removed.Entity);
             }
         }
+    }
+
+    // Whether a projectile ends this tick: it is gone, behind a wall, on its first hit or out of time.
+    private bool IsOver(in ProjectileState shot, IProjectileHitHandler hits)
+    {
+        if (!_simulation.Entities.IsAlive(shot.Entity) || !_simulation.Entities.HasTransform(shot.Entity))
+        {
+            return true;
+        }
+
+        Vector2 to = _simulation.Entities.GetTransform(shot.Entity).Position;
+        Vector2 from = _simulation.Entities.TryGetComponent(shot.Entity, out PreviousTransform2D previous)
+            ? previous.Position
+            : to;
+        return this.IsHidden(shot.Shooter ?? from, to) || this.IsHit(in shot, from, to, hits) || shot.RemainingTicks <= 1U;
+    }
+
+    private bool IsHit(in ProjectileState shot, Vector2 from, Vector2 to, IProjectileHitHandler hits)
+    {
+        if (!shot.FromPlayer)
+        {
+            return hits.TryHitPlayer(in shot, from, to);
+        }
+
+        bool isHit = hits.TryHitOpponent(in shot, from, to, out bool isDuelist);
+        if (isDuelist)
+        {
+            return isHit;
+        }
+
+        Entity monster = this.FirstMonsterOn(from, to);
+        if (!monster.IsValid)
+        {
+            return isHit;
+        }
+
+        Vector2 heading = shot.Velocity.LengthSquared() > 1e-4f ? Vector2.Normalize(shot.Velocity) : Vector2.UnitX;
+        hits.OnMonsterHit(in shot, monster, from, heading);
+        return true;
+    }
+
+    // The monster a flight from one point to another meets first.
+    private Entity FirstMonsterOn(Vector2 from, Vector2 to)
+    {
+        _simulation.Overlaps.Circle(
+            (from + to) * 0.5f, ((to - from).Length() * 0.5f) + 20f, _overlapScratch, out int candidateCount, _monsterLayer);
+
+        Entity first = Entity.Null;
+        float firstAt = float.MaxValue;
+        for (int i = 0; i < candidateCount; i++)
+        {
+            Entity candidate = _overlapScratch[i];
+            if (!_simulation.Entities.IsAlive(candidate) ||
+                !_simulation.Entities.HasHealth(candidate) ||
+                !_simulation.Entities.HasTransform(candidate))
+            {
+                continue;
+            }
+
+            Vector2 position = _simulation.Entities.GetTransform(candidate).Position;
+            float radius = _simulation.Entities.HasCollider(candidate) ? _simulation.Entities.GetCollider(candidate).Radius : 8f;
+            float reach = radius + 5f;
+            if (DistancePointToSegmentSq(position, from, to, out float at) <= (reach * reach) && at < firstAt)
+            {
+                firstAt = at;
+                first = candidate;
+            }
+        }
+
+        return first;
     }
 
     // Whether something hides the end of a tick's flight from its start; the first starts at the shooter.

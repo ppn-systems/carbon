@@ -32,7 +32,9 @@ internal sealed class GemTab : IForgeTab
     internal GemPlan Plan(in ForgeContext context)
     {
         ItemSlot target = context.Item;
-        return this.Drill.TryHeld(in context, out GemPlan held) ? held : GemPlanner.Plan(context.Rules, context.Slots, in target, _socket, _gem, context.World);
+        return this.Drill.TryHeld(in context, out GemPlan held)
+            ? held
+            : GemPlanner.Plan(context.Rules, context.Slots, in target, _socket, this.Shown(in context), context.World);
     }
 
     public void Forget()
@@ -124,7 +126,7 @@ internal sealed class GemTab : IForgeTab
     public void DrawSkin(in ForgeFrame frame)
     {
         GemPlan plan = this.Plan(frame.Forge);
-        _view.DrawSkin(in frame, in plan, this.Shown(frame.Forge), _gem);
+        _view.DrawSkin(in frame, in plan, this.Shown(frame.Forge));
         this.Drill.View.DrawSkin(in frame, in plan);
     }
 

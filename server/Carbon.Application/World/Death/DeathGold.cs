@@ -18,7 +18,7 @@ namespace Carbon.Application.World.Death;
 /// <summary>The gold a death leaves on the ground (ADR-031). Call under the world lock.</summary>
 internal sealed class DeathGold(
     CharacterSaveHolds holds,
-    CharacterProgressionService progression,
+    DerivedStats derived,
     IGameplayEntropy entropy,
     IWorldClock clock,
     WorldTables tables,
@@ -30,7 +30,7 @@ internal sealed class DeathGold(
         // Gold on the ground while the victim's record is held by a vault commit, or owed by another world, would exist twice.
         holds.IsHeldOrOwedElsewhere(victim.SourceCharacter.Id)
             ? 0L
-            : this.TakeLocked(victim, position, progression.Config.StagePower.GetEquivalentStage(victim.Power));
+            : this.TakeLocked(victim, position, derived.Config.StagePower.GetEquivalentStage(victim.Power));
 
     /// <summary>
     /// Debits <c>economy.json → deathPenalty</c>'s share of the carried gold and drops exactly that amount as one to

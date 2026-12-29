@@ -64,4 +64,17 @@ public interface IWorldPhysics2D
     /// <param name="hit">Where it is first stopped.</param>
     /// <returns><see langword="true"/> if something stops it; otherwise, <see langword="false"/>.</returns>
     bool RaycastWay(in Ray2D ray, uint terrainMask, out RaycastHit2D hit);
+
+    /// <summary>
+    /// Gets whether <see cref="RaycastWay"/> finds nothing on a ray, nor on the two that run beside it: a way wide enough
+    /// for a body.
+    /// </summary>
+    /// <param name="middle">The way of the body's middle.</param>
+    /// <param name="shoulder">From the middle to one shoulder; the other is as far on the other side.</param>
+    /// <param name="terrainMask">The body's collision mask.</param>
+    /// <returns><see langword="true"/> if nothing stops the body; otherwise, <see langword="false"/>.</returns>
+    bool IsWayOpen(in Ray2D middle, Vector2 shoulder, uint terrainMask) =>
+        !this.RaycastWay(in middle, terrainMask, out _) &&
+        !this.RaycastWay(new Ray2D(middle.Origin + shoulder, middle.Direction, middle.MaxDistance), terrainMask, out _) &&
+        !this.RaycastWay(new Ray2D(middle.Origin - shoulder, middle.Direction, middle.MaxDistance), terrainMask, out _);
 }

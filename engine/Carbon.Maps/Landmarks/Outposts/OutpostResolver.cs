@@ -126,42 +126,36 @@ public sealed class OutpostResolver
     }
 
     /// <summary>Finds the nearest outpost of a kind within <paramref name="cellRadius"/> cells of a tile.</summary>
-    public bool TryFindNearest(int fromX, int fromY, int cellRadius, OutpostKind kind, out OutpostSite nearest)
+    public bool TryFindNearest(int fromX, int fromY, int cellRadius, OutpostKind kind, out OutpostSite nearest) =>
+        SiteSearch.TryFindNearest(
+            CellTiles, fromX, fromY, cellRadius, this.GetCell,
+            site => site.Exists && site.Kind == kind ? (site.TileX, site.TileY) : null, out nearest);
+
+    /// <summary>Gets whether an outpost stands nearer than <paramref name="distance"/> tiles to the tile.</summary>
+    internal bool IsWithin(int tileX, int tileY, int distance)
     {
-        (int centerX, int centerY) = CellOfTile(fromX, fromY);
-        long best = long.MaxValue;
-        nearest = default;
-        for (int ring = 0; ring <= cellRadius; ring++)
+        (int firstX, int firstY) = CellOfTile(tileX - distance, tileY - distance);
+        (int lastX, int lastY) = CellOfTile(tileX + distance, tileY + distance);
+        for (int cellY = firstY; cellY <= lastY; cellY++)
         {
-            // A cell this far out holds nothing nearer than its near edge.
-            long edge = Math.Max(0, ring - 1) * (long)CellTiles;
-            if (nearest.Exists && edge * edge > best)
+            for (int cellX = firstX; cellX <= lastX; cellX++)
             {
-                break;
-            }
-
-            for (int dy = -ring; dy <= ring; dy++)
-            {
-                for (int dx = -ring; dx <= ring; dx++)
+                if (!CouldStandNear(cellX, cellY, tileX, tileY, tileX, tileY, distance))
                 {
-                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != ring)
-                    {
-                        continue;
-                    }
+                    continue;
+                }
 
-                    OutpostSite site = this.GetCell(centerX + dx, centerY + dy);
-                    long x = site.TileX - (long)fromX;
-                    long y = site.TileY - (long)fromY;
-                    if (site.Exists && site.Kind == kind && (x * x) + (y * y) < best)
-                    {
-                        best = (x * x) + (y * y);
-                        nearest = site;
-                    }
+                OutpostSite site = this.GetCell(cellX, cellY);
+                long dx = site.TileX - (long)tileX;
+                long dy = site.TileY - (long)tileY;
+                if (site.Exists && (dx * dx) + (dy * dy) < (long)distance * distance)
+                {
+                    return true;
                 }
             }
         }
 
-        return nearest.Exists;
+        return false;
     }
 
     /// <summary>Gets whether a cell is cached or being computed.</summary>
@@ -202,32 +196,6 @@ public sealed class OutpostResolver
             _rivers.GetDistance(x, y) >= RiverClearance &&
             !_landmarks.IsNearAny(x, y, SiteClearance) &&
             !_caves.TryGetNearTile(x, y, SiteClearance, out _) &&
-            !this.IsNearBalloon(x, y);
-    }
-
-    private bool IsNearBalloon(int x, int y)
-    {
-        (int firstX, int firstY) = WildBalloonResolver.CellOfTile(x - SiteClearance, y - SiteClearance);
-        (int lastX, int lastY) = WildBalloonResolver.CellOfTile(x + SiteClearance, y + SiteClearance);
-        for (int cellY = firstY; cellY <= lastY; cellY++)
-        {
-            for (int cellX = firstX; cellX <= lastX; cellX++)
-            {
-                if (!WildBalloonResolver.CouldStandNear(cellX, cellY, x, y, x, y, SiteClearance))
-                {
-                    continue;
-                }
-
-                WildBalloonSite balloon = _balloons.GetCell(cellX, cellY);
-                long dx = balloon.TileX - (long)x;
-                long dy = balloon.TileY - (long)y;
-                if (balloon.Exists && (dx * dx) + (dy * dy) < (long)SiteClearance * SiteClearance)
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
+            !_balloons.IsWithin(x, y, SiteClearance);
     }
 }

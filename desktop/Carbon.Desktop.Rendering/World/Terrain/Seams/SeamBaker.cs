@@ -13,8 +13,8 @@ namespace Carbon.Desktop.Rendering.World.Terrain.Seams;
 
 /// <summary>
 /// The seams between land biomes at one height: the line moves into both sides, patches lie beyond it and each side's
-/// plants reach over it. Everything comes from world coordinates and stays inside the cell that bakes it, so chunks
-/// agree without knowing each other.
+/// plants reach over it; snow over a green land has a lip of its own. Everything comes from world coordinates and stays
+/// inside the cell that bakes it, so chunks agree without knowing each other.
 /// </summary>
 internal sealed class SeamBaker(ChunkGroundSampler ground)
 {
@@ -88,6 +88,11 @@ internal sealed class SeamBaker(ChunkGroundSampler ground)
                 new Strip(StripKind.Spit, 0, 0, 0, 0u, 0, caps, seam.WeakColor, TerrainShader.Ground));
         }
 
+        if ((biome == seam.Weak || biome == seam.Strong) && SnowLip.Lies(in seam))
+        {
+            SnowLip.PaintEdge(builder, in cell, in seam, line, caps);
+        }
+
         // Grass stands above the ground south of it and shades a pixel of it.
         if (!edge.Upright && edge.Inland > 0 && (biome == seam.Weak || biome == seam.Strong) && SeamStrength.CastsShade(seam.Strong))
         {
@@ -111,7 +116,15 @@ internal sealed class SeamBaker(ChunkGroundSampler ground)
                     continue;
                 }
 
-                SeamPatches.Paint(builder, in cell, in seam, _edges.Line(first + k), biome);
+                if (SnowLip.Lies(in seam))
+                {
+                    SnowLip.PaintPatches(builder, in cell, in seam, _edges.Line(first + k), biome);
+                }
+                else
+                {
+                    SeamPatches.Paint(builder, in cell, in seam, _edges.Line(first + k), biome);
+                }
+
                 if (art is not null)
                 {
                     SeamPlants.Stamp(builder, cell.Left, cell.Top, cell.Size, in seam, biome, art);

@@ -71,7 +71,20 @@ public sealed class PickRecordTests
             Version = 1,
             CastRangeTiles = 4f,
             ReelWindowSeconds = 1f,
-            Rods = [new() { Item = "wood_rod", MinWaitSeconds = 2f, MaxWaitSeconds = 4f }],
+            Rods = [new() { Item = "wood_rod", MinWaitSeconds = 2f, MaxWaitSeconds = 4f, Zone = 0.3f, Sizes = [1, 0, 0, 0] }],
+            Fight = new()
+            {
+                GaugeStart = 0.3f,
+                FillSeconds = 6f,
+                DrainSeconds = 6f,
+                GraceSeconds = 1f,
+                LongestSeconds = 40f,
+                TypicalSeconds = 7f,
+                Rise = 4f,
+                Fall = 4f,
+                TopSpeed = 1f,
+                Bounce = 0.3f,
+            },
             Fish =
             [
                 Fish("bread", 50, 0, 24),
@@ -205,5 +218,5 @@ public sealed class PickRecordTests
     }
 
     private static FishingFishEntry Fish(string item, int weight, int from, int to) =>
-        new() { Item = item, Weight = weight, Tiers = [.. Enum.GetNames<WaterDepthTier>()[1..]], FromHour = from, ToHour = to, MinRod = "wood_rod" };
+        new() { Item = item, Weight = weight, Tiers = [.. Enum.GetNames<WaterDepthTier>()[1..]], FromHour = from, ToHour = to, MinRod = "wood_rod", Difficulty = 1, Temperament = "calm", MinGrams = 1, MaxGrams = 2 };
 }

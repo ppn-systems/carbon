@@ -145,7 +145,7 @@ public static class VectorRigRenderer
 
         ArmourStyle headStyle = ArmorFinish.StyleOf(equipment.HeadId, art);
         bool showsHead = (isModularHuman || person is not null) && !HeadArmorPainter.HidesFaceAndHair(headStyle);
-        RigOverlayPainter.DrawBehind(batch, rig, bones, footPosition, sx, sy, overlayTime, alpha, overlays);
+        RigOverlayPainter.DrawBehind(batch, rig, bones, footPosition, sx, sy, view, overlayTime, alpha, overlays);
         if (showsHead)
         {
             HairRenderer.DrawBehind(batch, rig, in bones[(int)VectorBoneId.Head], footPosition, sx, sy, view, in look, hitFlash);
@@ -189,12 +189,9 @@ public static class VectorRigRenderer
 
             if (underHead && equippedItem is not null)
             {
+                // What lies on the shoulder or the back passes behind the head, so the head goes back over it.
                 tip = HeldItemRenderer.Draw(batch, in held, in bones[(int)VectorBoneId.ArmFront]);
-                if (rest == HeldRestStyle.Rod)
-                {
-                    // The long rod reaches past the shoulder: the head goes back over it.
-                    RigPass.DrawHead(batch, in figure, shapes.AsSpan(ground));
-                }
+                RigPass.DrawHead(batch, in figure, shapes.AsSpan(ground));
             }
 
             if (showsHead && person is null)
@@ -227,7 +224,7 @@ public static class VectorRigRenderer
             tip = HeldItemRenderer.Draw(batch, in held, in bones[(int)VectorBoneId.ArmFront]);
         }
 
-        RigOverlayPainter.DrawInFront(batch, rig, bones, footPosition, sx, sy, isSide, isNorth, overlayTime, alpha, overlays);
+        RigOverlayPainter.DrawInFront(batch, rig, bones, footPosition, sx, sy, view, overlayTime, alpha, overlays);
         heldTip?.Position = tip;
         headSeat?.Position = new ShapePlacement(rig.GetBonePivot(VectorBoneId.Head), in bones[(int)VectorBoneId.Head], footPosition, sx, sy)
             .Place(new Vector2(0f, -headSeat.Share * rig.DesignHeight));

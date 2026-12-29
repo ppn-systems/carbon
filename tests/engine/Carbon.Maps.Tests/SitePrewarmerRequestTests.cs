@@ -38,7 +38,7 @@ public sealed class SitePrewarmerRequestTests
         _caves = new CaveEntranceResolver(1UL, ocean, ocean, _landmarks);
         _balloons = new WildBalloonResolver(1UL, ocean, ocean, _landmarks, _caves, new Lazy<(int X, int Y)>(() => (0, 0)));
         _outposts = new OutpostResolver(1UL, ocean, ocean, _landmarks, _caves, _balloons, new Lazy<(int X, int Y)>(() => (0, 0)));
-        _prewarmer = new SitePrewarmer(_landmarks, _caves, _balloons, _outposts);
+        _prewarmer = new SitePrewarmer(_landmarks, _caves, _balloons, _outposts, []);
     }
 
     [Fact]

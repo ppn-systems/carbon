@@ -9,6 +9,8 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Menu.Browsing;
+using Carbon.Desktop.Scenes.Browsing;
+using Carbon.Desktop.Ui.Skin;
 using FluentAssertions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -41,6 +43,24 @@ public sealed class MenuBrowsingTests
         worlds.Selected.Should().BeNull();
         worlds.DeleteSelected().Should().Be(MenuStatus.None);
         _ = store.DidNotReceiveWithAnyArgs().Delete(default!);
+    }
+
+    [Fact]
+    public void WorldRows_WithNoRow_TellsNoWorldFromNoMatch()
+    {
+        ILocalWorldStore store = Substitute.For<ILocalWorldStore>();
+        store.List().Returns([]);
+        LocalWorldList worlds = new(store);
+        _ = worlds.Reload();
+        using UiScaleState ui = new(static () => null);
+        WorldRows rows = new(worlds, new MenuListView(5, 74f, 84f, sounds: null), ui);
+
+        rows.EmptyKey.Should().Be("singleplayer.empty");
+        store.List().Returns([s_alpha]);
+        _ = worlds.Reload();
+        worlds.Filter("nothing like it");
+
+        rows.EmptyKey.Should().Be("singleplayer.search_empty");
     }
 
     [Fact]

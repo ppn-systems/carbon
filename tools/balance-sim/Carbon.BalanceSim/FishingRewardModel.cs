@@ -15,8 +15,9 @@ using Carbon.Maps.Hydrology;
 namespace Carbon.BalanceSim;
 
 /// <summary>
-/// Fishing (ADR-083): the best rod in the best water, hour and biome, reeling the moment a fish bites, each fish sold raw
-/// or as the dish that pays most for it. <c>FishingTableTests</c> keeps the finer half-of-hunting limit.
+/// Fishing (ADR-083): the best rod in the best water, hour and biome, reeling the moment a fish bites and winning a typical contest (ADR-208), each fish sold raw
+/// or as the dish that pays most for it, with the bait that pays best or none (ADR-209 D9); rubbish is sold or salvaged.
+/// <c>FishingTableTests</c> keeps the finer half-of-hunting limit.
 /// </summary>
 internal static class FishingRewardModel
 {
@@ -25,8 +26,17 @@ internal static class FishingRewardModel
 
     private static readonly string[] s_homeGrown = ["wheat", "berries", "wild_mushroom"];
 
-    public static double CastsPerHour(in FishingRod rod) =>
-        3600d / (((rod.MinWaitSeconds + rod.MaxWaitSeconds) * 0.5d) + SecondsBetweenCasts);
+    public static double CastsPerHour(double waitSeconds, double contestSeconds) =>
+        3600d / (waitSeconds + contestSeconds + SecondsBetweenCasts);
+
+    /// <summary>The catches of fish an hour brings at most: in the deepest water, with the bait that shortens the wait most.</summary>
+    public static double MostFishPerHour(FishingTable table, in FishingRod rod)
+    {
+        double rubbish = table.RubbishChance(WaterDepthTier.Abyss, in rod);
+        float shortest = table.Baits.ToArray().Select(b => b.WaitMultiplier).Append(1f).Min();
+        double wait = (rod.MinWaitSeconds + rod.MaxWaitSeconds) * 0.5d * shortest;
+        return CastsPerHour(wait, (1d - rubbish) * table.TypicalFightSeconds) * (1d - rubbish);
+    }
 
     public static IReadOnlyList<IncomeSourceRow> Measure(GameEconomy economy, SimulationResult run)
     {
@@ -37,13 +47,16 @@ internal static class FishingRewardModel
 
         FishSpec[] fish = table.Fish.ToArray();
         double[] prices = [.. fish.Select(f => BestPrice(economy, fish, f.ItemId))];
+        uint[] rubbishItems = table.Rubbish.ToArray();
+        double rubbishValue = rubbishItems.Length == 0 ? 0d : rubbishItems.Average(id => BestPrice(economy, fish, id));
+        (FishingBait Bait, double Cost)[] baits = [(FishingBait.None, 0d), .. table.Baits.ToArray().Select(b => (b, BaitCost(economy, b.ItemId)))];
         return [.. IncomeSourceRow.Bands(run).Select(b =>
         {
             FishingRod rod = BestRodForLevel(economy, table, b.MinLevel);
             string rodCode = economy.Items.TryGet(rod.ItemId, out ItemCatalogEntry? entry)
                 ? entry.Code
                 : rod.ItemId.ToString(CultureInfo.InvariantCulture);
-            double perHour = GoldPerHour(fish, prices, rod);
+            double perHour = baits.Max(b => GoldPerHour(table, fish, prices, rubbishValue, rod, b.Bait, b.Cost));
             return new IncomeSourceRow("fishing", b.MinLevel, b.MaxLevel, perHour, b.Hunting, Repeatable: true, $"{rodCode}, best water, hour and biome");
         })];
     }
@@ -62,11 +75,16 @@ internal static class FishingRewardModel
         return chosen;
     }
 
-    private static double GoldPerHour(FishSpec[] fish, double[] prices, in FishingRod rod)
+    private static double GoldPerHour(
+        FishingTable table, FishSpec[] fish, double[] prices, double rubbishValue, in FishingRod rod, in FishingBait bait, double baitCost)
     {
+        double pieces = rod.Sizes.With(in bait).MeanPieces(perfect: false);
+        double wait = (rod.MinWaitSeconds + rod.MaxWaitSeconds) * 0.5d * bait.WaitMultiplier;
         double best = 0d;
         for (WaterDepthTier tier = WaterDepthTier.Shore; tier <= WaterDepthTier.Abyss; tier++)
         {
+            double rubbish = table.RubbishChance(tier, in rod);
+            double casts = CastsPerHour(wait, (1d - rubbish) * table.TypicalFightSeconds);
             for (int hour = 0; hour < 24; hour++)
             {
                 foreach (BiomeKind biome in Enum.GetValues<BiomeKind>())
@@ -77,18 +95,30 @@ internal static class FishingRewardModel
                     {
                         if (fish[i].Bites(tier, hour, biome, rod.Rank))
                         {
-                            weight += fish[i].Weight;
-                            value += fish[i].Weight * prices[i];
+                            int share = FishingTable.BiteWeight(in fish[i], bait.RareBoost);
+                            weight += share;
+                            value += share * prices[i];
                         }
                     }
 
-                    best = weight <= 0d ? best : Math.Max(best, value / weight);
+                    if (weight > 0d)
+                    {
+                        double perCast = ((1d - rubbish) * pieces * (value / weight)) + (rubbish * rubbishValue) - baitCost;
+                        best = Math.Max(best, perCast * casts);
+                    }
                 }
             }
         }
 
-        return best * CastsPerHour(rod);
+        return best;
     }
+
+    // The cheapest way to make one: the bought ingredients and the station fee, shared by what comes out.
+    private static double BaitCost(GameEconomy economy, uint itemId) => economy.Recipes.All.ToArray()
+        .Where(recipe => recipe.OutputCount > 0 && recipe.GetOutput(0).ItemId == itemId)
+        .Min(recipe => (economy.Prices.GetCraftingFee(recipe) + recipe.Ingredients.ToArray()
+            .Where(i => !economy.Items.TryGet(i.ItemId, out ItemCatalogEntry? item) || !s_homeGrown.Contains(item.Code))
+            .Sum(i => (double)economy.Prices.GetListPrice(i.ItemId) * i.Quantity)) / recipe.GetOutput(0).Quantity);
 
     // Raw, or per fish of a recipe whose only fish is this one, less the station fee and the bought ingredients.
     private static double BestPrice(GameEconomy economy, FishSpec[] fish, uint itemId)

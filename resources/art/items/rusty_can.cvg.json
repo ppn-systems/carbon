@@ -1,0 +1,225 @@
+{
+  "schemaVersion": 1,
+  "itemId": 548,
+  "id": "rusty_can",
+  "displayName": "Rusty Can",
+  "tier": 0,
+  "categoryLabel": "Material",
+  "accentColor": "#9AA3AE",
+  "gripX": 0.0,
+  "gripY": 0.0,
+  "restAngleDeg": 0.0,
+  "worldScale": 0.72,
+  "palette": {},
+  "heldVisible": false,
+  "shapes": [
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -7.69,
+          -4.34
+        ],
+        [
+          5.52,
+          -4.34
+        ],
+        [
+          5.52,
+          7.64
+        ],
+        [
+          2.63,
+          9.5
+        ],
+        [
+          -4.8,
+          9.5
+        ],
+        [
+          -7.69,
+          7.64
+        ]
+      ],
+      "color": "#9AA3AE",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -6.45,
+          -2.68
+        ],
+        [
+          -3.98,
+          -2.68
+        ],
+        [
+          -3.98,
+          7.85
+        ],
+        [
+          -6.45,
+          6.82
+        ]
+      ],
+      "color": "#D3D7DB"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          2.01,
+          -2.68
+        ],
+        [
+          4.49,
+          -2.68
+        ],
+        [
+          4.49,
+          7.02
+        ],
+        [
+          2.01,
+          8.26
+        ]
+      ],
+      "color": "#697583"
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.08,
+      "y": -4.54,
+      "rx": 6.61,
+      "ry": 2.48,
+      "color": "#C9D0D8",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "bone": "root",
+      "facing": "any",
+      "x": -1.08,
+      "y": -4.34,
+      "rx": 4.96,
+      "ry": 1.65,
+      "color": "#45291A"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          0.36,
+          -5.16
+        ],
+        [
+          2.84,
+          -9.5
+        ],
+        [
+          7.8,
+          -7.85
+        ],
+        [
+          5.32,
+          -4.34
+        ]
+      ],
+      "color": "#B8C0CA",
+      "outlineColor": "#0F172A",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          -7.28,
+          0.83
+        ],
+        [
+          -4.6,
+          -0.0
+        ],
+        [
+          -2.12,
+          2.07
+        ],
+        [
+          -3.77,
+          4.13
+        ],
+        [
+          -7.28,
+          4.13
+        ]
+      ],
+      "color": "#B45A24"
+    },
+    {
+      "kind": "polygon",
+      "bone": "root",
+      "facing": "any",
+      "points": [
+        [
+          0.98,
+          4.54
+        ],
+        [
+          3.05,
+          3.3
+        ],
+        [
+          4.9,
+          4.96
+        ],
+        [
+          4.08,
+          7.23
+        ],
+        [
+          1.6,
+          7.02
+        ]
+      ],
+      "color": "#B45A24"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -7.49,
+      "y": -0.83,
+      "x2": 5.32,
+      "y2": -0.83,
+      "thickness": 0.62,
+      "color": "#5B6470"
+    },
+    {
+      "kind": "line",
+      "bone": "root",
+      "facing": "any",
+      "x": -7.49,
+      "y": 6.2,
+      "x2": 5.32,
+      "y2": 6.2,
+      "thickness": 0.62,
+      "color": "#5B6470"
+    }
+  ]
+}

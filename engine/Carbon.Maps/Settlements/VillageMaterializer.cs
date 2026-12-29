@@ -169,19 +169,22 @@ public sealed class VillageMaterializer
         _structures.TryGet(type, out StructureDefinition definition) &&
         definition.CreateTile().Category is StructureCategory.Furniture or StructureCategory.Station;
 
-    private bool TryPlace(in VillagePlacement p)
+    private bool TryPlace(in VillagePlacement p) => TryPlace(_world, _structures, in p, StructureOwners.Village);
+
+    /// <summary>Puts one piece on a tile nothing stands on, recorded for <paramref name="ownerId"/>.</summary>
+    internal static bool TryPlace(ChunkWorld2D world, StructureCatalog structures, in VillagePlacement p, ulong ownerId)
     {
-        if (_world.Buildings.TryGetStructure(p.X, p.Y, out StructureTile existing) && existing.IsOccupied)
+        if (world.Buildings.TryGetStructure(p.X, p.Y, out StructureTile existing) && existing.IsOccupied)
         {
             return false;
         }
 
-        if (_world.SiteBook.IsReserved(p.X, p.Y))
+        if (world.SiteBook.IsReserved(p.X, p.Y))
         {
             return false;
         }
 
-        if (!_structures.TryGet(p.Type, out StructureDefinition definition))
+        if (!structures.TryGet(p.Type, out StructureDefinition definition))
         {
             return false;
         }
@@ -192,9 +195,9 @@ public sealed class VillageMaterializer
             return false;
         }
 
-        _world.Buildings.PlaceStructure(p.X, p.Y, in tile);
-        _world.Records.SetRecord(p.X, p.Y, new StructureRecord(
-            StructureOwners.Village,
+        world.Buildings.PlaceStructure(p.X, p.Y, in tile);
+        world.Records.SetRecord(p.X, p.Y, new StructureRecord(
+            ownerId,
             (byte)(p.X - p.AnchorX),
             (byte)(p.Y - p.AnchorY),
             p.Rotation,

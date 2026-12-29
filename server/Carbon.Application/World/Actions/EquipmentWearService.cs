@@ -58,7 +58,7 @@ internal sealed class EquipmentWearService(
         this.QueueWearAlert(state, in activeSlot, in wear);
         if (wear.Broke)
         {
-            _gear.RecomputeDerivedStats(state);
+            _gear.RecomputeStats(state);
             _gear.BroadcastEquipment(state);
             state.IsStatsDirty = true;
         }
@@ -113,7 +113,7 @@ internal sealed class EquipmentWearService(
 
         if (anyBroke)
         {
-            _gear.RecomputeDerivedStats(victim);
+            _gear.RecomputeStats(victim);
             _gear.BroadcastEquipment(victim);
             victim.IsStatsDirty = true;
         }

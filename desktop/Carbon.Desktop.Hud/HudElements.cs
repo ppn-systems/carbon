@@ -50,6 +50,7 @@ public sealed class HudElements
         QuestTrackerElement quests = new(column);
         DefenceBannerElement defence = new(surface);
         NightVeilElement nightVeil = new(surface);
+        InteractPromptElement interact = new(surface);
         this.Toasts.MakeRoomFor(this.LevelUp, this.Achievement, this.WorldEvent, defence, this.DuelBanner, this.Village);
 
         // Every element is named here: its line in the list that says when it draws is all a new one needs.
@@ -84,7 +85,8 @@ public sealed class HudElements
                 this.RiftRun,
                 this.SkillBar,
                 new VillageSignElement(surface),
-                new InteractPromptElement(surface),
+                interact,
+                new RestPromptElement(surface, interact),
                 this.LevelUp,
                 this.Achievement,
                 this.WorldEvent,

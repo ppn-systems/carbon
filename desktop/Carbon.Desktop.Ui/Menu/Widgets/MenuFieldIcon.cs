@@ -11,4 +11,5 @@ internal enum MenuFieldIcon
     Lock,
     Globe,
     Character,
+    Search,
 }

@@ -19,6 +19,7 @@ namespace Carbon.Desktop.Scenes.Browsing;
 internal sealed class ServerListPage : IMenuPage
 {
     private const int VisibleRows = 5;
+    private const int MostRows = 7;
     private const float RowHeight = 60f;
     private const float RowPitch = 68f;
     private const float ListWidth = 680f;
@@ -27,12 +28,14 @@ internal sealed class ServerListPage : IMenuPage
     private readonly ServerBrowser _browser;
     private readonly ServerEntry _entry;
     private readonly Action<MenuStatus> _status;
-    private readonly ServerRowPainter _painter = new(VisibleRows);
+    private readonly ServerRowPainter _painter = new(MostRows);
+    private readonly NearbyRowPainter _nearby = new(MostRows);
     private readonly ServerFooter _footer;
     private readonly MenuListView _view;
     private readonly ServerListFocus _focus;
 
     private GameServer? _deleting;
+    private Func<int, bool>? _hasFace;
 
     public ServerListPage(MenuFlow flow, ServerBrowser browser, ServerEntry entry, Action<MenuStatus> status)
     {
@@ -41,7 +44,8 @@ internal sealed class ServerListPage : IMenuPage
         _entry = entry;
         _status = status;
         _view = new MenuListView(VisibleRows, RowHeight, RowPitch, flow.Audio);
-        _footer = new ServerFooter(flow.Audio, () => ServerBrowser.MayChange(_browser.Selected));
+        _footer = new ServerFooter(
+            flow.Audio, () => ServerBrowser.MayChange(_browser.Selected), () => _browser.MayJoin(_browser.Selected));
         _focus = new ServerListFocus(browser, _view, _footer.Ring);
         _focus.Sync();
     }
@@ -67,6 +71,8 @@ internal sealed class ServerListPage : IMenuPage
     {
         _focus.Sync();
         float listX = MathF.Floor((width - ListWidth) * 0.5f);
+        // The foot of the band stays free for the status line.
+        _view.Fit(bandBottom - bandTop - 58f, _browser.Rows.HasGroup ? MostRows : VisibleRows);
         _view.Layout(listX, bandTop + 18f, ListWidth);
         _footer.Layout(width, bandBottom);
         return new RectangleF(listX, bandTop, ListWidth, _footer.Bottom - bandTop);
@@ -74,7 +80,6 @@ internal sealed class ServerListPage : IMenuPage
 
     public MenuStep Update(in MenuFrame frame)
     {
-        _focus.Sync();
         MenuButtonRing<ServerStop> ring = _footer.Ring;
         if (_view.UpdateQuestion(in frame, _flow.Ui.CanvasWidth, _flow.Ui.CanvasHeight, this.ReducedMotion, out MenuFormAction answer))
         {
@@ -101,18 +106,18 @@ internal sealed class ServerListPage : IMenuPage
             _focus.Step(-1);
         }
 
-        if (_view.Click(in frame) is { } click)
+        if (_view.Click(in frame) is { } click && _browser.Rows.All[click.Index].Server is { } clicked)
         {
             _focus.Put(click.Index);
-            _browser.Select(_browser.Servers[click.Index]);
+            _browser.Select(clicked);
             if (click.IsDouble)
             {
-                return MenuStep.To(this.Join);
+                return this.TryJoin(clicked);
             }
         }
 
         GameServer active = _browser.Active(_focus.IsOnList ? _focus.Row : -1);
-        _footer.Allow(ServerBrowser.MayChange(active));
+        _footer.Allow(ServerBrowser.MayChange(active), _browser.MayJoin(active));
         ring.Show();
         bool activate = frame.Activate;
         ServerStop? pressed = ring.Update(in frame, activate);
@@ -121,10 +126,10 @@ internal sealed class ServerListPage : IMenuPage
             return this.Press(button, active);
         }
 
-        if (activate && _focus.IsOnList)
+        if (activate && _focus.IsOnList && _browser.Rows.All[_focus.Row].Server is { } focused)
         {
-            _browser.Select(_browser.Servers[_focus.Row]);
-            return MenuStep.To(this.Join);
+            _browser.Select(focused);
+            return this.TryJoin(focused);
         }
 
         return default;
@@ -135,6 +140,8 @@ internal sealed class ServerListPage : IMenuPage
     {
         if (_browser.Delete(server) is { } status)
         {
+            // The probes started anew, one for each server left: no row of the old list may ask for its own.
+            _focus.Sync();
             _status(status);
         }
     }
@@ -149,16 +156,35 @@ internal sealed class ServerListPage : IMenuPage
 
     public void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin)
     {
-        _view.DrawSkins(spriteBatch, skin, _browser.SelectedIndex);
+        ServerRows rows = _browser.Rows;
+        _view.DrawSkins(spriteBatch, skin, rows.IndexOf(_browser.Selected), _hasFace ??= this.HasFace);
         _footer.Ring.DrawSkins(spriteBatch, skin);
     }
 
     public void DrawGeometry(GeometryBatch geometry, BitmapFont font, in MenuCanvas canvas)
     {
+        ServerRows rows = _browser.Rows;
+        int chosen = rows.IndexOf(_browser.Selected);
         for (int i = _view.First; i < _view.End; i++)
         {
             RectangleF row = _view.Row(i);
-            ServerRowPainter.DrawGeometry(geometry, in row, _browser.StatusOf(i), _browser.Servers[i] == _browser.Selected);
+            switch (rows.All[i].Kind)
+            {
+                case ServerRowKind.Server:
+                    ServerRowPainter.DrawGeometry(geometry, in row, _browser.StatusOf(i), i == chosen);
+                    break;
+                case ServerRowKind.NearbyWorld:
+                    NearbyRowPainter.DrawWorld(geometry, in row, rows.All[i], i == chosen);
+                    break;
+                case ServerRowKind.NearbyHeading:
+                    NearbyRowPainter.DrawHeading(geometry, in row);
+                    break;
+                case ServerRowKind.NearbyNone:
+                default:
+                    NearbyRowPainter.DrawNone(geometry, in row);
+                    break;
+            }
+
             _view.DrawFocus(geometry, i, _focus.IsOnList && i == _focus.Row, canvas.Time);
         }
 
@@ -167,10 +193,20 @@ internal sealed class ServerListPage : IMenuPage
 
     public void DrawTexts(SpriteBatch spriteBatch, BitmapFont font, in MenuCanvas canvas)
     {
+        ServerRows rows = _browser.Rows;
+        int chosen = rows.IndexOf(_browser.Selected);
         for (int i = _view.First; i < _view.End; i++)
         {
             RectangleF row = _view.Row(i);
-            _painter.DrawTexts(spriteBatch, font, i - _view.First, _browser.Servers[i], _browser.StatusOf(i), in row, _browser.Servers[i] == _browser.Selected);
+            ServerRow shown = rows.All[i];
+            if (shown.Kind == ServerRowKind.Server)
+            {
+                _painter.DrawTexts(spriteBatch, font, i - _view.First, shown.Server!, _browser.StatusOf(i), in row, i == chosen);
+            }
+            else
+            {
+                _nearby.DrawTexts(spriteBatch, font, i - _view.First, shown, rows.IsDeaf, in row, i == chosen);
+            }
         }
 
         _footer.Ring.DrawTexts(spriteBatch, font);
@@ -185,7 +221,7 @@ internal sealed class ServerListPage : IMenuPage
         {
             case ServerStop.Join:
                 _browser.Select(active);
-                return MenuStep.To(this.Join);
+                return this.TryJoin(active);
             case ServerStop.Direct:
                 _entry.OpenDirect(_browser.Selected);
                 return this.OpenForm();
@@ -208,6 +244,19 @@ internal sealed class ServerListPage : IMenuPage
                 return default;
         }
     }
+
+    private MenuStep TryJoin(GameServer server)
+    {
+        if (_browser.MayJoin(server))
+        {
+            return MenuStep.To(this.Join);
+        }
+
+        _status(MenuStatus.Failed("multiplayer.lan_other_version"));
+        return default;
+    }
+
+    private bool HasFace(int index) => _browser.Rows.All[index].Kind is ServerRowKind.Server or ServerRowKind.NearbyWorld;
 
     private MenuStep OpenForm()
     {

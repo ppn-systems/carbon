@@ -1,20 +1,18 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.World.Interaction;
-using Carbon.Economy.Vendor;
 using Carbon.Items.Crafting;
 
 namespace Carbon.Desktop.Gameplay.Interaction;
 
 /// <summary>
-/// What the interact key does at a built crafting station. Which structure serves which station is
-/// <see cref="CraftingVenueRule.StationOf"/>'s, the rule the server asks.
+/// The act of each crafting station, read both ways. Which structure serves which station is
+/// <c>CraftingVenueRule.StationOf</c>'s, the rule the server asks.
 /// </summary>
 internal static class StationAct
 {
-    /// <summary>Gets the act at <paramref name="structure"/>, or <see cref="InteractionKind.None"/> for no station.</summary>
-    public static InteractionKind Of(StructureKind structure) => CraftingVenueRule.StationOf(structure) switch
+    /// <summary>Gets the act at <paramref name="station"/>, or <see cref="InteractionKind.None"/> for one the key does not serve.</summary>
+    public static InteractionKind Of(CraftingStation station) => station switch
     {
         CraftingStation.Forge => InteractionKind.Forge,
         CraftingStation.Workbench => InteractionKind.Craft,

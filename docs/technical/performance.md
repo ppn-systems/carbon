@@ -140,14 +140,20 @@ harness, not with a test in the tree.
 | One crossing with 200 others resident (9,884 chunks, no terrain generation) | 0.16–0.17 ms, 0.3 KB |
 | River cache after 200 players in one square and 160 lookups far away | 79 MB |
 | Importing 20,000 stored deltas | 46–54 ms, 31 MB |
+| Looking once a second for props that are due among 20,000 edited chunks, none due (on `1ec90246`, Intel Xeon at 2.30 GHz) | 0.2 ms |
 
 | Benchmark (`--job short`, range of three means) | Cost |
 | :--- | ---: |
-| `ChunkGenerationBenchmarks.PopulateChunk` | 0.88–1.03 ms, 0 B |
+| `ChunkGenerationBenchmarks.PopulateChunk` (on `fe296212`, Intel Xeon at 2.10 GHz) | 0.71–0.78 ms, 0 B |
 | `ChunkStreamingBenchmarks.CrossOneChunk` | 0.20–0.25 ms, 294 B |
 
 - Landmark sites are resolved on the thread pool ahead of the player
   ([ADR-114](../adr/ADR-114-landmark-sites-ahead-of-the-player.md)), so that work costs CPU the tick does not.
+- The same workers look for boss lairs in the cells within 4,096 units beyond a lair scan
+  (`BossLairSystem.PrepareDistance`). A cell that nobody looked at ahead, such as one a player is teleported to, costs the
+  tick 80 ms in the median and up to 293 ms, for the search may build river regions far from every player.
+- Every tile that movement, sight or pathfinding reads looks up its chunk and asks whether something is built there. A
+  table of recent chunks (`ResidentChunks`) and one bit per 16 by 16 tiles (`BuiltCells`) answer most of these reads.
 - The river cache counts a region shared by several players once. The price: a region that no player is near, but that
   something still samples (a village's residents), can be trimmed and built again on the tick.
 
@@ -158,8 +164,9 @@ Range of the means of two `--job short` rounds, recorded in `ecf4ca5`, cloud con
 
 | Benchmark | Mean |
 | :--- | ---: |
-| `SpatialHashGridRegionBenchmarks`, radius 1 cell | 74–87 ns |
-| `SpatialHashGridRegionBenchmarks`, radius 10 cells | 1.2–1.4 µs |
+| `SpatialHashGridRegionBenchmarks`, radius 1 cell (on `3df5212f`, Intel Xeon at 2.30 GHz) | 14 ns |
+| `SpatialHashGridRegionBenchmarks`, radius 10 cells (on `3df5212f`, Intel Xeon at 2.30 GHz) | 0.14–0.23 µs |
+| `SpatialHashGridRegionBenchmarks`, what a player sees among 2,400 entities (on `ee6d5942`, Intel Xeon at 2.10 GHz) | 1.3–1.5 µs |
 | `WorldCollisionBenchmarks.ResolveCircle` | 0.50–0.72 µs |
 | `WorldCollisionBenchmarks.Raycast` | 2.47–2.48 µs |
 | `WorldCollisionBenchmarks.PeekTile` | 30–32 ns |
@@ -169,11 +176,11 @@ Range of the means of two `--job short` rounds, recorded in `ecf4ca5`, cloud con
 | `WorldTickBenchmarks`, 200 together | 0.45–0.51 ms |
 | `WorldTickBenchmarks`, 200 spread | 24.0–29.7 ms |
 
-`ShapeDrawingBenchmarks`, three runs on the same machine, mean times, nothing allocated:
+`ShapeDrawingBenchmarks` on `1ec90246`, Intel Xeon at 2.30 GHz, two runs, mean times, nothing allocated:
 
 | Armed hero (µs) | Twenty monsters (µs) | Wood of forty trees (µs) | A chunk's details, baked (µs) |
 | :--- | :--- | :--- | :--- |
-| 11.9–12.4 | 83.1–85.2 | 451–473 | 34.7–35.6 |
+| 8.7–8.9 | 49–65 | 282–287 | 30.6–31.6 |
 
 ### Client frame
 
@@ -309,7 +316,7 @@ completed, which fails a run.
 
 | Candidate | Measured cost | Why not taken |
 | :--- | :--- | :--- |
-| Replication of players standing together (`SpatialAoiTracker`, `PlayerObservationStep`) | about 4 ms of a 7–9 ms tick at 200 together | Not measured again since the other changes |
+| Replication of players standing together (`SpatialAoiTracker`, `PlayerObservationStep`) | about half of a 3.4 ms tick at 200 together (on `f1ee48c0`, cloud container, 4 vCPU) | The budget is met |
 | AI behaviour of the monsters that still think | 4.2 ms of a 15.7 ms tick at 200 spread | The budget is met |
 | Movement of every entity | 3.7 ms of the same tick | The budget is met |
 | Monster steering raycasts and navigation clearance | not measured on its own since spatial lookups got cheaper | Fewer rays would change monster behaviour; needs its own measurement and proof |

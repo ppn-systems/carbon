@@ -58,6 +58,12 @@ internal static class CastPoser
                 tip = held + BiteDip;
                 bent = beat.Progress;
                 break;
+            case CastMoment.Fight:
+                // The rod is dragged down and eased again as the fish pulls; harder while it is off the zone.
+                float drag = scene.Still ? 0f : MathF.Sin(beat.Age * (scene.Slipping ? 17f : 8f)) * (scene.Slipping ? 7f : 4f);
+                tip = held + BiteDip + drag;
+                bent = 1f;
+                break;
             case CastMoment.Lift:
                 float free = Math.Clamp((beat.Progress - CastStory.BreakShare) / (1f - CastStory.BreakShare), 0f, 1f);
                 tip = float.Lerp(held + BiteDip, view == RigView.Front ? -20f : Lifted, free);
@@ -84,7 +90,7 @@ internal static class CastPoser
         (float sin, float cos) = MathF.SinCos(angle);
         Vector2 pull = scene.Water - (fisher - new Vector2(0f, HandHeight));
         int side = (cos * pull.Y) - (sin * pull.X) >= 0f ? 1 : -1;
-        int bend = side * (int)MathF.Round(bent * CompiledItemVectorArt.BendSteps);
+        int bend = side * (int)MathF.Round(bent * BentRod.Steps);
         string clip = view == RigView.Side ? HoldSideClip : HoldClip;
         return new CastPose(clip, angle, bend, ShowsRod: true);
     }

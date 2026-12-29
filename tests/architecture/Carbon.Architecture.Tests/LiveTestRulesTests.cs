@@ -93,25 +93,32 @@ public sealed partial class LiveTestRulesTests
     }
 
     [Fact]
-    public void CiWorkflow_RunsTheLiveScenariosInAThreeMinuteStepOfTheDesktopJob()
+    public void CiWorkflow_RunsTheLiveScenariosInAThreeMinuteStepOfTheLiveJob()
     {
         const string Run = "run: dotnet test tests/Carbon.Desktop.Tests.slnx -c Release --no-build --filter ";
         string workflow = File.ReadAllText(Path.Combine(RepositoryLayout.Root, ".github", "workflows", "ci.yml")).ReplaceLineEndings("\n");
-        int start = workflow.IndexOf("\n  test-desktop:\n", StringComparison.Ordinal);
-        string job = workflow[start..workflow.IndexOf("\n  test-host:\n", start, StringComparison.Ordinal)];
-        string[] steps = job.Split("\n      - ");
-        int rest = Array.FindIndex(steps, static s => s.StartsWith("name: Test desktop\n", StringComparison.Ordinal));
 
-        job.Should().NotContain("matrix:", "parallel jobs are what CI waits for, so the desktop tests are one job");
-        steps[rest].Should().Contain("run: python3 -I tools/ci/shards.py run tests/Carbon.Desktop.Tests.slnx ")
-            .And.Contain("--exclude Carbon.Desktop.Tests.Live. ");
-        steps[rest + 1].Should().StartWith("name: Test two live clients\n")
-            .And.Contain(Run + "\"FullyQualifiedName~Carbon.Desktop.Tests.Live.\"")
+        int desktopStart = workflow.IndexOf("\n  test-desktop:\n", StringComparison.Ordinal);
+        string desktopJob = workflow[desktopStart..workflow.IndexOf("\n  test-live:\n", desktopStart, StringComparison.Ordinal)];
+        desktopJob.Should().Contain("run: python3 -I tools/ci/shards.py run tests/Carbon.Desktop.Tests.slnx ")
+            .And.Contain("--exclude Carbon.Desktop.Tests.Live. ")
+            .And.Contain("tools/ci/trx.py check");
+
+        int liveStart = workflow.IndexOf("\n  test-live:\n", StringComparison.Ordinal);
+        string liveJob = workflow[liveStart..workflow.IndexOf("\n  test-host:\n", liveStart, StringComparison.Ordinal)];
+        string[] steps = liveJob.Split("\n      - ");
+        int liveStep = Array.FindIndex(steps, static s => s.StartsWith("name: Test two live clients\n", StringComparison.Ordinal));
+
+        liveJob.Should().NotContain("matrix:", "real loopback servers and clients run once on a quiet runner")
+            .And.Contain("needs.changes.outputs.desktop == 'true'");
+        steps[liveStep].Should().Contain(Run + "\"FullyQualifiedName~Carbon.Desktop.Tests.Live.\"")
             .And.Contain("timeout-minutes: 3\n")
+            .And.Contain("if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}");
+        steps[liveStep + 1].Should().StartWith("name: Test load bots\n")
             .And.Contain("if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}", "it runs when the step before it failed");
-        steps[rest + 2].Should().Contain("tools/ci/trx.py check")
-            .And.Contain("=${{ steps.test.outcome }}")
-            .And.Contain("=${{ steps.live.outcome }}");
+        steps[liveStep + 2].Should().Contain("tools/ci/trx.py check")
+            .And.Contain("=${{ steps.live.outcome }}")
+            .And.Contain("=${{ steps.load-bots.outcome }}");
     }
 
     private static HashSet<string> ClaimedSends(IEnumerable<SyntaxTree> trees) =>

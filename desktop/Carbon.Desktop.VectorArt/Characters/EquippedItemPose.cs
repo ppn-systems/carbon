@@ -136,7 +136,10 @@ internal static class EquippedItemPose
         float totalRot = tipAngle is { } aimed ? aimed + (MathF.PI * 0.25f) : baseItemRot + swingOffset;
         float itemScale = uniformScale * item.WorldScale * 0.9f;
         Vector2 rotatedGrip = RigTilt.Rotate(item.GripPoint * itemScale, totalRot);
-        return new HeldItemPose(handWorld, handWorld - rotatedGrip, totalRot, itemScale);
+        float wound = view == RigView.Side && RigPoser.WindsUp(in action) ? RigPoser.WoundReach(rig, in frontArmPose) : 0f;
+        float slide = ((HeldRest.Slide(rest, view) * restWeight) + wound) * uniformScale;
+        Vector2 along = RigTilt.Rotate(new Vector2(slide, 0f), totalRot - (MathF.PI * 0.25f));
+        return new HeldItemPose(handWorld, handWorld - rotatedGrip + along, totalRot, itemScale);
     }
 
     /// <summary>Gets the world position of the front hand (the weapon grip) for an evaluated front-arm bone.</summary>

@@ -24,6 +24,22 @@ internal sealed class KnownVillages(ExploredMap map)
     /// <summary>Gets the name of the nearest known village to a tile, or <see langword="null"/> when none is near.</summary>
     public string? NameNear(int tileX, int tileY) => NameNear(map.Chunks.Landmarks, map.WorldSeed, tileX, tileY);
 
+    /// <summary>Gets the name of the village centred on a tile when the player has seen it, or <see langword="null"/>.</summary>
+    public string? NameAt(int tileX, int tileY)
+    {
+        IReadOnlyList<MapLandmark> places = map.Chunks.Landmarks;
+        for (int i = 0; i < places.Count; i++)
+        {
+            MapLandmark place = places[i];
+            if (place.TileX == tileX && place.TileY == tileY && place.Type.IsVillage())
+            {
+                return NameOf(in place, map.WorldSeed);
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>Gets the name of the nearest village of <paramref name="places"/> to a tile, or <see langword="null"/>.</summary>
     public static string? NameNear(IReadOnlyList<MapLandmark> places, ulong seed, int tileX, int tileY) =>
         TryFind(places, tileX, tileY, out MapLandmark village) ? NameOf(in village, seed) : null;

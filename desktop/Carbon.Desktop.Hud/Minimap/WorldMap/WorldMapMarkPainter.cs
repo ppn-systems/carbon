@@ -93,6 +93,9 @@ internal static class WorldMapMarkPainter
             case MapMarkKind.OutpostFreed:
                 LandmarkGlyphs.DrawOutpostFreed(batch, at, LandmarkGlyphs.WorldMapCell);
                 break;
+            case MapMarkKind.Inn:
+                LandmarkGlyphs.DrawInn(batch, at, LandmarkGlyphs.WorldMapCell);
+                break;
             case MapMarkKind.Party:
                 PartyMapMarkers.Draw(batch, at);
                 break;

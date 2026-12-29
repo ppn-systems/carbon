@@ -139,6 +139,7 @@ public sealed class FishingStoryTests
             FishingPhase.Waiting, FishingPhase.Missed, FishingPhase.Missed,
             FishingPhase.Waiting, FishingPhase.Bite, FishingPhase.Missed, FishingPhase.Missed,
             FishingPhase.Waiting, FishingPhase.Cancelled,
+            FishingPhase.Waiting, FishingPhase.Bite, FishingPhase.Fighting, FishingPhase.Fighting, FishingPhase.Lost,
         ];
         int round = said.Length * 60;
         int seen = 0;
@@ -187,7 +188,7 @@ public sealed class FishingStoryTests
         List<string> over = [];
         foreach (Direction8 direction in s_directions)
         {
-            foreach (FishingPhase phase in new[] { FishingPhase.Waiting, FishingPhase.Bite, FishingPhase.Caught, FishingPhase.Missed, FishingPhase.Cancelled })
+            foreach (FishingPhase phase in new[] { FishingPhase.Waiting, FishingPhase.Bite, FishingPhase.Fighting, FishingPhase.Caught, FishingPhase.Lost, FishingPhase.Missed, FishingPhase.Cancelled })
             {
                 foreach (bool afterBite in new[] { false, true })
                 {

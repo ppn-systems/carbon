@@ -9,16 +9,18 @@ using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Rendering.World.Terrain.Seams;
 using Carbon.Desktop.Rendering.World.Terrain.Shores;
+using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Biomes;
 using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Data;
-using Carbon.Maps.Landmarks;
 using Carbon.Maps.Caverns;
+using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
+using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;
@@ -614,6 +616,43 @@ public sealed class TerrainGroundAndShoreTests
                 yield return (MathF.Min(a.X, MathF.Min(b.X, c.X)), MathF.Max(a.X, MathF.Max(b.X, c.X)), vertices[i].Kind);
             }
         }
+    }
+
+    [Theory]
+    [InlineData(BiomeKind.DuneDesert, BiomeKind.DuneDesert)]
+    [InlineData(BiomeKind.BeachSand, BiomeKind.BeachSand)]
+    [InlineData(BiomeKind.FrozenTundra, BiomeKind.FrozenTundra)]
+    [InlineData(BiomeKind.AlpinePeaks, BiomeKind.AlpinePeaks)]
+    public void Sand_and_snow_lie_over_the_edge_of_paving(BiomeKind land, BiomeKind drifts)
+    {
+        uint drift = (drifts is BiomeKind.DuneDesert or BiomeKind.BeachSand ? SunShadow.Shade(72) : FreshSnow.Light).PackedValue;
+
+        PavedTile(land).Should().Contain(vertex => vertex.Color == drift);
+        PavedTile(BiomeKind.LushPlains).Should().NotContain(vertex => vertex.Color == drift, "grass only leans over");
+    }
+
+    [Fact]
+    public void Snow_over_green_is_lit_where_it_faces_the_light_and_shaded_where_it_faces_away()
+    {
+        static BiomeKind SnowWest(int x, int y) => x < 16 ? BiomeKind.FrozenTundra : BiomeKind.LushPlains;
+        static BiomeKind SnowEast(int x, int y) => x < 16 ? BiomeKind.LushPlains : BiomeKind.FrozenTundra;
+        uint shade = new ColorRgba(0x9A, 0xA6, 0xC8, 255).PackedValue;
+        uint lit = FreshSnow.Light.PackedValue;
+
+        GroundVertex[] facingEast = Bake(SnowWest, 0, detail: false);
+        GroundVertex[] facingWest = Bake(SnowEast, 0, detail: false);
+
+        facingEast.Should().Contain(vertex => vertex.Color == shade).And.NotContain(vertex => vertex.Color == lit);
+        facingWest.Should().Contain(vertex => vertex.Color == lit).And.NotContain(vertex => vertex.Color == shade);
+    }
+
+    private static GroundVertex[] PavedTile(BiomeKind land)
+    {
+        ChunkWorld2D world = new(new BiomeGridGenerator((_, _) => land), tileSize: TileSize);
+        world.Buildings.ForcePlaceStructure(8, 8, StructureKind.StoneFloor);
+        ChunkMeshBuilder builder = new();
+        new ChunkGeometryBaker().Bake(builder, world.Chunks.GetOrCreate(0, 0), world, art: null);
+        return builder.Vertices.ToArray();
     }
 
     private static GroundVertex[] Bake(Func<int, int, BiomeKind> biomeAt, int chunkX, bool detail = true)

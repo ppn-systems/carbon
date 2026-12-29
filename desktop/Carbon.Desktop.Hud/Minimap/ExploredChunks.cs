@@ -14,6 +14,7 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Landmarks.Balloons;
 using Carbon.Maps.Landmarks.Outposts;
+using Carbon.Maps.Landmarks.Places;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Hud.Minimap;
@@ -220,6 +221,7 @@ internal sealed class ExploredChunks
 
         this.RecordBalloon(chunk, world);
         this.RecordOutpost(chunk, world);
+        this.RecordPlaces(chunk, world);
 
         MapLandmarkKind caveKind = MapLandmarkMapper.FromCavePortal(world.Generator.CavePortalKind);
         if (caveKind != MapLandmarkKind.None && world.Generator.Caves is { } caves)
@@ -258,6 +260,26 @@ internal sealed class ExploredChunks
         {
             _ = _banners.Add(key);
             _ = _map.AddPoi(site.TileX, site.TileY, MapLandmarkKind.OutpostHeld);
+        }
+    }
+
+    // Every kind of lone place is marked the same way, once the chunk it stands in is seen.
+    private void RecordPlaces(Chunk2D chunk, ChunkWorld2D world)
+    {
+        if (world.Generator is not IPlaceWorld { Places: { } places })
+        {
+            return;
+        }
+
+        for (int i = 0; i < places.Count; i++)
+        {
+            PlaceSites sites = places[i];
+            (int cellX, int cellY) = sites.CellOfTile(chunk.ChunkX * Chunk2D.Size, chunk.ChunkY * Chunk2D.Size);
+            if (sites.TryPeekCell(cellX, cellY, out PlaceSite site) &&
+                Chunk2D.ToChunkCoord(site.TileX) == chunk.ChunkX && Chunk2D.ToChunkCoord(site.TileY) == chunk.ChunkY)
+            {
+                _ = _map.AddPoi(site.TileX, site.TileY, MapLandmarkMapper.FromPlace(sites.Kind));
+            }
         }
     }
 

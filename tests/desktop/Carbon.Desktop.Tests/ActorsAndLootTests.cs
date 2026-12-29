@@ -210,7 +210,7 @@ public sealed class ActorsAndLootTests
             ActorStatusPainter.Draw(batch, new Vector2(100f, 100f), 7f, 35f, SignLevels.Whole(effects), 1.3f, 5);
         });
 
-        (Glyphs(ActorStatusPainter.Glyphs).Count / 4).Should().BeLessThanOrEqualTo(30);
+        (Glyphs(ActorStatusPainter.Glyphs).Count / 4).Should().BeLessThanOrEqualTo(ActorStatusPainter.MaxQuads);
         foreach (ActorVisualEffectMask one in Enum.GetValues<ActorVisualEffectMask>().Where(m => m != 0 && (ActorStatusPainter.Glyphs & m) == m))
         {
             (Glyphs(one).Count / 4).Should().BeInRange(1, ActorStatusPainter.MaxQuads, one.ToString());

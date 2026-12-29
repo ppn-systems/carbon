@@ -4,10 +4,11 @@ using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Landmarks.Places;
 
 namespace Carbon.Maps.Landmarks;
 
-/// <summary>The places <c>/locate</c> finds: the points of interest, the biomes and the cave portals.</summary>
+/// <summary>The places <c>/locate</c> finds: the points of interest, the lone places, the biomes and the cave portals.</summary>
 public static class PlaceNames
 {
     /// <summary>The way into a cavern.</summary>
@@ -33,6 +34,11 @@ public static class PlaceNames
         foreach (BiomeKind biome in Enum.GetValues<BiomeKind>())
         {
             names.Add(biome.ToString());
+        }
+
+        foreach (PlaceKind kind in Enum.GetValues<PlaceKind>())
+        {
+            names.Add(kind.ToString());
         }
 
         names.Sort(StringComparer.OrdinalIgnoreCase);

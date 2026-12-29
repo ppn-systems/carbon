@@ -36,7 +36,7 @@ internal sealed class InventoryPointerCards(CharacterMarks marks, CreativeCatalo
         {
             RectangleF anchor = InventoryModalLayout.GetSlotRect(in layout, hoveredSlot);
             this.Slot.Render(
-                in frame, in slots[hoveredSlot], in anchor, hoveredSlot,
+                frame.CardSurface, in slots[hoveredSlot], in anchor, hoveredSlot,
                 actions: ItemCardActions.QuickMove | ItemCardActions.Split | ItemCardActions.Favorite,
                 favorite: marks.IsFavorite(slots[hoveredSlot].ItemId));
             this.Catalog.Hide();

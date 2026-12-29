@@ -41,7 +41,7 @@ internal sealed class DefenceParts
         Defence.HornGround hornGround = new(
             built.Ground.Simulation, built.Ground.ChunkWorld, posts, built.Dependencies.StructureCatalog, built.Dependencies.WorldKind, built.Creature.CreatureContent.Spawning.VillageSafeMarginTiles, built.Dependencies.TileSize);
         Defence.PlotClaims plotClaims = new(built.Settlement.Defence, raidMarks, raidRules);
-        Defence.RaidMuster raidMuster = new(built.Settlement.Defence, raidMarks, built.Character.Changes, this.RaidDefenders, built.Character.ProgressionService, raidWaves, raidStatus);
+        Defence.RaidMuster raidMuster = new(built.Settlement.Defence, raidMarks, built.Character.Changes, this.RaidDefenders, built.Character.DerivedStats, raidWaves, raidStatus);
         this.WarHorn = new Defence.WarHorn(hornGround, plotClaims, built.Character.BagLocks, owedHorns, raidMuster, raidStatus)
         {
             Doors = built.Ground.ShutdownDoors,
@@ -53,7 +53,7 @@ internal sealed class DefenceParts
         Monsters.MonsterGear gear = new(built.Ground.Simulation, built.Ground.Entropy, built.Ground.Clock, built.Ground.Tables, built.Ground.Traits.IsArena);
         this.MonsterBirths = new Monsters.MonsterBirths(
             built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Creature.CreatureCatalog, built.Ground.Ids, spawnedRules, gear,
-            new Monsters.MonsterWorth(built.Character.ProgressionService, built.Creature.Creatures));
+            new Monsters.MonsterWorth(built.Character.DerivedStats, built.Creature.Creatures));
         Monsters.MonsterSummons summons = new(
             built.Ground.Simulation, built.Creature.CreatureCatalog, spawnedRules,
             new Monsters.SummonPlaces(built.Ground.ChunkWorld, built.Dependencies.TileSize),

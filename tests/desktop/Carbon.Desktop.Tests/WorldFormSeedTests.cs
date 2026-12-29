@@ -73,6 +73,39 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         scene.Form.Controls.Seed.Text.Should().Be("41");
     }
 
+    [Theory]
+    [InlineData(1280)]
+    [InlineData(820)]
+    public void WorldForm_WithRoomForItsMap_CentresTheTwoAsOnePair(int width)
+    {
+        using SingleplayerWorldScene scene = new(_flow);
+        scene.Enter(_context);
+        scene.OpenCreateMode();
+        WorldFormPage form = scene.Form;
+
+        _ = form.Layout(width, 76f, 596f);
+
+        // The map's plate reaches six past the map on each side.
+        float left = form.Controls.Name.Bounds.X;
+        float right = width - (form.Land.Map.Right + 6f);
+        form.Land.Map.Width.Should().BeGreaterThan(0f);
+        right.Should().BeApproximately(left, 1f);
+    }
+
+    [Fact]
+    public void WorldForm_WithNoRoomForAMap_CentresTheFormAlone()
+    {
+        using SingleplayerWorldScene scene = new(_flow);
+        scene.Enter(_context);
+        scene.OpenCreateMode();
+        WorldFormPage form = scene.Form;
+
+        _ = form.Layout(700, 76f, 596f);
+
+        form.Land.Map.Width.Should().Be(0f);
+        form.Controls.Name.Bounds.X.Should().Be(90f);
+    }
+
     [Fact]
     public async Task WorldForm_WithItsPictureShown_AllocatesNothingInAnIdleFrame()
     {

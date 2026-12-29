@@ -47,6 +47,7 @@ internal sealed class InteractionPromptWidget
         InteractionKind.ExitCave => "interact.exit_cave",
         InteractionKind.Waystone => "interact.waystone",
         InteractionKind.BountyBoard => "interact.bounty_board",
+        InteractionKind.InnBoard => "interact.inn_board",
         InteractionKind.SkillMaster => "interact.skill_master",
         InteractionKind.LuckyWheel => "interact.lucky_wheel",
         InteractionKind.Tower => "interact.tower",
@@ -101,6 +102,9 @@ internal sealed class InteractionPromptWidget
         skin.DrawInset(spriteBatch, in box, UiPalette.WindowFill, UiPalette.BorderOuter);
         DrawKeyCap(spriteBatch, skin, in keyCap);
     }
+
+    /// <summary>Gets the room the prompt takes, so that another can keep clear of it; empty when it shows nothing.</summary>
+    internal RectangleF Bounds(BitmapFont font, in InteractionPrompt prompt) => this.Stack(font, in prompt);
 
     /// <summary>Draws the cap a key's name stands on.</summary>
     internal static void DrawKeyCap(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF cap) =>

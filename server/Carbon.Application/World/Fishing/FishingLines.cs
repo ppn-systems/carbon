@@ -6,6 +6,7 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Items.Containers;
+using Carbon.Simulation.Fishing;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Fishing;
@@ -18,9 +19,9 @@ internal sealed class FishingLines(
     WorldSimulation simulation,
     WorldTables tables,
     BagLocks bags,
-    IWorldClock clock,
+    LineClock time,
     LineNews news,
-    ushort tickRate)
+    BaitSupply bait)
 {
     /// <summary>Whether this player can fish at all, and where they stand.</summary>
     public bool TryGetFisherLocked(PlayerState state, out Vector2 position)
@@ -39,13 +40,13 @@ internal sealed class FishingLines(
     public void StartLocked(PlayerState state, FishingLine line, ulong waitTicks)
     {
         line.Phase = FishingPhase.Waiting;
-        line.BiteTick = clock.CurrentTick + waitTicks;
+        line.BiteTick = time.Clock.CurrentTick + waitTicks;
         line.Still = new StandingStill(simulation.Entities.GetTransform(state.Entity).Position, simulation.Entities.GetHealth(state.Entity).Current);
         state.Fishing = line;
         news.ThrownLocked(state, in line);
     }
 
-    /// <summary>Breaks casts, signals bites and expires windows. Runs once per tick; allocates nothing.</summary>
+    /// <summary>Breaks casts, signals bites, expires windows and abandoned contests. Runs once per tick; allocates nothing.</summary>
     public void StepLocked()
     {
         foreach (KeyValuePair<ulong, PlayerState> pair in players)
@@ -64,15 +65,22 @@ internal sealed class FishingLines(
 
             ref FishingLine line = ref state.Fishing;
             line.Still.See(simulation.Entities.GetHealth(state.Entity).Current);
-            if (line.Phase == FishingPhase.Waiting && clock.CurrentTick >= line.BiteTick)
+            if (line.Phase == FishingPhase.Waiting && time.Clock.CurrentTick >= line.BiteTick)
             {
                 line.Phase = FishingPhase.Bite;
-                line.BiteTick = clock.CurrentTick;
+                line.BiteTick = time.Clock.CurrentTick;
+                bait.UseOneLocked(state, line.BaitId);
                 news.BitLocked(state, in line);
             }
-            else if (line.Phase == FishingPhase.Bite && tables.Fishing!.EndsBite(clock.CurrentTick - line.BiteTick, tickRate))
+            else if (line.Phase == FishingPhase.Bite && tables.Fishing!.EndsBite(time.Clock.CurrentTick - line.BiteTick, time.TickRate))
             {
                 this.EndLocked(state, FishingPhase.Missed);
+            }
+            else if (line.Phase == FishingPhase.Fighting &&
+                FishFightReferee.IsBehind(in line.Fight!.State, line.Fight.Elapsed(time.Clock.CurrentTick, time.TickRate)))
+            {
+                // ADR-208 D5: an angler who stops playing loses the fish.
+                this.EndLocked(state, FishingPhase.Lost);
             }
         }
     }
@@ -90,12 +98,14 @@ internal sealed class FishingLines(
         }
 
         ItemSlot held = state.Inventory.GetSlot(line.Slot);
-        return held.ItemId != line.RodItemId ||
+        // The wait was rolled for the bait, so taking it off the hook before the bite ends the cast (ADR-209 D8).
+        bool baitGone = line.Phase == FishingPhase.Waiting && line.BaitId != 0U && !BaitSupply.Holds(state, line.BaitId);
+        return baitGone || held.ItemId != line.RodItemId ||
             line.Still.IsBroken(simulation.Entities.GetTransform(state.Entity).Position, simulation.Entities.GetHealth(state.Entity).Current);
     }
 
     /// <summary>The one way a line ends. Does nothing without one.</summary>
-    public void EndLocked(PlayerState state, FishingPhase result, uint itemId = 0U)
+    public void EndLocked(PlayerState state, FishingPhase result, CatchReport caught = default)
     {
         if (!state.Fishing.IsActive)
         {
@@ -104,7 +114,7 @@ internal sealed class FishingLines(
 
         FishingLine line = state.Fishing;
         state.Fishing = default;
-        news.EndedLocked(state, in line, result, itemId);
+        news.EndedLocked(state, in line, result, in caught);
     }
 
     private bool CanHoldLineLocked(PlayerState state) =>

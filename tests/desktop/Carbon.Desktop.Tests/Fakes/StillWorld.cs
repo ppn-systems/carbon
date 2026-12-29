@@ -158,6 +158,14 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
 
     FishingView Carbon.Desktop.Abstractions.World.Fishing.IFishingSession.View => this.LocalFishing;
 
+    Carbon.Desktop.Abstractions.World.Fishing.FishFightView Carbon.Desktop.Abstractions.World.Fishing.IFishingSession.Fight => this.LocalFight;
+
+    void Carbon.Desktop.Abstractions.World.Fishing.IFishingSession.Advance(float seconds, bool held)
+    {
+    }
+
+    public Carbon.Desktop.Abstractions.World.Fishing.FishFightView LocalFight { get; set; }
+
     public Carbon.Desktop.Abstractions.World.Fishing.IFishingSession Fishing => this;
 
     public Carbon.Desktop.Abstractions.World.Farming.IFarmingSession Farming => QuietFeatures.Instance;

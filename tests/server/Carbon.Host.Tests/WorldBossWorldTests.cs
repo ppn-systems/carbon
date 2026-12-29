@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Creatures.Bounties;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -617,7 +618,7 @@ public sealed class WorldBossWorldTests(ITestOutputHelper output)
         WorldBossFixture f = new(players: 2);
         f.Raise();
         ushort kind = f.World.BossFight.Archetype;
-        f.World.Shared.Bounties!.Service.UpdatePolicy(new BountyBoardPolicy([kind], [kind], [kind]));
+        f.World.Shared.Bounties!.Service.UpdatePolicy(new BountyBoardPolicy(BountyPools.Of([kind], [kind], [kind]), BountyBoardPolicy.Default.LuckyTicketItemId));
         f.World.LeaveWorld(1UL);
         f.Enter(1UL);
         f.Protect();

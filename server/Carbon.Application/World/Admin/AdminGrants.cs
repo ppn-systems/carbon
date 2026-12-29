@@ -94,7 +94,7 @@ internal sealed class AdminGrants(
         bool powerChanged = target.Power != desired;
         target.Power = desired;
         (float Health, float Mana, float Stamina) previousMax = VitalPools.Capture(target);
-        gear.RecomputeDerivedStats(target);
+        gear.RecomputeStats(target);
         VitalPools.AddGrowth(simulation, target, previousMax);
         target.IsStatsDirty = true;
         characters.MarkDirty(target, inventoryChanged: false);

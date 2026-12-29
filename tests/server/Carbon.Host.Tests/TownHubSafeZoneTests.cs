@@ -17,6 +17,8 @@ using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Testing;
 using FluentAssertions;
+using Carbon.Contracts.Entities.Attacks;
+using Carbon.Progression.Skills;
 using Microsoft.Data.Sqlite;
 using Xunit;
 
@@ -36,6 +38,8 @@ public sealed class TownHubSafeZoneTests
         using Fixture f = await Fixture.CreateAsync(WorldKind.TownHub);
 
         f.World.EnqueueAttackInput(Conn, 0UL, Vector2.Zero, 0).Should().Be(OpStatus.Forbidden);
+        f.World.EnqueueAttackInput(Conn, 0UL, Vector2.Zero, AbilityInputEncoding.EncodeSkill(SkillCatalog.WhirlwindId))
+            .Should().Be(OpStatus.Forbidden);
         f.World.HasPendingAttackForConnection(Conn).Should().BeFalse("a safe-zone attack must not queue for the tick");
     }
 

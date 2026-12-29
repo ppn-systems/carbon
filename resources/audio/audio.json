@@ -1800,6 +1800,35 @@
       "maxDistance": 720
     },
     {
+      "id": "fishing_reel",
+      "files": [
+        "sfx/ui/click_3.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.18,
+      "pitchMin": 1.5,
+      "pitchMax": 1.7,
+      "volumeJitter": 0.08,
+      "maxInstances": 2,
+      "cooldownMs": 100,
+      "priority": 30
+    },
+    {
+      "id": "fishing_slip",
+      "files": [
+        "sfx/combat/bow_twang_1.ogg",
+        "sfx/combat/bow_twang_2.ogg"
+      ],
+      "bus": "sfx",
+      "volume": 0.22,
+      "pitchMin": 0.7,
+      "pitchMax": 0.8,
+      "volumeJitter": 0.08,
+      "maxInstances": 2,
+      "cooldownMs": 400,
+      "priority": 40
+    },
+    {
       "id": "fishing_snap",
       "files": [
         "sfx/combat/bow_twang_1.ogg",

@@ -44,9 +44,9 @@ internal sealed class GroundCollision
 
         int currentTileX = (int)MathF.Floor(position.X / _tileSize);
         int currentTileY = (int)MathF.Floor(position.Y / _tileSize);
-        byte currentTileHeight = _ground.PeekTile(currentTileX, currentTileY).HeightLevel;
-        byte currentHeight = _surface.HeightLevelAt(position);
-        bool inChamferCutaway = currentHeight != currentTileHeight;
+        MapTile currentTile = _ground.PeekTile(currentTileX, currentTileY);
+        byte currentHeight = _surface.HeightLevelAt(position, currentTileX, currentTileY, currentTile.HeightLevel);
+        bool inChamferCutaway = currentHeight != currentTile.HeightLevel;
         bool waterBound = TerrainMask.IsWaterBound(terrainMask);
         bool currentHasDeck = !waterBound && _decks.IsBridgeAt(currentTileX, currentTileY);
 
@@ -54,15 +54,16 @@ internal sealed class GroundCollision
         {
             for (int tx = minTileX; tx <= maxTileX; tx++)
             {
-                MapTile tile = _ground.PeekTile(tx, ty);
-                bool hasDeck = !waterBound && _decks.IsBridgeAt(tx, ty);
+                bool isCurrent = tx == currentTileX && ty == currentTileY;
+                MapTile tile = isCurrent ? currentTile : _ground.PeekTile(tx, ty);
+                bool hasDeck = isCurrent ? currentHasDeck : !waterBound && _decks.IsBridgeAt(tx, ty);
                 bool isImpassable = ClosedGround.Closes(in tile, hasDeck, terrainMask);
 
                 if (!isImpassable && !hasDeck && !currentHasDeck && tile.HeightLevel > currentHeight &&
                     _surface.TryGetCutCorner(tx, ty, tile.HeightLevel, out ChamferSide side, out byte lowerHeight) &&
                     lowerHeight == currentHeight)
                 {
-                    if (!_walkability.IsOpen(tx, ty, terrainMask))
+                    if (!_walkability.IsOpen(tx, ty, in tile, terrainMask))
                     {
                         isImpassable = true;
                     }
@@ -77,13 +78,13 @@ internal sealed class GroundCollision
                     }
                 }
 
-                if (!isImpassable && !hasDeck && !currentHasDeck && (tx != currentTileX || ty != currentTileY))
+                if (!isImpassable && !hasDeck && !currentHasDeck && !isCurrent)
                 {
                     // Out of a cut corner the body stands lower than its tile says, so the step is judged by that height.
                     isImpassable = inChamferCutaway
-                        ? !_walkability.IsOpen(tx, ty, terrainMask) ||
+                        ? !_walkability.IsOpen(tx, ty, in tile, terrainMask) ||
                             (tile.HeightLevel != currentHeight && !CanJumpBetween(terrainMask, currentHeight, tile.HeightLevel))
-                        : !_walkability.CanTraverse(currentTileX, currentTileY, tx, ty, terrainMask);
+                        : !_walkability.CanTraverse(currentTileX, currentTileY, in currentTile, tx, ty, in tile, terrainMask);
                 }
 
                 if (!isImpassable)

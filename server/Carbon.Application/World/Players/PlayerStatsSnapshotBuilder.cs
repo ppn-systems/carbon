@@ -5,7 +5,6 @@ using System;
 using System.Collections.Generic;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Needs;
-using Carbon.Application.World.Progression;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Data.Registry;
 using Carbon.Simulation.ECS.Components;
@@ -23,7 +22,6 @@ namespace Carbon.Application.World.Players;
 internal sealed class PlayerStatsSnapshotBuilder
 {
     private readonly WorldSimulation _simulation;
-    private readonly CharacterProgressionService _progression;
     private readonly NeedsService _needs;
     private readonly AbilityCooldowns _cooldowns;
     private readonly ushort _tickRate;
@@ -31,21 +29,18 @@ internal sealed class PlayerStatsSnapshotBuilder
 
     /// <summary>Initializes a new instance of the <see cref="PlayerStatsSnapshotBuilder"/> class.</summary>
     /// <param name="simulation">World simulation (health components).</param>
-    /// <param name="progression">Progression tuning (XP curve and stat point budget).</param>
     /// <param name="needs">Survival needs (their snapshot rides along).</param>
     /// <param name="cooldowns">The cooldowns still running.</param>
     /// <param name="tickRate">Fixed simulation tick rate (ticks to seconds).</param>
     /// <param name="tables">The tables as they are when read.</param>
     public PlayerStatsSnapshotBuilder(
         WorldSimulation simulation,
-        CharacterProgressionService progression,
         NeedsService needs,
         AbilityCooldowns cooldowns,
         ushort tickRate,
         WorldTables tables)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
-        _progression = progression ?? throw new ArgumentNullException(nameof(progression));
         _needs = needs ?? throw new ArgumentNullException(nameof(needs));
         _cooldowns = cooldowns ?? throw new ArgumentNullException(nameof(cooldowns));
         _tickRate = tickRate;

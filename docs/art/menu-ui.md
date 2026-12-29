@@ -6,9 +6,9 @@ Code: `desktop/Carbon.Desktop.Ui/Menu/`, `desktop/Carbon.Desktop/Scenes/`. Revie
 ## 1. Visual Language
 
 1. **Palette**: All colours come from `UiPalette` and `MenuPalette`, on the rules of [look.md](look.md). Text meets 4.5:1 contrast on fields/panels; focus ring meets 3:1 (`MenuPalette_TextColoursMeetWcagAaOnTheFieldAndPanelFills`).
-2. **Type scale**: integer steps only. The title uses the largest (`TitleWordmark.NameScale`), headings and body text the plain size. The game's name (`TitleWordmark`) is solid: a drop shadow, a dark ring, a lit face with a rim under it, over an ember line with a diamond. The first time the title screen shows, the name rises and fades in, and the buttons follow one after another (`TitleEntrance.StaggerSeconds`); `CARBON_MENU_MOTION=0` or Reduce Motion leaves the entrance out.
+2. **Type scale**: integer steps only. The title uses the largest (`TitleWordmark.NameScale`), headings and body text the plain size. A page heading is drawn at 1× with a face baked at its own size (`GameFontSet.Heading`) over a short line with a diamond. The game's name (`TitleWordmark`) is solid: a drop shadow, a dark ring, a lit face with a rim under it, over an ember line with a diamond. The first time the title screen shows, the name rises and fades in, and the buttons follow one after another (`TitleEntrance.StaggerSeconds`); `CARBON_MENU_MOTION=0` or Reduce Motion leaves the entrance out.
 3. **Layouts**:
-   - `StartScene` floats framelessly over the title scene (`Language` globe left of `Options`, `Profile` skin icon right of `Quit Game`).
+   - `StartScene` floats framelessly over the title scene (`Language` globe left of `Options`, the hero's face right of `Quit Game` on a square of the globe's size). Neither square has a caption; the hero's wears an ember bar until the hero is named.
    - Browser/hub screens (`SingleplayerWorldScene`, `ServerSelectScene`, `LanguageScene`, `MenuSettingsScene`, `ModsScene`) use the full-viewport-width translucent scrim bands layout (`MenuShape.Bands`).
    - `ProfileScene` renders the hero turntable (`CharacterStagePreview`), Hero Name input (`CharacterNameRules`), and `races.json` appearance pickers ([ADR-042](../adr/ADR-042-data-driven-races-body-types-and-character-looks.md)).
    - `ServerJoinScene` renders an inline floating register/login/name-conflict dialog directly over the title scene (`MenuShape.Card`, without the title), entering immediately with zero prompts when a valid Remember-Me token matches `hero.name` in `heroes.ini`.
@@ -23,6 +23,15 @@ Code: `desktop/Carbon.Desktop.Ui/Menu/`, `desktop/Carbon.Desktop/Scenes/`. Revie
 On a server, the Esc menu has an **Account** page ([ADR-127](../adr/ADR-127-change-password-and-sign-out-other-devices.md)): three masked fields (current, new, new again) and two buttons, **Change password** and **Sign out other devices**; the second needs only the current password. A single player world has no such page. The typed passwords are dropped when a request is sent, when the page or the menu closes and when another window opens.
 
 A single player world is **paused** while the Esc menu is open, and, unless **Pause when you leave the window** (a switch on the Options page) is off, while the window is left or minimised ([ADR-199](../adr/ADR-199-a-pause-that-pauses.md)). The world and the client's picture of it stand, the world's sounds stop, the music plays on more softly. No notice says so on screen. A world on a server never pauses.
+
+**What shows the next step:**
+
+- A list with no worlds offers one button, **Create**, in the middle of it with the focus, and only **Back** under it.
+- A world's row shows that world's own land, and an emblem until the picture is drawn.
+- The world form and its land map are centred as one pair; a window with no room for the map centres the form alone.
+- A choice that is a colour shows every colour as a swatch beside its arrows, the chosen one ringed in ember, and a swatch is picked by a click.
+- Who is signing in is a face and a line over a divider, never a box that looks like a field.
+- A search field has a magnifier.
 
 ## 3. Backdrop, Motion & UI Scale
 

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Concurrent;
+using System.Threading;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Structures;
 
@@ -15,6 +16,7 @@ public sealed class BridgeDecks
     private readonly ConcurrentDictionary<(int X, int Y), byte> _beneath = new();
     private readonly PieceStore _pieces;
     private readonly StructureCatalog _catalog;
+    private int _beneathCount;
 
     internal BridgeDecks(PieceStore pieces, StructureCatalog catalog)
     {
@@ -30,7 +32,7 @@ public sealed class BridgeDecks
         (_pieces.TryGet(worldTileX, worldTileY, out StructureTile structure) &&
             !structure.IsDestroyed &&
             this.IsBridge(structure.Type)) ||
-        _beneath.ContainsKey((worldTileX, worldTileY));
+        (Volatile.Read(ref _beneathCount) != 0 && _beneath.ContainsKey((worldTileX, worldTileY)));
 
     /// <summary>Gets whether a piece of this kind is a bridge.</summary>
     /// <param name="kind">The piece.</param>
@@ -42,11 +44,14 @@ public sealed class BridgeDecks
     {
         if (this.IsBridge(floor))
         {
-            _ = _beneath.TryAdd((worldTileX, worldTileY), 1);
+            if (_beneath.TryAdd((worldTileX, worldTileY), 1))
+            {
+                _ = Interlocked.Increment(ref _beneathCount);
+            }
         }
-        else
+        else if (_beneath.TryRemove((worldTileX, worldTileY), out _))
         {
-            _ = _beneath.TryRemove((worldTileX, worldTileY), out _);
+            _ = Interlocked.Decrement(ref _beneathCount);
         }
     }
 }

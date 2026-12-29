@@ -101,6 +101,9 @@ public static class WorldActorCatalog
     /// <summary>Festival keeper of the seasonal events (ADR-109).</summary>
     public const ushort FestivalKeeper = 216;
 
+    /// <summary>The keeper of a wayfarer inn (ADR-212).</summary>
+    public const ushort Innkeeper = 218;
+
     private static readonly MonsterArchetypeSpec[] s_monsters =
     [
         new(WildSlime, "Wild Slime", BaseLevel: 1, BaseMaxHealth: 75f, MoveSpeed: 130f, Radius: 8f),
