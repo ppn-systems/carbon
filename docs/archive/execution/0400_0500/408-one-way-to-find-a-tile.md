@@ -57,3 +57,30 @@ tools/ci/verify.sh --merge-master
 
 - `desktop/`, `graphics/`, `tools/` and the tests' own arithmetic.
 - Faults you find on the way: list them in the pull request, do not repair them.
+
+## Part 2: features that do not hang on each other
+
+Added while the prompt ran, as the owner's widening passed on by the coordinating session.
+
+### Findings
+
+A text scan of `effc72e6`, approximate and to be measured again: 67 of 77 feature areas under `server/Carbon.Application` are one dependency cycle, with about 171 pairs of areas that name each other. A large cause: `Carbon.Application.World.Hosting` holds both the composition, which must know every feature, and small shared types every feature needs: `WorldTables`, `IWorldClock`, `ICharacterChanges`, `WorldTicks`, `IClosesWithWorld`, `Late<T>`, `IWorldJourneys`, `WorldTransferPurpose`, `WorldJourney`, `WorldTraits`, `NetworkIds`, `IWornGear`.
+
+### Tasks
+
+1. Write ADR-215, status Proposed: shared types stand below the features, the composition above them, and features never name the composition.
+2. Add an architecture guard that computes the pairs of areas naming each other from the source and compares them with a checked-in list that may only shrink. It fails on a stale entry too.
+3. Move the shared types out of `World/Hosting` into a `Core` folder beside it, a few types per commit. A type that itself names a feature does not belong there: leave it, or give it a narrower interface if that is simple. Afterwards features do not name `World.Hosting`, except listed cases with a reason, held by the guard.
+4. Go on with the pairs around `World.Players`, one feature per commit: move the piece that is in the wrong area, or put a narrow interface where its user stands. Shrink the list with each. Stop where a pair would need a change of behaviour or a new `Late<T>` cycle.
+
+### Constraints
+
+- Moves and dependencies only: no change to behaviour, tick order, locking, packets, saves, messages or numbers.
+- No forwarding types and no old-name copies. No guard or allowlist loosened. `WorldCompositionTests` may only follow a moved name. ADR-111 and ADR-130 hold.
+- One commit and push per step, and every pushed commit builds. Per step run the build, the Host tests and the Architecture tests; the full gate once at the end.
+
+### Extra declared paths
+
+- `docs/adr/ADR-215-*.md`
+- Under `tests/`, `tools/` and `desktop/`: only the `using` lines and names that a move forces.
+- Documents that name a moved path may be corrected.
