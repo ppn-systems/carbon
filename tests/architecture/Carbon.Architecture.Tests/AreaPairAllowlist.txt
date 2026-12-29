@@ -64,7 +64,6 @@ World.Farming <> World.Persistence
 World.FastTravel <> World.Players
 World.Loot <> World.Players
 World.Loot <> World.Replication
-World.Mounts <> World.Players
 World.Needs <> World.Players
 World.Needs <> World.Springs
 World.Needs <> World.StatusEffects
