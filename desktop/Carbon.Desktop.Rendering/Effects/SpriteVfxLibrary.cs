@@ -127,6 +127,19 @@ internal sealed class SpriteVfxLibrary : IDisposable
         }
     }
 
+    /// <summary>Waits for every requested sheet to finish reading and uploads it (tests).</summary>
+    internal void WaitForAsked()
+    {
+        for (int slot = 0; slot < _clips.Length; slot++)
+        {
+            if (_loader.IsLoading(slot))
+            {
+                _loader.Wait(slot);
+                _ = this.Finish(slot);
+            }
+        }
+    }
+
     public void Dispose()
     {
         if (_disposed)

@@ -41,6 +41,9 @@ internal sealed class SpriteVfxPass(IGraphicsDevice device) : IDisposable
     /// <summary>Drops every sheet playing.</summary>
     public void Forget() => _layer.Forget();
 
+    /// <summary>Waits for every requested sheet to finish reading and uploads it (tests).</summary>
+    internal void WaitForAsked() => _library?.WaitForAsked();
+
     /// <summary>Indexes the sheets.</summary>
     public void CreateResources() => _library = this.Load();
 

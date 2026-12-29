@@ -52,7 +52,6 @@ QUIET = {
     "Carbon.Desktop.Tests.RequestRejectionTests": "asserts that a refusal arrives at once, by the wall clock",
     "Carbon.Host.Tests.ShutdownSaveTests": "asserts the seconds a shutdown takes",
     "Carbon.Host.Tests.WorldBossWorldTests": "asserts the milliseconds of a tick",
-    "Carbon.Desktop.Tests.WorldFrameAllocationTests": "measures a zero-allocation render window while background land workers run; beside busy processes it counted 240 B",
 }
 
 
