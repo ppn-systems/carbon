@@ -214,8 +214,6 @@ internal sealed class JoinState
         return new JoinRequest.EnterWorld(this.Name);
     }
 
-    // Everybody starts with the same name: registering it, or being asked for its owner's password, helps nobody.
-
     private bool IsName(string name) => string.Equals(name, this.Name, StringComparison.OrdinalIgnoreCase);
 
     private JoinRequest Join()
@@ -228,6 +226,7 @@ internal sealed class JoinState
             return new JoinRequest.TokenSignIn(this.Server.Host, this.Server.Port, account.Token);
         }
 
+        // Everybody starts with the same name: registering it, or being asked for its owner's password, helps nobody.
         return HeroProfile.IsDefaultName(this.Name) ? this.AskForName() : this.Probe();
     }
 
