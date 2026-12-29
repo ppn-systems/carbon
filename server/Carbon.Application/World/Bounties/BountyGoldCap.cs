@@ -6,11 +6,11 @@ using Carbon.Application.World.Progression;
 namespace Carbon.Application.World.Bounties;
 
 /// <summary>A bounty pays no more gold than the stage of the claimant allows.</summary>
-internal sealed class BountyGoldCap(WorldTables tables, CharacterProgressionService progression)
+internal sealed class BountyGoldCap(WorldTables tables, DerivedStats derived)
 {
     public long Of(ulong power) =>
-        tables.Bounty?.GetGoldCap(progression.Config.StagePower.GetEquivalentStage(power)) ?? long.MaxValue;
+        tables.Bounty?.GetGoldCap(derived.Config.StagePower.GetEquivalentStage(power)) ?? long.MaxValue;
 
     public bool AllowsTickets(ulong power) =>
-        tables.Bounty is not { } bounty || progression.Config.StagePower.GetEquivalentStage(power) >= bounty.MinTicketStage;
+        tables.Bounty is not { } bounty || derived.Config.StagePower.GetEquivalentStage(power) >= bounty.MinTicketStage;
 }

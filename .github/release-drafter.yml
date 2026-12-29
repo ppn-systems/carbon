@@ -1,71 +1,173 @@
 name-template: 'v$RESOLVED_VERSION'
 tag-template: 'v$RESOLVED_VERSION'
+category-template: '### $TITLE'
+
+change-template: '- $CHANGE_TITLE ($CHANGE_REFERENCE) — $CHANGE_AUTHORS'
+pr-template: '- $CHANGE_TITLE ($PR_NUMBERS) — $CHANGE_AUTHORS'
+change-title-escapes: '\<_&'
+change-authors-exclude-bots: true
+
+exclude-contributors:
+  - 'dependabot[bot]'
+  - 'github-actions[bot]'
+
+group-changes:
+  - pattern: '/^(?:(?:chore|ci)\(deps\):\s*)?[Bb]ump (?<group>.+?) from (?<from>\S+) to (?<to>\S+)(?: in .+)?$/'
+    title-template: 'deps: bump $GROUP from $FIRST_FROM to $LAST_TO'
+
+replacers:
+  - target: change-title
+    search: '/\s*\[exec\/\d+\]\s*/gi'
+    replace: ''
+  - target: change-title
+    search: '/^[a-z]+\(([^)]+)\)!?:\s*(.*)$/i'
+    replace: '**$1:** \u$2'
+  - target: change-title
+    search: '/^[a-z]+!?:\s*(.*)$/i'
+    replace: '\u$1'
+  - target: change-title
+    search: '/^([a-z])/'
+    replace: '\u$1'
+
 categories:
   - title: 'Breaking Changes'
     semver-increment: major
+    exclusive: true
     when:
-      labels:
-        - 'breaking-change'
-        - 'major'
-  - title: 'Features'
-    semver-increment: minor
-    when:
-      labels:
-        - 'feature'
+      - labels:
+          - 'breaking-change'
+      - conventional:
+          breaking: true
+
   - title: 'Security'
     semver-increment: patch
+    exclusive: true
     when:
-      labels:
-        - 'security'
+      - labels:
+          - 'security'
+      - conventional:
+          types:
+            - 'sec'
+            - 'security'
+
+  - title: 'Features'
+    semver-increment: minor
+    exclusive: true
+    when:
+      - labels:
+          - 'feature'
+      - conventional:
+          types:
+            - 'feat'
+            - 'feature'
+
   - title: 'Bug Fixes'
     semver-increment: patch
+    exclusive: true
     when:
-      labels:
-        - 'bug'
+      - labels:
+          - 'bug'
+      - conventional:
+          types:
+            - 'fix'
+            - 'bug'
+            - 'bugfix'
+            - 'hotfix'
+
   - title: 'Performance & NativeAOT'
     semver-increment: patch
+    exclusive: true
     when:
-      labels:
-        - 'performance'
+      - labels:
+          - 'performance'
+      - conventional:
+          types:
+            - 'perf'
+            - 'performance'
+
   - title: 'Refactors'
     semver-increment: patch
+    exclusive: true
+    collapse-after: 3
     when:
-      labels:
-        - 'refactor'
-  - title: 'Documentation'
+      - labels:
+          - 'refactor'
+      - conventional:
+          type: 'refactor'
+
+  - title: 'Documentation & ADRs'
     semver-increment: patch
+    exclusive: true
+    collapse-after: 3
     when:
-      labels:
-        - 'documentation'
+      - labels:
+          - 'documentation'
+      - conventional:
+          types:
+            - 'docs'
+            - 'doc'
+
   - title: 'Tests'
     semver-increment: patch
+    exclusive: true
+    collapse-after: 3
     when:
-      labels:
-        - 'test'
+      - labels:
+          - 'test'
+      - conventional:
+          types:
+            - 'test'
+            - 'tests'
+
   - title: 'Dependencies'
     semver-increment: patch
+    exclusive: true
+    collapse-after: 0
     when:
-      labels:
-        - 'dependencies'
+      - labels:
+          - 'dependencies'
+      - conventional:
+          type: 'deps'
+      - conventional:
+          type: 'chore'
+          scope: 'deps'
+      - conventional:
+          type: 'ci'
+          scope: 'deps'
+
   - title: 'Internal & CI'
     semver-increment: patch
+    exclusive: true
+    collapse-after: 3
     when:
-      labels:
-        - 'internal'
-        - 'chore'
-        - 'ci'
-        - 'build'
-  - title: 'Other Changes'
-    when:
-      labels: []
+      - labels:
+          - 'chore'
+          - 'ci'
+          - 'build'
+          - 'revert'
+      - conventional:
+          types:
+            - 'chore'
+            - 'ci'
+            - 'build'
+            - 'revert'
 
-change-template: '- $TITLE (#$NUMBER) @$AUTHOR'
+  - title: 'Other Changes'
+    semver-increment: patch
+    exclusive: true
+
+  - type: 'version-resolver'
+    semver-increment: patch
+
 template: |
   ## What's Changed
 
   $CHANGES
 
-  **Full Changelog**: https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...v$RESOLVED_VERSION
+  ---
 
-version-resolver:
-  default: patch
+  ### Downloads & Server Image
+
+  - **Desktop Client:** Download the archive for your platform below and verify checksums against `SHA256SUMS.txt`.
+  - **Dedicated Server (Docker):** `docker pull ghcr.io/ppn-systems/carbon-host:$RESOLVED_TAG`
+  - **Full Changelog:** https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...$RESOLVED_TAG

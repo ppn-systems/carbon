@@ -26,7 +26,7 @@ internal sealed class HandParts
             built.Ground.ChunkWorld, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate, presence, this.PropNotice,
             built.Ground.Flusher.MarkTileDirty);
         this.PropScenes = new PropDebugScenes(built.Ground.ChunkWorld, this.Trees);
-        this.Gear = new WornGear(built.Character.ProgressionService, built.Ground.Simulation, built.Character.Updates);
+        this.Gear = new WornGear(built.Character.DerivedStats, built.Ground.Simulation, built.Character.Updates);
         this.Wear = new EquipmentWearService(built.Ground.Tables, built.Ground.Outbound, built.Ground.BagReplicator, built.Character.Changes, this.Gear);
         this.Boats = new Boats.BoatService(built.Ground.Simulation, built.Ground.ChunkWorld, built.Ground.BagReplicator, built.Ground.Tables, this.Wear);
 

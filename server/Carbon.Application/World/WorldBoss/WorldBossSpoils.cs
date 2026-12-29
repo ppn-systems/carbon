@@ -16,7 +16,7 @@ internal sealed class WorldBossSpoils(
     WorldBossFight fight,
     BossClaimBoard claims,
     TimeProvider time,
-    CharacterProgressionService progression,
+    DerivedStats derived,
     CreatureSystems creatures,
     MonsterCatalog catalog)
 {
@@ -25,7 +25,7 @@ internal sealed class WorldBossSpoils(
         long expires = time.GetUtcNow().ToUnixTimeSeconds() + settings.OfflineClaimSeconds;
 
         // ADR-102 D6: no more experience than an ordinary lair boss of that level gives.
-        ulong experience = progression.Config.KillReward.ComputeRankedKillReward(
+        ulong experience = derived.Config.KillReward.ComputeRankedKillReward(
             fight.LairHealth / catalog.Toughness.Health, fight.Level, MonsterRankPolicy.GetExperienceMultiplier(creatures.Spawner.Ranks, MonsterRank.Boss), isNight: false);
         foreach (KeyValuePair<Guid, BossContribution> fighter in fight)
         {

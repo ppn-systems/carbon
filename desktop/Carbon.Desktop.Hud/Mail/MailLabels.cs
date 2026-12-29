@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Economy.Mail;
 using Carbon.Graphics.Fonts.Rendering;
 
 namespace Carbon.Desktop.Hud.Mail;
@@ -125,7 +126,7 @@ internal sealed class MailLabels
         long gold = long.TryParse(view.Gold.Text, NumberStyles.None, CultureInfo.InvariantCulture, out long typed) ? typed : 0L;
 
         // The server's arithmetic on the server's terms, so the window shows what will be charged.
-        long postage = contents.Postage + (contents.PostagePerItem * stacks) + (gold * contents.GoldPercent / 100L);
+        long postage = MailRules.Postage(contents.Postage, contents.PostagePerItem, contents.GoldPercent, stacks, gold);
         this.Postage = postage;
         this.Total = postage + gold;
     }

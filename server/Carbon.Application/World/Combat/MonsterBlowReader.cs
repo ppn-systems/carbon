@@ -19,7 +19,7 @@ internal sealed class MonsterBlowReader
 {
     private readonly WorldSimulation _simulation;
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
-    private readonly CharacterProgressionService _progression;
+    private readonly IncomingDamage _incoming;
     private readonly CreatureSystems _creatures;
     private readonly MonsterCatalog _catalog;
 
@@ -27,13 +27,13 @@ internal sealed class MonsterBlowReader
     public MonsterBlowReader(
         WorldSimulation simulation,
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
-        CharacterProgressionService progression,
+        IncomingDamage incoming,
         CreatureSystems creatures,
         MonsterCatalog catalog)
     {
         _simulation = simulation;
         _actorsByNetworkId = actorsByNetworkId;
-        _progression = progression;
+        _incoming = incoming;
         _creatures = creatures;
         _catalog = catalog;
     }
@@ -88,7 +88,7 @@ internal sealed class MonsterBlowReader
             actor.Level,
             MonsterRankPolicy.GetStatusProcLevelBonus(_creatures.Spawner.Ranks, actor.Rank),
             affixMask,
-            _progression.ResolveMonsterDamageKind(actor.ArchetypeId, kind),
+            _incoming.KindOfMonsterBlow(actor.ArchetypeId, kind),
             attack,
             rare);
     }

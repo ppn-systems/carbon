@@ -13,7 +13,7 @@ namespace Carbon.Application.World.Quests;
 internal sealed class QuestGoals(
     QuestRules rules,
     QuestJournal journal,
-    CharacterProgressionService progression,
+    DerivedStats derived,
     bool isRiftWorld)
 {
     /// <summary>
@@ -48,7 +48,7 @@ internal sealed class QuestGoals(
         QuestGoalSource source = QuestGoalRules.SourceOf(rules.Catalog[index].Kind);
         if (source == QuestGoalSource.Level)
         {
-            this.AdvanceLocked(state, progression.Config.StagePower.GetEquivalentStage(state.Power));
+            this.AdvanceLocked(state, derived.Config.StagePower.GetEquivalentStage(state.Power));
         }
         else if (source == QuestGoalSource.Items)
         {

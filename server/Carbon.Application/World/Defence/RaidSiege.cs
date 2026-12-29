@@ -24,8 +24,6 @@ internal sealed class RaidSiege(
     WorldSimulation simulation, Dictionary<ulong, NpcActorProfile> actors, ChunkWorld2D chunkWorld, StructureStrikes strikes,
     DefenceGrounds grounds, float tileSize)
 {
-    private const float LeastDamage = 10f;
-
     /// <summary>One second of blows.</summary>
     public void Strike(DefenceBattle battle)
     {
@@ -42,7 +40,7 @@ internal sealed class RaidSiege(
             Vector2 position = simulation.Entities.GetTransform(monster).Position;
             int tileX = (int)MathF.Floor(position.X / tileSize);
             int tileY = (int)MathF.Floor(position.Y / tileSize);
-            float damage = MathF.Max(LeastDamage, meta.AttackDamage);
+            float damage = SiegeRules.StructureDamage(meta.AttackDamage);
             if (DefencePlots.IsBeside(battle.PostX, battle.PostY, tileX, tileY))
             {
                 _ = strikes.ByMonster(battle.PostX, battle.PostY, damage);

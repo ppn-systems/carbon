@@ -166,7 +166,7 @@ internal sealed class RepairModalWidget
                 RectangleF row = RepairLayout.ItemRowRect(ox, oy, i);
                 if (row.Contains(mouse))
                 {
-                    _card.Render(in frame, in _slots[state.Damaged[state.Range.First + i]], in row);
+                    _card.Render(frame.CardSurface, in _slots[state.Damaged[state.Range.First + i]], in row);
                     return;
                 }
             }
@@ -174,14 +174,14 @@ internal sealed class RepairModalWidget
             RectangleF stage = RepairLayout.StageRect(ox, oy);
             if (plan.HasItem && stage.Contains(mouse))
             {
-                _card.Render(in frame, in _slots[plan.SlotIndex], in stage);
+                _card.Render(frame.CardSurface, in _slots[plan.SlotIndex], in stage);
                 return;
             }
 
             if (RepairDetail.TryGetHovered(mouse, requirements, ox, oy, out uint itemId, out RectangleF anchor))
             {
                 ItemSlot material = new(itemId, 1);
-                _card.Render(in frame, in material, in anchor);
+                _card.Render(frame.CardSurface, in material, in anchor);
                 return;
             }
         }

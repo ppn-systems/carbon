@@ -37,6 +37,8 @@ internal sealed class OutboundBatch
         this.TraderSellPrices = this.Column<int>(32);
 
         this.Spawns = this.Kind<OutboundSpawn>(512, BodySends.Spawn);
+        // After the spawns: a client must know a figure before it hears how it rests.
+        this.Rests = this.Kind<OutboundRest>(16, BodySends.Rest);
         // Casts go before the hits they caused, so a client knows the swing was seen before its hit arrives.
         this.SkillCasts = this.Kind<OutboundSkillCast>(16, BodySends.SkillCast);
         this.PlayerActs = this.Kind<OutboundPlayerAct>(16, BodySends.PlayerAct);
@@ -108,6 +110,8 @@ internal sealed class OutboundBatch
     public IReadOnlyList<ulong> Recipients => _recipients;
 
     public OutboundKind<OutboundSpawn> Spawns { get; }
+    /// <summary>Gets who is to hear how players rest (ADR-206).</summary>
+    public OutboundKind<OutboundRest> Rests { get; }
     public OutboundKind<OutboundSkillCast> SkillCasts { get; }
 
     /// <summary>Gets what players were seen to do this tick (ADR-135).</summary>

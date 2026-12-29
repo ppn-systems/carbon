@@ -85,6 +85,61 @@ public sealed class SpatialHashGridRegionTests
         }
     }
 
+    /// <summary>
+    /// A region of more cells than there are entities is answered from the entities instead of the cells: in the order they
+    /// came, one that comes after another left in the place of the last that left. That is a dictionary's order as well.
+    /// </summary>
+    [Fact]
+    public void QueryRegion_MoreCellsThanEntities_ReturnsEveryOverlapInTheOrderOfADictionary()
+    {
+        SpatialHashGrid2D grid = new(CellSize);
+        Dictionary<int, (int MinX, int MinY, int MaxX, int MaxY)> model = [];
+        Random random = new(4321);
+        int[] results = new int[512];
+        for (int step = 0; step < 6000; step++)
+        {
+            // Ids beyond the room the grid starts with.
+            int id = random.Next(1, 300) * 11;
+            if (random.Next(3) == 0)
+            {
+                grid.Remove(id).Should().Be(model.Remove(id));
+            }
+            else
+            {
+                (int x, int y) = (random.Next(-60, 61), random.Next(-60, 61));
+                (int width, int height) = (random.Next(3), random.Next(3));
+                _ = grid.Update(id, new Aabb2D(
+                    new System.Numerics.Vector2(x * CellSize, y * CellSize),
+                    new System.Numerics.Vector2((x + width) * CellSize, (y + height) * CellSize)));
+                model[id] = (x, y, x + width, y + height);
+            }
+
+            grid.EntityCount.Should().Be(model.Count);
+            if (step % 20 != 0)
+            {
+                continue;
+            }
+
+            (int minX, int minY) = (random.Next(-60, 20), random.Next(-60, 20));
+            (int maxX, int maxY) = (minX + 25, minY + 25);
+            List<int> expected = [];
+            foreach ((int other, (int MinX, int MinY, int MaxX, int MaxY) at) in model)
+            {
+                if (at.MaxX >= minX && at.MinX <= maxX && at.MaxY >= minY && at.MinY <= maxY)
+                {
+                    expected.Add(other);
+                }
+            }
+
+            grid.QueryRegion(new CellCoord(minX, minY), new CellCoord(maxX, maxY), results, out int count);
+            results[..count].Should().Equal(expected, "query from {0},{1} at step {2}", minX, minY, step);
+
+            int half = expected.Count / 2;
+            grid.QueryRegion(new CellCoord(minX, minY), new CellCoord(maxX, maxY), results.AsSpan(0, half), out count);
+            results[..count].Should().Equal(expected[..half], "a full buffer keeps the first, at step {0}", step);
+        }
+    }
+
     [Theory]
     [InlineData(0, 0)]
     [InlineData(63, 0)]

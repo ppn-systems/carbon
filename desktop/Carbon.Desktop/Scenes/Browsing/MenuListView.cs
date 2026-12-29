@@ -16,7 +16,7 @@ namespace Carbon.Desktop.Scenes.Browsing;
 /// A scrolled menu list: which rows show, the wheel and the scroll bar, hover, click and double click, and the delete
 /// question over it. It does not know what its rows are.
 /// </summary>
-internal sealed class MenuListView(int visibleRows, float rowHeight, float rowPitch, IUiSoundSink? sounds)
+internal sealed class MenuListView(int leastRows, float rowHeight, float rowPitch, IUiSoundSink? sounds)
 {
     private readonly ScrollRange _rows = new();
     private readonly UiScrollBar _scrollBar = new();
@@ -24,11 +24,14 @@ internal sealed class MenuListView(int visibleRows, float rowHeight, float rowPi
     private readonly MenuDeleteQuestion _question = new();
     private DoubleClickTracker<int> _clicks;
     private UiRowList _list;
+    private readonly int _least = leastRows;
+    private int _visible = leastRows;
+    private int _count;
     private RectangleF _scrollTrack;
     private Vector2 _pointer;
 
     /// <summary>Gets how many rows show at once.</summary>
-    public int VisibleRows => visibleRows;
+    public int VisibleRows => _visible;
 
     /// <summary>Gets the first row that shows.</summary>
     public int First => _rows.First;
@@ -43,7 +46,7 @@ internal sealed class MenuListView(int visibleRows, float rowHeight, float rowPi
     public MenuDeleteQuestion Question => _question;
 
     /// <summary>Gets the height the showing rows take.</summary>
-    public float Height => (visibleRows * rowPitch) - (rowPitch - rowHeight);
+    public float Height => (_visible * rowPitch) - (rowPitch - rowHeight);
 
     /// <summary>Places the rows, with the scroll bar right of them.</summary>
     public void Layout(float x, float y, float width)
@@ -53,7 +56,25 @@ internal sealed class MenuListView(int visibleRows, float rowHeight, float rowPi
     }
 
     /// <summary>Takes a list of <paramref name="count"/> rows, keeping the place.</summary>
-    public void Resize(int count) => _rows.Resize(count, visibleRows);
+    public void Resize(int count)
+    {
+        _count = count;
+        _rows.Resize(count, _visible);
+    }
+
+    /// <summary>
+    /// Shows as many rows as <paramref name="room"/> holds, at least the number the list was made with and at most
+    /// <paramref name="most"/>.
+    /// </summary>
+    public void Fit(float room, int most)
+    {
+        int fit = Math.Clamp((int)((room + rowPitch - rowHeight) / rowPitch), _least, most);
+        if (fit != _visible)
+        {
+            _visible = fit;
+            _rows.Resize(_count, _visible);
+        }
+    }
 
     /// <summary>Takes a new list of <paramref name="count"/> rows from the top and shows <paramref name="chosen"/>.</summary>
     public void Restart(int count, int chosen)
@@ -119,11 +140,19 @@ internal sealed class MenuListView(int visibleRows, float rowHeight, float rowPi
         return asking;
     }
 
-    /// <summary>Draws the face of each showing row and the scroll bar.</summary>
-    public void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin, int chosen)
+    /// <summary>
+    /// Draws the face of each showing row and the scroll bar; a row that <paramref name="hasFace"/> says is only a line
+    /// gets none.
+    /// </summary>
+    public void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin, int chosen, Func<int, bool>? hasFace = null)
     {
         for (int i = this.First; i < this.End; i++)
         {
+            if (hasFace?.Invoke(i) == false)
+            {
+                continue;
+            }
+
             RectangleF row = this.Row(i);
             UiRow.Draw(spriteBatch, skin, in row, hover: i == _rowPointer.Hovered, chosen: i == chosen);
         }
