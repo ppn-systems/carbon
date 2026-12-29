@@ -229,6 +229,20 @@ internal static class LandmarkGlyphs
         ".@@@@@@@@.....",
     ];
 
+    // Three curls of steam over a pool in its stones.
+    private static readonly string[] s_hotSpring =
+    [
+        "..@@..@@..@@..",
+        "..@+..@+..@+..",
+        "...@+..@+..@+.",
+        "..@+..@+..@+..",
+        ".@@@@@@@@@@@@.",
+        "@%%^^^^^^^^%%@",
+        "@%^^^^^^^^^^%@",
+        "@==%%%%%%%%==@",
+        ".@@@@@@@@@@@@.",
+    ];
+
     // An envelope of three bands over its basket.
     private static readonly string[] s_balloon =
     [
@@ -263,7 +277,7 @@ internal static class LandmarkGlyphs
         MapLandmarkKind.SwampVillage => s_swampVillage,
         MapLandmarkKind.None or MapLandmarkKind.RiverVillage or MapLandmarkKind.MountainShrine or MapLandmarkKind.CaveEntrance or
             MapLandmarkKind.CaveExit or MapLandmarkKind.Balloon or MapLandmarkKind.Motherlode or MapLandmarkKind.OutpostHeld or
-            MapLandmarkKind.OutpostFreed or MapLandmarkKind.Inn or _ => s_temperateVillage,
+            MapLandmarkKind.OutpostFreed or MapLandmarkKind.Inn or MapLandmarkKind.HotSpring or _ => s_temperateVillage,
     };
 
     /// <summary>Gets the cells of the sign of a place of <paramref name="kind"/>.</summary>
@@ -280,6 +294,7 @@ internal static class LandmarkGlyphs
         MapLandmarkKind.OutpostHeld => s_outpostHeld,
         MapLandmarkKind.OutpostFreed => s_outpostFreed,
         MapLandmarkKind.Inn => s_inn,
+        MapLandmarkKind.HotSpring => s_hotSpring,
         MapLandmarkKind.None or MapLandmarkKind.RiverVillage or _ => s_riverVillage,
     };
 
@@ -362,6 +377,13 @@ internal static class LandmarkGlyphs
     {
         CellColors colors = new(new ColorRgba(226, 178, 255, 255), new ColorRgba(176, 112, 224, 255), new ColorRgba(120, 68, 166, 255), new ColorRgba(236, 224, 194, 255), new ColorRgba(168, 148, 118, 255));
         CellArt.Draw(batch, s_inn, center, cell, in colors);
+    }
+
+    /// <summary>Draws a hot spring: steam over a pool.</summary>
+    public static void DrawHotSpring(GeometryBatch batch, Vector2 center, float cell)
+    {
+        CellColors colors = new(new ColorRgba(255, 232, 204, 255), new ColorRgba(84, 190, 196, 255), new ColorRgba(150, 222, 220, 255), new ColorRgba(150, 156, 170, 255), new ColorRgba(150, 156, 170, 255));
+        CellArt.Draw(batch, s_hotSpring, center, cell, in colors);
     }
 
     /// <summary>Draws the airship balloon.</summary>

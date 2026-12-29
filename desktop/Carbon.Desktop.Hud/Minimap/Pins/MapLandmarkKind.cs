@@ -47,4 +47,7 @@ public enum MapLandmarkKind : byte
 
     /// <summary>A wayfarer inn, marked once seen (ADR-212 D7).</summary>
     Inn = 14,
+
+    /// <summary>A hot spring, marked once seen (ADR-213 D6).</summary>
+    HotSpring = 16,
 }

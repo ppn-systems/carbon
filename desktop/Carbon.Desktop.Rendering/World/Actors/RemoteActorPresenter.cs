@@ -157,11 +157,11 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
                     remote.EquippedChestId,
                     remote.EquippedLegsId,
                     remote.EquippedFeetId,
-                    footing.Aboard || remoteRiding ? (ushort)0 : remote.EquippedWeaponId,
+                    footing.Aboard || remoteRiding || wade.InSpring ? (ushort)0 : remote.EquippedWeaponId,
                     remote.WeaponUpgradeLevel,
                     remote.WeaponEnchantLines,
                     WorldActorRenderer.ArmorFxOf(in remote));
-                if (remote.EquippedWeaponId != 0 && !footing.Aboard && !remoteRiding)
+                if (remote.EquippedWeaponId != 0 && !footing.Aboard && !remoteRiding && !wade.InSpring)
                 {
                     _ = art.TryGetItem(remote.EquippedWeaponId, out remoteWeapon);
                     HeldItemLight.Add(lights, world, in remote, feel, animTime);

@@ -10,4 +10,7 @@ public enum PlaceKind : byte
 {
     /// <summary>A wayfarer inn in a land without villages.</summary>
     Inn = 0,
+
+    /// <summary>A hot spring in tundra or on the peaks (ADR-213).</summary>
+    HotSpring = 2,
 }

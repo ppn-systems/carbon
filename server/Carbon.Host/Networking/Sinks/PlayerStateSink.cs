@@ -141,6 +141,15 @@ internal sealed class PlayerStateSink : IPlayerStateSink
     }
 
     /// <inheritdoc/>
+    public void SendSoakChangedEvent(ulong connectionId, uint milliseconds)
+    {
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchSoakChangedAsync(conn, milliseconds, _sender);
+        }
+    }
+
+    /// <inheritdoc/>
     public void SendActionRefused(ulong connectionId, ushort requestOpCode, OpStatus status)
     {
         if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
@@ -314,6 +323,22 @@ internal sealed class PlayerStateSink : IPlayerStateSink
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             sender.Report(nameof(StaminaChangedEvent), ex);
+        }
+    }
+
+    private static async Task DispatchSoakChangedAsync(IConnection connection, uint milliseconds, StreamSender sender)
+    {
+        try
+        {
+            using PacketScope<SoakChangedEvent> lease = PacketFactory<SoakChangedEvent>.Acquire();
+            SoakChangedEvent pkt = lease.Value;
+            pkt.Milliseconds = milliseconds;
+
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            sender.Report(nameof(SoakChangedEvent), ex);
         }
     }
 

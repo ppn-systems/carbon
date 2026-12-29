@@ -71,6 +71,33 @@ public abstract class PlaceSites
             this.CellTiles, fromX, fromY, cellRadius, this.GetCell,
             static site => site.Exists ? (site.TileX, site.TileY) : null, out nearest);
 
+    /// <summary>Gets whether a place of this kind stands nearer than <paramref name="distance"/> tiles to the tile.</summary>
+    internal bool IsWithin(int tileX, int tileY, int distance)
+    {
+        (int firstX, int firstY) = this.CellOfTile(tileX - distance, tileY - distance);
+        (int lastX, int lastY) = this.CellOfTile(tileX + distance, tileY + distance);
+        for (int cellY = firstY; cellY <= lastY; cellY++)
+        {
+            for (int cellX = firstX; cellX <= lastX; cellX++)
+            {
+                if (!this.CouldStandNear(cellX, cellY, tileX, tileY, tileX, tileY, distance))
+                {
+                    continue;
+                }
+
+                PlaceSite site = this.GetCell(cellX, cellY);
+                long dx = site.TileX - (long)tileX;
+                long dy = site.TileY - (long)tileY;
+                if (site.Exists && (dx * dx) + (dy * dy) < (long)distance * distance)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Gets whether the tile is ground the place clears of what grows.</summary>
     public abstract bool Covers(in PlaceSite site, int tileX, int tileY);
 

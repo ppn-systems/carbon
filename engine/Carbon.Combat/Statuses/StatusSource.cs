@@ -25,4 +25,7 @@ public enum StatusSource : byte
 
     /// <summary>A player active skill (buffs and procs).</summary>
     Skill = 6,
+
+    /// <summary>A soak in a hot spring.</summary>
+    Spring = 7,
 }

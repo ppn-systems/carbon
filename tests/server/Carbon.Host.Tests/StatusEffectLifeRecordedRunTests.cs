@@ -26,8 +26,8 @@ namespace Carbon.Host.Tests;
 public sealed class StatusEffectLifeRecordedRunTests
 {
     [Theory]
-    [InlineData(0f, "D4B182A9E7F246A1334310B2C092639BA550E449370BAF0BEA8A6332FB545C27")]
-    [InlineData(5000f, "843C7C1E06861C29AB6E3B346611D3EA5D2B790175845E2C60D61DF93E0E55A9")]
+    [InlineData(0f, "DF3C416953D6DF4412D47FA482BE739BBF6A50BCFD47EC9B6B55245504118BAD")]
+    [InlineData(5000f, "D56E967A3B527BEEC12318DCC72B6982E578339359EAC2696CE82E8D4F46C1C4")]
     public void EveryTimedEffect_AppliedAndRunOut_KeepsTheRecordedLife(float percentHealthBase, string expected)
     {
         StatusRig rig = new(entropyLabel: 3UL);

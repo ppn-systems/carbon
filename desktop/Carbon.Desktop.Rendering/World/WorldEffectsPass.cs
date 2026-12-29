@@ -18,6 +18,7 @@ using Carbon.Desktop.Rendering.World.Shots;
 using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Graphics.Batching.Geometry;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Hydrology;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
@@ -30,7 +31,8 @@ namespace Carbon.Desktop.Rendering.World;
 internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky townSky, HeroSight sight, LoadedArt art)
 {
     private readonly VisibleStructureEffectIndex _structureEffects = new(
-        StructureKind.CaveEntrance, StructureKind.CaveExit, StructureKind.AirshipBalloon);
+        StructureKind.CaveEntrance, StructureKind.CaveExit, StructureKind.AirshipBalloon,
+        StructureKind.HotSpring);
     private readonly BiomeParticleField _biomeParticles = new();
     private readonly AirshipBalloonRenderer _balloons = new();
     private readonly BalloonCampRenderer _camps = new();
@@ -92,9 +94,30 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
         BalloonSky air = new(
             frame.Time, frame.Sky.Night, frame.Feel.ReduceMotion || frame.Plain, frame.Feel.ReduceFlashes, frame.Wind);
         _balloons.Draw(batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, tileSize, frame.View, in air, sight, art.Journeys.Flaring);
+        this.DrawSteam(in frame, batch);
         foreach (PointLight glow in art.Journeys.Glows)
         {
             lights.Add(glow);
+        }
+    }
+
+    // Over the figures: Low and Reduce Motion keep a still pool.
+    private void DrawSteam(in WorldFrame frame, GeometryBatch batch)
+    {
+        if (frame.Plain || frame.Feel.ReduceMotion)
+        {
+            return;
+        }
+
+        float tileSize = frame.TileSize;
+        foreach ((int tx, int ty) in _structureEffects.GetSpan(StructureKind.HotSpring))
+        {
+            Vector2 corner = new(tx * tileSize, ty * tileSize);
+            if (frame.Chunks.Records.TryGetRecord(tx, ty, out StructureRecord record) && record.AnchorOffsetX == 0 && record.AnchorOffsetY == 0)
+            {
+                float seed = AmbientAnimator.Hash01(1847u, (tx * 7919) + ty);
+                SpringPainter.DrawSteam(batch, corner, tileSize / 32f, frame.Time, seed, frame.Wind);
+            }
         }
     }
 

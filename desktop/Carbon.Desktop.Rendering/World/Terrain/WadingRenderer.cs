@@ -35,6 +35,9 @@ internal static class WadingRenderer
     /// <summary>Fraction of the body height a diver is drawn below the surface (ADR-032).</summary>
     public const float DiveSinkFraction = 0.55f;
 
+    /// <summary>Fraction of the body height a bather is drawn below the water of a hot spring.</summary>
+    public const float SpringSinkFraction = 0.34f;
+
     /// <summary>Speed above which a body counts as moving through the water.</summary>
     private const float MovingFrom = 6f;
 
@@ -51,11 +54,16 @@ internal static class WadingRenderer
     /// <param name="State">Walking or wading, swimming on the surface, or diving under it (ADR-032).</param>
     /// <param name="BodyHeight">The drawn body height, in world units.</param>
     /// <param name="Down">How far down the diveable water a diver is, 0 to 1.</param>
-    public readonly record struct Wade(float Depth, float Sink, float HalfWidth, SwimState State = SwimState.Wading, float BodyHeight = 35f, float Down = 0f)
+    /// <param name="InSpring">Stands in the warm water of a hot spring (ADR-213), which hides what is held.</param>
+    public readonly record struct Wade(float Depth, float Sink, float HalfWidth, SwimState State = SwimState.Wading, float BodyHeight = 35f, float Down = 0f, bool InSpring = false)
     {
         /// <summary>Gets a value indicating whether the actor is in the water at all.</summary>
         public bool IsWading => this.Depth > MinDepth;
     }
+
+    /// <summary>Gets the wading state of a bather in a hot spring: in it to the waist.</summary>
+    public static Wade Bathing(float bodyHeight, float radius) =>
+        new(1f, SpringSinkFraction * bodyHeight, MathF.Max(radius * 1.45f, bodyHeight * 0.27f), SwimState.Wading, bodyHeight, InSpring: true);
 
     /// <summary>Resolves the wading state of an actor standing at <paramref name="position"/>.</summary>
     /// <param name="world">The streaming world.</param>
@@ -143,7 +151,7 @@ internal static class WadingRenderer
             return;
         }
 
-        ColorRgba water = WaterTint.At(art, foot, tileSize, wade.Depth, wade.Down);
+        ColorRgba water = wade.InSpring ? WaterTint.Spring : WaterTint.At(art, foot, tileSize, wade.Depth, wade.Down);
         if (wade.State == SwimState.Diving)
         {
             batch.EndVeil(mark, float.NegativeInfinity, float.PositiveInfinity, water, WaterTint.Diving);
@@ -151,7 +159,7 @@ internal static class WadingRenderer
             return;
         }
 
-        (float left, float right) = batch.TintBelow(mark, foot.Y, water, WaterTint.Under(wade.Depth));
+        (float left, float right) = batch.TintBelow(mark, foot.Y, water, WaterTint.Under(wade.InSpring ? WaterTint.ClearDepth : wade.Depth));
         if (left <= right)
         {
             WaterLine line = WaterLine.Of(left, right, PixelGround.Pixel(batch), time, seed, feel.Still);

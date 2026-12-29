@@ -83,6 +83,9 @@ public static class EntityOpCode
     /// <summary>How a player rests and in which bed, told to everyone who sees them (ADR-206).</summary>
     public const ushort RestChangedEvent = 0x4885;
 
+    /// <summary>The count of the local player's soak in a hot spring (ADR-213).</summary>
+    public const ushort SoakChangedEvent = 0x4886;
+
     // ── Growth ──────────────────────────────────────────────────────────────────
     // Points, respec and skill training.
 

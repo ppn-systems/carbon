@@ -24,6 +24,10 @@ internal static class HudBarLayout
     /// <summary>Height of the cast bar of a journey.</summary>
     internal const float JourneyBarHeight = 18f;
 
+    internal const float SoakBarWidth = 180f;
+
+    internal const float SoakBarHeight = 8f;
+
     /// <summary>Maximum number of equipped active skill slots on the HUD bar (ADR-048).</summary>
     internal const int SkillBarSlotCount = 9;
 
@@ -112,6 +116,12 @@ internal static class HudBarLayout
             OxygenBarHeight);
 
     /// <summary>Gets the cast bar of a journey (ADR-187): above where the oxygen bar stands, with room for its hint below.</summary>
+    internal static RectangleF GetSoakBarRect(int viewportWidth, int viewportHeight)
+    {
+        RectangleF journey = GetJourneyBarRect(viewportWidth, viewportHeight);
+        return new RectangleF(MathF.Floor((viewportWidth - SoakBarWidth) * 0.5f), journey.Y, SoakBarWidth, SoakBarHeight);
+    }
+
     internal static RectangleF GetJourneyBarRect(int viewportWidth, int viewportHeight) =>
         new(
             MathF.Floor((viewportWidth - JourneyBarWidth) * 0.5f),

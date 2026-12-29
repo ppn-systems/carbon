@@ -368,6 +368,15 @@ public enum StructureKind : byte
     /// <summary>The hanging sign by the door of a wayfarer inn (ADR-212 D2); players cannot build it.</summary>
     InnSign = 83,
 
+    /// <summary>The pool of a hot spring (ADR-213 D1), one piece walked into; players cannot build it.</summary>
+    HotSpring = 84,
+
+    /// <summary>The stone lantern beside a hot spring (ADR-213 D1); players cannot build it.</summary>
+    SpringLantern = 85,
+
+    /// <summary>The bench of a hot spring, with its towel and bucket (ADR-213 D1); players cannot build it.</summary>
+    SpringBench = 86,
+
     /// <summary>The long counter of a wayfarer inn (ADR-212 D2), one piece; players cannot build it.</summary>
     InnCounter = 87,
 }

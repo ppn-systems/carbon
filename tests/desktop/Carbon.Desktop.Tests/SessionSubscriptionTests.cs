@@ -166,6 +166,7 @@ public sealed class SessionSubscriptionTests : IAsyncDisposable
         ["RiftChangedEvent"] = "RiftSession",
         ["SeasonChangedEvent"] = "SeasonSession",
         ["ShrineChangedEvent"] = "TravelSession",
+        ["SoakChangedEvent"] = "LocalStatsSession",
         ["JourneyChangedEvent"] = "TravelSession",
         ["SkillCastEvent"] = "OtherActsSession",
         ["StaminaChangedEvent"] = "LocomotionSession",

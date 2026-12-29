@@ -19,6 +19,9 @@ internal enum MapMarkKind : byte
 
     /// <summary>A wayfarer inn (ADR-212).</summary>
     Inn,
+
+    /// <summary>A hot spring.</summary>
+    HotSpring,
     Party,
     Boss,
     Quest,

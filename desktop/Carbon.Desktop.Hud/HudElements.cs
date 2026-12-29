@@ -80,6 +80,7 @@ public sealed class HudElements
                 this.BuildPalette = new BuildPaletteElement(surface, new BuildPaletteWidget()),
                 new OxygenBarElement(),
                 new JourneyBarElement(),
+                new SoakBarElement(),
                 this.NightSleep = new NightSleepElement(surface),
                 this.TowerRun = new TowerRunElement(surface),
                 this.RiftRun,

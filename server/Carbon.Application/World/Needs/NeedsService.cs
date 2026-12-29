@@ -164,6 +164,19 @@ internal sealed class NeedsService
         current.HasSleepComfort = restMode == RestMode.SleepingComfortable;
     }
 
+    /// <summary>Fills the need for rest (a soak in a hot spring, ADR-213).</summary>
+    public void FillRest(Entity entity)
+    {
+        if (!_simulation.Entities.HasComponent<NeedsComponent>(entity))
+        {
+            return;
+        }
+
+        ref NeedsComponent needs = ref _simulation.Entities.GetComponent<NeedsComponent>(entity);
+        needs.Rest = needs.RestMax;
+        needs.Fatigue = this.Config.ClassifyRest(needs.RestFraction);
+    }
+
     /// <summary>Refills needs after a death, keeping at least <see cref="RespawnFoodFraction"/> of max food.</summary>
     public void ResetAfterDeath(Entity entity)
     {
