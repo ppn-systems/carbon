@@ -10,7 +10,7 @@ namespace Carbon.Desktop.Rendering.World.Flight;
 internal sealed class FlightScene
 {
     // Rows from the balloon's middle down to the foot of its basket.
-    private const int MiddleToFoot = 41;
+    private const int MiddleToFoot = 45;
 
     private readonly IFlightPainting _sky = new SkyPainting();
     private readonly IFlightPainting _farShore = new FarShorePainting();

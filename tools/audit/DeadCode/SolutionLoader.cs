@@ -29,8 +29,15 @@ internal static class SolutionLoader
         string[] files =
         [
             .. Directory.GetFiles(root, "*.csproj", SearchOption.AllDirectories)
-                .Where(p => !p.Contains("/artifacts/", StringComparison.Ordinal) && !p.Contains("/tools/audit/", StringComparison.Ordinal))
-                .OrderBy(p => p, StringComparer.Ordinal),
+                .Where(static p =>
+                {
+                    string normalized = p.Replace('\\', '/');
+                    return !normalized.Contains("/artifacts/", StringComparison.Ordinal)
+                        && !normalized.Contains("/tools/audit/", StringComparison.Ordinal)
+                        && !normalized.Contains("/bin/", StringComparison.Ordinal)
+                        && !normalized.Contains("/obj/", StringComparison.Ordinal);
+                })
+                .OrderBy(static p => p, StringComparer.Ordinal),
         ];
         foreach (string file in files)
         {

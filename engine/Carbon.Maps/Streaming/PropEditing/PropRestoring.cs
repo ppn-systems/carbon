@@ -6,6 +6,7 @@ using System.Threading;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
+using Carbon.Maps.Streaming.Changes;
 
 namespace Carbon.Maps.Streaming.PropEditing;
 
@@ -19,6 +20,7 @@ public sealed class PropRestoring
     private readonly ChunkDeltaStore _deltas;
     private readonly ChunkStreamer _streamer;
     private readonly TakenGround _taken;
+    private readonly List<ChunkDelta> _dueChunks = [];
     private readonly List<int> _due = [];
 
     internal PropRestoring(Lock gate, ChunkDeltaStore deltas, ChunkStreamer streamer, TakenGround taken)
@@ -58,15 +60,10 @@ public sealed class PropRestoring
         int count = 0;
         lock (_gate)
         {
-            ReadOnlySpan<ChunkDelta> all = _deltas.All;
-            for (int i = 0; i < all.Length; i++)
+            _deltas.CollectDue(_deltas.Restores, PropRestores.TimeOf(nowUnixMs), _dueChunks);
+            for (int i = 0; i < _dueChunks.Count; i++)
             {
-                ChunkDelta delta = all[i];
-                if (delta.Props.Restores.Count == 0)
-                {
-                    continue;
-                }
-
+                ChunkDelta delta = _dueChunks[i];
                 _due.Clear();
                 delta.Props.Restores.CollectDue(nowUnixMs, _due);
                 for (int k = 0; k < _due.Count; k++)
@@ -83,6 +80,8 @@ public sealed class PropRestoring
                     restored.Add((tileX, tileY, this.StandAgain(delta, key)));
                     count++;
                 }
+
+                delta.Props.Restores.ReportEarliest();
             }
         }
 
