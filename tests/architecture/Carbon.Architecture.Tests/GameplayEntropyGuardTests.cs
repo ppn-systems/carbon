@@ -34,7 +34,6 @@ public sealed class GameplayEntropyGuardTests
         ["TraderStockRoller"] = ["Roll"],
         ["TraderBook"] = [".ctor"],
         ["CombatRoll"] = ["Roll"],
-        ["CombatService"] = ["RollCriticalHit"],
         ["FoodPoisoningRoll"] = ["Sample"],
         ["EatActionSystem"] = [".ctor"],
         ["MonsterSpawnerSystem"] = [".ctor"],
@@ -63,7 +62,7 @@ public sealed class GameplayEntropyGuardTests
     /// <summary>Calls whose arguments feed a gameplay roll or the gameplay key itself (source scan).</summary>
     private static readonly HashSet<string> s_rollCallNames = new(StringComparer.Ordinal)
     {
-        "CreateRandom", "RollCriticalHit", "Simulate", "FromBytes",
+        "CreateRandom", "Simulate", "FromBytes",
         "TraderBook", "EatActionSystem", "MonsterSpawnerSystem", "WanderingMonsters", "MonsterPlacer", "EnhanceWork", "EnchantWork", "SocketWork", "KillLoot", "WornPieceDrop", "DefenceRewardDrop", "DeathGold", "NeedsService",
         "CriticalRolls", "IncomingDamage", "GameplayEntropy", "MonsterHitStatuses",
         "BountyService", "StepLunarEvents",
@@ -72,7 +71,7 @@ public sealed class GameplayEntropyGuardTests
     /// <summary>Receivers whose <c>Roll</c> / <c>Register</c> are gameplay rolls (other types have unrelated <c>Roll</c> methods).</summary>
     private static readonly HashSet<string> s_rollReceivers = new(StringComparer.Ordinal)
     {
-        "ForgeEnhancer", "ForgeSeries", "LootRoller", "TraderStockRoller", "CombatRoll", "FoodPoisoningRoll", "CombatService", "CreatureSystems",
+        "ForgeEnhancer", "ForgeSeries", "LootRoller", "TraderStockRoller", "CombatRoll", "FoodPoisoningRoll", "CreatureSystems",
         "CavernChestLootRoller", "LuckyWheelRoller", "TowerWaveRoller",
     };
 

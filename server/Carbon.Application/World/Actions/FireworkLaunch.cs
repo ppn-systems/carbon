@@ -16,14 +16,14 @@ namespace Carbon.Application.World.Actions;
 internal sealed class FireworkLaunch(
     AbilityCooldowns cooldowns,
     WorldSimulation simulation,
-    CombatService combat,
+    CombatAnnouncer announcer,
     WorldTables tables,
     HeldItemUse held,
     int tickRate)
 {
     private readonly AbilityCooldowns _cooldowns = cooldowns ?? throw new ArgumentNullException(nameof(cooldowns));
     private readonly WorldSimulation _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
-    private readonly CombatService _combat = combat ?? throw new ArgumentNullException(nameof(combat));
+    private readonly CombatAnnouncer _announcer = announcer ?? throw new ArgumentNullException(nameof(announcer));
     private readonly WorldTables _tables = tables ?? throw new ArgumentNullException(nameof(tables));
     private readonly HeldItemUse _held = held ?? throw new ArgumentNullException(nameof(held));
 
@@ -38,7 +38,7 @@ internal sealed class FireworkLaunch(
         float pause = _tables.Festivals?.FireworkCooldownSeconds ?? 3f;
         _cooldowns.Start(state.Entity, AbilityIds.Firework, (uint)SimulationTicks.RoundedUp(pause, tickRate));
         _held.Used(state, item.Id, inventoryChanged: true);
-        _combat.QueueSkillCast(
+        _announcer.QueueSkillCast(
             _simulation.Entities.GetTransform(state.Entity).Position,
             -Vector2.UnitY,
             state.Session.PlayerNetworkId,

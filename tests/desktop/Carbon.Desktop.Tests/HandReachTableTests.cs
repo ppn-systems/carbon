@@ -19,6 +19,7 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Farming;
@@ -31,6 +32,7 @@ using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.World;
 using Carbon.Desktop.Tests.Fakes;
@@ -132,6 +134,44 @@ public sealed class HandReachTableTests
         (scene.Stations.GetRepairStationTier(RepairVenue.Station) > 0).Should().Be(offered);
     }
 
+    [Theory]
+    [InlineData(CraftingStation.Forge, WorldActorCatalog.MasterBlacksmith, NpcCapabilities.ForgeArtisan, 170f, true)]
+    [InlineData(CraftingStation.Forge, WorldActorCatalog.MasterBlacksmith, NpcCapabilities.ForgeArtisan, 180f, false)]
+    [InlineData(CraftingStation.Alchemy, WorldActorCatalog.ShrineKeeper, NpcCapabilities.Shrine, 170f, true)]
+    [InlineData(CraftingStation.Alchemy, WorldActorCatalog.ShrineKeeper, NpcCapabilities.Shrine, 180f, false)]
+    public void StationPerson_InAndOutOfTalkReach_RecipeListAndServerAgree(
+        CraftingStation station, ushort archetype, NpcCapabilities capability, float pixels, bool expected)
+    {
+        using Scene scene = new(Between.Nothing);
+
+        List<(string Asked, bool Yes)> answers = scene.AskOfPerson(station, archetype, capability, pixels);
+
+        answers.Where(a => a.Yes != expected).Select(static a => a.Asked).Should().BeEmpty("each answer is {0}", expected);
+    }
+
+    [Theory]
+    [InlineData(170f, InteractionReach.TalkPx, true)]
+    [InlineData(180f, InteractionReach.TalkPx, false)]
+    [InlineData(180f, InteractionReach.TalkPx + StationNpcReach.SlackPx, true)]
+    public void SmithBeforeTheForge_IsFoundAsFarAsAsked(float pixels, float maxDistance, bool expected)
+    {
+        using Scene scene = new(Between.Nothing);
+        scene.Replicate(WorldActorCatalog.MasterBlacksmith, pixels);
+
+        scene.Stations.IsNearForgeStation(maxDistance).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(170f, true)]
+    [InlineData(180f, false)]
+    public void SmithAtTheRepairWindow_IsFoundUpToTheSmithsReach(float pixels, bool offered)
+    {
+        using Scene scene = new(Between.Nothing);
+        scene.Replicate(WorldActorCatalog.MasterBlacksmith, pixels);
+
+        (scene.Stations.GetRepairStationTier(RepairVenue.Blacksmith) > 0).Should().Be(offered);
+    }
+
     // The only thing a client needs of what the world sends here: which entity a drop is.
     private sealed class Drops : TestSinks
     {
@@ -155,6 +195,7 @@ public sealed class HandReachTableTests
         private readonly RecordingWorldSession _session;
         private readonly int _x;
         private readonly int _y;
+        private readonly ReplicatedWorld _replicated;
 
         public Scene(Between between)
         {
@@ -184,9 +225,9 @@ public sealed class HandReachTableTests
             _world.Simulation.Entities.SetTransform(this.Hero.Entity, new Transform2D(this.Centre(_x)));
             this.Step(1);
             _session = new RecordingWorldSession { World = _world.Chunks, PlayerPosition = this.Centre(_x) };
-            ReplicatedWorld replicated = new() { ChunkWorld = _world.Chunks, Simulation = new WorldSimulation(tickRate: 30, Tile) };
-            LocalAvatar avatar = new(replicated) { Entity = replicated.Simulation!.SpawnNetworkEntity(1UL, this.Centre(_x), 7f) };
-            this.Stations = new StationSession(replicated, avatar, _session.Items, new SyncedNpcCatalog());
+            _replicated = new() { ChunkWorld = _world.Chunks, Simulation = new WorldSimulation(tickRate: 30, Tile) };
+            LocalAvatar avatar = new(_replicated) { Entity = _replicated.Simulation!.SpawnNetworkEntity(1UL, this.Centre(_x), 7f) };
+            this.Stations = new StationSession(_replicated, avatar, _session.Items, new SyncedNpcCatalog());
         }
 
         public StationSession Stations { get; }
@@ -205,6 +246,37 @@ public sealed class HandReachTableTests
         private int Thing => _x + 2;
 
         public void Build(StructureKind kind) => _world.Chunks.Buildings.ForcePlaceStructure(this.Thing, _y, kind);
+
+        // Puts the person into the client's replicated world, so far east of the hero.
+        public void Replicate(ushort archetype, float pixels)
+        {
+            Vector2 at = this.Centre(_x) + new Vector2(pixels, 0f);
+            using EntityEnteredViewEvent spawn = new()
+            {
+                NetworkId = 9UL,
+                Kind = EntityKind.Npc,
+                ArchetypeId = archetype,
+                PositionX = at.X,
+                PositionY = at.Y,
+                MaxHealth = 100f,
+                CurrentHealth = 100f,
+            };
+            _replicated.Entities.Came(RemoteEntityState.FromSpawn(spawn, nameKey: null), serverTime: 0.0, player: this.Centre(_x));
+        }
+
+        public List<(string Asked, bool Yes)> AskOfPerson(CraftingStation station, ushort archetype, NpcCapabilities capability, float pixels)
+        {
+            Vector2 at = this.Centre(_x) + new Vector2(pixels, 0f);
+            ulong person = _world.Features.VillagerSpawner.Spawn(new NpcActorProfile(
+                EntityKind.Npc, archetype, "person", 1, at, 100f, 0f, 8f, 0f, 1UL));
+            _session.Remotes.Add(new RemoteEntityView(person, EntityKind.Npc, "person", at, Vector2.Zero, 8f, 100f, 100f, archetype));
+            _session.NpcRoles[archetype] = capability;
+            return
+            [
+                ("recipe list", new CraftingStationProbe().IsInReach(_session, station)),
+                ("server craft", this.Craft(station) != OpStatus.OutOfRange),
+            ];
+        }
 
         public async Task<List<(string Asked, bool Yes)>> AskAsync(Row row)
         {

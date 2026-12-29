@@ -11,7 +11,6 @@ Carbon.Application.Parties.PartyService
 Carbon.Application.Social.SocialParts
 Carbon.Application.World.Admin.WorldAdminNavigationService
 Carbon.Application.World.Arenas.ArenaGrounds
-Carbon.Application.World.Combat.CombatService
 Carbon.Application.World.Commerce.WanderingTraderService
 Carbon.Application.World.Duels.DuelService
 Carbon.Application.World.Fishing.CatchBag

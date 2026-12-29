@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Physics.Raycast;
 using Carbon.Maps.Building.Structures;
 using System;
 using System.Numerics;
@@ -9,7 +10,6 @@ using Carbon.Contracts.Common;
 using Carbon.Maps.Building;
 using Carbon.Simulation.World;
 using System.Diagnostics.CodeAnalysis;
-using Carbon.Application.World.Combat;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
@@ -23,7 +23,6 @@ internal sealed class TileReach
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly StructureCatalog _catalog;
-    private readonly CombatService _combat;
     private readonly float _tileSize;
 
     /// <summary>Initializes a new instance of the <see cref="TileReach"/> class.</summary>
@@ -32,14 +31,12 @@ internal sealed class TileReach
         WorldSimulation simulation,
         ChunkWorld2D chunkWorld,
         StructureCatalog catalog,
-        CombatService combat,
         float tileSize)
     {
         _players = players;
         _simulation = simulation;
         _chunkWorld = chunkWorld;
         _catalog = catalog;
-        _combat = combat;
         _tileSize = tileSize;
     }
 
@@ -129,7 +126,7 @@ internal sealed class TileReach
         _simulation.Entities.IsAlive(entity) && _simulation.Entities.HasTransform(entity) &&
         this.HasClearLine(_simulation.Entities.GetTransform(entity).Position, tileX, tileY);
 
-    // The line of sight a melee hit needs (CombatService.HasLineOfSight, one definition), to the nearest point of the
+    // The line of sight a melee hit needs (LineOfSight, one definition), to the nearest point of the
     // tile: a prop on a solid tile cannot block the ray to itself.
     private bool HasClearLine(Vector2 pos, int tileX, int tileY)
     {
@@ -153,6 +150,6 @@ internal sealed class TileReach
             }
         }
 
-        return _combat.HasLineOfSight(pos, nearest);
+        return LineOfSight.IsClear(_chunkWorld.Physics, pos, nearest);
     }
 }

@@ -17,7 +17,7 @@ internal sealed class Starvation(
     ICharacterChanges characters,
     PlayerDeath death,
     BoutDefeat defeat,
-    CombatService hits)
+    CombatAnnouncer announcer)
 {
     /// <summary>A pulse of starvation has taken health.</summary>
     public void HurtLocked(PlayerState state)
@@ -44,6 +44,6 @@ internal sealed class Starvation(
         // Starvation (health is already 0) enters the same dead state as a monster kill (ADR-031).
         Vector2 deathPos = simulation.Entities.GetTransform(state.Entity).Position;
         death.KillPlayerLocked(state, 0UL, deathPos, DeathCause.Starvation);
-        hits.QueueCombatHit(deathPos, state.Session.PlayerNetworkId, state.Session.PlayerNetworkId, 0f, 0f, false, true);
+        announcer.QueueCombatHit(deathPos, state.Session.PlayerNetworkId, state.Session.PlayerNetworkId, 0f, 0f, false, true);
     }
 }

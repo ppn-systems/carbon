@@ -16,7 +16,7 @@ namespace Carbon.Application.World.Combat;
 /// monster through the ordinary player-hit path (armor and aggro apply; weapon enchants do not). Reflection never
 /// finishes a monster: the hit leaves it one hit point. Call under the world lock.
 /// </summary>
-internal sealed class ThornsReflection(WorldSimulation simulation, Dictionary<ulong, NpcActorProfile> actorsByNetworkId, CombatService combat)
+internal sealed class ThornsReflection(WorldSimulation simulation, Dictionary<ulong, NpcActorProfile> actorsByNetworkId, MonsterDamage monsters)
 {
     private readonly Entity[] _struck = new Entity[1];
 
@@ -43,6 +43,6 @@ internal sealed class ThornsReflection(WorldSimulation simulation, Dictionary<ul
         Vector2 away = attackerPos - defPos;
         Vector2 dir = away.LengthSquared() > 1e-4f ? Vector2.Normalize(away) : Vector2.UnitX;
         _struck[0] = attacker;
-        _ = combat.ApplyMonsterHits(victim, defPos, dir, _struck, whole, isCritical: false, knockbackSpeed: 0f, leavesOneHealth: true);
+        _ = monsters.ApplyMonsterHits(victim, defPos, dir, _struck, whole, isCritical: false, knockbackSpeed: 0f, leavesOneHealth: true);
     }
 }
