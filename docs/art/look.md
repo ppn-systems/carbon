@@ -50,6 +50,14 @@ A clay roof is flat: on a rectangular house a parapet 4 art pixels wide with its
 - **A spent shrine sleeps** until the next day: its own shapes are drawn at 0.6 of their brightness, the rune with them, and it gives no light and no spark. No disc lies over it.
 - **A prop's foot** is the lowest point of its solid shapes. A first shape that is an ellipse one can see through is its contact shadow: it stays flat on the ground while the prop falls.
 
+## Beasts and faces
+
+- **A shape names its view** as `south`, `side`, `north`, `notNorth`, `notSide` or `any`; the compiler draws a shape with any other word in every view.
+- **A face at rest stays open:** hood, quiver and horns stop short of the eyes, and the eyes sit on the markers the night glow is drawn at.
+- **A tail seen from behind** grows from the middle of the rump and hangs down the spine line; from the front it stays behind the hips, at most its tip showing low.
+- **A long face** (a horse) is longer than it is wide, ends in a dark muzzle and keeps its nostrils at the outer edges; a pale round snout reads as a pig's.
+- **A face of a few pixels** is drawn as rectangles on the art-pixel grid, so that no eye or nostril falls between two pixels.
+
 ## Cliffs, facings and mounts
 
 - **A ledge** reads as a step: the higher ground ends in a lit lip, its face is two courses of broad broken stones with slanted stepped edges, its foot throws a shade that follows each stone, and fallen stones lie below. A side and a corner are built of the same stones.
@@ -165,6 +173,7 @@ A line in the water is read from across the screen, moment by moment ([fishing](
 - **Loud only once.** The bite is the one moment with a mark over it; every other one stays on the water.
 - **The rod keeps clear.** It crosses the face in no direction, resting or cast, and its line starts at its drawn end, bent or straight.
 - **The catch is the fish's picture**, held above the head large enough to tell the species, with its name; rarity is said by the word and a 3 px bar, never by colour alone.
+- The contest on the own line is drawn on square cells of its own, over the world (`FishFightRenderer`); its figure of a fish is one for every species.
 - A cast keeps to a vertex budget besides the figure, the rod and the plate (`FishingStoryTests`), adds no draw call and allocates nothing in a frame; its line is one quad for each straight run of cells.
 
 ## Shots and spells
@@ -182,3 +191,9 @@ A language's titles come from one face. Titles (`fonts.display`) and rare names 
 ## Villagers
 
 A keeper is read from the outline before the colour: the merchant's belly and feathered hat, the wanderer's pack, the ore broker's helmet lamp and pick, the pointed hood, the two-tipped cap. Each rig carries its trade in its hands and works at it inside one idle loop, borrows the merchant's stroll, wears a lamp at the belt at every hour, turns to a player within talking reach, exchanges a look with a standing neighbour now and then, and otherwise faces south (`VillagerAttention`). Between its rare steps it rests a while, and a step never turns its eyes. Look at `villagers.png` from `tools/screenshots/filmstrip.sh` before changing one: its last rows show every villager in solid black.
+
+## Great figures from every side
+
+- **A profile is a drawing of its own,** never the front with a feature taken away: a narrower trunk, one eye, a jaw past the skull, the near arm over the trunk but under the head (a raised fist never covers the face) and the far one a sliver behind it, wings, pack or spikes trailing. Its shapes face `side`, its joints are the rig's `sideBonePivots`, and what front and back share but a profile draws another way faces `notSide`.
+- **A back view shows nothing of the front** (no face, gem, breastplate, mouth or belly plates) and has marks of its own: wing roots, a spine, a mane, a cloak's lining, a wing case.
+- **A head is read by its shape:** a muzzle or snout that narrows, eyes under a brow, teeth against a dark mouth; two bars on a ball are no face.

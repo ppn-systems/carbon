@@ -49,9 +49,6 @@ public sealed class UiScaleState : IDisposable
     /// <summary>Gets all semantic role fonts for the current <see cref="Scale"/>, or <see langword="null"/> without fonts.</summary>
     public GameFontSet? FontSet => _fonts?.GetSet(this.Scale);
 
-    /// <summary>Gets a specific role font for the current <see cref="Scale"/>, or <see langword="null"/> without fonts.</summary>
-    public BitmapFont? GetFont(GameFontRole role) => _fonts?.Get(role, this.Scale);
-
     /// <summary>Re-reads the saved choice (a menu screen does this once when it loads, never per frame).</summary>
     public void ReloadChoice() => this.Choice = _readChoice();
 

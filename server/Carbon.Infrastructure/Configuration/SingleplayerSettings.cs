@@ -29,6 +29,15 @@ public sealed record SingleplayerSettings
     /// <summary>Gets the file that tells the list of worlds the owner's life ended (ADR-202 D12).</summary>
     public string? EndFile { get; init; }
 
+    /// <summary>Gets what the owner called the world; an open world calls it out (ADR-203 D10).</summary>
+    public string WorldName { get; init; } = string.Empty;
+
+    /// <summary>
+    /// Gets where the calls of an open world are sent instead of the near networks, as <c>address:port</c>; only this
+    /// machine is taken (ADR-203 D10). Tests set it, so that none of them broadcasts.
+    /// </summary>
+    public string? CallTo { get; init; }
+
     /// <summary>Gets the rules of the world (ADR-202).</summary>
     public WorldRules Rules { get; init; } = WorldRules.Standard;
 

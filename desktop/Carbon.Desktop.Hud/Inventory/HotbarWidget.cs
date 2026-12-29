@@ -275,7 +275,7 @@ internal sealed class HotbarWidget
         float left = MathF.Min(plate.Left, skills.Left);
         float top = MathF.Min(plate.Top, skills.Top);
         RectangleF keepClear = new(left, top, MathF.Max(plate.Right, skills.Right) - left, plate.Bottom - top);
-        _card.Render(in frame, in item, in anchor, hoveredSlot, in keepClear);
+        _card.Render(frame.CardSurface, in item, in anchor, hoveredSlot, in keepClear);
     }
 
     private static float BarsTop(int viewportHeight, bool hideHotbarSlots)

@@ -3,6 +3,10 @@
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Batching.Sprites;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Fonts.Rendering;
@@ -26,4 +30,9 @@ internal readonly record struct CodexFrame(
     bool ReduceMotion = false)
 {
     public BitmapFont Font => this.Fonts.Ui;
+
+    /// <summary>Gets what an item card is drawn on over this page, painted with the batches the page was handed.</summary>
+    public CardSurface CardSurface(SpriteBatch spriteBatch, GeometryBatch geometry, NineSliceUiSkin skin) => new(
+        new CardCanvas(spriteBatch, geometry, skin, this.Fonts, this.Art, this.ScreenProj),
+        this.World, this.ViewportWidth, this.ViewportHeight, this.Time, this.Quality);
 }

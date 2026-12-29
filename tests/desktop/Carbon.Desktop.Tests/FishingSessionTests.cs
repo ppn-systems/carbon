@@ -97,7 +97,7 @@ public sealed class FishingSessionTests
             bag[3] = ItemSlot.Empty;
         }
 
-        FishingSession fishing = new((_, _) => Task.FromResult(OpStatus.Ok), () => Task.FromResult(OpStatus.Ok), _refusals.Add, () => bag, _ => 99);
+        FishingSession fishing = new((_, _) => Task.FromResult(OpStatus.Ok), () => Task.FromResult(OpStatus.Ok), (_, _, _) => Task.FromResult(OpStatus.Ok), _refusals.Add, () => bag, _ => 99);
         Push(fishing, FishingPhase.Waiting);
         Push(fishing, FishingPhase.Bite);
 
@@ -180,5 +180,6 @@ public sealed class FishingSessionTests
             _sent.Add("reel");
             return Task.FromResult(_answer);
         },
+        (_, _, _) => Task.FromResult(_answer),
         _refusals.Add);
 }

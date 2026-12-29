@@ -19,44 +19,32 @@ public sealed class CompiledVectorRig
 {
     private CompiledVectorShape[]? _lowShapes;
     private readonly Vector2[] _bonePivots;
+    private readonly Vector2[]? _sideBonePivots;
     private readonly Dictionary<string, CompiledVectorAnimation> _animations;
 
-    /// <summary>Initializes a compiled vector rig.</summary>
+    /// <summary>Initializes a compiled vector rig from what is worked out of its inputs.</summary>
+    /// <param name="designHeight">Height in design coordinates, at least 1.</param>
+    /// <param name="worldHeight">Height in the world, at least 1.</param>
+    /// <param name="bonePivots">A pivot for every bone; anything else leaves all of them at the feet.</param>
+    /// <param name="shapes">The primitives the portraits are framed by.</param>
+    /// <param name="animations">The clips by name.</param>
     public CompiledVectorRig(
-        string id,
-        string title,
-        byte level,
-        ColorRgba accentColor,
         float designHeight,
         float worldHeight,
-        float headTopOffset,
-        Vector2 southGrip,
-        Vector2 sideGrip,
-        Vector2 northGrip,
         Vector2[] bonePivots,
         CompiledVectorShape[] shapes,
-        Dictionary<string, CompiledVectorAnimation> animations,
-        bool supportsModularHuman = false)
+        Dictionary<string, CompiledVectorAnimation> animations)
     {
         ArgumentNullException.ThrowIfNull(shapes);
         ArgumentNullException.ThrowIfNull(animations);
 
-        this.Id = id;
-        this.Title = title;
-        this.Level = level;
-        this.AccentColor = accentColor;
         this.DesignHeight = MathF.Max(1f, designHeight);
         this.WorldHeight = MathF.Max(1f, worldHeight);
-        this.HeadTopOffset = headTopOffset;
-        this.SouthGrip = southGrip;
-        this.SideGrip = sideGrip;
-        this.NorthGrip = northGrip;
         _bonePivots = bonePivots is not null && bonePivots.Length == (int)VectorBoneId.Count
             ? bonePivots
             : new Vector2[(int)VectorBoneId.Count];
         this.Shapes = shapes;
         _animations = animations;
-        this.SupportsModularHuman = supportsModularHuman;
         this.SouthPortraitBounds = ComputePortraitBounds(shapes, RigView.Front, this.DesignHeight);
         this.SidePortraitBounds = ComputePortraitBounds(shapes, RigView.Side, this.DesignHeight);
         this.NorthPortraitBounds = ComputePortraitBounds(shapes, RigView.Back, this.DesignHeight);
@@ -72,7 +60,7 @@ public sealed class CompiledVectorRig
     public Vector4 NorthPortraitBounds { get; private set; }
 
     /// <summary>Whether modular skin/hair/face and armor overlays composite onto this rig.</summary>
-    public bool SupportsModularHuman { get; }
+    public bool SupportsModularHuman { get; init; }
 
     /// <summary>
     /// Gets this rig without the shapes of <paramref name="bones"/>, framed to what is left. Everything else, clips
@@ -107,6 +95,21 @@ public sealed class CompiledVectorRig
         return copy;
     }
 
+    /// <summary>Gets the joints of the side view; <see langword="null"/> when a profile turns about the same ones.</summary>
+    internal Vector2[]? SideBonePivots { init => _sideBonePivots = value; }
+
+    /// <summary>Gets whether a profile has joints of its own.</summary>
+    internal bool HasSideJoints => _sideBonePivots is not null;
+
+    /// <summary>Gets the pivot <paramref name="bone"/> turns about when the rig is seen from <paramref name="view"/>.</summary>
+    internal Vector2 GetBonePivot(VectorBoneId bone, RigView view)
+    {
+        int idx = (int)bone;
+        return view == RigView.Side && _sideBonePivots is { } profile && (uint)idx < (uint)profile.Length
+            ? profile[idx]
+            : this.GetBonePivot(bone);
+    }
+
     /// <summary>Gets the anatomical joint rotation pivot (in design-space pixels relative to feet) for <paramref name="bone"/>.</summary>
     public Vector2 GetBonePivot(VectorBoneId bone)
     {
@@ -115,16 +118,16 @@ public sealed class CompiledVectorRig
     }
 
     /// <summary>Blueprint identifier.</summary>
-    public string Id { get; }
+    public required string Id { get; init; }
 
     /// <summary>UI display title.</summary>
-    public string Title { get; }
+    public required string Title { get; init; }
 
     /// <summary>Display level / tier.</summary>
-    public byte Level { get; }
+    public required byte Level { get; init; }
 
     /// <summary>UI theme accent color.</summary>
-    public ColorRgba AccentColor { get; }
+    public required ColorRgba AccentColor { get; init; }
 
     /// <summary>Native rig height in design coordinates.</summary>
     public float DesignHeight { get; }
@@ -133,16 +136,16 @@ public sealed class CompiledVectorRig
     public float WorldHeight { get; }
 
     /// <summary>World-space vertical clearance above entity center for nameplates &amp; bars.</summary>
-    public float HeadTopOffset { get; }
+    public required float HeadTopOffset { get; init; }
 
     /// <summary>South weapon hand anchor.</summary>
-    public Vector2 SouthGrip { get; }
+    public required Vector2 SouthGrip { get; init; }
 
     /// <summary>East/West profile weapon hand anchor.</summary>
-    public Vector2 SideGrip { get; }
+    public required Vector2 SideGrip { get; init; }
 
     /// <summary>North weapon hand anchor.</summary>
-    public Vector2 NorthGrip { get; }
+    public required Vector2 NorthGrip { get; init; }
 
     /// <summary>Ordered vector primitives composing the rig.</summary>
     public CompiledVectorShape[] Shapes { get; private set; }

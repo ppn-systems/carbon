@@ -9,20 +9,10 @@ namespace Carbon.Desktop.Rendering.World.Structures;
 internal static class PlankFloorBaker
 {
     /// <summary>Bakes four planks with their joints and nails, and a trim where the floor ends.</summary>
-    public static void Bake(
-        in StructureSurface t,
-        int wtx,
-        int wty,
-        float x,
-        float y,
-        float s,
-        float u,
-        bool hasN,
-        bool hasE,
-        bool hasS,
-        bool hasW,
-        bool isDeck)
+    public static void Bake(in StructureSurface t, in TileCell cell, bool isDeck)
     {
+        (float x, float y, float s, float u) = (cell.X, cell.Y, cell.Size, cell.Unit);
+        (bool hasN, bool hasE, bool hasS, bool hasW) = (cell.HasNorth, cell.HasEast, cell.HasSouth, cell.HasWest);
         ColorRgba baseA = isDeck ? new ColorRgba(142, 108, 70, 255) : new ColorRgba(162, 126, 88, 255);
         ColorRgba baseB = isDeck ? new ColorRgba(126, 94, 60, 255) : new ColorRgba(148, 114, 78, 255);
         ColorRgba seam = isDeck ? new ColorRgba(34, 42, 36, 175) : new ColorRgba(58, 38, 22, 95);
@@ -33,7 +23,7 @@ internal static class PlankFloorBaker
         float plankH = s * 0.25f;
         for (int row = 0; row < 4; row++)
         {
-            uint rowHash = TileVariation.TileHash((wtx * 5) + row, (wty * 7) + row);
+            uint rowHash = TileVariation.TileHash((cell.TileX * 5) + row, (cell.TileY * 7) + row);
             ColorRgba rowCol = TileVariation.VaryColor((row & 1) == 0 ? baseA : baseB, rowHash, 9);
             float py = y + (row * plankH);
             t.Rect(x, py, s, plankH, rowCol);
@@ -41,7 +31,7 @@ internal static class PlankFloorBaker
             t.Rect(x, py + plankH - (1.0f * u), s, 1.0f * u, seam);
 
             // Deterministic staggered butt-joint per row so planks continue organically across tile borders
-            if (((wtx + row) & 1) == 0 || isDeck)
+            if (((cell.TileX + row) & 1) == 0 || isDeck)
             {
                 float jointX = (4f + ((rowHash >> 5) % 24U)) * u;
                 t.Rect(x + jointX, py, 1.0f * u, plankH, seam);

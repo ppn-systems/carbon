@@ -138,7 +138,7 @@ public sealed class LyingBodyTests
             }
 
             BonePose bone = bones[(int)shape.Bone];
-            ShapePlacement placement = new(rig.GetBonePivot(shape.Bone), in bone, Vector2.Zero, -1f, 1f);
+            ShapePlacement placement = new(rig.GetBonePivot(shape.Bone, RigView.Side), in bone, Vector2.Zero, -1f, 1f);
             foreach ((Vector2 point, float radius) in Outline(shape))
             {
                 Vector2 placed = placement.Place(point);

@@ -58,8 +58,17 @@ public sealed class HudReviewRuleTests
     {
         CompiledVectorShape[] shapes = [Shape(VectorBoneId.Head, -30f), Shape(VectorBoneId.LegLeft, -5f), Shape(VectorBoneId.LegRight, -5f)];
         Dictionary<string, CompiledVectorAnimation> clips = new(StringComparer.OrdinalIgnoreCase) { ["idle"] = new(1f, true, []) };
-        CompiledVectorRig rig = new("hero", "Hero", 1, default, 34f, 34f, 30f, Vector2.One, Vector2.Zero, Vector2.Zero, new Vector2[(int)VectorBoneId.Count], shapes, clips, supportsModularHuman: true)
+        CompiledVectorRig rig = new(34f, 34f, new Vector2[(int)VectorBoneId.Count], shapes, clips)
         {
+            Id = "hero",
+            Title = "Hero",
+            Level = 1,
+            AccentColor = default,
+            HeadTopOffset = 30f,
+            SouthGrip = Vector2.One,
+            SideGrip = Vector2.Zero,
+            NorthGrip = Vector2.Zero,
+            SupportsModularHuman = true,
             TorsoWidthScale = 0.9f,
             WindupTremble = 2f,
         };

@@ -32,7 +32,7 @@ internal sealed class AuctionTooltip
             return;
         }
 
-        _card.Render(in frame, in item, in rect, slot);
+        _card.Render(frame.CardSurface, in item, in rect, slot);
     }
 
     /// <summary>

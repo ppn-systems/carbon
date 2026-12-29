@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
@@ -10,7 +11,7 @@ using Carbon.Contracts.Common;
 namespace Carbon.Application.World.LuckyWheel;
 
 /// <summary>The spins of one world waiting for the tick (ADR-082), limited per connection.</summary>
-internal sealed class LuckyWheelQueue(LuckyWheelSpin spin) : IWorldLuckyWheelService
+internal sealed class LuckyWheelQueue(LuckyWheelSpin spin) : IClosesWithWorld, IWorldLuckyWheelService
 {
     private readonly AnsweredQueue<Request, LuckyWheelSpinReceipt> _spins = new(new ConnectionWaitingLimit<Request, LuckyWheelSpinReceipt>(
         static request => request.ConnectionId, LuckyWheelSpinReceipt.Refused(OpStatus.RateLimited, LuckyWheelError.InvalidRequest)));
@@ -27,6 +28,11 @@ internal sealed class LuckyWheelQueue(LuckyWheelSpin spin) : IWorldLuckyWheelSer
 
     /// <summary>Answers every spin, waiting or later, without running it (shutdown).</summary>
     public void FailPending() => _spins.Close(LuckyWheelSpinReceipt.Refused(OpStatus.Conflict, LuckyWheelError.InvalidRequest));
+
+    /// <inheritdoc/>
+    public void CloseLocked()
+    {
+    }
 
     private readonly record struct Request(ulong ConnectionId, ulong NpcNetworkId, byte SpinCount);
 }

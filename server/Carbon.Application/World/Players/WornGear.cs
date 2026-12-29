@@ -8,14 +8,14 @@ using Carbon.Simulation.World;
 namespace Carbon.Application.World.Players;
 
 /// <summary>What follows a change of the items a player wears or holds. Call under the world lock.</summary>
-internal sealed class WornGear(CharacterProgressionService progression, WorldSimulation simulation, PlayerUpdateReplicator updates)
+internal sealed class WornGear(DerivedStats derived, WorldSimulation simulation, PlayerUpdateReplicator updates)
     : IWornGear
 {
-    /// <summary>Recomputes the player's derived stats from level, gear and progression.</summary>
-    public void RecomputeDerivedStats(PlayerState state) => progression.RecomputeDerivedStats(state);
+    /// <summary>Recomputes the player's derived stats from level, gear and derived.</summary>
+    public void RecomputeDerivedStats(PlayerState state) => derived.Recompute(state);
 
     /// <inheritdoc/>
-    public void RecomputeDerivedStats(PlayerState state, byte hotbarSlot) => progression.RecomputeDerivedStats(state, hotbarSlot);
+    public void RecomputeDerivedStats(PlayerState state, byte hotbarSlot) => derived.Recompute(state, hotbarSlot);
 
     /// <summary>Chests, shops, letters, crafting and pickups move items without saying so: compare what is held and worn.</summary>
     public void SyncLocked(PlayerState state)

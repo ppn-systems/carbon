@@ -28,6 +28,7 @@ internal sealed class WorldInteractionInput
     private readonly PressList _right;
     private readonly PressList _middle;
     private bool _hadTheFrame;
+    private bool _attackHeld;
 
     /// <summary>Initializes a new instance of the <see cref="WorldInteractionInput"/> class.</summary>
     /// <param name="session">World session.</param>
@@ -73,6 +74,14 @@ internal sealed class WorldInteractionInput
         _hadTheFrame = false;
     }
 
+    /// <summary>Takes whether the attack was held in this frame's world input; a frame the world did not get holds nothing.</summary>
+    public bool TakeAttackHeld()
+    {
+        bool held = _attackHeld;
+        _attackHeld = false;
+        return held;
+    }
+
     /// <summary>Handles one frame of world input; call only while no window is open.</summary>
     /// <param name="input">This frame's input.</param>
     /// <param name="cursor">The cursor in world units.</param>
@@ -81,6 +90,7 @@ internal sealed class WorldInteractionInput
     public void Handle(in DesktopInputFrame input, Vector2 cursor, int width, int height)
     {
         _hadTheFrame = true;
+        _attackHeld = input.AttackDown;
         _hud.PlayerWindow.PutDown();
         float tileSize = _session.ChunkWorld.TileSize;
         WorldPress press = new(input, cursor, (int)MathF.Floor(cursor.X / tileSize), (int)MathF.Floor(cursor.Y / tileSize), width, height, _hud.State.IsVisible);

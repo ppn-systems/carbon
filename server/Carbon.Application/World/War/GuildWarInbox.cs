@@ -37,7 +37,7 @@ internal sealed class GuildWarInbox
             0UL,
             new Request(action, targetTag, action == GuildWarAction.SignUp && _recruits.IsUnfit(connectionId)));
 
-    public void FailPendingCommands() => _commands.FailAll(OpStatus.Conflict);
+    public void FailPending() => _commands.FailAll(OpStatus.Conflict);
 
     public void DrainLocked() => _commands.Drain(_execute);
 

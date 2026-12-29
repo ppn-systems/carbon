@@ -19,7 +19,7 @@ public sealed class OutboundBatchOrderTests
     [
         "SendEntityEnteredViewEvent", "SendSkillCastEvent", "SendPlayerActedEvent", "SendCombatHitEvent", "SendEntityLeftViewEvent",
         "SendEntityDeltaBatchEvent", "SendInventorySlotChangedEvent", "SendTreasureChangedEvent", "SendDefenceChangedEvent", "SendQuestChangedEvent",
-        "SendFishingChangedEvent", "SendAnglerSeenEvent", "SendRiftChangedEvent", "SendTowerChangedEvent", "SendWorldBossChangedEvent",
+        "SendFishingChangedEvent", "SendFishFightStartedEvent", "SendAnglerSeenEvent", "SendRiftChangedEvent", "SendTowerChangedEvent", "SendWorldBossChangedEvent",
         "SendSeasonChangedEvent", "SendShrineChangedEvent", "SendLightningWarningEvent", "SendItemDurabilityAlertEvent", "SendPropChanged",
         "SendStructureChanged", "SendBuildRefusal", "SendFarmPlot", "SendEntityEquipmentChangedEvent", "SendPlayerStatsChangedEvent",
         "SendStaminaStatus", "SendWalletChangedEvent", "SendWorldEnvironment", "SendStatusEffects", "SendPlayerOxygen",

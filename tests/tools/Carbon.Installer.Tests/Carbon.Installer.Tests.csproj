@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <RootNamespace>Carbon.Installer.Tests</RootNamespace>
+        <AssemblyName>Carbon.Installer.Tests</AssemblyName>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\tools\installer\Carbon.Installer\Carbon.Installer.csproj" />
+    </ItemGroup>
+</Project>

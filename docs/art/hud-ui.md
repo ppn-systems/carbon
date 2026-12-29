@@ -2,6 +2,8 @@
 
 The rules for in-world windows and dialogs. Menus follow [menu-ui.md](menu-ui.md). The choice and the problems it answers are in [ui-audit.md](../archive/2026-12-ui-audit.md). Every in-world window and dialog follows them, and so do the clock, the oxygen bar, the death screen, the build palette, and the pause menu with the settings opened from it inside a world.
 
+The contest of a catch ([fishing](../world/fishing.md#what-one-sees)) is not a window but an instrument in the world, as the ring of the minimap is: it has a frame, fittings and a reel, so rules 1 and 12 do not bind it, and its hint is a word and a key cap.
+
 The shared parts are in `desktop/Carbon.Desktop.Ui/Skin` and `desktop/Carbon.Desktop.Ui/Controls`. Use them instead of drawing chrome in a window.
 
 ## Rules

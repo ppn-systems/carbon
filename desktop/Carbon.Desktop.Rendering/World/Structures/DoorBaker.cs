@@ -20,10 +20,17 @@ internal static class DoorBaker
     /// </summary>
     public static bool IsVerticalDoor(ChunkWorld2D world, int wtx, int wty, StructureRotation rotation)
     {
-        bool hasN = StructureNeighbours.IsWallLikeBuildingOrSite(world, wtx, wty - 1);
-        bool hasS = StructureNeighbours.IsWallLikeBuildingOrSite(world, wtx, wty + 1);
-        bool hasE = StructureNeighbours.IsWallLikeBuildingOrSite(world, wtx + 1, wty);
-        bool hasW = StructureNeighbours.IsWallLikeBuildingOrSite(world, wtx - 1, wty);
+        Neighbours sides = StructureNeighbours.Around(world, wtx, wty, StructureNeighbours.IsWallLikeBuildingOrSite);
+        return IsVertical(sides, rotation);
+    }
+
+    // Whether a door with these walls beside it stands vertically; the rotation decides when the walls do not.
+    private static bool IsVertical(Neighbours sides, StructureRotation rotation)
+    {
+        bool hasN = (sides & Neighbours.North) != 0;
+        bool hasS = (sides & Neighbours.South) != 0;
+        bool hasE = (sides & Neighbours.East) != 0;
+        bool hasW = (sides & Neighbours.West) != 0;
 
         bool hasNS = hasN && hasS;
         bool hasEW = hasE && hasW;
@@ -63,12 +70,9 @@ internal static class DoorBaker
         byte alpha)
     {
         StructureSurface target = new(null, batch, alpha);
-        bool vertical = IsVerticalDoor(world, tileX, tileY, rotation);
-        bool hasN = StructureNeighbours.IsWallLikeBuildingOrSite(world, tileX, tileY - 1);
-        bool hasS = StructureNeighbours.IsWallLikeBuildingOrSite(world, tileX, tileY + 1);
-        bool hasE = StructureNeighbours.IsWallLikeBuildingOrSite(world, tileX + 1, tileY);
-        bool hasW = StructureNeighbours.IsWallLikeBuildingOrSite(world, tileX - 1, tileY);
-        DrawDoorGeometry(in target, tileX * tileSize, tileY * tileSize, tileSize, doorType, vertical, isOpen, rotation, hasN, hasE, hasS, hasW);
+        Neighbours sides = StructureNeighbours.Around(world, tileX, tileY, StructureNeighbours.IsWallLikeBuildingOrSite);
+        TileCell cell = new(tileX, tileY, tileX * tileSize, tileY * tileSize, tileSize, sides);
+        DrawDoorGeometry(in target, in cell, doorType, IsVertical(sides, rotation), isOpen, rotation);
     }
 
     /// <summary>Bakes a context-aware, rotation-aware 2.5D doorway (closed or swung open) into <paramref name="builder"/>.</summary>
@@ -84,31 +88,22 @@ internal static class DoorBaker
         float s)
     {
         StructureSurface t = new(builder, null, 255);
-        bool vertical = IsVerticalDoor(world, wtx, wty, rotation);
         bool isOpen = structure.DoorState != DoorState.Closed;
-        bool hasN = StructureNeighbours.IsWallLikeBuildingOrSite(world, wtx, wty - 1);
-        bool hasS = StructureNeighbours.IsWallLikeBuildingOrSite(world, wtx, wty + 1);
-        bool hasE = StructureNeighbours.IsWallLikeBuildingOrSite(world, wtx + 1, wty);
-        bool hasW = StructureNeighbours.IsWallLikeBuildingOrSite(world, wtx - 1, wty);
-
-        DrawDoorGeometry(in t, x, y, s, structure.Type, vertical, isOpen, rotation, hasN, hasE, hasS, hasW);
+        Neighbours sides = StructureNeighbours.Around(world, wtx, wty, StructureNeighbours.IsWallLikeBuildingOrSite);
+        TileCell cell = new(wtx, wty, x, y, s, sides);
+        DrawDoorGeometry(in t, in cell, structure.Type, IsVertical(sides, rotation), isOpen, rotation);
     }
 
     private static void DrawDoorGeometry(
         in StructureSurface t,
-        float x,
-        float y,
-        float s,
+        in TileCell cell,
         StructureKind doorType,
         bool vertical,
         bool isOpen,
-        StructureRotation rotation,
-        bool hasN,
-        bool hasE,
-        bool hasS,
-        bool hasW)
+        StructureRotation rotation)
     {
-        float u = s / 32f;
+        (float x, float y, float s, float u) = (cell.X, cell.Y, cell.Size, cell.Unit);
+        (bool hasN, bool hasE, bool hasS, bool hasW) = (cell.HasNorth, cell.HasEast, cell.HasSouth, cell.HasWest);
         (ColorRgba jamb, ColorRgba jambHi, ColorRgba panel, ColorRgba panelDark, ColorRgba strap, ColorRgba handle, ColorRgba sill) = DoorPalette.For(doorType);
 
         if (vertical)

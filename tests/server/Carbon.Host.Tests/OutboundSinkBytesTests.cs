@@ -26,6 +26,7 @@ using Carbon.Contracts.Adventures.Towers;
 using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Adventures.WorldBosses;
 using Carbon.Contracts.Common;
+using Carbon.Simulation.Fishing;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Common.Worlds;
@@ -149,6 +150,7 @@ public sealed partial class OutboundSinkBytesTests
     private static void SendEntities(IEntityReplicationSink sink, Action<string, Action> pin)
     {
         ArmorVfxSnapshot fx = new(1, 2, 3, 4, 5, 6, 7, 8);
+        pin("RestChangedEvent", () => sink.SendRestChangedEvent([Connection], 1UL, (RestMode)2, 3, 4));
         pin("EntityEnteredViewEvent", () => sink.SendEntityEnteredViewEvent(Connection, new EntitySpawnSnapshot(
             101UL, (EntityKind)1, 5, "walker", 1.5f, 2.5f, 3.5f, 4.5f, 0.5f, 60f, 100f, 11, 12, 13, 14, 15, 9, 3, 2,
             (LootCurrency)1, 44UL, 500U, default, (MonsterRank)2, 3, fx, 4, 999UL)));
@@ -193,7 +195,22 @@ public sealed partial class OutboundSinkBytesTests
         pin("MutationResult", () => sink.SendActionRefused(Connection, 42, (OpStatus)3));
         pin("PlayerDiedEvent", () => sink.SendPlayerDiedEvent(Connection, new PlayerDeathSnapshot((DeathCause)1, 4, 5UL, 60L, 70, 8)));
         pin("PlayerOxygenChangedEvent", () => sink.SendPlayerOxygen(Connection, new PlayerOxygenSnapshot(1, 2, 300U, 400U)));
-        pin("FishingChangedEvent", () => sinks.Fishing.SendFishingChangedEvent(Connection, (FishingPhase)1, 3, 4, 9U));
+        pin("FishingChangedEvent", () => sinks.Fishing.SendFishingChangedEvent(Connection, (FishingPhase)1, 3, 4, 9U, true));
+        pin("FishFightStartedEvent", () => sinks.Fishing.SendFishFightStartedEvent(Connection, new FishFightSetup
+        {
+            ZoneSize = 1,
+            MarkStart = 2,
+            GaugeStart = 3,
+            Fill = 4,
+            Drain = 5,
+            GraceSteps = 6,
+            MaxSteps = 7,
+            Rise = 8,
+            Fall = 9,
+            TopSpeed = 10,
+            Bounce = 11,
+            Moves = new FishMove[] { new(12, 13), new(14, 15) },
+        }));
         pin("AnglerSeenEvent", () => sinks.Fishing.SendAnglerSeenEvent([Connection], 1UL, (SeenCast)3, 3, 4, 9));
         pin("QuestChangedEvent", () => sinks.Quests.SendQuestChangedEvent(Connection, new CharacterQuest(2, true, 5L, false)));
         pin("TowerChangedEvent", () => sinks.Towers.SendTowerChangedEvent(Connection, new TowerStatusSnapshot(

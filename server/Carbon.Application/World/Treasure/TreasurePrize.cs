@@ -1,14 +1,20 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Deeds;
 using Carbon.Application.World.Players;
 
 namespace Carbon.Application.World.Treasure;
 
 /// <summary>A won hunt: its row is deleted with the payment that the delete releases. Call under the world lock.</summary>
-internal sealed class TreasurePrize(TreasureHuntLedger ledger, BagLocks bags, PlayerDeeds deeds, HuntFlush flush)
+internal sealed class TreasurePrize(TreasureHuntLedger ledger, BagLocks bags, PlayerDeeds deeds, HuntFlush flush) : IClosesWithWorld
 {
     private bool _closed;
+
+    /// <inheritdoc/>
+    public void FailPending()
+    {
+    }
 
     /// <summary>The world ticks no more: a won hunt keeps its row, since no tick is left to drop the treasure.</summary>
     public void CloseLocked() => _closed = true;

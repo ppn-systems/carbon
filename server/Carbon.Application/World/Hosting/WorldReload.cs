@@ -20,7 +20,7 @@ internal sealed class WorldReload(
     IReadOnlyDictionary<string, ushort> archetypeByMonsterId,
     NeedsService needs,
     PlayerRegistry players,
-    CharacterProgressionService progression,
+    DerivedStats derived,
     StatusEffectService statusEffects,
     MonsterHitStatuses monsterHits,
     StaminaService stamina,
@@ -49,12 +49,12 @@ internal sealed class WorldReload(
             foreach (PlayerState player in players.Values)
             {
                 player.RaceModifiers = races.GetStatModifiers(player.SourceCharacter.Look);
-                progression.RecomputeDerivedStats(player);
+                derived.Recompute(player);
                 player.IsStatsDirty = true;
             }
         }
 
-        progression.Reconfigure(snapshot.Progression, players.Values);
+        derived.Reconfigure(snapshot.Progression, players.Values);
         if (snapshot.StatusEffects is not null)
         {
             statusEffects.Reconfigure(snapshot.StatusEffects);

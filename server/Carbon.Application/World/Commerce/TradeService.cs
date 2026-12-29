@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using Carbon.Items.Catalog;
 using System;
 using System.Threading.Tasks;
@@ -16,7 +17,7 @@ namespace Carbon.Application.World.Commerce;
 /// The port of trading with village traders (ADR-025): requests are queued like every world command (ADR-017) and drained
 /// on the tick under the world lock, where the <see cref="TraderCounter"/> serves them.
 /// </summary>
-internal sealed class TradeService : IWorldTradeService
+internal sealed class TradeService : IClosesWithWorld, IWorldTradeService
 {
     private readonly WorldCommandQueue _commands = new();
     private readonly TraderCounter _counter;
@@ -34,7 +35,12 @@ internal sealed class TradeService : IWorldTradeService
     }
 
     /// <summary>Completes every queued, unprocessed trade command with a failure status (host shutdown, ADR-017 D4).</summary>
-    public void FailPendingCommands() => _commands.FailAll(OpStatus.Conflict);
+    public void FailPending() => _commands.FailAll(OpStatus.Conflict);
+
+    /// <inheritdoc/>
+    public void CloseLocked()
+    {
+    }
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitTraderOpenAsync(ulong connectionId, ulong traderNetworkId) =>

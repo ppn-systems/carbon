@@ -15,7 +15,7 @@ using Carbon.Maps.Hydrology;
 namespace Carbon.BalanceSim;
 
 /// <summary>
-/// Fishing (ADR-083): the best rod in the best water, hour and biome, reeling the moment a fish bites, each fish sold raw
+/// Fishing (ADR-083): the best rod in the best water, hour and biome, reeling the moment a fish bites and winning a typical contest (ADR-208), each fish sold raw
 /// or as the dish that pays most for it. <c>FishingTableTests</c> keeps the finer half-of-hunting limit.
 /// </summary>
 internal static class FishingRewardModel
@@ -25,8 +25,8 @@ internal static class FishingRewardModel
 
     private static readonly string[] s_homeGrown = ["wheat", "berries", "wild_mushroom"];
 
-    public static double CastsPerHour(in FishingRod rod) =>
-        3600d / (((rod.MinWaitSeconds + rod.MaxWaitSeconds) * 0.5d) + SecondsBetweenCasts);
+    public static double CastsPerHour(in FishingRod rod, double contestSeconds) =>
+        3600d / (((rod.MinWaitSeconds + rod.MaxWaitSeconds) * 0.5d) + contestSeconds + SecondsBetweenCasts);
 
     public static IReadOnlyList<IncomeSourceRow> Measure(GameEconomy economy, SimulationResult run)
     {
@@ -43,7 +43,7 @@ internal static class FishingRewardModel
             string rodCode = economy.Items.TryGet(rod.ItemId, out ItemCatalogEntry? entry)
                 ? entry.Code
                 : rod.ItemId.ToString(CultureInfo.InvariantCulture);
-            double perHour = GoldPerHour(fish, prices, rod);
+            double perHour = GoldPerHour(fish, prices, rod, table.TypicalFightSeconds);
             return new IncomeSourceRow("fishing", b.MinLevel, b.MaxLevel, perHour, b.Hunting, Repeatable: true, $"{rodCode}, best water, hour and biome");
         })];
     }
@@ -62,7 +62,7 @@ internal static class FishingRewardModel
         return chosen;
     }
 
-    private static double GoldPerHour(FishSpec[] fish, double[] prices, in FishingRod rod)
+    private static double GoldPerHour(FishSpec[] fish, double[] prices, in FishingRod rod, double contestSeconds)
     {
         double best = 0d;
         for (WaterDepthTier tier = WaterDepthTier.Shore; tier <= WaterDepthTier.Abyss; tier++)
@@ -87,7 +87,7 @@ internal static class FishingRewardModel
             }
         }
 
-        return best * CastsPerHour(rod);
+        return best * CastsPerHour(rod, contestSeconds);
     }
 
     // Raw, or per fish of a recipe whose only fish is this one, less the station fee and the bought ingredients.

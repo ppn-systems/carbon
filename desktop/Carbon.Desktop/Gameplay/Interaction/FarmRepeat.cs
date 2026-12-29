@@ -73,7 +73,7 @@ internal sealed class FarmRepeat(IWorldSession session)
             return;
         }
 
-        Span<InteractionCandidate> candidates = stackalloc InteractionCandidate[InteractionController.MaxCandidates];
+        Span<InteractionCandidate> candidates = stackalloc InteractionCandidate[InteractionCollector.MaxCandidates];
         int count = FarmInteraction.Collect(_session, candidates);
         int kept = 0;
         for (int i = 0; i < count; i++)

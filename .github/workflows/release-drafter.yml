@@ -25,9 +25,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: release-drafter/release-drafter@v7
+      - name: Draft next release
+        uses: release-drafter/release-drafter@v8
         with:
+          token: ${{ secrets.GITHUB_TOKEN }}
           tag: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
           name: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

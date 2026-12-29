@@ -1,11 +1,11 @@
 > cast Ok
-SendFishingChangedEvent 71 Waiting -21 24 0
+SendFishingChangedEvent 71 Waiting -21 24 0 False
 = waiting
   row none; no hunt
   bag [0]371x1/60 [1]385x3/0
   ground
 > reel before the tick saw it NotFound
-SendFishingChangedEvent 71 Cancelled -21 24 0
+SendFishingChangedEvent 71 Cancelled -21 24 0 False
 = broken
   row none; no hunt
   bag [0]371x1/60 [1]385x3/0

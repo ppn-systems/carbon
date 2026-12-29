@@ -11,13 +11,13 @@ namespace Carbon.Application.World.Defence;
 /// <summary>Starts the raid an accepted horn calls (ADR-096 D5). Call under the world lock.</summary>
 internal sealed class RaidMuster(
     DefenceGrounds grounds, RaidMarks marks, ICharacterChanges changes, RaidDefenders defenders,
-    CharacterProgressionService progression, RaidWaves waves, RaidStatus status)
+    DerivedStats derived, RaidWaves waves, RaidStatus status)
 {
     /// <summary>Puts the battle on the post, brings the first wave and tells who is concerned.</summary>
     public void Start(PlayerState blower, int postX, int postY, ulong ownerId)
     {
         // The highest stage among the entitled players near decides the monster level.
-        int level = progression.Config.StagePower.GetEquivalentStage(defenders.StrongestPower(ownerId, postX, postY, blower.Power));
+        int level = derived.Config.StagePower.GetEquivalentStage(defenders.StrongestPower(ownerId, postX, postY, blower.Power));
         DefenceBattle battle = grounds.Open(postX, postY, ownerId, blower.SourceCharacter.Id, level);
         marks.Set(postX, postY, DefenceMark.Running(ownerId, blower.SourceCharacter.Id));
         changes.MarkExchanged(blower); // the horn leaves the bag for the mark, so both are saved together

@@ -35,13 +35,14 @@ internal static class RigOverlayPainter
         Vector2 origin,
         float sx,
         float sy,
+        RigView view,
         float time,
         byte alpha,
         RigOverlay overlays)
     {
         if ((overlays & RigOverlay.NightGlow) != 0)
         {
-            DrawNightAura(batch, rig, in bones[(int)VectorBoneId.Body], origin, sx, sy, time, alpha, GlowOf(rig, overlays));
+            DrawNightAura(batch, rig, in bones[(int)VectorBoneId.Body], origin, sx, sy, view, time, alpha, GlowOf(rig, overlays));
         }
     }
 
@@ -53,8 +54,7 @@ internal static class RigOverlayPainter
         Vector2 origin,
         float sx,
         float sy,
-        bool isSide,
-        bool isNorth,
+        RigView view,
         float time,
         byte alpha,
         RigOverlay overlays)
@@ -62,7 +62,7 @@ internal static class RigOverlayPainter
         ref readonly BonePose head = ref bones[(int)VectorBoneId.Head];
         if ((overlays & (RigOverlay.NightGlow | RigOverlay.HostileEyes)) != 0)
         {
-            DrawNightEyes(batch, rig, in head, origin, sx, sy, isSide, isNorth, time, alpha, GlowOf(rig, overlays));
+            DrawNightEyes(batch, rig, in head, origin, sx, sy, view, time, alpha, GlowOf(rig, overlays));
         }
 
         bool low = batch.MinLineThickness <= 0f;
@@ -71,13 +71,13 @@ internal static class RigOverlayPainter
         switch (RigRankLook.HeadMark(overlays, low))
         {
             case RigHeadMark.Shards:
-                DrawShards(batch, rig, in head, anchor + new Vector2(0f, RigRankLook.ShardBob(time, still)), origin, sx, sy, alpha);
+                DrawShards(batch, rig, in head, anchor + new Vector2(0f, RigRankLook.ShardBob(time, still)), origin, sx, sy, view, alpha);
                 break;
             case RigHeadMark.Horns:
-                DrawHorns(batch, rig, in head, anchor, origin, sx, sy, alpha);
+                DrawHorns(batch, rig, in head, anchor, origin, sx, sy, view, alpha);
                 break;
             case RigHeadMark.Crown:
-                DrawEliteCrown(batch, rig, in head, anchor, origin, sx, sy, still ? 0f : MathF.Sin(time * 3f) * 0.35f, alpha);
+                DrawEliteCrown(batch, rig, in head, anchor, origin, sx, sy, still ? 0f : MathF.Sin(time * 3f) * 0.35f, view, alpha);
                 break;
             case RigHeadMark.None:
             default:
@@ -130,9 +130,9 @@ internal static class RigOverlayPainter
         rig.ArtFor(PhaseOf(overlays))?.EyeGlow ?? rig.Markers.EyeGlow;
 
     // Night overlays are painted geometry on the rig only: they never register scene lights.
-    private static void DrawNightAura(GeometryBatch batch, CompiledVectorRig rig, in BonePose body, Vector2 origin, float sx, float sy, float time, byte alpha, ColorRgba glow)
+    private static void DrawNightAura(GeometryBatch batch, CompiledVectorRig rig, in BonePose body, Vector2 origin, float sx, float sy, RigView view, float time, byte alpha, ColorRgba glow)
     {
-        Vector2 pivot = rig.GetBonePivot(VectorBoneId.Body);
+        Vector2 pivot = rig.GetBonePivot(VectorBoneId.Body, view);
         Vector2 center = new ShapePlacement(pivot, in body, origin, sx, sy).Place(pivot);
         float unit = MathF.Abs(sy);
         float pulse = 0.85f + (0.15f * MathF.Sin(time * 2.4f));
@@ -140,15 +140,15 @@ internal static class RigOverlayPainter
         batch.DrawCircle(center, rig.DesignHeight * 0.40f * unit * pulse, Fade(new ColorRgba(glow.R, glow.G, glow.B, 55), alpha), 20, MathF.Max(1f, unit * 0.35f));
     }
 
-    private static void DrawNightEyes(GeometryBatch batch, CompiledVectorRig rig, in BonePose head, Vector2 origin, float sx, float sy, bool isSide, bool isNorth, float time, byte alpha, ColorRgba glow)
+    private static void DrawNightEyes(GeometryBatch batch, CompiledVectorRig rig, in BonePose head, Vector2 origin, float sx, float sy, RigView view, float time, byte alpha, ColorRgba glow)
     {
-        ReadOnlySpan<Vector2> eyes = rig.Markers.EyesFor(isSide, isNorth);
+        ReadOnlySpan<Vector2> eyes = rig.Markers.EyesFor(view == RigView.Side, view == RigView.Back);
         if (eyes.IsEmpty)
         {
             return;
         }
 
-        Vector2 pivot = rig.GetBonePivot(VectorBoneId.Head);
+        Vector2 pivot = rig.GetBonePivot(VectorBoneId.Head, view);
         ShapePlacement at = new(pivot, in head, origin, sx, sy);
         float unit = MathF.Abs(sy);
         for (int i = 0; i < eyes.Length; i++)
@@ -161,9 +161,9 @@ internal static class RigOverlayPainter
         }
     }
 
-    private static void DrawHorns(GeometryBatch batch, CompiledVectorRig rig, in BonePose head, Vector2 anchor, Vector2 origin, float sx, float sy, byte alpha)
+    private static void DrawHorns(GeometryBatch batch, CompiledVectorRig rig, in BonePose head, Vector2 anchor, Vector2 origin, float sx, float sy, RigView view, byte alpha)
     {
-        ShapePlacement at = new(rig.GetBonePivot(VectorBoneId.Head), in head, origin, sx, sy);
+        ShapePlacement at = new(rig.GetBonePivot(VectorBoneId.Head, view), in head, origin, sx, sy);
         Vector2 P(float dx, float dy) => at.Place(anchor + new Vector2(dx, dy));
 
         ColorRgba fill = Fade(s_horn, alpha);
@@ -184,9 +184,9 @@ internal static class RigOverlayPainter
         }
     }
 
-    private static void DrawShards(GeometryBatch batch, CompiledVectorRig rig, in BonePose head, Vector2 anchor, Vector2 origin, float sx, float sy, byte alpha)
+    private static void DrawShards(GeometryBatch batch, CompiledVectorRig rig, in BonePose head, Vector2 anchor, Vector2 origin, float sx, float sy, RigView view, byte alpha)
     {
-        ShapePlacement at = new(rig.GetBonePivot(VectorBoneId.Head), in head, origin, sx, sy);
+        ShapePlacement at = new(rig.GetBonePivot(VectorBoneId.Head, view), in head, origin, sx, sy);
         Vector2 P(float dx, float dy) => at.Place(anchor + new Vector2(dx, dy));
 
         ColorRgba fill = Fade(RigRankLook.MythicInk, alpha);
@@ -211,9 +211,9 @@ internal static class RigOverlayPainter
         }
     }
 
-    private static void DrawEliteCrown(GeometryBatch batch, CompiledVectorRig rig, in BonePose head, Vector2 anchor, Vector2 origin, float sx, float sy, float bob, byte alpha)
+    private static void DrawEliteCrown(GeometryBatch batch, CompiledVectorRig rig, in BonePose head, Vector2 anchor, Vector2 origin, float sx, float sy, float bob, RigView view, byte alpha)
     {
-        ShapePlacement at = new(rig.GetBonePivot(VectorBoneId.Head), in head, origin, sx, sy);
+        ShapePlacement at = new(rig.GetBonePivot(VectorBoneId.Head, view), in head, origin, sx, sy);
         Vector2 a = anchor + new Vector2(0f, -1.6f + bob);
         ColorRgba gold = Fade(new ColorRgba(250, 204, 21, 255), alpha);
         ColorRgba goldDark = Fade(new ColorRgba(161, 98, 7, 255), alpha);

@@ -46,6 +46,16 @@ public sealed class MakingWindowTextTests
     });
 
     [Theory]
+    [InlineData((byte)13, "+7 max health")] // Hale Heart: 0.6 a level, 7.2 on a level-8 piece.
+    [InlineData((byte)14, "+11 max mana")] // Arcane Lining: 0.9 a level, 10.8.
+    public void EnchantLine_OfALevelScaledEnchant_SaysWhatThePieceGrants_Rounded(byte enchant, string text) => In("en", (_, items) =>
+    {
+        items.Rules.Enchantments.TryGet(enchant, out EnchantDefinition def).Should().BeTrue();
+
+        EnchantLineText.Effect(items.Rules, 17u, def, def.MaxRank).Should().Be(text);
+    });
+
+    [Theory]
     [InlineData("en")]
     [InlineData("vi")]
     public void GemEffect_OfEveryGem_StandsOnTwoLines(string code) => In(code, (font, items) =>

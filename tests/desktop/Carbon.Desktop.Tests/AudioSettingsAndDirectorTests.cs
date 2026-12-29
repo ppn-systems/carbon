@@ -437,6 +437,45 @@ public sealed class AudioSettingsAndDirectorTests
     }
 
     [Fact]
+    public void Director_FishingContest_ReelsWhileTheFishIsHeldAndSaysWhenItSlipsAndBreaksFree()
+    {
+#pragma warning disable CA2000 // GameAudio owns the engine, which disposes backend.
+        SpyAudioBackend backend = new();
+        AudioCatalog catalog = AudioCatalog.Parse(File.ReadAllText(Path.Combine(s_audioRoot, "audio.json")));
+        using GameAudio audio = GameAudio.FromEngine(new AudioEngine(backend, catalog, new OggAssetSource(s_audioRoot)));
+#pragma warning restore CA2000
+        audio.Engine.LoadClips();
+        WorldSoundDirector director = new(audio);
+        WorldSoundFrame frame = Frame(WorldKind.Overworld, BiomeKind.LushPlains);
+        director.Update(frame, [], 0.016f);
+        int quiet = backend.VoicesStarted;
+
+        // The engine's own clock ends the cues' cooldowns.
+        void Step(float seconds)
+        {
+            audio.Engine.Update(seconds);
+            director.Update(frame, [], seconds);
+        }
+
+        frame.Line = frame.Line with { View = new FishingView(FishingPhase.Fighting, 2, 0) };
+        for (int i = 0; i < 4; i++)
+        {
+            Step(0.2f);
+        }
+
+        backend.VoicesStarted.Should().Be(quiet + 4, "the reel clicks while the fish is held");
+        frame.Line = frame.Line with { Slipping = true };
+        Step(0.2f);
+        Step(0.2f);
+        backend.VoicesStarted.Should().Be(quiet + 5, "one slip, and no reel while the fish is off");
+
+        frame.Line = frame.Line with { View = new FishingView(FishingPhase.Lost, 2, 0), Slipping = false };
+        director.Update(frame, [], 0.016f);
+        Step(0.5f);
+        backend.VoicesStarted.Should().Be(quiet + 6, "the line snaps once");
+    }
+
+    [Fact]
     public void Director_FishingCast_IsHeardWhenItIsSeen()
     {
 #pragma warning disable CA2000 // GameAudio owns the engine, which disposes backend.

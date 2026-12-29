@@ -42,7 +42,7 @@ RULES = (
     (("server/*", "library/*"), {"server", "desktop", "architecture", "smoke"}),
     (("desktop/*", "tools/screenshots/*"), {"desktop", "architecture", "smoke"}),
     (("resources/*",), {"engine", "server", "desktop", "architecture"}),
-    (("tools/balance-sim/*", "tools/worldgen-preview/*", "tools/mod-tool/*"), {"engine", "architecture"}),
+    (("tools/balance-sim/*", "tools/worldgen-preview/*", "tools/mod-tool/*", "tools/installer/*"), {"engine", "architecture"}),
     # Load bots play the real client against the real host, and their tests are built with the desktop tier.
     (("tools/load-bots/*", "tests/tools/Carbon.LoadBots.Tests/*"), {"desktop", "architecture"}),
     (("tools/art-studio/*",), {"desktop", "architecture"}),
@@ -198,7 +198,7 @@ def self_test():
     check("desktop/Carbon.Desktop/A.cs", ["desktop", "architecture", "smoke"])
     check("tools/screenshots/smoke.sh", ["desktop", "architecture", "smoke"])
     check("resources/config/items.json", ["engine", "server", "desktop", "architecture", "image"])
-    for path in ("tools/balance-sim/A.cs", "tools/worldgen-preview/A.cs", "tools/mod-tool/A.cs"):
+    for path in ("tools/balance-sim/A.cs", "tools/worldgen-preview/A.cs", "tools/mod-tool/A.cs", "tools/installer/A.cs"):
         check(path, ["engine", "architecture"])
     for path in ("tools/load-bots/A.cs", "tests/tools/Carbon.LoadBots.Tests/A.cs"):
         check(path, ["desktop", "architecture"])

@@ -59,6 +59,7 @@ internal static class PlayerActTable
         [WorldCommandKind.CharacterRespec] = default,
         [WorldCommandKind.FishingCast] = default,
         [WorldCommandKind.FishingReel] = default,
+        [WorldCommandKind.FishingPlay] = default,
         [WorldCommandKind.DuelCommand] = default,
         [WorldCommandKind.GuildVaultOpen] = new(PlayerAct.Reach, ActPlace.Tile),
         [WorldCommandKind.GuildVaultDeposit] = default,
