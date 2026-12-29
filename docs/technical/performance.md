@@ -151,6 +151,8 @@ harness, not with a test in the tree.
 - The same workers look for boss lairs in the cells within 4,096 units beyond a lair scan
   (`BossLairSystem.PrepareDistance`). A cell that nobody looked at ahead, such as one a player is teleported to, costs the
   tick 80 ms in the median and up to 293 ms, for the search may build river regions far from every player.
+- Every tile that movement, sight or pathfinding reads looks up its chunk and asks whether something is built there. A
+  table of recent chunks (`ResidentChunks`) and one bit per 16 by 16 tiles (`BuiltCells`) answer most of these reads.
 - The river cache counts a region shared by several players once. The price: a region that no player is near, but that
   something still samples (a village's residents), can be trimmed and built again on the tick.
 
