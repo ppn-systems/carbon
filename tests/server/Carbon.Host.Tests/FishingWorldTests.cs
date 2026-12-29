@@ -357,7 +357,7 @@ public sealed partial class FishingWorldTests
 
     private sealed partial class Fixture
     {
-        public Fixture(bool partner = false, bool fillBag = false, string? fishingJson = null, int anglers = 1, TestSinks? sink = null, string? treasureJson = null)
+        public Fixture(bool partner = false, bool fillBag = false, string? fishingJson = null, int anglers = 1, TestSinks? sink = null, string? treasureJson = null, ICodexStore? codexStore = null)
         {
             GameEconomy economy = fishingJson is null && treasureJson is null
                 ? s_economy
@@ -369,6 +369,7 @@ public sealed partial class FishingWorldTests
                 TickRate = TickRate,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(83UL),
+                CodexStore = codexStore ?? d.CodexStore,
             });
 
             // A strip of open ground with a pool three tiles east of the fisher, at spawn (a safe zone without monsters).

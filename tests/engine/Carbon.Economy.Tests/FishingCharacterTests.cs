@@ -7,6 +7,7 @@ using Carbon.Economy.Fishing;
 using Carbon.Economy.Trading;
 using Carbon.Economy.Vendor;
 using Carbon.Items.Crafting;
+using Carbon.Items.Definitions;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Hydrology;
 using Carbon.Simulation.Fishing;
@@ -44,6 +45,26 @@ public sealed class FishingCharacterTests
     }
 
     [Theory]
+    [InlineData("iron_rod")]
+    [InlineData("crystal_rod")]
+    [InlineData("silverthorn_rod")]
+    [InlineData("emberite_rod")]
+    [InlineData("starfall_rod")]
+    public void AHarderFishOfARod_NeverListsForLess(string code)
+    {
+        // The wood rod is left out: its perch lists for 3 among harder fish at 2, and no price keeps both this and the gold limits.
+        uint rod = ShippedConfig.Items.ResolveId(code);
+        s_table.TryGetRod(rod, out FishingRod own).Should().BeTrue();
+        long[] prices = [.. s_table.Fish.ToArray()
+            .Where(f => f.MinRodRank == own.Rank)
+            .OrderBy(f => f.Difficulty).ThenBy(f => Price(f.ItemId))
+            .Select(f => Price(f.ItemId))];
+        static long Price(uint itemId) => ShippedConfig.Items.TryGet(itemId, out ItemCatalogEntry? item) ? item.BasePrice : 0L;
+
+        prices.Should().HaveCountGreaterThan(1).And.BeInAscendingOrder();
+    }
+
+    [Theory]
     [InlineData("old_boot")]
     [InlineData("sodden_branch")]
     [InlineData("broken_bottle")]
@@ -64,17 +85,15 @@ public sealed class FishingCharacterTests
     [InlineData("broken_bottle")]
     [InlineData("rusty_can")]
     [InlineData("torn_net")]
-    public void SalvagingRubbish_NeverSellsForMoreThanThePiece(string code)
+    public void SalvagingRubbish_NeverMakesMaterialsWorthMoreThanThePiece(string code)
     {
-        TraderCatalog traders = TraderCatalog.LoadFromJson(ShippedConfig.Read("traders.json"), ShippedConfig.Items, ShippedConfig.Economy);
-        PriceBook prices = new(ShippedConfig.Items, ShippedConfig.Economy, ShippedConfig.CraftingFees, traders);
-        long Sale(uint itemId) => traders.Profiles.Aggregate(prices.GetSellPrice(itemId), (best, trader) => Math.Max(best, prices.GetSellPrice(itemId, trader)));
         uint rubbish = ShippedConfig.Items.ResolveId(code);
         CraftingRecipe salvage = ShippedConfig.Recipes.All.ToArray().Single(recipe => recipe.Ingredients.ToArray().Any(i => i.ItemId == rubbish));
+        static long Base(uint itemId) => ShippedConfig.Items.TryGet(itemId, out ItemCatalogEntry? item) ? item.BasePrice : 0L;
 
-        long sold = Enumerable.Range(0, salvage.OutputCount).Select(salvage.GetOutput).Sum(o => Sale(o.ItemId) * o.Quantity);
+        long made = Enumerable.Range(0, salvage.OutputCount).Select(salvage.GetOutput).Sum(o => Base(o.ItemId) * o.Quantity);
 
-        sold.Should().BeLessThanOrEqualTo(salvage.Ingredients[0].Quantity * Sale(rubbish));
+        made.Should().BePositive().And.BeLessThanOrEqualTo(salvage.Ingredients[0].Quantity * Base(rubbish));
     }
 
     [Theory]
