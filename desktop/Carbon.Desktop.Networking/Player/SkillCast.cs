@@ -13,7 +13,8 @@ namespace Carbon.Desktop.Networking.Player;
 internal sealed class SkillCast
 {
     private readonly PacketOutbox _outbox;
-    private readonly LocomotionSession _locomotion;
+    private readonly Riding _riding;
+    private readonly StaminaSession _stamina;
     private readonly SkillCastRules _rules;
     private readonly OwnActs _acts;
     private readonly AimedAttack _attack;
@@ -22,14 +23,16 @@ internal sealed class SkillCast
     /// <summary>Initializes the cast.</summary>
     public SkillCast(
         PacketOutbox outbox,
-        LocomotionSession locomotion,
+        Riding riding,
+        StaminaSession stamina,
         SkillCastRules rules,
         OwnActs acts,
         AimedAttack attack,
         SessionFeedback feedback)
     {
         _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
-        _locomotion = locomotion ?? throw new ArgumentNullException(nameof(locomotion));
+        _riding = riding ?? throw new ArgumentNullException(nameof(riding));
+        _stamina = stamina ?? throw new ArgumentNullException(nameof(stamina));
         _rules = rules ?? throw new ArgumentNullException(nameof(rules));
         _acts = acts ?? throw new ArgumentNullException(nameof(acts));
         _attack = attack ?? throw new ArgumentNullException(nameof(attack));
@@ -44,14 +47,14 @@ internal sealed class SkillCast
             return false;
         }
 
-        bool aboard = _locomotion.IsAboardNow();
-        if (aboard || _locomotion.IsRidingNow())
+        bool aboard = _riding.IsAboardNow();
+        if (aboard || _riding.IsRidingNow())
         {
             _feedback.Notify(HudNotice.Warning(GameText.Get(aboard ? "hud.skills.no_cast_boat" : "hud.skills.no_cast_riding")));
             return false;
         }
 
-        if (!_rules.TryPrice(skill, out SkillCastPrice price) || !_locomotion.TryPredictStaminaSpend(price.Stamina))
+        if (!_rules.TryPrice(skill, out SkillCastPrice price) || !_stamina.TryPredictSpend(price.Stamina))
         {
             return false;
         }

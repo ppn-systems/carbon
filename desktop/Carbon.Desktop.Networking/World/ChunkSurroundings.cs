@@ -35,8 +35,15 @@ internal sealed class ChunkSurroundings
         _fetch = fetch ?? throw new ArgumentNullException(nameof(fetch));
     }
 
-    /// <summary>Takes a world just built: its cave mouths and balloons appear as the ring reaches them.</summary>
-    public void BeginLocked(ChunkWorld2D world) => _sites = new GeneratedSiteStreamer(world);
+    /// <summary>
+    /// Takes a world just built: the building sites of the last one are forgotten, and its cave mouths and balloons appear
+    /// as the ring reaches them.
+    /// </summary>
+    public void BeginLocked(ChunkWorld2D world)
+    {
+        _construction.ClearLocked();
+        _sites = new GeneratedSiteStreamer(world);
+    }
 
     /// <summary>Streams the chunks around <paramref name="pos"/> as the player moves, and asks for their changes.</summary>
     public void FollowLocked(Vector2 pos)

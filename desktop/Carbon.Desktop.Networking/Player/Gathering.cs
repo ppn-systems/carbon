@@ -15,26 +15,27 @@ internal sealed class Gathering
     private const int SearchTiles = 2;
 
     private readonly PacketOutbox _outbox;
-    private readonly LocomotionSession _locomotion;
-    private readonly HeldItemRules _held;
+    private readonly Riding _riding;
+    private readonly Func<bool> _refusesSwing;
     private readonly ReplicatedWorld _world;
     private readonly LocalAvatar _avatar;
     private readonly OwnActs _acts;
     private readonly GameplayCommandSender _commands;
 
     /// <summary>Initializes the gathering.</summary>
+    /// <remarks><paramref name="refusesSwing"/> asks, once there is a prop, whether the hand is busy or too tired.</remarks>
     public Gathering(
         PacketOutbox outbox,
-        LocomotionSession locomotion,
-        HeldItemRules held,
+        Riding riding,
+        Func<bool> refusesSwing,
         ReplicatedWorld world,
         LocalAvatar avatar,
         OwnActs acts,
         GameplayCommandSender commands)
     {
         _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
-        _locomotion = locomotion ?? throw new ArgumentNullException(nameof(locomotion));
-        _held = held ?? throw new ArgumentNullException(nameof(held));
+        _riding = riding ?? throw new ArgumentNullException(nameof(riding));
+        _refusesSwing = refusesSwing ?? throw new ArgumentNullException(nameof(refusesSwing));
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _avatar = avatar ?? throw new ArgumentNullException(nameof(avatar));
         _acts = acts ?? throw new ArgumentNullException(nameof(acts));
@@ -44,15 +45,13 @@ internal sealed class Gathering
     /// <inheritdoc cref="Abstractions.World.IGameplayController.TryHarvestNearbyProp"/>
     public bool TryHarvest()
     {
-        if (!_outbox.CanSend || _locomotion.IsRidingNow())
+        if (!_outbox.CanSend || _riding.IsRidingNow())
         {
             return false;
         }
 
         Vector2 from = _avatar.Position;
-        if (!this.TryFindNearest(from, out int tileX, out int tileY, out MapProp prop) ||
-            _held.IsActionLocked ||
-            _locomotion.RefuseSwingWhileExhausted(_held.Read().Item))
+        if (!this.TryFindNearest(from, out int tileX, out int tileY, out MapProp prop) || _refusesSwing())
         {
             return false;
         }

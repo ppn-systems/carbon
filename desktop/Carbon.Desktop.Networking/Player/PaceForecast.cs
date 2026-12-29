@@ -17,7 +17,9 @@ internal sealed class PaceForecast
 {
     private readonly LocalPlayerState _local;
     private readonly StatusEffectState _statusEffects;
-    private readonly LocomotionSession _locomotion;
+    private readonly StaminaSession _stamina;
+    private readonly Riding _riding;
+    private readonly FlightBody _body;
     private readonly InventoryBag _bag;
     private readonly GameConfigSession _gameData;
 
@@ -25,25 +27,29 @@ internal sealed class PaceForecast
     public PaceForecast(
         LocalPlayerState local,
         StatusEffectState statusEffects,
-        LocomotionSession locomotion,
+        StaminaSession stamina,
+        Riding riding,
+        FlightBody body,
         InventoryBag bag,
         GameConfigSession gameData)
     {
         _local = local ?? throw new ArgumentNullException(nameof(local));
         _statusEffects = statusEffects ?? throw new ArgumentNullException(nameof(statusEffects));
-        _locomotion = locomotion ?? throw new ArgumentNullException(nameof(locomotion));
+        _stamina = stamina ?? throw new ArgumentNullException(nameof(stamina));
+        _riding = riding ?? throw new ArgumentNullException(nameof(riding));
+        _body = body ?? throw new ArgumentNullException(nameof(body));
         _bag = bag ?? throw new ArgumentNullException(nameof(bag));
         _gameData = gameData ?? throw new ArgumentNullException(nameof(gameData));
     }
 
     /// <summary>Fills the meter anew, as on entering a world.</summary>
-    public void RestartLocked(float stamina) => _locomotion.Stamina.Reset(stamina);
+    public void RestartLocked(float stamina) => _stamina.Meter.Reset(stamina);
 
     /// <summary>Predicts a frame of the meter and of the mana, and gets the pace of the tick it leads to.</summary>
     public Pace StepLocked(float fdt, Vector2 moveDir, bool sprint)
     {
         // The server flies an onlooker by the same rule: no stamina, no load and nothing that holds (ADR-202 D11).
-        if (_locomotion.IsLookingOn)
+        if (_body.IsLookingOn)
         {
             float glide = HeroPace.Speed(flying: true, sprint, mountSpeed: 0f, statsScale: 1f, creative: true, needsScale: 1f, statusScale: 1f);
             return new Pace(false, moveDir.LengthSquared() > 0.001f, false, false, false, sprint, 0f, glide, 0f);
@@ -52,12 +58,12 @@ internal sealed class PaceForecast
         float statusScale = _statusEffects.MoveScale();
         bool held = statusScale <= 0f;
         bool moving = !held && moveDir.LengthSquared() > 0.001f;
-        float hullSpeed = _locomotion.HullSpeed();
-        bool aboard = _locomotion.IsAboardLocked();
-        float mountSpeed = _locomotion.MountSpeed();
+        float hullSpeed = _riding.HullSpeed();
+        bool aboard = _riding.IsAboardLocked();
+        float mountSpeed = _riding.MountSpeed();
         bool unsaddled = _statusEffects.IsUnsaddled;
         bool riding = mountSpeed > 0f && !unsaddled;
-        bool sprinting = _locomotion.PredictStaminaTick(fdt, sprint && moving && !aboard && !riding, moving);
+        bool sprinting = _stamina.PredictTick(fdt, sprint && moving && !aboard && !riding, moving);
         this.FromStats(out float statsScale, out float manaRegenPerSecond);
 
         bool creative = _local.Growth.IsCreative;
@@ -65,7 +71,7 @@ internal sealed class PaceForecast
             _gameData.Foods.Needs, (HungerState)_local.Needs.HungerState, (RestState)_local.Needs.RestState, _local.Needs.FoodPoisoned);
         float footSpeed = held
             ? 0f
-            : HeroPace.Speed(_locomotion.IsFlying, sprinting, mountSpeed: 0f, statsScale, creative, needsScale, statusScale);
+            : HeroPace.Speed(_body.IsFlying, sprinting, mountSpeed: 0f, statsScale, creative, needsScale, statusScale);
         // A replay takes this up again when the saddle does.
         float rideSpeed = held || mountSpeed <= 0f
             ? 0f
