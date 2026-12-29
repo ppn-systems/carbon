@@ -49,8 +49,10 @@ internal static class PuddlePainter
         Sheen(batch, in spot, shape, Toward(water, ColorRgba.White, 0.2f) with { A = 70 });
         for (int row = 0; row < shape.Rows; row++)
         {
+            ulong edge = shape.Row(row) & ~shape.Row(row - 1);
+            Runs(batch, in spot, edge & shape.Row(row + 1), row, bank, 2);
+            Runs(batch, in spot, edge & ~shape.Row(row + 1), row, bank);
             ulong mirrored = shape.Row(row) & ~(shape.Row(row - 1) & shape.Row(row - 2));
-            Runs(batch, in spot, mirrored, row, bank);
             Runs(batch, in spot, shape.Row(row) & ~shape.Row(row + 1) & ~mirrored, row, lip);
         }
 
@@ -102,7 +104,7 @@ internal static class PuddlePainter
         }
     }
 
-    // Dashes of light that sway over the water, never off it: three high on the left, two low on the right, three to five
+    // Dashes of light that sway over the water, never off it: two high on the left, one low on the right, three to five
     // cells each with two between them, every other one a row lower, as ripples break a reflection.
     private static void Glint(
         GeometryBatch batch, in PuddleSpot spot, PuddleShape shape, int row, float time, uint which, ColorRgba color)
@@ -110,7 +112,7 @@ internal static class PuddlePainter
         float phase = WeatherHash.Share((int)which, 0, spot.Seed + 1u) * MathF.Tau;
         float sway = MathF.Sin((time * DriftsPerSecond) + phase) * spot.Columns * 0.08f;
         int at = Math.Max(0, (int)((spot.Columns * (which == 0u ? 0.16f : 0.5f)) + sway));
-        for (int dash = 0; dash < (which == 0u ? 3 : 2); dash++)
+        for (int dash = 0; dash < (which == 0u ? 2 : 1); dash++)
         {
             int length = 3 + (int)(WeatherHash.Share(dash, (int)which, spot.Seed + 3u) * 2.99f);
             int line = row + (dash & 1);
@@ -147,12 +149,12 @@ internal static class PuddlePainter
         batch.FillRectangle(
             new RectangleF(spot.Corner.X + (column * Cell), spot.Corner.Y + ((foot + 1 - high) * Cell), Cell, high * Cell), color);
 
-    private static void Runs(GeometryBatch batch, in PuddleSpot spot, ulong bits, int row, ColorRgba color)
+    private static void Runs(GeometryBatch batch, in PuddleSpot spot, ulong bits, int row, ColorRgba color, int rows = 1)
     {
         while (PuddleShape.TryTakeRun(ref bits, out int from, out int to))
         {
             batch.FillRectangle(
-                new RectangleF(spot.Corner.X + (from * Cell), spot.Corner.Y + (row * Cell), (to - from) * Cell, Cell), color);
+                new RectangleF(spot.Corner.X + (from * Cell), spot.Corner.Y + (row * Cell), (to - from) * Cell, rows * Cell), color);
         }
     }
 
