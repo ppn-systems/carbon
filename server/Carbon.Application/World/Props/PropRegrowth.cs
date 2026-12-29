@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Hosting;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props.Growth;

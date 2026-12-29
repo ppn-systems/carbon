@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Economy.Loot;
 using Carbon.Items.Components;
 using Carbon.Items.Containers;

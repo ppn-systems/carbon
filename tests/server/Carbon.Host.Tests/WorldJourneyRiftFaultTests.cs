@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
+using Carbon.Application.World.Core;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Common;
 using Carbon.Abstractions.Chat;

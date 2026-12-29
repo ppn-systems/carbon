@@ -3,9 +3,9 @@
 using System;
 using System.Numerics;
 using Carbon.AI.Components;
+using Carbon.Application.World.Core;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Application.World.Entropy;
-using Carbon.Application.World.Hosting;
 using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;

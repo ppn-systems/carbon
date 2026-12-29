@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Commerce;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Parties;
 using Carbon.Application.World.Players;

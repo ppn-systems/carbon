@@ -2,7 +2,7 @@
 
 using Carbon.Primitives.Time;
 
-namespace Carbon.Application.World.Hosting;
+namespace Carbon.Application.World.Core;
 
 /// <summary>A world's time as its features count it: the current tick, and seconds in ticks and back.</summary>
 internal sealed class WorldTicks(IWorldClock clock, ushort tickRate)

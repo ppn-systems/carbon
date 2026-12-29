@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Application.World.Hosting;
+namespace Carbon.Application.World.Core;
 
 /// <summary>
 /// What a stopping world closes, so that no caller is left waiting (ADR-017 D4). Every part is told both phases; one has

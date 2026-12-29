@@ -4,7 +4,7 @@ using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Codex;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Treasure;
 using Carbon.Application.World.Weather;
 

@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.AI.Threat;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Props;
 using Carbon.Creatures;
 using Carbon.Creatures.Spawning.Config;

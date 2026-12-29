@@ -3,8 +3,8 @@
 using System;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.War;
 
