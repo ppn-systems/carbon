@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using System.Runtime.Intrinsics;
 using Carbon.Desktop.VectorArt.Animation;
 
 namespace Carbon.Desktop.VectorArt.Rendering;
@@ -75,5 +76,21 @@ internal readonly struct ShapePlacement
         float ry = _pivot.Y + (lx * _sin) + (ly * _cos) + _dy;
         Vector2 offset = new(rx * this.ScaleX, ry * this.ScaleY);
         return _origin + (_tilted ? RigTilt.Rotate(offset, _tiltCos, _tiltSin) : offset);
+    }
+
+    /// <summary>Returns where four design points land, by the same steps as <see cref="Place(Vector2)"/> and to the same bit.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public (Vector128<float> X, Vector128<float> Y) Place(Vector128<float> x, Vector128<float> y)
+    {
+        Vector128<float> lx = (x - Vector128.Create(_pivot.X)) * _boneScaleX;
+        Vector128<float> ly = (y - Vector128.Create(_pivot.Y)) * _boneScaleY;
+        Vector128<float> ox = (Vector128.Create(_pivot.X) + (lx * _cos) - (ly * _sin) + Vector128.Create(_dx)) * this.ScaleX;
+        Vector128<float> oy = (Vector128.Create(_pivot.Y) + (lx * _sin) + (ly * _cos) + Vector128.Create(_dy)) * this.ScaleY;
+        if (_tilted)
+        {
+            (ox, oy) = ((ox * _tiltCos) - (oy * _tiltSin), (ox * _tiltSin) + (oy * _tiltCos));
+        }
+
+        return (Vector128.Create(_origin.X) + ox, Vector128.Create(_origin.Y) + oy);
     }
 }
