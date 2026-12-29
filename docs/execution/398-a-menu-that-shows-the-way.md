@@ -1,4 +1,4 @@
-# 395 — A menu that shows the way
+# 398 — A menu that shows the way
 
 > **Type:** `feat`
 > **Scope:** a menu that shows the way
@@ -85,4 +85,4 @@ tools/ci/verify.sh --merge-master
 
 ## Out of scope
 
-The page of servers and the LAN window (375). One hero a player in a world, as today: no list of heroes. Windows inside the game (394). Faults you find: list them in the pull request, do not repair them.
+The page of servers and the LAN window (375). One hero a player in a world, as today: no list of heroes. Windows inside the game (397). Faults you find: list them in the pull request, do not repair them.
