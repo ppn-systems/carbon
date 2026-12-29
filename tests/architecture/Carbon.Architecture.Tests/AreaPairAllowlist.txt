@@ -80,7 +80,6 @@ World.Players <> World.Rift
 World.Players <> World.Shrines
 World.Players <> World.Stamina
 World.Players <> World.StatusEffects
-World.Players <> World.Storage
 World.Players <> World.Tower
 World.Players <> World.Treasure
 World.Players <> World.War

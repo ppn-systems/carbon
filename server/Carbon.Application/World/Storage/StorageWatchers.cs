@@ -15,7 +15,7 @@ using Carbon.Simulation.World;
 namespace Carbon.Application.World.Storage;
 
 /// <summary>The totals of the chests in reach, pushed while a crafting or build window is open (ADR-123).</summary>
-internal sealed class StorageWatchers
+internal sealed class StorageWatchers : IContainerViews
 {
     /// <summary>The most items one totals push lists.</summary>
     public const int MaxStorageEntries = 256;
@@ -52,6 +52,8 @@ internal sealed class StorageWatchers
 
     /// <summary>Forgets a leaving player.</summary>
     public void RemoveLocked(ulong connectionId) => _ = _watchers.Remove(connectionId);
+
+    void IContainerViews.Remove(ulong connectionId) => this.RemoveLocked(connectionId);
 
     /// <summary>Starts, changes or stops the pushes to a player.</summary>
     public OpStatus WatchLocked(ulong connectionId, StorageWatchPurpose purpose)

@@ -2,7 +2,6 @@
 
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Storage;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Application.World.Players;
@@ -14,8 +13,8 @@ namespace Carbon.Application.World.Players;
 internal sealed class ConnectionRelease(
     BuildOrders building,
     IContainerViews furnaces,
-    ChestWindows chests,
-    StorageWatchers storage,
+    IContainerViews chests,
+    IContainerViews storage,
     AoiReplicator replication,
     ChunkWorld2D chunkWorld)
 {
@@ -25,7 +24,7 @@ internal sealed class ConnectionRelease(
         building.End(state.Build);
         furnaces.Remove(connectionId);
         chests.Remove(connectionId);
-        storage.RemoveLocked(connectionId);
+        storage.Remove(connectionId);
         replication.Untrack(connectionId);
         chunkWorld.ReleaseStream(connectionId);
     }

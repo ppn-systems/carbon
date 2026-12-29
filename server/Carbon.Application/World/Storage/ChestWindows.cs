@@ -23,7 +23,7 @@ internal sealed class ChestWindows(
     PlayerRegistry players,
     ChestAccess access,
     ChestHalvesReader halves,
-    OutboundTickBuffer outbound)
+    OutboundTickBuffer outbound) : IContainerViews
 {
     private readonly PlayerRegistry _players = players ?? throw new ArgumentNullException(nameof(players));
     private readonly ChestAccess _access = access ?? throw new ArgumentNullException(nameof(access));
