@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 
 namespace Carbon.Application.World.Death;

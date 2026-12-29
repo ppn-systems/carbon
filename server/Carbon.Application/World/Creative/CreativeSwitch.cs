@@ -2,7 +2,6 @@
 
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Deeds;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
 using Carbon.Application.World.Water;

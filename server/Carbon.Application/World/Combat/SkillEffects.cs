@@ -3,7 +3,6 @@
 using System;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Items.Catalog.Tools;
 using Carbon.Items.Containers;

@@ -2,7 +2,6 @@
 
 using Carbon.Abstractions.Social;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Parties;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;

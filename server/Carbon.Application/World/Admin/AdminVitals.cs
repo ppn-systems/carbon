@@ -3,7 +3,6 @@
 using System;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Application.World.Death;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Water;
 using Carbon.Contracts.Common;

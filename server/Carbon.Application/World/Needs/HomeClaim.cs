@@ -3,7 +3,6 @@
 using Carbon.Maps.Building.Structures;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.FastTravel;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.WorldChat;
 using Carbon.Contracts.Social.Notices;

@@ -1,8 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Players;
 
-namespace Carbon.Application.World.Hosting;
+namespace Carbon.Application.World.Players;
 
 /// <summary>What follows a change of the items a player wears or holds. Call under the world lock.</summary>
 internal interface IWornGear

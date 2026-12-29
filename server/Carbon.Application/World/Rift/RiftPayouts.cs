@@ -4,7 +4,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using Carbon.Application.World.Commerce;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Economy.Currency;
 using Carbon.Application.World.WorldChat;
