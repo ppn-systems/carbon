@@ -413,18 +413,7 @@ public sealed class GeometryBatch : IDisposable
 
         this.EnsureCapacity(points.Length, (points.Length - 2) * 3);
 
-        int first = _shapes.NextVertex;
-        uint packedColor = color.PackedValue;
-
-        for (int i = 0; i < points.Length; i++)
-        {
-            _shapes.AddVertex(points[i].X, points[i].Y, packedColor);
-        }
-
-        for (int i = 1; i < points.Length - 1; i++)
-        {
-            _shapes.AddTriangle(first, first + i, first + i + 1);
-        }
+        _shapes.AddFan(points, color.PackedValue);
     }
 
     /// <summary>

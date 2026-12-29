@@ -14,6 +14,12 @@ public static class TraderKey
     /// <summary>The post of a village's wandering trader (ADR-089).</summary>
     public const byte WandererPost = 32;
 
+    /// <summary>The post of the keeper of a wayfarer inn (ADR-212).</summary>
+    public const byte InnkeeperPost = 33;
+
+    /// <summary>The post of the old angler at a lighthouse (ADR-210).</summary>
+    public const byte AnglerPost = 34;
+
     /// <summary>Gets the key of the trader at a post of the settlement centred on a tile.</summary>
     /// <param name="tileX">Tile X of the settlement's centre.</param>
     /// <param name="tileY">Tile Y of the settlement's centre.</param>

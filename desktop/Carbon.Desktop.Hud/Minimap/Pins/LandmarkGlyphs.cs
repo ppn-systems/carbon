@@ -214,6 +214,37 @@ internal static class LandmarkGlyphs
         "..@@@@@@@@..",
     ];
 
+    // A tall house with a board hung out on its arm: an inn.
+    private static readonly string[] s_inn =
+    [
+        "....@@........",
+        "..@@+%@@......",
+        "@@++%%%=@@....",
+        "@@@@@@@@@@@@@@",
+        ".@^^^^^-@..@..",
+        ".@^^^^^-@@@@@@",
+        ".@^@@^^-@@++%@",
+        ".@^@@^^-@@%%=@",
+        ".@^@@^^-@@@@@@",
+        ".@@@@@@@@.....",
+    ];
+
+    // A banded tower whose lamp throws light both ways: a lighthouse.
+    private static readonly string[] s_lighthouse =
+    [
+        "......@@......",
+        "^.....==.....^",
+        ".^^.@@@@@@.^^.",
+        ".....@^^@.....",
+        "....@@@@@@....",
+        ".....@++@.....",
+        ".....@==@.....",
+        "....@++%%@....",
+        "....@===%@....",
+        "...@++++%%@...",
+        "..@@@@@@@@@@..",
+    ];
+
     // An envelope of three bands over its basket.
     private static readonly string[] s_balloon =
     [
@@ -248,7 +279,7 @@ internal static class LandmarkGlyphs
         MapLandmarkKind.SwampVillage => s_swampVillage,
         MapLandmarkKind.None or MapLandmarkKind.RiverVillage or MapLandmarkKind.MountainShrine or MapLandmarkKind.CaveEntrance or
             MapLandmarkKind.CaveExit or MapLandmarkKind.Balloon or MapLandmarkKind.Motherlode or MapLandmarkKind.OutpostHeld or
-            MapLandmarkKind.OutpostFreed or _ => s_temperateVillage,
+            MapLandmarkKind.OutpostFreed or MapLandmarkKind.Inn or MapLandmarkKind.Lighthouse or _ => s_temperateVillage,
     };
 
     /// <summary>Gets the cells of the sign of a place of <paramref name="kind"/>.</summary>
@@ -264,6 +295,8 @@ internal static class LandmarkGlyphs
         MapLandmarkKind.Motherlode => s_motherlode,
         MapLandmarkKind.OutpostHeld => s_outpostHeld,
         MapLandmarkKind.OutpostFreed => s_outpostFreed,
+        MapLandmarkKind.Inn => s_inn,
+        MapLandmarkKind.Lighthouse => s_lighthouse,
         MapLandmarkKind.None or MapLandmarkKind.RiverVillage or _ => s_riverVillage,
     };
 
@@ -339,6 +372,20 @@ internal static class LandmarkGlyphs
     {
         CellColors colors = new(new ColorRgba(255, 236, 140, 255), new ColorRgba(251, 164, 40, 255), new ColorRgba(226, 92, 28, 255), new ColorRgba(166, 112, 66, 255), new ColorRgba(104, 68, 42, 255));
         CellArt.Draw(batch, s_outpostFreed, center, cell, in colors);
+    }
+
+    /// <summary>Draws a wayfarer inn: a house with its board hung out.</summary>
+    public static void DrawInn(GeometryBatch batch, Vector2 center, float cell)
+    {
+        CellColors colors = new(new ColorRgba(226, 178, 255, 255), new ColorRgba(176, 112, 224, 255), new ColorRgba(120, 68, 166, 255), new ColorRgba(236, 224, 194, 255), new ColorRgba(168, 148, 118, 255));
+        CellArt.Draw(batch, s_inn, center, cell, in colors);
+    }
+
+    /// <summary>Draws a lighthouse: a banded tower and its beam.</summary>
+    public static void DrawLighthouse(GeometryBatch batch, Vector2 center, float cell)
+    {
+        CellColors colors = new(new ColorRgba(250, 246, 232, 255), new ColorRgba(188, 182, 176, 255), new ColorRgba(208, 74, 56, 255), new ColorRgba(255, 214, 92, 255), new ColorRgba(214, 160, 60, 255));
+        CellArt.Draw(batch, s_lighthouse, center, cell, in colors);
     }
 
     /// <summary>Draws the airship balloon.</summary>

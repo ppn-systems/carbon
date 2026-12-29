@@ -61,6 +61,9 @@ public sealed partial class FishingWorldTests
         ((int)(f.World.CurrentTick - castTick)).Should().BeInRange(6 * TickRate, (12 * TickRate) + 1, "the wood rod waits 6 to 12 seconds");
         f.World.TryFishingReel(Conn).Should().Be(OpStatus.Ok);
         f.World.StepFixedTick();
+        f.LastStatus().Should().Be((FishingPhase.Fighting, 0U), "the strike starts a contest and names no fish");
+        f.FishInBag().Should().Be(0);
+        f.LandFish();
 
         (FishingPhase phase, uint itemId) = f.LastStatus();
         phase.Should().Be(FishingPhase.Caught);
@@ -95,6 +98,10 @@ public sealed partial class FishingWorldTests
 
         OpStatus status = f.World.TryFishingReel(Conn);
         f.World.StepFixedTick();
+        if (status == OpStatus.Ok)
+        {
+            f.LandFish();
+        }
 
         $"{status} {picture.Read()} ground {f.World.GroundLootItemIds.Count()}".Should().Be(expected);
     }
@@ -110,7 +117,7 @@ public sealed partial class FishingWorldTests
         f.StepToBite();
 
         f.World.TryFishingReel(Conn).Should().Be(OpStatus.Ok);
-        f.World.StepFixedTick();
+        f.LandFish();
 
         f.World.GroundLootItemIds.Should().Contain(mapId);
     }
@@ -131,9 +138,9 @@ public sealed partial class FishingWorldTests
     }
 
     [Theory]
-    [InlineData(WindowTicks - 1, FishingPhase.Caught, 1)]
-    [InlineData(WindowTicks, FishingPhase.Missed, 0)]
-    public async Task Reel_AtTheEdgeOfTheWindow_IsJudgedInServerTicks(int ticksAfterTheBite, FishingPhase expected, int fish)
+    [InlineData(WindowTicks - 1, FishingPhase.Fighting)]
+    [InlineData(WindowTicks, FishingPhase.Missed)]
+    public async Task Reel_AtTheEdgeOfTheWindow_IsJudgedInServerTicks(int ticksAfterTheBite, FishingPhase expected)
     {
         Fixture f = new();
         f.Cast().Should().Be(OpStatus.Ok);
@@ -146,7 +153,7 @@ public sealed partial class FishingWorldTests
         _ = await reel.ConfigureAwait(true);
 
         f.LastStatus().Phase.Should().Be(expected);
-        f.FishInBag().Should().Be(fish);
+        f.FishInBag().Should().Be(0);
     }
 
     [Theory]
@@ -267,10 +274,14 @@ public sealed partial class FishingWorldTests
         f.StepToBite();
 
         f.World.TryFishingReel(Conn).Should().Be(OpStatus.Ok);
+        f.World.TryFishingReel(Conn).Should().Be(OpStatus.Conflict, "a press during the contest reels nothing");
+        f.World.TryFishingCast(Conn, f.WaterX, f.StandY).Should().Be(OpStatus.Conflict);
+        f.Step(1);
+        f.LandFish();
         f.World.TryFishingReel(Conn).Should().Be(OpStatus.NotFound);
         f.Step(13 * TickRate);
 
-        f.Statuses().Should().Equal(FishingPhase.Waiting, FishingPhase.Bite, FishingPhase.Caught);
+        f.Statuses().Should().Equal(FishingPhase.Waiting, FishingPhase.Bite, FishingPhase.Fighting, FishingPhase.Caught);
         f.FishInBag().Should().Be(1);
     }
 
@@ -295,7 +306,7 @@ public sealed partial class FishingWorldTests
         f.StepToBite();
 
         f.World.TryFishingReel(Conn).Should().Be(OpStatus.Ok);
-        f.World.StepFixedTick();
+        f.LandFish();
 
         (FishingPhase phase, uint itemId) = f.LastStatus();
         phase.Should().Be(FishingPhase.Caught);
@@ -344,9 +355,9 @@ public sealed partial class FishingWorldTests
         status.Should().Be(ConfigRequestStatus.UnknownName);
     }
 
-    private sealed class Fixture
+    private sealed partial class Fixture
     {
-        public Fixture(bool partner = false, bool fillBag = false, string? fishingJson = null, int anglers = 1, TestSinks? sink = null, string? treasureJson = null)
+        public Fixture(bool partner = false, bool fillBag = false, string? fishingJson = null, int anglers = 1, TestSinks? sink = null, string? treasureJson = null, ICodexStore? codexStore = null)
         {
             GameEconomy economy = fishingJson is null && treasureJson is null
                 ? s_economy
@@ -358,6 +369,7 @@ public sealed partial class FishingWorldTests
                 TickRate = TickRate,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(83UL),
+                CodexStore = codexStore ?? d.CodexStore,
             });
 
             // A strip of open ground with a pool three tiles east of the fisher, at spawn (a safe zone without monsters).
@@ -452,6 +464,13 @@ public sealed partial class FishingWorldTests
             this.World.Players.TryGetByConnection(PartnerConn, out PlayerState? partner).Should().BeTrue();
             this.World.Simulation.Entities.GetTransform(partner!.Entity).Position =
                 new Vector2((this.StandX - 1 - tilesWest + 0.5f) * 32f, (this.StandY + 1.5f) * 32f);
+        }
+
+        /// <summary>Wins the contest that the strike started, and lets the tick send its end.</summary>
+        public void LandFish()
+        {
+            this.World.LandFish(Conn);
+            this.World.StepFixedTick();
         }
 
         public void StepToBite()

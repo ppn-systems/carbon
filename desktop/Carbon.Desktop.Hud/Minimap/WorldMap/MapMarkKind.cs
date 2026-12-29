@@ -16,6 +16,12 @@ internal enum MapMarkKind : byte
     Motherlode,
     OutpostHeld,
     OutpostFreed,
+
+    /// <summary>A wayfarer inn (ADR-212).</summary>
+    Inn,
+
+    /// <summary>A lighthouse (ADR-210).</summary>
+    Lighthouse,
     Party,
     Boss,
     Quest,

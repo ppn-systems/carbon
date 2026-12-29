@@ -9,7 +9,7 @@ internal sealed class RequestParts
 {
     public RequestParts(WorldBlueprint built)
     {
-        this.FishingRequests = new(built.Environment.Cast, built.Environment.Reel, built.Ground.Commands);
+        this.FishingRequests = new(built.Environment.Cast, built.Environment.Reel, built.Environment.Play, built.Ground.Commands);
         this.SeasonRequests = new(built.Settlement.FestivalExchange, built.Settlement.SeasonNow, built.Gate, built.Ground.Commands);
         this.FarmRequests = new(built.Field.Fields, built.Ground.Commands);
         this.ShrineRequests = new(built.Gate, built.Command.Shrines, built.Ground.Commands);
@@ -22,7 +22,14 @@ internal sealed class RequestParts
                 built.Gate,
                 built.Ground.Players,
                 built.Ground.Simulation,
-                built.Character.ProgressionService,
+                built.Character.AttributeAllocation,
+                built.Character.SkillBar,
+                built.Character.Updates),
+            new(
+                built.Gate,
+                built.Ground.Players,
+                built.Ground.Simulation,
+                built.Character.SkillTraining,
                 built.Character.Updates,
                 built.Ground.Time,
                 built.Ground.NpcReach),
@@ -30,9 +37,9 @@ internal sealed class RequestParts
                 built.Gate,
                 built.Ground.Players,
                 built.Ground.Simulation,
-                built.Character.ProgressionService,
+                built.Character.AttributeAllocation,
                 built.Character.Updates,
-                built.Character.Combat,
+                built.Character.CombatAnnouncer,
                 built.Ground.Tables,
                 built.Character.Codex,
                 built.Character.Changes,

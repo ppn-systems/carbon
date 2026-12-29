@@ -29,6 +29,7 @@ internal sealed class ShotSprite
         for (int way = 0; way < Ways; way++)
         {
             Dictionary<(int X, int Y), ShotInk> cells = Turn((way & 1) == 0 ? east : southEast, way / 2);
+            Glint(cells);
             Finish(cells, s_ways[way], hostile, heavy);
             _cells[way] = ShotCover.Of(cells);
             _tail[way] = Behind(cells, s_ways[way]);
@@ -86,6 +87,8 @@ internal sealed class ShotSprite
         's' => ShotInk.Head,
         'b' => ShotInk.Bone,
         'p' => ShotInk.Pale,
+        'f' => ShotInk.Fletch,
+        'o' => ShotInk.Outline,
         _ => null,
     };
 
@@ -104,6 +107,33 @@ internal sealed class ShotSprite
         }
 
         return turned;
+    }
+
+    // The light comes from the upper left whichever way the shot flies, so it is laid after the turn: on the upper left
+    // pixel of the head that has more of the head to its right and below, or on the outermost where there is none.
+    private static void Glint(Dictionary<(int X, int Y), ShotInk> cells)
+    {
+        bool Head(int x, int y) => cells.TryGetValue((x, y), out ShotInk ink) && ink == ShotInk.Head;
+        (int X, int Y)? lit = null;
+        (bool Inner, int Depth, int Row) best = default;
+        foreach (((int x, int y), ShotInk ink) in cells)
+        {
+            if (ink != ShotInk.Head)
+            {
+                continue;
+            }
+
+            (bool Inner, int Depth, int Row) here = (Head(x + 1, y) && Head(x, y + 1), -(x + y), -y);
+            if (lit is null || here.CompareTo(best) > 0)
+            {
+                (lit, best) = ((x, y), here);
+            }
+        }
+
+        if (lit is { } at)
+        {
+            cells[at] = ShotInk.Glint;
+        }
     }
 
     private static void Finish(Dictionary<(int X, int Y), ShotInk> cells, (int X, int Y) way, bool hostile, bool heavy)

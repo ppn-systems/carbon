@@ -12,6 +12,7 @@ internal sealed class TrueTypeGlyphRasterizer
 {
     private readonly GlyphOutlines _outlines = new();
     private readonly ContourFlattener _flattener = new();
+    private readonly GlyphCoverage _coverage = new();
 
     public GlyphBitmap RasterizeGlyph(
         TrueTypeTableReader face,
@@ -45,7 +46,7 @@ internal sealed class TrueTypeGlyphRasterizer
         int gw = Math.Max(1, gx1 - gx0);
         int gh = Math.Max(1, gy1 - gy0);
 
-        byte[] alpha = GlyphCoverage.Rasterize(edges, gx0, gy1, gw, gh, scale);
+        byte[] alpha = _coverage.Rasterize(edges, gx0, gy1, gw, gh, scale);
         float xOffset = gx0;
         float yOffset = baselinePx - gy1;
         return new GlyphBitmap(codePoint, gw, gh, xOffset, yOffset, finalAdvance, alpha);

@@ -65,6 +65,9 @@ internal static class CaptureWindowSamples
                 hud.State.Windows.CloseAll();
                 Board(hud, world);
                 return true;
+            case "inn_board":
+                OpenInnBoard(hud, world);
+                return true;
             case "tower":
                 hud.TowerWindow.Show(0UL);
                 Tower(world);
@@ -144,6 +147,30 @@ internal static class CaptureWindowSamples
             MaxDailyTurns = 10,
         };
         bounties.OnStatus(status);
+    }
+
+    // The board of the inn the player stands at; with none in reach the window stays shut.
+    private static void OpenInnBoard(HudOverlayRenderer hud, IWorldReadModel world)
+    {
+        if (world is not IWorldSession session)
+        {
+            return;
+        }
+
+        float tile = session.ChunkWorld.TileSize;
+        int x = (int)(session.LocalPlayerInterpolatedPosition.X / tile);
+        int y = (int)(session.LocalPlayerInterpolatedPosition.Y / tile);
+        for (int dy = -3; dy <= 3; dy++)
+        {
+            for (int dx = -3; dx <= 3; dx++)
+            {
+                if (session.ChunkWorld.Buildings.TryGetStructure(x + dx, y + dy, out StructureTile piece) && piece.Type == StructureKind.InnBoard)
+                {
+                    hud.InnBoardWindow.Open(world, x + dx, y + dy);
+                    return;
+                }
+            }
+        }
     }
 
     // Twelve floors climbed with the first reward taken: a claimed, a claimable and three locked rows.

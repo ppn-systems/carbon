@@ -6,6 +6,7 @@
 
 ## Type of Change
 
+<!-- Labels are applied automatically; check an item below only when overriding the title prefix. -->
 - [ ] Feature (`feature`)
 - [ ] Bug fix (`bug`)
 - [ ] Performance / NativeAOT (`performance`)
@@ -13,6 +14,8 @@
 - [ ] CI / Build (`ci` / `build`)
 - [ ] Documentation / ADR (`documentation`)
 - [ ] Tests (`test`)
+- [ ] Security (`security`)
+- [ ] Breaking change (`breaking-change`)
 
 ---
 

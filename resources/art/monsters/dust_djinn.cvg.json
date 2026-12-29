@@ -50,7 +50,23 @@
     "primaryLight": "#F7D155",
     "primaryDark": "#654310",
     "horn": "#F0E2E4",
-    "glow": "#3CFBC2"
+    "glow": "#3CFBC2",
+    "skin": "#C9824A",
+    "skinLight": "#EDAE6E",
+    "skinShade": "#8A5030",
+    "turban": "#F0DFAF",
+    "turbanLight": "#FFF6D8",
+    "turbanShade": "#B99C64",
+    "beard": "#3B2410",
+    "lip": "#A8503C",
+    "vest": "#1F7A6E",
+    "vestShade": "#12483F",
+    "gold": "#C08F22",
+    "sash": "#B23A28",
+    "sashShade": "#6E1F16",
+    "dust": "#F2C75C",
+    "dustDeep": "#C08A2E",
+    "dustShade": "#86581F"
   },
   "shapes": [
     {
@@ -72,621 +88,3208 @@
       "rx": 11.2,
       "ry": 3.6,
       "thickness": 1.3,
-      "color": "$primaryLight"
+      "color": "#F7D15555"
     },
     {
-      "kind": "polygon",
+      "kind": "rect",
       "bone": "cape",
       "facing": "any",
-      "points": [
-        [
-          -8.8,
-          -22.0
-        ],
-        [
-          8.8,
-          -22.0
-        ],
-        [
-          11.4,
-          -3.5
-        ],
-        [
-          -11.4,
-          -3.5
-        ]
-      ],
-      "color": "$primaryDark",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.2
+      "x": -11.633,
+      "y": -14.218,
+      "w": 2.585,
+      "h": 3.878,
+      "color": "$outline",
+      "shade": 0
     },
     {
-      "kind": "polygon",
+      "kind": "rect",
       "bone": "cape",
       "facing": "any",
-      "points": [
-        [
-          -11.4,
-          -3.6
-        ],
-        [
-          -8.2,
-          -3.6
-        ],
-        [
-          -10.4,
-          -0.4
-        ]
-      ],
-      "color": "$primaryDark",
-      "outlineColor": "$outline",
-      "outlineThickness": 0.8
+      "x": -10.34,
+      "y": -11.633,
+      "w": 2.585,
+      "h": 3.878,
+      "color": "$outline",
+      "shade": 0
     },
     {
-      "kind": "polygon",
+      "kind": "rect",
       "bone": "cape",
       "facing": "any",
-      "points": [
-        [
-          8.2,
-          -3.6
-        ],
-        [
-          11.4,
-          -3.6
-        ],
-        [
-          10.4,
-          -0.4
-        ]
-      ],
-      "color": "$primaryDark",
-      "outlineColor": "$outline",
-      "outlineThickness": 0.8
+      "x": -7.755,
+      "y": -9.048,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$outline",
+      "shade": 0
     },
     {
-      "kind": "line",
+      "kind": "rect",
       "bone": "cape",
       "facing": "any",
-      "x": -9.6,
-      "y": -18.0,
-      "x2": -10.6,
-      "y2": -5.0,
-      "thickness": 1.0,
-      "color": "$outline"
+      "x": -9.048,
+      "y": -11.633,
+      "w": 1.293,
+      "h": 5.17,
+      "color": "$outline",
+      "shade": 0
     },
     {
-      "kind": "line",
+      "kind": "rect",
       "bone": "cape",
       "facing": "any",
-      "x": 9.6,
-      "y": -18.0,
-      "x2": 10.6,
-      "y2": -5.0,
-      "thickness": 1.0,
-      "color": "$outline"
+      "x": -9.048,
+      "y": -10.34,
+      "w": 1.293,
+      "h": 2.585,
+      "color": "$sashShade",
+      "shade": 0
     },
     {
-      "kind": "polygon",
+      "kind": "rect",
+      "bone": "cape",
+      "facing": "any",
+      "x": -10.34,
+      "y": -12.925,
+      "w": 1.293,
+      "h": 2.585,
+      "color": "$sash",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "cape",
+      "facing": "any",
+      "x": 7.755,
+      "y": -12.925,
+      "w": 3.878,
+      "h": 3.878,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "cape",
+      "facing": "any",
+      "x": 9.048,
+      "y": -14.218,
+      "w": 1.293,
+      "h": 6.463,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "cape",
+      "facing": "any",
+      "x": 7.755,
+      "y": -12.925,
+      "w": 1.293,
+      "h": 5.17,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "cape",
+      "facing": "any",
+      "x": 10.34,
+      "y": -14.218,
+      "w": 1.293,
+      "h": 5.17,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "cape",
+      "facing": "any",
+      "x": 9.048,
+      "y": -12.925,
+      "w": 1.293,
+      "h": 3.878,
+      "color": "$sashShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "cape",
+      "facing": "any",
+      "x": 9.048,
+      "y": -12.925,
+      "w": 1.293,
+      "h": 2.585,
+      "color": "$sash",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
       "bone": "body",
       "facing": "any",
-      "points": [
-        [
-          -6.8,
-          -26.5
-        ],
-        [
-          6.8,
-          -26.5
-        ],
-        [
-          8.8,
-          -6.5
-        ],
-        [
-          -8.8,
-          -6.5
-        ]
-      ],
-      "color": "$primary",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.3
+      "x": -5.17,
+      "y": -12.925,
+      "w": 7.755,
+      "h": 10.34,
+      "color": "$outline",
+      "shade": 0
     },
     {
-      "kind": "polygon",
+      "kind": "rect",
       "bone": "body",
       "facing": "any",
-      "points": [
-        [
-          -3.8,
-          -24.0
-        ],
-        [
-          3.8,
-          -24.0
-        ],
-        [
-          5.2,
-          -9.5
-        ],
-        [
-          -5.2,
-          -9.5
-        ]
-      ],
-      "color": "$primaryLight"
+      "x": -3.878,
+      "y": 0.0,
+      "w": 5.17,
+      "h": 2.585,
+      "color": "$outline",
+      "shade": 0
     },
     {
-      "kind": "ellipse",
+      "kind": "rect",
       "bone": "body",
-      "facing": "notNorth",
+      "facing": "any",
+      "x": -7.755,
+      "y": -12.925,
+      "w": 12.925,
+      "h": 2.585,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": -7.755,
+      "y": -7.755,
+      "w": 2.585,
+      "h": 5.17,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": -2.585,
+      "y": -2.585,
+      "w": 6.463,
+      "h": 2.585,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": -9.048,
+      "y": -6.463,
+      "w": 1.293,
+      "h": 2.585,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": -3.878,
+      "y": 0.0,
+      "w": 2.585,
+      "h": 3.878,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": 2.585,
+      "y": -12.925,
+      "w": 1.293,
+      "h": 7.755,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": -6.463,
+      "y": -11.633,
+      "w": 12.925,
+      "h": 2.585,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": -5.17,
+      "y": 1.293,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": 6.463,
+      "y": -11.633,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": 3.878,
+      "y": -12.925,
+      "w": 1.293,
+      "h": 5.17,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": -3.878,
+      "y": 0.0,
+      "w": 6.463,
+      "h": 1.293,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": -3.878,
+      "y": -2.585,
+      "w": 7.755,
+      "h": 1.293,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": -1.293,
+      "y": -11.633,
+      "w": 5.17,
+      "h": 3.878,
+      "color": "$dustShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
       "x": 0.0,
-      "y": -19.0,
-      "rx": 2.6,
-      "ry": 3.2,
-      "color": "$glow"
+      "y": -2.585,
+      "w": 2.585,
+      "h": 2.585,
+      "color": "$dustShade",
+      "shade": 0
     },
     {
-      "kind": "polygon",
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": -2.585,
+      "y": -6.463,
+      "w": 2.585,
+      "h": 5.17,
+      "color": "$dustShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": 1.293,
+      "y": -6.463,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$dustShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": 5.17,
+      "y": -11.633,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$dustShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": 0.0,
+      "y": -6.463,
+      "w": 1.293,
+      "h": 2.585,
+      "color": "$dustShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": 3.878,
+      "y": -11.633,
+      "w": 1.293,
+      "h": 2.585,
+      "color": "$dustShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": 0.0,
+      "y": -2.585,
+      "w": 1.293,
+      "h": 3.878,
+      "color": "$dustShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": -5.17,
+      "y": -11.633,
+      "w": 7.755,
+      "h": 2.585,
+      "color": "$dustDeep",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": -7.755,
+      "y": -6.463,
+      "w": 6.463,
+      "h": 2.585,
+      "color": "$dustDeep",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": -1.293,
+      "y": -6.463,
+      "w": 2.585,
+      "h": 1.293,
+      "color": "$dustDeep",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": -1.293,
+      "y": -2.585,
+      "w": 1.293,
+      "h": 2.585,
+      "color": "$dustDeep",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": 2.585,
+      "y": -11.633,
+      "w": 2.585,
+      "h": 1.293,
+      "color": "$dustDeep",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": 0.0,
+      "y": -2.585,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$dustDeep",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": -6.463,
+      "y": -11.633,
+      "w": 6.463,
+      "h": 1.293,
+      "color": "$dust",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": -7.755,
+      "y": -6.463,
+      "w": 3.878,
+      "h": 1.293,
+      "color": "$dust",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": -3.878,
+      "y": 1.293,
+      "w": 2.585,
+      "h": 1.293,
+      "color": "$dust",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": -3.878,
+      "y": -7.755,
+      "w": 2.585,
+      "h": 1.293,
+      "color": "$dust",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "any",
+      "x": -2.585,
+      "y": -2.585,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$dust",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
       "bone": "armBack",
-      "facing": "any",
-      "points": [
-        [
-          -7.2,
-          -23.0
-        ],
-        [
-          -14.2,
-          -19.5
-        ],
-        [
-          -15.8,
-          -14.2
-        ],
-        [
-          -9.2,
-          -16.8
-        ]
-      ],
-      "color": "$primaryDark",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.1
+      "facing": "north",
+      "x": -11.633,
+      "y": -20.68,
+      "w": 15.51,
+      "h": 5.17,
+      "color": "$outline",
+      "shade": 0
     },
     {
-      "kind": "polygon",
-      "bone": "armFront",
-      "facing": "any",
-      "points": [
-        [
-          7.2,
-          -23.0
-        ],
-        [
-          14.4,
-          -19.2
-        ],
-        [
-          16.0,
-          -14.0
-        ],
-        [
-          9.4,
-          -16.5
-        ]
-      ],
+      "kind": "rect",
+      "bone": "armBack",
+      "facing": "north",
+      "x": -11.633,
+      "y": -23.265,
+      "w": 5.17,
+      "h": 7.755,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armBack",
+      "facing": "north",
+      "x": -12.925,
+      "y": -20.68,
+      "w": 19.388,
+      "h": 2.585,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armBack",
+      "facing": "north",
+      "x": 2.585,
+      "y": -21.973,
+      "w": 2.585,
+      "h": 5.17,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armBack",
+      "facing": "north",
+      "x": -10.34,
+      "y": -24.558,
+      "w": 2.585,
+      "h": 9.048,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armBack",
+      "facing": "north",
+      "x": -12.925,
+      "y": -20.68,
+      "w": 1.293,
+      "h": 3.878,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armBack",
+      "facing": "north",
+      "x": -11.633,
+      "y": -19.388,
+      "w": 14.218,
+      "h": 2.585,
+      "color": "$skinShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armBack",
+      "facing": "north",
+      "x": 3.878,
+      "y": -20.68,
+      "w": 1.293,
+      "h": 2.585,
+      "color": "$skinShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armBack",
+      "facing": "north",
+      "x": -10.34,
+      "y": -23.265,
+      "w": 2.585,
+      "h": 5.17,
+      "color": "$skin",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armBack",
+      "facing": "north",
+      "x": -11.633,
+      "y": -20.68,
+      "w": 1.293,
+      "h": 2.585,
+      "color": "$skin",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armBack",
+      "facing": "north",
+      "x": -7.755,
+      "y": -19.388,
+      "w": 10.34,
+      "h": 1.293,
+      "color": "$skinLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armBack",
+      "facing": "north",
+      "x": -11.633,
+      "y": -20.68,
+      "w": 3.878,
+      "h": 1.293,
+      "color": "$skinLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armBack",
+      "facing": "north",
+      "x": -10.34,
+      "y": -23.265,
+      "w": 2.585,
+      "h": 1.293,
+      "color": "$skinLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armBack",
+      "facing": "north",
+      "x": 2.585,
+      "y": -20.68,
+      "w": 2.585,
+      "h": 1.293,
+      "color": "$skinLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armBack",
+      "facing": "north",
+      "x": 2.585,
+      "y": -19.388,
+      "w": 1.293,
+      "h": 2.585,
       "color": "$primaryLight",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.1
+      "shade": 0
     },
     {
-      "kind": "ellipse",
+      "kind": "rect",
       "bone": "armFront",
-      "facing": "any",
-      "x": 15.2,
-      "y": -14.8,
-      "rx": 1.8,
-      "ry": 1.8,
-      "color": "$glow"
+      "facing": "north",
+      "x": -3.878,
+      "y": -18.095,
+      "w": 15.51,
+      "h": 5.17,
+      "color": "$outline",
+      "shade": 0
     },
     {
-      "kind": "ellipse",
-      "bone": "head",
-      "facing": "any",
-      "x": 0.0,
-      "y": -30.5,
-      "rx": 6.8,
-      "ry": 6.2,
-      "color": "$primaryDark",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.3
+      "kind": "rect",
+      "bone": "armFront",
+      "facing": "north",
+      "x": 6.463,
+      "y": -23.265,
+      "w": 5.17,
+      "h": 10.34,
+      "color": "$outline",
+      "shade": 0
     },
     {
-      "kind": "polygon",
-      "bone": "head",
-      "facing": "notNorth",
-      "points": [
-        [
-          -5.0,
-          -33.2
-        ],
-        [
-          5.0,
-          -33.2
-        ],
-        [
-          3.8,
-          -27.2
-        ],
-        [
-          -3.8,
-          -27.2
-        ]
-      ],
-      "color": "$outline"
+      "kind": "rect",
+      "bone": "armFront",
+      "facing": "north",
+      "x": 11.633,
+      "y": -19.388,
+      "w": 1.293,
+      "h": 5.17,
+      "color": "$outline",
+      "shade": 0
     },
     {
-      "kind": "ellipse",
-      "bone": "head",
-      "facing": "notNorth",
-      "x": -2.2,
-      "y": -30.2,
-      "rx": 2.0,
-      "ry": 1.5,
-      "color": "#129A56"
+      "kind": "rect",
+      "bone": "armFront",
+      "facing": "north",
+      "x": -5.17,
+      "y": -19.388,
+      "w": 2.585,
+      "h": 5.17,
+      "color": "$outline",
+      "shade": 0
     },
     {
-      "kind": "ellipse",
-      "bone": "head",
-      "facing": "notNorth",
-      "x": 2.2,
-      "y": -30.2,
-      "rx": 2.0,
-      "ry": 1.5,
-      "color": "#129A56"
+      "kind": "rect",
+      "bone": "armFront",
+      "facing": "north",
+      "x": -6.463,
+      "y": -18.095,
+      "w": 1.293,
+      "h": 2.585,
+      "color": "$outline",
+      "shade": 0
     },
     {
-      "kind": "polygon",
-      "bone": "head",
-      "facing": "notNorth",
-      "points": [
-        [
-          -1.5,
-          -28.4
-        ],
-        [
-          1.5,
-          -28.4
-        ],
-        [
-          0.8,
-          -27.6
-        ],
-        [
-          -0.8,
-          -27.6
-        ]
-      ],
-      "color": "$glow"
+      "kind": "rect",
+      "bone": "armFront",
+      "facing": "north",
+      "x": 7.755,
+      "y": -24.558,
+      "w": 2.585,
+      "h": 11.633,
+      "color": "$outline",
+      "shade": 0
     },
     {
-      "kind": "ellipse",
-      "bone": "head",
-      "facing": "notNorth",
-      "x": -2.2,
-      "y": -30.2,
-      "rx": 1.5,
-      "ry": 1.1,
-      "color": "$glow"
+      "kind": "rect",
+      "bone": "armFront",
+      "facing": "north",
+      "x": -2.585,
+      "y": -16.803,
+      "w": 14.218,
+      "h": 2.585,
+      "color": "$skinShade",
+      "shade": 0
     },
     {
-      "kind": "ellipse",
-      "bone": "head",
-      "facing": "notNorth",
-      "x": 2.2,
-      "y": -30.2,
-      "rx": 1.5,
-      "ry": 1.1,
-      "color": "$glow"
+      "kind": "rect",
+      "bone": "armFront",
+      "facing": "north",
+      "x": -5.17,
+      "y": -18.095,
+      "w": 1.293,
+      "h": 2.585,
+      "color": "$skinShade",
+      "shade": 0
     },
     {
-      "kind": "ellipse",
-      "bone": "head",
-      "facing": "notNorth",
-      "x": -2.2,
-      "y": -30.2,
-      "rx": 0.7,
-      "ry": 0.5,
-      "color": "#FFFFFF"
+      "kind": "rect",
+      "bone": "armFront",
+      "facing": "north",
+      "x": 7.755,
+      "y": -23.265,
+      "w": 2.585,
+      "h": 7.755,
+      "color": "$skin",
+      "shade": 0
     },
     {
-      "kind": "ellipse",
-      "bone": "head",
-      "facing": "notNorth",
-      "x": 2.2,
-      "y": -30.2,
-      "rx": 0.7,
-      "ry": 0.5,
-      "color": "#FFFFFF"
+      "kind": "rect",
+      "bone": "armFront",
+      "facing": "north",
+      "x": 10.34,
+      "y": -19.388,
+      "w": 1.293,
+      "h": 3.878,
+      "color": "$skin",
+      "shade": 0
     },
     {
-      "kind": "polygon",
-      "bone": "headgear",
-      "facing": "any",
-      "points": [
-        [
-          -5.0,
-          -34.2
-        ],
-        [
-          -9.8,
-          -40.8
-        ],
-        [
-          -7.2,
-          -31.8
-        ]
-      ],
-      "color": "$horn",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.0
+      "kind": "rect",
+      "bone": "armFront",
+      "facing": "north",
+      "x": -2.585,
+      "y": -16.803,
+      "w": 10.34,
+      "h": 1.293,
+      "color": "$skinLight",
+      "shade": 0
     },
     {
-      "kind": "polygon",
-      "bone": "headgear",
-      "facing": "any",
-      "points": [
-        [
-          5.0,
-          -34.2
-        ],
-        [
-          7.2,
-          -31.8
-        ],
-        [
-          9.8,
-          -40.8
-        ]
-      ],
-      "color": "$horn",
-      "outlineColor": "$outline",
-      "outlineThickness": 1.0
+      "kind": "rect",
+      "bone": "armFront",
+      "facing": "north",
+      "x": 7.755,
+      "y": -19.388,
+      "w": 3.878,
+      "h": 1.293,
+      "color": "$skinLight",
+      "shade": 0
     },
     {
-      "kind": "ellipse",
+      "kind": "rect",
+      "bone": "armFront",
+      "facing": "north",
+      "x": 7.755,
+      "y": -23.265,
+      "w": 2.585,
+      "h": 1.293,
+      "color": "$skinLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armFront",
+      "facing": "north",
+      "x": -5.17,
+      "y": -18.095,
+      "w": 2.585,
+      "h": 1.293,
+      "color": "$skinLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armFront",
+      "facing": "north",
+      "x": -3.878,
+      "y": -16.803,
+      "w": 1.293,
+      "h": 2.585,
+      "color": "$primaryLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
       "bone": "body",
-      "facing": "any",
-      "x": 0.0,
-      "y": -18.0,
-      "rx": 3.2,
-      "ry": 4.2,
-      "color": "#F7D155"
+      "facing": "south",
+      "x": -5.17,
+      "y": -24.558,
+      "w": 10.34,
+      "h": 12.925,
+      "color": "$outline",
+      "shade": 0
     },
     {
-      "kind": "ellipse",
+      "kind": "rect",
       "bone": "body",
-      "facing": "any",
-      "x": 0.0,
-      "y": -18.0,
-      "rx": 1.5,
-      "ry": 2.2,
-      "color": "#47ECFD"
+      "facing": "south",
+      "x": -7.755,
+      "y": -23.265,
+      "w": 15.51,
+      "h": 6.463,
+      "color": "$outline",
+      "shade": 0
     },
     {
-      "kind": "polygon",
+      "kind": "rect",
+      "bone": "body",
+      "facing": "south",
+      "x": -6.463,
+      "y": -23.265,
+      "w": 12.925,
+      "h": 10.34,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "south",
+      "x": -9.048,
+      "y": -21.973,
+      "w": 18.095,
+      "h": 2.585,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "south",
+      "x": -7.755,
+      "y": -21.973,
+      "w": 15.51,
+      "h": 2.585,
+      "color": "$vest",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "south",
+      "x": -6.463,
+      "y": -21.973,
+      "w": 12.925,
+      "h": 5.17,
+      "color": "$vest",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "south",
+      "x": -6.463,
+      "y": -20.68,
+      "w": 12.925,
+      "h": 1.293,
+      "color": "$vestShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "south",
+      "x": -6.463,
+      "y": -18.095,
+      "w": 12.925,
+      "h": 1.293,
+      "color": "$vestShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "south",
+      "x": -1.293,
+      "y": -23.265,
+      "w": 6.463,
+      "h": 10.34,
+      "color": "$skinShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "south",
+      "x": -3.878,
+      "y": -23.265,
+      "w": 7.755,
+      "h": 2.585,
+      "color": "$skin",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "south",
+      "x": -3.878,
+      "y": -23.265,
+      "w": 2.585,
+      "h": 10.34,
+      "color": "$skin",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "south",
+      "x": -1.293,
+      "y": -18.095,
+      "w": 3.878,
+      "h": 1.293,
+      "color": "$skin",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "south",
+      "x": 0.0,
+      "y": -23.265,
+      "w": 1.293,
+      "h": 6.463,
+      "color": "$skin",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "south",
+      "x": 3.878,
+      "y": -23.265,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$skin",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "south",
+      "x": 1.293,
+      "y": -23.265,
+      "w": 1.293,
+      "h": 3.878,
+      "color": "$skin",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "south",
+      "x": -5.17,
+      "y": -23.265,
+      "w": 1.293,
+      "h": 10.34,
+      "color": "$skinLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "south",
+      "x": 2.585,
+      "y": -15.51,
+      "w": 2.585,
+      "h": 2.585,
+      "color": "$sashShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "south",
+      "x": -5.17,
+      "y": -15.51,
+      "w": 7.755,
+      "h": 2.585,
+      "color": "$sash",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "south",
+      "x": 3.878,
+      "y": -15.51,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$gold",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "south",
+      "x": -5.17,
+      "y": -15.51,
+      "w": 9.048,
+      "h": 1.293,
+      "color": "$primaryLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "south",
+      "x": 0.0,
+      "y": -15.51,
+      "w": 2.585,
+      "h": 1.293,
+      "color": "$glow",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "side",
+      "x": -5.17,
+      "y": -24.558,
+      "w": 10.34,
+      "h": 12.925,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "side",
+      "x": -7.755,
+      "y": -23.265,
+      "w": 15.51,
+      "h": 6.463,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "side",
+      "x": -6.463,
+      "y": -23.265,
+      "w": 12.925,
+      "h": 10.34,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "side",
+      "x": -9.048,
+      "y": -21.973,
+      "w": 18.095,
+      "h": 2.585,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "side",
+      "x": -7.755,
+      "y": -21.973,
+      "w": 15.51,
+      "h": 2.585,
+      "color": "$vest",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "side",
+      "x": -6.463,
+      "y": -21.973,
+      "w": 12.925,
+      "h": 5.17,
+      "color": "$vest",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "side",
+      "x": -6.463,
+      "y": -20.68,
+      "w": 12.925,
+      "h": 1.293,
+      "color": "$vestShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "side",
+      "x": -6.463,
+      "y": -18.095,
+      "w": 12.925,
+      "h": 1.293,
+      "color": "$vestShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "side",
+      "x": -1.293,
+      "y": -23.265,
+      "w": 6.463,
+      "h": 10.34,
+      "color": "$skinShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "side",
+      "x": -3.878,
+      "y": -23.265,
+      "w": 7.755,
+      "h": 2.585,
+      "color": "$skin",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "side",
+      "x": -3.878,
+      "y": -23.265,
+      "w": 2.585,
+      "h": 10.34,
+      "color": "$skin",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "side",
+      "x": -1.293,
+      "y": -18.095,
+      "w": 3.878,
+      "h": 1.293,
+      "color": "$skin",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "side",
+      "x": 0.0,
+      "y": -23.265,
+      "w": 1.293,
+      "h": 6.463,
+      "color": "$skin",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "side",
+      "x": 3.878,
+      "y": -23.265,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$skin",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "side",
+      "x": 1.293,
+      "y": -23.265,
+      "w": 1.293,
+      "h": 3.878,
+      "color": "$skin",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "side",
+      "x": -5.17,
+      "y": -23.265,
+      "w": 1.293,
+      "h": 10.34,
+      "color": "$skinLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "side",
+      "x": 2.585,
+      "y": -15.51,
+      "w": 2.585,
+      "h": 2.585,
+      "color": "$sashShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "side",
+      "x": -5.17,
+      "y": -15.51,
+      "w": 7.755,
+      "h": 2.585,
+      "color": "$sash",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "side",
+      "x": 3.878,
+      "y": -15.51,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$gold",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "side",
+      "x": -5.17,
+      "y": -15.51,
+      "w": 9.048,
+      "h": 1.293,
+      "color": "$primaryLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "side",
+      "x": 0.0,
+      "y": -15.51,
+      "w": 2.585,
+      "h": 1.293,
+      "color": "$glow",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "north",
+      "x": -5.17,
+      "y": -24.558,
+      "w": 10.34,
+      "h": 12.925,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "north",
+      "x": -7.755,
+      "y": -23.265,
+      "w": 15.51,
+      "h": 6.463,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "north",
+      "x": -6.463,
+      "y": -23.265,
+      "w": 12.925,
+      "h": 10.34,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "north",
+      "x": -9.048,
+      "y": -21.973,
+      "w": 18.095,
+      "h": 2.585,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "north",
+      "x": -5.17,
+      "y": -23.265,
+      "w": 10.34,
+      "h": 10.34,
+      "color": "$vest",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "north",
+      "x": -7.755,
+      "y": -21.973,
+      "w": 15.51,
+      "h": 2.585,
+      "color": "$vest",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "north",
+      "x": -6.463,
+      "y": -21.973,
+      "w": 1.293,
+      "h": 5.17,
+      "color": "$vest",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "north",
+      "x": -1.293,
+      "y": -21.973,
+      "w": 2.585,
+      "h": 9.048,
+      "color": "$vestShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "north",
+      "x": 3.878,
+      "y": -18.095,
+      "w": 2.585,
+      "h": 1.293,
+      "color": "$vestShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "north",
+      "x": 2.585,
+      "y": -16.803,
+      "w": 2.585,
+      "h": 3.878,
+      "color": "$vestShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "north",
+      "x": -5.17,
+      "y": -16.803,
+      "w": 2.585,
+      "h": 3.878,
+      "color": "$vestShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "north",
+      "x": -6.463,
+      "y": -18.095,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$vestShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "north",
+      "x": 6.463,
+      "y": -20.68,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$vestShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "north",
+      "x": 5.17,
+      "y": -19.388,
+      "w": 1.293,
+      "h": 2.585,
+      "color": "$vestShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "north",
+      "x": 2.585,
+      "y": -15.51,
+      "w": 2.585,
+      "h": 2.585,
+      "color": "$sashShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "north",
+      "x": -5.17,
+      "y": -15.51,
+      "w": 7.755,
+      "h": 2.585,
+      "color": "$sash",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "north",
+      "x": 3.878,
+      "y": -15.51,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$gold",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "body",
+      "facing": "north",
+      "x": -5.17,
+      "y": -15.51,
+      "w": 9.048,
+      "h": 1.293,
+      "color": "$primaryLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armBack",
+      "facing": "notNorth",
+      "x": -11.633,
+      "y": -20.68,
+      "w": 15.51,
+      "h": 5.17,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armBack",
+      "facing": "notNorth",
+      "x": -11.633,
+      "y": -23.265,
+      "w": 5.17,
+      "h": 7.755,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armBack",
+      "facing": "notNorth",
+      "x": -12.925,
+      "y": -20.68,
+      "w": 19.388,
+      "h": 2.585,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armBack",
+      "facing": "notNorth",
+      "x": 2.585,
+      "y": -21.973,
+      "w": 2.585,
+      "h": 5.17,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armBack",
+      "facing": "notNorth",
+      "x": -10.34,
+      "y": -24.558,
+      "w": 2.585,
+      "h": 9.048,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armBack",
+      "facing": "notNorth",
+      "x": -12.925,
+      "y": -20.68,
+      "w": 1.293,
+      "h": 3.878,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armBack",
+      "facing": "notNorth",
+      "x": -11.633,
+      "y": -19.388,
+      "w": 14.218,
+      "h": 2.585,
+      "color": "$skinShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armBack",
+      "facing": "notNorth",
+      "x": 3.878,
+      "y": -20.68,
+      "w": 1.293,
+      "h": 2.585,
+      "color": "$skinShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armBack",
+      "facing": "notNorth",
+      "x": -10.34,
+      "y": -23.265,
+      "w": 2.585,
+      "h": 5.17,
+      "color": "$skin",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armBack",
+      "facing": "notNorth",
+      "x": -11.633,
+      "y": -20.68,
+      "w": 1.293,
+      "h": 2.585,
+      "color": "$skin",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armBack",
+      "facing": "notNorth",
+      "x": -7.755,
+      "y": -19.388,
+      "w": 10.34,
+      "h": 1.293,
+      "color": "$skinLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armBack",
+      "facing": "notNorth",
+      "x": -11.633,
+      "y": -20.68,
+      "w": 3.878,
+      "h": 1.293,
+      "color": "$skinLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armBack",
+      "facing": "notNorth",
+      "x": -10.34,
+      "y": -23.265,
+      "w": 2.585,
+      "h": 1.293,
+      "color": "$skinLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armBack",
+      "facing": "notNorth",
+      "x": 2.585,
+      "y": -20.68,
+      "w": 2.585,
+      "h": 1.293,
+      "color": "$skinLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armBack",
+      "facing": "notNorth",
+      "x": 2.585,
+      "y": -19.388,
+      "w": 1.293,
+      "h": 2.585,
+      "color": "$primaryLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armFront",
+      "facing": "notNorth",
+      "x": -3.878,
+      "y": -18.095,
+      "w": 15.51,
+      "h": 5.17,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armFront",
+      "facing": "notNorth",
+      "x": 6.463,
+      "y": -23.265,
+      "w": 5.17,
+      "h": 10.34,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armFront",
+      "facing": "notNorth",
+      "x": 11.633,
+      "y": -19.388,
+      "w": 1.293,
+      "h": 5.17,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armFront",
+      "facing": "notNorth",
+      "x": -5.17,
+      "y": -19.388,
+      "w": 2.585,
+      "h": 5.17,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armFront",
+      "facing": "notNorth",
+      "x": -6.463,
+      "y": -18.095,
+      "w": 1.293,
+      "h": 2.585,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armFront",
+      "facing": "notNorth",
+      "x": 7.755,
+      "y": -24.558,
+      "w": 2.585,
+      "h": 11.633,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armFront",
+      "facing": "notNorth",
+      "x": -2.585,
+      "y": -16.803,
+      "w": 14.218,
+      "h": 2.585,
+      "color": "$skinShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armFront",
+      "facing": "notNorth",
+      "x": -5.17,
+      "y": -18.095,
+      "w": 1.293,
+      "h": 2.585,
+      "color": "$skinShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armFront",
+      "facing": "notNorth",
+      "x": 7.755,
+      "y": -23.265,
+      "w": 2.585,
+      "h": 7.755,
+      "color": "$skin",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armFront",
+      "facing": "notNorth",
+      "x": 10.34,
+      "y": -19.388,
+      "w": 1.293,
+      "h": 3.878,
+      "color": "$skin",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armFront",
+      "facing": "notNorth",
+      "x": -2.585,
+      "y": -16.803,
+      "w": 10.34,
+      "h": 1.293,
+      "color": "$skinLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armFront",
+      "facing": "notNorth",
+      "x": 7.755,
+      "y": -19.388,
+      "w": 3.878,
+      "h": 1.293,
+      "color": "$skinLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armFront",
+      "facing": "notNorth",
+      "x": 7.755,
+      "y": -23.265,
+      "w": 2.585,
+      "h": 1.293,
+      "color": "$skinLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armFront",
+      "facing": "notNorth",
+      "x": -5.17,
+      "y": -18.095,
+      "w": 2.585,
+      "h": 1.293,
+      "color": "$skinLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "armFront",
+      "facing": "notNorth",
+      "x": -3.878,
+      "y": -16.803,
+      "w": 1.293,
+      "h": 2.585,
+      "color": "$primaryLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": -6.463,
+      "y": -37.483,
+      "w": 12.925,
+      "h": 11.633,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": -3.878,
+      "y": -38.776,
+      "w": 7.755,
+      "h": 15.51,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": -9.048,
+      "y": -34.898,
+      "w": 18.095,
+      "h": 3.878,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": -7.755,
+      "y": -36.19,
+      "w": 15.51,
+      "h": 6.463,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": -1.293,
+      "y": -38.776,
+      "w": 2.585,
+      "h": 18.095,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": -2.585,
+      "y": -38.776,
+      "w": 5.17,
+      "h": 16.803,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": -5.17,
+      "y": -37.483,
+      "w": 10.34,
+      "h": 12.925,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": 3.878,
+      "y": -36.19,
+      "w": 1.293,
+      "h": 10.34,
+      "color": "$skinShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": -5.17,
+      "y": -36.19,
+      "w": 9.048,
+      "h": 10.34,
+      "color": "$skin",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": 3.878,
+      "y": -36.19,
+      "w": 1.293,
+      "h": 7.755,
+      "color": "$skin",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": -5.17,
+      "y": -36.19,
+      "w": 9.048,
+      "h": 7.755,
+      "color": "$skinLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": 0.0,
+      "y": -37.483,
+      "w": 1.293,
+      "h": 15.51,
+      "color": "$skinLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": -7.755,
+      "y": -34.898,
+      "w": 15.51,
+      "h": 3.878,
+      "color": "$turbanShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": 1.293,
+      "y": -37.483,
+      "w": 2.585,
+      "h": 6.463,
+      "color": "$turbanShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": 5.17,
+      "y": -36.19,
+      "w": 1.293,
+      "h": 5.17,
+      "color": "$turbanShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": -7.755,
+      "y": -33.605,
+      "w": 5.17,
+      "h": 1.293,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": -2.585,
+      "y": -37.483,
+      "w": 2.585,
+      "h": 3.878,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": -2.585,
+      "y": -32.313,
+      "w": 6.463,
+      "h": 1.293,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": 1.293,
+      "y": -34.898,
+      "w": 2.585,
+      "h": 1.293,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": 2.585,
+      "y": -36.19,
+      "w": 2.585,
+      "h": 1.293,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": 6.463,
+      "y": -34.898,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": 5.17,
+      "y": -33.605,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": 1.293,
+      "y": -37.483,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": 0.0,
+      "y": -37.483,
+      "w": 1.293,
+      "h": 2.585,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": -6.463,
+      "y": -36.19,
+      "w": 1.293,
+      "h": 3.878,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": -3.878,
+      "y": -37.483,
+      "w": 5.17,
+      "h": 1.293,
+      "color": "$turbanLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": -6.463,
+      "y": -36.19,
+      "w": 3.878,
+      "h": 1.293,
+      "color": "$turbanLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": -7.755,
+      "y": -34.898,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$turbanLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": -3.878,
+      "y": -27.143,
+      "w": 7.755,
+      "h": 2.585,
+      "color": "$beard",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": -1.293,
+      "y": -27.143,
+      "w": 2.585,
+      "h": 5.17,
+      "color": "$beard",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": -2.585,
+      "y": -27.143,
+      "w": 5.17,
+      "h": 3.878,
+      "color": "$beard",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": -1.293,
+      "y": -25.85,
+      "w": 2.585,
+      "h": 1.293,
+      "color": "$lip",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": 0.0,
+      "y": -33.605,
+      "w": 2.585,
+      "h": 2.585,
+      "color": "$glow",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": -2.585,
+      "y": -29.728,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$glow",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": 1.293,
+      "y": -29.728,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$glow",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": 2.585,
+      "y": -29.728,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "#FFFFFF",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": -3.878,
+      "y": -29.728,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "#FFFFFF",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "south",
+      "x": 1.293,
+      "y": -32.313,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "#FFFFFF",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": -6.463,
+      "y": -37.483,
+      "w": 12.925,
+      "h": 10.34,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": -3.878,
+      "y": -38.776,
+      "w": 7.755,
+      "h": 14.218,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": -9.048,
+      "y": -34.898,
+      "w": 18.095,
+      "h": 3.878,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": -7.755,
+      "y": -36.19,
+      "w": 1.293,
+      "h": 7.755,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": 5.17,
+      "y": -37.483,
+      "w": 1.293,
+      "h": 12.925,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": 0.0,
+      "y": -38.776,
+      "w": 3.878,
+      "h": 16.803,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": -1.293,
+      "y": -37.483,
+      "w": 6.463,
+      "h": 14.218,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": 6.463,
+      "y": -28.435,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": 6.463,
+      "y": -36.19,
+      "w": 1.293,
+      "h": 5.17,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": -5.17,
+      "y": -37.483,
+      "w": 1.293,
+      "h": 11.633,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": 1.293,
+      "y": -38.776,
+      "w": 1.293,
+      "h": 18.095,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": -3.878,
+      "y": -28.435,
+      "w": 2.585,
+      "h": 2.585,
+      "color": "$skinShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": -2.585,
+      "y": -29.728,
+      "w": 1.293,
+      "h": 3.878,
+      "color": "$skinShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": -1.293,
+      "y": -37.483,
+      "w": 5.17,
+      "h": 12.925,
+      "color": "$skin",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": -1.293,
+      "y": -36.19,
+      "w": 6.463,
+      "h": 6.463,
+      "color": "$skinLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": 3.878,
+      "y": -28.435,
+      "w": 2.585,
+      "h": 1.293,
+      "color": "$skinLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": 1.293,
+      "y": -37.483,
+      "w": 1.293,
+      "h": 9.048,
+      "color": "$skinLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": -6.463,
+      "y": -36.19,
+      "w": 12.925,
+      "h": 5.17,
+      "color": "$turbanShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": -6.463,
+      "y": -36.19,
+      "w": 1.293,
+      "h": 7.755,
+      "color": "$turbanShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": -7.755,
+      "y": -34.898,
+      "w": 1.293,
+      "h": 3.878,
+      "color": "$turbanShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": 2.585,
+      "y": -37.483,
+      "w": 1.293,
+      "h": 6.463,
+      "color": "$turbanShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": -5.17,
+      "y": -36.19,
+      "w": 1.293,
+      "h": 6.463,
+      "color": "$turbanShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": -7.755,
+      "y": -33.605,
+      "w": 5.17,
+      "h": 1.293,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": -2.585,
+      "y": -37.483,
+      "w": 2.585,
+      "h": 3.878,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": 2.585,
+      "y": -32.313,
+      "w": 3.878,
+      "h": 1.293,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": 1.293,
+      "y": -34.898,
+      "w": 1.293,
+      "h": 2.585,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": 2.585,
+      "y": -36.19,
+      "w": 1.293,
+      "h": 2.585,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": -2.585,
+      "y": -32.313,
+      "w": 2.585,
+      "h": 1.293,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": 0.0,
+      "y": -33.605,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": 3.878,
+      "y": -36.19,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": 1.293,
+      "y": -37.483,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": 0.0,
+      "y": -37.483,
+      "w": 1.293,
+      "h": 2.585,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": 6.463,
+      "y": -34.898,
+      "w": 1.293,
+      "h": 3.878,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": -6.463,
+      "y": -36.19,
+      "w": 1.293,
+      "h": 3.878,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": -3.878,
+      "y": -37.483,
+      "w": 5.17,
+      "h": 1.293,
+      "color": "$turbanLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": -6.463,
+      "y": -36.19,
+      "w": 3.878,
+      "h": 1.293,
+      "color": "$turbanLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": -7.755,
+      "y": -34.898,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$turbanLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": 0.0,
+      "y": -27.143,
+      "w": 3.878,
+      "h": 3.878,
+      "color": "$beard",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": 3.878,
+      "y": -27.143,
+      "w": 1.293,
+      "h": 2.585,
+      "color": "$beard",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": 1.293,
+      "y": -27.143,
+      "w": 1.293,
+      "h": 5.17,
+      "color": "$beard",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": 1.293,
+      "y": -25.85,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$lip",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": 6.463,
+      "y": -33.605,
+      "w": 1.293,
+      "h": 2.585,
+      "color": "$glow",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": 2.585,
+      "y": -29.728,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$glow",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": 5.17,
+      "y": -33.605,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$glow",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "side",
+      "x": 3.878,
+      "y": -29.728,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "#FFFFFF",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": -3.878,
+      "y": -38.776,
+      "w": 7.755,
+      "h": 14.218,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": -9.048,
+      "y": -34.898,
+      "w": 18.095,
+      "h": 3.878,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": -6.463,
+      "y": -37.483,
+      "w": 12.925,
+      "h": 7.755,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": -7.755,
+      "y": -36.19,
+      "w": 15.51,
+      "h": 6.463,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": -5.17,
+      "y": -37.483,
+      "w": 10.34,
+      "h": 10.34,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": -2.585,
+      "y": -37.483,
+      "w": 5.17,
+      "h": 12.925,
+      "color": "$skinShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": -1.293,
+      "y": -37.483,
+      "w": 2.585,
+      "h": 12.925,
+      "color": "$skin",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": -5.17,
+      "y": -36.19,
+      "w": 10.34,
+      "h": 6.463,
+      "color": "$turbanShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": -2.585,
+      "y": -37.483,
+      "w": 5.17,
+      "h": 10.34,
+      "color": "$turbanShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": -6.463,
+      "y": -34.898,
+      "w": 14.218,
+      "h": 3.878,
+      "color": "$turbanShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": -3.878,
+      "y": -37.483,
+      "w": 7.755,
+      "h": 9.048,
+      "color": "$turbanShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": 5.17,
+      "y": -36.19,
+      "w": 1.293,
+      "h": 5.17,
+      "color": "$turbanShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": -5.17,
+      "y": -33.605,
+      "w": 10.34,
+      "h": 1.293,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": -2.585,
+      "y": -29.728,
+      "w": 5.17,
+      "h": 1.293,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": -2.585,
+      "y": -37.483,
+      "w": 2.585,
+      "h": 5.17,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": 2.585,
+      "y": -36.19,
+      "w": 2.585,
+      "h": 1.293,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": 6.463,
+      "y": -34.898,
+      "w": 1.293,
+      "h": 2.585,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": 3.878,
+      "y": -32.313,
+      "w": 2.585,
+      "h": 1.293,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": -7.755,
+      "y": -32.313,
+      "w": 2.585,
+      "h": 1.293,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": 1.293,
+      "y": -34.898,
+      "w": 1.293,
+      "h": 3.878,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": 0.0,
+      "y": -33.605,
+      "w": 1.293,
+      "h": 5.17,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": -3.878,
+      "y": -33.605,
+      "w": 2.585,
+      "h": 2.585,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": 1.293,
+      "y": -37.483,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": -1.293,
+      "y": -31.02,
+      "w": 1.293,
+      "h": 2.585,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": -7.755,
+      "y": -34.898,
+      "w": 2.585,
+      "h": 1.293,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": 0.0,
+      "y": -37.483,
+      "w": 1.293,
+      "h": 2.585,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": 2.585,
+      "y": -36.19,
+      "w": 1.293,
+      "h": 3.878,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": -7.755,
+      "y": -34.898,
+      "w": 1.293,
+      "h": 3.878,
+      "color": "$turban",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": -3.878,
+      "y": -37.483,
+      "w": 5.17,
+      "h": 1.293,
+      "color": "$turbanLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": -6.463,
+      "y": -36.19,
+      "w": 3.878,
+      "h": 1.293,
+      "color": "$turbanLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "head",
+      "facing": "north",
+      "x": -7.755,
+      "y": -34.898,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$turbanLight",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
       "bone": "aura",
       "facing": "any",
-      "points": [
-        [
-          -11.0,
-          -22.0
-        ],
-        [
-          -9.0,
-          -25.0
-        ],
-        [
-          -7.5,
-          -22.0
-        ],
-        [
-          -9.0,
-          -19.0
-        ]
-      ],
-      "color": "#16F9AC"
+      "x": -12.925,
+      "y": -7.755,
+      "w": 1.293,
+      "h": 3.878,
+      "color": "$outline",
+      "shade": 0
     },
     {
-      "kind": "polygon",
+      "kind": "rect",
       "bone": "aura",
       "facing": "any",
-      "points": [
-        [
-          9.0,
-          -25.0
-        ],
-        [
-          11.0,
-          -28.0
-        ],
-        [
-          12.5,
-          -25.0
-        ],
-        [
-          11.0,
-          -22.0
-        ]
-      ],
-      "color": "#FCDE84"
+      "x": -14.218,
+      "y": -6.463,
+      "w": 3.878,
+      "h": 1.293,
+      "color": "$outline",
+      "shade": 0
     },
     {
-      "kind": "polygon",
-      "bone": "head",
+      "kind": "rect",
+      "bone": "aura",
       "facing": "any",
-      "points": [
-        [
-          -5.0,
-          -32.0
-        ],
-        [
-          -6.5,
-          -37.5
-        ],
-        [
-          -2.5,
-          -33.5
-        ]
-      ],
-      "color": "#CA6838",
-      "outlineColor": "#4B2A1B",
-      "outlineThickness": 0.9
+      "x": -12.925,
+      "y": -6.463,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$dust",
+      "shade": 0
     },
     {
-      "kind": "polygon",
-      "bone": "head",
+      "kind": "rect",
+      "bone": "aura",
       "facing": "any",
-      "points": [
-        [
-          5.0,
-          -32.0
-        ],
-        [
-          6.5,
-          -37.5
-        ],
-        [
-          2.5,
-          -33.5
-        ]
-      ],
-      "color": "#CA6838",
-      "outlineColor": "#4B2A1B",
-      "outlineThickness": 0.9
+      "x": 11.633,
+      "y": -10.34,
+      "w": 1.293,
+      "h": 3.878,
+      "color": "$outline",
+      "shade": 0
     },
     {
-      "kind": "polygon",
-      "bone": "body",
+      "kind": "rect",
+      "bone": "aura",
       "facing": "any",
-      "points": [
-        [
-          -6.5,
-          -16.0
-        ],
-        [
-          6.5,
-          -16.0
-        ],
-        [
-          7.5,
-          -8.0
-        ],
-        [
-          -7.5,
-          -8.0
-        ]
-      ],
-      "color": "#81462E",
-      "outlineColor": "#4B2A1B",
-      "outlineThickness": 0.9
+      "x": 10.34,
+      "y": -9.048,
+      "w": 3.878,
+      "h": 1.293,
+      "color": "$outline",
+      "shade": 0
     },
     {
-      "kind": "polygon",
-      "bone": "body",
+      "kind": "rect",
+      "bone": "aura",
       "facing": "any",
-      "points": [
-        [
-          -7.5,
-          -8.0
-        ],
-        [
-          -3.0,
-          -8.0
-        ],
-        [
-          -5.5,
-          -3.5
-        ]
-      ],
-      "color": "#81462E",
-      "outlineColor": "#4B2A1B",
-      "outlineThickness": 0.8
+      "x": 11.633,
+      "y": -9.048,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$dust",
+      "shade": 0
     },
     {
-      "kind": "polygon",
-      "bone": "body",
+      "kind": "rect",
+      "bone": "aura",
       "facing": "any",
-      "points": [
-        [
-          -2.0,
-          -8.0
-        ],
-        [
-          2.0,
-          -8.0
-        ],
-        [
-          0.0,
-          -2.5
-        ]
-      ],
-      "color": "#81462E",
-      "outlineColor": "#4B2A1B",
-      "outlineThickness": 0.8
+      "x": -7.755,
+      "y": -2.585,
+      "w": 1.293,
+      "h": 3.878,
+      "color": "$outline",
+      "shade": 0
     },
     {
-      "kind": "polygon",
-      "bone": "body",
+      "kind": "rect",
+      "bone": "aura",
       "facing": "any",
-      "points": [
-        [
-          3.0,
-          -8.0
-        ],
-        [
-          7.5,
-          -8.0
-        ],
-        [
-          5.5,
-          -3.5
-        ]
-      ],
-      "color": "#81462E",
-      "outlineColor": "#4B2A1B",
-      "outlineThickness": 0.8
+      "x": -9.048,
+      "y": -1.293,
+      "w": 3.878,
+      "h": 1.293,
+      "color": "$outline",
+      "shade": 0
     },
     {
-      "kind": "line",
-      "bone": "body",
+      "kind": "rect",
+      "bone": "aura",
       "facing": "any",
-      "x": -2.6,
-      "y": -15.4,
-      "x2": -3.8,
-      "y2": -8.4,
-      "thickness": 1.0,
-      "color": "#4B2A1B"
+      "x": -7.755,
+      "y": -1.293,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$dust",
+      "shade": 0
     },
     {
-      "kind": "line",
-      "bone": "body",
+      "kind": "rect",
+      "bone": "aura",
       "facing": "any",
-      "x": 2.6,
-      "y": -15.4,
-      "x2": 3.8,
-      "y2": -8.4,
-      "thickness": 1.0,
-      "color": "#4B2A1B"
+      "x": 9.048,
+      "y": -1.293,
+      "w": 3.878,
+      "h": 1.293,
+      "color": "$outline",
+      "shade": 0
     },
     {
-      "kind": "ellipse",
-      "bone": "body",
+      "kind": "rect",
+      "bone": "aura",
       "facing": "any",
-      "x": 0.0,
-      "y": -8.6,
-      "rx": 7.0,
-      "ry": 0.9,
-      "color": "#4B2A1BC0"
+      "x": 10.34,
+      "y": -2.585,
+      "w": 1.293,
+      "h": 3.878,
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "bone": "aura",
+      "facing": "any",
+      "x": 10.34,
+      "y": -1.293,
+      "w": 1.293,
+      "h": 1.293,
+      "color": "$dust",
+      "shade": 0
     }
   ],
   "animationsFrom": "ash_wraith.cvg.json",
@@ -711,6 +3314,6 @@
       "x": 0.0,
       "y": -37.0
     },
-    "eyeGlowColor": "#E879F9"
+    "eyeGlowColor": "#3CFBC2"
   }
 }

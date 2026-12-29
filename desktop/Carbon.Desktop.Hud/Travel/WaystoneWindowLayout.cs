@@ -17,6 +17,11 @@ internal static class WaystoneWindowLayout
     /// <summary>Destinations on one page.</summary>
     public const int Rows = 8;
 
+    /// <summary>Where the words of a row begin, after its sign.</summary>
+    public const float TextLeft = 36f;
+
+    private const float SignLeft = 8f;
+    private const float SignSide = 20f;
     private const float RowH = 36f;
     private const float RowPitch = 40f;
     private const float RenameW = 120f;
@@ -30,6 +35,9 @@ internal static class WaystoneWindowLayout
 
     public static RectangleF Row(in RectangleF panel, int index) =>
         new(panel.X + UiMetrics.WindowInset, panel.Y + UiMetrics.WindowContentTop + (index * RowPitch), PanelW - (UiMetrics.WindowInset * 2f), RowH);
+
+    /// <summary>The middle of the sign column of <paramref name="row"/>, a square before its words.</summary>
+    public static Vector2 SignCenter(in RectangleF row) => new(row.X + SignLeft + (SignSide * 0.5f), row.Y + (row.Height * 0.5f));
 
     /// <summary>The line of the pager: an arrow at each end and the page between them.</summary>
     public static RectangleF Pager(in RectangleF panel) => new(panel.X + ((PanelW - 180f) * 0.5f), panel.Y + PageRow, 180f, UiPager.Height);

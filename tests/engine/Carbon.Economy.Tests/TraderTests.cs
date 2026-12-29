@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Carbon.Contracts.Items.Traders;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Trading;
@@ -29,11 +30,80 @@ public sealed class TraderTests
 
     private static PriceBook Prices => s_prices.Value;
 
+    [Theory]
+    [InlineData("wood_log", true)]
+    [InlineData("river_perch", true)]
+    [InlineData("reef_snapper", true)]
+    [InlineData("old_boot", false)]
+    [InlineData("raw_meat", true)]
+    [InlineData("wolf_pelt", true)]
+    [InlineData("berry_herb", true)]
+    [InlineData("stone_chunk", true)]
+    [InlineData("rope", true)]
+    [InlineData("iron_sword", false)]
+    [InlineData("iron_helmet", false)]
+    [InlineData("rough_gem", false)]
+    [InlineData("scroll_whirlwind", false)]
+    [InlineData("war_horn", false)]
+    [InlineData("warchief_fang_talisman", false)]
+    public void Innkeeper_BuysWhatATravellerGathers_AndNoGear(string code, bool accepted)
+    {
+        Catalog.TryGet(TraderProfiles.Innkeeper, out TraderProfile innkeeper).Should().BeTrue();
+        ShippedConfig.Items.TryGetByCode(code, out ItemCatalogEntry? item).Should().BeTrue();
+
+        innkeeper.AcceptsItem(item!).Should().Be(accepted);
+    }
+
+    [Fact]
+    public void Innkeeper_PaysLessThanItSellsFor_AndLessThanAVillageTraderOfTheSameGoods()
+    {
+        Catalog.TryGet(TraderProfiles.Innkeeper, out TraderProfile innkeeper).Should().BeTrue();
+        foreach (ItemCatalogEntry item in ShippedConfig.Items.All)
+        {
+            foreach (TraderProfile other in Catalog.Profiles)
+            {
+                if (other.Id != innkeeper.Id && innkeeper.AcceptsItem(item) && other.AcceptsItem(item))
+                {
+                    innkeeper.BuyRatioPercent.Should().BeLessThan(other.BuyRatioPercent, $"{other.Id} buys {item.Code} too");
+                }
+            }
+        }
+
+        innkeeper.BuyRatioPercent.Should().BeLessThan(100 - innkeeper.PriceVariancePercent);
+    }
+
+    [Fact]
+    public void Angler_BuysEveryCatch_AndPaysNoLessThanAnyoneElse()
+    {
+        Catalog.TryGet(TraderProfiles.Angler, out TraderProfile angler).Should().BeTrue();
+        // One price for all he buys: the fishing ceiling leaves no room for a better one (ADR-210 D6).
+        angler.BuyRatioPercent.Should().Be(35);
+
+        foreach (uint caught in ShippedConfig.Fishing.Fish.ToArray().Select(fish => fish.ItemId).Concat(ShippedConfig.Fishing.Rubbish.ToArray()))
+        {
+            ShippedConfig.Items.TryGet(caught, out ItemCatalogEntry? item).Should().BeTrue();
+            angler.AcceptsItem(item!).Should().BeTrue("the angler buys {0}", item!.Code);
+            long paid = Prices.GetSellPrice(caught, angler);
+            paid.Should().BeLessThan(Prices.GetListPrice(caught), "he pays under the price of {0}", item.Code);
+            foreach (TraderProfile other in Catalog.Profiles.Where(other => other.AcceptsItem(item)))
+            {
+                Prices.GetSellPrice(caught, other).Should().BeLessThanOrEqualTo(paid, "{0} pays no more than the angler for {1}", other.Id, item.Code);
+            }
+        }
+
+        foreach (uint rubbish in ShippedConfig.Fishing.Rubbish.ToArray())
+        {
+            Prices.GetSellPrice(rubbish, angler).Should().Be(1L);
+        }
+    }
+
     [Fact]
     public void LoadFromJson_ShippedConfig_HasTheSpecializedProfiles()
     {
-        Catalog.Profiles.Should().HaveCount(7);
+        Catalog.Profiles.Should().HaveCount(9);
         Catalog.TryGet("wanderer", out _).Should().BeTrue();
+        Catalog.TryGet("innkeeper", out TraderProfile innkeeper).Should().BeTrue();
+        innkeeper.BuyRatioPercent.Should().Be(25, "an innkeeper pays less than the village traders who buy the same goods");
         Catalog.TryGet("ore_broker", out TraderProfile oreBroker).Should().BeTrue();
         Catalog.TryGet("provisioner", out TraderProfile provisioner).Should().BeTrue();
         Catalog.TryGet("blacksmith", out TraderProfile smith).Should().BeTrue();

@@ -81,6 +81,9 @@ internal sealed class GeneratedReachWorld(ChunkWorld2D world, ReachCount count, 
         }
     }
 
+    /// <summary>Gets whether the last walk came to the tile.</summary>
+    public bool Walked(int x, int y) => _walked.Contains((x, y));
+
     /// <summary>Asks for every thing a player uses within the radius.</summary>
     public void Things(int centreX, int centreY, int radius, string place)
     {
@@ -142,7 +145,7 @@ internal sealed class GeneratedReachWorld(ChunkWorld2D world, ReachCount count, 
         {
             this.Thing(x, y, InteractionReach.Station, place, kind.ToString());
         }
-        else if (kind is StructureKind.Mailbox or StructureKind.BountyBoard or StructureKind.AirshipBalloon or
+        else if (kind is StructureKind.Mailbox or StructureKind.BountyBoard or StructureKind.InnBoard or StructureKind.AirshipBalloon or
             StructureKind.CaveEntrance or StructureKind.CaveExit or StructureKind.Waystone)
         {
             this.Thing(x, y, InteractionReach.Of(kind), place, kind.ToString());

@@ -200,8 +200,23 @@ public sealed class MenuScreensTests : IDisposable
         lang.Right.Should().BeLessThan(options.X);
         lang.Width.Should().Be(lang.Height);
         profile.X.Should().BeGreaterThan(quit.Right);
-        profile.Width.Should().Be(profile.Height);
+        profile.Width.Should().Be(lang.Width, "the hero's face stands on a square like the globe's");
+        profile.Height.Should().Be(lang.Height);
         (profile.X - quit.Right).Should().BeApproximately(options.X - lang.Right, 0.01f);
+    }
+
+    [Fact]
+    public void StartScene_HeroFace_IsMarkedUntilTheHeroIsNamed()
+    {
+        using StartScene start = new(_flow);
+        start.Enter(_context);
+        start.Update(_context, 0.016);
+
+        start.Buttons.MarksUnnamedHero.Should().BeTrue();
+
+        _flow.Files.Heroes.Profile.Name = "rowan";
+
+        start.Buttons.MarksUnnamedHero.Should().BeFalse();
     }
 
     [Fact]

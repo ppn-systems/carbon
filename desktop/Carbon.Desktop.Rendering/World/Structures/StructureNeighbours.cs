@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Maps.Biomes;
@@ -20,6 +21,13 @@ internal static class StructureNeighbours
         structure.Type is not (StructureKind.RugSmall or StructureKind.RugLarge or StructureKind.Painting or
             StructureKind.Banner or StructureKind.Chandelier or StructureKind.FarmPlot or StructureKind.SpikeTrap or
             StructureKind.CaveEntrance or StructureKind.CaveExit or StructureKind.WallTorch);
+
+    /// <summary>Gets the sides of a tile whose neighbour <paramref name="joins"/> says yes to.</summary>
+    public static Neighbours Around(ChunkWorld2D world, int tx, int ty, Func<ChunkWorld2D, int, int, bool> joins) =>
+        (joins(world, tx, ty - 1) ? Neighbours.North : Neighbours.None) |
+        (joins(world, tx + 1, ty) ? Neighbours.East : Neighbours.None) |
+        (joins(world, tx, ty + 1) ? Neighbours.South : Neighbours.None) |
+        (joins(world, tx - 1, ty) ? Neighbours.West : Neighbours.None);
 
     /// <summary>Gets whether a wall joins what stands on the tile.</summary>
     public static bool IsWallConnectable(ChunkWorld2D world, int tx, int ty) =>

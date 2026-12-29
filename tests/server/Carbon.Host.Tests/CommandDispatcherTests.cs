@@ -53,6 +53,28 @@ public sealed class CommandDispatcherTests
             .Should().Be(CommandTokenizeStatus.TooLong);
     }
 
+    [Theory]
+    [InlineData(null, CommandTokenizeStatus.Empty, "", new string[0])]
+    [InlineData(" \t ", CommandTokenizeStatus.Empty, "", new string[0])]
+    [InlineData("/   ", CommandTokenizeStatus.Empty, "", new string[0])]
+    [InlineData("/ Say a", CommandTokenizeStatus.Ok, "say", new[] { "a" })]
+    [InlineData("//say", CommandTokenizeStatus.Ok, "/say", new string[0])]
+    [InlineData("\"\"", CommandTokenizeStatus.Ok, "", new string[0])]
+    [InlineData("say \"\" x", CommandTokenizeStatus.Ok, "say", new[] { "", "x" })]
+    [InlineData("say \"a b\"c d\"e", CommandTokenizeStatus.Ok, "say", new[] { "a b", "c", "d\"e" })]
+    [InlineData("say \"a\\\\b\\n\" c\\d", CommandTokenizeStatus.Ok, "say", new[] { "a\\bn", "c\\d" })]
+    [InlineData("say ok \"", CommandTokenizeStatus.UnclosedQuote, "", new string[0])]
+    [InlineData("say \"a\\", CommandTokenizeStatus.UnclosedQuote, "", new string[0])]
+    [InlineData("say \"a\\\"", CommandTokenizeStatus.UnclosedQuote, "", new string[0])]
+    public void Tokenize_EdgeInput_YieldsStatusVerbAndArguments(string? raw, CommandTokenizeStatus status, string verb, string[] args)
+    {
+        TokenizedCommand parsed = CommandTokenizer.Tokenize(raw);
+
+        parsed.Status.Should().Be(status);
+        parsed.Verb.Should().Be(verb);
+        parsed.Args.Should().Equal(args);
+    }
+
     [Fact]
     public void BuildCommandTree_FiltersStrictlyByCallerRolePermissions()
     {

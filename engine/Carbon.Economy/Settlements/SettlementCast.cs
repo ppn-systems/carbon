@@ -121,6 +121,32 @@ public static class SettlementCast
             Patrol = 0f,
         };
 
+    /// <summary>Gets the keeper of a wayfarer inn, who stands behind its counter and stays there (ADR-212 D4).</summary>
+    public static SettlementPost Innkeeper { get; } =
+        new()
+        {
+            ArchetypeId = WorldActorCatalog.Innkeeper,
+            Place = PostPlace.AtTile,
+            Health = 200f,
+            Speed = 0f,
+            Patrol = 0f,
+            TraderProfileId = TraderProfiles.Innkeeper,
+            TraderPost = TraderKey.InnkeeperPost,
+        };
+
+    /// <summary>Gets the old angler on the head of a lighthouse's pier, who stays there (ADR-210 D5).</summary>
+    public static SettlementPost OldAngler { get; } =
+        new()
+        {
+            ArchetypeId = WorldActorCatalog.OldAngler,
+            Place = PostPlace.AtTile,
+            Health = 200f,
+            Speed = 0f,
+            Patrol = 0f,
+            TraderProfileId = TraderProfiles.Angler,
+            TraderPost = TraderKey.AnglerPost,
+        };
+
     /// <summary>Gets the posts of Skyhaven that are not in <c>skyhaven.json</c>.</summary>
     public static ReadOnlySpan<SettlementPost> Skyhaven => s_skyhaven;
 

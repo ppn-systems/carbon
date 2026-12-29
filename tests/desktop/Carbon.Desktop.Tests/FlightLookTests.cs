@@ -20,7 +20,7 @@ namespace Carbon.Desktop.Tests;
 public sealed class FlightLookTests
 {
     // The rows from the balloon's middle down to the foot of its basket.
-    private const int MiddleToFoot = 41;
+    private const int MiddleToFoot = 45;
 
     private static readonly FlightSettings s_usual = new(ReduceMotion: false, ReduceFlashes: false, Low: false);
     private static readonly FlightSettings s_still = new(ReduceMotion: true, ReduceFlashes: false, Low: false);

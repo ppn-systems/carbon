@@ -1854,6 +1854,200 @@
         1
       ],
       "moveSpeed": 1.0
+    },
+    {
+      "id": "inn_board",
+      "type": "InnBoard",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Impassable",
+      "rotatable": false,
+      "buildable": false,
+      "cost": [
+        {
+          "item": "wood_plank",
+          "qty": 4
+        }
+      ],
+      "work": 200,
+      "hitPoints": 10000,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "inn_sign",
+      "type": "InnSign",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Impassable",
+      "rotatable": false,
+      "buildable": false,
+      "cost": [
+        {
+          "item": "wood_plank",
+          "qty": 4
+        }
+      ],
+      "work": 200,
+      "hitPoints": 10000,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "inn_counter",
+      "type": "InnCounter",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Impassable",
+      "rotatable": false,
+      "buildable": false,
+      "cost": [
+        {
+          "item": "wood_plank",
+          "qty": 12
+        }
+      ],
+      "work": 200,
+      "hitPoints": 10000,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        3,
+        1
+      ]
+    },
+    {
+      "id": "lighthouse",
+      "type": "Lighthouse",
+      "category": "Furniture",
+      "material": "Stone",
+      "lightRadius": 8,
+      "passability": "Impassable",
+      "rotatable": false,
+      "buildable": false,
+      "cost": [
+        {
+          "item": "stone_chunk",
+          "qty": 4
+        }
+      ],
+      "work": 200,
+      "hitPoints": 10000,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        3,
+        2
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "pier_deck",
+      "type": "PierDeck",
+      "category": "Floor",
+      "material": "Wood",
+      "replaceGroup": "floor",
+      "isBridge": true,
+      "passability": "Standable",
+      "rotatable": false,
+      "buildable": false,
+      "cost": [
+        {
+          "item": "wood_plank",
+          "qty": 4
+        }
+      ],
+      "work": 200,
+      "hitPoints": 10000,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "mooring_post",
+      "type": "MooringPost",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Impassable",
+      "rotatable": false,
+      "buildable": false,
+      "cost": [
+        {
+          "item": "wood_plank",
+          "qty": 4
+        }
+      ],
+      "work": 200,
+      "hitPoints": 10000,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "fish_barrels",
+      "type": "FishBarrels",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Impassable",
+      "rotatable": false,
+      "buildable": false,
+      "cost": [
+        {
+          "item": "wood_plank",
+          "qty": 4
+        }
+      ],
+      "work": 200,
+      "hitPoints": 10000,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "drying_net",
+      "type": "DryingNet",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Impassable",
+      "rotatable": false,
+      "buildable": false,
+      "cost": [
+        {
+          "item": "wood_plank",
+          "qty": 4
+        }
+      ],
+      "work": 200,
+      "hitPoints": 10000,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        2,
+        1
+      ],
+      "moveSpeed": 1.0
     }
   ],
   "builderWorkPerSecond": 60

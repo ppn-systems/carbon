@@ -4,6 +4,7 @@ using System;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Needs;
 using Carbon.Contracts.Items.Inventory;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 
@@ -20,5 +21,7 @@ internal sealed class HeldItemKinds(NeedsService needs, WorldTables tables)
         _needs.TryGetFoodCode(held.ItemId, out _) ||
         (_tables.ItemRules.Items.TryGet(held.ItemId, out ItemArchetype? item) && item.Category is ItemCategory.Consumable or ItemCategory.Placeable);
 
-    public bool IsFirework(in ItemSlot held) => _tables.ItemRules.Items.TryGet(held.ItemId, out ItemArchetype? item) && item.Firework > 0;
+    /// <summary>Gets whether a hand may use the item in a town (<see cref="ConsumableRules.IsUsableInTown"/>).</summary>
+    public bool IsUsableInTown(in ItemSlot held) =>
+        _tables.ItemRules.Items.TryGet(held.ItemId, out ItemArchetype? item) && ConsumableRules.IsUsableInTown(item);
 }

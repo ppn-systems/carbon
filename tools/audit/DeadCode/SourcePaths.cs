@@ -9,9 +9,24 @@ namespace DeadCode;
 /// <summary>Where the sources of a repository are: which of them are generated, and how a row names a place.</summary>
 internal sealed class SourcePaths(string root)
 {
-    public bool IsGenerated(string? path) =>
-        string.IsNullOrEmpty(path) || !path.StartsWith(root, StringComparison.Ordinal) || path.Contains("/artifacts/", StringComparison.Ordinal)
-        || path.Contains("/obj/", StringComparison.Ordinal) || path.EndsWith(".g.cs", StringComparison.Ordinal);
+    private static readonly StringComparison s_pathComparison =
+        OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
+    private readonly string _root = root.TrimEnd('/', '\\').Replace('\\', '/');
+
+    public bool IsGenerated(string? path)
+    {
+        if (string.IsNullOrEmpty(path))
+        {
+            return true;
+        }
+
+        string normalized = path.Replace('\\', '/');
+        return !normalized.StartsWith(_root + "/", s_pathComparison)
+            || normalized.Contains("/artifacts/", StringComparison.Ordinal)
+            || normalized.Contains("/obj/", StringComparison.Ordinal)
+            || normalized.EndsWith(".g.cs", StringComparison.Ordinal);
+    }
 
     /// <summary>Whether somebody wrote a declaration of <paramref name="symbol"/>.</summary>
     public bool IsDeclaredInSource(ISymbol symbol) => this.DeclarationOf(symbol) is not null;
@@ -28,8 +43,11 @@ internal sealed class SourcePaths(string root)
         return $"{this.Relative(span.Path)}:{span.StartLinePosition.Line + 1}";
     }
 
-    public string Relative(string path) =>
-        path.StartsWith(root, StringComparison.Ordinal) ? path[(root.Length + 1)..] : path;
+    public string Relative(string path)
+    {
+        string normalized = path.Replace('\\', '/');
+        return normalized.StartsWith(_root + "/", s_pathComparison) ? normalized[(_root.Length + 1)..] : normalized;
+    }
 
     private Location? DeclarationOf(ISymbol symbol) =>
         symbol.Locations.FirstOrDefault(l => l.IsInSource && !this.IsGenerated(l.SourceTree?.FilePath));

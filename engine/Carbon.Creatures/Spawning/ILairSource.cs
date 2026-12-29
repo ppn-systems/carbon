@@ -22,4 +22,12 @@ public interface ILairSource
     /// <param name="anchor">The lair's anchor in world units.</param>
     /// <returns><see langword="true"/> when the cell holds a lair.</returns>
     bool TryGetLair(int cellX, int cellY, out Vector2 anchor);
+
+    /// <summary>
+    /// Tells the source that a scan may soon reach a cell, so that it can work out in the background what
+    /// <see cref="TryGetLair"/> will need. Changes no answer. Called at every scan while a player is that near.
+    /// </summary>
+    /// <param name="cellX">Lair cell X.</param>
+    /// <param name="cellY">Lair cell Y.</param>
+    void Prepare(int cellX, int cellY);
 }

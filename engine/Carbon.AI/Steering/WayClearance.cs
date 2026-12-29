@@ -51,12 +51,12 @@ internal static class WayClearance
         Vector2 dir = delta / dist;
         float shoulder = MathF.Min(MathF.Max(entityRadius * 0.85f, 3f), 9f);
         Vector2 perp = new(-dir.Y * shoulder, dir.X * shoulder);
-        return IsOpen(world, terrain.Mask, new Ray2D(from, dir, dist)) &&
-            IsOpen(world, terrain.Mask, new Ray2D(from + perp, dir, dist)) &&
-            IsOpen(world, terrain.Mask, new Ray2D(from - perp, dir, dist));
+        return world.WorldPhysics?.IsWayOpen(new Ray2D(from, dir, dist), perp, OnFoot(terrain.Mask)) != false;
     }
 
-    // A way is planned on foot: a body that happens to be mid-jump as it looks does not take a step for open ground.
     private static bool IsOpen(WorldSimulation world, uint terrainMask, Ray2D way) =>
-        world.WorldPhysics?.RaycastWay(in way, terrainMask | TerrainMask.Grounded, out _) != true;
+        world.WorldPhysics?.RaycastWay(in way, OnFoot(terrainMask), out _) != true;
+
+    // A way is planned on foot: a body that happens to be mid-jump as it looks does not take a step for open ground.
+    private static uint OnFoot(uint terrainMask) => terrainMask | TerrainMask.Grounded;
 }

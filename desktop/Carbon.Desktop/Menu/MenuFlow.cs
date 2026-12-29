@@ -6,6 +6,7 @@ using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
+using Carbon.Desktop.Abstractions.Discovery;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Singleplayer;
@@ -89,6 +90,11 @@ internal sealed class MenuFlow : IDisposable
 
     /// <summary>Gets the reachability check the Server screen runs once per visit.</summary>
     public IServerProbe Probe { get; }
+
+    /// <summary>
+    /// Gets or sets what hears the worlds on the local network (ADR-203 D11); <see langword="null"/> in tests and tools.
+    /// </summary>
+    public ILanWorldWatch? Nearby { get; set; }
 
     /// <summary>
     /// Gets the UI scale the menus and the in-game HUD share: one choice, one scale and one font cache. Each menu screen
@@ -179,13 +185,18 @@ internal sealed class MenuFlow : IDisposable
         }
     }
 
+    /// <summary>
+    /// Gets the races the menus show: the server's once it has sent them, and the shipped ones before the first join.
+    /// </summary>
+    public RaceCatalog Races => this.Session.Races?.Current ?? (_shippedRaces ??= RaceCatalog.LoadShippedDefaults());
+
     /// <summary>Gives the backdrop the hero's saved look and the player's comfort and graphics settings.</summary>
     public void RefreshBackdrop()
     {
         DisplaySettings display = this.Files.Settings.Settings.Display;
         this.Backdrop.Apply(
             this.Files.Heroes.Profile.Look,
-            this.Session.Races?.Current ?? (_shippedRaces ??= RaceCatalog.LoadShippedDefaults()),
+            this.Races,
             display.ReduceMotion,
             display.ReduceFlashes,
             this.QualityInUse == GraphicsQuality.Low);
@@ -225,6 +236,7 @@ internal sealed class MenuFlow : IDisposable
 
         _disposed = true;
         _effects.Dispose();
+        this.Nearby?.Dispose();
         this.Mods.Dispose();
         this.Ui.Dispose();
         this.Backdrop.Dispose();

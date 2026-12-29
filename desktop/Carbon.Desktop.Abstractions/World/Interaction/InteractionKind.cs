@@ -100,4 +100,7 @@ public enum InteractionKind : byte
 
     /// <summary>Brew at an alchemy bench.</summary>
     Brew = 32,
+
+    /// <summary>Read the board of a wayfarer inn (ADR-212).</summary>
+    InnBoard = 33,
 }

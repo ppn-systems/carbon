@@ -17,6 +17,7 @@ using Carbon.Contracts.Maps.Days;
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Creatures;
 using Carbon.Economy;
+using Carbon.Maps.Building.Beds;
 using Carbon.Simulation.ECS;
 using Carbon.Testing;
 using FluentAssertions;
@@ -120,15 +121,19 @@ internal sealed class SleepingHost
         }
     }
 
-    /// <summary>Puts a bed beside a player of any world, and lies them down in it.</summary>
+    /// <summary>Puts a bed of their own beside a player of any world, and lies them down in it.</summary>
     public void LieDown(ulong connectionId)
     {
         AuthoritativeWorld world = this.Directory.ResolveForConnection(connectionId);
         PlayerState state = this.PlayerOf(connectionId);
         Vector2 at = world.Simulation.Entities.GetTransform(state.Entity).Position;
         (int x, int y) = ((int)MathF.Floor(at.X / world.TileSize) + 1, (int)MathF.Floor(at.Y / world.TileSize));
+
+        // One bed, one sleeper (ADR-206 D3): whoever stands where another already lay down takes the other side.
+        x -= BedSearch.TryGet(world.Chunks.Buildings, world.Chunks.Records, x, y, out _) ? 2 : 0;
         world.Chunks.Buildings.ForcePlaceStructure(x, y, StructureKind.WoodBed);
         world.TrySetResting(connectionId, rest: true).Should().Be(OpStatus.Ok);
+        this.PlayerOf(connectionId).RestMode.Should().NotBe(RestMode.Sitting, "each has a bed");
     }
 
     public PlayerState PlayerOf(ulong connectionId)

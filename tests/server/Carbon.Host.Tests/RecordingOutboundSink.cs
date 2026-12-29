@@ -11,6 +11,7 @@ using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Maps.Days;
 using Carbon.Contracts.Maps.Shrines;
 using Carbon.Contracts.Maps.Travel;
+using Carbon.Simulation.Fishing;
 using Carbon.Contracts.Social.Notices;
 using System;
 using Carbon.Contracts.Items.Storage;
@@ -277,13 +278,38 @@ internal sealed class RecordingOutboundSink : TestSinks
 
     public override void SendQuestChangedEvent(ulong connectionId, CharacterQuest quest) => this.QuestStatuses.Add((connectionId, quest));
 
-    public override void SendFishingChangedEvent(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId) =>
+    /// <summary>Gets who was told that a catch was perfect.</summary>
+    public List<ulong> PerfectCatches { get; } = [];
+
+    /// <summary>Gets what each caught state said about the weight, the record and the bait.</summary>
+    public List<(FishingPhase Phase, uint ItemId, uint Grams, FishSize Size, bool IsRecord, uint BaitId)> CatchDetails { get; } = [];
+
+    public override void SendFishingChangedEvent(
+        ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId, bool isPerfect,
+        uint grams, FishSize size, bool isRecord, uint baitId)
+    {
+        this.CatchDetails.Add((phase, itemId, grams, size, isRecord, baitId));
         this.FishingStatuses.Add((connectionId, phase, tileX, tileY, itemId));
+        if (isPerfect)
+        {
+            this.PerfectCatches.Add(connectionId);
+        }
+    }
+
+    public List<(ulong ConnectionId, FishFightSetup Setup)> FishFights { get; } = [];
+
+    public override void SendFishFightStartedEvent(ulong connectionId, FishFightSetup setup) => this.FishFights.Add((connectionId, setup));
 
     public List<(ulong[] Recipients, ulong NetworkId, SeenCast Cast, int TileX, int TileY, ushort ItemId)> AnglersSeen { get; } = [];
 
-    public override void SendAnglerSeenEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, SeenCast cast, int tileX, int tileY, ushort itemId) =>
+    /// <summary>Gets the size told with each of <see cref="AnglersSeen"/>.</summary>
+    public List<FishSize> AnglerSizes { get; } = [];
+
+    public override void SendAnglerSeenEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, SeenCast cast, int tileX, int tileY, ushort itemId, FishSize size)
+    {
         this.AnglersSeen.Add((recipientConnectionIds.ToArray(), networkId, cast, tileX, tileY, itemId));
+        this.AnglerSizes.Add(size);
+    }
 
     public List<(ulong ConnectionId, TreasureEvent Event, byte Tier, int CentreX, int CentreY, ushort Radius)> TreasureStatuses { get; } = [];
 

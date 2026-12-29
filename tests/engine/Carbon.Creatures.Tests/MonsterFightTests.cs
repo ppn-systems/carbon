@@ -260,7 +260,7 @@ public sealed class MonsterFightTests
             _systems.Attacks.TryBeginAttack(this.World, monster, in order, new FixedTickArgs(_tick, TickSeconds, _tick * TickSeconds)).Should().BeTrue();
         }
 
-        // What CombatService does to a surviving monster.
+        // What MonsterDamage does to a surviving monster.
         public void Hit(Entity monster, Vector2 push) =>
             this.World.Entities.SetComponent(monster, new KnockbackComponent(push, KnockbackComponent.DurationTicks));
 

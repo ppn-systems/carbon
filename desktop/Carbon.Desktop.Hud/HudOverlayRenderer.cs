@@ -154,6 +154,9 @@ public sealed class HudOverlayRenderer : IDisposable
     /// <summary>Gets the bounty board window.</summary>
     public BountyBoardWindow BountyBoardWindow => _windows.BountyBoardWindow;
 
+    /// <summary>Gets the board of an inn.</summary>
+    public InnBoardWindow InnBoardWindow => _windows.InnBoardWindow;
+
     /// <summary>Gets the settings window.</summary>
     public SettingsWindow SettingsWindow => _windows.SettingsWindow;
 

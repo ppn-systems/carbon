@@ -52,4 +52,10 @@ internal enum MinimapIconKind : byte
 
     /// <summary>A freed outpost and its fire.</summary>
     OutpostFreed,
+
+    /// <summary>A wayfarer inn (ADR-212).</summary>
+    Inn,
+
+    /// <summary>A lighthouse (ADR-210).</summary>
+    Lighthouse,
 }

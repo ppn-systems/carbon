@@ -89,7 +89,7 @@ public sealed class PriceLineFitTests : IDisposable
             using BitmapFont font = Bake(code);
             CodexAchievementsLayout layout = new(CodexModalLayout.Compute(1280, 720));
             float width = layout.ProgressWidth(titled: true);
-            (layout.ListBounds.X + CodexAchievementsLayout.TickWidth + width).Should().BeLessThanOrEqualTo(layout.UseTitleRect(0).X);
+            (layout.ListBounds.X + CodexAchievementsLayout.MedalRoom + width).Should().BeLessThanOrEqualTo(layout.UseTitleRect(0).X);
             foreach (AchievementDefinition row in AchievementCatalog.Embedded.Achievements)
             {
                 font.MeasureString(string.Create(CultureInfo.InvariantCulture, $"{row.Goal}/{row.Goal}"), scale: Body)
@@ -99,6 +99,23 @@ public sealed class PriceLineFitTests : IDisposable
         finally
         {
             GameText.Current = previous;
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AchievementGauge_EndsWhereItsWordsMayEnd(bool titled)
+    {
+        CodexAchievementsLayout layout = new(CodexModalLayout.Compute(1280, 720));
+        RectangleF row = new(layout.ListBounds.X, layout.ListBounds.Y, layout.ListBounds.Width, CodexAchievementsLayout.RowHeight);
+
+        RectangleF gauge = layout.Gauge(in row, titled);
+
+        gauge.Width.Should().Be(layout.ProgressWidth(titled));
+        if (titled)
+        {
+            gauge.Right.Should().BeLessThan(layout.UseTitleRect(0).X, "a gap stays before the title button");
         }
     }
 

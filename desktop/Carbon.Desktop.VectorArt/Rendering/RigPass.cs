@@ -58,7 +58,7 @@ internal static class RigPass
                 continue; // a bone scaled away draws nothing: a feathered oar, another picture of a sail
             }
 
-            ShapePlacement at = new(rig.GetBonePivot(shape.Bone), in bonePose, figure.Origin, figure.Scale.X, figure.Scale.Y);
+            ShapePlacement at = new(rig.GetBonePivot(shape.Bone, figure.View), in bonePose, figure.Origin, figure.Scale.X, figure.Scale.Y);
             bool far = side && colouring.SupportsModularHuman && shape.Bone is VectorBoneId.ArmBack or VectorBoneId.LegLeft;
             bool jaw = side && shape.Bone == VectorBoneId.Head && shape.Role == VectorPaletteRole.Skin;
             ShapeInk ink = colouring.Of(in shape, far);

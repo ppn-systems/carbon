@@ -74,7 +74,9 @@ internal static class FigureCrown
         Vector2 sailing = BoatAboard.Is(world, in remote) && BoatAboard.ArtOf(art, remote.EquippedWeaponId) is { } boat
             ? BoatSeat.Of(boat, DirectionExtensions.FromVector(ActorClipResolver.Facing(in remote), Direction8.South))
             : Vector2.Zero;
-        return new Vector2(remote.Position.X, FootY(in remote) - Height(in remote, art, world) - lift - Clearance) + sailing;
+        Vector2 crown = new Vector2(remote.Position.X, FootY(in remote) - Height(in remote, art, world) - lift - Clearance) + sailing;
+        // ADR-206 D5: the plate of a sleeper hangs over the bed.
+        return remote.Rest.InBed ? remote.Rest.Over(crown, world.ChunkWorld.TileSize, Clearance) : crown;
     }
 
     /// <summary>
@@ -90,7 +92,7 @@ internal static class FigureCrown
 
         ActorFooting footing = ActorFooting.Remote(world, in remote, art);
         return SeenAngler.HoldsUpCatch(world, in remote, in footing, reduceMotion)
-            ? remote.Position.Y - footing.Jump - FishingCatchPainter.HeldTop - Clearance
+            ? remote.Position.Y - footing.Jump - FishingCatchPainter.HeldTop(remote.Cast.Size) - Clearance
             : float.PositiveInfinity;
     }
 

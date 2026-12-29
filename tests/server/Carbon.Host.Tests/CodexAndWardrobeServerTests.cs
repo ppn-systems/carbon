@@ -38,7 +38,8 @@ public sealed class CodexAndWardrobeServerTests
             charId,
             KillsBlob: [101, 0, 10, 0, 0, 0],
             DiscoveredBiomeMask: 0x0003u,
-            DiscoveredItemsBlob: [201, 0, 202, 0]);
+            DiscoveredItemsBlob: [201, 0, 202, 0],
+            FishRecordsBlob: [201, 0, 44, 1, 0, 0]);
 
         await store.UpsertAsync(expected);
         CharacterCodexRecord? loaded = await store.LoadAsync(charId);
@@ -47,6 +48,7 @@ public sealed class CodexAndWardrobeServerTests
         loaded!.KillsBlob.Should().Equal(expected.KillsBlob);
         loaded.DiscoveredBiomeMask.Should().Be(0x0003u);
         loaded.DiscoveredItemsBlob.Should().Equal(expected.DiscoveredItemsBlob);
+        loaded.FishRecordsBlob.Should().Equal(expected.FishRecordsBlob);
     }
 
     [Theory]

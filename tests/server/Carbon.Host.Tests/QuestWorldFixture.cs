@@ -283,6 +283,7 @@ internal sealed class QuestWorldFixture
         }
 
         this.World.TryFishingReel(Conn).Should().Be(OpStatus.Ok);
+        this.World.LandFish(Conn);
         this.Step(1);
     }
 

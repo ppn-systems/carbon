@@ -11,10 +11,10 @@ using Carbon.Simulation.World;
 namespace Carbon.Application.World.Combat;
 
 /// <summary>A skill cast on the caster: the heal, the stamina back and the effects. Called only under the world lock.</summary>
-internal sealed class SelfCast(WorldSimulation simulation, CombatService combat, SkillStatusService statuses)
+internal sealed class SelfCast(WorldSimulation simulation, CombatAnnouncer announcer, SkillStatusService statuses)
 {
     private readonly WorldSimulation _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
-    private readonly CombatService _combat = combat ?? throw new ArgumentNullException(nameof(combat));
+    private readonly CombatAnnouncer _announcer = announcer ?? throw new ArgumentNullException(nameof(announcer));
     private readonly SkillStatusService _statuses = statuses ?? throw new ArgumentNullException(nameof(statuses));
 
     public void Apply(PlayerState state, SkillDefinition skill, in SkillSpec spec, Vector2 origin)
@@ -28,7 +28,7 @@ internal sealed class SelfCast(WorldSimulation simulation, CombatService combat,
                 HealthComponent healed = HealthMath.Heal(in health, heal);
                 _simulation.Entities.SetHealth(state.Entity, in healed);
                 _simulation.MarkDirty(state.Entity, EntityDirtyMask.Health);
-                _combat.QueueCombatHit(origin, state.Session.PlayerNetworkId, state.Session.PlayerNetworkId, -heal, healed.Current, false, false);
+                _announcer.QueueCombatHit(origin, state.Session.PlayerNetworkId, state.Session.PlayerNetworkId, -heal, healed.Current, false, false);
             }
 
             float stamina = spec.ComputeStaminaRestore(state.Stats.MaxStamina);

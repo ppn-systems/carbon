@@ -18,20 +18,20 @@ internal sealed class SkillEffects(
     SelfCast self,
     SkillVolley volley,
     SkillArea area,
-    CombatService combat,
+    CombatAnnouncer announcer,
     WorldTables tables,
     ICharacterChanges characters)
 {
     private readonly SelfCast _self = self ?? throw new ArgumentNullException(nameof(self));
     private readonly SkillVolley _volley = volley ?? throw new ArgumentNullException(nameof(volley));
     private readonly SkillArea _area = area ?? throw new ArgumentNullException(nameof(area));
-    private readonly CombatService _combat = combat ?? throw new ArgumentNullException(nameof(combat));
+    private readonly CombatAnnouncer _announcer = announcer ?? throw new ArgumentNullException(nameof(announcer));
     private readonly WorldTables _tables = tables ?? throw new ArgumentNullException(nameof(tables));
     private readonly ICharacterChanges _characters = characters ?? throw new ArgumentNullException(nameof(characters));
 
     public void Apply(PlayerState state, SkillDefinition skill, in SkillSpec spec, byte rank, in SkillShot shot)
     {
-        _combat.QueueSkillCast(shot.Center, shot.Direction, state.Session.PlayerNetworkId, (byte)skill.Id, rank);
+        _announcer.QueueSkillCast(shot.Center, shot.Direction, state.Session.PlayerNetworkId, (byte)skill.Id, rank);
 
         if (skill.EffectKind is SkillEffectKind.SelfRestore or SkillEffectKind.SelfBuff)
         {

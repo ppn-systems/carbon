@@ -10,6 +10,7 @@ using Carbon.Maps.Caverns;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Landmarks.Outposts;
+using Carbon.Maps.Landmarks.Places;
 using Carbon.Maps.Settlements.Buildings;
 
 namespace Carbon.Application.World.Admin;
@@ -21,6 +22,7 @@ internal static class WorldLandmarkLocator
 {
     private const int CaveSearchCellRadius = 12;
     private const int OutpostSearchCellRadius = 6;
+    private const int PlaceSearchCellRadius = 4;
 
     public static WorldAdminOutcome LocateTarget(IWorldGenerator generator, string rawTarget, int fromX, int fromY)
     {
@@ -63,6 +65,19 @@ internal static class WorldLandmarkLocator
             return procGen.Outposts.TryFindNearest(fromX, fromY, OutpostSearchCellRadius, outpost, out OutpostSite site)
                 ? FoundOutcome(outpost.ToString(), site.TileX, site.TileY, fromX, fromY)
                 : WorldAdminOutcome.Failed(OpStatus.NotFound, target);
+        }
+
+        if (Enum.TryParse(target, ignoreCase: true, out PlaceKind place) && Enum.IsDefined(place) && !char.IsAsciiDigit(target[0]))
+        {
+            foreach (PlaceSites sites in procGen.Places)
+            {
+                if (sites.Kind == place && sites.TryFindNearest(fromX, fromY, PlaceSearchCellRadius, out PlaceSite found))
+                {
+                    return FoundOutcome(place.ToString(), found.TileX, found.TileY, fromX, fromY);
+                }
+            }
+
+            return WorldAdminOutcome.Failed(OpStatus.NotFound, target);
         }
 
         if (Enum.TryParse(target, ignoreCase: true, out BiomeKind biome) && Enum.IsDefined(biome))

@@ -55,8 +55,20 @@ internal static class CloudBank
             }
         }
 
-        // Clusters lie on each half, row over row and uneven, so the bank reads as heaped clouds; the rows lower down
-        // are shaded, which gives it depth.
+        Heap(canvas, in view, left, shift);
+    }
+
+    // Clusters lie on each half, row over row and uneven, so the bank reads as heaped clouds; the rows lower down are
+    // shaded, which gives it depth. The bank is of the clouds' body colour, so the tones between it and the light and the
+    // shade are what a cloud on it shows.
+    private static void Heap(ICellCanvas canvas, in FlightView view, bool left, int shift)
+    {
+        SkyPalette palette = view.Palette;
+        ColorRgba lit = palette.CloudLit;
+        ColorRgba under = palette.CloudUnder;
+        ColorRgba cap = CellColors.Mix(palette.CloudBody, lit, 0.5f);
+        ColorRgba belly = CellColors.Mix(palette.CloudBody, under, 0.5f);
+        int middle = view.Columns / 2;
         int across = (view.Columns / 66) + 2;
         for (int row = 0; row * 30 < view.Rows + 40; row++)
         {
@@ -69,16 +81,18 @@ internal static class CloudBank
                     continue;
                 }
 
-                bool deep = CellHash.Value(key, 124) < (row * 30f / view.Rows) - 0.25f;
-                CloudCluster.Paint(
-                    canvas,
-                    x + (left ? -shift : shift),
-                    (row * 30) + 18 + CellHash.Range(key, 122, -9, 9),
-                    CellHash.Range(key, 123, 7, 16),
-                    (key & 1) != 0,
-                    deep ? body : lit,
-                    deep ? under : body,
-                    under);
+                x += left ? -shift : shift;
+                int foot = (row * 30) + 18 + CellHash.Range(key, 122, -9, 9);
+                int size = CellHash.Range(key, 123, 7, 16);
+                bool turned = (key & 1) != 0;
+                if (CellHash.Value(key, 124) < (row * 30f / view.Rows) - 0.25f)
+                {
+                    CloudCluster.PaintDeep(canvas, x, foot, size, turned, cap, belly, under);
+                }
+                else
+                {
+                    CloudCluster.Paint(canvas, x, foot, size, turned, lit, cap, belly);
+                }
             }
         }
     }

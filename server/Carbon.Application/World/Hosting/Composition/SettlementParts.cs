@@ -42,12 +42,20 @@ internal sealed class SettlementParts
             built.Character.Changes);
         this.TokenDrop = new(
             seasonNow, built.Ground.Tables, built.Ground.Entropy, built.Creature.GroundLoot, built.Ground.Clock, built.Dependencies.TickRate);
+        InnStaffing inns = new(built.Ground.ChunkWorld, villagerStaffing);
+        LighthouseStaffing lighthouses = new(villagerStaffing);
         this.Sites = new Carbon.Maps.Landmarks.GeneratedSiteStreamer(
-            built.Ground.ChunkWorld, built.Treasure.CryptFill.SeedLocked, built.Treasure.MinerCaches.OnCacheLocked);
-        this.Population = new WorldPopulation(villagePopulation, this.Sites, built.Ground.Flusher, built.Dependencies.TileSize);
+            built.Ground.ChunkWorld, built.Treasure.CryptFill.SeedLocked, built.Treasure.MinerCaches.OnCacheLocked,
+            (kind, site) =>
+            {
+                inns.OnPlaceRaised(kind, site);
+                lighthouses.OnPlaceRaised(kind, site);
+            });
+        this.Population = new WorldPopulation(
+            villagePopulation, this.Sites, built.Ground.Flusher, built.Dependencies.TileSize);
         BountyProgressBook? bountyBook = built.Ground.Shared.Bounties?.Progress;
         BountyToday bountyToday = new(built.Ground.Clock, built.Dependencies.TickRate);
-        BountyGoldCap bountyGoldCap = new(built.Ground.Tables, built.Character.ProgressionService);
+        BountyGoldCap bountyGoldCap = new(built.Ground.Tables, built.Character.DerivedStats);
         BountyPayment bountyPayment = new(
             built.Ground.RewardDelivery, built.Ground.Tables, bountyGoldCap, built.Character.Chat, built.Character.BagLocks,
             new BountyRewardDrop(built.Ground.Simulation, built.Creature.GroundLoot),

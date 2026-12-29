@@ -1,11 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Physics.Obstacles;
+using Carbon.Physics.Raycast;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
-using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Statuses;
 using Carbon.Progression.Characters;
 using Carbon.Simulation.ECS;
@@ -19,10 +20,10 @@ namespace Carbon.Application.World.Bouts;
 /// <summary>The strike of one fighter of a bout (ADR-084, ADR-097) on another. Call under the world lock.</summary>
 internal sealed class BoutStrike(
     WorldSimulation simulation,
-    CombatService combat,
-    StatusEffectService statusEffects,
+    IWorldPhysics2D physics,
+    CombatAnnouncer announcer,
     EnchantStrikeHooks enchantHooks,
-    CharacterProgressionService progression,
+    IncomingDamage incoming,
     IWorldClock clock,
     BoutDefeat defeat)
 {
@@ -56,12 +57,12 @@ internal sealed class BoutStrike(
         }
 
         Vector2 targetPos = simulation.Entities.GetTransform(target).Position;
-        if (!combat.HasLineOfSight(attackerPos, targetPos))
+        if (!LineOfSight.IsClear(physics, attackerPos, targetPos))
         {
             return false;
         }
 
-        if (statusEffects.TryGetBuffer(attacker.Entity, out StatusEffectBuffer statuses))
+        if (simulation.Entities.GetAttachmentStore<StatusEffectBuffer>().TryGet(attacker.Entity, out StatusEffectBuffer? statuses) && statuses is not null)
         {
             damage *= statuses.DamageDealtMultiplier;
         }
@@ -74,11 +75,10 @@ internal sealed class BoutStrike(
         }
 
         HealthComponent hp = simulation.Entities.GetHealth(target);
-        float dealt = progression.ResolveIncomingDamage(
-            defender, damage, kind, progression.Config.StagePower.GetEquivalentStage(attacker.Power), out bool avoided);
+        float dealt = incoming.Resolve(defender, damage, kind, incoming.LevelOfPower(attacker.Power), out bool avoided);
         if (avoided)
         {
-            combat.QueueCombatHit(targetPos, attackerId, targetId, 0f, hp.Current, false, false);
+            announcer.QueueCombatHit(targetPos, attackerId, targetId, 0f, hp.Current, false, false);
             return false;
         }
 
@@ -104,7 +104,7 @@ internal sealed class BoutStrike(
             simulation.MarkDirty(target, EntityDirtyMask.Velocity);
         }
 
-        combat.QueueCombatHit(targetPos, attackerId, targetId, dealt, remaining, isCritical, false);
+        announcer.QueueCombatHit(targetPos, attackerId, targetId, dealt, remaining, isCritical, false);
         if (finishing)
         {
             defeat.DefeatLocked(defender, byEnemy: true);

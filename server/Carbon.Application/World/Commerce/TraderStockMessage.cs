@@ -38,6 +38,8 @@ internal sealed class TraderStockMessage
         TraderProfiles.OreBroker => TraderKind.OreBroker,
         TraderProfiles.Provisioner => TraderKind.Provisioner,
         TraderProfiles.ScrollMerchant => TraderKind.ScrollMerchant,
+        TraderProfiles.Innkeeper => TraderKind.Innkeeper,
+        TraderProfiles.Angler => TraderKind.Angler,
         // None is the wandering trader alone: the window hides its sell side. An unknown (modded) profile trades as a general store.
         TraderProfiles.Wanderer => TraderKind.None,
         _ => TraderKind.General,

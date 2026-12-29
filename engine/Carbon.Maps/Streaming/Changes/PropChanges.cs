@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using Carbon.Maps.Data;
@@ -18,6 +19,8 @@ public sealed class PropChanges
     private readonly Dictionary<int, MapPropKind> _planted = new();
     private readonly ReadOnlyDictionary<int, PropDestructibility> _propStatesView;
     private readonly ReadOnlyDictionary<int, MapPropKind> _plantedView;
+    private DueTimes? _due;
+    private int _slot;
 
     internal PropChanges(ChunkRevision revision)
     {
@@ -79,7 +82,7 @@ public sealed class PropChanges
 
         if ((state.IsDestroyed || growth.Stage != TreeGrowthStage.Mature) && respawnAtTick > 0)
         {
-            _propRespawnTicks[key] = respawnAtTick;
+            this.WaitUntil(key, respawnAtTick);
         }
         else
         {
@@ -156,7 +159,7 @@ public sealed class PropChanges
     {
         if (_propRespawnTicks.ContainsKey(key))
         {
-            _propRespawnTicks[key] = respawnAtTick;
+            this.WaitUntil(key, respawnAtTick);
         }
     }
 
@@ -177,8 +180,38 @@ public sealed class PropChanges
         for (int i = 0; i < keys.Count; i++)
         {
             ulong at = _propRespawnTicks[keys[i]];
-            _propRespawnTicks[keys[i]] = at > earliest + ticks ? at - ticks : earliest;
+            this.WaitUntil(keys[i], at > earliest + ticks ? at - ticks : earliest);
         }
+    }
+
+    /// <summary>Says from now on in <paramref name="respawns"/> and <paramref name="restores"/> when props are due here.</summary>
+    /// <param name="slot">The place of this chunk in both.</param>
+    /// <param name="respawns">The world ticks of <see cref="CollectDueRespawns"/>.</param>
+    /// <param name="restores">The real times of <see cref="Restores"/>.</param>
+    internal void ReportTo(int slot, DueTimes respawns, DueTimes restores)
+    {
+        _slot = slot;
+        _due = respawns;
+        this.ReportEarliest();
+        this.Restores.ReportTo(slot, restores);
+    }
+
+    /// <summary>Reports the first respawn tick anew, once the due ones are dealt with.</summary>
+    internal void ReportEarliest()
+    {
+        ulong earliest = DueTimes.Never;
+        foreach (KeyValuePair<int, ulong> kvp in _propRespawnTicks)
+        {
+            earliest = Math.Min(earliest, kvp.Value);
+        }
+
+        _due?.Set(_slot, earliest);
+    }
+
+    private void WaitUntil(int key, ulong tick)
+    {
+        _propRespawnTicks[key] = tick;
+        _due?.Expect(_slot, tick);
     }
 
     internal bool TryGetRespawnTickByIndex(int key, out ulong respawnAtTick) =>
@@ -195,7 +228,7 @@ public sealed class PropChanges
 
         if (respawnAtTick > 0UL && (state.IsDestroyed || growth.Stage != TreeGrowthStage.Mature))
         {
-            _propRespawnTicks[index] = respawnAtTick;
+            this.WaitUntil(index, respawnAtTick);
         }
     }
 

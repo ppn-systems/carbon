@@ -12,11 +12,11 @@ namespace Carbon.Application.World.Combat;
 /// A skill that lands on an area: one critical roll for all it reaches, only when it reaches anybody, then the blow and
 /// the proc. Called only under the world lock.
 /// </summary>
-internal sealed class SkillArea(StrikeTargets targets, DuelBlows duel, CombatService combat, CriticalRolls criticals, SkillStatusService statuses)
+internal sealed class SkillArea(StrikeTargets targets, DuelBlows duel, MonsterDamage monsters, CriticalRolls criticals, SkillStatusService statuses)
 {
     private readonly StrikeTargets _targets = targets ?? throw new ArgumentNullException(nameof(targets));
     private readonly DuelBlows _duel = duel ?? throw new ArgumentNullException(nameof(duel));
-    private readonly CombatService _combat = combat ?? throw new ArgumentNullException(nameof(combat));
+    private readonly MonsterDamage _monsters = monsters ?? throw new ArgumentNullException(nameof(monsters));
     private readonly CriticalRolls _criticals = criticals ?? throw new ArgumentNullException(nameof(criticals));
     private readonly SkillStatusService _statuses = statuses ?? throw new ArgumentNullException(nameof(statuses));
     private readonly Entity[] _damaged = new Entity[32];
@@ -49,7 +49,7 @@ internal sealed class SkillArea(StrikeTargets targets, DuelBlows duel, CombatSer
         if (count > 0)
         {
             bool critical = _criticals.Roll(state, critBonus);
-            _ = _combat.ApplyMonsterHits(
+            _ = _monsters.ApplyMonsterHits(
                 state, shot.Center, shot.Direction, _targets.Found[..count], CombatRoll.ApplyCritical(damage, critical, state.Stats.CritDamage),
                 isCritical: critical, knockbackSpeed: skill.KnockbackSpeed, _damaged, out int damagedCount);
             if (damagedCount > 0)

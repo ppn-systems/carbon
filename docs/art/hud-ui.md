@@ -2,6 +2,8 @@
 
 The rules for in-world windows and dialogs. Menus follow [menu-ui.md](menu-ui.md). The choice and the problems it answers are in [ui-audit.md](../archive/2026-12-ui-audit.md). Every in-world window and dialog follows them, and so do the clock, the oxygen bar, the death screen, the build palette, and the pause menu with the settings opened from it inside a world.
 
+The contest of a catch ([fishing](../world/fishing.md#what-one-sees)) is not a window but an instrument in the world, as the ring of the minimap is: it has a frame, fittings and a reel, so rules 1 and 12 do not bind it, and its hint is a word and a key cap.
+
 The shared parts are in `desktop/Carbon.Desktop.Ui/Skin` and `desktop/Carbon.Desktop.Ui/Controls`. Use them instead of drawing chrome in a window.
 
 ## Rules
@@ -16,7 +18,7 @@ The shared parts are in `desktop/Carbon.Desktop.Ui/Skin` and `desktop/Carbon.Des
 8. **Colour**: only `UiPalette`. No per-window copies of a palette colour.
 9. **Cost**: flat fills from the skin atlas, so a window adds no texture and no draw call.
 10. **Cards and tips.** `ItemCardPopup` and `TextTip` place with `CardPlacement`: beside the hovered cell or row (`CardPlacement.Gap`), tops level, on the side with more room, else the other side, below or above; inside the screen by `CardPlacement.Margin`, never over the cell or a rectangle the window names (the partner's offer, the skill bar). A card appears after `CardFade.Delay` (at once within `CardFade.Warm` of another), fades in within `CardFade.Fade` and takes no clicks. A card shows no zero.
-11. **Lacking**: an unaffordable price, a missing material or an unmet requirement carries a red cross (`UiGlyphs.DrawLacking`) or the shortfall in words, never the colour alone.
+11. **Lacking**: an unaffordable price, a missing material or an unmet requirement carries a red cross (`UiGlyphs.DrawLacking`) or the shortfall in words, never the colour alone. Before a price the cross stands left of the coin (`MoneyText.DrawCross`).
 12. **No instructions**: a window carries no sentence telling the player what to click. Use a key glyph (`UiKeyCap`), an empty-slot outline or the control itself.
 
 **Shared parts** (`desktop/Carbon.Desktop.Ui/Controls`, `desktop/Carbon.Desktop.Hud/ItemCells`): `ItemCell`, `ItemRow`, `BagGrid`, `ItemCardPopup`, `DragGhost`, `UiRow`, `UiRowList`, `UiScrollBar`, `UiPager`, `UiTabStrip`, `UiStepper`, `UiCheckBox`, `UiChip`, `UiKeyCap`, `UiGauge`, `UiTextField`, `UiConfirmDialog`, `MoneyText`, `TextTip`, `TwoLineText`. A window draws them in its own passes from rectangles it gives; they keep no static state and build no string each frame.
@@ -126,8 +128,8 @@ Crafting, the forge with its enchant and gem tabs, repair, the character sheet, 
    passive; an unlearned one is dim under a lock and can still be chosen, and hovering shows the name alone. The page
    holds the chosen one: its facts with what the next rank changes in green, its summary, and what that rank asks for,
    what one has before what it takes. The Skill Master's page ends in the button with the reason it is off, or in the
-   training's gauge; the character's window has the nine slots of the bar under both, under the bar's key names. A rank
-   gained swells its pip and rings the icon.
+   training's gauge; the character's window has the nine slots of the bar under both, under the bar's key names; over an icon a key's name stands on a small dark ground. A rank
+   gained swells its pip and rings the icon. An empty slot of those nine has a ground and an edge, faded ember while the chosen skill may go there, and the one under the pointer is ringed in ember.
 4. **Spending** asks with `UiConfirmDialog`: Tab reaches Cancel first, and Enter spends only while the action button has the focus.
 5. **Build palette**: cards are `BuildPaletteLayout.CardHeight` high and nothing is written over the picture. The corner number is the hammer tier still needed, a gold dot means materials are short. Categories with more pieces than `BuildPaletteLayout.CardsPerPage` have a pager, and the wheel turns the same pages.
 
@@ -136,10 +138,14 @@ Crafting, the forge with its enchant and gem tabs, repair, the character sheet, 
 - A thing that comes to the stage or changes swells and its light flares (`ThingStage`).
 - Enhance: beside the stage the name, the change, the chance of success and one line per other outcome that can happen. A bar in four parts under the stage repeats the odds without words. The price is on the button.
 - From the press until the outcome has played, the window shows the piece as it was, so the answer is not told before the last blow. A broken piece leaves nothing chosen.
-- Enchant: the scrolls are cells and the lines stand under the stage. Gems: the sockets are cells on the stage, the gems five across under it, and combining shows what goes in, the missing as empty outlines, and what comes out.
+- Enchant: the scrolls are cells and the lines stand under the stage. Gems: the sockets are cells on the stage, the gems five across under it, and combining shows what goes in, the missing as empty outlines, and what comes out. The gem shown is the gem chosen: its level is marked and the button acts on it.
 - Reduce Motion swells, drops, glides and sinks nothing; light fades. Reduce Flashes dims the flash, and Low quality draws no light.
 
-**Crafting** has the same stage at the head of the recipe, `CraftingModalLayout.StageSide` high, with the result on it at `CraftHeadView.ResultSize`. A thing that fills its stage has a stronger light, and the foot of the stage takes the colour of its rarity. Beside it stand the name (written smaller rather than cut), what the thing is good for, and one line with the station and how many are owned; the station is green in reach, and red only as the reason beside the button. When the number owned of the shown result rises, the thing swells and the rise stands over it for half a second. The pin is at the foot, beside the quantity. Tab passes no button that cannot be pressed; every ingredient row is a stop, for its card. A line of the pinned tracker that became ready is lit once (`PinnedCards.LitSeconds`), with its notice.
+**Crafting** has the same stage at the head of the recipe, `CraftingModalLayout.StageSide` high, with the result on it at `CraftHeadView.ResultSize`. A thing that fills its stage has a stronger light, and the foot of the stage takes the colour of its rarity. Beside it stand the name (written smaller rather than cut), what the thing is good for, and one line with the station and how many are owned; the station is green in reach, and red only as the reason beside the button. When the number owned of the shown result rises, the thing swells and the rise stands over it for half a second. The pin is at the foot, beside the quantity. Tab passes no button that cannot be pressed; every ingredient row is a stop, for its card. A line of the pinned tracker that became ready is lit once (`PinnedCards.LitSeconds`), with its notice. A recipe whose result another listed recipe also makes shows its ingredients on its row, faded where missing (`RecipeRowIngredients`). A short ingredient says where it is found on lines of its own while the pane has room for every row so (`IngredientRows`); else the item's card says it.
+
+**The waystone window** puts before each destination the sign the World Map gives that place (`WaystoneDestinationSigns`), a stone in a cave world as the cave.
+
+**A trade between players** writes each gold step as a coin and what it adds, with the number marks of the language (`PlayerTradeGoldChips`).
 
 **The mailbox** is a list of envelopes and one page. Sealed and open envelopes differ in shape, a parcel is drawn on one that holds something, and an unread letter also has a bar at the edge. While no letter is read, a great envelope lies on a stage with one line: how many are unread, or that none has come. The seal breaks once, the first time a letter is opened (`MailMoments.OpenSeconds`; a press ends it). Claimed things rise and fade when the server has taken them (`MailMoments.ClaimSeconds`), and "Claimed" takes their place; **Delete** is not where **Claim** was. **Send** is off without a recipient, and the line above it says so.
 
@@ -162,6 +168,8 @@ The window about the hero shows the hero. Left card: the name across it, the bus
 - **A wall of creatures.** The bestiary is cells (`CreatureCell.Width` by `CreatureCell.Height`), in `CodexBestiaryLayout.WallColumns` columns, scrolled by whole rows: the figure standing still, the kills at the lower right, the star of a boss at the upper right, the ember bar on the chosen one. The atlas shows who lives in a land with the same cells.
 - **Never met is a shape.** One tone that stands off its cell, no name anywhere, `???` as the cell's tip.
 - **One page for the chosen creature.** A stage with the floor of the first land known, the name, health, attack and defense, and the way of knowledge: a gauge with marks where `BestiaryTiers` opens something, and one line that says what comes next. Drops not yet known are three empty cells, so their number is not told.
+
+- **Achievements** have a medal at the left of each row, full once earned and faded until then, a gauge that ends where its row's words may end (short of a title button), and under each group's button a gauge of how many of it are earned.
 
 ## The guild page
 

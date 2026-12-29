@@ -18,6 +18,8 @@ public sealed class TradeTitleTests
     [InlineData(TraderKind.OreBroker, "trade.title_ore_broker")]
     [InlineData(TraderKind.Provisioner, "trade.title_provisioner")]
     [InlineData(TraderKind.ScrollMerchant, "trade.title_scroll_merchant")]
+    [InlineData(TraderKind.Innkeeper, "trade.title_innkeeper")]
+    [InlineData(TraderKind.Angler, "trade.title_angler")]
     [InlineData(TraderKind.None, "trade.title_wanderer")]
     public void Title_MapsEveryTraderKindToLocalizedSpecialtyTitle(TraderKind kind, string expectedKey)
     {

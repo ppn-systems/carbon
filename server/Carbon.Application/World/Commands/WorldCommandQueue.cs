@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
@@ -12,7 +13,7 @@ namespace Carbon.Application.World.Commands;
 /// The mutating commands submitted from network I/O threads and drained at the start of each fixed tick (ADR-017 D1, D2,
 /// D4): an <see cref="AnsweredQueue{TRequest, TAnswer}"/> of <see cref="WorldCommand"/>, limited per connection.
 /// </summary>
-internal sealed class WorldCommandQueue
+internal sealed class WorldCommandQueue : IClosesWithWorld
 {
     private readonly AnsweredQueue<WorldCommand, WorldMutationOutcome> _queue = new(new ConnectionWaitingLimit<WorldCommand, WorldMutationOutcome>(
         static command => command.ConnectionId, new WorldMutationOutcome(OpStatus.RateLimited, 0)));
@@ -110,4 +111,12 @@ internal sealed class WorldCommandQueue
     /// <paramref name="status"/> without running.
     /// </summary>
     public void FailAll(OpStatus status) => _queue.Close(new WorldMutationOutcome(status, 0));
+
+    /// <inheritdoc/>
+    public void FailPending() => this.FailAll(OpStatus.Conflict);
+
+    /// <inheritdoc/>
+    public void CloseLocked()
+    {
+    }
 }

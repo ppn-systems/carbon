@@ -71,10 +71,10 @@ internal sealed class WorldExit(MenuFlow flow)
         context.Device.Clear(Silk.NET.OpenGL.ClearBufferMask.ColorBufferBit | Silk.NET.OpenGL.ClearBufferMask.DepthBufferBit);
         hud.UiScale.Resize(context.WindowWidth, context.WindowHeight);
         float scale = hud.UiScale.Scale;
-        BitmapFont font = hud.Fonts.Ui;
+        BitmapFont font = hud.Fonts.Heading;
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: ScreenProjection.TopLeft(context.WindowWidth / scale, context.WindowHeight / scale));
         RectangleF screen = new(0f, 0f, context.WindowWidth / scale, context.WindowHeight / scale);
-        UiText.DrawCenteredText(spriteBatch, font, GameText.Get("login.saving_world"), in screen, UiPalette.TextWarm, UiPalette.TextOutline, 1.15f);
+        UiText.DrawCenteredText(spriteBatch, font, GameText.Get("login.saving_world"), in screen, UiPalette.TextWarm, UiPalette.TextOutline, 1f);
         spriteBatch.End();
     }
 }

@@ -55,6 +55,7 @@ internal static class HouseTrade
     private static void MoveIn(BuildingGrid grid, HousesInView houses, int building, RoofEmblem trade)
     {
         HouseUses use =
+            HangsAnInnSign(grid, houses.BoundsOf(building)) ? houses.IsSnowed(building) ? HouseUses.SnowedInn : HouseUses.Inn :
             trade == RoofEmblem.Anvil ? HouseUses.Smithy :
             trade == RoofEmblem.Goods ? HouseUses.Shop :
             SleepsOrCooks(grid, houses, building) ? HouseUses.Home :
@@ -66,6 +67,23 @@ internal static class HouseTrade
                 houses.MoveIn(room, use);
             }
         }
+    }
+
+    // An inn says what it is with its own sign, standing before its front.
+    private static bool HangsAnInnSign(BuildingGrid grid, TileBounds building)
+    {
+        for (int y = building.MaxY + 1; y <= building.MaxY + RowsBeforeDoor; y++)
+        {
+            for (int x = building.MinX; x <= building.MaxX; x++)
+            {
+                if (grid.TryGetStructure(x, y, out StructureTile stands) && !stands.IsDestroyed && stands.Type == StructureKind.InnSign)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private static bool SleepsOrCooks(BuildingGrid grid, HousesInView houses, int building)

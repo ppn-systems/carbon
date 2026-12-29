@@ -145,6 +145,37 @@ public sealed class PointOfInterestResolver
         return dxSite != 0 && dySite != 0 && this.IsWithinSiteMargin(sx + dxSite, sy + dySite, worldTileX, worldTileY, margin);
     }
 
+    /// <summary>
+    /// Gets whether a village's footprint lies within <paramref name="distance"/> tiles of the tile. Unlike
+    /// <see cref="IsNearAny"/> it looks at every site that far, and it leaves shrines out.
+    /// </summary>
+    public bool IsVillageWithin(int worldTileX, int worldTileY, int distance)
+    {
+        int reach = distance + s_maxLandmarkRadius;
+        int firstX = DeterministicMath.FloorDiv(worldTileX - reach, SiteSize);
+        int lastX = DeterministicMath.FloorDiv(worldTileX + reach, SiteSize);
+        int firstY = DeterministicMath.FloorDiv(worldTileY - reach, SiteSize);
+        int lastY = DeterministicMath.FloorDiv(worldTileY + reach, SiteSize);
+        for (int sy = firstY; sy <= lastY; sy++)
+        {
+            for (int sx = firstX; sx <= lastX; sx++)
+            {
+                if (this.GetSite(sx, sy).Type.IsVillage() && this.IsWithinSiteMargin(sx, sy, worldTileX, worldTileY, distance))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Finds the village whose centre is nearest, within <paramref name="siteRadius"/> sites of a tile.</summary>
+    public bool TryFindNearestVillage(int fromX, int fromY, int siteRadius, out PointOfInterest village) =>
+        SiteSearch.TryFindNearest(
+            SiteSize, fromX, fromY, siteRadius, this.GetSite,
+            static site => site.Type.IsVillage() ? (site.TileX, site.TileY) : null, out village);
+
     private bool IsWithinSiteMargin(int siteX, int siteY, int worldTileX, int worldTileY, int margin)
     {
         PointOfInterest site = this.GetSite(siteX, siteY);

@@ -361,4 +361,28 @@ public enum StructureKind : byte
     /// The old chest a fallen outpost gives up (ADR-205 D9): the world fills it once, and only who fought there opens it.
     /// </summary>
     OldChest = 71,
+
+    /// <summary>The tower of a lighthouse (ADR-210), one piece three tiles wide and two deep; players cannot build it.</summary>
+    Lighthouse = 72,
+
+    /// <summary>The planks of a lighthouse's pier (ADR-210 D2), a deck over the water; players cannot build it.</summary>
+    PierDeck = 73,
+
+    /// <summary>The post boats tie up at, with a lamp (ADR-210 D2); players cannot build it.</summary>
+    MooringPost = 74,
+
+    /// <summary>The stacked barrels of the day's catch (ADR-210 D2); players cannot build it.</summary>
+    FishBarrels = 75,
+
+    /// <summary>A net hung on a rack to dry (ADR-210 D2); players cannot build it.</summary>
+    DryingNet = 76,
+
+    /// <summary>The board of a wayfarer inn, which says the way (ADR-212 D5); players cannot build it.</summary>
+    InnBoard = 82,
+
+    /// <summary>The hanging sign by the door of a wayfarer inn (ADR-212 D2); players cannot build it.</summary>
+    InnSign = 83,
+
+    /// <summary>The long counter of a wayfarer inn (ADR-212 D2), one piece; players cannot build it.</summary>
+    InnCounter = 87,
 }

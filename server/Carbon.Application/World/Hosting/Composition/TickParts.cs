@@ -27,21 +27,21 @@ internal sealed class TickParts
             built.Ground.Players, built.Ground.Simulation,
             new PlayerExploration(built.Ground.Traits, built.Ground.ChunkWorld, built.Character.Codex, built.Character.QuestGoals, built.Settlement.Population, built.Dependencies.TileSize),
             regeneration, built.Arena.LootPickup,
-            new Progression.SkillTrainingPulse(built.Character.ProgressionService, built.Ground.Time, built.Ground.Clock, built.Dependencies.TickRate),
+            new Progression.SkillTrainingPulse(built.Character.SkillTraining, built.Ground.Time, built.Ground.Clock, built.Dependencies.TickRate),
             built.Hand.Gear);
         this.Observation = new(
             built.Ground.Players, built.Ground.Simulation,
             new PlayerReport(built.Ground.Clock, built.Settlement.Replication, built.Character.Updates, built.Conflict.OwnerStatuses, built.Hand.Oxygen, built.Hand.Stamina));
         CavernHazardStep cavernHazards = new(
             built.Ground.Traits, built.Ground.Clock, built.Dependencies.TileSize, built.Ground.ChunkWorld, built.Ground.Simulation,
-            new CavernHazardStrike(built.Defence.Duels, built.Ground.Simulation, built.Environment.Interruption, built.Character.StatusEffects, built.Character.Combat, built.Conflict.Death, built.Ground.Clock),
+            new CavernHazardStrike(built.Defence.Duels, built.Ground.Simulation, built.Environment.Interruption, built.Character.StatusEffects, built.Character.CombatAnnouncer, built.Conflict.Death, built.Ground.Clock),
             new MineStrength(built.Ground.ChunkWorld));
         this.Pickups = new(built.Arena.LootPickup, built.Hand.Acts, built.Ground.Simulation, built.Gate, built.Ground.Players);
         this.Preparation = new(
             built.Ground.Players, built.Hand.Protection, built.Hand.Gear,
             new PlayerMovementStep(built.Ground.Simulation, built.Character.StatusEffects, built.Environment.Rest, built.Hand.Boats, built.Hand.Mounts, built.Hand.Stamina, built.Character.Needs),
             new PlayerRecovery(
-                built.Command.Mending, built.Ground.Simulation, built.Environment.Rest,
+                built.Command.Mending, built.Ground.Simulation,
                 new Needs.NeedsActivityReport(built.Ground.Simulation, built.Character.Needs, built.Ground.Clock, built.Dependencies.TickRate),
                 built.Character.StatusEffects,
                 new Needs.RoomComfort(built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.StructureCatalog, built.Character.Needs, built.Dependencies.TileSize),

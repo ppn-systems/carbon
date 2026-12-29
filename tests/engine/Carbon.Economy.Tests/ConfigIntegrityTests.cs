@@ -293,23 +293,45 @@ public sealed class ConfigIntegrityTests
     public void Traders_ShippedProfiles_HaveZeroStockOverlap_AndCoverAllFourBiomes()
     {
         TraderCatalog catalog = TraderCatalog.LoadFromJson(ShippedConfig.Read("traders.json"), ShippedConfig.Items, ShippedConfig.Economy);
-        catalog.Profiles.Should().HaveCount(7);
+        catalog.Profiles.Should().HaveCount(9);
         TraderCatalog.StyleNames.Should().HaveCount(4);
 
-        string[] expectedIds = ["ore_broker", "provisioner", "blacksmith", "merchant", "general", "scroll_merchant", "wanderer"];
+        string[] expectedIds = ["ore_broker", "provisioner", "blacksmith", "merchant", "general", "scroll_merchant", "wanderer", "innkeeper", "angler"];
         foreach (string id in expectedIds)
         {
             catalog.TryGet(id, out _).Should().BeTrue($"profile '{id}' must exist in traders.json");
+        }
+
+        // A lone inn serves these far from any village, though a village stocks them too (ADR-212 D4).
+        HashSet<uint> innAlsoSells = [];
+        foreach (string code in (string[])["bread", "stew", "silk_bandage", "small_health_potion"])
+        {
+            ShippedConfig.Items.TryGetByCode(code, out ItemCatalogEntry? item).Should().BeTrue();
+            _ = innAlsoSells.Add(item!.Id);
+        }
+
+        // The angler on a far pier sells what a fisher runs out of there (ADR-210 D5).
+        HashSet<uint> anglerAlsoSells = [];
+        foreach (string code in (string[])[
+            "worm_bait", "shrimp_bait", "heavy_bait", "steady_bait", "rope", "cloth", "wood_plank", "wood_rod", "iron_rod"])
+        {
+            ShippedConfig.Items.TryGetByCode(code, out ItemCatalogEntry? item).Should().BeTrue();
+            _ = anglerAlsoSells.Add(item!.Id);
         }
 
         Dictionary<uint, string> seenItems = [];
         foreach (TraderProfile profile in catalog.Profiles)
         {
             profile.Slots.Should().BeLessThanOrEqualTo(TraderCatalog.MaxSlots);
-            // The wandering trader resells ingots and saplings on a rare visit (ADR-089 D4), so only village traders
-            // are held to one seller per item.
+            // The wandering trader resells ingots and saplings on a rare visit (ADR-089 D4).
             foreach (TraderStockEntry entry in profile.Id == "wanderer" ? [] : profile.Entries)
             {
+                if ((profile.Id == TraderProfiles.Innkeeper && innAlsoSells.Contains(entry.ItemId)) ||
+                    (profile.Id == TraderProfiles.Angler && anglerAlsoSells.Contains(entry.ItemId)))
+                {
+                    continue;
+                }
+
                 seenItems.TryAdd(entry.ItemId, profile.Id).Should().BeTrue(
                     $"item {entry.ItemId} is stocked by '{seenItems.GetValueOrDefault(entry.ItemId)}' and '{profile.Id}'");
             }
@@ -335,10 +357,12 @@ public sealed class ConfigIntegrityTests
                 continue;
             }
 
+            // An inn and a lighthouse are second buyers out in the wild, beside whoever takes the goods in a village
+            // (ADR-212 D4, ADR-210 D5).
             List<string> buyers = [];
             foreach (TraderProfile profile in catalog.Profiles)
             {
-                if (profile.AcceptsItem(item))
+                if (profile.Id != TraderProfiles.Innkeeper && profile.Id != TraderProfiles.Angler && profile.AcceptsItem(item))
                 {
                     buyers.Add(profile.Id);
                 }

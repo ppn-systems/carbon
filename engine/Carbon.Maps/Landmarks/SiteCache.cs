@@ -48,6 +48,22 @@ internal sealed class SiteCache<TValue>(int capacity)
     /// <summary>Adds the cell computed by <paramref name="compute"/>, or joins the one already there.</summary>
     public TValue GetOrCompute(int x, int y, Func<TValue> compute)
     {
+        Lazy<TValue> active = this.Register(x, y, compute);
+        try
+        {
+            return active.Value;
+        }
+        catch
+        {
+            // A Lazy keeps its exception: drop the cell so a later request computes it again.
+            _ = _cells.TryRemove(new(TileKey.Pack(x, y), active));
+            throw;
+        }
+    }
+
+    /// <summary>Adds a cell that <paramref name="compute"/> computes once it is asked for, or finds the one already there.</summary>
+    public Lazy<TValue> Register(int x, int y, Func<TValue> compute)
+    {
         long key = TileKey.Pack(x, y);
         this.Trim();
         Lazy<TValue> created = new(compute, LazyThreadSafetyMode.ExecutionAndPublication);
@@ -57,16 +73,7 @@ internal sealed class SiteCache<TValue>(int capacity)
             _order.Enqueue(key);
         }
 
-        try
-        {
-            return active.Value;
-        }
-        catch
-        {
-            // A Lazy keeps its exception: drop the cell so a later request computes it again.
-            _ = _cells.TryRemove(new(key, active));
-            throw;
-        }
+        return active;
     }
 
     private void Trim()

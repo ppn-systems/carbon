@@ -18,8 +18,8 @@ namespace Carbon.Application.World.Combat;
 internal sealed class PlayerDamage(
     WorldSimulation simulation,
     PlayerHarm harm,
-    CharacterProgressionService progression,
-    CombatService combat,
+    IncomingDamage incoming,
+    CombatAnnouncer announcer,
     BlowToll toll,
     PlayerDeath death,
     SurvivedBlow survived)
@@ -41,12 +41,12 @@ internal sealed class PlayerDamage(
         }
 
         DamageKind kind = blow?.Kind ?? DamageKind.Physical;
-        int attackerLevel = blow?.Level ?? progression.Config.StagePower.GetEquivalentStage(victim.Power);
-        float dealt = progression.ResolveIncomingDamage(victim, rawDamage, kind, attackerLevel, out bool avoided);
+        int attackerLevel = blow?.Level ?? incoming.LevelOfPower(victim.Power);
+        float dealt = incoming.Resolve(victim, rawDamage, kind, attackerLevel, out bool avoided);
         if (avoided)
         {
             // A dodged (or refused) hit deals nothing and does not count as a hit; clients show it as a miss.
-            combat.QueueCombatHit(defPos, attackerNetId, targetNetId, 0f, simulation.Entities.GetHealth(targetEntity).Current, false, false);
+            announcer.QueueCombatHit(defPos, attackerNetId, targetNetId, 0f, simulation.Entities.GetHealth(targetEntity).Current, false, false);
             return 0f;
         }
 
@@ -67,7 +67,7 @@ internal sealed class PlayerDamage(
         }
 
         simulation.MarkDirty(targetEntity, EntityDirtyMask.Health);
-        combat.QueueCombatHit(defPos, attackerNetId, targetNetId, dealt, nextHp, false, killed);
+        announcer.QueueCombatHit(defPos, attackerNetId, targetNetId, dealt, nextHp, false, killed);
         return dealt;
     }
 }

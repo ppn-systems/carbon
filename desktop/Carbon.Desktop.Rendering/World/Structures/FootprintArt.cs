@@ -42,12 +42,21 @@ internal static class FootprintArt
         }
 
         StructureDrawing drawing = StructureDrawing.Of(structArt, rotation, category, open: false);
+        DrawTurned(batch, drawing.Shapes, in drawing, new Vector2(anchorX * tileSize, anchorY * tileSize), tileSize, alpha);
+    }
+
+    /// <summary>
+    /// Draws <paramref name="shapes"/>, authored like those of <paramref name="drawing"/>, over its footprint at
+    /// <paramref name="origin"/>.
+    /// </summary>
+    public static void DrawTurned(
+        GeometryBatch batch, CompiledVectorShape[] shapes, in StructureDrawing drawing, Vector2 origin, float tileSize, byte alpha)
+    {
         BonePose pose = TurnedPose(in drawing);
         float scale = tileSize / 32f;
-        Vector2 origin = new(anchorX * tileSize, anchorY * tileSize);
         ShapePlacement at = new(Vector2.Zero, in pose, origin, scale, scale);
         ShapeColouring colouring = new(0f, alpha);
-        ShapeListPainter.Draw(batch, drawing.Shapes, in at, in colouring);
+        ShapeListPainter.Draw(batch, shapes, in at, in colouring);
     }
 
     // The footprint turn of the baked tile, as a pose.

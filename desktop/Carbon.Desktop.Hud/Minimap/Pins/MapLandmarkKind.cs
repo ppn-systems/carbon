@@ -44,4 +44,10 @@ public enum MapLandmarkKind : byte
 
     /// <summary>An outpost whose banner has fallen, with a fire for its sign (ADR-205 D12).</summary>
     OutpostFreed = 13,
+
+    /// <summary>A wayfarer inn, marked once seen (ADR-212 D7).</summary>
+    Inn = 14,
+
+    /// <summary>A lighthouse with its pier, marked once seen (ADR-210 D4).</summary>
+    Lighthouse = 15,
 }

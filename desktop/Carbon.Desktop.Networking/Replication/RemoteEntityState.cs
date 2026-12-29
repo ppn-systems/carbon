@@ -68,6 +68,9 @@ internal sealed class RemoteEntityState
     /// <summary>Gets what was last told of this player's cast.</summary>
     public RemoteCast Cast { get; private set; }
 
+    /// <summary>Gets how this player rests.</summary>
+    public RestPosture Rest { get; private set; } = new();
+
     /// <summary>Gets whether the act shown is one that is not heard.</summary>
     public bool SilentAct { get; private set; }
 
@@ -114,6 +117,7 @@ internal sealed class RemoteEntityState
         this.Motion.Face(earlier.Motion.FacingDir);
         _rowTick = earlier._rowTick;
         this.Cast = earlier.Cast;
+        this.Rest = earlier.Rest;
         this.Arrival.GoOnFrom(earlier.Arrival, this.Rank, this.VisualEffects);
     }
 
@@ -186,7 +190,7 @@ internal sealed class RemoteEntityState
     }
 
     /// <summary>Takes what is told of its cast.</summary>
-    public void SeeCast(AnglerSeenEvent pkt) => this.Cast = this.Cast.Told(pkt.Cast, pkt.TileX, pkt.TileY, pkt.ItemId);
+    public void SeeCast(AnglerSeenEvent pkt) => this.Cast = this.Cast.Told(pkt.Cast, pkt.TileX, pkt.TileY, pkt.ItemId, pkt.Size);
 
     /// <summary>Takes the health a hit left.</summary>
     public void Wound(float remainingHealth) => this.CurrentHealth = remainingHealth;
@@ -200,14 +204,15 @@ internal sealed class RemoteEntityState
         this.CurrentHealth = 0f;
     }
 
-    /// <summary>Takes one frame.</summary>
-    public void Advance(float seconds)
+    /// <summary>Takes one frame; <paramref name="still"/> is reduced motion.</summary>
+    public void Advance(float seconds, bool still = false)
     {
         this.SpawnAgeSeconds += seconds;
         this.Arrival.Advance(seconds);
         bool walking = ActorGait.IsDrawnWalking(this.Motion.Velocity);
         this.Cast = (walking ? this.Cast.Walked() : this.Cast).Aged(seconds);
         this.Action.Advance(seconds, walking);
+        this.Rest.Advance(seconds, walking, still);
         this.Attack.Advance(seconds);
         if (this.HitFlashTimer > 0f)
         {

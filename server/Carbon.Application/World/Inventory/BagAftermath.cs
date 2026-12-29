@@ -16,7 +16,7 @@ namespace Carbon.Application.World.Inventory;
 /// <see cref="TellLocked"/> (changed slots, stats, purse and look). Call under the world lock.
 /// </summary>
 internal sealed class BagAftermath(
-    CharacterProgressionService progression, ICharacterChanges changes, BagReplicator replicator, PlayerUpdateReplicator updates)
+    DerivedStats derived, ICharacterChanges changes, BagReplicator replicator, PlayerUpdateReplicator updates)
 {
     /// <summary>
     /// Computes the stats again when the work asks for it, else only reads anew what the held slot holds, and marks the
@@ -26,11 +26,11 @@ internal sealed class BagAftermath(
     {
         if (recomputes)
         {
-            progression.RecomputeDerivedStats(state);
+            derived.Recompute(state);
         }
         else
         {
-            progression.TakeIntoHand(state, state.Session.SelectedHotbarSlot);
+            derived.TakeIntoHand(state, state.Session.SelectedHotbarSlot);
         }
 
         changes.MarkDirty(state, inventoryChanged: true);

@@ -21,7 +21,7 @@ namespace Carbon.Application.World.WorldChat;
 /// Chat (ADR-058): answers Nearby lookups, charges World-line diamond fees (and the guild founding gold, ADR-060) on the
 /// tick and stages the system lines the tick itself produces. Chat routing lives in ChatRouter, outside the world lock.
 /// </summary>
-internal sealed class WorldChatService
+internal sealed class WorldChatService : IClosesWithWorld
 {
     /// <summary>Radius (world units) around a spawned boss whose players get a <see cref="SystemNoticeKind.BossSpawned"/> line.</summary>
     public const float BossNoticeRadius = 1600f;
@@ -37,7 +37,7 @@ internal sealed class WorldChatService
     private readonly WorldSimulation _simulation;
     private readonly OutboundTickBuffer _outbound;
     private readonly BagReplicator _replicator;
-    private readonly CharacterProgressionService _progression;
+    private readonly DerivedStats _derived;
     private readonly IWorldClock _clock;
     private readonly BagLocks _bags;
 
@@ -46,7 +46,7 @@ internal sealed class WorldChatService
         WorldSimulation simulation,
         OutboundTickBuffer outbound,
         BagReplicator replicator,
-        CharacterProgressionService progression,
+        DerivedStats derived,
         IWorldClock clock,
         BagLocks bags)
     {
@@ -54,7 +54,7 @@ internal sealed class WorldChatService
         _simulation = simulation;
         _outbound = outbound;
         _replicator = replicator;
-        _progression = progression;
+        _derived = derived;
         _clock = clock;
         _bags = bags;
         _find = this.FindNearbyLocked;
@@ -89,10 +89,15 @@ internal sealed class WorldChatService
     public void DrainNearbyLookupsLocked() => _nearbyLookups.Drain(_find);
 
     /// <summary>Refuses every Nearby lookup and fee, waiting or later (world shutting down).</summary>
-    public void FailPendingRequests()
+    public void FailPending()
     {
         _nearbyLookups.Close(false);
         _feeCharges.Close(false);
+    }
+
+    /// <inheritdoc/>
+    public void CloseLocked()
+    {
     }
 
     private bool ChargeLocked(FeeCharge charge)
@@ -141,7 +146,7 @@ internal sealed class WorldChatService
     public void QueueLevelUpNoticeLocked(PlayerState state)
     {
         (int offset, int count) = _outbound.Pending.AddRecipient(state.Session.ConnectionId);
-        string[] args = _progression.Config.PowerRealms.Resolve(state.Power).NoticeArgs;
+        string[] args = _derived.Config.PowerRealms.Resolve(state.Power).NoticeArgs;
         _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, count, SystemNoticeKind.LevelUp, args));
     }
 

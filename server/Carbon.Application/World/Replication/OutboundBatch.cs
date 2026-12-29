@@ -37,6 +37,8 @@ internal sealed class OutboundBatch
         this.TraderSellPrices = this.Column<int>(32);
 
         this.Spawns = this.Kind<OutboundSpawn>(512, BodySends.Spawn);
+        // After the spawns: a client must know a figure before it hears how it rests.
+        this.Rests = this.Kind<OutboundRest>(16, BodySends.Rest);
         // Casts go before the hits they caused, so a client knows the swing was seen before its hit arrives.
         this.SkillCasts = this.Kind<OutboundSkillCast>(16, BodySends.SkillCast);
         this.PlayerActs = this.Kind<OutboundPlayerAct>(16, BodySends.PlayerAct);
@@ -51,6 +53,7 @@ internal sealed class OutboundBatch
         this.DefenceStatuses = this.Kind<OutboundDefenceStatus>(8, ContestSends.Defence);
         this.QuestStatuses = this.Kind<OutboundQuestStatus>(8, PlayerSends.Quest);
         this.FishingStatuses = this.Kind<OutboundFishingStatus>(8, PlayerSends.Fishing);
+        this.FishFights = this.Kind<OutboundFishFight>(4, PlayerSends.FishFight);
         this.AnglersSeen = this.Kind<OutboundAnglerSeen>(8, BodySends.AnglerSeen);
         this.RiftStatuses = this.Kind<(ulong ConnectionId, RiftStatusSnapshot Status)>(64, ContestSends.Rift);
         this.TowerStatuses = this.Kind<(ulong ConnectionId, TowerStatusSnapshot Status)>(16, ContestSends.Tower);
@@ -108,6 +111,8 @@ internal sealed class OutboundBatch
     public IReadOnlyList<ulong> Recipients => _recipients;
 
     public OutboundKind<OutboundSpawn> Spawns { get; }
+    /// <summary>Gets who is to hear how players rest (ADR-206).</summary>
+    public OutboundKind<OutboundRest> Rests { get; }
     public OutboundKind<OutboundSkillCast> SkillCasts { get; }
 
     /// <summary>Gets what players were seen to do this tick (ADR-135).</summary>
@@ -120,6 +125,7 @@ internal sealed class OutboundBatch
     public OutboundKind<OutboundDefenceStatus> DefenceStatuses { get; }
     public OutboundKind<OutboundQuestStatus> QuestStatuses { get; }
     public OutboundKind<OutboundFishingStatus> FishingStatuses { get; }
+    public OutboundKind<OutboundFishFight> FishFights { get; }
 
     /// <summary>Gets what others are to see of casts (ADR-153).</summary>
     public OutboundKind<OutboundAnglerSeen> AnglersSeen { get; }

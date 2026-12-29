@@ -302,12 +302,12 @@ public sealed class PlayerActOrderTests
     }
 
     [Fact]
-    public void InATown_OnlyAFireworkGetsThrough()
+    public void InATown_OnlyAFireworkOrAScrollGetsThrough()
     {
         ActionHarness h = new();
         h.Hold(new ItemSlot(StarterGameCatalog.IronSword, 1, InstanceId: 9, Durability: 200f));
         _ = h.SpawnMonster(1000f);
-        h.Player.PendingAttackFireworkOnly = true;
+        h.Player.PendingAttackInTown = true;
 
         _ = h.Attack();
 
@@ -319,6 +319,13 @@ public sealed class PlayerActOrderTests
 
         h.Player.Inventory.GetSlot(0).Quantity.Should().Be(1);
         h.IsCooldownReady(AbilityIds.Firework).Should().BeFalse();
+
+        h.Player.Power = 1_000_000_000UL;
+        h.Hold(new ItemSlot(h.Find(a => a.UnlocksSkillId == SkillCatalog.WhirlwindId).Id, 2));
+        _ = h.Attack();
+
+        h.Player.Progression.GetSkillRank(SkillCatalog.WhirlwindId).Should().Be(1);
+        h.Player.Inventory.GetSlot(0).Quantity.Should().Be(1);
     }
 
     [Fact]
@@ -472,7 +479,7 @@ public sealed class PlayerActOrderTests
     }
 
     private static bool Predicted(ActionHarness h, float chance, ulong tick, uint nonce) =>
-        CombatService.RollCriticalHit(chance, TestGameplayEntropy.Create(1UL).KeyAt(tick), tick, h.Player.Session.PlayerNetworkId, nonce);
+        CombatRoll.Roll(chance, TestGameplayEntropy.Create(1UL).KeyAt(tick), CombatRoll.CriticalDomain, tick, h.Player.Session.PlayerNetworkId, nonce);
 
     private static ProjectileState[] Arrows(ActionHarness h)
     {

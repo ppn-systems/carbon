@@ -32,6 +32,8 @@ internal static class WorldMapLandmarkNames
         MapLandmarkKind.Motherlode => "world_map.landmark_motherlode",
         MapLandmarkKind.OutpostHeld => "world_map.landmark_outpost_held",
         MapLandmarkKind.OutpostFreed => "world_map.landmark_outpost_freed",
+        MapLandmarkKind.Inn => "world_map.landmark_inn",
+        MapLandmarkKind.Lighthouse => "world_map.landmark_lighthouse",
         MapLandmarkKind.None or MapLandmarkKind.RiverVillage or _ => "village_land.river",
     };
 }

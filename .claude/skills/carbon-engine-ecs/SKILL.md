@@ -40,4 +40,4 @@ Read the gameplay document in `docs/` for a system before you change it.
 - Rendering reads interpolated state and never writes simulation state.
 - Cache text drawn every frame. No player-facing literals in code.
 - Dispose GPU resources with their owner.
-- Capture screenshots before and after a visual change.
+- Capture screenshots before and after a visual change, publish them with `tools/screenshots/publish.sh <pr> <files>` and paste the printed links in the PR. Never commit them to the feature branch: deleting them later costs a commit, a CI restart and a red documentation test in between.

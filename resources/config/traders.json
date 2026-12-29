@@ -188,7 +188,8 @@
       "acceptTags": [
         "food",
         "crop",
-        "seed"
+        "seed",
+        "rubbish"
       ],
       "acceptItems": [
         "berry_herb"
@@ -709,7 +710,8 @@
       ],
       "acceptTags": [
         "wood",
-        "building"
+        "building",
+        "fishing_bait"
       ],
       "acceptItems": [
         "rope",
@@ -779,6 +781,90 @@
           "min": 1,
           "max": 1
         }
+      ]
+    },
+    {
+      "id": "innkeeper",
+      "slots": 8,
+      "buyRatioPercent": 25,
+      "priceVariancePercent": 10,
+      "restockMinutes": 30,
+      "restockJitterMinutes": 10,
+      "acceptTags": ["food", "plant", "crop", "seed", "wood", "stone", "fuel", "cloth", "beast", "wolf"],
+      "acceptItems": ["rope"],
+      "excludeTags": ["accessory", "boss", "taming_treat"],
+      "excludeItems": ["war_horn", "warchief_fang_talisman", "hydra_scale_pendant"],
+      "entries": [
+        {
+          "item": "tomato_soup",
+          "weight": 5,
+          "min": 3,
+          "max": 8
+        },
+        {
+          "item": "pumpkin_soup",
+          "weight": 5,
+          "min": 3,
+          "max": 8
+        },
+        {
+          "item": "stew",
+          "weight": 4,
+          "min": 3,
+          "max": 6
+        },
+        {
+          "item": "farmhouse_stew",
+          "weight": 4,
+          "min": 2,
+          "max": 5
+        },
+        {
+          "item": "bread",
+          "weight": 6,
+          "min": 6,
+          "max": 14
+        },
+        {
+          "item": "hand_torch",
+          "weight": 4,
+          "min": 1,
+          "max": 3
+        },
+        {
+          "item": "silk_bandage",
+          "weight": 3,
+          "min": 1,
+          "max": 3,
+          "guaranteed": true
+        },
+        {
+          "item": "small_health_potion",
+          "weight": 3,
+          "min": 1,
+          "max": 3,
+          "guaranteed": true
+        }
+      ]
+    },
+    {
+      "id": "angler",
+      "slots": 9,
+      "buyRatioPercent": 35,
+      "priceVariancePercent": 10,
+      "restockMinutes": 30,
+      "restockJitterMinutes": 10,
+      "acceptItems": ["minnow", "river_perch", "mud_carp", "silver_herring", "moon_eel", "sun_bass", "deep_grouper", "abyss_angler", "ironfin_trout", "gilded_koi", "lantern_pike", "frost_salmon", "magma_bream", "ember_snapper", "starlight_marlin", "abyssal_coelacanth", "leviathan_oarfish", "reef_snapper", "meadow_carp", "petal_loach", "mossback_trout", "mire_catfish", "canopy_arowana", "oasis_tilapia", "clay_sturgeon", "golden_mudskipper", "ice_smelt", "snow_char", "ash_lungfish", "crab_shell", "pearl", "eel_skin", "siren_scale", "old_boot", "sodden_branch", "broken_bottle", "rusty_can", "torn_net"],
+      "entries": [
+        {"item": "worm_bait", "weight": 10, "min": 20, "max": 40, "guaranteed": true},
+        {"item": "shrimp_bait", "weight": 8, "min": 15, "max": 30, "guaranteed": true},
+        {"item": "heavy_bait", "weight": 6, "min": 10, "max": 20, "guaranteed": true},
+        {"item": "steady_bait", "weight": 6, "min": 10, "max": 20, "guaranteed": true},
+        {"item": "rope", "weight": 6, "min": 4, "max": 10, "guaranteed": true},
+        {"item": "cloth", "weight": 5, "min": 4, "max": 10, "guaranteed": true},
+        {"item": "wood_plank", "weight": 5, "min": 10, "max": 30, "guaranteed": true},
+        {"item": "wood_rod", "weight": 4, "min": 1, "max": 2, "guaranteed": true},
+        {"item": "iron_rod", "weight": 3, "min": 1, "max": 1, "guaranteed": true}
       ]
     }
   ]

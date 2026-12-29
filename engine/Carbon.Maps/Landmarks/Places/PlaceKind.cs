@@ -1,0 +1,16 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+namespace Carbon.Maps.Landmarks.Places;
+
+/// <summary>
+/// The kinds of generated place that stand alone out in the land (ADR-212): each is marked on the map once seen and found
+/// by <c>/locate</c> under its name here.
+/// </summary>
+public enum PlaceKind : byte
+{
+    /// <summary>A wayfarer inn in a land without villages.</summary>
+    Inn = 0,
+
+    /// <summary>A lighthouse with its pier on the coast (ADR-210).</summary>
+    Lighthouse = 1,
+}
