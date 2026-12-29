@@ -1,9 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.Chat;
-using Carbon.Application.World.Core;
 
-namespace Carbon.Application.World.Hosting;
+namespace Carbon.Application.World.Core;
 
 /// <summary>
 /// Where system notices go: the host hands the service in after the worlds are built, so the features that speak through

@@ -1,8 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Core;
 
-namespace Carbon.Application.World.Hosting;
+namespace Carbon.Application.World.Core;
 
 /// <summary>The world's tick counter. The tick advances it under the world lock, and everything else reads it.</summary>
 internal sealed class WorldTickClock : IWorldClock

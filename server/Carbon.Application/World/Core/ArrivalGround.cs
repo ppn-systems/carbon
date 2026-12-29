@@ -5,7 +5,7 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
 
-namespace Carbon.Application.World.Hosting;
+namespace Carbon.Application.World.Core;
 
 /// <summary>
 /// The ground where players arrive, closed to building so that nobody can be walled in: around the Overworld's spawn

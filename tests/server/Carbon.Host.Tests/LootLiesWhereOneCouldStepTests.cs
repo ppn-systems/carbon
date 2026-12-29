@@ -6,7 +6,6 @@ using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Catalog;
 using Carbon.Application.World.Players;

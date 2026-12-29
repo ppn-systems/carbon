@@ -7,7 +7,6 @@ using System.Text.Json;
 using System.IO;
 using System;
 using Carbon.Economy;
-using Carbon.Application.World.Hosting;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Loot;

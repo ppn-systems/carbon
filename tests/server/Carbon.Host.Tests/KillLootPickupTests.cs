@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Hosting;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;

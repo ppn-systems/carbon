@@ -63,7 +63,7 @@ internal sealed class GroundParts
 
         this.Shared = built.Dependencies.Shared;
         this.PartyShare = new PartyShare(this.Shared.Parties);
-        this.Notices = new Hosting.NoticeBoard(this.Shared.Notices);
+        this.Notices = new Core.NoticeBoard(this.Shared.Notices);
         this.Generator = WorldTerrain.Generator(built.Dependencies, this.Traits.IsCavern ? this.Shared.CaveEntrances.Find(built.Dependencies.WorldSeed, built.Dependencies.Frequency, built.Dependencies.TileSize) : null);
         this.ChunkWorld = WorldTerrain.Ground(this.Generator, built.Dependencies);
         this.ChunkWorld.Water.Rules = built.Dependencies.Water;
@@ -141,7 +141,7 @@ internal sealed class GroundParts
 
     internal ILogger Logger { get; }
 
-    internal Hosting.NoticeBoard Notices { get; }
+    internal Core.NoticeBoard Notices { get; }
 
     internal Actors.NpcReach NpcReach { get; }
 
