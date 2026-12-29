@@ -12,9 +12,9 @@ namespace Carbon.Desktop.Rendering.World.Farming;
 internal static class PlotCrops
 {
     // In 32nds of a tile: two plants at the back, one in front between them.
-    private static readonly Vector2 s_backLeft = new(9f, 16f);
-    private static readonly Vector2 s_backRight = new(23f, 17f);
-    private static readonly Vector2 s_front = new(16f, 27f);
+    private static readonly Vector2 s_backLeft = new(9f, 19f);
+    private static readonly Vector2 s_backRight = new(20f, 20f);
+    private static readonly Vector2 s_front = new(15f, 30f);
 
     /// <summary>Draws the crop of a plot whose tile starts at <paramref name="origin"/>; an empty plot shows none.</summary>
     public static void Draw(GeometryBatch batch, in FarmPlotView plot, Vector2 origin, float tile, in WindField wind, bool still)

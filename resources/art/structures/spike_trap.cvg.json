@@ -4,43 +4,445 @@
   "id": "spike_trap",
   "displayName": "Spike Trap",
   "palette": {
-    "base": "#5C4024",
-    "metal": "#CBD5E1",
-    "tip": "#E2E8F0",
-    "trim": "#1E293B"
+    "outline": "#141824",
+    "frame": "#6E4B2A",
+    "frameLight": "#9A6E42",
+    "frameDark": "#3E2916",
+    "pit": "#2A1C12",
+    "stakeLight": "#C79A62",
+    "stakeDark": "#7A5230",
+    "tip": "#EAD7B0"
   },
   "shapes": [
     {
       "kind": "rect",
-      "x": 3,
+      "x": 2,
       "y": 19,
-      "w": 26,
-      "h": 10,
-      "color": "$base",
-      "outlineColor": "$trim",
+      "w": 28,
+      "h": 11,
+      "color": "$frame",
+      "outlineColor": "$outline",
       "outlineThickness": 1.0
+    },
+    {
+      "kind": "rect",
+      "x": 2,
+      "y": 19,
+      "w": 28,
+      "h": 1.5,
+      "color": "$frameLight"
+    },
+    {
+      "kind": "rect",
+      "x": 2,
+      "y": 19,
+      "w": 2,
+      "h": 11,
+      "color": "$frameLight"
+    },
+    {
+      "kind": "rect",
+      "x": 4,
+      "y": 21,
+      "w": 24,
+      "h": 7,
+      "color": "$pit"
     },
     {
       "kind": "polygon",
       "points": [
-        [ 7, 22 ],
-        [ 11, 7 ],
-        [ 15, 22 ]
+        [
+          4,
+          24
+        ],
+        [
+          8,
+          7.5
+        ],
+        [
+          12,
+          24
+        ]
       ],
-      "color": "$metal",
-      "outlineColor": "$trim",
-      "outlineThickness": 1.0
+      "color": "$outline",
+      "shade": 0
     },
     {
       "kind": "polygon",
       "points": [
-        [ 17, 22 ],
-        [ 21, 7 ],
-        [ 25, 22 ]
+        [
+          5,
+          23
+        ],
+        [
+          8,
+          9
+        ],
+        [
+          8,
+          23
+        ]
+      ],
+      "color": "$stakeLight",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          8,
+          23
+        ],
+        [
+          8,
+          9
+        ],
+        [
+          11,
+          23
+        ]
+      ],
+      "color": "$stakeDark",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          6.9,
+          13
+        ],
+        [
+          8,
+          9
+        ],
+        [
+          9.1,
+          13
+        ]
       ],
       "color": "$tip",
-      "outlineColor": "$trim",
-      "outlineThickness": 1.0
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          12,
+          24
+        ],
+        [
+          16,
+          6.5
+        ],
+        [
+          20,
+          24
+        ]
+      ],
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          13,
+          23
+        ],
+        [
+          16,
+          8
+        ],
+        [
+          16,
+          23
+        ]
+      ],
+      "color": "$stakeLight",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16,
+          23
+        ],
+        [
+          16,
+          8
+        ],
+        [
+          19,
+          23
+        ]
+      ],
+      "color": "$stakeDark",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          14.9,
+          12
+        ],
+        [
+          16,
+          8
+        ],
+        [
+          17.1,
+          12
+        ]
+      ],
+      "color": "$tip",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          20,
+          24
+        ],
+        [
+          24,
+          7.5
+        ],
+        [
+          28,
+          24
+        ]
+      ],
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          21,
+          23
+        ],
+        [
+          24,
+          9
+        ],
+        [
+          24,
+          23
+        ]
+      ],
+      "color": "$stakeLight",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          24,
+          23
+        ],
+        [
+          24,
+          9
+        ],
+        [
+          27,
+          23
+        ]
+      ],
+      "color": "$stakeDark",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          22.9,
+          13
+        ],
+        [
+          24,
+          9
+        ],
+        [
+          25.1,
+          13
+        ]
+      ],
+      "color": "$tip",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          8,
+          29
+        ],
+        [
+          12,
+          15.5
+        ],
+        [
+          16,
+          29
+        ]
+      ],
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          9,
+          28
+        ],
+        [
+          12,
+          17
+        ],
+        [
+          12,
+          28
+        ]
+      ],
+      "color": "$stakeLight",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          12,
+          28
+        ],
+        [
+          12,
+          17
+        ],
+        [
+          15,
+          28
+        ]
+      ],
+      "color": "$stakeDark",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          10.9,
+          21
+        ],
+        [
+          12,
+          17
+        ],
+        [
+          13.1,
+          21
+        ]
+      ],
+      "color": "$tip",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          16,
+          29
+        ],
+        [
+          20,
+          15.5
+        ],
+        [
+          24,
+          29
+        ]
+      ],
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          17,
+          28
+        ],
+        [
+          20,
+          17
+        ],
+        [
+          20,
+          28
+        ]
+      ],
+      "color": "$stakeLight",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          20,
+          28
+        ],
+        [
+          20,
+          17
+        ],
+        [
+          23,
+          28
+        ]
+      ],
+      "color": "$stakeDark",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          18.9,
+          21
+        ],
+        [
+          20,
+          17
+        ],
+        [
+          21.1,
+          21
+        ]
+      ],
+      "color": "$tip",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "x": 5,
+      "y": 28.5,
+      "w": 2,
+      "h": 1,
+      "color": "$frameDark"
+    },
+    {
+      "kind": "rect",
+      "x": 25,
+      "y": 28.5,
+      "w": 2,
+      "h": 1,
+      "color": "$frameDark"
     }
   ]
 }
