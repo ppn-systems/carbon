@@ -8,7 +8,7 @@
   "cliffBase": "#2D2C32",
   "cliffStrata": "#222126",
   "cliffShadow": "#161519",
-  "detailChancePercent": 16,
+  "detailChancePercent": 11,
   "palette": {
     "crust": "#1C191E",
     "magma": "#F97316",
@@ -231,7 +231,7 @@
     },
     {
       "id": "obsidian", "field": "litter",
-      "chance": 0.06,
+      "chance": 0.03,
       "maxCount": 1,
       "placement": "any",
       "jitter": true,
