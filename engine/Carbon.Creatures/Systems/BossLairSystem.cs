@@ -32,11 +32,18 @@ namespace Carbon.Creatures.Systems;
 /// </list>
 /// The boss is not a spawner monster: it takes no density-cell slot and is never picked from a spawn table. Lairs are
 /// looked up once per cell and cached while a player's scan reaches the cell. A cell no scan reaches is dropped once it
-/// holds nothing a fresh lookup would lose: no living boss and no running respawn timer (ALLOC-7). Runs in
+/// holds nothing a fresh lookup would lose: no living boss and no running respawn timer (ALLOC-7). The cells within
+/// <see cref="PrepareDistance"/> beyond a scan are announced to the source, which works them out off the tick. Runs in
 /// <see cref="SimulationPhase.PostUpdate"/>.
 /// </summary>
 public sealed class BossLairSystem : ISimulationSystem
 {
+    /// <summary>
+    /// World units beyond the activation radius within which a lair cell is announced to the source: seconds of the fastest
+    /// travel, for a cell nobody has looked at costs a tenth of a second.
+    /// </summary>
+    public const float PrepareDistance = 4096f;
+
     private readonly MonsterCatalog _catalog;
     private readonly SpawningConfig _config;
     private readonly BossLairConfig _lairConfig;
@@ -143,6 +150,8 @@ public sealed class BossLairSystem : ISimulationSystem
             }
         }
 
+        this.PrepareAround(anchors, radius + PrepareDistance);
+
         foreach (KeyValuePair<(int X, int Y), Lair> pair in _cells)
         {
             ref Lair lair = ref CollectionsMarshal.GetValueRefOrNullRef(_cells, pair.Key);
@@ -180,6 +189,26 @@ public sealed class BossLairSystem : ISimulationSystem
         }
 
         return count;
+    }
+
+    private void PrepareAround(ReadOnlySpan<Vector2> anchors, float reach)
+    {
+        float cellSize = _lairs.CellSize;
+        foreach (Vector2 p in anchors)
+        {
+            int maxX = (int)MathF.Floor((p.X + reach) / cellSize);
+            int maxY = (int)MathF.Floor((p.Y + reach) / cellSize);
+            for (int cy = (int)MathF.Floor((p.Y - reach) / cellSize); cy <= maxY; cy++)
+            {
+                for (int cx = (int)MathF.Floor((p.X - reach) / cellSize); cx <= maxX; cx++)
+                {
+                    if (!_cells.ContainsKey((cx, cy)))
+                    {
+                        _lairs.Prepare(cx, cy);
+                    }
+                }
+            }
+        }
     }
 
     private ref Lair LairAt(int cellX, int cellY)
