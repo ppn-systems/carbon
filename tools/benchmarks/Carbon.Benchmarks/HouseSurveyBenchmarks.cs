@@ -20,6 +20,7 @@ public class HouseSurveyBenchmarks
     private (int X, int Y) _door;
     private bool _open;
     private bool _built;
+    private bool _walled;
 
     /// <summary>Builds the village and surveys it once.</summary>
     [GlobalSetup]
@@ -40,6 +41,24 @@ public class HouseSurveyBenchmarks
     {
         _open = !_open;
         _ = _world.Buildings.SetDoorState(_door.X, _door.Y, _open ? DoorState.Open : DoorState.Closed, out _);
+        _houses.Survey.Refresh(_world.Buildings, in _view);
+        return _houses.InView.RoomCount;
+    }
+
+    /// <summary>A wall goes up or comes down in the lane beside a house, which every survey has to follow.</summary>
+    [Benchmark]
+    public int WallInTheVillage()
+    {
+        _walled = !_walled;
+        if (_walled)
+        {
+            _world.Buildings.ForcePlaceStructure(_door.X + 3, _door.Y, StructureKind.WoodWall);
+        }
+        else
+        {
+            _ = _world.Buildings.TryDemolishStructure(_door.X + 3, _door.Y);
+        }
+
         _houses.Survey.Refresh(_world.Buildings, in _view);
         return _houses.InView.RoomCount;
     }
