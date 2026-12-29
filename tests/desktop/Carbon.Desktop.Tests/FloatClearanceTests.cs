@@ -29,6 +29,7 @@ public sealed class FloatClearanceTests
     [InlineData(FishingPhase.Waiting, 1.8f)]
     [InlineData(FishingPhase.Bite, 0.2f)]
     [InlineData(FishingPhase.Caught, 0.12f)]
+    [InlineData(FishingPhase.Fighting, 0.5f)]
     public void A_cast_up_the_screen_draws_nothing_over_the_head(FishingPhase phase, float age)
     {
         CastStage stage = new(s_fisher, s_fisher + new Vector2(0f, -40f));
