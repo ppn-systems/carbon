@@ -32,6 +32,8 @@ public sealed class TraderTests
     [Theory]
     [InlineData("wood_log", true)]
     [InlineData("river_perch", true)]
+    [InlineData("reef_snapper", true)]
+    [InlineData("old_boot", false)]
     [InlineData("raw_meat", true)]
     [InlineData("wolf_pelt", true)]
     [InlineData("berry_herb", true)]

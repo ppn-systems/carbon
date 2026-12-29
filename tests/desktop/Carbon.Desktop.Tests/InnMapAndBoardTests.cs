@@ -96,11 +96,11 @@ public sealed class InnMapAndBoardTests : IDisposable
     }
 
     [Fact]
-    public void Counter_OfAnInnkeeper_HasNoSideToSellTo()
+    public void Counter_OfAnInnkeeper_TradesBothWaysAndDoesNotRepair()
     {
         TraderView keeper = TraderViews.Of(1UL, TraderKind.Innkeeper, 1L, DateTimeOffset.UnixEpoch, [], [], [], [], [], canRepair: false);
 
-        TradeWindowRules.BuysFromPlayers(keeper).Should().BeFalse();
+        TradeWindowRules.BuysFromPlayers(keeper).Should().BeTrue();
         TradeWindowRules.ShowsRepair(keeper).Should().BeFalse();
     }
 
