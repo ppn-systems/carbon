@@ -9,7 +9,6 @@ Carbon.Application.Identity.PasswordChangeService
 Carbon.Application.Parties.PartyInviter
 Carbon.Application.Social.SocialParts
 Carbon.Application.World.Admin.WorldAdminNavigationService
-Carbon.Application.World.Combat.CombatService
 Carbon.Application.World.Commerce.WanderingTraderService
 Carbon.Application.World.Duels.DuelService
 Carbon.Application.World.Fishing.CatchBag

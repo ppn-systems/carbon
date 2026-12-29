@@ -18,7 +18,7 @@ namespace Carbon.Application.World.Construction;
 internal sealed class TrapBites(
     WorldSimulation simulation,
     TrapField traps,
-    CombatService combat,
+    CombatAnnouncer announcer,
     StructureStrikes strikes,
     DefenceGrounds grounds,
     WorldBossFight worldBoss,
@@ -49,7 +49,7 @@ internal sealed class TrapBites(
         HealthComponent damaged = new(MathF.Max(0f, health.Current - trapDamage), health.Max);
         simulation.Entities.SetHealth(entity, in damaged);
         simulation.MarkDirty(entity, EntityDirtyMask.Health);
-        combat.QueueCombatHit(position, networkId, networkId, trapDamage, damaged.Current, isCritical: false, isKilled: damaged.IsDead);
+        announcer.QueueCombatHit(position, networkId, networkId, trapDamage, damaged.Current, isCritical: false, isKilled: damaged.IsDead);
         _ = strikes.ByMonster(x, y, TrapWear);
         if (damaged.IsDead)
         {

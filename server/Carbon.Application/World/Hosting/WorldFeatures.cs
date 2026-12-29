@@ -268,7 +268,7 @@ internal sealed class WorldFeatures
     public required CodexDiscoveries Codex { get; init; }
     public required CodexLoader CodexLoader { get; init; }
     public required CodexSaver CodexSaver { get; init; }
-    public required CombatService Combat { get; init; }
+    public required MonsterDamage MonsterDamage { get; init; }
     public required Entity[] CombatHitScratch { get; init; }
     public required ConstructionEngine Construction { get; init; }
     public required PlacementRequests Placements { get; init; }

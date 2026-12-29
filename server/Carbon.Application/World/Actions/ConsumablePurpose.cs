@@ -21,7 +21,7 @@ namespace Carbon.Application.World.Actions;
 internal sealed class ConsumablePurpose(
     AttributeAllocation attributes,
     PlayerUpdateReplicator updates,
-    CombatService combat,
+    CombatAnnouncer announcer,
     WorldSimulation simulation,
     HornUse horns,
     JourneyPreparations journeys,
@@ -29,7 +29,7 @@ internal sealed class ConsumablePurpose(
 {
     private readonly AttributeAllocation _attributes = attributes ?? throw new ArgumentNullException(nameof(attributes));
     private readonly PlayerUpdateReplicator _updates = updates ?? throw new ArgumentNullException(nameof(updates));
-    private readonly CombatService _combat = combat ?? throw new ArgumentNullException(nameof(combat));
+    private readonly CombatAnnouncer _announcer = announcer ?? throw new ArgumentNullException(nameof(announcer));
     private readonly WorldSimulation _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
     private readonly HornUse _horns = horns ?? throw new ArgumentNullException(nameof(horns));
     private readonly JourneyPreparations _journeys = journeys ?? throw new ArgumentNullException(nameof(journeys));
@@ -69,7 +69,7 @@ internal sealed class ConsumablePurpose(
         {
             Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
             _updates.StageEquipment(state, position);
-            _combat.QueueSkillCast(position, Vector2.UnitX, state.Session.PlayerNetworkId, (byte)SkillCatalog.VitalSurgeId);
+            _announcer.QueueSkillCast(position, Vector2.UnitX, state.Session.PlayerNetworkId, (byte)SkillCatalog.VitalSurgeId);
         }
 
         return true;

@@ -36,7 +36,7 @@ internal sealed class CommandParts
             new Admin.AdminBag(adminTargets, built.Ground.Tables, built.Ground.Simulation, built.Creature.GroundLoot, bagChanges),
             new Admin.AdminSummons(adminTargets, built.Ground.Simulation, built.Ground.ChunkWorld, built.Creature.CreatureCatalog, built.Creature.Creatures, built.Dependencies.TileSize),
             new Admin.AdminKills(
-                adminTargets, new Admin.AdminSlayer(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.Combat, built.Conflict.Death),
+                adminTargets, new Admin.AdminSlayer(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.CombatAnnouncer, built.Conflict.Death),
                 built.Ground.ActorsByNetworkId, selectors, built.Ground.Players),
             new Admin.AdminVitals(adminTargets, built.Ground.Simulation, boutExits, built.Environment.Revival, built.Character.Changes),
             new Admin.AdminStatusEffects(adminTargets, built.Character.StatusEffects, boutExits),

@@ -17,7 +17,7 @@ namespace Carbon.Host.Tests;
 
 /// <summary>
 /// ADR-044 (audit round 3, ALLOC-11): every kill despawns a monster, and the spawner brings another one to the area. The tick guards never see this, because nothing dies in their windows, so this guard kills
-/// every live monster through the real world (as <c>CombatService</c> does: dead, then despawned) and measures a whole
+/// every live monster through the real world (as <c>MonsterDamage</c> does: dead, then despawned) and measures a whole
 /// kill-and-respawn cycle.
 /// </summary>
 public sealed class RespawnAllocationTests(ITestOutputHelper output)

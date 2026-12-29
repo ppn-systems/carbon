@@ -207,7 +207,7 @@ internal sealed class FallScene(TranscriptSink text, ManualClock clock, GameEcon
             return (monster, id);
         }
 
-        void Hit(ulong connection, Entity monster, float damage) => _ = world.Features.Combat.ApplyMonsterHits(
+        void Hit(ulong connection, Entity monster, float damage) => _ = world.Features.MonsterDamage.ApplyMonsterHits(
             Player(connection), world.Simulation.Entities.GetTransform(Hero(connection)).Position, Vector2.UnitX, [monster], damage,
             isCritical: false, knockbackSpeed: 0f);
 

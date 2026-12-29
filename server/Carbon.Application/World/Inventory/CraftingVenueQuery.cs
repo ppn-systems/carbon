@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Items.Forge;
-using Carbon.Contracts.Maps.Building;
 using Carbon.Economy.Vendor;
 using Carbon.Items.Crafting;
 using Carbon.Items.Repair;
@@ -41,23 +40,11 @@ internal sealed class CraftingVenueQuery
     /// <summary>Gets whether a forge-artisan NPC or an intact forge anvil is within reach of <paramref name="worldPos"/>.</summary>
     public bool IsNearForgeStation(Vector2 worldPos) => this.IsCraftingStationAvailable(CraftingStation.Forge, worldPos);
 
-    /// <summary>
-    /// Gets the tier of the <paramref name="venue"/> in reach of <paramref name="worldPos"/> (ADR-028): a blacksmith
-    /// (forge-artisan NPC) for <see cref="RepairVenue.Blacksmith"/>; an intact forge anvil, else a workbench, for
-    /// <see cref="RepairVenue.Station"/>. Reach and tiers come from <c>repair.json → stations</c>. <c>0</c> when none is in reach.
-    /// </summary>
+    /// <summary>Gets the tier of the <paramref name="venue"/> in reach of <paramref name="worldPos"/> (<see cref="RepairVenueRule"/>).</summary>
     public int GetRepairStationTier(Vector2 worldPos, RepairVenue venue, RepairTable table)
     {
         ArgumentNullException.ThrowIfNull(table);
-        float reach = table.Stations.BlacksmithReach;
-        return venue switch
-        {
-            RepairVenue.Blacksmith => _hasNearbyNpc(worldPos, reach, NpcCapabilities.ForgeArtisan) ? table.Stations.Blacksmith : 0,
-            RepairVenue.Station when this.IsNearStructure(worldPos, StructureKind.ForgeAnvil, table.Stations.StationReachTiles) => table.Stations.ForgeAnvil,
-            RepairVenue.Station when this.IsNearStructure(worldPos, StructureKind.Workbench, table.Stations.StationReachTiles) => table.Stations.Workbench,
-            RepairVenue.None or RepairVenue.Station or RepairVenue.Blacksmith => 0,
-            _ => 0,
-        };
+        return RepairVenueRule.TierOf(venue, table.Stations, _hand, worldPos, _hasNearbyNpc);
     }
 
     /// <summary>Gets how much more a craft at <paramref name="worldPos"/> teaches: more inside a workshop.</summary>
@@ -67,7 +54,4 @@ internal sealed class CraftingVenueQuery
         int tileY = (int)MathF.Floor(worldPos.Y / _tileSize);
         return RoomRoleClassifier.Classify(_buildings, tileX, tileY).Role == RoomRole.Workshop ? 1.25f : 1f;
     }
-
-    private bool IsNearStructure(Vector2 worldPos, StructureKind type, int reachTiles) =>
-        _hand.TryFindPiece(worldPos, type, type, new ThingReach(reachTiles, ReachMeasure.TileSquare), out _, out _);
 }
