@@ -65,7 +65,6 @@ World.Duels <> World.Players
 World.Enchanting <> World.Players
 World.Farming <> World.Persistence
 World.FastTravel <> World.Players
-World.Fishing <> World.Players
 World.Loot <> World.Players
 World.Loot <> World.Replication
 World.Mounts <> World.Players

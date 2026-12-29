@@ -8,7 +8,6 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Construction;
-using Carbon.Application.World.Fishing;
 using Carbon.Contracts.Maps.Days;
 using Carbon.Contracts.Entities.Vitals;
 using Carbon.Economy.Currency;

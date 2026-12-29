@@ -3,7 +3,7 @@
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Simulation.Fishing;
 
-namespace Carbon.Application.World.Fishing;
+namespace Carbon.Application.World.Players;
 
 /// <summary>The contest on one line (ADR-208). The fish is known here and nowhere else until it is landed.</summary>
 /// <param name="setup">What the angler was sent.</param>

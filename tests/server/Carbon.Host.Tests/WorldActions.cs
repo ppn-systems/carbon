@@ -9,7 +9,6 @@ using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Creative;
-using Carbon.Application.World.Fishing;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Simulation.Fishing;

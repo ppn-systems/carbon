@@ -4,7 +4,7 @@ using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Maps.Biomes;
 using Carbon.Simulation.World;
 
-namespace Carbon.Application.World.Fishing;
+namespace Carbon.Application.World.Players;
 
 /// <summary>One player's running cast (ADR-083). <c>default</c> means no cast.</summary>
 internal struct FishingLine
