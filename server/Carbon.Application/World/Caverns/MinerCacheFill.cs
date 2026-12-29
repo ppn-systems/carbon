@@ -3,6 +3,7 @@
 using System;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Storage;
+using Carbon.Economy.Chests;
 using Carbon.Maps.Building.Storage;
 using Carbon.Primitives.Random;
 

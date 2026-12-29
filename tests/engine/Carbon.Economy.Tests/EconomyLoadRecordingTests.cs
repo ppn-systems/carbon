@@ -21,7 +21,7 @@ public sealed class EconomyLoadRecordingTests : IDisposable
     private static readonly string[] s_documents =
     [
         "items", "recipes", "economy", "crafting_fees", "loot", "enhancement", "repair", "traders", "enchantments", "lucky_wheel",
-        "lucky_wheel_odds", "fishing", "treasure", "item_sets", "tower", "gems", "world_boss", "seasons", "festival", "rift",
+        "lucky_wheel_odds", "fishing", "treasure", "village_chests", "item_sets", "tower", "gems", "world_boss", "seasons", "festival", "rift",
     ];
 
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("carbon-economy-load-");
@@ -89,10 +89,10 @@ public sealed class EconomyLoadRecordingTests : IDisposable
             GameEconomy economy = load();
             object?[] optional =
             [
-                economy.Traders, economy.LuckyWheelOdds, economy.Fishing, economy.Treasure, economy.Tower, economy.WorldBoss,
+                economy.Traders, economy.LuckyWheelOdds, economy.Fishing, economy.Treasure, economy.VillageChests, economy.Tower, economy.WorldBoss,
                 economy.Seasons, economy.Festivals, economy.Rift,
             ];
-            string[] names = ["traders", "odds", "fishing", "treasure", "tower", "world boss", "seasons", "festivals", "rift"];
+            string[] names = ["traders", "odds", "fishing", "treasure", "village chests", "tower", "world boss", "seasons", "festivals", "rift"];
             string absent = string.Join(", ", names.Where((_, i) => optional[i] is null));
             return absent.Length == 0 ? "loaded" : $"loaded without {absent}";
         }
