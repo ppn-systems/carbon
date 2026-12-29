@@ -5,18 +5,31 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Application.World.Admin;
+using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Social.Notices;
+using Carbon.Creatures;
+using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
-using Carbon.Maps.Generators;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
+using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks.Places;
 using Carbon.Progression.Actors;
+using Carbon.Simulation.ECS;
+using Carbon.Simulation.ECS.Components;
+using Carbon.Simulation.World;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -92,6 +105,132 @@ public sealed class InnWorldTests
                 surface.TrySampleSpawnBiome(new Vector2((fx + dx + 0.5f) * 32f, (fy + dy + 0.5f) * 32f), out _)
                     .Should().BeFalse();
             }
+        }
+    }
+
+    [Fact]
+    public async Task Innkeeper_UnderAPlayersAndAMonstersBlows_IsLeftWhole()
+    {
+        (JourneyWorlds worlds, _, _) = await ArriveAsync().ConfigureAwait(true);
+        WorldSimulation simulation = worlds.World.Simulation;
+        ulong keeperId = Keepers(worlds).Single();
+        simulation.TryGetEntityByNetworkId(keeperId, out Entity keeper).Should().BeTrue();
+        Vector2 at = simulation.Entities.GetTransform(keeper).Position;
+        float whole = simulation.Entities.GetHealth(keeper).Current;
+        worlds.StandAt(at + new Vector2(20f, 0f));
+        Entity monster = SpawnMonster(simulation, "gnoll_warchief", at - new Vector2(16f, 0f));
+        float monsterWhole = simulation.Entities.GetHealth(monster).Current;
+        float heroWhole = simulation.Entities.GetHealth(worlds.Hero.Entity).Current;
+
+        bool monsterStruck = false;
+        bool heroStruck = false;
+        for (int i = 0; i < 300 && !(monsterStruck && heroStruck); i++)
+        {
+            _ = worlds.Directory.EnqueueAttackInput(JourneyWorlds.Conn, keeperId, at, 0);
+            worlds.Directory.StepFixedTick();
+            monsterStruck |= simulation.Entities.GetHealth(monster).Current < monsterWhole;
+            heroStruck |= simulation.Entities.GetHealth(worlds.Hero.Entity).Current < heroWhole;
+        }
+
+        monsterStruck.Should().BeTrue("the traveller's blows went through where the keeper stands");
+        heroStruck.Should().BeTrue("the monster struck from the other side of him");
+        simulation.Entities.GetHealth(keeper).Current.Should().Be(whole);
+    }
+
+    [Fact]
+    public async Task Inn_WhenLeftAndComeBackTo_HasTheSameOneKeeper()
+    {
+        (JourneyWorlds worlds, PlaceSite site, _) = await ArriveAsync().ConfigureAwait(true);
+        (int cx, int cy) = (Chunk2D.ToChunkCoord(site.TileX), Chunk2D.ToChunkCoord(site.TileY));
+
+        worlds.StandOn(site.TileX + 2000, site.TileY);
+        Step(worlds, 90);
+        worlds.World.Chunks.Chunks.TryGet(cx, cy, out _).Should().BeFalse("the inn's ground was let go");
+        worlds.StandOn(site.TileX, site.TileY + 1);
+        Step(worlds, 90);
+
+        Keepers(worlds).Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task Inn_ForAStranger_KeepsItsCounterAndWallsFromBlowsAndBuilding()
+    {
+        (JourneyWorlds worlds, PlaceSite site, _) = await ArriveAsync().ConfigureAwait(true);
+        (int x, int y) = Pieces(worlds, site, StructureKind.InnCounter).First();
+        (int doorX, int doorY) = (site.TileX, site.TileY - 1);
+        worlds.StandOn(x, y + 1);
+        worlds.Hero.Inventory.SetSlot(0, new ItemSlot(StarterGameCatalog.WoodHammer, 1, 0UL, 120f));
+        worlds.Hero.Inventory.SetSlot(1, new ItemSlot(StarterGameCatalog.WoodLog, 40));
+        worlds.Hero.Inventory.SetSlot(2, new ItemSlot(StarterGameCatalog.WoodAxe, 1, 0UL, 120f));
+        worlds.World.TrySelectHotbarSlot(JourneyWorlds.Conn, 0).Should().Be(OpStatus.Ok);
+        StructureTile counter = Piece(worlds, x, y);
+
+        ValueTask<WorldMutationOutcome> build = worlds.World.SubmitPlaceStructureAsync(JourneyWorlds.Conn, x, y, StructureKind.WoodWall);
+        Step(worlds, 1);
+        (await build.ConfigureAwait(true)).Status.Should().NotBe(OpStatus.Ok, "nothing is built over the counter");
+        worlds.World.TryDemolishStructure(JourneyWorlds.Conn, x, y).Status.Should().NotBe(OpStatus.Ok);
+        worlds.World.TryDemolishStructure(JourneyWorlds.Conn, doorX, doorY).Status.Should().NotBe(OpStatus.Ok);
+
+        // The same swings bite into a counter the traveller owns.
+        (int ox, int oy) = JourneyWorlds.OpenGround(worlds.World, site.TileX + 12, site.TileY);
+        worlds.PlaceOwned(ox, oy, StructureKind.WoodWall);
+        worlds.World.TrySelectHotbarSlot(JourneyWorlds.Conn, 2).Should().Be(OpStatus.Ok);
+        float ownWhole = Piece(worlds, ox, oy).CurrentDurability;
+        worlds.StandOn(ox - 1, oy);
+        Swing(worlds, ox, oy);
+        Piece(worlds, ox, oy).CurrentDurability.Should().BeLessThan(ownWhole, "the axe marks a wall of one's own");
+        worlds.StandOn(x, y + 1);
+        Swing(worlds, x, y);
+
+        Piece(worlds, x, y).CurrentDurability.Should().Be(counter.CurrentDurability);
+        Piece(worlds, x, y).Type.Should().Be(StructureKind.InnCounter);
+        Piece(worlds, doorX, doorY).Category.Should().Be(StructureCategory.Door);
+    }
+
+    [Fact]
+    public async Task InnBed_AlreadySleptIn_IsNotGivenToASecondTraveller()
+    {
+        const ulong second = JourneyWorlds.Conn + 1UL;
+        (JourneyWorlds worlds, PlaceSite site, _) = await ArriveAsync().ConfigureAwait(true);
+        (int bx, int by) = Pieces(worlds, site, StructureKind.WoodBed).First();
+        Sleep(worlds, (bx, by));
+        CharacterRecord other = new(
+            Guid.NewGuid(), Guid.NewGuid(), "Guest", 1, new CharacterLook(1, 0, []), (bx + 0.5f) * 32f, (by + 0.5f) * 32f,
+            100f, 100f, 0, [], ManualClock.DefaultStart, WorldId: "overworld");
+        worlds.Directory.TryEnterWorld(second, other).Status.Should().Be(OpStatus.Ok);
+        worlds.World.Players.TryGetByConnection(second, out PlayerState? guest).Should().BeTrue();
+        worlds.World.Simulation.Entities.SetTransform(guest!.Entity, new Transform2D(new Vector2((bx + 0.5f) * 32f, (by + 0.5f) * 32f)));
+
+        _ = worlds.World.TrySetResting(second, rest: true);
+
+        bool sharesTheBed = guest.RestMode is RestMode.Sleeping or RestMode.SleepingComfortable &&
+            guest.RestBedTileX == worlds.Hero.RestBedTileX && guest.RestBedTileY == worlds.Hero.RestBedTileY;
+        sharesTheBed.Should().BeFalse();
+    }
+
+    private static List<ulong> Keepers(JourneyWorlds worlds) =>
+    [
+        .. worlds.Sink.Spawns.Select(spawn => spawn.Snapshot)
+            .Where(snapshot => snapshot.Kind == EntityKind.Npc && snapshot.ArchetypeId == WorldActorCatalog.Innkeeper)
+            .Select(snapshot => snapshot.NetworkId).Distinct(),
+    ];
+
+    private static Entity SpawnMonster(WorldSimulation simulation, string id, Vector2 at)
+    {
+        CreatureContent creatures = TestCreatures.WithoutWanderers();
+        ushort index = creatures.Catalog.GetIndex(id);
+        ScaledMonsterStats stats = new MonsterScaling(creatures.Spawning).Compute(0f, false, creatures.Catalog.GetDefinition(index));
+        return MonsterFactory.Spawn(
+            simulation, creatures.Catalog,
+            new MonsterBirth(index, at, stats, creatures.Spawning.MonsterLayer, creatures.Spawning.TargetLayerMask));
+    }
+
+    private static void Swing(JourneyWorlds worlds, int tileX, int tileY)
+    {
+        for (int i = 0; i < 90; i++)
+        {
+            _ = worlds.Directory.EnqueueAttackInput(JourneyWorlds.Conn, 0UL, new Vector2((tileX + 0.5f) * 32f, (tileY + 0.5f) * 32f), 0);
+            worlds.Directory.StepFixedTick();
         }
     }
 

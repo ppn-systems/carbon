@@ -19,7 +19,8 @@ no roof, no bed and nobody who knows the way.
   `InnSites.SiteClearance` from shrines, balloons, cave mouths and outposts.
 - **D2 The house.** A stone house with a wooden floor, in the style of the desert villages in the mesa and of the snow
   villages elsewhere, with one thing in one place: the beds along the back wall with a free tile between them,
-  one rug and one wall light; behind a low wall the kitchen, with a shelf, a stove and the innkeeper behind one
+  one rug and one wall light (a wall torch turned to a side wall is drawn against that wall; players cannot turn
+  theirs); behind a low wall the kitchen, with a shelf, a stove and the innkeeper behind one
   long counter; and two chairs facing each other at the hearth. A guest walks from the door to the
   counter and to every bed. Two variants have two beds and two have three, each also mirrored. Outside, one porch before
   the door with a torch on each side, the sign, the board, and seats about a campfire. The ways from the step to the
@@ -28,11 +29,14 @@ no roof, no bed and nobody who knows the way.
   opens the door and uses what is in it, and nobody takes them down.
 - **D3 The beds.** Sleeping there is free and is sleep under a roof (ADR-206). A world's bed never becomes home
   (ADR-139), so the recall scroll still goes where it did.
-- **D4 The innkeeper.** One villager (`WorldActorCatalog.Innkeeper`) who cannot be harmed, and who trades both ways by
-  the trader profile `innkeeper`, over the counter (the owner's wish). He sells warm food, bread, torches, bandages and
-  small healing potions at village prices. He buys what a traveller gathers in the wild (food, plants, crops, seeds,
-  wood, stone, fuel, cloth, hides and rope), never weapons, armour, gems, tomes or boss trophies, at 25 % of the base
-  price: less than any village trader who buys the same, so the way to a village still pays.
+- **D4 The innkeeper.** One villager (`WorldActorCatalog.Innkeeper`) who cannot be harmed (like every villager, he
+  is on a layer that no blow, shot, skill, pet or monster looks for), and who trades both ways by the trader profile
+  `innkeeper`, over the counter (the owner's wish). He sells warm food, bread, torches, bandages and small healing
+  potions at village prices. Bread, stew, bandages and small potions are sold in villages too; apart from the
+  wandering trader, no other stock overlaps, and his only in these four. He buys what a traveller gathers in the wild
+  (food, plants, crops, seeds, wood, stone, fuel, cloth, hides and rope), never weapons, armour, gems, tomes or boss
+  trophies, at 25 % of the base price: less than any village trader who buys the same, so the way to a village still
+  pays.
 - **D5 The board.** It tells the way to the nearest village and the nearest cave mouth: a compass direction and a
   distance rounded to `Waymark.DistanceStep` tiles. A village is named only when the player has seen it. It puts
   nothing on the map. The client works the answer out from the seed, off the frame, and keeps it; nothing is sent.

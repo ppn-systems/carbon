@@ -302,14 +302,26 @@ public sealed class ConfigIntegrityTests
             catalog.TryGet(id, out _).Should().BeTrue($"profile '{id}' must exist in traders.json");
         }
 
+        // A lone inn serves these far from any village, though a village stocks them too (ADR-212 D4).
+        HashSet<uint> innAlsoSells = [];
+        foreach (string code in (string[])["bread", "stew", "silk_bandage", "small_health_potion"])
+        {
+            ShippedConfig.Items.TryGetByCode(code, out ItemCatalogEntry? item).Should().BeTrue();
+            _ = innAlsoSells.Add(item!.Id);
+        }
+
         Dictionary<uint, string> seenItems = [];
         foreach (TraderProfile profile in catalog.Profiles)
         {
             profile.Slots.Should().BeLessThanOrEqualTo(TraderCatalog.MaxSlots);
-            // The wandering trader resells ingots and saplings on a rare visit (ADR-089 D4), and a lone inn serves food
-            // and torches far from any village (ADR-212 D4), so only village traders are held to one seller per item.
-            foreach (TraderStockEntry entry in profile.Id is "wanderer" or "innkeeper" ? [] : profile.Entries)
+            // The wandering trader resells ingots and saplings on a rare visit (ADR-089 D4).
+            foreach (TraderStockEntry entry in profile.Id == "wanderer" ? [] : profile.Entries)
             {
+                if (profile.Id == TraderProfiles.Innkeeper && innAlsoSells.Contains(entry.ItemId))
+                {
+                    continue;
+                }
+
                 seenItems.TryAdd(entry.ItemId, profile.Id).Should().BeTrue(
                     $"item {entry.ItemId} is stocked by '{seenItems.GetValueOrDefault(entry.ItemId)}' and '{profile.Id}'");
             }

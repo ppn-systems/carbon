@@ -57,6 +57,59 @@ public sealed class InnCounterReachTests
         }
     }
 
+    [Theory]
+    [InlineData((byte)0)]
+    [InlineData((byte)1)]
+    [InlineData((byte)2)]
+    [InlineData((byte)3)]
+    public void Keeper_IsNotReachedFromOutsideTheHouse(byte variant)
+    {
+        ProceduralWorldGenerator generator = SharedGenerators.ForSeed(1337UL);
+        InnSites sites = (InnSites)generator.Places[0];
+        PlaceSite inn = First(sites, variant);
+        ChunkWorld2D world = new(generator);
+        _ = new GeneratedSiteStreamer(world).EnsureAround(Chunk2D.ToChunkCoord(inn.TileX), Chunk2D.ToChunkCoord(inn.TileY), 1);
+        float tile = world.TileSize;
+        (int keeperX, int keeperY) = sites.KeeperTile(in inn);
+        Vector2 keeper = new((keeperX + 0.5f) * tile, (keeperY + 0.5f) * tile);
+        (int left, int top) = (inn.TileX - InnLayouts.DoorX, inn.TileY - InnLayouts.DoorstepY);
+        int span = (int)(InteractionReach.TalkPx / tile) + 1;
+        List<(int X, int Y)> reached = [];
+        for (int y = keeperY - span; y <= keeperY + span; y++)
+        {
+            for (int x = keeperX - span; x <= keeperX + span; x++)
+            {
+                bool outside = x < left || x >= left + InnLayouts.Width || y < top || y >= inn.TileY - 1;
+                Vector2 stranger = new((x + 0.5f) * tile, (y + 0.5f) * tile);
+                if (outside && world.Hand.ReachesPoint(stranger, keeper, InteractionReach.TalkPx))
+                {
+                    reached.Add((x - left, y - top));
+                }
+            }
+        }
+
+        reached.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Inn_BuiltAgainOverItsOwnPieces_IsToldOfOnceMore()
+    {
+        ProceduralWorldGenerator generator = SharedGenerators.ForSeed(1337UL);
+        PlaceSite inn = First((InnSites)generator.Places[0], 0);
+        ChunkWorld2D world = new(generator);
+        (int cx, int cy) = (Chunk2D.ToChunkCoord(inn.TileX), Chunk2D.ToChunkCoord(inn.TileY));
+        int told = 0;
+        GeneratedSiteStreamer first = new(world, onPlaceRaised: (_, site) => told += site == inn ? 1 : 0);
+        _ = first.EnsureAround(cx, cy, 1);
+        _ = first.EnsureAround(cx, cy, 1);
+        told.Should().Be(1, "a running world builds a place once");
+
+        // A restarted world starts with a new streamer over the pieces it kept, and staffs the house again.
+        _ = new GeneratedSiteStreamer(world, onPlaceRaised: (_, site) => told += site == inn ? 1 : 0).EnsureAround(cx, cy, 1);
+
+        told.Should().Be(2);
+    }
+
     private static PlaceSite First(InnSites sites, byte variant)
     {
         for (int cellY = -3; cellY < 3; cellY++)
