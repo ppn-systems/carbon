@@ -264,6 +264,9 @@ public sealed class WorldSceneRenderer : IDisposable
     /// <summary>Gets the terrain meshes, none before the first draw (tests).</summary>
     internal ChunkTerrainRenderer? Terrain => _gpuReady ? _terrainRenderer : null;
 
+    /// <summary>Waits for every requested VFX sheet from warm-up frames to finish loading and upload (tests).</summary>
+    internal void WaitForPendingLoads() => _vfx.WaitForAsked();
+
     /// <summary>Marks the terrain meshes around a modified chunk to be baked again (nothing is cached before the first draw).</summary>
     public void InvalidateChunk(int chunkX, int chunkY)
     {

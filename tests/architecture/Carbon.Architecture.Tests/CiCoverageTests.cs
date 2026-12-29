@@ -158,7 +158,7 @@ public sealed partial class CiCoverageTests
         Dictionary<string, string> allJobs = CiJobs();
         KeyValuePair<string, string>[] planned = [.. allJobs.Where(job => job.Value.Contains("shards.py run ", StringComparison.Ordinal))];
 
-        planned.Select(job => job.Key).Should().Contain(["test-desktop", "test-host"]);
+        planned.Select(job => job.Key).Should().Contain(["test-engine-maps", "test-desktop", "test-host"]);
         foreach ((string id, string job) in planned)
         {
             Match shared = PlannedJob().Match(job);
@@ -182,14 +182,14 @@ public sealed partial class CiCoverageTests
     }
 
     [Fact]
-    public void EngineSuite_MatrixFiltersPartitionEveryTest()
+    public void EngineSuites_CoverMapsAndCoreWithoutOverlap()
     {
-        string engine = CiJobs()["test-engine"];
+        Dictionary<string, string> jobs = CiJobs();
 
-        engine.Should().Contain("filter: \"FullyQualifiedName~Carbon.Maps.Tests.\"")
-            .And.Contain("filter: \"FullyQualifiedName!~Carbon.Maps.Tests.\"",
-                "the two parts of test-engine must form an exact complement so no engine test is skipped or run twice")
-            .And.Contain("run: dotnet test tests/Carbon.Engine.Tests.slnx -c Release --no-build --filter \"${{ matrix.part.filter }}\"");
+        jobs["test-fast-suites"].Should().Contain(
+            "run: dotnet test tests/Carbon.Engine.Tests.slnx -c Release --no-build --filter \"FullyQualifiedName!~Carbon.Maps.Tests.\"");
+        jobs["test-engine-maps"].Should().Contain(
+            "run: python3 -I tools/ci/shards.py run tests/engine/Carbon.Maps.Tests/Carbon.Maps.Tests.csproj --job ${{ matrix.job }}/2");
     }
 
     [Fact]
@@ -200,6 +200,13 @@ public sealed partial class CiCoverageTests
         int.Parse(TimeoutMinutes().Match(smoke).Groups[1].Value, CultureInfo.InvariantCulture).Should().BeLessThanOrEqualTo(12);
         int[] kept = [.. RetentionDays().Matches(smoke).Select(match => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture))];
         kept.Should().NotBeEmpty().And.OnlyContain(days => days <= 7, "a week is enough to read why a scene failed");
+
+        Match sharded = SmokeShard().Match(smoke);
+        if (sharded.Success)
+        {
+            int shards = int.Parse(sharded.Groups["shards"].Value, CultureInfo.InvariantCulture);
+            smoke.Should().Contain($"\n        shard: [{string.Join(", ", Enumerable.Range(1, shards))}]\n", "smoke must run every shard");
+        }
     }
 
     /// <summary>The text of each job of the workflow, by its id.</summary>
@@ -221,6 +228,9 @@ public sealed partial class CiCoverageTests
 
     [GeneratedRegex(@"--exclude (?<prefix>\S+)")]
     private static partial Regex Excluded();
+
+    [GeneratedRegex(@"--shard ""\$\{\{ matrix\.shard \}\}/(?<shards>\d+)""")]
+    private static partial Regex SmokeShard();
 
     [GeneratedRegex(@"timeout-minutes: (\d+)")]
     private static partial Regex TimeoutMinutes();

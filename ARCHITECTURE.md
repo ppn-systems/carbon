@@ -263,24 +263,26 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    scope["Scope & Tree-Dedup (tools/ci/scope.py)"] --> analyze["Analyze (TreatWarningsAsErrors + Roslyn Guards)"]
+    scope["Scope & Tree-Dedup (tools/ci/scope.py)"] --> analyze["Analyze (core + client, TreatWarningsAsErrors)"]
     scope --> docker["Docker Native AOT (--verify-boot)"]
     scope --> build["Build Once (layer and test solutions)"]
-    scope --> dbg["Build Debug (Host, Desktop & Debug Overrides)"]
-    build --> fast["Test Fast Suites (Contracts, Graphics, Server Config)"]
+    scope --> dbghost["Build Debug Host"]
+    scope --> dbgtest["Test Debug Build (Client + Debug Overrides)"]
+    build --> fast["Test Fast Suites (Contracts, Engine Core, Graphics, Server Config, Load Bots)"]
     build --> arch["Test Architecture"]
-    build --> engine["Test Engine (maps + core)"]
+    build --> emaps["Sharded Engine Maps (2 jobs)"]
     build --> desktop["Sharded Desktop (3 jobs)"]
-    build --> live["Live Loopback & Load Bots"]
-    build --> host["Sharded Server (3 jobs)"]
+    build --> live["Two Live Loopback Clients"]
+    build --> host["Sharded Server (5 jobs)"]
     build --> pg["PostgreSQL 17 Stores"]
-    build --> smoke["Headless Xvfb GL Smoke (tools/screenshots/smoke.sh)"]
-    dbg --> smoke
+    build --> smoke["Headless Xvfb GL Smoke (2 shards, tools/screenshots/smoke.sh)"]
+    dbghost --> smoke
     analyze --> ok["CI OK"]
     docker --> ok
+    dbgtest --> ok
     fast --> ok
     arch --> ok
-    engine --> ok
+    emaps --> ok
     desktop --> ok
     live --> ok
     host --> ok
