@@ -186,7 +186,7 @@ public sealed partial class CiCoverageTests
     {
         Dictionary<string, string> jobs = CiJobs();
 
-        jobs["test-engine-core"].Should().Contain(
+        jobs["test-fast-suites"].Should().Contain(
             "run: dotnet test tests/Carbon.Engine.Tests.slnx -c Release --no-build --filter \"FullyQualifiedName!~Carbon.Maps.Tests.\"");
         jobs["test-engine-maps"].Should().Contain(
             "run: python3 -I tools/ci/shards.py run tests/engine/Carbon.Maps.Tests/Carbon.Maps.Tests.csproj --job ${{ matrix.job }}/2");

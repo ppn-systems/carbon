@@ -268,11 +268,10 @@ flowchart LR
     scope --> build["Build Once (layer and test solutions)"]
     scope --> dbghost["Build Debug Host"]
     scope --> dbgtest["Test Debug Build (Client + Debug Overrides)"]
-    build --> fast["Test Fast Suites (Contracts, Graphics, Server Config, Load Bots)"]
+    build --> fast["Test Fast Suites (Contracts, Engine Core, Graphics, Server Config, Load Bots)"]
     build --> arch["Test Architecture"]
-    build --> ecore["Test Engine Core"]
     build --> emaps["Sharded Engine Maps (2 jobs)"]
-    build --> desktop["Sharded Desktop (4 jobs)"]
+    build --> desktop["Sharded Desktop (3 jobs)"]
     build --> live["Two Live Loopback Clients"]
     build --> host["Sharded Server (5 jobs)"]
     build --> pg["PostgreSQL 17 Stores"]
@@ -283,7 +282,6 @@ flowchart LR
     dbgtest --> ok
     fast --> ok
     arch --> ok
-    ecore --> ok
     emaps --> ok
     desktop --> ok
     live --> ok

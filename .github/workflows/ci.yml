@@ -423,7 +423,7 @@ jobs:
   test-fast-suites:
     name: Test fast suites
     needs: [changes, build-all]
-    if: needs.changes.outputs.dedup_hit != 'true' && (needs.changes.outputs.contracts == 'true' || needs.changes.outputs.graphics == 'true' || needs.changes.outputs.server == 'true' || needs.changes.outputs.desktop == 'true')
+    if: needs.changes.outputs.dedup_hit != 'true' && (needs.changes.outputs.contracts == 'true' || needs.changes.outputs.engine == 'true' || needs.changes.outputs.graphics == 'true' || needs.changes.outputs.server == 'true' || needs.changes.outputs.desktop == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -433,6 +433,7 @@ jobs:
         with:
           restore: >-
             ${{ needs.changes.outputs.contracts == 'true' && 'tests/Carbon.Contracts.Tests.slnx' || '' }}
+            ${{ needs.changes.outputs.engine == 'true' && 'tests/Carbon.Engine.Tests.slnx' || '' }}
             ${{ needs.changes.outputs.graphics == 'true' && 'tests/Carbon.Graphics.Tests.slnx' || '' }}
             ${{ needs.changes.outputs.server == 'true' && 'tests/Carbon.Server.Tests.slnx' || '' }}
             ${{ needs.changes.outputs.desktop == 'true' && 'tests/Carbon.LoadBots.Tests.slnx' || '' }}
@@ -440,6 +441,10 @@ jobs:
         id: contracts
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' && needs.changes.outputs.contracts == 'true' }}
         run: dotnet test tests/Carbon.Contracts.Tests.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results/contracts
+      - name: Test engine (core)
+        id: engine-core
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' && needs.changes.outputs.engine == 'true' }}
+        run: dotnet test tests/Carbon.Engine.Tests.slnx -c Release --no-build --filter "FullyQualifiedName!~Carbon.Maps.Tests." --logger "trx" --results-directory artifacts/test-results/engine-core
       - name: Test graphics
         id: graphics
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' && needs.changes.outputs.graphics == 'true' }}
@@ -457,6 +462,7 @@ jobs:
         env:
           SUITES: >-
             ${{ needs.changes.outputs.contracts == 'true' && format('contracts=artifacts/test-results/contracts={0}', steps.contracts.outcome) || '' }}
+            ${{ needs.changes.outputs.engine == 'true' && format('engine-core=artifacts/test-results/engine-core={0}', steps.engine-core.outcome) || '' }}
             ${{ needs.changes.outputs.graphics == 'true' && format('graphics=artifacts/test-results/graphics={0}', steps.graphics.outcome) || '' }}
             ${{ needs.changes.outputs.server == 'true' && format('server-config=artifacts/test-results/server-config={0}', steps.server-config.outcome) || '' }}
             ${{ needs.changes.outputs.desktop == 'true' && format('load-bots=artifacts/test-results/load-bots={0}', steps.load-bots.outcome) || '' }}
@@ -497,35 +503,6 @@ jobs:
         with:
           name: test-results-architecture
           path: artifacts/test-results/architecture
-          if-no-files-found: ignore
-          retention-days: 1
-
-  test-engine-core:
-    name: Test engine (core)
-    needs: [changes, build-all]
-    if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.engine == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - id: prepare
-        uses: ./.github/actions/prepare-tests
-        with:
-          restore: tests/Carbon.Engine.Tests.slnx
-      - name: Test engine
-        id: engine
-        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-        run: dotnet test tests/Carbon.Engine.Tests.slnx -c Release --no-build --filter "FullyQualifiedName!~Carbon.Maps.Tests." --logger "trx" --results-directory artifacts/test-results/engine-core
-      - name: Name the suite if it failed or ran no test
-        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-        run: python3 -I tools/ci/trx.py check "engine-core=artifacts/test-results/engine-core=${{ steps.engine.outcome }}"
-      - name: Upload test results
-        if: always()
-        continue-on-error: true
-        uses: actions/upload-artifact@v7
-        with:
-          name: test-results-engine-core
-          path: artifacts/test-results/engine-core
           if-no-files-found: ignore
           retention-days: 1
 
@@ -570,14 +547,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: [1, 2, 3, 4]
+        job: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - id: prepare
         uses: ./.github/actions/prepare-tests
       - name: Test desktop
         id: test
-        run: python3 -I tools/ci/shards.py run tests/Carbon.Desktop.Tests.slnx --job ${{ matrix.job }}/4 --exclude Carbon.Desktop.Tests.Live. --results artifacts/test-results/desktop
+        run: python3 -I tools/ci/shards.py run tests/Carbon.Desktop.Tests.slnx --job ${{ matrix.job }}/3 --exclude Carbon.Desktop.Tests.Live. --results artifacts/test-results/desktop
       - name: Name the suite if it failed or ran no test
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         run: python3 -I tools/ci/trx.py check "desktop=artifacts/test-results/desktop=${{ steps.test.outcome }}"
@@ -765,7 +742,7 @@ jobs:
   # deletes the build output, and on a green run the test results.
   ci-ok:
     name: CI OK
-    needs: [changes, lint-workflows, docker-image, analyze, build-all, build-debug-host, test-debug, test-fast-suites, test-architecture, test-engine-core, test-engine-maps, test-desktop, test-live, test-host, test-postgres, smoke]
+    needs: [changes, lint-workflows, docker-image, analyze, build-all, build-debug-host, test-debug, test-fast-suites, test-architecture, test-engine-maps, test-desktop, test-live, test-host, test-postgres, smoke]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -786,7 +763,6 @@ jobs:
             "${{ needs.test-debug.result }}" \
             "${{ needs.test-fast-suites.result }}" \
             "${{ needs.test-architecture.result }}" \
-            "${{ needs.test-engine-core.result }}" \
             "${{ needs.test-engine-maps.result }}" \
             "${{ needs.test-desktop.result }}" \
             "${{ needs.test-live.result }}" \

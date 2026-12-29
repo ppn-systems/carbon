@@ -64,4 +64,19 @@ for scene in "${SCENES[@]}"; do
     logs+=("$OUT/$scene.framestats.log")
 done
 python3 -I "$TOOLS/check_frame.py" "${images[@]}"
-python3 -I "$TOOLS/check_frame_stats.py" "$TOOLS/frame-budgets.json" "${logs[@]}"
+BUDGETS="$TOOLS/frame-budgets.json"
+if [[ -n "$SHARD" ]]; then
+    BUDGETS="$SCRATCH/frame-budgets.json"
+    python3 -I - "$TOOLS/frame-budgets.json" "$BUDGETS" "${ALL_SCENES[*]}" "${SCENES[*]}" <<'PY'
+import json, sys
+
+src, dst, all_scenes, shard_scenes = sys.argv[1], sys.argv[2], sys.argv[3].split(), sys.argv[4].split()
+with open(src, encoding="utf-8") as f:
+    full = json.load(f)
+assert set(full) == set(all_scenes), f"frame-budgets.json scenes {sorted(full)} != smoke_scenes.txt {sorted(all_scenes)}"
+with open(dst, "w", encoding="utf-8") as f:
+    json.dump({s: full[s] for s in shard_scenes}, f, indent=2)
+    f.write("\n")
+PY
+fi
+python3 -I "$TOOLS/check_frame_stats.py" "$BUDGETS" "${logs[@]}"

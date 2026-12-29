@@ -178,10 +178,10 @@ Pull requests to `master` are validated by the CI workflow (`.github/workflows/c
 | **Test Debug build** | `Carbon.Desktop` in `Debug` and the `Debug` override tests, in parallel with **Build once** |
 | **Lint workflow YAML** | The workflow files under `.github/` |
 | **Analyze** | Every layer and test solution in `Release` with the analyzers, split across parallel `core` and `client` jobs |
-| **Test fast suites** | Contracts, graphics, server configuration and `tests/Carbon.LoadBots.Tests.slnx`, one after another; the job names each suite that failed |
+| **Test fast suites** | Contracts, engine core, graphics, server configuration and `tests/Carbon.LoadBots.Tests.slnx`, one after another; the job names each suite that failed |
 | **Test architecture** | The repository architecture and living-document guards (`tests/Carbon.Architecture.Tests.slnx`) |
-| **Test engine** | The engine and tool suites split across `test-engine-core` and two `test-engine-maps` shards |
-| **Test desktop** | The desktop suite split across four jobs of several processes |
+| **Test engine** | The map suite split across two `test-engine-maps` shards (with the rest of `tests/Carbon.Engine.Tests.slnx` in **Test fast suites**) |
+| **Test desktop** | The desktop suite split across three jobs of several processes |
 | **Test two live clients** | Two live clients over loopback on a quiet runner |
 | **Test server** | The server suite in five jobs of several processes |
 | **Test PostgreSQL stores** | The PostgreSQL cases of the store tests |
