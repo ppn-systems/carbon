@@ -23,7 +23,6 @@ internal sealed class ZoneWorldSession
     private readonly ServerClock _clock;
     private readonly SwimSession _swim;
     private readonly FlightBody _body;
-    private readonly ConstructionSession _construction;
 
     /// <summary>Initializes the session.</summary>
     public ZoneWorldSession(
@@ -33,7 +32,6 @@ internal sealed class ZoneWorldSession
         ZoneGenerators generators,
         SwimSession swim,
         FlightBody body,
-        ConstructionSession construction,
         ChunkSurroundings surroundings)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
@@ -41,7 +39,6 @@ internal sealed class ZoneWorldSession
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         this.Generators = generators ?? throw new ArgumentNullException(nameof(generators));
         this.Surroundings = surroundings ?? throw new ArgumentNullException(nameof(surroundings));
-        _construction = construction ?? throw new ArgumentNullException(nameof(construction));
         _swim = swim ?? throw new ArgumentNullException(nameof(swim));
         _body = body ?? throw new ArgumentNullException(nameof(body));
     }
@@ -77,7 +74,6 @@ internal sealed class ZoneWorldSession
             Carbon.Maps.Worlds.SkyhavenLayout.MaterializeOverworldSpawnBalloon(_world.ChunkWorld, generator.Structures, _world.ChunkWorld.SpawnTile);
         }
 
-        _construction.ClearLocked();
         this.Surroundings.BeginLocked(_world.ChunkWorld);
         this.Surroundings.RecentreLocked(initialPos);
         _world.Simulation = new WorldSimulation(_clock.TickRate, _avatar.TileSize)
