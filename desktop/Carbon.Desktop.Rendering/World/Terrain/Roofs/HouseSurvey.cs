@@ -8,8 +8,9 @@ using Carbon.Maps.Building;
 namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
 /// <summary>
-/// Keeps the houses in view current: finds them again, and lays out their fronts and irregular roofs, when the grid
-/// changed or the view left the scanned area. Steady frames do nothing.
+/// Keeps the houses in view current: finds them again, and lays out their fronts and irregular roofs, when the plan of
+/// the ground the last survey read changed (<see cref="BuildingGrid.PlanStampOf"/>) or the view left the scanned area.
+/// Steady frames do nothing.
 /// </summary>
 internal sealed class HouseSurvey(
     float tileSize,
@@ -23,11 +24,16 @@ internal sealed class HouseSurvey(
     private const int ScanMargin = 12;
     private const int ThingQuads = 60; // what the things of one house may cost
 
+    // How far past the tiles a search walked the survey still reads: the yard before a door, and the wall between.
+    private const int ReadMargin = HouseTrade.RowsBeforeDoor + 1;
+
     private readonly List<int> _spare = new(64);
     private int _shelved = -1;
 
     private int _revision = -1;
     private TileBounds _scanned;
+    private TileBounds _read;
+    private long _stamp;
 
     public void Refresh(BuildingGrid grid, in ViewBounds view)
     {
@@ -37,16 +43,31 @@ internal sealed class HouseSurvey(
         int vMaxX = (int)MathF.Floor(view.MaxX / tileSize);
         int vMaxY = (int)MathF.Floor(view.MaxY / tileSize);
         bool inside = vMinX >= _scanned.MinX && vMinY >= _scanned.MinY && vMaxX <= _scanned.MaxX && vMaxY <= _scanned.MaxY;
-        if (grid.Revision == _revision && decks.ShelfRevision == _shelved && inside)
+        int revision = grid.Revision;
+        if (decks.ShelfRevision == _shelved && inside)
         {
-            return;
+            if (revision == _revision)
+            {
+                return;
+            }
+
+            // Something changed somewhere: only a change to what was read can change a house in view.
+            if (this.StampOfRead(grid) == _stamp)
+            {
+                _revision = revision;
+                return;
+            }
         }
 
-        _revision = grid.Revision;
+        _revision = revision;
         _shelved = decks.ShelfRevision;
         _scanned = new TileBounds(vMinX - ScanMargin, vMinY - ScanMargin, vMaxX + ScanMargin, vMaxY + ScanMargin);
         houses.Clear();
         finder.Find(grid, _scanned, houses);
+        TileBounds walked = finder.Walked;
+        _read = new TileBounds(
+            walked.MinX - ReadMargin, walked.MinY - ReadMargin, walked.MaxX + ReadMargin, walked.MaxY + ReadMargin);
+        _stamp = this.StampOfRead(grid);
         grouper.Group(houses);
         HouseTrade.Read(grid, houses); // before the fronts, which hang the signs
 
@@ -82,4 +103,6 @@ internal sealed class HouseSurvey(
             _spare[building] = spare;
         }
     }
+
+    private long StampOfRead(BuildingGrid grid) => grid.PlanStampOf(_read.MinX, _read.MinY, _read.MaxX, _read.MaxY);
 }

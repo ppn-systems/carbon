@@ -106,7 +106,8 @@ public sealed class ChunkTerrainRenderer : IDisposable
             }
 
             long start = Stopwatch.GetTimestamp();
-            _meshes.Put(bake.Key, _baker.Bake(chunk!, world));
+            _ = _meshes.TryGet(bake.Key, out BakedChunk old);
+            _meshes.Put(bake.Key, _baker.Bake(chunk!, world, old.Mesh));
             _queue.Forget(bake.Key);
             _statistics.Record(bake.Reason, Stopwatch.GetTimestamp() - start, _baker.VertexCount);
             if (_statistics.Count % ReportEvery == 0)
