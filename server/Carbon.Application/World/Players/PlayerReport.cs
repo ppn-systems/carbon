@@ -5,7 +5,6 @@ using Carbon.Application.World.Core;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Stamina;
 using Carbon.Application.World.StatusEffects;
-using Carbon.Application.World.Water;
 using Carbon.Simulation.Networking;
 
 namespace Carbon.Application.World.Players;
@@ -16,7 +15,7 @@ internal sealed class PlayerReport(
     AoiReplicator replication,
     PlayerUpdateReplicator updates,
     OwnerStatusSync statuses,
-    OxygenService oxygen,
+    IAirSync oxygen,
     StaminaService stamina)
 {
     private const ulong StatsPeriodTicks = 10UL;

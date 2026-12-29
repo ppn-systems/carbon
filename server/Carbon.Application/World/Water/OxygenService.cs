@@ -23,7 +23,7 @@ namespace Carbon.Application.World.Water;
 /// lethal pulse takes the normal death path. The rules are the world's current <c>water.json</c>
 /// (<see cref="WorldWater.Rules"/>, hot-reloadable). Called only under the world lock.
 /// </summary>
-internal sealed class OxygenService
+internal sealed class OxygenService : IAirSync
 {
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
