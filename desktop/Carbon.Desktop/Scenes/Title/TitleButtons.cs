@@ -12,6 +12,7 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Silk.NET.Input;
 
@@ -21,6 +22,7 @@ namespace Carbon.Desktop.Scenes.Title;
 internal sealed class TitleButtons
 {
     private const float IconRadius = 11.5f;
+    private const float CaptionGap = 4f;
 
     // In the order of StartMenuAction, which is also the order the focus walks.
     private readonly MenuButton[] _buttons =
@@ -34,9 +36,13 @@ internal sealed class TitleButtons
     ];
 
     private readonly MenuButtonRing<StartMenuAction> _ring;
+    private readonly TitleHeroChip _chip;
+    private string _languageCaption = string.Empty;
+    private string _profileCaption = string.Empty;
 
-    public TitleButtons(IUiSoundSink? sounds)
+    public TitleButtons(IUiSoundSink? sounds, TitleHeroChip chip)
     {
+        _chip = chip;
         StartMenuAction[] actions = Enum.GetValues<StartMenuAction>();
         MenuStop<StartMenuAction>[] stops = new MenuStop<StartMenuAction>[actions.Length];
         for (int i = 0; i < actions.Length; i++)
@@ -54,13 +60,27 @@ internal sealed class TitleButtons
     /// <summary>Gets where the button of <paramref name="action"/> is, in canvas units.</summary>
     public RectangleF Bounds(StartMenuAction action) => _buttons[(int)action].Bounds;
 
-    /// <summary>Words the buttons in the language in use; Language and Profile are signs without words.</summary>
+    /// <summary>Gets whether the caption under Language shows.</summary>
+    internal bool ShowsLanguageCaption => Pointed(_buttons[(int)StartMenuAction.Language]);
+
+    /// <summary>Gets whether the caption under the hero shows: always until the hero is named.</summary>
+    internal bool ShowsProfileCaption => _chip.IsUnnamed || Pointed(_buttons[(int)StartMenuAction.Profile]);
+
+    /// <summary>Gets whether the hero still has the name it came with.</summary>
+    internal bool MarksUnnamedHero => _chip.IsUnnamed;
+
+    /// <summary>
+    /// Words the buttons in the language in use. Language is a sign and Profile a face and a name, so each has a caption
+    /// of its own.
+    /// </summary>
     public void Relabel()
     {
         _buttons[(int)StartMenuAction.Singleplayer].Text = GameText.Get("menu.singleplayer");
         _buttons[(int)StartMenuAction.Multiplayer].Text = GameText.Get("menu.multiplayer");
         _buttons[(int)StartMenuAction.Options].Text = GameText.Get("menu.options");
         _buttons[(int)StartMenuAction.Quit].Text = GameText.Get("login.quit");
+        _languageCaption = GameText.Get("language.header");
+        _profileCaption = GameText.Get("profile.header");
     }
 
     /// <summary>
@@ -90,8 +110,8 @@ internal sealed class TitleButtons
         this.Place(StartMenuAction.Quit, new RectangleF(quitX, y, x + buttonWidth - quitX, utilityHeight), arrival.Row);
         float languageX = MathF.Max(12f, x - utilityGap - utilityHeight);
         this.Place(StartMenuAction.Language, new RectangleF(languageX, y, utilityHeight, utilityHeight), arrival.Row);
-        float profileX = MathF.Min(width - utilityHeight - 12f, x + buttonWidth + utilityGap);
-        this.Place(StartMenuAction.Profile, new RectangleF(profileX, y, utilityHeight, utilityHeight), arrival.Row);
+        float profileX = MathF.Min(width - TitleHeroChip.Width - 12f, x + buttonWidth + utilityGap);
+        this.Place(StartMenuAction.Profile, new RectangleF(profileX, y, TitleHeroChip.Width, utilityHeight), arrival.Row);
 
         float totalHeight = y + utilityHeight - top + (statusShown ? 52f : 0f);
         return new RectangleF(x, top, buttonWidth, totalHeight);
@@ -124,17 +144,41 @@ internal sealed class TitleButtons
 
     public void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin) => _ring.DrawSkins(spriteBatch, skin);
 
-    /// <summary>Draws the focus marks, then the globe of Language and the head of Profile.</summary>
-    public void DrawGeometry(GeometryBatch geometry)
+    /// <summary>Draws the focus marks, then the globe of Language and the face of the hero.</summary>
+    public void DrawGeometry(GeometryBatch geometry, float time)
     {
         _ring.DrawOverlays(geometry);
         MenuButton language = _buttons[(int)StartMenuAction.Language];
         MenuIcons.DrawLanguageGlobe(geometry, Center(language), IconRadius, SignColor(language));
-        MenuButton profile = _buttons[(int)StartMenuAction.Profile];
-        MenuIcons.DrawProfileIcon(geometry, Center(profile), IconRadius, SignColor(profile));
+        _chip.DrawGeometry(geometry, _buttons[(int)StartMenuAction.Profile], time);
     }
 
-    public void DrawTexts(SpriteBatch spriteBatch, BitmapFont font) => _ring.DrawTexts(spriteBatch, font);
+    public void DrawTexts(SpriteBatch spriteBatch, BitmapFont font, BitmapFont captionFont)
+    {
+        _ring.DrawTexts(spriteBatch, font);
+        MenuButton profile = _buttons[(int)StartMenuAction.Profile];
+        _chip.DrawName(spriteBatch, font, profile);
+        if (this.ShowsProfileCaption)
+        {
+            DrawCaption(spriteBatch, captionFont, _profileCaption, profile);
+        }
+
+        if (this.ShowsLanguageCaption)
+        {
+            DrawCaption(spriteBatch, captionFont, _languageCaption, _buttons[(int)StartMenuAction.Language]);
+        }
+    }
+
+    private static bool Pointed(MenuButton button) => button.IsHovered || button.IsFocused;
+
+    private static void DrawCaption(SpriteBatch spriteBatch, BitmapFont font, string text, MenuButton button)
+    {
+        RectangleF b = button.Bounds;
+        float width = font.MeasureString(text, TextLayoutOptions.Default, 1f).Width;
+        Vector2 at = new(MathF.Floor(b.X + ((b.Width - width) * 0.5f)), b.Bottom + CaptionGap);
+        spriteBatch.DrawOutlinedString(
+            font, text, at, UiPalette.TextWarm.WithAlphaFactor(button.Appear), UiPalette.TextOutline.WithAlphaFactor(button.Appear), 1f);
+    }
 
     private static Vector2 Center(MenuButton button)
     {

@@ -200,8 +200,52 @@ public sealed class MenuScreensTests : IDisposable
         lang.Right.Should().BeLessThan(options.X);
         lang.Width.Should().Be(lang.Height);
         profile.X.Should().BeGreaterThan(quit.Right);
-        profile.Width.Should().Be(profile.Height);
+        profile.Width.Should().Be(190f, "the hero's face and name are on it");
+        profile.Height.Should().Be(lang.Height);
         (profile.X - quit.Right).Should().BeApproximately(options.X - lang.Right, 0.01f);
+    }
+
+    [Fact]
+    public void StartScene_HeroChip_AsksForANameUntilOneIsChosen()
+    {
+        using StartScene start = new(_flow);
+        start.Enter(_context);
+        start.Update(_context, 0.016);
+
+        start.Buttons.MarksUnnamedHero.Should().BeTrue();
+        start.Buttons.ShowsProfileCaption.Should().BeTrue("the caption stays until the hero is named");
+
+        _flow.Files.Heroes.Profile.Name = "rowan";
+
+        start.Buttons.MarksUnnamedHero.Should().BeFalse();
+        start.Buttons.ShowsProfileCaption.Should().BeFalse();
+        for (int i = 0; i < 5; i++)
+        {
+            this.Press(Key.Down);
+            start.Update(_context, 0.016);
+        }
+
+        start.Focus.Should().Be(StartMenuAction.Profile);
+        start.Buttons.ShowsProfileCaption.Should().BeTrue("the focus asks what the chip is");
+        start.Buttons.ShowsLanguageCaption.Should().BeFalse();
+    }
+
+    [Fact]
+    public void StartScene_Globe_SaysWhatItIsWhenFocused()
+    {
+        using StartScene start = new(_flow);
+        start.Enter(_context);
+        start.Update(_context, 0.016);
+        start.Buttons.ShowsLanguageCaption.Should().BeFalse();
+
+        for (int i = 0; i < 2; i++)
+        {
+            this.Press(Key.Down);
+            start.Update(_context, 0.016);
+        }
+
+        start.Focus.Should().Be(StartMenuAction.Language);
+        start.Buttons.ShowsLanguageCaption.Should().BeTrue();
     }
 
     [Fact]
