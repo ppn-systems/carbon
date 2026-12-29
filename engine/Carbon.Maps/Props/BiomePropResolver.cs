@@ -19,6 +19,13 @@ public static class BiomePropResolver
     /// <summary>One vein node in this many inside the endgame band becomes a starfall vein (ADR-053).</summary>
     public const uint StarfallOneIn = 24;
 
+    private const float ShrineScale = 1.3f;
+
+    // Placed by rules of their own, not by a biome table, so their roll limit is never read.
+    private static readonly PropRule s_shrine = new(MapPropKind.AncientShrine, 1f, 34f, true, 0x818CF8FF, 0x4338CAFF);
+    private static readonly PropRule s_starfallVein = new(MapPropKind.StarfallVein, 1f, 21f, true, 0x2E1065FF, 0xC4B5FDFF);
+    private static readonly PropRule s_fieldBoulder = new(MapPropKind.Boulder, 1f, 21f, true, 0x7A7E84FF, 0x9CA0A6FF);
+
     /// <summary>Gets whether a world tile lies in the endgame band where starfall ore can appear (ADR-053).</summary>
     /// <param name="worldTileX">World tile X.</param>
     /// <param name="worldTileY">World tile Y.</param>
@@ -109,77 +116,56 @@ public static class BiomePropResolver
         out MapProp prop)
     {
         prop = default;
-        if (keepClear)
+        if (keepClear || biome is BiomeKind.DeepOcean or BiomeKind.ShallowWater)
         {
             return false;
         }
 
-        // Aquatic biomes do not spawn standard land props
-        if (biome is BiomeKind.DeepOcean or BiomeKind.ShallowWater)
-        {
-            return false;
-        }
-
-        // Fast deterministic spatial hash per tile
-        ulong tileSeed = SpatialHash.Hash(seed, worldTileX, worldTileY);
-        DeterministicRandom rng = new(tileSeed);
-
+        // The first draw of the tile picks the rule; the draws that place it are only spent on a tile that has a prop.
+        DeterministicRandom rng = new(SpatialHash.Hash(seed, worldTileX, worldTileY));
         float roll = rng.NextFloat(0f, 1f);
-        float offsetX = rng.NextFloat(tileSize * 0.3f, tileSize * 0.7f);
-        float offsetY = rng.NextFloat(tileSize * 0.3f, tileSize * 0.7f);
-        float worldX = (worldTileX * tileSize) + offsetX;
-        float worldY = (worldTileY * tileSize) + offsetY;
-        float scaleVar = rng.NextFloat(0.92f, 1.18f);
-
         BiomePropTable table = BiomePropTables.Get(biome);
 
-        // 1. Mineral veins: sparse mineral pockets (~98-99% of land has no ore); veins concentrate in highlands and higher danger tiers.
-        float veinThreshold = table.VeinThreshold;
-        if (elevation >= 0.70f)
+        bool found = isNearWater
+            // Shrines, veins, boulders and trees all need dry land.
+            ? TryPickVegetation(table.Layers, isTreeSlot: false, isNearWater: true, foliageDensity, roll, out PropRule rule)
+            : TryPickOnDryLand(table, worldTileX, worldTileY, elevation, foliageDensity, mineralNoise, zoneTier, seed, roll, out rule);
+        if (!found)
         {
-            veinThreshold -= 0.02f;
-        }
-        else if (elevation >= 0.54f)
-        {
-            veinThreshold -= 0.01f;
+            return false;
         }
 
-        if (zoneTier >= 3)
+        prop = Place(in rule, ref rng, worldTileX, worldTileY, localX, localY, tileSize);
+        return true;
+    }
+
+    // Shrine, then vein node, then field boulder, then vegetation: the first that takes the tile wins.
+    private static bool TryPickOnDryLand(
+        BiomePropTable table,
+        int worldTileX,
+        int worldTileY,
+        float elevation,
+        float foliageDensity,
+        float mineralNoise,
+        byte zoneTier,
+        ulong seed,
+        float roll,
+        out PropRule rule)
+    {
+        // Rare ancient shrines in secluded high-density groves (~1 in 200 tiles).
+        if (mineralNoise >= 0.86f && foliageDensity >= 0.76f && (SpatialHash.Hash32(seed, worldTileX, worldTileY, 0x5A41UL) % 67) == 0)
         {
-            veinThreshold -= 0.03f;
-        }
-        else if (zoneTier == 2)
-        {
-            veinThreshold -= 0.01f;
+            rule = s_shrine;
+            return true;
         }
 
         // Anti-clump checkerboard keeps mineral outcrops spaced at >= 2 tiles and sparse inside each vein.
         bool isOreSlot = ((worldTileX & 1) == 0) && ((worldTileY & 1) == 0);
-        bool isVeinNode = !isNearWater && isOreSlot && mineralNoise >= veinThreshold &&
-            (SpatialHash.Hash32(seed, worldTileX, worldTileY, 0x5E1AUL) % 9) == 0;
-
-        // 2. Rare ancient shrines in secluded high-density groves (~1 in 200 tiles).
-        if (!isNearWater && mineralNoise >= 0.86f && foliageDensity >= 0.76f &&
-            (SpatialHash.Hash32(seed, worldTileX, worldTileY, 0x5A41UL) % 67) == 0)
+        if (isOreSlot && mineralNoise >= VeinThreshold(table, elevation, zoneTier) &&
+            (SpatialHash.Hash32(seed, worldTileX, worldTileY, 0x5E1AUL) % 9) == 0)
         {
-            prop = MapProp.Create(MapPropKind.AncientShrine, localX, localY, worldX, worldY, radius: 34f * scaleVar, isSolid: true, 0x818CF8FF, 0x4338CAFF, 1.3f);
-            return true;
-        }
-
-        if (isVeinNode)
-        {
-            // Starfall ore (ADR-053): a rare fallen-star rock on any land vein node of the endgame band.
-            if (IsStarfallBand(worldTileX, worldTileY) &&
-                (SpatialHash.Hash32(seed, worldTileX, worldTileY, 0x57A2UL) % StarfallOneIn) == 0)
+            if (TryPickOre(table, worldTileX, worldTileY, foliageDensity, seed, roll, out rule))
             {
-                prop = MapProp.Create(MapPropKind.StarfallVein, localX, localY, worldX, worldY, radius: 21f * scaleVar, isSolid: true, 0x2E1065FF, 0xC4B5FDFF, scaleVar);
-                return true;
-            }
-
-            int ore = BiomePropTable.Pick(table.Ores, roll, foliageDensity);
-            if (ore >= 0)
-            {
-                prop = Create(table.Ores[ore], localX, localY, worldX, worldY, scaleVar);
                 return true;
             }
 
@@ -190,25 +176,74 @@ public static class BiomePropResolver
         }
 
         // Occasional non-vein field boulders & rock outcrops on plains, woods, and highlands (spaced on 2x2 ore slots).
-        if (!isNearWater && isOreSlot && mineralNoise >= 0.68f &&
-            (SpatialHash.Hash32(seed, worldTileX, worldTileY, 0xB01DUL) % 79) == 0)
+        if (isOreSlot && mineralNoise >= 0.68f && (SpatialHash.Hash32(seed, worldTileX, worldTileY, 0xB01DUL) % 79) == 0)
         {
-            prop = MapProp.Create(MapPropKind.Boulder, localX, localY, worldX, worldY, radius: 21f * scaleVar, isSolid: true, 0x7A7E84FF, 0x9CA0A6FF, scaleVar);
+            rule = s_fieldBoulder;
             return true;
         }
 
-        // 3. Staggered hexagonal lattice for trees (x + 2y ≡ 0 mod 5): at least sqrt(5) ~= 2.24 tiles between trunks,
-        // keeping tree crowns distinct and exploration lanes open.
-        int lattice = (worldTileX + (worldTileY * 2)) % 5;
-        if (lattice < 0)
+        return TryPickVegetation(table.Layers, IsTreeSlot(worldTileX, worldTileY), isNearWater: false, foliageDensity, roll, out rule);
+    }
+
+    // Sparse mineral pockets (~98-99% of land has no ore); veins concentrate in highlands and higher danger tiers.
+    private static float VeinThreshold(BiomePropTable table, float elevation, byte zoneTier)
+    {
+        float threshold = table.VeinThreshold;
+        if (elevation >= 0.70f)
         {
-            lattice += 5;
+            threshold -= 0.02f;
+        }
+        else if (elevation >= 0.54f)
+        {
+            threshold -= 0.01f;
         }
 
-        bool isTreeSlot = !isNearWater && lattice == 0;
+        if (zoneTier >= 3)
+        {
+            threshold -= 0.03f;
+        }
+        else if (zoneTier == 2)
+        {
+            threshold -= 0.01f;
+        }
 
-        // 4. Vegetation layers, first matching condition wins.
-        PropLayer[] layers = table.Layers;
+        return threshold;
+    }
+
+    private static bool TryPickOre(
+        BiomePropTable table,
+        int worldTileX,
+        int worldTileY,
+        float foliageDensity,
+        ulong seed,
+        float roll,
+        out PropRule rule)
+    {
+        // Starfall ore (ADR-053): a rare fallen-star rock on any land vein node of the endgame band.
+        if (IsStarfallBand(worldTileX, worldTileY) && (SpatialHash.Hash32(seed, worldTileX, worldTileY, 0x57A2UL) % StarfallOneIn) == 0)
+        {
+            rule = s_starfallVein;
+            return true;
+        }
+
+        int ore = BiomePropTable.Pick(table.Ores, roll, foliageDensity);
+        rule = ore >= 0 ? table.Ores[ore] : default;
+        return ore >= 0;
+    }
+
+    // Staggered hexagonal lattice for trees (x + 2y = 0 mod 5): at least sqrt(5) ~= 2.24 tiles between trunks,
+    // keeping tree crowns distinct and exploration lanes open. A negative remainder of zero is still zero.
+    private static bool IsTreeSlot(int worldTileX, int worldTileY) => (worldTileX + (worldTileY * 2)) % 5 == 0;
+
+    // Vegetation layers, first matching condition wins.
+    private static bool TryPickVegetation(
+        PropLayer[] layers,
+        bool isTreeSlot,
+        bool isNearWater,
+        float foliageDensity,
+        float roll,
+        out PropRule rule)
+    {
         for (int i = 0; i < layers.Length; i++)
         {
             PropLayer layer = layers[i];
@@ -220,19 +255,37 @@ public static class BiomePropResolver
             int pick = BiomePropTable.Pick(layer.Rules, roll, foliageDensity);
             if (pick >= 0)
             {
-                prop = Create(layer.Rules[pick], localX, localY, worldX, worldY, scaleVar);
+                rule = layer.Rules[pick];
                 return true;
             }
 
             if (layer.Exclusive)
             {
-                return false;
+                break;
             }
         }
 
+        rule = default;
         return false;
     }
 
-    private static MapProp Create(in PropRule rule, int localX, int localY, float worldX, float worldY, float scale) =>
-        MapProp.Create(rule.Type, localX, localY, worldX, worldY, radius: rule.Radius * scale, rule.IsSolid, rule.Primary, rule.Secondary, scale);
+    private static MapProp Place(
+        in PropRule rule,
+        ref DeterministicRandom rng,
+        int worldTileX,
+        int worldTileY,
+        int localX,
+        int localY,
+        float tileSize)
+    {
+        float offsetX = rng.NextFloat(tileSize * 0.3f, tileSize * 0.7f);
+        float offsetY = rng.NextFloat(tileSize * 0.3f, tileSize * 0.7f);
+        float worldX = (worldTileX * tileSize) + offsetX;
+        float worldY = (worldTileY * tileSize) + offsetY;
+        float variation = rng.NextFloat(0.92f, 1.18f);
+
+        // A shrine is drawn at one scale; only its radius varies.
+        float scale = rule.Type == MapPropKind.AncientShrine ? ShrineScale : variation;
+        return MapProp.Create(rule.Type, localX, localY, worldX, worldY, radius: rule.Radius * variation, rule.IsSolid, rule.Primary, rule.Secondary, scale);
+    }
 }

@@ -36,6 +36,8 @@ public sealed class SpriteBatch : IDisposable
     private readonly SpriteBatchItem[] _items = new SpriteBatchItem[MaxBatchItems];
     private readonly Vertex2D[] _vertexScratch = new Vertex2D[MaxVertices];
     private readonly int[] _order = new int[MaxBatchItems];
+    // Held so a sorted pass allocates nothing: a comparer struct is boxed and turned into a delegate on every sort.
+    private readonly Comparison<int> _byFootY;
     private int _itemCount;
 
     private bool _hasBegun;
@@ -53,6 +55,7 @@ public sealed class SpriteBatch : IDisposable
     /// <param name="device">The graphics device used for rendering.</param>
     public SpriteBatch(IGraphicsDevice device)
     {
+        _byFootY = this.CompareFootY;
         _device = device ?? throw new ArgumentNullException(nameof(device));
         _stateCache = device.StateCache ?? throw new ArgumentException("The graphics device must expose a valid StateCache.", nameof(device));
 
@@ -271,7 +274,7 @@ public sealed class SpriteBatch : IDisposable
 
         if (_sortMode == DepthSortMode.YSorted)
         {
-            _order.AsSpan(0, _itemCount).Sort(new SpriteItemComparer(_items));
+            _order.AsSpan(0, _itemCount).Sort(_byFootY);
         }
 
         for (int i = 0; i < _itemCount; i++)
@@ -287,15 +290,28 @@ public sealed class SpriteBatch : IDisposable
         _vbo.ReplaceData(_vertexScratch.AsSpan(0, _itemCount * VerticesPerItem));
 
         int runStart = 0;
-        for (int i = 1; i <= _itemCount; i++)
+        ITexture texture = _items[_order[0]].Texture;
+        for (int i = 1; i < _itemCount; i++)
         {
-            ITexture texture = _items[_order[runStart]].Texture;
-            if (i == _itemCount || _items[_order[i]].Texture.Handle != texture.Handle)
+            ITexture next = _items[_order[i]].Texture;
+
+            // Most neighbours are the same object, so their handles need not be read.
+            if (!ReferenceEquals(next, texture) && next.Handle != texture.Handle)
             {
                 this.DrawIndexedRange(runStart, i - runStart, texture);
                 runStart = i;
+                texture = next;
             }
         }
+
+        this.DrawIndexedRange(runStart, _itemCount - runStart, texture);
+    }
+
+    // Sprites at the same height keep the order they were drawn in.
+    private int CompareFootY(int x, int y)
+    {
+        int cmp = _items[x].FootY.CompareTo(_items[y].FootY);
+        return cmp != 0 ? cmp : x.CompareTo(y);
     }
 
     private void DrawIndexedRange(int itemStart, int itemCount, ITexture texture)
@@ -335,19 +351,6 @@ public sealed class SpriteBatch : IDisposable
             _shader.Dispose();
             _disposed = true;
             GC.SuppressFinalize(this);
-        }
-    }
-
-    private readonly struct SpriteItemComparer : System.Collections.Generic.IComparer<int>
-    {
-        private readonly SpriteBatchItem[] _items;
-
-        public SpriteItemComparer(SpriteBatchItem[] items) => _items = items;
-
-        public int Compare(int x, int y)
-        {
-            int cmp = _items[x].FootY.CompareTo(_items[y].FootY);
-            return cmp != 0 ? cmp : x.CompareTo(y);
         }
     }
 }
