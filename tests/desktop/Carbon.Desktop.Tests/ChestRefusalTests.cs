@@ -13,6 +13,7 @@ using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Input;
+using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
@@ -65,6 +66,19 @@ public sealed class ChestRefusalTests : IDisposable
     {
         RefusalNotices.KeyFor(opCode, status).Should().Be(key);
         GameText.Get(key).Should().NotBe(key);
+    }
+
+    [Fact]
+    public void AShutSeaChest_SaysItsGuardsHoldIt()
+    {
+        HudNotice? said = null;
+        RefusalNotices notices = new(notice => said = notice, static () => 0L) { AskedSeaChest = static () => true };
+
+        using MutationResult result = new() { RequestOpCode = ItemOpCode.OpenChest, Status = OpStatus.Conflict };
+
+        notices.OnResult(result);
+
+        said!.Value.Text.Should().Be(GameText.Get("chest.sea_guarded")).And.NotBe("chest.sea_guarded");
     }
 
     [Fact]

@@ -31,7 +31,8 @@ internal static class MapLandmarkMapper
         MapLandmarkKind.SwampVillage => PointOfInterestKind.SwampVillage,
         MapLandmarkKind.None or MapLandmarkKind.CaveEntrance or MapLandmarkKind.CaveExit or MapLandmarkKind.Balloon
             or MapLandmarkKind.Motherlode or MapLandmarkKind.OutpostHeld or MapLandmarkKind.OutpostFreed
-            or MapLandmarkKind.Inn or MapLandmarkKind.Lighthouse or _ => PointOfInterestKind.None,
+            or MapLandmarkKind.Inn or MapLandmarkKind.Lighthouse
+            or MapLandmarkKind.Shipwreck or MapLandmarkKind.SunkenTemple or _ => PointOfInterestKind.None,
     };
 
     /// <summary>The mark of a lone place of a kind.</summary>
@@ -39,6 +40,8 @@ internal static class MapLandmarkMapper
     {
         PlaceKind.Inn => MapLandmarkKind.Inn,
         PlaceKind.Lighthouse => MapLandmarkKind.Lighthouse,
+        PlaceKind.Shipwreck => MapLandmarkKind.Shipwreck,
+        PlaceKind.SunkenTemple => MapLandmarkKind.SunkenTemple,
         _ => MapLandmarkKind.None,
     };
 

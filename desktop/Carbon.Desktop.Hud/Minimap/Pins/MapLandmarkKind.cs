@@ -50,4 +50,10 @@ public enum MapLandmarkKind : byte
 
     /// <summary>A lighthouse with its pier, marked once seen (ADR-210 D4).</summary>
     Lighthouse = 15,
+
+    /// <summary>A wreck under the sea, marked once seen (ADR-211 D7).</summary>
+    Shipwreck = 17,
+
+    /// <summary>A temple under the sea, marked once seen (ADR-211 D7).</summary>
+    SunkenTemple = 18,
 }

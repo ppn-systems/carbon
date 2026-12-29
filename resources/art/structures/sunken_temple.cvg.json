@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 2,
+  "structureType": 79,
+  "id": "sunken_temple",
+  "displayName": "Sunken Temple",
+  "size": [1,1],
+  "palette": {"ink":"#141C2A","shade":"#12162850","stone":"#7C9490","lit":"#A6BCB4","dark":"#536C6C","weed":"#3E7A5A"},
+  "shapes": [
+    {"kind":"ellipse","x":16,"y":27,"rx":18,"ry":5,"color":"$shade"},
+    {"kind":"rect","x":-2,"y":22,"w":36,"h":6,"color":"$ink"},
+    {"kind":"rect","x":0,"y":23,"w":32,"h":2,"color":"$lit"},
+    {"kind":"rect","x":0,"y":25,"w":32,"h":2,"color":"$dark"},
+    {"kind":"rect","x":2,"y":0,"w":9,"h":23,"color":"$ink"},
+    {"kind":"rect","x":3,"y":1,"w":3,"h":22,"color":"$lit"},
+    {"kind":"rect","x":6,"y":1,"w":4,"h":22,"color":"$stone"},
+    {"kind":"rect","x":21,"y":8,"w":9,"h":15,"color":"$ink"},
+    {"kind":"rect","x":22,"y":9,"w":3,"h":14,"color":"$lit"},
+    {"kind":"rect","x":25,"y":9,"w":4,"h":14,"color":"$stone"},
+    {"kind":"rect","x":0,"y":-6,"w":22,"h":7,"color":"$ink"},
+    {"kind":"rect","x":1,"y":-5,"w":20,"h":2,"color":"$lit"},
+    {"kind":"rect","x":1,"y":-3,"w":20,"h":3,"color":"$stone"},
+    {"kind":"rect","x":13,"y":18,"w":7,"h":5,"color":"$dark"},
+    {"kind":"rect","x":3,"y":19,"w":5,"h":4,"color":"$weed"}
+  ]
+}

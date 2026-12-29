@@ -115,6 +115,12 @@ internal static class ActorGlyphs
             case MinimapIconKind.Lighthouse:
                 LandmarkGlyphs.DrawLighthouse(batch, position, MathF.Round(scale));
                 break;
+            case MinimapIconKind.Shipwreck:
+                LandmarkGlyphs.DrawShipwreck(batch, position, MathF.Round(scale));
+                break;
+            case MinimapIconKind.SunkenTemple:
+                LandmarkGlyphs.DrawSunkenTemple(batch, position, MathF.Round(scale));
+                break;
             case MinimapIconKind.Monster:
             default:
                 batch.FillCircle(position, 2.8f * scale, s_outline, 8);

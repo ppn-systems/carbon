@@ -24,7 +24,7 @@ internal static class StructureAct
         : structure is StructureKind.BountyBoard ? InteractionKind.BountyBoard
         : structure is StructureKind.InnBoard ? InteractionKind.InnBoard
         : structure is StructureKind.Furnace ? InteractionKind.Furnace
-        : structure is StructureKind.WoodChest or StructureKind.CryptChest or StructureKind.MinerCache or StructureKind.OldChest
+        : structure is StructureKind.WoodChest or StructureKind.CryptChest or StructureKind.MinerCache or StructureKind.OldChest or StructureKind.SeaChest
             ? OfChest(worldId, tileX, tileY)
         : StationAct.Of(CraftingVenueRule.StationOf(structure));
 

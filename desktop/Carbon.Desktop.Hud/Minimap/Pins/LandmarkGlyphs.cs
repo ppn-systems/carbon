@@ -245,6 +245,38 @@ internal static class LandmarkGlyphs
         "..@@@@@@@@@@..",
     ];
 
+    // A hull heeled over in the water, its mast snapped: a wreck.
+    private static readonly string[] s_shipwreck =
+    [
+        "..........@@..",
+        ".....@@..@+@..",
+        "....@++@@+@...",
+        ".....@@++@....",
+        "@@....@+@.....",
+        "@+@@..@=@.....",
+        "@++%@@@=@@@@@.",
+        "@%%%%%%%%%%=@.",
+        ".@=%%%%%%==@..",
+        "^^@@=====@@^^.",
+        "-^^^@@@@@^^^-^",
+    ];
+
+    // Columns standing and fallen under a broken gable, the water over their feet: a sunken temple.
+    private static readonly string[] s_sunkenTemple =
+    [
+        "......@@......",
+        "....@@++@.....",
+        "..@@++%%@..@@.",
+        "@@@@@@@@@@@@=@",
+        ".@+=@.@+=@.@@.",
+        ".@+=@.@+=@....",
+        ".@+=@.@+=@.@@.",
+        ".@+=@.@@@..@+@",
+        "@@@@@@@@@@@@=@",
+        "^^@^^^^^^^^@^^",
+        "-^^^-^^^^-^^^-",
+    ];
+
     // An envelope of three bands over its basket.
     private static readonly string[] s_balloon =
     [
@@ -279,7 +311,8 @@ internal static class LandmarkGlyphs
         MapLandmarkKind.SwampVillage => s_swampVillage,
         MapLandmarkKind.None or MapLandmarkKind.RiverVillage or MapLandmarkKind.MountainShrine or MapLandmarkKind.CaveEntrance or
             MapLandmarkKind.CaveExit or MapLandmarkKind.Balloon or MapLandmarkKind.Motherlode or MapLandmarkKind.OutpostHeld or
-            MapLandmarkKind.OutpostFreed or MapLandmarkKind.Inn or MapLandmarkKind.Lighthouse or _ => s_temperateVillage,
+            MapLandmarkKind.OutpostFreed or MapLandmarkKind.Inn or MapLandmarkKind.Lighthouse or
+            MapLandmarkKind.Shipwreck or MapLandmarkKind.SunkenTemple or _ => s_temperateVillage,
     };
 
     /// <summary>Gets the cells of the sign of a place of <paramref name="kind"/>.</summary>
@@ -297,6 +330,8 @@ internal static class LandmarkGlyphs
         MapLandmarkKind.OutpostFreed => s_outpostFreed,
         MapLandmarkKind.Inn => s_inn,
         MapLandmarkKind.Lighthouse => s_lighthouse,
+        MapLandmarkKind.Shipwreck => s_shipwreck,
+        MapLandmarkKind.SunkenTemple => s_sunkenTemple,
         MapLandmarkKind.None or MapLandmarkKind.RiverVillage or _ => s_riverVillage,
     };
 
@@ -386,6 +421,20 @@ internal static class LandmarkGlyphs
     {
         CellColors colors = new(new ColorRgba(250, 246, 232, 255), new ColorRgba(188, 182, 176, 255), new ColorRgba(208, 74, 56, 255), new ColorRgba(255, 214, 92, 255), new ColorRgba(214, 160, 60, 255));
         CellArt.Draw(batch, s_lighthouse, center, cell, in colors);
+    }
+
+    /// <summary>Draws a wreck under the sea: a heeled hull and its snapped mast.</summary>
+    public static void DrawShipwreck(GeometryBatch batch, Vector2 center, float cell)
+    {
+        CellColors colors = new(new ColorRgba(236, 204, 150, 255), new ColorRgba(172, 114, 66, 255), new ColorRgba(112, 72, 46, 255), new ColorRgba(96, 196, 226, 255), new ColorRgba(52, 130, 178, 255));
+        CellArt.Draw(batch, s_shipwreck, center, cell, in colors);
+    }
+
+    /// <summary>Draws a sunken temple: columns under a broken gable.</summary>
+    public static void DrawSunkenTemple(GeometryBatch batch, Vector2 center, float cell)
+    {
+        CellColors colors = new(new ColorRgba(214, 248, 232, 255), new ColorRgba(128, 196, 178, 255), new ColorRgba(78, 134, 130, 255), new ColorRgba(96, 196, 226, 255), new ColorRgba(52, 130, 178, 255));
+        CellArt.Draw(batch, s_sunkenTemple, center, cell, in colors);
     }
 
     /// <summary>Draws the airship balloon.</summary>
