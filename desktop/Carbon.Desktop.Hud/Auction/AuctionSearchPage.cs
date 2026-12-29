@@ -75,7 +75,7 @@ internal sealed class AuctionSearchPage
             RectangleF line = layout.Found(i);
             ItemRow.DrawText(
                 f.SpriteBatch, f.Skin, f.Fonts, in line, ItemCellState.Of(f.World.Items.Rules, entry.Item), row.Title, row.Second,
-                AuctionPrices.Room(in f, row.Gold) + MoneyText.Indent(f.Skin, entry.Gold <= f.World.LocalPlayerGold));
+                AuctionPrices.Room(in f, row.Gold, entry.Gold <= f.World.LocalPlayerGold));
             MoneyText.DrawText(
                 f.SpriteBatch, f.Skin, f.Font, row.Gold, AuctionPrices.RightOf(in f, in line, row.Gold), diamond: false,
                 entry.Gold <= f.World.LocalPlayerGold);
