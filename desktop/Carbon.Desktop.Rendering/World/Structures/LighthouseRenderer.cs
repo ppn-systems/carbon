@@ -23,10 +23,11 @@ namespace Carbon.Desktop.Rendering.World.Structures;
 /// </summary>
 internal sealed class LighthouseRenderer(HeroSight sight)
 {
-    /// <summary>Radians the beam turns in a second, and with Reduce Flashes.</summary>
-    public const float TurnSpeed = 0.55f;
+    /// <summary>Radians of the circle the beam sweeps in a second; a picture, no rule of the game.</summary>
+    public const float BeamRadians = 0.55f;
 
-    public const float SteadyTurnSpeed = 0.18f;
+    /// <summary>The same with Reduce Flashes.</summary>
+    public const float SteadyBeamRadians = 0.18f;
 
     /// <summary>How far the beam reaches, in world units.</summary>
     public const float BeamLength = 400f;
@@ -55,7 +56,7 @@ internal sealed class LighthouseRenderer(HeroSight sight)
 
     /// <summary>Gets the angle of the beam at a time.</summary>
     public static float AngleAt(float time, bool reduceFlashes, bool reduceMotion) =>
-        reduceMotion ? HeldAngle : time * (reduceFlashes ? SteadyTurnSpeed : TurnSpeed) % MathF.Tau;
+        reduceMotion ? HeldAngle : time * (reduceFlashes ? SteadyBeamRadians : BeamRadians) % MathF.Tau;
 
     /// <summary>Puts the towers in view into the depth order and adds their lights.</summary>
     public void Collect(in WorldFrame frame, List<PointLight> lights, DepthOrder order)
