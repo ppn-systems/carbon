@@ -97,6 +97,11 @@ internal sealed class RecipeRows
                 ItemCellState.OfStack(world.Items.Rules, row.Recipe.Output.ItemId, row.Recipe.Output.Quantity),
                 mouse is { } point && rect.Contains(point),
                 row.Recipe.Id == _pane.RecipeId);
+            if (this.ShowsIngredients(world, in row))
+            {
+                RecipeRowIngredients.DrawSkin(spriteBatch, skin, in rect, row.Recipe);
+            }
+
             if (_pane.Marks.IsPinned(row.Recipe.Id))
             {
                 UiPixelGlyphs.Draw(spriteBatch, skin, UiPixelGlyph.Star, new Vector2(rect.Right - 9f, rect.Y + 11f), UiPalette.TextWarm);

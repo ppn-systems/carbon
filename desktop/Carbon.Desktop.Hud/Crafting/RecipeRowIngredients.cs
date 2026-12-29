@@ -4,10 +4,12 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Interface;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Batching.Sprites;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
@@ -35,6 +37,8 @@ internal static class RecipeRowIngredients
     private const float Foot = 3f;
     private const byte MissingAlpha = 102;
 
+    private static readonly ColorRgba s_ground = new(255, 255, 255, 18);
+
     /// <summary>Gets how much of the row's right end the icons of <paramref name="recipe"/> take.</summary>
     public static float Room(CraftingRecipe recipe)
     {
@@ -53,6 +57,17 @@ internal static class RecipeRowIngredients
     /// <summary>Gets whether the bag and the storage in reach hold one craft's worth of an ingredient.</summary>
     public static bool Holds(IWorldReadModel world, ReadOnlySpan<ItemSlot> bag, in RecipeIngredient ingredient) =>
         PlayerInventoryLayout.CountItem(bag, ingredient.ItemId) + world.CountInStorage(ingredient.ItemId) >= ingredient.Quantity;
+
+    /// <summary>Draws the ground of each icon, on which a faded one still has its shape.</summary>
+    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF row, CraftingRecipe recipe)
+    {
+        ArgumentNullException.ThrowIfNull(skin);
+        for (int i = 0; i < Count(recipe); i++)
+        {
+            RectangleF box = IconRect(in row, recipe, i);
+            skin.DrawFill(spriteBatch, in box, s_ground);
+        }
+    }
 
     public static void Draw(
         GeometryBatch batch,

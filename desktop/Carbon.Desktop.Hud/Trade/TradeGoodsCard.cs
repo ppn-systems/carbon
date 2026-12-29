@@ -37,7 +37,13 @@ internal sealed class TradeGoodsCard
             }
 
             bool affordable = Affords(in view, stock);
-            MoneyText.DrawSign(f.SpriteBatch, f.Skin, PriceAt(in row, affordable), view.Trader.UsesDiamonds, affordable);
+            Vector2 price = PriceAt(f.Skin, in row, affordable);
+            MoneyText.DrawSign(f.SpriteBatch, f.Skin, price, view.Trader.UsesDiamonds, affordable);
+            if (!affordable)
+            {
+                MoneyText.DrawCross(f.SpriteBatch, f.Skin, price);
+            }
+
             if (ShowsStepper(in view, in row, stock))
             {
                 UiStepper.Draw(
@@ -57,10 +63,6 @@ internal sealed class TradeGoodsCard
             RectangleF row = view.Layout.StockRow(i);
             ItemCellState item = Item(in f, in view, stock);
             ItemRow.DrawIcon(f.Geometry, f.Art, row, in item, f.AnimTime, f.Quality);
-            if (!Affords(in view, stock))
-            {
-                MoneyText.DrawCross(f.Geometry, PriceAt(in row, affordable: false));
-            }
         }
     }
 
@@ -82,7 +84,7 @@ internal sealed class TradeGoodsCard
 
             int price = view.Trader.Offers[stock].UnitPrice;
             bool affordable = Affords(in view, stock);
-            Vector2 at = PriceAt(in row, affordable);
+            Vector2 at = PriceAt(f.Skin, in row, affordable);
             MoneyText.DrawText(f.SpriteBatch, f.Skin, f.Font, price, at, view.Trader.UsesDiamonds, affordable, UiMetrics.CaptionScale);
 
             int left = Math.Max(0, view.Trader.Offers[stock].Remaining - view.Basket.Cart.InCartAt(stock));
@@ -118,8 +120,8 @@ internal sealed class TradeGoodsCard
     private static bool Affords(in TradeView view, int stock) => view.Balance >= view.Trader.Offers[stock].UnitPrice;
 
     // A price one cannot pay starts further right: its cross stands where the coin would.
-    private static Vector2 PriceAt(in RectangleF row, bool affordable) =>
-        new(ItemRow.CellRect(in row).Right + UiMetrics.Space2 + MoneyText.Indent(affordable), PriceMiddle(in row));
+    private static Vector2 PriceAt(NineSliceUiSkin skin, in RectangleF row, bool affordable) =>
+        new(ItemRow.CellRect(in row).Right + UiMetrics.Space2 + MoneyText.Indent(skin, affordable), PriceMiddle(in row));
 
     private static float PriceMiddle(in RectangleF row) => row.Y + SecondLineY + 6f;
 

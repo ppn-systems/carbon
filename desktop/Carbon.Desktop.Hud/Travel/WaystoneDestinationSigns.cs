@@ -16,7 +16,7 @@ namespace Carbon.Desktop.Hud.Travel;
 internal static class WaystoneDestinationSigns
 {
     private const string Caves = "caverns";
-    private const float Cell = 1f;
+    private const float Cell = LandmarkGlyphs.WorldMapCell;
 
     /// <summary>Gets the map's mark for a destination of <paramref name="kind"/> in the world <paramref name="worldId"/>.</summary>
     public static MapMarkKind SignOf(WaystoneDestinationKind kind, string worldId) => kind switch

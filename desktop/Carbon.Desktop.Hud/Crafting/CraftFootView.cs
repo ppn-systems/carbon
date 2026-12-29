@@ -8,7 +8,6 @@ using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Crafting;
@@ -37,16 +36,6 @@ internal sealed class CraftFootView
         UiButton.Draw(spriteBatch, skin, in craft, UiButtonKind.Primary, UiButton.Resolve(in craft, mouse, pointerDown, pane.Outlook.CanCraft));
     }
 
-    /// <summary>Draws the cross before a fee the player cannot pay.</summary>
-    public static void DrawCross(
-        GeometryBatch batch, NineSliceUiSkin skin, BitmapFont font, IWorldReadModel world, in PlayerModalLayout layout, CraftRecipePane pane)
-    {
-        if (ShowsFee(pane) && world.LocalPlayerGold < pane.BatchFee)
-        {
-            MoneyText.DrawCross(batch, FeeAt(skin, font, in layout, pane));
-        }
-    }
-
     public void DrawText(
         SpriteBatch spriteBatch,
         UiGlyphQueue signs,
@@ -67,6 +56,11 @@ internal sealed class CraftFootView
         {
             bool affordable = world.LocalPlayerGold >= pane.BatchFee;
             Vector2 at = FeeAt(skin, font, in layout, pane);
+            if (!affordable)
+            {
+                MoneyText.QueueCross(signs, skin, at);
+            }
+
             MoneyText.QueueSign(signs, skin, at, diamond: false, affordable);
             MoneyText.DrawText(spriteBatch, skin, font, pane.BatchFee, at, diamond: false, affordable);
         }
