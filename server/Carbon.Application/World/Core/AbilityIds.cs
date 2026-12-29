@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Application.World.Combat;
+namespace Carbon.Application.World.Core;
 
 /// <summary>The numbers of the cooldown slots every entity's tracker keeps.</summary>
 internal static class AbilityIds

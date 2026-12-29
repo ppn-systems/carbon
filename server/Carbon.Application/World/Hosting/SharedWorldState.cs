@@ -44,7 +44,7 @@ public sealed class SharedWorldState(ITowerStore towerStore, SharedBounties? bou
     internal Construction.BuildRights BuildRights { get; } = new();
 
     /// <summary>Gets the cooldowns of characters between worlds.</summary>
-    internal Combat.CooldownLedger Cooldowns { get; } = new();
+    internal Core.CooldownLedger Cooldowns { get; } = new();
 
     /// <summary>Gets the rift gold owed to members who were away.</summary>
     internal Rift.RiftPayouts RiftPayouts { get; } = new();

@@ -89,7 +89,7 @@ internal sealed class GroundParts
         this.Area = new AreaOfInterest(this.Players, this.Simulation, this.Outbound, built.Dependencies.TileSize * 24f, built.Dependencies.TileSize);
         this.NpcReach = new Actors.NpcReach(this.Simulation, this.ActorsByNetworkId, this.Npcs, WorldLayers.Npc, this.ChunkWorld.Hand);
         this.Occupancy = new Construction.TileOccupancy(this.Players, this.Simulation, this.ActorsByNetworkId, built.Dependencies.TileSize);
-        this.Cooldowns = new Combat.AbilityCooldowns(this.Simulation, this.Clock);
+        this.Cooldowns = new Core.AbilityCooldowns(this.Simulation, this.Clock);
         this.CooldownLedger = this.Shared.Cooldowns;
     }
 
@@ -117,9 +117,9 @@ internal sealed class GroundParts
 
     internal WorldCommandQueue Commands { get; }
 
-    internal Combat.CooldownLedger CooldownLedger { get; }
+    internal Core.CooldownLedger CooldownLedger { get; }
 
-    internal Combat.AbilityCooldowns Cooldowns { get; }
+    internal Core.AbilityCooldowns Cooldowns { get; }
 
     internal DebugArrival DebugArrival { get; }
 

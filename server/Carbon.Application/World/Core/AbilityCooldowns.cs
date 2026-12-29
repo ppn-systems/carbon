@@ -1,12 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Application.World.Core;
 using Carbon.Combat.Cooldowns;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 
-namespace Carbon.Application.World.Combat;
+namespace Carbon.Application.World.Core;
 
 /// <summary>When each entity may use an ability again. Called only under the world lock.</summary>
 internal sealed class AbilityCooldowns

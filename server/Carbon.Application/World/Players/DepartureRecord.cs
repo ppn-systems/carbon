@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.World.Combat;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Persistence;
 

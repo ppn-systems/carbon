@@ -3,7 +3,6 @@
 using Carbon.Application.World.Core;
 using System;
 using System.Collections.Generic;
-using Carbon.Application.World.Combat;
 using Carbon.Application.World.Needs;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Data.Registry;

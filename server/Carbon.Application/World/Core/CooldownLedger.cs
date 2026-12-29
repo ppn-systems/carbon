@@ -6,7 +6,7 @@ using System.Threading;
 using Carbon.Combat.Cooldowns;
 using Carbon.Primitives.Time;
 
-namespace Carbon.Application.World.Combat;
+namespace Carbon.Application.World.Core;
 
 /// <summary>
 /// The skill and potion cooldowns of characters who are out of a world, so leaving does not end them. Kept in memory as

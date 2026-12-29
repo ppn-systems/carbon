@@ -3,8 +3,8 @@
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Combat;
 using Carbon.Combat.Cooldowns;
 using Carbon.Contracts.Common;
 using Carbon.Items.Containers;

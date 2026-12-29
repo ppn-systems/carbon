@@ -41,7 +41,6 @@ World.Combat <> World.Commerce
 World.Combat <> World.Death
 World.Combat <> World.Needs
 World.Combat <> World.Pets
-World.Combat <> World.Players
 World.Combat <> World.Progression
 World.Combat <> World.Projectiles
 World.Combat <> World.Props
