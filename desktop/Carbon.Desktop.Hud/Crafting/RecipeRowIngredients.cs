@@ -10,7 +10,6 @@ using Carbon.Desktop.VectorArt.Interface;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 
@@ -56,7 +55,7 @@ internal static class RecipeRowIngredients
 
     /// <summary>Gets whether the bag and the storage in reach hold one craft's worth of an ingredient.</summary>
     public static bool Holds(IWorldReadModel world, ReadOnlySpan<ItemSlot> bag, in RecipeIngredient ingredient) =>
-        PlayerInventoryLayout.CountItem(bag, ingredient.ItemId) + world.CountInStorage(ingredient.ItemId) >= ingredient.Quantity;
+        HeldStock.Of(world, bag, ingredient.ItemId).Total >= ingredient.Quantity;
 
     /// <summary>Draws the ground of each icon, on which a faded one still has its shape.</summary>
     public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF row, CraftingRecipe recipe)

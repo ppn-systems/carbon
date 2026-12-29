@@ -8,6 +8,7 @@ using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Progression.Skills;
 
@@ -20,6 +21,11 @@ internal sealed class SkillStripView
     private static readonly ColorRgba s_empty = new(255, 255, 255, 14);
     private static readonly ColorRgba s_emptyEdge = new(255, 255, 255, 40);
     private static readonly ColorRgba s_offered = UiPalette.Ember.WithAlphaFactor(0.5f);
+    private static readonly ColorRgba s_keyGround = new(10, 12, 22, 215);
+
+    private const float KeyScale = 0.72f;
+    private const float KeyLeft = 3f;
+    private const float KeyTop = 1f;
 
     /// <summary>
     /// Draws the strip. An empty slot has a ground and an edge of its own; while the chosen skill may be put in a slot
@@ -66,6 +72,10 @@ internal sealed class SkillStripView
                 {
                     f.Geometry.FillRectangle(in slot, s_veil);
                 }
+
+                // The icon fills the slot: the key's name stands on a small ground of its own over it.
+                RectangleF key = KeyGround(f.Fonts.Numeric, in slot, i);
+                f.Geometry.FillRectangle(in key, s_keyGround);
             }
         }
     }
@@ -81,9 +91,16 @@ internal sealed class SkillStripView
         {
             RectangleF slot = layout.BarSlot(i);
             f.SpriteBatch.DrawOutlinedString(
-                f.Fonts.Numeric, KeyName(i), new Vector2(slot.X + 3f, slot.Y + 1f), equipped[i] != 0 ? UiPalette.TextWarm : UiPalette.TextMuted,
-                UiPalette.TextOutline, 0.72f);
+                f.Fonts.Numeric, KeyName(i), new Vector2(slot.X + KeyLeft, slot.Y + KeyTop), equipped[i] != 0 ? UiPalette.TextWarm : UiPalette.TextMuted,
+                UiPalette.TextOutline, KeyScale);
         }
+    }
+
+    // From the slot's corner to just past the key's name.
+    private static RectangleF KeyGround(BitmapFont font, in RectangleF slot, int index)
+    {
+        TextMeasureOutcome size = font.MeasureString(KeyName(index), TextLayoutOptions.Default, KeyScale);
+        return new RectangleF(slot.X, slot.Y, MathF.Ceiling(size.Width) + (KeyLeft * 2f), MathF.Ceiling(size.Height) + KeyTop);
     }
 
     /// <summary>Gets the name of the key of <paramref name="slot"/>, as the bar on the HUD writes it.</summary>

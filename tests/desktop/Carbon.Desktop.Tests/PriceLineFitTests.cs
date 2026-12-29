@@ -102,6 +102,18 @@ public sealed class PriceLineFitTests : IDisposable
         }
     }
 
+    [Fact]
+    public void AchievementGauge_IsAsLongAsAProgressLine_AndPassesUnderTheTitleButton()
+    {
+        CodexAchievementsLayout layout = new(CodexModalLayout.Compute(1280, 720));
+        RectangleF row = new(layout.ListBounds.X, layout.ListBounds.Y, layout.ListBounds.Width, CodexAchievementsLayout.RowHeight);
+
+        RectangleF gauge = layout.Gauge(in row);
+
+        gauge.Width.Should().Be(layout.ProgressWidth(titled: false), "an untitled line never runs past it");
+        gauge.Y.Should().BeGreaterThanOrEqualTo(layout.UseTitleRect(0).Bottom);
+    }
+
     [Theory]
     [InlineData("en")]
     [InlineData("vi")]

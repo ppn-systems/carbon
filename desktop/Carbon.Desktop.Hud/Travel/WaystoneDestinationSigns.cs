@@ -15,7 +15,6 @@ namespace Carbon.Desktop.Hud.Travel;
 /// </summary>
 internal static class WaystoneDestinationSigns
 {
-    private const string Caves = "caverns";
     private const float Cell = LandmarkGlyphs.WorldMapCell;
 
     /// <summary>Gets the map's mark for a destination of <paramref name="kind"/> in the world <paramref name="worldId"/>.</summary>
@@ -23,7 +22,7 @@ internal static class WaystoneDestinationSigns
     {
         WaystoneDestinationKind.HomeBed => MapMarkKind.HomeBed,
         WaystoneDestinationKind.Skyhaven => MapMarkKind.Village,
-        WaystoneDestinationKind.Waystone or _ => string.Equals(worldId, Caves, StringComparison.OrdinalIgnoreCase)
+        WaystoneDestinationKind.Waystone or _ => string.Equals(worldId, WorldPortalTargets.Caverns, StringComparison.OrdinalIgnoreCase)
             ? MapMarkKind.CaveEntrance
             : MapMarkKind.Waystone,
     };

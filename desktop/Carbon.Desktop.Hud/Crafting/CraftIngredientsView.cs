@@ -13,7 +13,6 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 
@@ -91,10 +90,9 @@ internal sealed class CraftIngredientsView
         int index,
         string note)
     {
-        int have = PlayerInventoryLayout.CountItem(slots, ingredient.ItemId);
-        int stored = world.CountInStorage(ingredient.ItemId);
+        HeldStock held = HeldStock.Of(world, slots, ingredient.ItemId);
         int need = pane.BatchNeed(in ingredient);
-        bool enough = have + stored >= need;
+        bool enough = held.Total >= need;
         MaterialRow.DrawText(
             spriteBatch,
             signs,
@@ -102,7 +100,7 @@ internal sealed class CraftIngredientsView
             fonts.Ui,
             in row,
             world.Items.GetDisplayName(ingredient.ItemId),
-            _text.IngredientCount(index, have, stored, need),
+            _text.IngredientCount(index, held.Bag, held.Stored, need),
             enough,
             note,
             quiet: true,

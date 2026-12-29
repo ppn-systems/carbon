@@ -128,7 +128,7 @@ Crafting, the forge with its enchant and gem tabs, repair, the character sheet, 
    passive; an unlearned one is dim under a lock and can still be chosen, and hovering shows the name alone. The page
    holds the chosen one: its facts with what the next rank changes in green, its summary, and what that rank asks for,
    what one has before what it takes. The Skill Master's page ends in the button with the reason it is off, or in the
-   training's gauge; the character's window has the nine slots of the bar under both, under the bar's key names. A rank
+   training's gauge; the character's window has the nine slots of the bar under both, under the bar's key names; over an icon a key's name stands on a small dark ground. A rank
    gained swells its pip and rings the icon. An empty slot of those nine has a ground and an edge, faded ember while the chosen skill may go there, and the one under the pointer is ringed in ember.
 4. **Spending** asks with `UiConfirmDialog`: Tab reaches Cancel first, and Enter spends only while the action button has the focus.
 5. **Build palette**: cards are `BuildPaletteLayout.CardHeight` high and nothing is written over the picture. The corner number is the hammer tier still needed, a gold dot means materials are short. Categories with more pieces than `BuildPaletteLayout.CardsPerPage` have a pager, and the wheel turns the same pages.
@@ -169,7 +169,7 @@ The window about the hero shows the hero. Left card: the name across it, the bus
 - **Never met is a shape.** One tone that stands off its cell, no name anywhere, `???` as the cell's tip.
 - **One page for the chosen creature.** A stage with the floor of the first land known, the name, health, attack and defense, and the way of knowledge: a gauge with marks where `BestiaryTiers` opens something, and one line that says what comes next. Drops not yet known are three empty cells, so their number is not told.
 
-- **Achievements** have a medal at the left of each row, full once earned and faded until then, one gauge of one length, and under each group's button a gauge of how many of it are earned.
+- **Achievements** have a medal at the left of each row, full once earned and faded until then, one gauge of one length, as long as the longest progress line (it passes under a title button), and under each group's button a gauge of how many of it are earned.
 
 ## The guild page
 

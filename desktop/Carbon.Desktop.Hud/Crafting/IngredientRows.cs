@@ -6,7 +6,6 @@ using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using static Carbon.Desktop.Hud.Crafting.CraftingModalLayout;
@@ -44,8 +43,7 @@ internal sealed class IngredientRows
         for (int i = 0; i < this.Count; i++)
         {
             RecipeIngredient ingredient = recipe.Ingredients[i];
-            int held = PlayerInventoryLayout.CountItem(slots, ingredient.ItemId) + world.CountInStorage(ingredient.ItemId);
-            _lines[i] = held >= ingredient.Quantity * quantity ? string.Empty : _sources.Of(world.Items, i, ingredient.ItemId);
+            _lines[i] = HeldStock.Of(world, slots, ingredient.ItemId).Total >= ingredient.Quantity * quantity ? string.Empty : _sources.Of(world.Items, i, ingredient.ItemId);
         }
     }
 
