@@ -22,7 +22,9 @@ internal sealed class ReplicatedWorld
     private readonly ConcurrentQueue<WorldInboxEvent> _inbox = new();
     private readonly InboxBacklog _backlog = new();
     private int _generation;
-    private volatile bool _takeAll;
+
+    // Set and read under Gate only.
+    private bool _takeAll;
 
     /// <summary>Gets the monotonic world-generation counter incremented on every zone transfer, world entry, or disconnect.</summary>
     public int Generation => Volatile.Read(ref _generation);
@@ -83,8 +85,9 @@ internal sealed class ReplicatedWorld
     }
 
     /// <summary>
-    /// Makes the next drain take all there is: a world was just built around the player, and what is known about it goes in
-    /// before it is shown. The caller holds the lock.
+    /// Makes the next drain that has answers about chunks take all there is: a world was just built around the player, and
+    /// what is known about it goes in before it is shown. A drain with no answer leaves this in place. The caller holds the
+    /// lock.
     /// </summary>
     public void TakeAllNextLocked() => _takeAll = true;
 
@@ -107,7 +110,6 @@ internal sealed class ReplicatedWorld
     {
         if (_inbox.IsEmpty && _backlog.IsEmpty)
         {
-            _takeAll = false;
             return;
         }
 
@@ -124,8 +126,9 @@ internal sealed class ReplicatedWorld
             }
 
             // Read after the moves: one of them may just have built the world.
-            _backlog.Choose(centre, this.Generation, _takeAll);
-            _takeAll = false;
+            bool everything = _takeAll && _backlog.HasAnswer(this.Generation);
+            _takeAll &= !everything;
+            _backlog.Choose(centre, this.Generation, everything);
             while (_backlog.TryTake(out WorldInboxEvent evt))
             {
                 this.ApplyLocked(handler, in evt);

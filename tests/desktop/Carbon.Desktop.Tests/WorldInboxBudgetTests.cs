@@ -139,6 +139,27 @@ public sealed class WorldInboxBudgetTests
         this.Frame((0, 0)).Should().HaveCount(InboxBacklog.ChunkChangesPerFrame);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Drain_BeforeTheAnswersAfterABuild_KeepsTheTakeAllForThem(bool pushed)
+    {
+        lock (_world.Gate)
+        {
+            _world.TakeAllNextLocked();
+        }
+
+        if (pushed)
+        {
+            _world.Post(WorldInboxEvent.ForStructureChanged(3, 4, 7, 1));
+        }
+
+        _ = this.Frame((0, 0));
+        this.PostChanges((0, 0), (1, 0), (2, 0), (3, 0));
+
+        this.Frame((0, 0)).Should().HaveCount(4);
+    }
+
     [Fact]
     public async System.Threading.Tasks.Task Drain_TheFrameThatBuildsAZone_HasEveryChangeThatCame()
     {

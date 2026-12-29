@@ -41,7 +41,10 @@ internal sealed class WorldEntry(
     /// <summary>How long the player waits for the server to let them in before being told and offered another try.</summary>
     private const int AnswerTimeoutMs = 15_000;
 
-    /// <summary>How long the entry waits for the changes of the chunks around the player.</summary>
+    /// <summary>
+    /// How long the entry waits for the changes of the chunks around the player. A limit, not a promise: an answer that
+    /// takes longer does not turn the player away, who sees that chunk's changes when they come.
+    /// </summary>
     private const int SurroundingsTimeoutMs = 5_000;
 
     private readonly ServerConnection _connection = connection ?? throw new ArgumentNullException(nameof(connection));

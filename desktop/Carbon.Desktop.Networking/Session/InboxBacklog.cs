@@ -53,10 +53,27 @@ internal sealed class InboxBacklog
         return false;
     }
 
+    /// <summary>Gets whether something of what is left is the server's answer about a chunk of this world.</summary>
+    /// <param name="generation">The world generation now.</param>
+    public bool HasAnswer(int generation)
+    {
+        for (int i = _next; i < _waiting.Count; i++)
+        {
+            WorldInboxEvent evt = _waiting[i];
+            if (IsChange(in evt, generation) ||
+                (evt.Kind == WorldInboxEventKind.ChunkAnswered && (evt.WorldGeneration == 0 || evt.WorldGeneration == generation)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /// <summary>Decides which of the chunk changes left this frame takes.</summary>
     /// <param name="centre">The player's chunk.</param>
     /// <param name="generation">The world generation now; a change of another one is dropped and costs nothing.</param>
-    /// <param name="everything">Whether this frame takes all there is (the first frame of a world).</param>
+    /// <param name="everything">Whether this frame takes all there is (the first answers about a world).</param>
     public void Choose((int X, int Y) centre, int generation, bool everything)
     {
         _firstHeld.Clear();
