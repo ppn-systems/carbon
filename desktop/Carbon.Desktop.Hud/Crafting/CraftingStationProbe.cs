@@ -37,7 +37,7 @@ internal sealed class CraftingStationProbe
         return CraftingVenueRule.IsAvailable(station, chunks.Hand, world.LocalPlayerInterpolatedPosition, _hasNearbyNpc);
     }
 
-    private bool HasNearbyNpc(Vector2 position, float radiusSquared, NpcCapabilities capability)
+    private bool HasNearbyNpc(Vector2 position, float radius, NpcCapabilities capability)
     {
         IReadOnlyList<RemoteEntityView> entities = _world!.RemoteEntities;
         for (int i = 0; i < entities.Count; i++)
@@ -45,7 +45,7 @@ internal sealed class CraftingStationProbe
             RemoteEntityView entity = entities[i];
             if (entity.Kind == EntityKind.Npc &&
                 (_world.GetNpcCapabilities(entity.ArchetypeId) & capability) != 0 &&
-                _world.ChunkWorld!.Hand.ReachesPoint(position, entity.Position, MathF.Sqrt(radiusSquared)))
+                _world.ChunkWorld!.Hand.ReachesPoint(position, entity.Position, radius))
             {
                 return true;
             }
