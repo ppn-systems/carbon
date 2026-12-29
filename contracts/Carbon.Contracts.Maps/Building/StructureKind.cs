@@ -377,6 +377,15 @@ public enum StructureKind : byte
     /// <summary>A net hung on a rack to dry (ADR-210 D2); players cannot build it.</summary>
     DryingNet = 76,
 
+    /// <summary>The chest of a wreck or a drowned temple (ADR-211 D4): shut while a guard lives; players cannot build it.</summary>
+    SeaChest = 77,
+
+    /// <summary>A wreck on the bed of the sea, one piece the whole picture is drawn from (ADR-211 D2).</summary>
+    Shipwreck = 78,
+
+    /// <summary>A drowned temple, one piece the whole picture is drawn from (ADR-211 D2).</summary>
+    SunkenTemple = 79,
+
     /// <summary>The board of a wayfarer inn, which says the way (ADR-212 D5); players cannot build it.</summary>
     InnBoard = 82,
 

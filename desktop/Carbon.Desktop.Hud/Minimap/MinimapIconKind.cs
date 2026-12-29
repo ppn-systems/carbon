@@ -61,4 +61,10 @@ internal enum MinimapIconKind : byte
 
     /// <summary>A hot spring.</summary>
     HotSpring,
+
+    /// <summary>A wreck under the sea (ADR-211).</summary>
+    Shipwreck,
+
+    /// <summary>A temple under the sea (ADR-211).</summary>
+    SunkenTemple,
 }

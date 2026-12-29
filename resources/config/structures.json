@@ -2121,6 +2121,78 @@
         1
       ],
       "moveSpeed": 1.0
+    },
+    {
+      "id": "sea_chest",
+      "type": "SeaChest",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Standable",
+      "rotatable": false,
+      "buildable": false,
+      "cost": [
+        {
+          "item": "wood_plank",
+          "qty": 4
+        }
+      ],
+      "work": 200,
+      "hitPoints": 10000,
+      "toolTier": 99,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "shipwreck",
+      "type": "Shipwreck",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Standable",
+      "rotatable": false,
+      "buildable": false,
+      "cost": [
+        {
+          "item": "wood_plank",
+          "qty": 4
+        }
+      ],
+      "work": 200,
+      "hitPoints": 10000,
+      "toolTier": 99,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "sunken_temple",
+      "type": "SunkenTemple",
+      "category": "Furniture",
+      "material": "Stone",
+      "passability": "Standable",
+      "rotatable": false,
+      "buildable": false,
+      "cost": [
+        {
+          "item": "stone_chunk",
+          "qty": 4
+        }
+      ],
+      "work": 200,
+      "hitPoints": 10000,
+      "toolTier": 99,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
     }
   ],
   "builderWorkPerSecond": 60

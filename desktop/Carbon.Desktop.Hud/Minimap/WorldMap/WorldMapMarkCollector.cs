@@ -327,6 +327,16 @@ internal sealed class WorldMapMarkCollector
             return MapMarkKind.HotSpring;
         }
 
+        if (type == MapLandmarkKind.Shipwreck)
+        {
+            return MapMarkKind.Shipwreck;
+        }
+
+        if (type == MapLandmarkKind.SunkenTemple)
+        {
+            return MapMarkKind.SunkenTemple;
+        }
+
         if (type is MapLandmarkKind.OutpostHeld or MapLandmarkKind.OutpostFreed)
         {
             return type == MapLandmarkKind.OutpostHeld ? MapMarkKind.OutpostHeld : MapMarkKind.OutpostFreed;

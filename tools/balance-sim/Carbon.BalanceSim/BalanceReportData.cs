@@ -40,6 +40,9 @@ internal sealed record BalanceReportData(
     /// <summary>Gets the old chest of a freed outpost against 20 minutes of hunting (ADR-205 D9).</summary>
     public IReadOnlyList<DefenceRewardRow> OutpostChests { get; init; } = [];
 
+    /// <summary>Gets the chest of a wreck or a sunken temple against 20 minutes of hunting (ADR-211 D5).</summary>
+    public IReadOnlyList<DefenceRewardRow> SeaChests { get; init; } = [];
+
     /// <summary>Gets a world boss share against 15 minutes of hunting (ADR-102 D6).</summary>
     public IReadOnlyList<WorldBossRow> WorldBoss { get; init; } = [];
     /// <summary>Gets the hours each event's shop takes (ADR-109 D3).</summary>

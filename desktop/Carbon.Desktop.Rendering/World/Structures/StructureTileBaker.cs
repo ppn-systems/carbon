@@ -171,6 +171,12 @@ internal static class StructureTileBaker
         float s = tileSize;
         bool hasRecord = world.Records.TryGetRecord(wtx, wty, out StructureRecord record);
 
+        // What lies on the bed of the sea is drawn by SeaPlaceRenderer, under the water.
+        if (structure.Type is StructureKind.Shipwreck or StructureKind.SunkenTemple or StructureKind.SeaChest)
+        {
+            return;
+        }
+
         if (structure.Type == StructureKind.AirshipBalloon)
         {
             // AirshipBalloon is drawn dynamically on the top foreground layer by AirshipBalloonRenderer;

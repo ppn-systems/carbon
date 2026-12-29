@@ -125,9 +125,9 @@ public sealed class SwimmingTests
     }
 
     [Theory]
-    [InlineData("""{ "speed": { "shore": 0.8, "shallow": 0.6, "medium": 0.5, "deep": 0.45, "abyss": 0 }, "oxygen": { "maxSeconds": 30, "drainPerSecond": { "deep": 1, "abyss": 1.5 }, "refillPerSecond": 10, "drowningEffect": "drowning" } }""")]
-    [InlineData("""{ "speed": { "shore": 0.8, "shallow": 0.6, "medium": 0.5, "deep": 0.45, "abyss": 0.4 }, "oxygen": { "maxSeconds": 0, "drainPerSecond": { "deep": 1, "abyss": 1.5 }, "refillPerSecond": 10, "drowningEffect": "drowning" } }""")]
-    [InlineData("""{ "speed": { "shore": 0.8, "shallow": 0.6, "medium": 0.5, "deep": 0.45, "abyss": 0.4 }, "oxygen": { "maxSeconds": 30, "drainPerSecond": { "deep": 1, "abyss": 1.5 }, "refillPerSecond": 10, "drowningEffect": "" } }""")]
+    [InlineData("""{ "speed": { "shore": 0.8, "shallow": 0.6, "medium": 0.5, "deep": 0.45, "abyss": 0 }, "oxygen": { "maxSeconds": 30, "drainPerSecond": { "deep": 1, "abyss": 1.5 }, "refillPerSecond": 10, "aboardDeepRefillPerSecond": 2, "drowningEffect": "drowning" } }""")]
+    [InlineData("""{ "speed": { "shore": 0.8, "shallow": 0.6, "medium": 0.5, "deep": 0.45, "abyss": 0.4 }, "oxygen": { "maxSeconds": 0, "drainPerSecond": { "deep": 1, "abyss": 1.5 }, "refillPerSecond": 10, "aboardDeepRefillPerSecond": 2, "drowningEffect": "drowning" } }""")]
+    [InlineData("""{ "speed": { "shore": 0.8, "shallow": 0.6, "medium": 0.5, "deep": 0.45, "abyss": 0.4 }, "oxygen": { "maxSeconds": 30, "drainPerSecond": { "deep": 1, "abyss": 1.5 }, "refillPerSecond": 10, "aboardDeepRefillPerSecond": 2, "drowningEffect": "" } }""")]
     [InlineData("""{ "speed": { "shore": 0.8 } }""")]
     public void LoadFromJson_InvalidDocument_IsRejected(string json) =>
         Assert.Throws<System.IO.InvalidDataException>(() => WaterRules.LoadFromJson(json));

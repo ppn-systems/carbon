@@ -95,6 +95,22 @@ public sealed class BoatWorldTests
         state.CurrentStamina.Should().BeLessThan(before);
     }
 
+    [Theory]
+    [InlineData(WaterDepthTier.Shallow, 10f)]
+    [InlineData(WaterDepthTier.Medium, 10f)]
+    [InlineData(WaterDepthTier.Deep, 2f)]
+    [InlineData(WaterDepthTier.Abyss, 2f)]
+    public void OnBoard_BreathComesBackSlowlyOnlyOverDeepWater(WaterDepthTier tier, float perSecond)
+    {
+        (AuthoritativeWorld world, _, PlayerState state) = Enter(tier, held: WoodBoat, bagged: Sword);
+        _ = SailEast(world, state, 1, Vector2.Zero);
+        state.OxygenSeconds = 5f;
+
+        _ = SailEast(world, state, TickRate, Vector2.Zero);
+
+        state.OxygenSeconds.Should().BeApproximately(5f + perSecond, 0.01f);
+    }
+
     [Fact]
     public void OnBoard_AttacksSkillsSprintAndJumpAreRefused()
     {

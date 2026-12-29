@@ -58,6 +58,9 @@ public sealed record TreasureDocument
     /// <summary>Gets or sets the real hours after a fill before an emptied crypt chest can be filled again (ADR-126 D2).</summary>
     public float CryptRefillHours { get; set; }
 
+    /// <summary>Gets or sets the guards and the chest of the wrecks and drowned temples (ADR-211).</summary>
+    public SeaPlaceEntry SeaPlaces { get; set; } = new();
+
     /// <summary>Gets or sets what a motherlode pays and when it is back (ADR-194 D8, D10).</summary>
     public MotherlodeEntry Motherlode { get; set; } = new();
 

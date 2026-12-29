@@ -39,11 +39,16 @@ internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> millis
     private const float AutoPickupRadius = 32f;
 
     private const string BagFull = "bag_full";
+    private const string CryptChestShut = "chest.locked_by_boss";
+    private const string SeaChestShut = "chest.sea_guarded";
 
     private readonly Action<HudNotice> _notify = notify ?? throw new ArgumentNullException(nameof(notify));
     private readonly Func<long> _milliseconds = milliseconds ?? throw new ArgumentNullException(nameof(milliseconds));
     private readonly Dictionary<string, long> _shown = new(StringComparer.Ordinal);
     private long _autoWarned = -AutoPickupMilliseconds;
+
+    /// <summary>Gets or sets whether the chest last asked for lies under the sea, which is shut for its own reason (ADR-211).</summary>
+    public Func<bool> AskedSeaChest { get; set; } = static () => false;
 
     /// <summary>Gets the text key of a refused request, or <see langword="null"/> when this class says nothing about it.</summary>
     public static string? KeyFor(ushort requestOpCode, OpStatus status)
@@ -57,7 +62,7 @@ internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> millis
         {
             ("shrine", OpStatus.RateLimited) => "refusal.shrine.limit",
             ("shrine", OpStatus.Conflict) => "refusal.shrine.used",
-            ("chest", OpStatus.Conflict) => "chest.locked_by_boss",
+            ("chest", OpStatus.Conflict) => CryptChestShut,
             ("chest", OpStatus.Forbidden) => "chest.error.not_yours",
             ("chest_transfer", OpStatus.Conflict) => "chest.error.not_moved",
             ("chest_transfer", OpStatus.Forbidden) => "chest.error.transfer_forbidden",
@@ -94,6 +99,11 @@ internal sealed class RefusalNotices(Action<HudNotice> notify, Func<long> millis
         ArgumentNullException.ThrowIfNull(result);
         if (KeyFor(result.RequestOpCode, result.Status) is string key)
         {
+            if (key == CryptChestShut && this.AskedSeaChest())
+            {
+                key = SeaChestShut;
+            }
+
             this.Show(key);
         }
     }

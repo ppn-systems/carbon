@@ -16,4 +16,10 @@ public enum PlaceKind : byte
 
     /// <summary>A hot spring in tundra or on the peaks (ADR-213).</summary>
     HotSpring = 2,
+
+    /// <summary>A wooden wreck on the bed of the deep sea (ADR-211).</summary>
+    Shipwreck = 3,
+
+    /// <summary>A stone temple that went under the deep sea (ADR-211).</summary>
+    SunkenTemple = 4,
 }

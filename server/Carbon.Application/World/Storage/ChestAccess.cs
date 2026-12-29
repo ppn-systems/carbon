@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Application.World.Caverns;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.SeaPlaces;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building;
@@ -18,7 +19,7 @@ namespace Carbon.Application.World.Storage;
 
 /// <summary>
 /// Who may open which chest (ADR-072): a living player within station reach of one they may use. A crypt chest stays shut
-/// while its warden lives (ADR-126) and the guild chest holds the guild vault (ADR-085), never a shared world chest. Call
+/// while its warden lives (ADR-126), a sea chest while a guard of its place does (ADR-211), and the guild chest holds the guild vault (ADR-085), never a shared world chest. Call
 /// under the world lock.
 /// </summary>
 internal sealed class ChestAccess(
@@ -27,6 +28,7 @@ internal sealed class ChestAccess(
     IBuildPermissions permissions,
     ChestHalvesReader halves,
     CryptBossLock bossLock,
+    SeaChestLock seaLock,
     string worldId)
 {
     private readonly LivingPlayers _living = living ?? throw new ArgumentNullException(nameof(living));
@@ -34,6 +36,7 @@ internal sealed class ChestAccess(
     private readonly IBuildPermissions _permissions = permissions ?? throw new ArgumentNullException(nameof(permissions));
     private readonly ChestHalvesReader _halves = halves ?? throw new ArgumentNullException(nameof(halves));
     private readonly CryptBossLock _bossLock = bossLock ?? throw new ArgumentNullException(nameof(bossLock));
+    private readonly SeaChestLock _seaLock = seaLock ?? throw new ArgumentNullException(nameof(seaLock));
     private readonly string _worldId = worldId ?? throw new ArgumentNullException(nameof(worldId));
 
     /// <summary>Judges a request for the chest on a tile.</summary>
@@ -95,7 +98,9 @@ internal sealed class ChestAccess(
     public bool TakesDeposits(int tileX, int tileY) =>
         !_chunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) || !WorldChests.Fills(structure.Type);
 
-    private bool IsSealed(int tileX, int tileY, StructureKind kind) => kind == StructureKind.CryptChest && _bossLock.IsLocked(tileX, tileY);
+    private bool IsSealed(int tileX, int tileY, StructureKind kind) =>
+        (kind == StructureKind.CryptChest && _bossLock.IsLocked(tileX, tileY)) ||
+        (kind == StructureKind.SeaChest && _seaLock.IsShut(tileX, tileY));
 
     private bool MayOpen(ulong actorId, int tileX, int tileY, StructureKind kind) =>
         !GuildVaultSite.IsChest(_worldId, tileX, tileY) &&

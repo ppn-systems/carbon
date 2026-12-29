@@ -53,4 +53,10 @@ public enum MapLandmarkKind : byte
 
     /// <summary>A hot spring, marked once seen (ADR-213 D6).</summary>
     HotSpring = 16,
+
+    /// <summary>A wreck under the sea, marked once seen (ADR-211 D7).</summary>
+    Shipwreck = 17,
+
+    /// <summary>A temple under the sea, marked once seen (ADR-211 D7).</summary>
+    SunkenTemple = 18,
 }

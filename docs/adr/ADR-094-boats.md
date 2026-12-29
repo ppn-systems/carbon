@@ -2,6 +2,7 @@
 
 - **Date**: 2026-12-23
 - **Status**: Accepted
+- **Amended by**: [ADR-211](ADR-211-what-the-sea-took.md) (D3: breath comes back slowly on board above Deep and Abyss water)
 - **Builds on**: [ADR-032](ADR-032-water-depth-tiers-swimming-diving-and-underwater-life.md)
 - **Scope**: `engine/`, `server/`, `desktop/`, `resources/`
 

@@ -35,6 +35,8 @@ internal static class WorldMapLandmarkNames
         MapLandmarkKind.Inn => "world_map.landmark_inn",
         MapLandmarkKind.Lighthouse => "world_map.landmark_lighthouse",
         MapLandmarkKind.HotSpring => "world_map.landmark_hotspring",
+        MapLandmarkKind.Shipwreck => "world_map.landmark_shipwreck",
+        MapLandmarkKind.SunkenTemple => "world_map.landmark_sunken_temple",
         MapLandmarkKind.None or MapLandmarkKind.RiverVillage or _ => "village_land.river",
     };
 }

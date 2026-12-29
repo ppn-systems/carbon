@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 2,
+  "structureType": 78,
+  "id": "shipwreck",
+  "displayName": "Shipwreck",
+  "size": [1,1],
+  "palette": {"ink":"#141C2A","shade":"#12162850","wood":"#6A4C32","lit":"#8E6A44","dark":"#412E20","sail":"#A9B0A0","weed":"#3E7A5A"},
+  "shapes": [
+    {"kind":"ellipse","x":16,"y":27,"rx":18,"ry":5,"color":"$shade"},
+    {"kind":"rect","x":-2,"y":16,"w":36,"h":11,"color":"$ink"},
+    {"kind":"rect","x":0,"y":17,"w":32,"h":4,"color":"$lit"},
+    {"kind":"rect","x":0,"y":21,"w":32,"h":4,"color":"$wood"},
+    {"kind":"rect","x":3,"y":25,"w":24,"h":2,"color":"$dark"},
+    {"kind":"rect","x":-2,"y":11,"w":8,"h":8,"color":"$ink"},
+    {"kind":"rect","x":0,"y":13,"w":4,"h":6,"color":"$wood"},
+    {"kind":"rect","x":16,"y":-6,"w":5,"h":23,"color":"$ink"},
+    {"kind":"rect","x":17,"y":-5,"w":3,"h":22,"color":"$wood"},
+    {"kind":"rect","x":8,"y":-2,"w":20,"h":3,"color":"$ink"},
+    {"kind":"rect","x":20,"y":1,"w":7,"h":7,"color":"$sail"},
+    {"kind":"rect","x":9,"y":20,"w":5,"h":4,"color":"$ink"},
+    {"kind":"rect","x":24,"y":23,"w":6,"h":3,"color":"$weed"}
+  ]
+}
