@@ -132,7 +132,7 @@ internal sealed class SignInJoinCard : JoinCard
             this.RememberedRow.DrawGeometry(geometry);
         }
 
-        this.Identity.DrawGeometry(geometry, elapsed);
+        this.Identity.DrawGeometry(geometry);
         this.Secrets.DrawGeometry(geometry, font, elapsed);
         this.RememberBox.DrawGeometry(geometry);
         this.Frame.PrimaryButton.DrawOverlay(geometry);

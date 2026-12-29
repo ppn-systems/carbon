@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Scenes.Frame;
@@ -17,18 +16,18 @@ namespace Carbon.Desktop.Scenes.Title;
 /// </summary>
 internal sealed class TitleHeroChip(HeroFace face)
 {
-    private const float FaceSide = 34f;
+    private const float FaceSide = 32f;
     private const float BarWidth = 3f;
     private const float SignRadius = 11.5f;
 
     /// <summary>Gets whether the hero has not been named yet.</summary>
-    public bool IsUnnamed => string.Equals(face.Hero.Name, HeroProfile.DefaultName, StringComparison.Ordinal);
+    public bool IsUnnamed => HeroProfile.IsDefaultName(face.Hero.Name);
 
-    public void DrawGeometry(GeometryBatch geometry, MenuButton button, float time)
+    public void DrawGeometry(GeometryBatch geometry, MenuButton button)
     {
         RectangleF b = button.ContentBounds();
         Vector2 center = new(b.X + (b.Width * 0.5f), b.Y + (b.Height * 0.5f));
-        if (button.Appear >= 1f && !face.Draw(geometry, center, FaceSide, time))
+        if (button.Appear >= 1f && !face.Draw(geometry, center, FaceSide))
         {
             MenuIcons.DrawProfileIcon(geometry, center, SignRadius, UiPalette.TextPrimary);
         }

@@ -22,8 +22,9 @@ namespace Carbon.Desktop.Scenes.Joining;
 internal sealed class IdentityStrip
 {
     private const float ChangeWidth = 104f;
-    private const float FaceSide = 26f;
-    private const float TextLeft = 34f;
+    private const float FaceSide = 24f;
+    private const float TextLeft = 28f;
+    private const float ChangeGap = 2f;
 
     private readonly CachedText _line = new();
     private RectangleF _row;
@@ -32,14 +33,11 @@ internal sealed class IdentityStrip
     /// <summary>Gets or sets the face drawn before the line; without one, or without art, the hero's field icon is.</summary>
     public HeroFace? Face { get; set; }
 
-    /// <summary>Gets where the line stands.</summary>
-    internal RectangleF Line => _row;
-
     public MenuButton ChangeNameButton { get; } = new(GameText.Get("server_join.change_name"), MenuButtonStyle.Secondary);
 
     public void Place(float x, float y, float width)
     {
-        _row = new RectangleF(x, y, width - ChangeWidth - 10f, 34f);
+        _row = new RectangleF(x, y, width - ChangeWidth - ChangeGap, 34f);
         _width = width;
         this.ChangeNameButton.Bounds = new RectangleF(x + width - ChangeWidth, y, ChangeWidth, 34f);
     }
@@ -57,11 +55,11 @@ internal sealed class IdentityStrip
 
     public void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin) => this.ChangeNameButton.DrawSkin(spriteBatch, skin);
 
-    public void DrawGeometry(GeometryBatch geometry, float elapsed)
+    public void DrawGeometry(GeometryBatch geometry)
     {
         ArgumentNullException.ThrowIfNull(geometry);
         Vector2 center = new(_row.X + (FaceSide * 0.5f), _row.Y + (_row.Height * 0.5f));
-        if (this.Face?.Draw(geometry, center, FaceSide, elapsed) != true)
+        if (this.Face?.Draw(geometry, center, FaceSide) != true)
         {
             MenuIcons.DrawField(geometry, MenuFieldIcon.Character, center, MenuPalette.Icon);
         }

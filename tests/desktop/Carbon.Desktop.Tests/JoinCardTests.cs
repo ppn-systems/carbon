@@ -231,8 +231,8 @@ public sealed partial class JoinCardTests : JoinTestsStage
             """
             Login [400,184,480,352] focus Password status -
             skins [744,284,104,34] [432,350,416,38] [432,423,22,22] [432,478,202,40] [646,478,202,40]
-            shapes [438.1,293.2,13.9,15.6] [432,322,416,1] [427,345,426,48] [435.8,428.1,14.3,11.9]
-            texts 'login.server.custom'@570,256 'login.back'@493,488 'server_join.login_subtitle kest..'@466,292
+            shapes [437.1,293.2,13.9,15.6] [432,322,416,1] [427,345,426,48] [435.8,428.1,14.3,11.9]
+            texts 'login.server.custom'@570,256 'login.back'@493,488 'server_join.login_subtitle kestrel'@460,292
               'server_join.change_name'@704,291 'login.field.password'@432,327 'login.hint.password'@464,359
               'login.remember_me'@464,424 'login.remember_note'@464,445 'server_join.login_enter'@655,488
             tab Password>ShowPassword>RememberMe>Submit>Back>ChangeName>Password
@@ -243,9 +243,9 @@ public sealed partial class JoinCardTests : JoinTestsStage
             Login [400,157,480,406] focus Password status -
             skins [432,257,296,36] [738,257,110,36] [744,311,104,34] [432,377,416,38] [432,450,22,22] [432,505,202,40]
               [646,505,202,40]
-            shapes [432,302,416,1] [438.1,320.2,13.9,15.6] [432,349,416,1] [427,372,426,48] [435.8,455.1,14.3,11.9]
+            shapes [432,302,416,1] [437.1,320.2,13.9,15.6] [432,349,416,1] [427,372,426,48] [435.8,455.1,14.3,11.9]
             texts 'login.server.custom'@570,229 'login.back'@493,515 'login.continue_as magpie'@484,265
-              'server_join.clear_saved'@701,265 'server_join.login_subtitle kest..'@466,319 'server_join.change_name'@704,318
+              'server_join.clear_saved'@701,265 'server_join.login_subtitle kestrel'@460,319 'server_join.change_name'@704,318
               'login.field.password'@432,354 'login.hint.password'@464,386 'login.remember_me'@464,451 'login.remember_note'@464,472
               'server_join.login_enter'@655,515
             tab Password>ShowPassword>RememberMe>Submit>Back>ChangeName>Continue>Forget>Password
@@ -255,8 +255,8 @@ public sealed partial class JoinCardTests : JoinTestsStage
             """
             Login [400,168,480,384] focus Password status file.notice
             skins [744,268,104,34] [432,334,416,38] [432,407,22,22] [432,462,202,40] [646,462,202,40]
-            shapes [438.1,277.2,13.9,15.6] [432,306,416,1] [427,329,426,48] [435.8,412.1,14.3,11.9]
-            texts 'login.server.custom'@570,240 'login.back'@493,472 'server_join.login_subtitle kest..'@466,276
+            shapes [437.1,277.2,13.9,15.6] [432,306,416,1] [427,329,426,48] [435.8,412.1,14.3,11.9]
+            texts 'login.server.custom'@570,240 'login.back'@493,472 'server_join.login_subtitle kestrel'@460,276
               'server_join.change_name'@704,275 'login.field.password'@432,311 'login.hint.password'@464,343
               'login.remember_me'@464,408 'login.remember_note'@464,429 'server_join.login_enter'@655,472
             tab Password>ShowPassword>RememberMe>Submit>Back>ChangeName>Password
@@ -267,9 +267,9 @@ public sealed partial class JoinCardTests : JoinTestsStage
             Login [400,141,480,438] focus Password status file.notice
             skins [432,241,296,36] [738,241,110,36] [744,295,104,34] [432,361,416,38] [432,434,22,22] [432,489,202,40]
               [646,489,202,40]
-            shapes [432,286,416,1] [438.1,304.2,13.9,15.6] [432,333,416,1] [427,356,426,48] [435.8,439.1,14.3,11.9]
+            shapes [432,286,416,1] [437.1,304.2,13.9,15.6] [432,333,416,1] [427,356,426,48] [435.8,439.1,14.3,11.9]
             texts 'login.server.custom'@570,213 'login.back'@493,499 'login.continue_as magpie'@484,249
-              'server_join.clear_saved'@701,249 'server_join.login_subtitle kest..'@466,303 'server_join.change_name'@704,302
+              'server_join.clear_saved'@701,249 'server_join.login_subtitle kestrel'@460,303 'server_join.change_name'@704,302
               'login.field.password'@432,338 'login.hint.password'@464,370 'login.remember_me'@464,435 'login.remember_note'@464,456
               'server_join.login_enter'@655,499
             tab Password>ShowPassword>RememberMe>Submit>Back>ChangeName>Continue>Forget>Password
@@ -279,9 +279,9 @@ public sealed partial class JoinCardTests : JoinTestsStage
             """
             Register [400,140,480,440] focus Password status -
             skins [744,240,104,34] [432,306,416,38] [432,394,416,38] [432,467,22,22] [432,522,202,40] [646,522,202,40]
-            shapes [438.1,249.2,13.9,15.6] [432,278,416,1] [427,301,426,48] [822.4,405.2,19.1,15.5] [442,405.8,12,15.2]
+            shapes [437.1,249.2,13.9,15.6] [432,278,416,1] [427,301,426,48] [822.4,405.2,19.1,15.5] [442,405.8,12,15.2]
               [435.8,472.1,14.3,11.9]
-            texts 'login.server.custom'@570,212 'login.back'@493,532 'server_join.register_subtitle k..'@466,248
+            texts 'login.server.custom'@570,212 'login.back'@493,532 'server_join.register_subtitle kes..'@460,248
               'server_join.change_name'@704,247 'login.field.password'@432,283 'login.hint.password'@464,315
               'login.field.confirm'@432,371 'login.remember_me'@464,468 'login.remember_note'@464,489
               'server_join.register_enter'@643,532
@@ -293,10 +293,10 @@ public sealed partial class JoinCardTests : JoinTestsStage
             Register [400,113,480,494] focus Password status -
             skins [432,213,296,36] [738,213,110,36] [744,267,104,34] [432,333,416,38] [432,421,416,38] [432,494,22,22]
               [432,549,202,40] [646,549,202,40]
-            shapes [432,258,416,1] [438.1,276.2,13.9,15.6] [432,305,416,1] [427,328,426,48] [822.4,432.2,19.1,15.5]
+            shapes [432,258,416,1] [437.1,276.2,13.9,15.6] [432,305,416,1] [427,328,426,48] [822.4,432.2,19.1,15.5]
               [442,432.8,12,15.2] [435.8,499.1,14.3,11.9]
             texts 'login.server.custom'@570,185 'login.back'@493,559 'login.continue_as magpie'@484,221
-              'server_join.clear_saved'@701,221 'server_join.register_subtitle k..'@466,275 'server_join.change_name'@704,274
+              'server_join.clear_saved'@701,221 'server_join.register_subtitle kes..'@460,275 'server_join.change_name'@704,274
               'login.field.password'@432,310 'login.hint.password'@464,342 'login.field.confirm'@432,398 'login.remember_me'@464,495
               'login.remember_note'@464,516 'server_join.register_enter'@643,559
             tab Password>ShowPassword>Confirm>RememberMe>Submit>Back>ChangeName>Continue>Forget>Password
@@ -306,9 +306,9 @@ public sealed partial class JoinCardTests : JoinTestsStage
             """
             Register [400,124,480,472] focus Password status file.notice
             skins [744,224,104,34] [432,290,416,38] [432,378,416,38] [432,451,22,22] [432,506,202,40] [646,506,202,40]
-            shapes [438.1,233.2,13.9,15.6] [432,262,416,1] [427,285,426,48] [822.4,389.2,19.1,15.5] [442,389.8,12,15.2]
+            shapes [437.1,233.2,13.9,15.6] [432,262,416,1] [427,285,426,48] [822.4,389.2,19.1,15.5] [442,389.8,12,15.2]
               [435.8,456.1,14.3,11.9]
-            texts 'login.server.custom'@570,196 'login.back'@493,516 'server_join.register_subtitle k..'@466,232
+            texts 'login.server.custom'@570,196 'login.back'@493,516 'server_join.register_subtitle kes..'@460,232
               'server_join.change_name'@704,231 'login.field.password'@432,267 'login.hint.password'@464,299
               'login.field.confirm'@432,355 'login.remember_me'@464,452 'login.remember_note'@464,473
               'server_join.register_enter'@643,516
@@ -320,10 +320,10 @@ public sealed partial class JoinCardTests : JoinTestsStage
             Register [400,97,480,526] focus Password status file.notice
             skins [432,197,296,36] [738,197,110,36] [744,251,104,34] [432,317,416,38] [432,405,416,38] [432,478,22,22]
               [432,533,202,40] [646,533,202,40]
-            shapes [432,242,416,1] [438.1,260.2,13.9,15.6] [432,289,416,1] [427,312,426,48] [822.4,416.2,19.1,15.5]
+            shapes [432,242,416,1] [437.1,260.2,13.9,15.6] [432,289,416,1] [427,312,426,48] [822.4,416.2,19.1,15.5]
               [442,416.8,12,15.2] [435.8,483.1,14.3,11.9]
             texts 'login.server.custom'@570,169 'login.back'@493,543 'login.continue_as magpie'@484,205
-              'server_join.clear_saved'@701,205 'server_join.register_subtitle k..'@466,259 'server_join.change_name'@704,258
+              'server_join.clear_saved'@701,205 'server_join.register_subtitle kes..'@460,259 'server_join.change_name'@704,258
               'login.field.password'@432,294 'login.hint.password'@464,326 'login.field.confirm'@432,382 'login.remember_me'@464,479
               'login.remember_note'@464,500 'server_join.register_enter'@643,543
             tab Password>ShowPassword>Confirm>RememberMe>Submit>Back>ChangeName>Continue>Forget>Password
@@ -333,10 +333,10 @@ public sealed partial class JoinCardTests : JoinTestsStage
             """
             Login [400,168,480,384] focus Password status login.status.signing_in
             skins [744,268,104,34] [432,334,416,38] [432,407,22,22] [432,462,202,40] [646,462,202,40]
-            shapes [438.1,277.2,13.9,15.6] [432,306,416,1] [427,329,426,48] [435.8,412.1,14.3,11.9] [666.2,473.4,3.6,3.1]
+            shapes [437.1,277.2,13.9,15.6] [432,306,416,1] [427,329,426,48] [435.8,412.1,14.3,11.9] [666.2,473.4,3.6,3.1]
               [661.3,475.5,3.6,3.1] [671.1,475.5,3.6,3.1] [659.2,480.4,3.6,3.1] [673.2,480.4,3.6,3.1] [661.3,485.4,3.6,3.1]
               [671.1,485.4,3.6,3.1] [666.2,487.4,3.6,3.1]
-            texts 'login.server.custom'@570,240 'login.back'@493,472 'server_join.login_subtitle kest..'@466,276
+            texts 'login.server.custom'@570,240 'login.back'@493,472 'server_join.login_subtitle kestrel'@460,276
               'server_join.change_name'@704,275 'login.field.password'@432,311 '*********'@464,343 'login.remember_me'@464,408
               'login.remember_note'@464,429 'server_join.login_enter'@655,472
             tab Password>Password
@@ -347,11 +347,11 @@ public sealed partial class JoinCardTests : JoinTestsStage
             Login [400,141,480,438] focus Password status login.status.signing_in
             skins [432,241,296,36] [738,241,110,36] [744,295,104,34] [432,361,416,38] [432,434,22,22] [432,489,202,40]
               [646,489,202,40]
-            shapes [432,286,416,1] [438.1,304.2,13.9,15.6] [432,333,416,1] [427,356,426,48] [435.8,439.1,14.3,11.9]
+            shapes [432,286,416,1] [437.1,304.2,13.9,15.6] [432,333,416,1] [427,356,426,48] [435.8,439.1,14.3,11.9]
               [666.2,500.4,3.6,3.1] [661.3,502.5,3.6,3.1] [671.1,502.5,3.6,3.1] [659.2,507.4,3.6,3.1] [673.2,507.4,3.6,3.1]
               [661.3,512.4,3.6,3.1] [671.1,512.4,3.6,3.1] [666.2,514.4,3.6,3.1]
             texts 'login.server.custom'@570,213 'login.back'@493,499 'login.continue_as magpie'@484,249
-              'server_join.clear_saved'@701,249 'server_join.login_subtitle kest..'@466,303 'server_join.change_name'@704,302
+              'server_join.clear_saved'@701,249 'server_join.login_subtitle kestrel'@460,303 'server_join.change_name'@704,302
               'login.field.password'@432,338 '*********'@464,370 'login.remember_me'@464,435 'login.remember_note'@464,456
               'server_join.login_enter'@655,499
             tab Password>Password
@@ -361,11 +361,11 @@ public sealed partial class JoinCardTests : JoinTestsStage
             """
             Register [400,124,480,472] focus Password status login.status.registering
             skins [744,224,104,34] [432,290,416,38] [432,378,416,38] [432,451,22,22] [432,506,202,40] [646,506,202,40]
-            shapes [438.1,233.2,13.9,15.6] [432,262,416,1] [427,285,426,48] [700,338,34,5] [738,338,34,5] [776,338,34,5]
+            shapes [437.1,233.2,13.9,15.6] [432,262,416,1] [427,285,426,48] [700,338,34,5] [738,338,34,5] [776,338,34,5]
               [814,338,34,5] [822.4,389.2,19.1,15.5] [442,389.8,12,15.2] [793,391.2,14,11.6] [435.8,456.1,14.3,11.9]
               [666.2,517.4,3.6,3.1] [661.3,519.5,3.6,3.1] [671.1,519.5,3.6,3.1] [659.2,524.4,3.6,3.1] [673.2,524.4,3.6,3.1]
               [661.3,529.4,3.6,3.1] [671.1,529.4,3.6,3.1] [666.2,531.4,3.6,3.1]
-            texts 'login.server.custom'@570,196 'login.back'@493,516 'server_join.register_subtitle k..'@466,232
+            texts 'login.server.custom'@570,196 'login.back'@493,516 'server_join.register_subtitle kes..'@460,232
               'server_join.change_name'@704,231 'login.field.password'@432,267 '*********'@464,299 'login.strength.label
               login.strength.fair'@432,332 'login.field.confirm'@432,355 '*********'@464,387 'login.passwords_match'@432,420
               'login.remember_me'@464,452 'login.remember_note'@464,473 'server_join.register_enter'@643,516
@@ -377,12 +377,12 @@ public sealed partial class JoinCardTests : JoinTestsStage
             Register [400,97,480,526] focus Password status login.status.registering
             skins [432,197,296,36] [738,197,110,36] [744,251,104,34] [432,317,416,38] [432,405,416,38] [432,478,22,22]
               [432,533,202,40] [646,533,202,40]
-            shapes [432,242,416,1] [438.1,260.2,13.9,15.6] [432,289,416,1] [427,312,426,48] [700,365,34,5] [738,365,34,5]
+            shapes [432,242,416,1] [437.1,260.2,13.9,15.6] [432,289,416,1] [427,312,426,48] [700,365,34,5] [738,365,34,5]
               [776,365,34,5] [814,365,34,5] [822.4,416.2,19.1,15.5] [442,416.8,12,15.2] [793,418.2,14,11.6] [435.8,483.1,14.3,11.9]
               [666.2,544.4,3.6,3.1] [661.3,546.5,3.6,3.1] [671.1,546.5,3.6,3.1] [659.2,551.4,3.6,3.1] [673.2,551.4,3.6,3.1]
               [661.3,556.4,3.6,3.1] [671.1,556.4,3.6,3.1] [666.2,558.4,3.6,3.1]
             texts 'login.server.custom'@570,169 'login.back'@493,543 'login.continue_as magpie'@484,205
-              'server_join.clear_saved'@701,205 'server_join.register_subtitle k..'@466,259 'server_join.change_name'@704,258
+              'server_join.clear_saved'@701,205 'server_join.register_subtitle kes..'@460,259 'server_join.change_name'@704,258
               'login.field.password'@432,294 '*********'@464,326 'login.strength.label login.strength.fair'@432,359
               'login.field.confirm'@432,382 '*********'@464,414 'login.passwords_match'@432,447 'login.remember_me'@464,479
               'login.remember_note'@464,500 'server_join.register_enter'@643,543
@@ -393,8 +393,8 @@ public sealed partial class JoinCardTests : JoinTestsStage
             """
             Login [400,168,480,384] focus Continue status login.status.continuing magpie
             skins [744,268,104,34] [432,334,416,38] [432,407,22,22] [432,462,202,40] [646,462,202,40]
-            shapes [438.1,277.2,13.9,15.6] [432,306,416,1] [822.4,345.2,19.1,15.5] [442,345.8,12,15.2] [435.8,412.1,14.3,11.9]
-            texts 'login.server.custom'@570,240 'login.back'@493,472 'server_join.login_subtitle magpie'@466,276
+            shapes [437.1,277.2,13.9,15.6] [432,306,416,1] [822.4,345.2,19.1,15.5] [442,345.8,12,15.2] [435.8,412.1,14.3,11.9]
+            texts 'login.server.custom'@570,240 'login.back'@493,472 'server_join.login_subtitle magpie'@460,276
               'server_join.change_name'@704,275 'login.field.password'@432,311 'login.hint.password'@464,343
               'login.remember_me'@464,408 'login.remember_note'@464,429 'server_join.login_enter'@655,472
             tab Continue>Continue
@@ -404,8 +404,8 @@ public sealed partial class JoinCardTests : JoinTestsStage
             """
             Login [400,168,480,384] focus Password status auth.credentials_required
             skins [744,268,104,34] [432,334,416,38] [432,407,22,22] [432,462,202,40] [646,462,202,40]
-            shapes [438.1,277.2,13.9,15.6] [432,306,416,1] [427,329,426,48] [432,378.2,12,11.7] [435.8,412.1,14.3,11.9]
-            texts 'login.server.custom'@570,240 'login.back'@493,472 'server_join.login_subtitle kest..'@466,276
+            shapes [437.1,277.2,13.9,15.6] [432,306,416,1] [427,329,426,48] [432,378.2,12,11.7] [435.8,412.1,14.3,11.9]
+            texts 'login.server.custom'@570,240 'login.back'@493,472 'server_join.login_subtitle kestrel'@460,276
               'server_join.change_name'@704,275 'login.field.password'@432,311 'login.hint.password'@464,343
               'login.error.password_required'@450,376 'login.remember_me'@464,408 'login.remember_note'@464,429
               'server_join.login_enter'@655,472
@@ -417,10 +417,10 @@ public sealed partial class JoinCardTests : JoinTestsStage
             Login [400,141,480,438] focus Password status auth.credentials_required
             skins [432,241,296,36] [738,241,110,36] [744,295,104,34] [432,361,416,38] [432,434,22,22] [432,489,202,40]
               [646,489,202,40]
-            shapes [432,286,416,1] [438.1,304.2,13.9,15.6] [432,333,416,1] [427,356,426,48] [432,405.2,12,11.7]
+            shapes [432,286,416,1] [437.1,304.2,13.9,15.6] [432,333,416,1] [427,356,426,48] [432,405.2,12,11.7]
               [435.8,439.1,14.3,11.9]
             texts 'login.server.custom'@570,213 'login.back'@493,499 'login.continue_as magpie'@484,249
-              'server_join.clear_saved'@701,249 'server_join.login_subtitle kest..'@466,303 'server_join.change_name'@704,302
+              'server_join.clear_saved'@701,249 'server_join.login_subtitle kestrel'@460,303 'server_join.change_name'@704,302
               'login.field.password'@432,338 'login.hint.password'@464,370 'login.error.password_required'@450,403
               'login.remember_me'@464,435 'login.remember_note'@464,456 'server_join.login_enter'@655,499
             tab Password>ShowPassword>RememberMe>Submit>Back>ChangeName>Continue>Forget>Password
@@ -430,9 +430,9 @@ public sealed partial class JoinCardTests : JoinTestsStage
             """
             Register [400,124,480,472] focus Password status login.error.password_length
             skins [744,224,104,34] [432,290,416,38] [432,378,416,38] [432,451,22,22] [432,506,202,40] [646,506,202,40]
-            shapes [438.1,233.2,13.9,15.6] [432,262,416,1] [427,285,426,48] [432,334.2,12,11.7] [822.4,389.2,19.1,15.5]
+            shapes [437.1,233.2,13.9,15.6] [432,262,416,1] [427,285,426,48] [432,334.2,12,11.7] [822.4,389.2,19.1,15.5]
               [442,389.8,12,15.2] [435.8,456.1,14.3,11.9]
-            texts 'login.server.custom'@570,196 'login.back'@493,516 'server_join.register_subtitle k..'@466,232
+            texts 'login.server.custom'@570,196 'login.back'@493,516 'server_join.register_subtitle kes..'@460,232
               'server_join.change_name'@704,231 'login.field.password'@432,267 'login.hint.password'@464,299
               'login.error.password_length'@450,332 'login.field.confirm'@432,355 'login.remember_me'@464,452
               'login.remember_note'@464,473 'server_join.register_enter'@643,516
@@ -444,10 +444,10 @@ public sealed partial class JoinCardTests : JoinTestsStage
             Register [400,97,480,526] focus Password status login.error.password_length
             skins [432,197,296,36] [738,197,110,36] [744,251,104,34] [432,317,416,38] [432,405,416,38] [432,478,22,22]
               [432,533,202,40] [646,533,202,40]
-            shapes [432,242,416,1] [438.1,260.2,13.9,15.6] [432,289,416,1] [427,312,426,48] [432,361.2,12,11.7]
+            shapes [432,242,416,1] [437.1,260.2,13.9,15.6] [432,289,416,1] [427,312,426,48] [432,361.2,12,11.7]
               [822.4,416.2,19.1,15.5] [442,416.8,12,15.2] [435.8,483.1,14.3,11.9]
             texts 'login.server.custom'@570,169 'login.back'@493,543 'login.continue_as magpie'@484,205
-              'server_join.clear_saved'@701,205 'server_join.register_subtitle k..'@466,259 'server_join.change_name'@704,258
+              'server_join.clear_saved'@701,205 'server_join.register_subtitle kes..'@460,259 'server_join.change_name'@704,258
               'login.field.password'@432,294 'login.hint.password'@464,326 'login.error.password_length'@450,359
               'login.field.confirm'@432,382 'login.remember_me'@464,479 'login.remember_note'@464,500
               'server_join.register_enter'@643,543

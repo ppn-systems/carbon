@@ -77,43 +77,6 @@ internal sealed class LandThumbnails(Func<ulong, CancellationToken, LandPicture?
         }
     }
 
-    // Each pixel is the average of the square of the land it covers, so a river does not flicker in and out.
-    internal static byte[] Shrink(byte[] source, int sourceSide)
-    {
-        byte[] result = new byte[Side * Side * 4];
-        for (int y = 0; y < Side; y++)
-        {
-            int top = y * sourceSide / Side;
-            int bottom = Math.Max(top + 1, (y + 1) * sourceSide / Side);
-            for (int x = 0; x < Side; x++)
-            {
-                int left = x * sourceSide / Side;
-                int right = Math.Max(left + 1, (x + 1) * sourceSide / Side);
-                int r = 0, g = 0, b = 0, a = 0;
-                for (int row = top; row < bottom; row++)
-                {
-                    for (int column = left; column < right; column++)
-                    {
-                        int at = ((row * sourceSide) + column) * 4;
-                        r += source[at];
-                        g += source[at + 1];
-                        b += source[at + 2];
-                        a += source[at + 3];
-                    }
-                }
-
-                int count = (bottom - top) * (right - left);
-                int into = ((y * Side) + x) * 4;
-                result[into] = (byte)(r / count);
-                result[into + 1] = (byte)(g / count);
-                result[into + 2] = (byte)(b / count);
-                result[into + 3] = (byte)(a / count);
-            }
-        }
-
-        return result;
-    }
-
     private void Work(CancellationToken token)
     {
         while (true)
@@ -138,7 +101,7 @@ internal sealed class LandThumbnails(Func<ulong, CancellationToken, LandPicture?
             {
                 if (draw(seed, token) is { } picture)
                 {
-                    small = Shrink(picture.Pixels, picture.Side);
+                    small = LandShrink.ToSide(picture.Pixels, picture.Side, Side);
                 }
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)

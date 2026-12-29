@@ -12,7 +12,10 @@ namespace Carbon.Desktop.Scenes.Profile;
 /// <summary>The widget one row of the look is drawn by: its picker, or a toggle where the row has two sides.</summary>
 internal readonly record struct LookWidget(MenuPicker Picker, MenuToggle? Toggle)
 {
-    /// <summary>Takes the pointer and returns the step it asks of the row (-1, 0 or +1).</summary>
+    /// <summary>
+    /// Takes the pointer and returns the steps it asks of the row: none, one by an arrow, or as many as lie between the
+    /// chosen swatch and the one clicked.
+    /// </summary>
     public int Update(Vector2 pointer, bool leftDown, bool leftPressed, float dt) => this.Toggle is { } toggle
         ? toggle.Update(pointer, leftPressed, dt) ? 1 : 0
         : this.Picker.Update(pointer, leftDown, leftPressed, dt);

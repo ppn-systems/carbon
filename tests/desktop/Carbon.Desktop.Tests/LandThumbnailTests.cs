@@ -86,7 +86,7 @@ public sealed class LandThumbnailTests
             source[(i * 4) + 3] = 255;
         }
 
-        byte[] small = LandThumbnails.Shrink(source, side);
+        byte[] small = LandShrink.ToSide(source, side, LandThumbnails.Side);
 
         small.Should().HaveCount(LandThumbnails.Side * LandThumbnails.Side * 4);
         small.Take(4).Should().Equal(150, 0, 0, 255);

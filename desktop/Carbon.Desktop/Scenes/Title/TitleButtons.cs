@@ -130,12 +130,12 @@ internal sealed class TitleButtons
     public void DrawSkins(SpriteBatch spriteBatch, NineSliceUiSkin skin) => _ring.DrawSkins(spriteBatch, skin);
 
     /// <summary>Draws the focus marks, then the globe of Language and the face of the hero.</summary>
-    public void DrawGeometry(GeometryBatch geometry, float time)
+    public void DrawGeometry(GeometryBatch geometry)
     {
         _ring.DrawOverlays(geometry);
         MenuButton language = _buttons[(int)StartMenuAction.Language];
         MenuIcons.DrawLanguageGlobe(geometry, Center(language), IconRadius, SignColor(language));
-        _chip.DrawGeometry(geometry, _buttons[(int)StartMenuAction.Profile], time);
+        _chip.DrawGeometry(geometry, _buttons[(int)StartMenuAction.Profile]);
     }
 
     public void DrawTexts(SpriteBatch spriteBatch, BitmapFont font) => _ring.DrawTexts(spriteBatch, font);

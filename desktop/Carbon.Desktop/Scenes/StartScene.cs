@@ -190,7 +190,7 @@ internal sealed class StartScene : MenuScene
     {
         if (_unsaved is null)
         {
-            _buttons.DrawGeometry(geometry, this.Elapsed);
+            _buttons.DrawGeometry(geometry);
         }
     }
 
