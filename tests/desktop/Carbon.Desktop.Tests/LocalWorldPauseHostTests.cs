@@ -114,7 +114,8 @@ public sealed partial class LocalWorldPauseHostTests : IDisposable
         await File.WriteAllTextAsync(file, changed).ConfigureAwait(true);
     }
 
-    [GeneratedRegex(@"(?m)^IdleTimeoutMs\s*=.*$")]
+    // The timing wheel has a key of the same name, for TCP: that one shortened, a slow machine loses its link while it signs in.
+    [GeneratedRegex(@"(?m)(?<=^\[DatagramEngine\][^\[]*^)IdleTimeoutMs\s*=.*$")]
     private static partial Regex IdleTimeoutLine();
 
     private Process Start(ushort port, string mode)
