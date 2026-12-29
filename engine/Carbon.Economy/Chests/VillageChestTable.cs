@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using Carbon.Economy.Serialization;
 using Carbon.Items.Catalog;
 using Carbon.Items.Enchanting;
@@ -75,9 +74,7 @@ public sealed class VillageChestTable
         Require(IsPercent(entry.UpgradeChancePercent) && (entry.UpgradeChancePercent == 0 || entry.MaxUpgradeLevel is >= 1 and <= 9),
             $"{name} needs upgradeChancePercent 0..100 and, with a chance, maxUpgradeLevel 1..9");
         Require(IsPercent(entry.EnchantChancePercent) && IsPercent(entry.SecondEnchantChancePercent), $"{name} enchant chances must be 0..100");
-        Require(entry.EnchantChancePercent == 0 ||
-            (entry.EnchantRankWeights.Count == EnchantmentCatalog.MaxRank && entry.EnchantRankWeights.All(static w => w is >= 0 and <= 100_000) &&
-             entry.EnchantRankWeights.Any(static w => w > 0)),
+        Require(entry.EnchantChancePercent == 0 || AreRankWeights(entry.EnchantRankWeights),
             $"{name} needs {EnchantmentCatalog.MaxRank} enchantRankWeights, at least one above 0");
 
         return new VillageChestBuilding
@@ -92,6 +89,27 @@ public sealed class VillageChestTable
             EnchantRankWeights = [.. entry.EnchantRankWeights],
             Pool = pool,
         };
+    }
+
+    private static bool AreRankWeights(IReadOnlyList<int> weights)
+    {
+        if (weights.Count != EnchantmentCatalog.MaxRank)
+        {
+            return false;
+        }
+
+        long total = 0;
+        foreach (int weight in weights)
+        {
+            if (weight is < 0 or > 100_000)
+            {
+                return false;
+            }
+
+            total += weight;
+        }
+
+        return total > 0;
     }
 
     private static bool IsPercent(int value) => value is >= 0 and <= 100;
