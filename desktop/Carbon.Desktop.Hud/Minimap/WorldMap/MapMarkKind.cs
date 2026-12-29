@@ -19,6 +19,18 @@ internal enum MapMarkKind : byte
 
     /// <summary>A wayfarer inn (ADR-212).</summary>
     Inn,
+
+    /// <summary>A lighthouse (ADR-210).</summary>
+    Lighthouse,
+
+    /// <summary>A hot spring.</summary>
+    HotSpring,
+
+    /// <summary>A wreck under the sea (ADR-211).</summary>
+    Shipwreck,
+
+    /// <summary>A temple under the sea (ADR-211).</summary>
+    SunkenTemple,
     Party,
     Boss,
     Quest,

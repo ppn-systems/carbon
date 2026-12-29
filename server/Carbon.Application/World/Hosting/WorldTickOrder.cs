@@ -86,6 +86,7 @@ internal sealed class WorldTickOrder
             new("motherlode-packs", world.MotherlodePacks.StepLocked),
             // After the deaths of the tick are known to it, before the births are bound.
             new("outposts", () => world.Outposts?.StepLocked()),
+            new("sea-places", () => world.SeaWatches?.StepLocked()),
             new("spawned-monsters", world.MonsterBirths.BindSpawned),
             // After the births: the leader has its network number.
             new("outpost-leaders", () => world.Outposts?.NameLocked()),
@@ -112,6 +113,8 @@ internal sealed class WorldTickOrder
             new("player-upkeep", world.Upkeep.StepLocked),
             // After the upkeep, which regenerates health.
             new("shrines", world.Shrines.StepLocked),
+            // After the upkeep and the blows: a soak broken this tick gives nothing.
+            new("springs", world.Springs.StepLocked),
             new("journeys", world.JourneyWatch.StepLocked),
             // After everything that may break a bed, so that the same tick wakes its sleeper (ADR-206 D4).
             new("rest-disturbed", () => world.Rest.WakeDisturbedLocked(world.Players)),
@@ -128,7 +131,7 @@ internal sealed class WorldTickOrder
                 world.Power.SwapLocked();
                 world.JourneyDepartures.SwapLocked();
                 world.LifecycleEvents.SwapBuffers();
-                world.Arenas.SwapLocked();
+                world.WayHome.SwapLocked();
             }),
         ];
 

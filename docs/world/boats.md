@@ -10,6 +10,7 @@ The Wooden Boat and the Sailing Boat are crafted at the workbench (`recipes.json
 
 - The speed is the same at every depth from shallow to abyss. Shore tiles, land, bridges and piers do not float a boat: there the player walks or wades.
 - No sprint, no jump, no attacks or skills. No stamina or oxygen is used.
+- Breath comes back on board, but slowly above deep or abyss water: 2 seconds of breath a second, against 10 elsewhere (water.json, [ADR-211](../adr/ADR-211-what-the-sea-took.md) D6).
 - Choosing another hotbar slot puts the player in the water where they are. A boat in the bag does nothing.
 - Cliffs and walls block a boat as they block a swimmer.
 

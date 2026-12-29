@@ -27,14 +27,14 @@ internal sealed class ChunkMeshBaker(IGraphicsDevice device, IVectorArtLibrary? 
     /// <summary>Gets the vertices of the last bake.</summary>
     public int VertexCount { get; private set; }
 
-    /// <summary>Bakes one chunk of a world.</summary>
-    public BakedChunk Bake(Chunk2D chunk, ChunkWorld2D world)
+    /// <summary>Bakes one chunk of a world, in the buffers of <paramref name="replaced"/> when they are large enough.</summary>
+    public BakedChunk Bake(Chunk2D chunk, ChunkWorld2D world, ChunkMesh2D? replaced = null)
     {
         _builder.Clear();
         _geometry.Bake(_builder, chunk, world, art);
         chunk.GetBounds(world.TileSize, out float minX, out float minY, out float maxX, out float maxY);
         RectangleF bounds = new(minX, minY, maxX - minX, maxY - minY);
         this.VertexCount = _builder.VertexCount; // Build empties the builder.
-        return new BakedChunk(_builder.Build(_device, bounds), [.. _geometry.Waterfalls], [.. _geometry.ShoreSpots]);
+        return new BakedChunk(_builder.Build(_device, bounds, replaced), [.. _geometry.Waterfalls], [.. _geometry.ShoreSpots], _geometry.HoldsWidePiece);
     }
 }

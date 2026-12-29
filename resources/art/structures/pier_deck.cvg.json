@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 2,
+  "structureType": 73,
+  "id": "pier_deck",
+  "displayName": "Pier",
+  "size": [1,1],
+  "palette": {"ink":"#241C1A","gap":"#46342A","plank":"#B4936C","dark":"#9E7E5C","lit":"#D2B68E"},
+  "shapes": [
+    {"kind":"rect","x":0,"y":0,"w":32,"h":32,"color":"$gap"},
+    {"kind":"rect","x":1,"y":0,"w":30,"h":7,"color":"$plank"},
+    {"kind":"rect","x":1,"y":0,"w":30,"h":1,"color":"$lit"},
+    {"kind":"rect","x":1,"y":8,"w":30,"h":7,"color":"$dark"},
+    {"kind":"rect","x":1,"y":8,"w":30,"h":1,"color":"$lit"},
+    {"kind":"rect","x":1,"y":16,"w":30,"h":7,"color":"$plank"},
+    {"kind":"rect","x":1,"y":16,"w":30,"h":1,"color":"$lit"},
+    {"kind":"rect","x":1,"y":24,"w":30,"h":7,"color":"$dark"},
+    {"kind":"rect","x":1,"y":24,"w":30,"h":1,"color":"$lit"}
+  ]
+}

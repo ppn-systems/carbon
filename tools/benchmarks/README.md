@@ -32,6 +32,9 @@ benchmark on `master` and on your branch and put both tables in the PR.
 | `EntityLifeBenchmarks` | Spawning and despawning entities |
 | `EntityDeltaBatchBenchmarks` | `EntityDeltaBatchEvent` serialize / deserialize |
 | `ShapeDrawingBenchmarks` | Vector shapes into triangles: a hero, monsters and trees into a frame's batch, biome details into a chunk mesh |
+| `ChunkBakeBenchmarks` | One terrain chunk on open land, a shore with cliffs and a village: its geometry, and the rebake of a changed chunk (no driver behind the GL) |
+| `HouseSurveyBenchmarks` | The client's house survey of a village after a door there changes, and after a wall goes up far away |
 
-Add a benchmark as an unsealed public class with `[MemoryDiagnoser]`, using public APIs only. The one exception is
-`ShapeDrawingBenchmarks`, which `Carbon.Desktop.VectorArt` lets see its painters and baker (they are internal).
+Add a benchmark as an unsealed public class with `[MemoryDiagnoser]`, using public APIs only. The exceptions time what
+is internal: `ShapeDrawingBenchmarks`, which `Carbon.Desktop.VectorArt` lets see its painters and baker, and
+`ChunkBakeBenchmarks` and `HouseSurveyBenchmarks`, which `Carbon.Desktop.Rendering` lets see its bakers and survey.

@@ -46,7 +46,7 @@ internal sealed class FieldParts
                 hand,
                 builtPlots,
                 shelter,
-                new(built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.FarmBook, climate, plotNews, built.Dependencies.TileSize),
+                new(built.Gate, built.Ground.ChunkReach, built.Ground.FarmBook, climate, plotNews),
                 new(built.Dependencies.FarmPlots, built.Ground.ChunkWorld, built.Ground.FarmBook, sprinklers, footings, builtPlots, climate),
                 pace,
                 new(built.Ground.ChunkWorld, footings, built.Ground.FarmBook, climate));

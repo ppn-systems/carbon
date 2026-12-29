@@ -20,7 +20,7 @@ internal sealed class TowerCensus(
     PlayerRegistry players,
     Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
     WorldSimulation simulation,
-    ArenaGrounds grounds)
+    ArenaWayHome wayHome)
 {
     /// <summary>Counts again.</summary>
     /// <returns>Whether any run is started.</returns>
@@ -46,7 +46,7 @@ internal sealed class TowerCensus(
             }
             else
             {
-                _ = grounds.SendOut(kvp.Key);
+                _ = wayHome.SendOut(kvp.Key);
             }
         }
 

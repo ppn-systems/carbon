@@ -65,6 +65,70 @@ public sealed class TargetSelectorTests
         TargetSelector.TryParse("@a[r=5,rm=10]", out _, out _).Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("   ", null)]
+    [InlineData("a", null)]
+    [InlineData("@", null)]
+    [InlineData(" @X[r=1] ", "@X")]
+    [InlineData("@a[", "@a[")]
+    [InlineData("@a[r=1", "@a[r=1")]
+    [InlineData("@a]", "@a]")]
+    [InlineData("@a r=1]", "@a r=1]")]
+    [InlineData("@a[r=1,]", "@a[r=1,]")]
+    [InlineData("@a[,r=1]", "@a[,r=1]")]
+    [InlineData("@a[r]", "r")]
+    [InlineData("@a[=1]", "=1")]
+    [InlineData("@a[r= ]", "r=")]
+    [InlineData("@a[ Color =red]", "color")]
+    [InlineData("@a[type=a,TYPE=b]", "TYPE=b")]
+    [InlineData("@a[name=a,name=!b]", "name=!b")]
+    [InlineData("@a[type=! ]", "type=!")]
+    [InlineData("@a[r=1e39]", "r=1e39")]
+    [InlineData("@a[rm=NaN]", "rm=NaN")]
+    [InlineData("@a[distance=-1]", "distance=-1")]
+    [InlineData("@a[distance=..]", "distance=..")]
+    [InlineData("@a[distance=1..x]", "distance=1..x")]
+    [InlineData("@a[distance=1e39..]", "distance=1e39..")]
+    [InlineData("@a[distance=9..2]", "distance=9..2")]
+    [InlineData("@a[limit=0]", "limit=0")]
+    [InlineData("@a[c=99999999999]", "c=99999999999")]
+    [InlineData("@a[r=x,color=1]", "r=x")]
+    [InlineData("@a[rm=10,r=5,limit=0]", "limit=0")]
+    [InlineData("@a[distance=8..,r=2]", "@a[distance=8..,r=2]")]
+    public void TryParse_RefusedToken_ReportsTheOffendingPart(string? token, string? expectedError)
+    {
+        TargetSelector.TryParse(token, out TargetSelector? selector, out string? error).Should().BeFalse();
+
+        selector.Should().BeNull();
+        error.Should().Be(expectedError);
+    }
+
+    [Theory]
+    [InlineData("@S")]
+    [InlineData("@S[]")]
+    [InlineData("@S[   ]")]
+    public void TryParse_NoFilters_KeepsDefaults(string token)
+    {
+        TargetSelector.TryParse(" " + token + " ", out TargetSelector? selector, out string? error).Should().BeTrue();
+
+        selector.Should().Be(new TargetSelector(TargetSelectorKind.Self, token));
+        error.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("@e[r=9,r=4,rm=1,rm=3]", 3f, 4f, null)]
+    [InlineData("@e[distance=2..8,distance=..6,distance=3..]", 3f, 6f, null)]
+    [InlineData("@e[distance=7,limit=5,c=2,limit=4]", null, 7f, 2)]
+    [InlineData("@e[ RM = 2 , Distance = .. 5 ]", 2f, 5f, null)]
+    public void TryParse_RepeatedBounds_KeepsTheNarrowest(string token, float? min, float? max, int? limit)
+    {
+        TargetSelector.TryParse(token, out TargetSelector? selector, out _).Should().BeTrue();
+
+        selector.Should().Be(new TargetSelector(
+            TargetSelectorKind.Entities, token, MinDistanceTiles: min, MaxDistanceTiles: max, Limit: limit));
+    }
+
     [Fact]
     public void RelativeCoordinate_TryParse_ParsesRelativeAndAbsolute()
     {

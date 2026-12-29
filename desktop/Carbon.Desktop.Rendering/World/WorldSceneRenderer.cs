@@ -17,6 +17,7 @@ using Carbon.Desktop.Rendering.World.Arenas;
 using Carbon.Desktop.Rendering.World.Bosses;
 using Carbon.Desktop.Rendering.World.Festivals;
 using Carbon.Desktop.Rendering.World.Passes;
+using Carbon.Desktop.Rendering.World.SeaPlaces;
 using Carbon.Desktop.Rendering.World.Props;
 using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Desktop.Rendering.World.Structures;
@@ -73,6 +74,7 @@ public sealed class WorldSceneRenderer : IDisposable
     private readonly GroundPass _ground;
     private readonly HousesPass _houses;
     private readonly FestivalDecorationPainter _decorations;
+    private readonly LighthouseRenderer _lighthouses;
     private readonly StandingPass _standing;
     private readonly CanopyPass _canopies;
     private readonly WeatherPass _weather;
@@ -109,7 +111,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _props = new PropsInView(_art, _propImpacts);
         _figures = new FiguresInView(_art, _loot, _impact, _grass);
         _figurePainter = new FiguresPainter(_art, _figures, _impact, new FestivalHatPainter(_art));
-        _land = new LandPass(_sky, _townSky, _impact, _bound, _marks);
+        _land = new LandPass(_sky, _townSky, _impact, _bound, _marks, new SeaPlaceRenderer(_art.Library));
         _shadows = new ShadowPass(_props, _art, _marks);
         _aim = new AimPass(_art);
         _effects = new WorldEffectsPass(_feedback, _townSky, sight, _art);
@@ -117,7 +119,9 @@ public sealed class WorldSceneRenderer : IDisposable
         _ground = new GroundPass(_loot, _art);
         _houses = new HousesPass(_bound, _art);
         _decorations = new FestivalDecorationPainter(_art);
-        _standing = new StandingPass(new PropsPainter(_art, _props, _propImpacts, _grass, sight, _marks), _figurePainter, _houses, sight, _art, _grass);
+        _lighthouses = new LighthouseRenderer(sight);
+        _standing = new StandingPass(
+            new PropsPainter(_art, _props, _propImpacts, _grass, sight, _marks), _figurePainter, _houses, _lighthouses, sight, _art, _grass);
         _canopies = new CanopyPass(_props, _art, sight, _marks);
         _weather = new WeatherPass(_art, _sky);
         _overlays = new WorldEntityOverlayRenderer(_loot, _art, _feedback);
@@ -261,6 +265,9 @@ public sealed class WorldSceneRenderer : IDisposable
     /// <summary>Gets the terrain meshes, none before the first draw (tests).</summary>
     internal ChunkTerrainRenderer? Terrain => _gpuReady ? _terrainRenderer : null;
 
+    /// <summary>Waits for every requested VFX sheet from warm-up frames to finish loading and upload (tests).</summary>
+    internal void WaitForPendingLoads() => _vfx.WaitForAsked();
+
     /// <summary>Marks the terrain meshes around a modified chunk to be baked again (nothing is cached before the first draw).</summary>
     public void InvalidateChunk(int chunkX, int chunkY)
     {
@@ -348,6 +355,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _houses.Draw(in frame, _geometryBatch, _lights, _order);
         _decorations.Draw(in frame, _geometryBatch);
         _omen.Draw(_geometryBatch, world, _art.Library, _impact, frame.Feel, _lights, frame.Plain, DateTimeOffset.UtcNow);
+        _lighthouses.Collect(in frame, _lights, _order);
         _ground.DrawActors(in frame, _geometryBatch, _figures);
         _standing.Draw(in frame, _geometryBatch, _lights, _order);
         _art.Actors.DrawActCells(_geometryBatch, _bound.Houses?.Cover); // over what is worked and who works it
@@ -361,6 +369,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _vfx.DrawUnder(sprites, in frame, _lights);
         _lighting.Draw(_geometryBatch, sprites, _preset.Plan, in frame);
         _vfx.DrawOver(sprites, in frame);
+        _lighthouses.DrawBeams(in frame, _geometryBatch);
         _houses.DrawMask(in frame, _geometryBatch);
         StrikePass.Draw(in frame, _geometryBatch);
         _screen.Draw(in frame, _geometryBatch, sprites, in text, _lights);

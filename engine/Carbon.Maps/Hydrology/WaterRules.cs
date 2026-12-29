@@ -46,6 +46,9 @@ public sealed record WaterRules
     /// <summary>Gets the oxygen regained per second anywhere but diving.</summary>
     public float RefillPerSecond { get; init; } = 10f;
 
+    /// <summary>Gets the oxygen regained per second on board above Deep or Abyss water (ADR-211 D6).</summary>
+    public float AboardDeepRefillPerSecond { get; init; } = 2f;
+
     /// <summary>Gets the status effect (<c>status_effects.json</c> key) applied while out of oxygen.</summary>
     public string DrowningEffect { get; init; } = "drowning";
 
@@ -110,6 +113,13 @@ public sealed record WaterRules
         _ => 0f,
     };
 
+    /// <summary>Gets the oxygen regained per second by someone who is not diving.</summary>
+    /// <param name="aboard">Whether they are on a boat.</param>
+    /// <param name="under">The depth tier of the water under them.</param>
+    /// <returns>Seconds of oxygen per second.</returns>
+    public float RefillRate(bool aboard, WaterDepthTier under) =>
+        aboard && under is WaterDepthTier.Deep or WaterDepthTier.Abyss ? this.AboardDeepRefillPerSecond : this.RefillPerSecond;
+
     /// <summary>Parses and validates <c>water.json</c>.</summary>
     /// <param name="json">The document.</param>
     /// <returns>The rules.</returns>
@@ -135,6 +145,7 @@ public sealed record WaterRules
                 DeepDrainPerSecond = Number(drain, "deep"),
                 AbyssDrainPerSecond = Number(drain, "abyss"),
                 RefillPerSecond = Number(oxygen, "refillPerSecond"),
+                AboardDeepRefillPerSecond = Number(oxygen, "aboardDeepRefillPerSecond"),
                 DrowningEffect = Required(oxygen, "drowningEffect").GetString() ?? string.Empty,
             };
             if (root.TryGetProperty("boatWear", out JsonElement wear))
@@ -162,6 +173,7 @@ public sealed record WaterRules
         ConfigRange.Require(this.DeepDrainPerSecond, 0f, 100f, "water.json", "oxygen.drainPerSecond.deep");
         ConfigRange.Require(this.AbyssDrainPerSecond, 0f, 100f, "water.json", "oxygen.drainPerSecond.abyss");
         ConfigRange.Require(this.RefillPerSecond, 0.01f, 1000f, "water.json", "oxygen.refillPerSecond");
+        ConfigRange.Require(this.AboardDeepRefillPerSecond, 0.01f, 1000f, "water.json", "oxygen.aboardDeepRefillPerSecond");
         ConfigRange.Require(this.BoatWearPerHit, 0f, 1000f, "water.json", "boatWear.perHit");
         ConfigRange.Require(this.BoatWearPerMinute, 0f, 1000f, "water.json", "boatWear.perMovingMinute");
         if (string.IsNullOrWhiteSpace(this.DrowningEffect))

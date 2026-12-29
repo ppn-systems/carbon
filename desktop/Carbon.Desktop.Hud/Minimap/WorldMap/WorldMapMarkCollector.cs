@@ -312,9 +312,29 @@ internal sealed class WorldMapMarkCollector
             return MapMarkKind.Motherlode;
         }
 
+        if (type == MapLandmarkKind.Lighthouse)
+        {
+            return MapMarkKind.Lighthouse;
+        }
+
         if (type == MapLandmarkKind.Inn)
         {
             return MapMarkKind.Inn;
+        }
+
+        if (type == MapLandmarkKind.HotSpring)
+        {
+            return MapMarkKind.HotSpring;
+        }
+
+        if (type == MapLandmarkKind.Shipwreck)
+        {
+            return MapMarkKind.Shipwreck;
+        }
+
+        if (type == MapLandmarkKind.SunkenTemple)
+        {
+            return MapMarkKind.SunkenTemple;
         }
 
         if (type is MapLandmarkKind.OutpostHeld or MapLandmarkKind.OutpostFreed)

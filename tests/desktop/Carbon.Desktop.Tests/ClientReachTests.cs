@@ -2,11 +2,15 @@
 
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.World;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Simulation.World;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -24,21 +28,28 @@ public sealed class ClientReachTests
     [Theory]
     [InlineData(5, true)]
     [InlineData(6, false)]
-    public void IsAnvilInReach_AnvilTilesAway_CountsWithinTheServersFiveTiles(int tilesAway, bool expected)
+    public void IsNearForgeStation_AnvilTilesAway_CountsWithinTheServersFiveTiles(int tilesAway, bool expected)
     {
         ChunkWorld2D world = Flat();
         world.Buildings.ForcePlaceStructure(tilesAway, 0, StructureKind.ForgeAnvil);
 
-        StationSession.IsAnvilInReach(world.Hand, new Vector2(0.5f * TileSize, 0.5f * TileSize)).Should().Be(expected);
+        IsNearForge(world).Should().Be(expected);
     }
 
     [Fact]
-    public void IsAnvilInReach_Workbench_DoesNotCount()
+    public void IsNearForgeStation_Workbench_DoesNotCount()
     {
         ChunkWorld2D world = Flat();
         world.Buildings.ForcePlaceStructure(1, 0, StructureKind.Workbench);
 
-        StationSession.IsAnvilInReach(world.Hand, new Vector2(0.5f * TileSize, 0.5f * TileSize)).Should().BeFalse();
+        IsNearForge(world).Should().BeFalse();
+    }
+
+    private static bool IsNearForge(ChunkWorld2D world)
+    {
+        ReplicatedWorld replicated = new() { ChunkWorld = world, Simulation = new WorldSimulation(tickRate: 30, TileSize) };
+        LocalAvatar avatar = new(replicated) { Entity = replicated.Simulation.SpawnNetworkEntity(1UL, new Vector2(0.5f * TileSize), 7f) };
+        return new StationSession(replicated, avatar, new SyncedItemCatalog(), new SyncedNpcCatalog()).IsNearForgeStation();
     }
 
     private static ChunkWorld2D Flat()

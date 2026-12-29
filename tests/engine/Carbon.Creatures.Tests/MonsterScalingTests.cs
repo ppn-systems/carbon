@@ -54,6 +54,23 @@ public sealed class MonsterScalingTests
     }
 
     [Fact]
+    public void ComputeInArena_TakesTheCurvesAtTheLevel_WithTheArenasScales()
+    {
+        StatCurvesConfig curves = _scaling.Config.StatCurves;
+
+        ScaledMonsterStats stats = _scaling.ComputeInArena(40, _orc, healthScale: 2f, damageScale: 3f, speedScale: 0.5f);
+
+        stats.Should().Be(new ScaledMonsterStats(
+            Level: 40,
+            BandIndex: 0,
+            MaxHealth: _orc.Stats.Hp * curves.Hp.Evaluate(40) * 2f,
+            Damage: _orc.Stats.Damage * curves.Damage.Evaluate(40) * 3f,
+            Armor: _orc.Stats.Armor * curves.Armor.Evaluate(40),
+            MoveSpeed: _orc.Stats.Speed * curves.Speed.Evaluate(40) * 0.5f,
+            IsNight: false));
+    }
+
+    [Fact]
     public void EvaluateLevel_BandBoundaries_MatchConfiguredBandLevels()
     {
         SpawningConfig config = _scaling.Config;

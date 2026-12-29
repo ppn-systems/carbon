@@ -362,11 +362,44 @@ public enum StructureKind : byte
     /// </summary>
     OldChest = 71,
 
+    /// <summary>The tower of a lighthouse (ADR-210), one piece three tiles wide and two deep; players cannot build it.</summary>
+    Lighthouse = 72,
+
+    /// <summary>The planks of a lighthouse's pier (ADR-210 D2), a deck over the water; players cannot build it.</summary>
+    PierDeck = 73,
+
+    /// <summary>The post boats tie up at, with a lamp (ADR-210 D2); players cannot build it.</summary>
+    MooringPost = 74,
+
+    /// <summary>The stacked barrels of the day's catch (ADR-210 D2); players cannot build it.</summary>
+    FishBarrels = 75,
+
+    /// <summary>A net hung on a rack to dry (ADR-210 D2); players cannot build it.</summary>
+    DryingNet = 76,
+
+    /// <summary>The chest of a wreck or a drowned temple (ADR-211 D4): shut while a guard lives; players cannot build it.</summary>
+    SeaChest = 77,
+
+    /// <summary>A wreck on the bed of the sea, one piece the whole picture is drawn from (ADR-211 D2).</summary>
+    Shipwreck = 78,
+
+    /// <summary>A drowned temple, one piece the whole picture is drawn from (ADR-211 D2).</summary>
+    SunkenTemple = 79,
+
     /// <summary>The board of a wayfarer inn, which says the way (ADR-212 D5); players cannot build it.</summary>
     InnBoard = 82,
 
     /// <summary>The hanging sign by the door of a wayfarer inn (ADR-212 D2); players cannot build it.</summary>
     InnSign = 83,
+
+    /// <summary>The pool of a hot spring (ADR-213 D1), one piece walked into; players cannot build it.</summary>
+    HotSpring = 84,
+
+    /// <summary>The stone lantern beside a hot spring (ADR-213 D1); players cannot build it.</summary>
+    SpringLantern = 85,
+
+    /// <summary>The bench of a hot spring, with its towel and bucket (ADR-213 D1); players cannot build it.</summary>
+    SpringBench = 86,
 
     /// <summary>The long counter of a wayfarer inn (ADR-212 D2), one piece; players cannot build it.</summary>
     InnCounter = 87,

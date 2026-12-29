@@ -114,11 +114,8 @@ public sealed partial class LiveTestRulesTests
         steps[liveStep].Should().Contain(Run + "\"FullyQualifiedName~Carbon.Desktop.Tests.Live.\"")
             .And.Contain("timeout-minutes: 3\n")
             .And.Contain("if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}");
-        steps[liveStep + 1].Should().StartWith("name: Test load bots\n")
-            .And.Contain("if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}", "it runs when the step before it failed");
-        steps[liveStep + 2].Should().Contain("tools/ci/trx.py check")
-            .And.Contain("=${{ steps.live.outcome }}")
-            .And.Contain("=${{ steps.load-bots.outcome }}");
+        steps[liveStep + 1].Should().Contain("tools/ci/trx.py check")
+            .And.Contain("=${{ steps.live.outcome }}");
     }
 
     private static HashSet<string> ClaimedSends(IEnumerable<SyntaxTree> trees) =>

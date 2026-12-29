@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Achievements;
@@ -23,6 +24,7 @@ using Carbon.Desktop.Networking.Storage;
 using Carbon.Desktop.Networking.World;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Maps.Building.Structures;
 using Nalix.SDK.Transport;
 using System;
 
@@ -132,7 +134,13 @@ internal sealed class SessionServices
         this.Smelting = new FurnaceSession(outbox, ActAtTile, core.WorldTime);
         this.Auction = new AuctionSession(outbox);
         this.Mail = new MailSession(outbox);
-        this.Chest = new ChestSession(outbox, ActAtTile);
+        ChestSession chest = new(
+            outbox,
+            ActAtTile,
+            (tileX, tileY) => core.World.ChunkWorld is { } world &&
+                world.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) && structure.Type == StructureKind.SeaChest);
+        core.Refusals.AskedSeaChest = () => chest.AskedSeaChest;
+        this.Chest = chest;
         this.Bounties = new BountySession(outbox, new BountyClock(core.Clock, core.IsInWorld));
         this.Chat = new ChatSession(outbox);
         this.Achievements = new AchievementSession(outbox, data.Achievements);

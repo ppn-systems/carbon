@@ -24,7 +24,8 @@ namespace Carbon.Desktop.Networking.Storage;
 /// </summary>
 /// <param name="reached">Starts the player's own reach for a tile.</param>
 /// <param name="outbox">Where it sends from.</param>
-internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, int> reached) : SessionFeature, IChestSession
+/// <param name="isSeaChest">Whether the chest on a tile is a sea chest, read on the thread that opens it.</param>
+internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, int> reached, Func<int, int, bool>? isSeaChest = null) : SessionFeature, IChestSession
 {
     private const int DefaultCapacity = 27;
 
@@ -33,10 +34,14 @@ internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, i
     private ChestView? _active;
     private long _requested = long.MinValue;
     private int _accessLost;
+    private volatile bool _askedSeaChest;
 
     private StorageTotals _totals = new([], 0);
     private StorageWatchPurpose _watching;
     private int _quickStackMoved = -1;
+
+    /// <summary>Gets whether the chest last asked for is a sea chest.</summary>
+    public bool AskedSeaChest => _askedSeaChest;
 
     /// <summary>Gets a number that changes whenever the storage totals do.</summary>
     public int StorageRevision => Volatile.Read(ref _totals).Revision;
@@ -133,6 +138,7 @@ internal sealed class ChestSession(PacketOutbox outbox, Action<PlayerAct, int, i
 
         Volatile.Write(ref _requested, TileKey.Pack(tileX, tileY));
         Volatile.Write(ref _accessLost, 0);
+        _askedSeaChest = isSeaChest?.Invoke(tileX, tileY) ?? false;
         _reached(PlayerAct.Reach, tileX, tileY);
         _ = PacketOutbox.SendAsync<OpenChest>(session, p =>
         {

@@ -115,4 +115,24 @@ public sealed class MonsterScaling
             MoveSpeed: stats.Speed * curves.Speed.Evaluate(level) * speedMult,
             isNight);
     }
+
+    /// <summary>
+    /// The stats of a monster in an arena (ADR-095): the curves at its level, without the distance from the spawn or the
+    /// night. The level is taken as given; the scales are the arena's own.
+    /// </summary>
+    public ScaledMonsterStats ComputeInArena(int level, MonsterDefinition def, float healthScale = 1f, float damageScale = 1f, float speedScale = 1f)
+    {
+        ArgumentNullException.ThrowIfNull(def);
+        StatCurvesConfig curves = _config.StatCurves;
+        MonsterBaseStats stats = def.Stats;
+
+        return new ScaledMonsterStats(
+            level,
+            BandIndex: 0,
+            MaxHealth: stats.Hp * curves.Hp.Evaluate(level) * healthScale,
+            Damage: stats.Damage * curves.Damage.Evaluate(level) * damageScale,
+            Armor: stats.Armor * curves.Armor.Evaluate(level),
+            MoveSpeed: stats.Speed * curves.Speed.Evaluate(level) * speedScale,
+            IsNight: false);
+    }
 }

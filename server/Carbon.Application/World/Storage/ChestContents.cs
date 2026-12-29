@@ -95,6 +95,19 @@ internal sealed class ChestContents(
         _windows.Refresh(tileX, tileY);
     }
 
+    /// <summary>Writes the time on the chest of the tile and keeps what it holds.</summary>
+    public void StampLocked(int tileX, int tileY, long filledAtUnixMs)
+    {
+        if (!_halves.TryGetDelta(tileX, tileY, out ChunkDelta? delta))
+        {
+            return;
+        }
+
+        ChestState chest = _halves.TryGetContents(tileX, tileY, out ChestState? held) ? held! : new ChestState();
+        chest.FilledAtUnixMs = filledAtUnixMs;
+        this.Write(delta!, tileX, tileY, chest);
+    }
+
     /// <summary>Gets whether the chest on the tile holds nothing and was last filled at or before <paramref name="filledAtUnixMs"/>.</summary>
     public bool IsEmptySinceLocked(int tileX, int tileY, long filledAtUnixMs)
     {

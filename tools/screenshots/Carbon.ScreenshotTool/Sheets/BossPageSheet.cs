@@ -87,7 +87,7 @@ internal sealed class BossPageSheet(BossEntry[] bosses, string title, string fil
         for (int row = 0; row < bosses.Length; row++)
         {
             BossEntry boss = bosses[row];
-            if (!surface.Vfx.TryGet(boss.Blow.Vfx, out SpriteVfxLibrary.LoadedClip clip) || clip.DefaultAdditive != additivePass ||
+            if (!surface.Vfx.TryLoad(boss.Blow.Vfx, pixelArt: false, out SpriteVfxLibrary.LoadedClip? clip) || clip.DefaultAdditive != additivePass ||
                 !surface.Art.TryGetMonster(boss.ArchetypeId, out _))
             {
                 continue;

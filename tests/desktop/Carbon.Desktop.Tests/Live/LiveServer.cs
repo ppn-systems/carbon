@@ -231,7 +231,7 @@ internal sealed class LiveServer : IAsyncDisposable
         Pbkdf2PasswordHasher hasher = new();
         _auth = new TestAccounts(_stores.Accounts, _characters, hasher, rememberTokens: _stores.RememberTokens);
         PasswordChangeService passwords = _auth.PasswordChange(transports);
-        _app = new TestHostNetwork(listeners, _auth.Services, this.Worlds, transports) { Config = config, Chat = new ChatRequestPorts(chatRouter, chat.BlockLists, chat.Answers), Social = _social.Requests, Roster = chat.Roster, Auction = auction, Party = party.Service, Mail = mail, Passwords = passwords, Probe = this.Sent }.Build();
+        _app = new TestHostNetwork(listeners, _auth.Services, this.Worlds, transports) { Config = config, Chat = new ChatRequestPorts(chatRouter, chat.BlockLists, chat.Answers), Social = _social.Requests, Roster = chat.Roster, Auction = auction, Party = party.Service, PartyPings = party.Pings, Mail = mail, Passwords = passwords, Probe = this.Sent }.Build();
         await _app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
     }
 }

@@ -123,7 +123,7 @@ internal sealed class WorldArenas : IStoredBests
     {
         ArenaReturn back = new(
             _transfers, arena.WorldId, _worlds.DefaultWorldId, _worlds.Default.DefaultSpawnWorldPosition, purpose, hasPlace);
-        arena.Features.Arenas.SetReturnCallback(back.ReturnAsync);
+        arena.Features.WayHome.SetReturnCallback(back.ReturnAsync);
         ways.Add(back);
     }
 }

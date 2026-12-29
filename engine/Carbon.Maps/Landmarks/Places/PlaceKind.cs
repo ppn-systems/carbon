@@ -10,4 +10,16 @@ public enum PlaceKind : byte
 {
     /// <summary>A wayfarer inn in a land without villages.</summary>
     Inn = 0,
+
+    /// <summary>A lighthouse with its pier on the coast (ADR-210).</summary>
+    Lighthouse = 1,
+
+    /// <summary>A hot spring in tundra or on the peaks (ADR-213).</summary>
+    HotSpring = 2,
+
+    /// <summary>A wooden wreck on the bed of the deep sea (ADR-211).</summary>
+    Shipwreck = 3,
+
+    /// <summary>A stone temple that went under the deep sea (ADR-211).</summary>
+    SunkenTemple = 4,
 }

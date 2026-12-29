@@ -1,12 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Physics.Obstacles;
+using Carbon.Physics.Raycast;
 using Carbon.Application.World.Treasure;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.Social;
 using Carbon.Application.World.Actors;
-using Carbon.Application.World.Combat;
 using Carbon.Application.World.Parties;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Entities.Pets;
@@ -28,7 +29,7 @@ internal sealed class TameSearch
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly LivingMonsters _monsters;
     private readonly TreasureGuards _guards;
-    private readonly CombatService _combat;
+    private readonly IWorldPhysics2D _physics;
     private readonly PartyShare _partyShare;
     private readonly float _tileSize;
     private readonly uint _monsterLayer;
@@ -38,7 +39,7 @@ internal sealed class TameSearch
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         LivingMonsters monsters,
         TreasureGuards guards,
-        CombatService combat,
+        IWorldPhysics2D physics,
         PartyShare partyShare,
         float tileSize,
         uint monsterLayer)
@@ -47,7 +48,7 @@ internal sealed class TameSearch
         _actorsByNetworkId = actorsByNetworkId;
         _monsters = monsters;
         _guards = guards;
-        _combat = combat;
+        _physics = physics;
         _partyShare = partyShare;
         _tileSize = tileSize;
         _monsterLayer = monsterLayer;
@@ -77,7 +78,7 @@ internal sealed class TameSearch
             }
 
             Vector2 position = _simulation.Entities.GetTransform(candidate).Position;
-            if (!_combat.HasLineOfSight(origin, position))
+            if (!LineOfSight.IsClear(_physics, origin, position))
             {
                 continue;
             }

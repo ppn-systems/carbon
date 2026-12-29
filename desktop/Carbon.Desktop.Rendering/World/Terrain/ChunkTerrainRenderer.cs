@@ -39,6 +39,7 @@ public sealed class ChunkTerrainRenderer : IDisposable
     private ChunkWorld2D? _world;
     private ChunkRange _seen;
     private ChunkRange _reaching;
+    private ChunkRange _usuallyReaching;
     private bool _disposed;
 
     /// <summary>
@@ -96,6 +97,7 @@ public sealed class ChunkTerrainRenderer : IDisposable
         _world = world;
         _seen = ChunkRange.Seen(in view, world.TileSize);
         _reaching = ChunkRange.Reaching(in view, world.TileSize);
+        _usuallyReaching = ChunkRange.Reaching(in view, world.TileSize, ChunkRange.UsualOverhangTiles);
         _queue.Plan(in _reaching);
         while (_queue.TryTake(out ChunkBake bake))
         {
@@ -106,7 +108,8 @@ public sealed class ChunkTerrainRenderer : IDisposable
             }
 
             long start = Stopwatch.GetTimestamp();
-            _meshes.Put(bake.Key, _baker.Bake(chunk!, world));
+            _ = _meshes.TryGet(bake.Key, out BakedChunk old);
+            _meshes.Put(bake.Key, _baker.Bake(chunk!, world, old.Mesh));
             _queue.Forget(bake.Key);
             _statistics.Record(bake.Reason, Stopwatch.GetTimestamp() - start, _baker.VertexCount);
             if (_statistics.Count % ReportEvery == 0)
@@ -148,7 +151,7 @@ public sealed class ChunkTerrainRenderer : IDisposable
         {
             if (_reaching.Contains(chunk.ChunkX, chunk.ChunkY))
             {
-                _meshes.DrawStanding(chunk.Key);
+                _meshes.DrawStanding(chunk.Key, wideOnly: !_usuallyReaching.Contains(chunk.ChunkX, chunk.ChunkY));
             }
         }
     }

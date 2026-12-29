@@ -56,7 +56,7 @@ internal sealed class SummonedMonsters(
         if (isArenaWorld)
         {
             // Swept with its arena, not by the spawner of the open world.
-            ArenaGrounds.WidenReach(simulation, minion, tileSize);
+            ArenaMonsters.WidenReach(simulation, minion, tileSize);
         }
         else
         {

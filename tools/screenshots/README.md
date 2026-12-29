@@ -222,13 +222,14 @@ the lines matters. A word only this tool reads is read in `ToolWords`; the clien
 
 ## Smoke test
 
-`tools/screenshots/smoke.sh [out_dir]` captures the scenes of `smoke_scenes.txt` (a plain and a village at night at High,
+`tools/screenshots/smoke.sh [--shard I/J] [out_dir]` captures the scenes of `smoke_scenes.txt` (a plain and a village at night at High,
 two clients in Skyhaven at Low, a duel at High) and fails when a capture is missing, when one colour covers more than 98%
 of its pixels (`check_frame.py`), when the companion client of a scene never appears, or when a frame costs more than
-`frame-budgets.json` allows (`check_frame_stats.py`). No pixel is compared with a reference. CI runs it in the job "Debug
-build and drawn frame" when contracts, graphics, server, desktop or `tools/screenshots` change, after building the host in
-Debug into an artifacts tree of its own (`SERVER_ARTIFACTS`) and running `WorldDebugOverridesTests` there; the PNGs are
-kept, with the logs and the crash report of a failed scene, as the run's `smoke-captures` artifact for 7 days.
+`frame-budgets.json` allows (`check_frame_stats.py`). No pixel is compared with a reference. CI runs it across two shards in
+the job "Debug build and drawn frame" when contracts, graphics, server, desktop or `tools/screenshots` change, after **Build
+Debug host** builds the host in Debug (`SERVER_ARTIFACTS` when running `capture.sh` with a separate Debug tree) while
+**Test Debug build** verifies the Debug client and `WorldDebugOverridesTests`; the PNGs are kept, with the logs and the
+crash report of a failed scene, as the run's `smoke-captures-1` and `smoke-captures-2` artifacts for 7 days.
 
 ### Frame budgets
 

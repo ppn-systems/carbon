@@ -20,7 +20,7 @@ namespace Carbon.Application.World.Combat;
 /// nobody. Called only under the world lock.
 /// </summary>
 internal sealed class MeleeSwing(
-    CombatService combat,
+    MonsterDamage monsters,
     PropSwing propSwing,
     HeldItemUse use,
     CriticalRolls criticals,
@@ -30,7 +30,7 @@ internal sealed class MeleeSwing(
 {
     private const float KnockbackSpeed = 135f;
 
-    private readonly CombatService _combat = combat ?? throw new ArgumentNullException(nameof(combat));
+    private readonly MonsterDamage _monsters = monsters ?? throw new ArgumentNullException(nameof(monsters));
     private readonly PropSwing _propSwing = propSwing ?? throw new ArgumentNullException(nameof(propSwing));
     private readonly HeldItemUse _use = use ?? throw new ArgumentNullException(nameof(use));
     private readonly CriticalRolls _criticals = criticals ?? throw new ArgumentNullException(nameof(criticals));
@@ -66,7 +66,7 @@ internal sealed class MeleeSwing(
             return;
         }
 
-        bool anyDamaged = _combat.ApplyMonsterHits(state, origin, aimDir, found, damage, critical, knockbackSpeed: KnockbackSpeed, weaponStrike: true);
+        bool anyDamaged = _monsters.ApplyMonsterHits(state, origin, aimDir, found, damage, critical, knockbackSpeed: KnockbackSpeed, weaponStrike: true);
         if (anyDamaged && strike.DurabilityLoss > 0f)
         {
             _wear.WearHeldAndSend(state, in held, strike.DurabilityLoss);

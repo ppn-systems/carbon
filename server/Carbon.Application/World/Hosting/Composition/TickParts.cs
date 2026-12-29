@@ -19,7 +19,7 @@ internal sealed class TickParts
             built.Ground.EnvironmentBroadcast);
         this.PlayerAttacks = new(built.Ground.Players, built.Character.StatusEffects, built.Action.Actions);
         this.RiftPayoutStep = new(built.Ground.Traits, built.Arena.Rift.Payouts, built.Ground.Players, built.Character.BagLocks, built.Character.Changes, built.Character.Chat, built.Ground.RewardDelivery);
-        this.ArenaDispatch = new(built.Arena.Arenas, built.Ground.Shared.TowerLedger, built.Arena.Rift.Saves, built.Ground.Logger);
+        this.ArenaDispatch = new(built.Arena.WayHome, built.Ground.Shared.TowerLedger, built.Arena.Rift.Saves, built.Ground.Logger);
         this.Despawns = new(built.Ground.Simulation, built.Creature.LyingLoot, built.Ground.ActorsByNetworkId, built.Hand.Projectiles);
         this.MonsterWatch = new(built.Creature.Creatures, built.Settlement.Replication, built.Dependencies.TileSize, built.Ground.Players, built.Ground.Simulation);
         HealthRegeneration regeneration = new(built.Ground.Simulation, built.Ground.Clock, built.Dependencies.TickRate, built.Character.Needs, built.Character.StatusEffects, built.Character.NeedsStatuses);
@@ -34,7 +34,7 @@ internal sealed class TickParts
             new PlayerReport(built.Ground.Clock, built.Settlement.Replication, built.Character.Updates, built.Conflict.OwnerStatuses, built.Hand.Oxygen, built.Hand.Stamina));
         CavernHazardStep cavernHazards = new(
             built.Ground.Traits, built.Ground.Clock, built.Dependencies.TileSize, built.Ground.ChunkWorld, built.Ground.Simulation,
-            new CavernHazardStrike(built.Defence.Duels, built.Ground.Simulation, built.Environment.Interruption, built.Character.StatusEffects, built.Character.Combat, built.Conflict.Death, built.Ground.Clock),
+            new CavernHazardStrike(built.Defence.Duels, built.Ground.Simulation, built.Environment.Interruption, built.Character.StatusEffects, built.Character.CombatAnnouncer, built.Conflict.Death, built.Ground.Clock),
             new MineStrength(built.Ground.ChunkWorld));
         this.Pickups = new(built.Arena.LootPickup, built.Hand.Acts, built.Ground.Simulation, built.Gate, built.Ground.Players);
         this.Preparation = new(

@@ -2,6 +2,7 @@
 
 - **Date**: 2026-11-27
 - **Status**: Accepted
+- **Amended by**: [ADR-211](ADR-211-what-the-sea-took.md) (D11: breath comes back slowly on board above Deep and Abyss water)
 - **Scope**: `engine/Carbon.Maps`, `engine/Carbon.Simulation`, `engine/Carbon.Survival`, `engine/Carbon.Creatures`, `contracts/Carbon.Contracts.Items`, `server/Carbon.Application`, `desktop/`, `resources/`
 
 ## Context

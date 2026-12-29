@@ -36,4 +36,10 @@ public interface INeedsView
 
     /// <summary>Gets how the own hero rests as a frame draws it (ADR-206).</summary>
     RestPicture RestPicture => default;
+
+    /// <summary>Gets how long the soak being counted lasts in all, or <c>0</c> when none runs (ADR-213).</summary>
+    uint SoakMilliseconds => 0U;
+
+    /// <summary>Gets a number that changes whenever a soak starts or ends.</summary>
+    uint SoakSerial => 0U;
 }

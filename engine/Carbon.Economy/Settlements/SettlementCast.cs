@@ -134,6 +134,19 @@ public static class SettlementCast
             TraderPost = TraderKey.InnkeeperPost,
         };
 
+    /// <summary>Gets the old angler on the head of a lighthouse's pier, who stays there (ADR-210 D5).</summary>
+    public static SettlementPost OldAngler { get; } =
+        new()
+        {
+            ArchetypeId = WorldActorCatalog.OldAngler,
+            Place = PostPlace.AtTile,
+            Health = 200f,
+            Speed = 0f,
+            Patrol = 0f,
+            TraderProfileId = TraderProfiles.Angler,
+            TraderPost = TraderKey.AnglerPost,
+        };
+
     /// <summary>Gets the posts of Skyhaven that are not in <c>skyhaven.json</c>.</summary>
     public static ReadOnlySpan<SettlementPost> Skyhaven => s_skyhaven;
 

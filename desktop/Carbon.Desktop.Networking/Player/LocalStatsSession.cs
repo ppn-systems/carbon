@@ -16,13 +16,14 @@ using Nalix.SDK.Transport.Extensions;
 namespace Carbon.Desktop.Networking.Player;
 
 /// <summary>The server's pushes about the own wallet and stats, and the announcements of upgrades.</summary>
+/// <remarks><c>takeStaminaLocked</c> takes the stamina of new stats and puts the body right, under the world lock.</remarks>
 internal sealed class LocalStatsSession(
     ReplicatedWorld world,
     LocalAvatar avatar,
     LocalPlayerState local,
     SyncedItemCatalog items,
     InventoryBag bag,
-    LocomotionSession locomotion,
+    Action<float> takeStaminaLocked,
     SessionFeedback feedback) : SessionFeature
 {
     private readonly ReplicatedWorld _world = world ?? throw new ArgumentNullException(nameof(world));
@@ -30,7 +31,7 @@ internal sealed class LocalStatsSession(
     private readonly LocalPlayerState _local = local ?? throw new ArgumentNullException(nameof(local));
     private readonly SyncedItemCatalog _items = items ?? throw new ArgumentNullException(nameof(items));
     private readonly InventoryBag _bag = bag ?? throw new ArgumentNullException(nameof(bag));
-    private readonly LocomotionSession _locomotion = locomotion ?? throw new ArgumentNullException(nameof(locomotion));
+    private readonly Action<float> _takeStaminaLocked = takeStaminaLocked ?? throw new ArgumentNullException(nameof(takeStaminaLocked));
     private readonly SessionFeedback _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
 
     /// <summary>Takes a wallet push.</summary>
@@ -49,8 +50,7 @@ internal sealed class LocalStatsSession(
         lock (_world.Gate)
         {
             ulong powerGain = _local.ApplyStatsSync(pkt);
-            _locomotion.Stamina.SyncCurrent(pkt.CurrentStamina);
-            _locomotion.SyncCreativePhysicsLocked();
+            _takeStaminaLocked(pkt.CurrentStamina); // and the body that flies or walks by these stats
 
             Vector2 localPos = _avatar.PositionLocked;
 
@@ -64,6 +64,15 @@ internal sealed class LocalStatsSession(
                     Label: GameText.Format("hud.xp_gain", TextArg.Compact("amount", powerGain)),
                     IsExperience: true));
             }
+        }
+    }
+
+    /// <summary>Takes the server's count of the hero's soak in a hot spring.</summary>
+    public void OnSoakChangedEvent(SoakChangedEvent pkt)
+    {
+        lock (_world.Gate)
+        {
+            _local.Needs.Take(pkt);
         }
     }
 
@@ -90,6 +99,7 @@ internal sealed class LocalStatsSession(
     {
         subscriptions.Add(tcp.On<PlayerStatsChangedEvent>(this.OnPlayerStatsChangedEvent));
         subscriptions.Add(tcp.On<WalletChangedEvent>(this.OnWalletChangedEvent));
+        subscriptions.Add(tcp.On<SoakChangedEvent>(this.OnSoakChangedEvent));
         subscriptions.Add(tcp.On<EnhancementAnnouncedEvent>(this.OnEnhancementAnnouncedEvent));
     }
 }

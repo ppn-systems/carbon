@@ -134,9 +134,12 @@ harness, not with a test in the tree.
 | :--- | ---: |
 | Room comfort, 200 players standing apart on open ground, per tick | 0.022–0.030 ms, no scan |
 | The same with a wall placed far away every tick | 0.095–0.13 ms, no scan |
-| One player walking into new land, per chunk crossing, median | 7.7–8.1 ms |
-| The same, p95 | 15–16 ms |
-| The same, worst of 100 | 24–31 ms |
+| Ten players walking into new land, a tick in which one crosses into a new chunk, median ([ADR-214](../adr/ADR-214-land-made-ahead.md)) | 1.0–1.4 ms |
+| The same, p95 | 2.9–4.2 ms |
+| The same, worst of 181 | 15–23 ms |
+| Client step into a new chunk (chunks and generated sites, without drawing), median ([ADR-214](../adr/ADR-214-land-made-ahead.md)) | 0.21–0.24 ms |
+| The same, p95 of 32 | 1.2–1.8 ms |
+| Client frame while the ring fills after a step, p95 | 0.03 ms |
 | One crossing with 200 others resident (9,884 chunks, no terrain generation) | 0.16–0.17 ms, 0.3 KB |
 | River cache after 200 players in one square and 160 lookups far away | 79 MB |
 | Importing 20,000 stored deltas | 46–54 ms, 31 MB |
@@ -149,6 +152,11 @@ harness, not with a test in the tree.
 
 - Landmark sites are resolved on the thread pool ahead of the player
   ([ADR-114](../adr/ADR-114-landmark-sites-ahead-of-the-player.md)), so that work costs CPU the tick does not.
+- The same workers make the chunks one beyond what a player has loaded
+  ([ADR-214](../adr/ADR-214-land-made-ahead.md)). The ADR-214 rows are four runs on a cloud container, 4 vCPU Intel Xeon
+  at 2.30 GHz: ten players moving 300 units a second in eight headings, 1,800 ticks in real time after 300 to warm up,
+  and six client routes of 900 frames at 60 frames a second. A teleport or a first entry still makes its chunks on the
+  streaming thread.
 - The same workers look for boss lairs in the cells within 4,096 units beyond a lair scan
   (`BossLairSystem.PrepareDistance`). A cell that nobody looked at ahead, such as one a player is teleported to, costs the
   tick 80 ms in the median and up to 293 ms, for the search may build river regions far from every player.
@@ -235,6 +243,35 @@ corner and places or removes a wall every second. No hardware GPU was measured.
 ReadyToRun compiles nothing at first use, as the AOT release does. In a tiered JIT build the slowest coast frame is the
 first compilation of a baker method. Baking ahead costs bakes of chunks that are never seen.
 
+### What a bake and a house survey cost
+
+`ChunkBakeBenchmarks` and `HouseSurveyBenchmarks`, before (`99c80d0`) and after the work of prompt 401, taken in turn
+three times each on a cloud container (4 vCPU Intel Xeon 2.30GHz). The ranges are the means of the three runs.
+
+| What | Before | After |
+| :--- | ---: | ---: |
+| Geometry of a chunk, open land | 619–698 µs | 577–606 µs |
+| Geometry of a chunk, shore with cliffs | 1,990–2,391 µs | 1,923–1,948 µs |
+| Geometry of a chunk, village | 903–1,059 µs | 864–934 µs |
+| House survey after a door opens | 55–80 µs | 0.23–0.29 µs |
+| House survey after a wall goes up far away | 55–66 µs | 0.32 µs |
+| House survey after a wall goes up in the village | 56–82 µs | 56–58 µs |
+
+The geometry gain is small and the village ranges overlap. The median of every bake over three seconds, from a throwaway
+harness that is not in the tree, separates all three: open land 0.61–0.98 to 0.54 ms, shore 1.95–2.15 to 1.91–1.93 ms,
+village 0.85–1.00 to 0.78–0.79 ms. The benchmarks draw on no driver, so the upload is not in them.
+
+A changed chunk now keeps its buffers when they are large enough. Timed by a second throwaway harness on software OpenGL
+(Mesa llvmpipe under Xvfb), new buffers against kept ones, four runs each:
+
+| Vertices | New buffers | Kept buffers |
+| ---: | ---: | ---: |
+| 14,000 | 105–159 µs | 90–105 µs |
+| 27,000 | 167–179 µs | 111–137 µs |
+| 51,000 | 338–351 µs | 190–199 µs |
+
+No hardware GPU was measured. Uploading new buffers in one call instead of two gained nothing.
+
 ### Hitches while exploring and gathering
 
 Single slow frames on the client, recorded in `ecf4ca5` on a cloud container (4 vCPU, software OpenGL, 1280×720, Release
@@ -252,6 +289,54 @@ median of the 120-frame windows, bytes the mean per frame on the loop thread.
 The walker does not take the same route twice, so the walking rows compare loosely. The outer ring of chunks arrives one
 chunk a frame. What still allocates in steady state is deserialization on the network thread (Nalix and the packet
 formatters).
+
+### Changes of chunks
+
+The client takes the server's changes of a resident chunk in by copying the ground and props the seed made and applying
+the changes to the copy (`ChunkStreamer`); nothing is generated. A frame takes `InboxBacklog.ChunkChangesPerFrame` of them,
+nearest the player first. After a world is built, the first frame that has answers about its chunks takes all that have
+come. Entering a world waits for the answers about the chunks around the player before the first frame, up to
+`WorldEntry.SurroundingsTimeoutMs`; a later answer is taken in like any other.
+
+`6cd8a8ec` and the change on top of it, taken in turn three times each on a cloud container, 4 vCPU Intel Xeon at
+2.30 GHz. Ranges of the three.
+
+| `ChunkImportBenchmarks`, mean | Before | After |
+| :--- | ---: | ---: |
+| `Import`, felled props | 643–800 µs | 33–36 µs |
+| `Import`, felled props and nine houses | 864–976 µs | 161–207 µs |
+| `ImportAndBake`, felled props | 1.19–1.42 ms | 0.68–0.78 ms |
+
+`ImportAndBake` with nine houses is left out: the bake outweighs the import, and before and after overlap, so it is no
+gain. An import allocates the replaced chunk's lists, about 7 KB more than generating did.
+
+The slowest frame of a burst, the inbox drained and the changed chunks baked, on open land with 20 felled props each.
+Median of 30 bursts, timed with a throwaway test that is not in the repository.
+
+| Changes that came at once | Before | After |
+| :--- | ---: | ---: |
+| 5 (a step into new chunks) | 8.7–13.9 ms, 1 frame | 2.4–3.3 ms, 3 frames |
+| 25 (all around the player) | 37–39 ms, 1 frame | 2.5–3.8 ms, 13 frames |
+
+### First use of an effect sheet
+
+A sheet is read, decoded and halved on the thread pool and uploaded by a later frame, at most two sheets a frame
+(`SpriteVfxLibrary.UploadsPerFrame`). The sheets of the monsters in view and of the hero's ground skills are asked for
+ahead of their first blow. An effect whose sheet is not ready keeps its time and is drawn from the frame it is there.
+
+Time on the loop thread for the first use of the largest sheet (`bubble_burst_large`) and a middle one
+(`impact_blue_large`), on `35fe59e0` and the change on top of it, cloud container, 4 vCPU Intel Xeon at 2.30 GHz,
+software OpenGL under Xvfb, `glFinish` around the timed call, a throwaway harness that is not in the tree. Each figure is
+the range of the medians of three runs of 21 first uses, the two builds run alternately. "Before" is one frame; "after"
+is the frame that asks and, later, the frame that uploads. "Ready" is how long after the request the sheet can be drawn
+in that harness, which looks once a millisecond.
+
+| Sheet, size drawn | Before (ms) | After: asking (ms) | After: uploading (ms) | Ready after (ms) |
+| :--- | ---: | ---: | ---: | ---: |
+| Largest, pixel art | 11.3–27.2 | 0.03 | 0.16 | 12.0–12.2 |
+| Middle, pixel art | 1.3–3.7 | 0.02 | 0.05 | 2.2–2.3 |
+| Largest, full size | 7.2–7.5 | 0.02–0.03 | 0.33–0.36 | 8.0–8.2 |
+| Middle, full size | 0.75–0.84 | 0.02 | 0.08–0.09 | 1.2 |
 
 ### Client start
 

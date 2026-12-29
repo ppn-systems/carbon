@@ -19,14 +19,14 @@ namespace Carbon.Application.World.Combat;
 
 /// <summary>One shot of a ranged weapon that is already paid for. Called only under the world lock.</summary>
 internal sealed class WeaponShot(
-    CombatService combat,
+    CombatAnnouncer announcer,
     ProjectileService projectiles,
     CriticalRolls criticals,
     EquipmentWearService wear,
     WorldTables tables,
     int tickRate)
 {
-    private readonly CombatService _combat = combat ?? throw new ArgumentNullException(nameof(combat));
+    private readonly CombatAnnouncer _announcer = announcer ?? throw new ArgumentNullException(nameof(announcer));
     private readonly ProjectileService _projectiles = projectiles ?? throw new ArgumentNullException(nameof(projectiles));
     private readonly CriticalRolls _criticals = criticals ?? throw new ArgumentNullException(nameof(criticals));
     private readonly EquipmentWearService _wear = wear ?? throw new ArgumentNullException(nameof(wear));
@@ -50,7 +50,7 @@ internal sealed class WeaponShot(
             _wear.WearHeldAndSend(state, in held, strike.DurabilityLoss);
         }
 
-        _combat.QueueSkillCast(origin, aimDir, state.Session.PlayerNetworkId, AbilityInputEncoding.EncodePlayerProjectileCast(ranged.ProjectileArchetype));
+        _announcer.QueueSkillCast(origin, aimDir, state.Session.PlayerNetworkId, AbilityInputEncoding.EncodePlayerProjectileCast(ranged.ProjectileArchetype));
 
         uint lifeTicks = (uint)Math.Max(12, SimulationTicks.RoundedUp(ranged.AttackRange / baseSpeed, tickRate));
         _ = _projectiles.Spawn(

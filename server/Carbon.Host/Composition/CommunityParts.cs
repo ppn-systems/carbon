@@ -12,6 +12,7 @@ internal sealed record CommunityParts(
     ChatRequestPorts Chat,
     ISocialService Social,
     IPartyService Party,
+    IPartyPingService PartyPings,
     IAuctionService Auction,
     IMailService Mail,
     IAchievementService Achievements);

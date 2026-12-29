@@ -2,17 +2,14 @@
 
 using System;
 using System.Diagnostics.CodeAnalysis;
-using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Social;
-using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Contracts.Social.Parties;
-using Carbon.Progression.Rewards;
 
 namespace Carbon.Application.Parties;
 
 /// <summary>
-/// A player's party requests (ADR-101): invites, leaving and the leader's commands, and pings (ADR-122 D4). One gate
+/// A player's party requests (ADR-101): invites, leaving and the leader's commands. One gate
 /// guards the parties; it is never held while a world lock is taken.
 /// </summary>
 public sealed class PartyService : IPartyService
@@ -23,10 +20,6 @@ public sealed class PartyService : IPartyService
     private readonly PartyInviter _inviter;
     private readonly PartyMembership _membership;
     private readonly PartyMessages _messages;
-    private readonly IPartyOutboundSink _sink;
-    private readonly IChatBlockList? _blocks;
-    private readonly Func<ulong, string> _worldOf;
-    private readonly TimeProvider _time;
 
     internal PartyService(
         System.Threading.Lock gate,
@@ -34,11 +27,7 @@ public sealed class PartyService : IPartyService
         PartyBook book,
         PartyInviter inviter,
         PartyMembership membership,
-        PartyMessages messages,
-        IPartyOutboundSink sink,
-        IChatBlockList? blocks,
-        Func<ulong, string> worldOf,
-        TimeProvider time)
+        PartyMessages messages)
     {
         _gate = gate;
         _online = online;
@@ -46,10 +35,6 @@ public sealed class PartyService : IPartyService
         _inviter = inviter;
         _membership = membership;
         _messages = messages;
-        _sink = sink;
-        _blocks = blocks;
-        _worldOf = worldOf;
-        _time = time;
     }
 
     /// <inheritdoc/>
@@ -115,55 +100,6 @@ public sealed class PartyService : IPartyService
                 _membership.Disband(party);
             }
         }
-    }
-
-    /// <inheritdoc/>
-    public void Ping(ulong connectionId, int tileX, int tileY, PartyPingKind kind)
-    {
-        if (kind is < PartyPingKind.Go or > PartyPingKind.Loot ||
-            tileX is < -SocialLimits.MaxPartyPingTile or > SocialLimits.MaxPartyPingTile ||
-            tileY is < -SocialLimits.MaxPartyPingTile or > SocialLimits.MaxPartyPingTile)
-        {
-            return;
-        }
-
-        Span<ulong> members = stackalloc ulong[PartyRewardSplit.MaxMembers];
-        int count = 0;
-        string name;
-        lock (_gate)
-        {
-            if (!_online.TryGet(connectionId, out (Guid Id, string Name) me) || !_book.TryGet(me.Id, out Party? party) ||
-                !party.SeatOf(me.Id).TryTakePing(_time.GetUtcNow()))
-            {
-                return;
-            }
-
-            name = me.Name;
-            // By index: enumerating the list through its interface would box on every call.
-            for (int i = 0; i < party.Seats.Count; i++)
-            {
-                PartySeat seat = party.Seats[i];
-                if (seat.IsOnline)
-                {
-                    members[count++] = seat.ConnectionId;
-                }
-            }
-        }
-
-        // Outside the gate: the world lookup and the block list are the world's and the chat's.
-        string world = _worldOf(connectionId);
-        int kept = 0;
-        for (int i = 0; i < count; i++)
-        {
-            ulong member = members[i];
-            if (string.Equals(_worldOf(member), world, StringComparison.Ordinal) &&
-                (member == connectionId || _blocks?.IsBlocking(member, name) != true))
-            {
-                members[kept++] = member;
-            }
-        }
-
-        _sink.SendPartyPingedEvent(members[..kept], name, tileX, tileY, kind);
     }
 
     /// <summary>The sender's party; one who has none is told so.</summary>

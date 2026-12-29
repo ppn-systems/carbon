@@ -42,6 +42,9 @@ public sealed class ChunkMesh2D : IDisposable
     /// </summary>
     public bool IsEmpty => this.IndexCount == 0;
 
+    /// <summary>Gets how many vertices the buffers were made for.</summary>
+    internal uint VertexCapacity => _vbo.VertexCount;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="ChunkMesh2D"/> class by uploading geometry to static GPU buffers.
     /// </summary>
@@ -70,28 +73,61 @@ public sealed class ChunkMesh2D : IDisposable
         // Unbind any active VAO so new buffer allocations cannot corrupt previously bound VAO state
         stateCache.BindVertexArray(0);
 
-        uint vertexCapacity = (uint)Math.Max(1, vertices.Length);
-        uint indexCapacity = (uint)Math.Max(1, indices.Length);
-
-        _vbo = new VertexBuffer<GroundVertex>(device.Gl, stateCache, vertexCapacity, BufferUsage.StaticDraw);
-        _ebo = new IndexBuffer(device.Gl, stateCache, indexCapacity, DrawElementsType.UnsignedInt, BufferUsage.StaticDraw);
+        _vbo = new VertexBuffer<GroundVertex>(device.Gl, stateCache, WithRoomToGrow(vertices.Length), BufferUsage.StaticDraw);
+        _ebo = new IndexBuffer(
+            device.Gl, stateCache, WithRoomToGrow(indices.Length), DrawElementsType.UnsignedInt, BufferUsage.StaticDraw);
         _vao = new VertexArray(device.Gl, stateCache);
 
         _vao.AttachVertexBuffer(_vbo, GroundVertex.Layout);
         _vao.AttachIndexBuffer(_ebo);
+        this.Upload(vertices, indices);
+    }
 
-        if (!vertices.IsEmpty)
-        {
-            _vbo.SetData(vertices);
-        }
+    // Takes over the buffers of a mesh that Fits found large enough; that mesh is disposed from then on.
+    private ChunkMesh2D(
+        ChunkMesh2D replaced,
+        in RectangleF worldBounds,
+        ReadOnlySpan<GroundVertex> vertices,
+        ReadOnlySpan<uint> indices,
+        int raisedStart)
+    {
+        _device = replaced._device;
+        this.WorldBounds = worldBounds;
+        this.IndexCount = (uint)indices.Length;
+        this.RaisedStart = (uint)raisedStart;
+        (_vbo, _ebo, _vao) = (replaced._vbo, replaced._ebo, replaced._vao);
+        replaced._disposed = true;
+        this.Upload(vertices, indices);
+    }
 
-        if (!indices.IsEmpty)
-        {
-            _ebo.SetData(indices);
-        }
+    /// <summary>
+    /// Makes the mesh that replaces <paramref name="replaced"/> in its buffers, which costs the driver less than new ones;
+    /// <see langword="null"/>, and <paramref name="replaced"/> untouched, when they were not made for that much.
+    /// </summary>
+    internal static ChunkMesh2D? TryReplace(
+        ChunkMesh2D replaced,
+        IGraphicsDevice device,
+        in RectangleF worldBounds,
+        ReadOnlySpan<GroundVertex> vertices,
+        ReadOnlySpan<uint> indices,
+        int raisedStart) =>
+        !replaced._disposed && ReferenceEquals(replaced._device, device) &&
+        (uint)vertices.Length <= replaced._vbo.VertexCount && (uint)indices.Length <= replaced._ebo.IndexCount
+            ? new ChunkMesh2D(replaced, in worldBounds, vertices, indices, raisedStart)
+            : null;
+
+    // An eighth over what is first uploaded, so that a piece built on the chunk still fits. The store holds only what is
+    // uploaded: each upload replaces it at its own size.
+    private static uint WithRoomToGrow(int count) => (uint)Math.Max(1, count + (count >> 3));
+
+    private void Upload(ReadOnlySpan<GroundVertex> vertices, ReadOnlySpan<uint> indices)
+    {
+        _vao.Bind();
+        _vbo.ReplaceData(vertices);
+        _ebo.ReplaceData(indices);
 
         // Reset active VAO binding to cleanly avoid cross-contamination
-        stateCache.BindVertexArray(0);
+        _device.StateCache.BindVertexArray(0);
     }
 
     /// <summary>Draws the base layer in one draw call.</summary>

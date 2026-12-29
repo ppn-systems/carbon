@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
-using System.Threading.Tasks;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
@@ -17,14 +16,15 @@ namespace Carbon.Maps.Generators;
 /// Resolves landmark sites, cave, balloon, outpost and lone-place cells on the thread pool ahead of the players (ADR-114), so the chunks they are about
 /// to load find them ready. At most <see cref="MaxWorkers"/> jobs run at once (ADR-045 D5); a queued cell no stream still
 /// wants is dropped before it starts (D6); jobs take no world lock (D9) and stop with the server (D10). Other work that only
-/// samples the world is run by the same workers once no cell waits (<see cref="Run"/>).
+/// samples the world is run by the same workers once no cell waits (<see cref="Run"/>). Starting a worker allocates nothing,
+/// for the tick does it on every chunk crossing (ADR-214).
 /// </summary>
 internal sealed class SitePrewarmer(
     PointOfInterestResolver landmarks,
     CaveEntranceResolver caves,
     WildBalloonResolver balloons,
     OutpostResolver outposts,
-    IReadOnlyList<PlaceSites> places)
+    IReadOnlyList<PlaceSites> places) : IThreadPoolWorkItem
 {
     /// <summary>Chunks beyond the load radius whose sites are wanted.</summary>
     public const int MarginChunks = 1;
@@ -46,7 +46,6 @@ internal sealed class SitePrewarmer(
     private readonly Queue<Cell> _queue = new();
     private readonly HashSet<Cell> _queued = [];
     private readonly Queue<Action> _others = new();
-    private readonly List<Task> _workers = [];
     private int _running;
     private bool _stopped;
 
@@ -133,7 +132,7 @@ internal sealed class SitePrewarmer(
         }
     }
 
-    /// <summary>Drops the queued cells and takes no more; the running jobs are returned by <see cref="Running"/>.</summary>
+    /// <summary>Drops the queued cells and takes no more; <see cref="WaitIdle"/> waits for the running jobs.</summary>
     public void Stop()
     {
         lock (_gate)
@@ -145,14 +144,12 @@ internal sealed class SitePrewarmer(
         }
     }
 
-    /// <summary>Gets the jobs still running.</summary>
-    public Task[] Running()
-    {
-        lock (_gate)
-        {
-            return [.. _workers];
-        }
-    }
+    /// <summary>Waits until no job is queued or running.</summary>
+    /// <returns>Whether that happened within <paramref name="timeout"/>.</returns>
+    public bool WaitIdle(TimeSpan timeout) => SpinWait.SpinUntil(() => this.IsIdle, timeout);
+
+    /// <inheritdoc/>
+    void IThreadPoolWorkItem.Execute() => this.Work();
 
     private void EnqueueMissingLocked(CellKind kind, in CellRect cells, in CellRect loaded)
     {
@@ -211,17 +208,8 @@ internal sealed class SitePrewarmer(
 
     private void StartWorkerLocked()
     {
-        _ = _workers.RemoveAll(static worker => worker.IsCompleted);
         _running++;
-        Task worker = Task.Run(this.Work);
-        _workers.Add(worker);
-
-        // Observed, so a failed job never surfaces as unobserved; the tick that asks for the cell meets the error itself.
-        _ = worker.ContinueWith(
-            static failed => _ = failed.Exception,
-            CancellationToken.None,
-            TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
-            TaskScheduler.Default);
+        _ = ThreadPool.UnsafeQueueUserWorkItem(this, preferLocal: false);
     }
 
     private void Work()
@@ -254,14 +242,9 @@ internal sealed class SitePrewarmer(
             {
                 // The river network stopped under this job (shutdown).
             }
-            catch
+            catch (Exception failure) when (failure is not OutOfMemoryException)
             {
-                lock (_gate)
-                {
-                    _running--;
-                }
-
-                throw;
+                // Nothing to do here: the tick that asks for the same cell or chunk builds it itself and meets the error.
             }
         }
     }

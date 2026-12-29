@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using System.Threading.Tasks;
 using Carbon.Contracts.Identity.Characters.S2C;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Replication;
@@ -80,8 +81,9 @@ internal sealed class WorldArrival(
     }
 
     /// <summary>Asks for the changed chunks around where the hero was put.</summary>
-    public void AskForSurroundings(SelectCharacterReply enter) =>
-        _zone.Surroundings.AskMissingAround(new Vector2(enter.PositionX, enter.PositionY));
+    /// <returns>A task that ends once those chunks are answered for.</returns>
+    public Task AskForSurroundingsAsync(SelectCharacterReply enter) =>
+        _zone.Surroundings.AskAroundAsync(new Vector2(enter.PositionX, enter.PositionY));
 
     /// <summary>Rebuilds or re-centres the world after a return; runs under the inbox drain.</summary>
     public void RebuildWorldForRejoin(in WorldInboxEvent evt)

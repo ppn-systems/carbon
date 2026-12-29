@@ -44,7 +44,7 @@ public static class InteractionReach
             return s_door;
         }
 
-        if (structure is StructureKind.WoodChest or StructureKind.CryptChest or StructureKind.MinerCache or StructureKind.OldChest or StructureKind.Furnace)
+        if (structure is StructureKind.WoodChest or StructureKind.CryptChest or StructureKind.MinerCache or StructureKind.OldChest or StructureKind.SeaChest or StructureKind.Furnace)
         {
             return s_box;
         }

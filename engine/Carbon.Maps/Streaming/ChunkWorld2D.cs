@@ -174,7 +174,7 @@ public sealed class ChunkWorld2D
 
     /// <summary>
     /// Imports a delta loaded from storage or received from the server, replacing any existing one.
-    /// When the chunk is resident it is regenerated so the delta takes effect immediately. A delta recorded against
+    /// When the chunk is resident it is replaced, without generating it, so the delta takes effect immediately. A delta recorded against
     /// another generator version would edit a different terrain, so it is ignored and the chunk stays as the seed
     /// makes it (ADR-119).
     /// </summary>
@@ -236,9 +236,15 @@ public sealed class ChunkWorld2D
     /// <param name="chunkRadius">Active load radius in chunks (e.g. 4 chunks = 9x9 active grid).</param>
     /// <param name="evictionRadius">Distance in chunks beyond which inactive chunks are recycled into the pool (e.g. 7 chunks).</param>
     /// <param name="stream">Who is streaming: one per player on the server (its connection), 0 on the client.</param>
-    public void UpdateAroundPosition(Vector2 centerWorldPos, int chunkRadius = 4, int evictionRadius = 7, ulong stream = 0)
+    /// <param name="fillRadius">
+    /// The radius the caller goes on to load by itself, when larger than <paramref name="chunkRadius"/>. A named stream,
+    /// or one that gives this, has the chunks one beyond made ahead (ADR-214).
+    /// </param>
+    public void UpdateAroundPosition(
+        Vector2 centerWorldPos, int chunkRadius = 4, int evictionRadius = 7, ulong stream = 0, int fillRadius = 0)
     {
         float chunkSizeWorld = Chunk2D.Size * _tileSize;
+        int reach = Math.Max(chunkRadius, fillRadius);
         int centerChunkX = (int)MathF.Floor(centerWorldPos.X / chunkSizeWorld);
         int centerChunkY = (int)MathF.Floor(centerWorldPos.Y / chunkSizeWorld);
 
@@ -250,10 +256,26 @@ public sealed class ChunkWorld2D
             stream);
 
         // And resolve the landmark sites those chunks will ask for (ADR-114).
-        (_generator as ProceduralWorldGenerator)?.PrewarmSites(centerChunkX, centerChunkY, chunkRadius, stream);
+        (_generator as ProceduralWorldGenerator)?.PrewarmSites(centerChunkX, centerChunkY, reach, stream);
 
         // 1. Load the chunks in range; recycle those far away (their edits stay in the delta store).
         // A chunk another stream (player) still keeps is not evicted by this one.
         this.Chunks.Stream(centerChunkX, centerChunkY, chunkRadius, evictionRadius, stream);
+
+        // 2. Have the chunks the next step needs made in the background. A one-off call names no stream and fills
+        // nothing further, so it has nothing made ahead.
+        if (stream != 0 || fillRadius > 0)
+        {
+            this.Chunks.Ahead?.Request(stream, centerChunkX, centerChunkY, reach + 1);
+        }
+    }
+
+    /// <summary>Drops what is made ahead and stops the generator's background builds, once nothing streams this world.</summary>
+    /// <param name="timeout">How long to wait for running builds.</param>
+    /// <returns><see langword="true"/> if every build finished within <paramref name="timeout"/>.</returns>
+    public bool StopBackgroundBuilds(TimeSpan timeout)
+    {
+        this.Chunks.Ahead?.Stop();
+        return (_generator as ProceduralWorldGenerator)?.StopBackgroundBuilds(timeout) ?? true;
     }
 }

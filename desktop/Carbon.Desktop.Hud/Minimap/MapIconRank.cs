@@ -13,7 +13,8 @@ internal static class MapIconRank
         MinimapIconKind.Monster or MinimapIconKind.MonsterElite or MinimapIconKind.MonsterBoss => MapMarkRank.Monster,
         MinimapIconKind.Village or MinimapIconKind.Shrine or MinimapIconKind.CaveEntrance or MinimapIconKind.CaveExit or
             MinimapIconKind.Airship or MinimapIconKind.Motherlode or MinimapIconKind.OutpostHeld or MinimapIconKind.OutpostFreed or
-            MinimapIconKind.Inn => MapMarkRank.Village,
+            MinimapIconKind.Inn or MinimapIconKind.Lighthouse or MinimapIconKind.HotSpring or MinimapIconKind.Shipwreck or
+            MinimapIconKind.SunkenTemple => MapMarkRank.Village,
         MinimapIconKind.Trader or MinimapIconKind.Blacksmith or MinimapIconKind.Npc or MinimapIconKind.Player or
             MinimapIconKind.WanderingTrader => MapMarkRank.Folk,
         _ => MapMarkRank.Folk,

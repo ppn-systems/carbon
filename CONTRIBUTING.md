@@ -174,17 +174,18 @@ Pull requests to `master` are validated by the CI workflow (`.github/workflows/c
 | Job | Description |
 | :--- | :--- |
 | **Build once** | The layer and test solutions in `Release` with `TreatWarningsAsErrors`, without analyzers, for the test jobs |
-| **Build Debug** | `Carbon.Host` and `Carbon.Desktop` in `Debug`, and the `Debug` override tests, in parallel with **Build once** |
+| **Build Debug host** | `Carbon.Host` in `Debug`, in parallel with **Build once** so `smoke` starts without waiting for client or test builds |
+| **Test Debug build** | `Carbon.Desktop` in `Debug` and the `Debug` override tests, in parallel with **Build once** |
 | **Lint workflow YAML** | The workflow files under `.github/` |
-| **Analyze** | `Carbon.slnx` and `tests/Carbon.Architecture.Tests.slnx` in `Release` with the analyzers |
-| **Test fast suites** | Contracts, graphics and server configuration, one after another; the job names each suite that failed |
+| **Analyze** | Every layer and test solution in `Release` with the analyzers, split across parallel `core` and `client` jobs |
+| **Test fast suites** | Contracts, engine core, graphics, server configuration and `tests/Carbon.LoadBots.Tests.slnx`, one after another; the job names each suite that failed |
 | **Test architecture** | The repository architecture and living-document guards (`tests/Carbon.Architecture.Tests.slnx`) |
-| **Test engine** | The engine and tool suites split across parallel `maps` and `core` jobs |
+| **Test engine** | The map suite split across two `test-engine-maps` shards (with the rest of `tests/Carbon.Engine.Tests.slnx` in **Test fast suites**) |
 | **Test desktop** | The desktop suite split across three jobs of several processes |
-| **Test live clients and load bots** | Two live clients over loopback and `tests/Carbon.LoadBots.Tests.slnx`, one after the other on a quiet runner |
-| **Test server** | The server suite in three jobs of several processes |
+| **Test two live clients** | Two live clients over loopback on a quiet runner |
+| **Test server** | The server suite in five jobs of several processes |
 | **Test PostgreSQL stores** | The PostgreSQL cases of the store tests |
-| **Debug build and drawn frame** | The headless scenes of `tools/screenshots/smoke.sh` against the `Debug` server |
+| **Debug build and drawn frame** | The headless scenes of `tools/screenshots/smoke.sh` against the `Debug` server across two shards |
 | **Build the server image** | `deploy/Dockerfile.host`, started with `--verify-boot` |
 | **CI OK** | The one verdict of all of the above |
 

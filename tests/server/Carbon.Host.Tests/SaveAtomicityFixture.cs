@@ -60,6 +60,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
 
     private readonly bool _bounties;
     private SharedBounties? _shared;
+    private int _nextId;
 
     private SaveAtomicityFixture(TestDatabase database, PersistenceStores stores, bool bounties)
     {
@@ -156,7 +157,9 @@ internal sealed class SaveAtomicityFixture : IDisposable
 
     public async Task<CharacterRecord> CreateCharacterAsync(string name, params (int Slot, uint Item, int Quantity)[] items)
     {
-        Guid accountId = Guid.NewGuid();
+        int n = Interlocked.Increment(ref _nextId);
+        Guid accountId = new(n, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1);
+        Guid characterId = new(n, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2);
         string login = "a" + accountId.ToString("N")[..20];
         (await _stores.Accounts.TryCreateAsync(new AccountRecord(accountId, login, login.ToUpperInvariant(), new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, false))
             .ConfigureAwait(true)).Should().BeTrue();
@@ -168,7 +171,7 @@ internal sealed class SaveAtomicityFixture : IDisposable
 
         Vector2 at = this.TownWorld.DefaultSpawnWorldPosition;
         CharacterRecord record = new(
-            Guid.NewGuid(), accountId, name, 100UL, default, at.X, at.Y, 100f, 100f, 0,
+            characterId, accountId, name, 100UL, default, at.X, at.Y, 100f, 100f, 0,
             InventoryBinaryCodec.Serialize(bag), ManualClock.DefaultStart, Gold: 1000L, WorldId: Town);
         (await _stores.Characters.TryCreateAsync(record).ConfigureAwait(true)).Should().BeTrue();
         return record;

@@ -210,6 +210,9 @@ public sealed class AuthoritativeWorld
     /// <summary>Gets the outposts players have come near; <see langword="null"/> in a world without them.</summary>
     internal Outposts.OutpostGarrisons? Outposts => _parts.Outposts;
 
+    /// <summary>Gets the watch over the wrecks and temples; <see langword="null"/> where there is no open sea.</summary>
+    internal SeaPlaces.SeaWatches? SeaWatches => _parts.SeaWatches;
+
     /// <summary>Gets the streamed chunk world (tests read chunk deltas through it).</summary>
     internal ChunkWorld2D Chunks => _parts.ChunkWorld;
 
@@ -603,8 +606,7 @@ public sealed class AuthoritativeWorld
     public void FailPendingCommands() => _parts.PendingCommandDrain.FailAll();
 
     /// <summary>Stops the generator's background builds once no tick runs again (ADR-045 D10).</summary>
-    public bool StopBackgroundBuilds(TimeSpan timeout) =>
-        (_parts.Generator as ProceduralWorldGenerator)?.StopBackgroundBuilds(timeout) ?? true;
+    public bool StopBackgroundBuilds(TimeSpan timeout) => _parts.ChunkWorld.StopBackgroundBuilds(timeout);
 
     // Debug overrides (folded from AuthoritativeWorld.DebugOverrides.cs):
     // Developer-only overrides for the screenshot review tool: a forced spawn tile and a start hour. They come

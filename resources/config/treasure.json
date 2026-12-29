@@ -16,6 +16,19 @@
   "outpostChestMapChance": 0.2,
   "cryptChestMapChance": 0.12,
   "cryptRefillHours": 2,
+  "seaPlaces": {
+    "minGuards": 3,
+    "maxGuards": 5,
+    "guards": ["reef_siren", "abyss_eel"],
+    "aggroTiles": 5,
+    "healthShare": 0.25,
+    "damageShare": 0.4,
+    "raiseTiles": 40,
+    "leaveTiles": 56,
+    "leashTiles": 12,
+    "refillHours": 2,
+    "mapChance": 0.15
+  },
   "motherlode": { "shareVeins": 3, "regrowHours": 20 },
   "fishingMapChance": 0.0012,
   "maps": [

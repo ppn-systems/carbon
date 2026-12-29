@@ -91,7 +91,7 @@ internal sealed class EnvironmentParts
             new Fishing.LineClock(built.Ground.Clock, built.Dependencies.TickRate), lineNews,
             new Fishing.BaitSupply(built.Ground.BagReplicator, built.Character.Changes));
         this.Cast = new Fishing.FishingCast(
-            built.Gate, built.Ground.Players, built.Ground.Tables, this.FishingLines, new Fishing.CastTarget(built.Ground.ChunkWorld, built.Character.Combat, built.Dependencies.TileSize),
+            built.Gate, built.Ground.Players, built.Ground.Tables, this.FishingLines, new Fishing.CastTarget(built.Ground.ChunkWorld, built.Dependencies.TileSize),
             new Fishing.BiteWait(fishingRolls, built.Ground.Rain, built.Dependencies.Weather?.RainFishingWaitMultiplier ?? 1f, built.Dependencies.TickRate));
         Fishing.FishLanding landing = new(
             new Fishing.CatchBag(built.Character.Codex, built.Creature.GroundLoot, built.Ground.RewardDelivery, built.Ground.Tables, built.Ground.BagReplicator, built.Character.Changes, built.Ground.Clock, built.Dependencies.TickRate),
@@ -110,7 +110,11 @@ internal sealed class EnvironmentParts
             new Needs.RestingPlaces(built.Ground.ChunkWorld, built.Character.Needs, built.Ground.Players, built.Dependencies.TileSize), built.Character.StatusEffects, built.Hand.Vehicles,
             new Needs.HomeClaim(this.HomeBeds, built.Character.Changes, built.Character.Chat, built.Dependencies.WorldId),
             built.Character.PlayerDeeds, built.Ground.Traits.GeneratorKind);
-        this.Interruption = new(this.Meals, this.FishingLines, this.Rest);
+        this.Springs = new(
+            built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Hand.Vehicles, built.Ground.Outbound,
+            new Springs.SoakClock(built.Ground.Clock, built.Dependencies.TickRate),
+            new Springs.SpringEase(built.Character.Needs, built.Character.StatusEffects));
+        this.Interruption = new(this.Meals, this.FishingLines, this.Rest, this.Springs);
         this.Spoilage = new(built.Ground.Players, built.Character.Needs, built.Ground.BagReplicator, built.Character.Changes);
 
         this.FallenBody = new Death.FallenBody(built.Ground.Simulation, built.Creature.Aggro, built.Character.StatusEffects);
@@ -144,6 +148,8 @@ internal sealed class EnvironmentParts
     internal Death.FallenBody FallenBody { get; }
 
     internal BagSpoilage Spoilage { get; }
+
+    internal Springs.SpringSoaking Springs { get; }
 
     internal RainOnFire RainOnFire { get; }
 
