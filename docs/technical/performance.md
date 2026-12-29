@@ -175,11 +175,11 @@ Range of the means of two `--job short` rounds, recorded in `ecf4ca5`, cloud con
 | `WorldTickBenchmarks`, 200 together | 0.45–0.51 ms |
 | `WorldTickBenchmarks`, 200 spread | 24.0–29.7 ms |
 
-`ShapeDrawingBenchmarks`, three runs on the same machine, mean times, nothing allocated:
+`ShapeDrawingBenchmarks` on `1ec90246`, Intel Xeon at 2.30 GHz, two runs, mean times, nothing allocated:
 
 | Armed hero (µs) | Twenty monsters (µs) | Wood of forty trees (µs) | A chunk's details, baked (µs) |
 | :--- | :--- | :--- | :--- |
-| 11.9–12.4 | 83.1–85.2 | 451–473 | 34.7–35.6 |
+| 8.7–8.9 | 49–65 | 282–287 | 30.6–31.6 |
 
 ### Client frame
 
