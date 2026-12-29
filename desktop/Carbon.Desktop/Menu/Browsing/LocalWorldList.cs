@@ -20,6 +20,9 @@ internal sealed class LocalWorldList(ILocalWorldStore store)
     /// <summary>Gets the worlds that pass the filter, in the order the store gives them.</summary>
     public IReadOnlyList<LocalWorldEntry> Items => _items;
 
+    /// <summary>Gets whether there is no world at all, whatever the filter.</summary>
+    public bool HasNone => _all.Count == 0;
+
     /// <summary>Gets a number that changes whenever <see cref="Items"/> are listed again.</summary>
     public int Version { get; private set; }
 

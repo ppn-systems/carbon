@@ -16,6 +16,9 @@ namespace Carbon.Desktop.Scenes.Frame;
 /// <summary>Draws what a <see cref="MenuShape"/> is made of: the bands or the veil, the window, its heading.</summary>
 internal static class MenuShapePainter
 {
+    private const float BandRuleWidth = 160f;
+    private const float BandRuleY = 50f;
+
     /// <summary>
     /// Draws the bands or the veil, in window pixels, into the batch the backdrop left open, and closes it. A shape
     /// without ground has had it closed already.
@@ -55,11 +58,14 @@ internal static class MenuShapePainter
         }
     }
 
-    /// <summary>Draws the line under the heading of a card or of a free screen; bands have their own edge.</summary>
-    public static void DrawHeadingRule(GeometryBatch geometry, in MenuShape shape, in RectangleF card)
+    /// <summary>Draws the line under the heading: across the card, or a short one in the middle of the top band.</summary>
+    public static void DrawHeadingRule(GeometryBatch geometry, in MenuShape shape, in RectangleF card, int canvasWidth)
     {
         if (shape.Kind == MenuShapeKind.Bands)
         {
+            float left = MathF.Floor((canvasWidth - BandRuleWidth) * 0.5f);
+            geometry.FillRectangle(new RectangleF(left, BandRuleY, BandRuleWidth, 1f), MenuPalette.Divider);
+            MenuIcons.DrawDiamond(geometry, new Vector2(left + (BandRuleWidth * 0.5f), BandRuleY + 0.5f), 4f, UiPalette.BorderActive);
             return;
         }
 
@@ -68,14 +74,17 @@ internal static class MenuShapePainter
         MenuIcons.DrawDiamond(geometry, new Vector2(card.X + (card.Width * 0.5f), dividerY + 0.5f), 4f, UiPalette.BorderActive);
     }
 
-    /// <summary>Draws the heading: across the top band, or at the head of the card.</summary>
+    /// <summary>
+    /// Draws the heading: across the top band in <paramref name="bandFont"/>, or at the head of the card in
+    /// <paramref name="font"/>. Both at the size they were baked, so the strokes are sharp.
+    /// </summary>
     public static void DrawHeading(
-        SpriteBatch spriteBatch, BitmapFont font, string heading, in MenuShape shape, in RectangleF card, int canvasWidth)
+        SpriteBatch spriteBatch, BitmapFont font, BitmapFont bandFont, string heading, in MenuShape shape, in RectangleF card, int canvasWidth)
     {
         if (shape.Kind == MenuShapeKind.Bands)
         {
             RectangleF box = new(0f, 14f, canvasWidth, 34f);
-            UiText.DrawCenteredText(spriteBatch, font, heading, in box, UiPalette.TextWarm, UiPalette.TextOutline, 1.15f);
+            UiText.DrawCenteredText(spriteBatch, bandFont, heading, in box, UiPalette.TextWarm, UiPalette.TextOutline, 1f);
             return;
         }
 

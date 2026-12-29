@@ -192,7 +192,7 @@ internal abstract class MenuScene : GameScene
         string? header = this.Header;
         if (header is not null)
         {
-            MenuShapePainter.DrawHeadingRule(geometry, in shape, in card);
+            MenuShapePainter.DrawHeadingRule(geometry, in shape, in card, canvasWidth);
         }
 
         this.DrawGeometry(geometry, font);
@@ -208,7 +208,7 @@ internal abstract class MenuScene : GameScene
 
         if (header is not null)
         {
-            MenuShapePainter.DrawHeading(spriteBatch, font, header, in shape, in card, canvasWidth);
+            MenuShapePainter.DrawHeading(spriteBatch, font, this.Flow.Ui.FontSet?.Heading ?? font, header, in shape, in card, canvasWidth);
         }
 
         this.DrawTexts(spriteBatch, font);

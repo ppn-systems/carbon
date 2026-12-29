@@ -18,6 +18,7 @@ namespace Carbon.Desktop.Ui.Fonts;
 public static class GameFontLoader
 {
     private const float FallbackPixelSize = 16f;
+    private const float HeadingScale = 1.25f;
     private const float WordmarkScale = 3f;
     private const float MediumNumberSize = 24f;
     private const float LargeNumberSize = 40f;
@@ -36,12 +37,15 @@ public static class GameFontLoader
         using FontStackCache roles = new();
         using FontStackCache captions = new();
         using FontStackCache wordmarks = new();
+        using FontStackCache headings = new();
 
         BitmapFont Role(GameFontRole role) =>
             roles.Get(GameFontFiles.Stack(active, role), () => BakeRole(device, files, active, role, uiScale));
 
         BitmapFont Caption(GameFontRole role, BitmapFont full) =>
-            captions.Find(GameFontFiles.Stack(active, role), () => BakeCaption(device, files, active, role, uiScale)) ?? full;
+            captions.Find(
+                GameFontFiles.Stack(active, role),
+                () => BakeSized(device, files, active, role, "caption", UiMetrics.CaptionScale, uiScale)) ?? full;
 
         BitmapFont ui = Role(GameFontRole.Ui);
         BitmapFont display = Role(GameFontRole.Display);
@@ -54,10 +58,15 @@ public static class GameFontLoader
         BitmapFont wordmark = GameText.Current.Wordmark is { } face
             ? wordmarks.Find([face], () => BakeWordmark(device, files, face, uiScale)) ?? ui
             : ui;
-        GameFontSet result = new(ui, display, arcane, numeric, wordmark, caption, numericCaption);
+        // Headings are baked at their own size, so a page's first line is as sharp as the rest of it.
+        BitmapFont heading = headings.Find(
+            GameFontFiles.Stack(active, GameFontRole.Display),
+            () => BakeSized(device, files, active, GameFontRole.Display, "heading", HeadingScale, uiScale)) ?? display;
+        GameFontSet result = new(ui, display, arcane, numeric, wordmark, caption, numericCaption) { Heading = heading };
         roles.Release();
         captions.Release();
         wordmarks.Release();
+        headings.Release();
         return result;
     }
 
@@ -152,9 +161,10 @@ public static class GameFontLoader
         return TrueTypeFontLoader.CreateFromTrueType($"{active.Code}:numbers:{size}", device, faces, ranges, uiScale);
     }
 
-    // The role's stack at the caption pixel size (UiMetrics.CaptionScale of its configured size), so captions drawn at
-    // scale 1 are rasterized for their own size rather than minified.
-    private static BitmapFont? BakeCaption(IGraphicsDevice device, GameFontFiles? files, LocaleInfo active, GameFontRole role, float uiScale)
+    // The role's stack at a share of its configured size, so text drawn at scale 1 is rasterized for its own size
+    // rather than scaled.
+    private static BitmapFont? BakeSized(
+        IGraphicsDevice device, GameFontFiles? files, LocaleInfo active, GameFontRole role, string name, float share, float uiScale)
     {
         List<FontFaceSource>? faces = files?.Faces(active, role);
         if (faces is null || faces.Count == 0)
@@ -165,10 +175,10 @@ public static class GameFontLoader
         for (int i = 0; i < faces.Count; i++)
         {
             FontFaceSource face = faces[i];
-            faces[i] = new FontFaceSource(face.Name, face.Data, MathF.Round(face.PixelSize * UiMetrics.CaptionScale));
+            faces[i] = new FontFaceSource(face.Name, face.Data, MathF.Round(face.PixelSize * share));
         }
 
-        return TrueTypeFontLoader.CreateFromTrueType($"{active.Code}:{role}:caption", device, faces, UnicodeGlyphRanges.LatinFull, uiScale);
+        return TrueTypeFontLoader.CreateFromTrueType($"{active.Code}:{role}:{name}", device, faces, UnicodeGlyphRanges.LatinFull, uiScale);
     }
 
     // The game's name is ASCII, drawn large: one face for every language, baked at three times its size.

@@ -81,7 +81,7 @@ internal sealed class LanguagePage : IMenuPage
     {
         const float searchWidth = 460f;
         const float doneWidth = 240f;
-        _searchField.Bounds = new RectangleF(MathF.Floor((width - searchWidth) * 0.5f), 54f, searchWidth, 38f);
+        _searchField.Bounds = new RectangleF(MathF.Floor((width - searchWidth) * 0.5f), 60f, searchWidth, 38f);
         float listX = MathF.Floor((width - ListWidth) * 0.5f);
         _list.Layout(listX, bandTop + 18f, ListWidth);
         _doneButton.Bounds = new RectangleF(MathF.Floor((width - doneWidth) * 0.5f), bandBottom + 28f, doneWidth, 38f);

@@ -185,13 +185,18 @@ internal sealed class MenuFlow : IDisposable
         }
     }
 
+    /// <summary>
+    /// Gets the races the menus show: the server's once it has sent them, and the shipped ones before the first join.
+    /// </summary>
+    public RaceCatalog Races => this.Session.Races?.Current ?? (_shippedRaces ??= RaceCatalog.LoadShippedDefaults());
+
     /// <summary>Gives the backdrop the hero's saved look and the player's comfort and graphics settings.</summary>
     public void RefreshBackdrop()
     {
         DisplaySettings display = this.Files.Settings.Settings.Display;
         this.Backdrop.Apply(
             this.Files.Heroes.Profile.Look,
-            this.Session.Races?.Current ?? (_shippedRaces ??= RaceCatalog.LoadShippedDefaults()),
+            this.Races,
             display.ReduceMotion,
             display.ReduceFlashes,
             this.QualityInUse == GraphicsQuality.Low);

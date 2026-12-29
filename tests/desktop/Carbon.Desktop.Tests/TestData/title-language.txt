@@ -243,62 +243,62 @@ Down focus=list:vi search='' listed=[en,vi] shown=en saved='' status='' sounds=-
 Enter focus=list:vi search='' listed=[en,vi] shown=vi saved='vi' status='' sounds=- scene=-
 Esc focus=list:vi search='' listed=[en,vi] shown=vi saved='vi' status='' sounds=- scene=Start
 == pictures en 1280
-title focus 0: draws=26 vertices=10305 4E3E8017658BF3A8
-title focus 1: draws=26 vertices=10305 6BDDCA202385B215
-title focus 2: draws=26 vertices=10305 C67225EE9D91E6FA
-title focus 3: draws=26 vertices=10305 CDDB95128A280CDA
-title focus 4: draws=26 vertices=10305 6B2AD8A367CB1139
-title focus 5: draws=26 vertices=10305 6A13F54B19C1E9AC
-language opened: draws=27 vertices=9715 CD6BB0B5C763178C
-language stop 1: draws=27 vertices=9715 2354F8749F49D599
-language stop 2: draws=27 vertices=9715 11C4E1DFDFAD5C76
-language stop 3: draws=27 vertices=9719 2353B88385A352F1
-language search box: draws=27 vertices=9719 3D51E1E770754790
-language search one: draws=27 vertices=9527 170CA1A41E9A3208
-language search two: draws=27 vertices=9591 93E0B2B52D7645A0
-language search none: draws=27 vertices=9451 F5BE049C3402EF91
+title focus 0: draws=28 vertices=10396 D95CC659D3ADBDCF
+title focus 1: draws=28 vertices=10396 6C4A7F007A73273E
+title focus 2: draws=28 vertices=10396 F4A76EB18FF8F790
+title focus 3: draws=28 vertices=10396 94BA3AB70466F958
+title focus 4: draws=28 vertices=10396 AE93885428410AB4
+title focus 5: draws=28 vertices=10396 1FD8506893B064C7
+language opened: draws=27 vertices=9725 F4ECFD254D845828
+language stop 1: draws=27 vertices=9725 869C1A0B750AD0B9
+language stop 2: draws=27 vertices=9725 F310CC6A41251AEB
+language stop 3: draws=27 vertices=9729 DC96568EF0FD302A
+language search box: draws=27 vertices=9729 2934FF69310DD03F
+language search one: draws=27 vertices=9537 C883ADB751AC3363
+language search two: draws=27 vertices=9601 D22CB74FA91190C4
+language search none: draws=27 vertices=9461 1FD752339DBA4639
 == pictures en 1920
-title focus 0: draws=26 vertices=10361 A60971A100504414
-title focus 1: draws=26 vertices=10361 EE138C66DCF74122
-title focus 2: draws=26 vertices=10361 C29DF13F329801EB
-title focus 3: draws=26 vertices=10361 E25414DE1CE364DC
-title focus 4: draws=26 vertices=10361 E5CDAD65FE95CD06
-title focus 5: draws=26 vertices=10361 562E04D37E851735
-language opened: draws=27 vertices=9771 67F407C569A24627
-language stop 1: draws=27 vertices=9771 991A3AD12988F641
-language stop 2: draws=27 vertices=9771 7B521CCFB8169B8E
-language stop 3: draws=27 vertices=9775 372DCDDCC09E0041
-language search box: draws=27 vertices=9775 EE14E01FA921E183
-language search one: draws=27 vertices=9583 D335C93A2426E6D3
-language search two: draws=27 vertices=9647 2843F9629CA47E3E
-language search none: draws=27 vertices=9507 EAAE2F7A13329897
+title focus 0: draws=28 vertices=10460 66CD52BFF96B5883
+title focus 1: draws=28 vertices=10460 3EF7950D4F75CB49
+title focus 2: draws=28 vertices=10460 05DEE8421D3B7AF5
+title focus 3: draws=28 vertices=10460 34FECBFF4B9135D9
+title focus 4: draws=28 vertices=10460 0C9B36A5266C310D
+title focus 5: draws=28 vertices=10460 105486C5C2F26DB3
+language opened: draws=27 vertices=9781 4954D31EF2653D08
+language stop 1: draws=27 vertices=9781 963990B756A76B1D
+language stop 2: draws=27 vertices=9781 DB9DBEBC97D1B215
+language stop 3: draws=27 vertices=9785 A31561E4062671E8
+language search box: draws=27 vertices=9785 1618CF57E1DD4F5C
+language search one: draws=27 vertices=9593 2BAF9A90AB6C6E9D
+language search two: draws=27 vertices=9657 B1BCFC28E700AF15
+language search none: draws=27 vertices=9517 B16A4506EA49699C
 == pictures vi 1280
-title focus 0: draws=26 vertices=10289 5BDF9AD0F40B78B7
-title focus 1: draws=26 vertices=10289 572A30790F041E93
-title focus 2: draws=26 vertices=10289 C935ABE46AFDB408
-title focus 3: draws=26 vertices=10289 C1B56ED2E12998F9
-title focus 4: draws=26 vertices=10289 0728756830975F02
-title focus 5: draws=26 vertices=10289 6C135E51912E9590
-language opened: draws=27 vertices=9555 E9FFFB4CB8DDFFF5
-language stop 1: draws=27 vertices=9555 EA7FFAA68F35C6EC
-language stop 2: draws=27 vertices=9559 E0D0CB9F582860E9
-language stop 3: draws=27 vertices=9555 3919D134425CE665
-language search box: draws=27 vertices=9559 4DE16DA7D7562DE5
-language search one: draws=27 vertices=9411 E41F7BEBDB69EF90
-language search two: draws=27 vertices=9463 B3E3DA6D0A914646
-language search none: draws=27 vertices=9323 CBB3AFF376A0ECE1
+title focus 0: draws=28 vertices=10380 71D06557754D79D4
+title focus 1: draws=28 vertices=10380 598DF413A4EE9C02
+title focus 2: draws=28 vertices=10380 1182BE3459F1378F
+title focus 3: draws=28 vertices=10380 93ED2089412CB826
+title focus 4: draws=28 vertices=10380 1F7B9F4086873785
+title focus 5: draws=28 vertices=10380 BFA16476CFA5AC58
+language opened: draws=27 vertices=9565 422E446546C91954
+language stop 1: draws=27 vertices=9565 14A49E7A267BA8EB
+language stop 2: draws=27 vertices=9569 CAAF6007C8AD8C96
+language stop 3: draws=27 vertices=9565 81810C446B8784A1
+language search box: draws=27 vertices=9569 8AE6A7EB470498FC
+language search one: draws=27 vertices=9421 55B748E8364C5ABA
+language search two: draws=27 vertices=9473 D553E13B7B012169
+language search none: draws=27 vertices=9333 CAA40609BC9CCCF8
 == pictures vi 1920
-title focus 0: draws=26 vertices=10345 BE231664E883AF8C
-title focus 1: draws=26 vertices=10345 397332CDE4103296
-title focus 2: draws=26 vertices=10345 9C1B43AEE0F604E1
-title focus 3: draws=26 vertices=10345 2E68B2CAF671E85E
-title focus 4: draws=26 vertices=10345 2597E8D714570B71
-title focus 5: draws=26 vertices=10345 A73A5A092AF6E5E8
-language opened: draws=27 vertices=9611 966AB2E3B73D15DE
-language stop 1: draws=27 vertices=9611 3CF3E9B84646C533
-language stop 2: draws=27 vertices=9615 6E22A071B36D6CCA
-language stop 3: draws=27 vertices=9611 6673A609D609966A
-language search box: draws=27 vertices=9615 3FD13E5059B2FA0F
-language search one: draws=27 vertices=9467 C35EF3D17DE6FAA6
-language search two: draws=27 vertices=9519 1AB1B9A1258153F6
-language search none: draws=27 vertices=9379 1BB5E59D6F75F149
+title focus 0: draws=28 vertices=10444 421FC723DAFC18CF
+title focus 1: draws=28 vertices=10444 00839F9B0C6CBDEC
+title focus 2: draws=28 vertices=10444 397FBDFB8FD51D39
+title focus 3: draws=28 vertices=10444 11C26FEFD60357F4
+title focus 4: draws=28 vertices=10444 7A3E109E561BB72F
+title focus 5: draws=28 vertices=10444 30F356B7A489E11A
+language opened: draws=27 vertices=9621 8C4541DD00ED86C3
+language stop 1: draws=27 vertices=9621 A9BA898AA3BFCE5D
+language stop 2: draws=27 vertices=9625 7F9415E8DB8664DE
+language stop 3: draws=27 vertices=9621 75E08DA170318E83
+language search box: draws=27 vertices=9625 500203D42EA02D3E
+language search one: draws=27 vertices=9477 C23C43A19604DF8C
+language search two: draws=27 vertices=9529 E727C631346A91B1
+language search none: draws=27 vertices=9389 B3240C04DD4053EE

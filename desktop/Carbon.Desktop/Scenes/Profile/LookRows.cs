@@ -85,6 +85,18 @@ internal sealed class LookRows(RaceCatalog races, CharacterAppearance appearance
         _ => appearance.Race!.Options[this.Option(row)].Choices[this.Chosen(row)].NameKey,
     };
 
+    /// <summary>Gets the choices of <paramref name="row"/> when it is an option that is told by colour.</summary>
+    public IReadOnlyList<AppearanceChoiceDefinition>? Palette(int row)
+    {
+        if (row < FirstOption || row >= this.Count || appearance.Race is not { } race)
+        {
+            return null;
+        }
+
+        IReadOnlyList<AppearanceChoiceDefinition> choices = race.Options[this.Option(row)].Choices;
+        return choices.Count > 0 && choices[0].Rgb.Count > 0 ? choices : null;
+    }
+
     /// <summary>Gets the localization key of side <paramref name="side"/> of the body toggle.</summary>
     public string BodyKey(int side) => appearance.Race!.Bodies[side].NameKey;
 

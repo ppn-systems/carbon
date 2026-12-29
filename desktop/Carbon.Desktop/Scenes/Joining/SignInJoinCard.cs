@@ -36,7 +36,7 @@ internal sealed class SignInJoinCard : JoinCard
     public override string Title => GameText.Get(this.Registers ? "server_join.register_header" : "server_join.login_header");
 
     public override float ContentHeight =>
-        (this.State.OtherAccount is null ? 0f : RememberedAccountRow.Height) + (this.Registers ? 340f : 252f);
+        (this.State.OtherAccount is null ? 0f : RememberedAccountRow.Height) + (this.Registers ? 350f : 262f);
 
     public override ServerJoinEntry Entry =>
         new(this.State.Name, this.Secrets.Password.Text, this.Secrets.Confirm.Text, this.RememberBox.IsChecked);
@@ -58,7 +58,7 @@ internal sealed class SignInJoinCard : JoinCard
         y = this.Secrets.Place(x, y, width);
         y += 64f;
         this.RememberBox.Bounds = new RectangleF(x, y, width, 40f);
-        y += 54f;
+        y += 64f;
         float half = MathF.Floor((width - 12f) * 0.5f);
         this.Frame.PrimaryButton.Bounds = new RectangleF(x + half + 12f, y, width - half - 12f, 40f);
         this.Frame.BackButton.Bounds = new RectangleF(x, y, half, 40f);
