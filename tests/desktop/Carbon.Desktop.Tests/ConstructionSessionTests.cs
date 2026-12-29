@@ -2,11 +2,17 @@
 
 using System.Collections.Generic;
 using System.Numerics;
+using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Building;
+using Carbon.Contracts.Maps.Travel.S2C;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
+using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.World;
@@ -104,6 +110,32 @@ public sealed class ConstructionSessionTests
 
         List<ConstructionMarker> markers = [];
         construction.CopyConstructionMarkers(markers);
+        markers.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ZoneEntry_SiteOfTheLastZone_IsForgotten()
+    {
+        MultiplayerSession client = new(new ServerOptions(), new PathOptions());
+        await using ConfiguredAsyncDisposable scope = client.ConfigureAwait(false);
+        client.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
+        ConstructionMarker site = new(1, 1, 1, 1, StructureKind.WoodWall, StructureRotation.North, ConstructionStage.Frame, 0.1f, IsDeconstruction: false);
+        client.Parts.Scene.Construction.ApplyConstructionMarker(in site);
+        using WorldZoneTransferredEvent transfer = new()
+        {
+            PlayerNetworkId = 10UL,
+            WorldId = "cave_1",
+            WorldKind = WorldKind.Dungeon,
+            GeneratorKind = "cavern",
+            WorldSeed = 1337UL,
+            Frequency = 0.02f,
+        };
+
+        client.Feature<WorldJourney>().OnWorldZoneTransferredEvent(transfer);
+        client.ReplicatedWorld.Drain(client.Parts.Scene.Inbox);
+
+        List<ConstructionMarker> markers = [];
+        client.Parts.Scene.Construction.CopyConstructionMarkers(markers);
         markers.Should().BeEmpty();
     }
 

@@ -13,7 +13,7 @@ internal sealed class TowerRunEnds(
     TowerReports reports,
     TowerClimbers climbers,
     PlayerRegistry players,
-    ArenaGrounds grounds)
+    ArenaWayHome wayHome)
 {
     /// <summary>Frees the arena without a result.</summary>
     public void Release(TowerRun run)
@@ -33,7 +33,7 @@ internal sealed class TowerRunEnds(
 
         climbers.Restore(state);
         reports.Ended(run, reason);
-        _ = grounds.SendOut(run.ConnectionId);
+        _ = wayHome.SendOut(run.ConnectionId);
     }
 
     /// <summary>

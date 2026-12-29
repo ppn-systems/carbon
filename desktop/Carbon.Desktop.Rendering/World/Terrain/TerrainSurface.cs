@@ -157,6 +157,11 @@ internal static class TerrainSurface
     {
         BiomeDecalLayer[] layers = art.DecalLayers;
         float unit = s / 32f;
+
+        // Several layers cluster by one field, so each field is evaluated once a tile; -1 until it has been.
+        float flora = -1f;
+        float litter = -1f;
+        float drift = -1f;
         for (int l = 0; l < layers.Length; l++)
         {
             BiomeDecalLayer layer = layers[l];
@@ -166,7 +171,20 @@ internal static class TerrainSurface
                 continue;
             }
 
-            float weight = FieldWeight(layer.Field, wtx, wty);
+            float weight = layer.Field switch
+            {
+                BiomeDecalField.Flora => flora = flora < 0f ? FieldWeight(BiomeDecalField.Flora, wtx, wty) : flora,
+                BiomeDecalField.Litter => litter = litter < 0f ? FieldWeight(BiomeDecalField.Litter, wtx, wty) : litter,
+                BiomeDecalField.Drift => drift = drift < 0f ? FieldWeight(BiomeDecalField.Drift, wtx, wty) : drift,
+                BiomeDecalField.None or _ => 1f,
+            };
+
+            // No roll is under a chance of nothing.
+            if (weight <= 0f)
+            {
+                continue;
+            }
+
             uint h = Hash(wtx, wty, 0xD3CA1u + ((uint)l * 0x9E3779B9u));
             for (int i = 0; i < layer.MaxCount; i++)
             {

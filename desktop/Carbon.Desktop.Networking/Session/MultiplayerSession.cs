@@ -256,7 +256,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IFigureForgettin
     public float LocalPlayerMaxMana => _parts.Core.Local.Vitals.MaxMana;
 
     /// <inheritdoc/>
-    public float LocalPlayerStamina => _parts.Hero.Locomotion.Stamina.Current;
+    public float LocalPlayerStamina => _parts.Hero.Stamina.Meter.Current;
 
     /// <inheritdoc/>
     public float LocalPlayerMaxStamina => _parts.Core.Local.Vitals.MaxStamina;
@@ -328,13 +328,13 @@ public sealed partial class MultiplayerSession : IWorldSession, IFigureForgettin
     public ITravelSession Travel => _parts.Services.Travel;
 
     /// <inheritdoc/>
-    public bool LocalPlayerStaminaExhausted => _parts.Hero.Locomotion.Stamina.IsExhausted;
+    public bool LocalPlayerStaminaExhausted => _parts.Hero.Stamina.Meter.IsExhausted;
 
     /// <inheritdoc/>
-    public float LocalPlayerStaminaFlash => _parts.Hero.Locomotion.Stamina.Flash;
+    public float LocalPlayerStaminaFlash => _parts.Hero.Stamina.Meter.Flash;
 
     /// <inheritdoc/>
-    public WaterView LocalWater => _parts.Hero.Locomotion.Water;
+    public WaterView LocalWater => _parts.Hero.Swim.Water;
 
     /// <inheritdoc/>
     public bool IsNearForgeStation(float maxDistance = InteractionReach.TalkPx) => _parts.Hero.Stations.IsNearForgeStation(maxDistance);

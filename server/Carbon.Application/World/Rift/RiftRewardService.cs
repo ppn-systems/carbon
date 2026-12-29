@@ -22,7 +22,7 @@ internal sealed class RiftRewardService(
     RiftItemRewards items,
     PlayerDeeds deeds,
     PlayerRegistry players,
-    ArenaGrounds grounds,
+    ArenaWayHome wayHome,
     TimeProvider time)
 {
     /// <summary>Settles the won run, with what was left on its clock at the kill. Call under the world lock.</summary>
@@ -63,7 +63,7 @@ internal sealed class RiftRewardService(
     private RiftClear Record(RiftRun run, RiftMember member, int day, RiftTable table)
     {
         ledger.Release(member.CharacterId);
-        grounds.RequestProgressSave();
+        wayHome.RequestProgressSave();
         return ledger.RecordClear(member.CharacterId, run.Tier, day, table.DailyRewards);
     }
 

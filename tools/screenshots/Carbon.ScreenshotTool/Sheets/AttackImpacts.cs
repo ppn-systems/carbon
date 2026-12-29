@@ -30,7 +30,7 @@ internal static class AttackImpacts
         for (int row = 0; row < rows.Length; row++)
         {
             AttackRow attack = rows[row];
-            if (attack.Impact is not VfxClipId id || !surface.Vfx.TryGet(id, out SpriteVfxLibrary.LoadedClip clip) ||
+            if (attack.Impact is not VfxClipId id || !surface.Vfx.TryLoad(id, pixelArt: false, out SpriteVfxLibrary.LoadedClip? clip) ||
                 clip.DefaultAdditive != additivePass || !surface.Art.TryGetMonster(attack.ArchetypeId, out CompiledVectorRig? rig))
             {
                 continue;

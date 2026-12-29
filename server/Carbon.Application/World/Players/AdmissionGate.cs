@@ -12,7 +12,7 @@ internal sealed class AdmissionGate(
     PlayerRegistry players,
     DepartureRecord record,
     PlayerDepartureService departure,
-    ArenaGrounds arenas)
+    ArenaWayHome wayHome)
 {
     /// <summary>
     /// Gets whether a newer record of the character waits here to be saved: a commit may have put goods into it since the
@@ -40,7 +40,7 @@ internal sealed class AdmissionGate(
             _ = departure.RemoveLocked(connectionId);
         }
 
-        arenas.Forget(connectionId);
+        wayHome.Forget(connectionId);
     }
 
     /// <summary>Anti-duplication guard: ends another session of the same character.</summary>

@@ -15,7 +15,13 @@ internal sealed class SessionHero
 {
     public InventoryRequests BagRequests { get; }
 
-    public LocomotionSession Locomotion { get; }
+    public FlightBody Body { get; }
+
+    public Riding Riding { get; }
+
+    public SwimSession Swim { get; }
+
+    public StaminaSession Stamina { get; }
 
     public CreativeFlightRequest CreativeFlight { get; }
 
@@ -56,30 +62,53 @@ internal sealed class SessionHero
         PacketOutbox outbox = core.Outbox;
         InventoryBag bag = carried.Bag;
         this.BagRequests = new InventoryRequests(bag, data.Items, local.Growth, outbox, core.Commands, carried.ItemNumbers, feedback);
-        this.Locomotion = new LocomotionSession(
-            world, avatar, local, data.Items, bag, core.StatusEffects, feedback,
-            services.Death,
+        this.Body = new FlightBody(world, avatar, local, services.Death);
+        this.Riding = new Riding(
+            world, avatar, data.Items, bag, core.StatusEffects, this.Body,
             () => services.Duels.Current is { Phase: DuelPhase.Countdown or DuelPhase.Fighting });
+        this.Swim = new SwimSession(world, avatar, this.Body, this.Riding);
+        this.Stamina = new StaminaSession(world, local, data.Items, bag, core.StatusEffects, feedback, this.Swim);
         services.Death.LookedOn += () =>
         {
             lock (world.Gate)
             {
-                this.Locomotion.SyncCreativePhysicsLocked();
+                this.Body.SyncPhysicsLocked();
             }
         };
-        this.CreativeFlight = new CreativeFlightRequest(world, avatar, local, this.Locomotion, core.Connection, core.Commands);
-        this.Replay = new CorrectionReplay(world, avatar, core.Correction, core.StatusEffects, this.Locomotion);
+        this.CreativeFlight = new CreativeFlightRequest(world, avatar, local, this.Body, core.Connection, core.Commands);
+        this.Replay = new CorrectionReplay(world, avatar, core.Correction, core.StatusEffects, this.Body);
         this.Movement = new MovementSession(
             world, avatar, carried.Action, this.Replay,
-            new PaceForecast(local, core.StatusEffects, this.Locomotion, bag, data),
+            new PaceForecast(local, core.StatusEffects, this.Stamina, this.Riding, this.Body, bag, data),
             new MovementInput(core.Commands, () => core.Connection.IsConnected));
-        this.Stats = new LocalStatsSession(world, avatar, local, data.Items, bag, this.Locomotion, feedback);
+        this.Stats = new LocalStatsSession(
+            world, avatar, local, data.Items, bag,
+            stamina =>
+            {
+                this.Stamina.Meter.SyncCurrent(stamina);
+                this.Body.SyncPhysicsLocked();
+            },
+            feedback);
         HeldItemRules held = new(world, local, bag, data.Items, data.Foods, data.Skills, feedback);
         AimedAttack attack = new(world, avatar, world.Entities.Target, core.Commands);
-        this.Hand = new HandAction(outbox, this.Locomotion, held, services.Fishing, world, carried.Acts, attack);
+        this.Hand = new HandAction(
+            outbox,
+            () => services.Fishing.IsFighting || this.Riding.IsAboardNow() || this.Riding.IsRidingNow(),
+            this.Stamina,
+            held,
+            aim => world.ChunkWorld is { } water && services.Fishing.TryAct(aim, water),
+            carried.Acts,
+            attack);
         this.SkillCast = new SkillCast(
-            outbox, this.Locomotion, new SkillCastRules(world, local, core.StatusEffects, data.Skills, feedback), carried.Acts, attack, feedback);
-        this.Gathering = new Gathering(outbox, this.Locomotion, held, world, avatar, carried.Acts, core.Commands);
+            outbox, this.Riding, this.Stamina, new SkillCastRules(world, local, core.StatusEffects, data.Skills, feedback), carried.Acts, attack, feedback);
+        this.Gathering = new Gathering(
+            outbox,
+            this.Riding,
+            () => held.IsActionLocked || this.Stamina.RefuseSwingWhileExhausted(held.Read().Item),
+            world,
+            avatar,
+            carried.Acts,
+            core.Commands);
         this.Growth = new GrowthSession(world, local, data.Progression, bag, data.Items, outbox, core.Commands, feedback);
         this.Stations = new StationSession(world, avatar, data.Items, data.Npcs);
         ForgeNotices forgeNotices = new(avatar, data.Items, carried.Gains, feedback);

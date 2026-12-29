@@ -19,7 +19,7 @@ Khi người chơi đi vào vùng đất mới, `PointOfInterestResolver` thử 
 ## Alternatives considered
 
 - **Chỉ dựng vùng sông xa hơn.** Bỏ: việc thử 40 điểm vẫn nằm trong tick.
-- **Sinh cả chunk ngoài tick.** Bỏ lúc này: đổi cách nạp và công bố chunk, cần số đo riêng.
+- **Sinh cả chunk ngoài tick.** Bỏ lúc này: đổi cách nạp và công bố chunk, cần số đo riêng. Nay đã làm theo [ADR-214](ADR-214-land-made-ahead.md).
 
 ## Consequences
 

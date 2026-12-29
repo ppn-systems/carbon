@@ -2,10 +2,9 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Carbon.Contracts.Entities.Attacks;
-using Carbon.Graphics.Assets.Decoders;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.Textures;
@@ -13,24 +12,32 @@ using Carbon.Graphics.OpenGL.Textures;
 namespace Carbon.Desktop.Rendering.Effects;
 
 /// <summary>
-/// GPU texture and frame rectangle repository for curated 15 FPS Gigapack VFX spritesheets (ADR-048).
-/// Indexes manifest metadata during initialization and decodes/uploads each sheet on first play so entering
-/// the world allocates zero upfront LOH spritesheet buffers while keeping subsequent frame lookups allocation-free.
+/// The curated 15 FPS VFX sheets (ADR-048): what each clip is, from the manifest, and which of them are ready to draw.
+/// No sheet is loaded with the world, which would hold large buffers. A sheet is read when it is first asked for, away from
+/// the frame (<see cref="VfxSheetLoader"/>), and uploaded by a later <see cref="Upload"/>. Lookups allocate nothing.
 /// </summary>
 internal sealed class SpriteVfxLibrary : IDisposable
 {
-    private readonly IGraphicsDevice _device;
-    private readonly ResolvedVfxClip?[] _specs = new ResolvedVfxClip?[256];
-    private readonly LoadedClip?[] _clips = new LoadedClip?[256];
-    private readonly LoadedClip?[] _pixelClips = new LoadedClip?[256];
-    private readonly bool[] _tried = new bool[512];
+    /// <summary>The most sheets one <see cref="Upload"/> hands to the graphics device.</summary>
+    internal const int UploadsPerFrame = 2;
+
+    // The sheet of clip i at full size is slot i, halved for pixel art slot i + Halved.
+    private const int Halved = 256;
+
+    private readonly ResolvedVfxClip?[] _specs = new ResolvedVfxClip?[Halved];
+    private readonly LoadedClip?[] _clips = new LoadedClip?[Halved * 2];
+    private readonly bool[] _asked = new bool[Halved * 2];
+    private readonly VfxSheetLoader _loader;
     private int _specCount;
     private bool _disposed;
 
-    private SpriteVfxLibrary(IGraphicsDevice device) => _device = device;
+    private SpriteVfxLibrary(IGraphicsDevice device) => _loader = new VfxSheetLoader(device);
 
     /// <summary>Gets whether any GPU VFX sheets loaded cleanly.</summary>
     public bool HasAny => _specCount > 0;
+
+    /// <summary>Gets how many sheets are being read or wait for their upload.</summary>
+    internal int LoadingCount => _loader.Pending;
 
     /// <summary>Indexes all merged base and overlay manifest clips for on-demand GPU <see cref="Texture2D"/> upload (ADR-069).</summary>
     public static SpriteVfxLibrary Load(IGraphicsDevice device, IReadOnlyList<string>? overlayDirectories = null)
@@ -58,147 +65,66 @@ internal sealed class SpriteVfxLibrary : IDisposable
         return lib;
     }
 
-    /// <summary>Gets the clip at the sheet's full size.</summary>
-    public bool TryGet(VfxClipId clipId, out LoadedClip clip) => this.TryGet(clipId, pixelArt: false, out clip);
-
     /// <summary>
-    /// Gets the clip, loading it on first use. With <paramref name="pixelArt"/> a large sheet comes halved
-    /// (<see cref="VfxPixelSnap.Halvings"/>); <see cref="LoadedClip.Shrink"/> says by how much.
+    /// Asks for the sheet of a clip, which starts loading it the first time. With <paramref name="pixelArt"/> a large sheet
+    /// comes halved (<see cref="VfxPixelSnap.Halvings"/>).
     /// </summary>
-    public bool TryGet(VfxClipId clipId, bool pixelArt, out LoadedClip clip)
+    /// <returns><see langword="false"/> for a clip without a sheet and for a sheet that could not be loaded.</returns>
+    public bool Request(VfxClipId clipId, bool pixelArt, [NotNullWhen(true)] out ResolvedVfxClip? spec)
     {
-        byte index = (byte)clipId;
-        LoadedClip?[] cache = pixelArt ? _pixelClips : _clips;
-        LoadedClip? found = _disposed ? null : cache[index];
-        if (found is not null)
+        spec = _disposed ? null : _specs[(byte)clipId];
+        if (spec is null)
         {
-            clip = found;
-            return true;
-        }
-
-        ResolvedVfxClip? spec = _specs[index];
-        int slot = pixelArt ? index + 256 : index;
-        if (_disposed || spec is null || _tried[slot] || _device.Gl is null)
-        {
-            clip = null!;
             return false;
         }
 
-        // Marked before loading so a missing or corrupt sheet is not retried every frame.
-        _tried[slot] = true;
-
-        int halvings = pixelArt && spec.Frames.Length > 0
-            ? VfxPixelSnap.Halvings((int)spec.Frames[0].Width, (int)spec.Frames[0].Height)
-            : 0;
-        if (pixelArt && halvings == 0)
+        int slot = Slot(spec, pixelArt);
+        if (!_asked[slot])
         {
-            // A small sheet is the same picture either way; both caches share its texture.
-            if (!this.TryGet(clipId, pixelArt: false, out clip))
-            {
-                return false;
-            }
-
-            cache[index] = clip;
-            return true;
+            // Asked once: a missing or corrupt sheet is not retried.
+            _asked[slot] = true;
+            _loader.Start(slot, spec, Halvings(spec, pixelArt));
         }
 
-        DecodedImage decoded;
-        using (FileStream stream = File.OpenRead(spec.SheetPath))
-        {
-            decoded = ImageDecoder.Decode(stream);
-        }
-
-        RectangleF[] frames = spec.Frames;
-        if (halvings > 0)
-        {
-            (decoded, frames) = Halved(decoded, frames, halvings);
-        }
-
-        Texture2D tex = new(
-            _device.Gl,
-            _device.StateCache,
-            (uint)decoded.Width,
-            (uint)decoded.Height,
-            TextureFormat.Rgba8,
-            TextureFilter.Nearest,
-            TextureWrap.ClampToEdge);
-        tex.SetData(decoded.Pixels);
-
-        float shrink = 1 << halvings;
-        found = new LoadedClip(
-            tex,
-            frames,
-            spec.Origin / shrink,
-            spec.Fps,
-            spec.NaturalDuration,
-            spec.DefaultAdditive,
-            spec.Upright,
-            spec.DefaultScale,
-            shrink);
-        cache[index] = found;
-        clip = found;
-        return true;
+        return _clips[slot] is not null || _loader.IsLoading(slot);
     }
 
-    /// <summary>Packs every frame, halved <paramref name="halvings"/> times, into a new near-square sheet.</summary>
-    internal static (DecodedImage Sheet, RectangleF[] Frames) Halved(in DecodedImage sheet, RectangleF[] frames, int halvings)
+    /// <summary>Gets the clip if its sheet is ready; if it is not, asks for it (<see cref="Request"/>).</summary>
+    public bool TryGet(VfxClipId clipId, bool pixelArt, [NotNullWhen(true)] out LoadedClip? clip)
     {
-        int cellWidth = 0;
-        int cellHeight = 0;
-        for (int i = 0; i < frames.Length; i++)
-        {
-            cellWidth = Math.Max(cellWidth, Shrunk((int)frames[i].Width, halvings));
-            cellHeight = Math.Max(cellHeight, Shrunk((int)frames[i].Height, halvings));
-        }
-
-        int columns = (int)MathF.Ceiling(MathF.Sqrt(frames.Length));
-        int rows = (frames.Length + columns - 1) / columns;
-        int width = columns * cellWidth;
-        byte[] pixels = new byte[width * rows * cellHeight * 4];
-        RectangleF[] packed = new RectangleF[frames.Length];
-
-        for (int i = 0; i < frames.Length; i++)
-        {
-            int left = (int)frames[i].X;
-            int top = (int)frames[i].Y;
-            // A mod's sheet may be smaller than its frame grid: what lies outside it is empty.
-            int frameWidth = Math.Clamp(sheet.Width - left, 0, (int)frames[i].Width);
-            int frameHeight = frameWidth > 0 ? Math.Clamp(sheet.Height - top, 0, (int)frames[i].Height) : 0;
-
-            byte[] picture = new byte[frameWidth * frameHeight * 4];
-            for (int row = 0; row < frameHeight; row++)
-            {
-                sheet.Pixels.Slice((((top + row) * sheet.Width) + left) * 4, frameWidth * 4).CopyTo(picture.AsSpan(row * frameWidth * 4));
-            }
-
-            for (int step = 0; step < halvings; step++)
-            {
-                byte[] half = new byte[Shrunk(frameWidth, 1) * Shrunk(frameHeight, 1) * 4];
-                VfxPixelSnap.Halve(picture, frameWidth, 0, 0, frameWidth, frameHeight, half, Shrunk(frameWidth, 1), 0, 0);
-                (picture, frameWidth, frameHeight) = (half, Shrunk(frameWidth, 1), Shrunk(frameHeight, 1));
-            }
-
-            int x = i % columns * cellWidth;
-            int y = i / columns * cellHeight;
-            for (int row = 0; row < frameHeight; row++)
-            {
-                picture.AsSpan(row * frameWidth * 4, frameWidth * 4).CopyTo(pixels.AsSpan((((y + row) * width) + x) * 4));
-            }
-
-            packed[i] = new RectangleF(x, y, frameWidth, frameHeight);
-        }
-
-        return (new DecodedImage(width, rows * cellHeight, pixels), packed);
+        clip = this.Request(clipId, pixelArt, out ResolvedVfxClip? spec) ? _clips[Slot(spec, pixelArt)] : null;
+        return clip is not null;
     }
 
-    private static int Shrunk(int size, int halvings)
+    /// <summary>Gets the clip at once, waiting for its sheet: for a caller that draws a single picture.</summary>
+    public bool TryLoad(VfxClipId clipId, bool pixelArt, [NotNullWhen(true)] out LoadedClip? clip)
     {
-        for (int step = 0; step < halvings; step++)
+        if (this.Request(clipId, pixelArt, out ResolvedVfxClip? spec))
         {
-            size = (size + 1) / 2;
+            int slot = Slot(spec, pixelArt);
+            _loader.Wait(slot);
+            _ = this.Finish(slot);
         }
 
-        return size;
+        return this.TryGet(clipId, pixelArt, out clip);
+    }
+
+    /// <summary>Uploads sheets that have been read, at most <see cref="UploadsPerFrame"/>. Call it on the loop thread.</summary>
+    public void Upload()
+    {
+        if (_loader.Pending == 0)
+        {
+            return;
+        }
+
+        int uploaded = 0;
+        for (int slot = 0; slot < _clips.Length && uploaded < UploadsPerFrame; slot++)
+        {
+            if (this.Finish(slot))
+            {
+                uploaded++;
+            }
+        }
     }
 
     public void Dispose()
@@ -208,48 +134,49 @@ internal sealed class SpriteVfxLibrary : IDisposable
             return;
         }
 
+        _loader.Dispose();
         for (int i = 0; i < _clips.Length; i++)
         {
-            if (_pixelClips[i] is { } pixel && !ReferenceEquals(pixel, _clips[i]))
-            {
-                pixel.Texture.Dispose();
-            }
-
             _clips[i]?.Texture.Dispose();
             _clips[i] = null;
-            _pixelClips[i] = null;
-            _specs[i] = null;
         }
 
+        Array.Clear(_specs);
         _specCount = 0;
         _disposed = true;
     }
 
-    internal sealed class LoadedClip
+    private static int Halvings(ResolvedVfxClip spec, bool pixelArt) => pixelArt && spec.Frames.Length > 0
+        ? VfxPixelSnap.Halvings((int)spec.Frames[0].Width, (int)spec.Frames[0].Height)
+        : 0;
+
+    // A small sheet is the same picture either way, so it has one slot.
+    private static int Slot(ResolvedVfxClip spec, bool pixelArt) => Halvings(spec, pixelArt) > 0 ? spec.Id + Halved : spec.Id;
+
+    // Takes what the loader has for a slot; true when that was a texture.
+    private bool Finish(int slot)
     {
-        public LoadedClip(Texture2D texture, RectangleF[] frames, Vector2 origin, float fps, float naturalDuration, bool defaultAdditive, bool upright, float defaultScale, float shrink)
+        if (!_loader.IsLoading(slot) || !_loader.TryFinish(slot, _specs[slot % Halved]!, out LoadedClip? clip))
         {
-            this.Texture = texture;
-            this.Frames = frames;
-            this.Origin = origin;
-            this.Fps = fps;
-            this.NaturalDuration = naturalDuration;
-            this.DefaultAdditive = defaultAdditive;
-            this.Upright = upright;
-            this.DefaultScale = defaultScale;
-            this.Shrink = shrink;
+            return false;
         }
 
-        public Texture2D Texture { get; }
-        public RectangleF[] Frames { get; }
-        public Vector2 Origin { get; }
-        public float Fps { get; }
-        public float NaturalDuration { get; }
-        public bool DefaultAdditive { get; }
-        public bool Upright { get; }
-        public float DefaultScale { get; }
+        _clips[slot] = clip;
+        return clip is not null;
+    }
+
+    internal sealed class LoadedClip(Texture2D texture, RectangleF[] frames, float shrink, ResolvedVfxClip spec)
+    {
+        public Texture2D Texture { get; } = texture;
+        public RectangleF[] Frames { get; } = frames;
+        public Vector2 Origin { get; } = spec.Origin / shrink;
+        public float Fps => spec.Fps;
+        public float NaturalDuration => spec.NaturalDuration;
+        public bool DefaultAdditive => spec.DefaultAdditive;
+        public bool Upright => spec.Upright;
+        public float DefaultScale => spec.DefaultScale;
 
         /// <summary>Gets how many pixels of the sheet's file one pixel of <see cref="Texture"/> stands for, along an edge.</summary>
-        public float Shrink { get; }
+        public float Shrink { get; } = shrink;
     }
 }
