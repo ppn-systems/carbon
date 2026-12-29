@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Carbon.Contracts.Items.Traders;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Trading;
@@ -12,6 +13,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Primitives.Random;
 using Carbon.Testing;
+using Carbon.Maps.Hydrology;
 using FluentAssertions;
 using Xunit;
 
@@ -72,9 +74,41 @@ public sealed class TraderTests
     }
 
     [Fact]
+    public void Angler_BuysEveryCatch_AndPaysMoreForTheFishOfDeepWater()
+    {
+        Catalog.TryGet(TraderProfiles.Angler, out TraderProfile angler).Should().BeTrue();
+        angler.BuyRatioPercent.Should().Be(35);
+        // ADR-210 D6 asks 45 and the fishing ceiling allows no more than 37 (FishingTableTests).
+        angler.PremiumBuyRatioPercent.Should().Be(37);
+
+        const int nearerShore = (1 << (int)WaterDepthTier.Shore) | (1 << (int)WaterDepthTier.Shallow) | (1 << (int)WaterDepthTier.Medium);
+        uint[] deep = [.. ShippedConfig.Fishing.Fish.ToArray()
+            .Where(fish => (fish.TierMask & nearerShore) == 0)
+            .Select(fish => fish.ItemId)];
+        angler.PremiumItemIds.Should().BeEquivalentTo(deep);
+
+        foreach (uint caught in ShippedConfig.Fishing.Fish.ToArray().Select(fish => fish.ItemId).Concat(ShippedConfig.Fishing.Rubbish.ToArray()))
+        {
+            ShippedConfig.Items.TryGet(caught, out ItemCatalogEntry? item).Should().BeTrue();
+            angler.AcceptsItem(item!).Should().BeTrue("the angler buys {0}", item!.Code);
+            long paid = Prices.GetSellPrice(caught, angler);
+            paid.Should().BeLessThan(Prices.GetListPrice(caught), "he pays under the price of {0}", item.Code);
+            foreach (TraderProfile other in Catalog.Profiles.Where(other => other.AcceptsItem(item)))
+            {
+                Prices.GetSellPrice(caught, other).Should().BeLessThanOrEqualTo(paid, "{0} pays no more than the angler for {1}", other.Id, item.Code);
+            }
+        }
+
+        foreach (uint rubbish in ShippedConfig.Fishing.Rubbish.ToArray())
+        {
+            Prices.GetSellPrice(rubbish, angler).Should().Be(1L);
+        }
+    }
+
+    [Fact]
     public void LoadFromJson_ShippedConfig_HasTheSpecializedProfiles()
     {
-        Catalog.Profiles.Should().HaveCount(8);
+        Catalog.Profiles.Should().HaveCount(9);
         Catalog.TryGet("wanderer", out _).Should().BeTrue();
         Catalog.TryGet("innkeeper", out TraderProfile innkeeper).Should().BeTrue();
         innkeeper.BuyRatioPercent.Should().Be(25, "an innkeeper pays less than the village traders who buy the same goods");
@@ -115,6 +149,8 @@ public sealed class TraderTests
     [InlineData("""{ "profiles": [ { "id": "a", "slots": 1, "priceMarkupPercent": -1, "priceVariancePercent": 10, "restockMinutes": 30, "entries": [ { "item": "bread", "min": 1, "max": 1 } ] } ] }""")]
     [InlineData("""{ "profiles": [ { "id": "a", "slots": 1, "buyRatioPercent": 100, "priceVariancePercent": 10, "restockMinutes": 30, "entries": [ { "item": "bread", "min": 1, "max": 1 } ] } ] }""")]
     [InlineData("""{ "maxPriceVariancePercent": 50, "profiles": [ { "id": "a", "slots": 1, "buyRatioPercent": 60, "priceVariancePercent": 10, "restockMinutes": 30, "entries": [ { "item": "bread", "min": 1, "max": 1 } ] } ] }""")]
+    [InlineData("""{ "profiles": [ { "id": "a", "slots": 1, "premiumBuyRatioPercent": 45, "priceVariancePercent": 10, "restockMinutes": 30, "entries": [ { "item": "bread", "min": 1, "max": 1 } ] } ] }""")]
+    [InlineData("""{ "profiles": [ { "id": "a", "slots": 1, "premiumItems": ["bread"], "priceVariancePercent": 10, "restockMinutes": 30, "entries": [ { "item": "bread", "min": 1, "max": 1 } ] } ] }""")]
     public void LoadFromJson_InvalidDocument_IsRejected(string json)
     {
         Action load = () => TraderCatalog.LoadFromJson(json, ShippedConfig.Items, ShippedConfig.Economy);
