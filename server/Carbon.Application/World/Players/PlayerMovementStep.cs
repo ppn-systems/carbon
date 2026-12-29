@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Boats;
 using Carbon.Application.World.Mounts;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Stamina;
@@ -21,7 +20,7 @@ internal sealed class PlayerMovementStep(
     WorldSimulation simulation,
     StatusEffectService statusEffects,
     PlayerRest rest,
-    BoatService boats,
+    IBoatRiding boats,
     MountService mounts,
     StaminaService stamina,
     NeedsService needs)
