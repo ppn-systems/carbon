@@ -50,7 +50,7 @@
       "h": 7,
       "color": "$seat",
       "outlineColor": "$dark",
-      "outlineThickness": 1.0
+      "outlineThickness": 1
     },
     {
       "kind": "rect",
@@ -67,6 +67,172 @@
       "w": 3,
       "h": 7,
       "color": "$dark"
+    }
+  ],
+  "northShapes": [
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 28,
+      "rx": 9,
+      "ry": 3,
+      "color": "$shadow"
+    },
+    {
+      "kind": "rect",
+      "x": 9,
+      "y": 13,
+      "w": 3,
+      "h": 16,
+      "color": "$dark"
+    },
+    {
+      "kind": "rect",
+      "x": 20,
+      "y": 13,
+      "w": 3,
+      "h": 16,
+      "color": "$dark"
+    },
+    {
+      "kind": "rect",
+      "x": 8,
+      "y": 15,
+      "w": 16,
+      "h": 5,
+      "color": "$seat",
+      "outlineColor": "$dark",
+      "outlineThickness": 1
+    },
+    {
+      "kind": "rect",
+      "x": 9,
+      "y": 4,
+      "w": 3,
+      "h": 20,
+      "color": "$dark"
+    },
+    {
+      "kind": "rect",
+      "x": 20,
+      "y": 4,
+      "w": 3,
+      "h": 20,
+      "color": "$dark"
+    },
+    {
+      "kind": "rect",
+      "x": 9,
+      "y": 5,
+      "w": 14,
+      "h": 11,
+      "color": "$wood",
+      "outlineColor": "$dark",
+      "outlineThickness": 1
+    }
+  ],
+  "eastShapes": [
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 28,
+      "rx": 9,
+      "ry": 3,
+      "color": "$shadow"
+    },
+    {
+      "kind": "rect",
+      "x": 9,
+      "y": 4,
+      "w": 4,
+      "h": 24,
+      "color": "$dark"
+    },
+    {
+      "kind": "rect",
+      "x": 10,
+      "y": 6,
+      "w": 2,
+      "h": 9,
+      "color": "$wood"
+    },
+    {
+      "kind": "rect",
+      "x": 9,
+      "y": 16,
+      "w": 15,
+      "h": 5,
+      "color": "$seat",
+      "outlineColor": "$dark",
+      "outlineThickness": 1
+    },
+    {
+      "kind": "rect",
+      "x": 20,
+      "y": 21,
+      "w": 3,
+      "h": 8,
+      "color": "$dark"
+    },
+    {
+      "kind": "rect",
+      "x": 10,
+      "y": 24,
+      "w": 11,
+      "h": 2,
+      "color": "$wood"
+    }
+  ],
+  "westShapes": [
+    {
+      "kind": "ellipse",
+      "x": 16,
+      "y": 28,
+      "rx": 9,
+      "ry": 3,
+      "color": "$shadow"
+    },
+    {
+      "kind": "rect",
+      "x": 19,
+      "y": 4,
+      "w": 4,
+      "h": 24,
+      "color": "$dark"
+    },
+    {
+      "kind": "rect",
+      "x": 20,
+      "y": 6,
+      "w": 2,
+      "h": 9,
+      "color": "$wood"
+    },
+    {
+      "kind": "rect",
+      "x": 8,
+      "y": 16,
+      "w": 15,
+      "h": 5,
+      "color": "$seat",
+      "outlineColor": "$dark",
+      "outlineThickness": 1
+    },
+    {
+      "kind": "rect",
+      "x": 9,
+      "y": 21,
+      "w": 3,
+      "h": 8,
+      "color": "$dark"
+    },
+    {
+      "kind": "rect",
+      "x": 11,
+      "y": 24,
+      "w": 11,
+      "h": 2,
+      "color": "$wood"
     }
   ],
   "openShapes": []

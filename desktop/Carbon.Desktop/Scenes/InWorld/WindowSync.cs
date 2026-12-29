@@ -55,6 +55,7 @@ internal sealed class WindowSync
 
         state.TreasureConfirmingGiveUp = _treasure.IsConfirmingGiveUp(state.FrameTime);
         _hud.BountyBoardWindow.Sync(_session, dt);
+        _hud.InnBoardWindow.Sync(_session, dt);
         _hud.MailWindow.Sync(_session, dt);
         if (!state.IsAlone)
         {

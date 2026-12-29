@@ -16,7 +16,7 @@ public sealed class GenerationPipelineTests
     // Pins tiles, props and landmarks over 81 scattered chunks plus 90k pure samples (Overworld
     // mineral density reduction & 448x448 cave entrance clearings, ADR-076). Every generated field is hashed by value, never a record's GetHashCode.
     // Update it only together with GeneratorVersion.
-    private const ulong GoldenWorldFingerprint = 16997899513509643630UL;
+    private const ulong GoldenWorldFingerprint = 2058721594964699508UL;
 
     [Fact]
     public void Generate_WorldFingerprint_IsStable() =>

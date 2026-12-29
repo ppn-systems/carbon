@@ -25,4 +25,7 @@ public enum TraderKind : byte
 
     /// <summary>Arcane scroll merchant (class skill scrolls and enhancement wards).</summary>
     ScrollMerchant = 6,
+
+    /// <summary>The keeper of a wayfarer inn (food and torches; buys nothing).</summary>
+    Innkeeper = 7,
 }

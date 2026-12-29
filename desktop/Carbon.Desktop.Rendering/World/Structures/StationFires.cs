@@ -8,6 +8,7 @@ using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World.Structures;
@@ -91,7 +92,10 @@ internal sealed class StationFires
         }
         else if (kind is StructureKind.StandingTorch or StructureKind.WallTorch)
         {
-            DrawFlame(batch, chunkWorld, FlameShape.Torch, corner + (new Vector2(16f, 10f) * scale), tx, ty, seed, in scene);
+            // A wall torch turned to a side wall holds its flame to that side, as its art does.
+            StructureRotation turned = chunkWorld.Records.TryGetRecord(tx, ty, out StructureRecord record) ? record.Rotation : StructureRotation.North;
+            float footX = turned == StructureRotation.West ? 7f : turned == StructureRotation.East ? 25f : 16f;
+            DrawFlame(batch, chunkWorld, FlameShape.Torch, corner + (new Vector2(footX, 10f) * scale), tx, ty, seed, in scene);
         }
         else if (kind is StructureKind.CookingPot or StructureKind.Furnace or StructureKind.Fireplace)
         {

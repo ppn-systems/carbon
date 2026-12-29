@@ -47,6 +47,7 @@ internal sealed class InteractionPromptWidget
         InteractionKind.ExitCave => "interact.exit_cave",
         InteractionKind.Waystone => "interact.waystone",
         InteractionKind.BountyBoard => "interact.bounty_board",
+        InteractionKind.InnBoard => "interact.inn_board",
         InteractionKind.SkillMaster => "interact.skill_master",
         InteractionKind.LuckyWheel => "interact.lucky_wheel",
         InteractionKind.Tower => "interact.tower",

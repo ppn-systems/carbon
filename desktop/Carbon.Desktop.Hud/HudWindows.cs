@@ -42,6 +42,7 @@ internal sealed class HudWindows : IDisposable
         this.ForgeWindow = windows.Register(forge);
         this.SocialWindow = windows.Register(new SocialWindow(surface, elements.PlayerTarget));
         this.BountyBoardWindow = windows.Register(new BountyBoardWindow(surface));
+        this.InnBoardWindow = windows.Register(new InnBoardWindow(surface, map.Villages));
         this.CodexWindow = windows.Register(new CodexWindow(surface));
         this.PetsWindow = windows.Register(new PetsWindow(surface, time));
         this.WorldMapWindow = windows.Register(map.Window);
@@ -89,6 +90,9 @@ internal sealed class HudWindows : IDisposable
 
     /// <summary>Gets the bounty board window.</summary>
     public BountyBoardWindow BountyBoardWindow { get; }
+
+    /// <summary>Gets the board of an inn.</summary>
+    public InnBoardWindow InnBoardWindow { get; }
 
     /// <summary>Gets the settings window.</summary>
     public SettingsWindow SettingsWindow { get; }

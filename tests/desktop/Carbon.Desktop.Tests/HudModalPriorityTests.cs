@@ -50,7 +50,7 @@ public sealed class HudModalPriorityTests : IDisposable
         Settings, nameof(PlayerWindow), nameof(SkillMasterWindow), nameof(LuckyWheelWindow), nameof(TowerWindow), nameof(FestivalWindow),
         nameof(QuestWindow), nameof(RiftWindow), nameof(WaystoneWindow), nameof(TradeWindow), nameof(RepairWindow), nameof(FurnaceWindow),
         nameof(ChestWindow), nameof(GuildVaultWindow), nameof(AuctionWindow), nameof(MailWindow), nameof(PlayerTradeWindow),
-        nameof(ForgeWindow), nameof(SocialWindow), nameof(BountyBoardWindow), nameof(CodexWindow), nameof(PetsWindow), nameof(WorldMapWindow),
+        nameof(ForgeWindow), nameof(SocialWindow), nameof(BountyBoardWindow), nameof(InnBoardWindow), nameof(CodexWindow), nameof(PetsWindow), nameof(WorldMapWindow),
     ];
 
     // The windows that show what the server sends.

@@ -361,4 +361,13 @@ public enum StructureKind : byte
     /// The old chest a fallen outpost gives up (ADR-205 D9): the world fills it once, and only who fought there opens it.
     /// </summary>
     OldChest = 71,
+
+    /// <summary>The board of a wayfarer inn, which says the way (ADR-212 D5); players cannot build it.</summary>
+    InnBoard = 82,
+
+    /// <summary>The hanging sign by the door of a wayfarer inn (ADR-212 D2); players cannot build it.</summary>
+    InnSign = 83,
+
+    /// <summary>The long counter of a wayfarer inn (ADR-212 D2), one piece; players cannot build it.</summary>
+    InnCounter = 87,
 }

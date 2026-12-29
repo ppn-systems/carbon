@@ -70,7 +70,7 @@ internal sealed class InteractionController(IWorldSession session)
             InteractionKind.OpenDoor or InteractionKind.CloseDoor => _session.Building.TryToggleDoor(target.TileX, target.TileY),
             InteractionKind.Forge or InteractionKind.SkillMaster or InteractionKind.LuckyWheel or InteractionKind.Tower
                 or InteractionKind.Quest or InteractionKind.Festival or InteractionKind.Rift or InteractionKind.Waystone
-                or InteractionKind.BountyBoard or InteractionKind.Auction
+                or InteractionKind.BountyBoard or InteractionKind.InnBoard or InteractionKind.Auction
                 or InteractionKind.Craft or InteractionKind.Cook or InteractionKind.Brew => windows.TryOpen(in target),
             InteractionKind.Portal => this.TriggerPortalInteract(target.TileX, target.TileY),
             InteractionKind.EnterCave => this.RequestPortalTransfer(WorldPortalTargets.Caverns, target.TileX, target.TileY),

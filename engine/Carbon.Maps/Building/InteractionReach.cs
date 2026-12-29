@@ -33,7 +33,7 @@ public static class InteractionReach
     /// <exception cref="ArgumentOutOfRangeException">The structure has no reach of its own.</exception>
     public static ThingReach Of(StructureKind structure)
     {
-        if (structure is StructureKind.BountyBoard or StructureKind.Waystone or StructureKind.AirshipBalloon or
+        if (structure is StructureKind.BountyBoard or StructureKind.InnBoard or StructureKind.Waystone or StructureKind.AirshipBalloon or
             StructureKind.CaveEntrance or StructureKind.CaveExit)
         {
             return s_stone;

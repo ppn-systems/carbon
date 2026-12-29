@@ -29,11 +29,55 @@ public sealed class TraderTests
 
     private static PriceBook Prices => s_prices.Value;
 
+    [Theory]
+    [InlineData("wood_log", true)]
+    [InlineData("river_perch", true)]
+    [InlineData("reef_snapper", true)]
+    [InlineData("old_boot", false)]
+    [InlineData("raw_meat", true)]
+    [InlineData("wolf_pelt", true)]
+    [InlineData("berry_herb", true)]
+    [InlineData("stone_chunk", true)]
+    [InlineData("rope", true)]
+    [InlineData("iron_sword", false)]
+    [InlineData("iron_helmet", false)]
+    [InlineData("rough_gem", false)]
+    [InlineData("scroll_whirlwind", false)]
+    [InlineData("war_horn", false)]
+    [InlineData("warchief_fang_talisman", false)]
+    public void Innkeeper_BuysWhatATravellerGathers_AndNoGear(string code, bool accepted)
+    {
+        Catalog.TryGet(TraderProfiles.Innkeeper, out TraderProfile innkeeper).Should().BeTrue();
+        ShippedConfig.Items.TryGetByCode(code, out ItemCatalogEntry? item).Should().BeTrue();
+
+        innkeeper.AcceptsItem(item!).Should().Be(accepted);
+    }
+
+    [Fact]
+    public void Innkeeper_PaysLessThanItSellsFor_AndLessThanAVillageTraderOfTheSameGoods()
+    {
+        Catalog.TryGet(TraderProfiles.Innkeeper, out TraderProfile innkeeper).Should().BeTrue();
+        foreach (ItemCatalogEntry item in ShippedConfig.Items.All)
+        {
+            foreach (TraderProfile other in Catalog.Profiles)
+            {
+                if (other.Id != innkeeper.Id && innkeeper.AcceptsItem(item) && other.AcceptsItem(item))
+                {
+                    innkeeper.BuyRatioPercent.Should().BeLessThan(other.BuyRatioPercent, $"{other.Id} buys {item.Code} too");
+                }
+            }
+        }
+
+        innkeeper.BuyRatioPercent.Should().BeLessThan(100 - innkeeper.PriceVariancePercent);
+    }
+
     [Fact]
     public void LoadFromJson_ShippedConfig_HasTheSpecializedProfiles()
     {
-        Catalog.Profiles.Should().HaveCount(7);
+        Catalog.Profiles.Should().HaveCount(8);
         Catalog.TryGet("wanderer", out _).Should().BeTrue();
+        Catalog.TryGet("innkeeper", out TraderProfile innkeeper).Should().BeTrue();
+        innkeeper.BuyRatioPercent.Should().Be(25, "an innkeeper pays less than the village traders who buy the same goods");
         Catalog.TryGet("ore_broker", out TraderProfile oreBroker).Should().BeTrue();
         Catalog.TryGet("provisioner", out TraderProfile provisioner).Should().BeTrue();
         Catalog.TryGet("blacksmith", out TraderProfile smith).Should().BeTrue();

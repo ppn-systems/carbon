@@ -156,7 +156,7 @@ public sealed class InteractionTargetingTests
                     InteractionKind.PickUp or InteractionKind.PickUpFull => $"PickUp({target.NetworkId})",
                     InteractionKind.Trade or InteractionKind.SkillMaster => $"Trade({target.NetworkId})",
                     InteractionKind.OpenDoor or InteractionKind.CloseDoor => $"Door({target.TileX},{target.TileY})",
-                    InteractionKind.Forge or InteractionKind.Craft or InteractionKind.Cook or InteractionKind.Brew or InteractionKind.Portal or InteractionKind.Furnace or InteractionKind.Chest or InteractionKind.EnterCave or InteractionKind.ExitCave or InteractionKind.Waystone or InteractionKind.BountyBoard or InteractionKind.LuckyWheel or InteractionKind.GuildVault or InteractionKind.Tower or InteractionKind.Rift or InteractionKind.Auction or InteractionKind.Mailbox or InteractionKind.FarmPlant or InteractionKind.FarmWater or InteractionKind.FarmFill or InteractionKind.FarmHarvest or InteractionKind.FarmClear or InteractionKind.Festival or InteractionKind.Quest or InteractionKind.Shrine or InteractionKind.None => string.Empty,
+                    InteractionKind.Forge or InteractionKind.Craft or InteractionKind.Cook or InteractionKind.Brew or InteractionKind.Portal or InteractionKind.Furnace or InteractionKind.Chest or InteractionKind.EnterCave or InteractionKind.ExitCave or InteractionKind.Waystone or InteractionKind.BountyBoard or InteractionKind.LuckyWheel or InteractionKind.GuildVault or InteractionKind.Tower or InteractionKind.Rift or InteractionKind.Auction or InteractionKind.Mailbox or InteractionKind.FarmPlant or InteractionKind.FarmWater or InteractionKind.FarmFill or InteractionKind.FarmHarvest or InteractionKind.FarmClear or InteractionKind.Festival or InteractionKind.Quest or InteractionKind.Shrine or InteractionKind.InnBoard or InteractionKind.None => string.Empty,
                     _ => string.Empty,
                 };
                 if (target.Kind == InteractionKind.Forge)
@@ -174,6 +174,23 @@ public sealed class InteractionTargetingTests
         }
 
         seen.Should().BeGreaterThan(100, "the sweep must cross every kind of target");
+    }
+
+    [Fact]
+    public void TryInteract_AtAnInnBoard_OpensIt()
+    {
+        (RecordingWorldSession session, float tile) = NewWorld();
+        session.PlayerPosition = TileCentre(8, 8, tile);
+        PlaceStation(session, StructureKind.InnBoard, 8, 9);
+        RecordingWindows windows = new();
+        InteractionController interaction = new(session);
+
+        InteractionTarget target = interaction.Refresh();
+        bool acted = interaction.TryInteract(windows);
+
+        target.Kind.Should().Be(InteractionKind.InnBoard);
+        acted.Should().BeTrue();
+        windows.Opened.Should().Equal([target]);
     }
 
     [Theory]
