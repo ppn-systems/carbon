@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Physics.Obstacles;
+using Carbon.Physics.Raycast;
 using System;
 using System.Numerics;
 using Carbon.Application.World.Bouts;
@@ -17,7 +19,7 @@ namespace Carbon.Application.World.Combat;
 /// Who is reached by a blow: the monsters in the arc of a swing or a skill, and the opponents of a duel. What it finds
 /// stays in buffers of its own until it is asked again, so nothing is allocated. Called only under the world lock.
 /// </summary>
-internal sealed class StrikeTargets(WorldSimulation simulation, CombatService combat, WorldTables tables)
+internal sealed class StrikeTargets(WorldSimulation simulation, IWorldPhysics2D physics, WorldTables tables)
 {
     /// <summary>Minimum melee reach; a melee weapon may reach further, up to 96px.</summary>
     private const float MinimumReachPx = 56f;
@@ -26,7 +28,7 @@ internal sealed class StrikeTargets(WorldSimulation simulation, CombatService co
     public const float SwingHalfAngle = 1.05f;
 
     private readonly WorldSimulation _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
-    private readonly CombatService _combat = combat ?? throw new ArgumentNullException(nameof(combat));
+    private readonly IWorldPhysics2D _physics = physics ?? throw new ArgumentNullException(nameof(physics));
     private readonly WorldTables _tables = tables ?? throw new ArgumentNullException(nameof(tables));
     private readonly Entity[] _found = new Entity[32];
     private readonly Entity[] _inArc = new Entity[32];
@@ -67,7 +69,7 @@ internal sealed class StrikeTargets(WorldSimulation simulation, CombatService co
         int reachable = 0;
         for (int i = 0; i < count; i++)
         {
-            if (_combat.CanReach(origin, _found[i]))
+            if (this.CanReach(origin, _found[i]))
             {
                 _found[reachable++] = _found[i];
             }
@@ -75,6 +77,10 @@ internal sealed class StrikeTargets(WorldSimulation simulation, CombatService co
 
         return reachable;
     }
+
+    // Nothing solid stands between.
+    private bool CanReach(Vector2 from, Entity target) =>
+        _simulation.Entities.HasTransform(target) && LineOfSight.IsClear(_physics, from, _simulation.Entities.GetTransform(target).Position);
 
     /// <summary>Gets how many monsters stand in the arc; they are left in <see cref="Found"/>.</summary>
     public int FindMonsters(PlayerState state, Vector2 origin, Vector2 aimDir, float radius, float halfAngle)
@@ -108,7 +114,7 @@ internal sealed class StrikeTargets(WorldSimulation simulation, CombatService co
     public bool IsReached(PlayerState state, PlayerState opponent, Vector2 origin, float radius, ReadOnlySpan<Entity> inArc)
     {
         Entity target = opponent.Entity;
-        if (opponent.Bout is not { IsFighting: true } || !_combat.CanReach(origin, target))
+        if (opponent.Bout is not { IsFighting: true } || !this.CanReach(origin, target))
         {
             return false;
         }

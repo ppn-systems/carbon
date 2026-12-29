@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Application.World.Hosting;
+using Carbon.Economy.Chests;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Settlements.Buildings;
 using Carbon.Primitives.Random;
@@ -24,7 +25,9 @@ internal sealed class VillageChestStock(ChestContents contents, WorldTables tabl
     public bool SeedLocked(int tileX, int tileY, VillageBuildingRole role, int siteX, int siteY, int alreadySeededInSite)
     {
         if (!_contents.CanFill(tileX, tileY) ||
+            _tables.VillageChests is not { } table ||
             !VillageChestLootRoller.TryRollForSite(
+                table,
                 role,
                 tileX,
                 tileY,

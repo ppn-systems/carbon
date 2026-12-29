@@ -16,15 +16,15 @@ namespace Carbon.Application.World.Pets;
 internal sealed class PetBite
 {
     private readonly Entity[] _target = new Entity[1];
-    private readonly CombatService _combat;
+    private readonly MonsterDamage _monsters;
     private readonly WorldTables _tables;
     private readonly PetSlow _slow;
     private readonly IWorldClock _clock;
     private readonly ushort _tickRate;
 
-    public PetBite(CombatService combat, WorldTables tables, PetSlow slow, IWorldClock clock, ushort tickRate)
+    public PetBite(MonsterDamage monsters, WorldTables tables, PetSlow slow, IWorldClock clock, ushort tickRate)
     {
-        _combat = combat;
+        _monsters = monsters;
         _tables = tables;
         _slow = slow;
         _clock = clock;
@@ -46,7 +46,7 @@ internal sealed class PetBite
         float strike = ToolUsagePolicy.EvaluateCombatStrike(_tables.ItemRules, in held, owner.Stats.DamageBonus).Damage * owner.Stats.AttackMultiplier;
         _target[0] = monster;
         aim.BeginBite(now + SimulationTicks.CutOff(rules.Settings.BiteSeconds, _tickRate));
-        _ = _combat.ApplyMonsterHits(
+        _ = _monsters.ApplyMonsterHits(
             owner, ownerPosition, Vector2.Zero, _target, rules.BiteDamage(strike, pet.Level), isCritical: false, knockbackSpeed: 0f,
             strikerNetworkId: owner.Companion.Body.NetworkId);
         aim.EndBite();

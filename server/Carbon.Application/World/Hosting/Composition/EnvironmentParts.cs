@@ -91,7 +91,7 @@ internal sealed class EnvironmentParts
             new Fishing.LineClock(built.Ground.Clock, built.Dependencies.TickRate), lineNews,
             new Fishing.BaitSupply(built.Ground.BagReplicator, built.Character.Changes));
         this.Cast = new Fishing.FishingCast(
-            built.Gate, built.Ground.Players, built.Ground.Tables, this.FishingLines, new Fishing.CastTarget(built.Ground.ChunkWorld, built.Character.Combat, built.Dependencies.TileSize),
+            built.Gate, built.Ground.Players, built.Ground.Tables, this.FishingLines, new Fishing.CastTarget(built.Ground.ChunkWorld, built.Dependencies.TileSize),
             new Fishing.BiteWait(fishingRolls, built.Ground.Rain, built.Dependencies.Weather?.RainFishingWaitMultiplier ?? 1f, built.Dependencies.TickRate));
         Fishing.FishLanding landing = new(
             new Fishing.CatchBag(built.Character.Codex, built.Creature.GroundLoot, built.Ground.RewardDelivery, built.Ground.Tables, built.Ground.BagReplicator, built.Character.Changes, built.Ground.Clock, built.Dependencies.TickRate),

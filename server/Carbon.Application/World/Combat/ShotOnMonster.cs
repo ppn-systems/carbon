@@ -9,7 +9,7 @@ using Carbon.Simulation.World;
 namespace Carbon.Application.World.Combat;
 
 /// <summary>What a player's shot does to a monster it reaches. Call under the world lock.</summary>
-internal sealed class ShotOnMonster(PlayerRegistry players, WorldSimulation simulation, CombatService combat, ShotAfflictions afflictions)
+internal sealed class ShotOnMonster(PlayerRegistry players, WorldSimulation simulation, MonsterDamage monsters, ShotAfflictions afflictions)
 {
     private readonly Entity[] _struck = new Entity[1];
 
@@ -18,7 +18,7 @@ internal sealed class ShotOnMonster(PlayerRegistry players, WorldSimulation simu
         if (players.TryGetByConnection(projectile.OwnerConnectionId, out PlayerState? owner))
         {
             _struck[0] = monster;
-            bool damaged = combat.ApplyMonsterHits(
+            bool damaged = monsters.ApplyMonsterHits(
                 owner,
                 segmentStart,
                 shotDirection,

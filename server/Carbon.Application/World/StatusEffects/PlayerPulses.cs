@@ -19,7 +19,7 @@ namespace Carbon.Application.World.StatusEffects;
 internal sealed class PlayerPulses(
     WorldSimulation simulation,
     BoutPulse bouts,
-    CombatService hits,
+    CombatAnnouncer announcer,
     PlayerDeath death,
     OxygenService oxygen)
 {
@@ -47,7 +47,7 @@ internal sealed class PlayerPulses(
         // Flag only: the next flush builds the record (audit round 3, ALLOC-2). Snapshotting here built a whole
         // CharacterRecord, progression blob and status string included, on every pulse of every afflicted player.
         state.IsPersistenceDirty = true;
-        hits.QueueCombatHit(
+        announcer.QueueCombatHit(
             simulation.Entities.GetTransform(state.Entity).Position,
             attackerNetId,
             victimNetId,
@@ -64,7 +64,7 @@ internal sealed class PlayerPulses(
             Vector2 deathPos = simulation.Entities.GetTransform(state.Entity).Position;
             DeathCause cause = oxygen.IsDrowningEffect((ushort)pulse.EffectId) ? DeathCause.Drowning : DeathCause.Monster;
             death.KillPlayerLocked(state, attackerNetId, deathPos, cause);
-            hits.QueueCombatHit(deathPos, attackerNetId, victimNetId, 0f, 0f, false, true);
+            announcer.QueueCombatHit(deathPos, attackerNetId, victimNetId, 0f, 0f, false, true);
         }
     }
 }

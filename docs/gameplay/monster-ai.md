@@ -9,7 +9,7 @@ Data-driven tactical AI (`engine/Carbon.AI`, `engine/Carbon.Creatures`). Attack 
 - One class per state (`Carbon.AI/States`); what the body lets the mind do is `IAiBody`, which `CreatureAiBody` implements for creatures.
 - The brain decides where, the attack system decides when: a chaser enters `Attack` with the target in reach and sight and leaves it out of sight or beyond the attack range times `AttackState.DisengageRangeFactor`, a margin that stops it flipping between the two. A wind-up that is under way holds it in `Attack` (`IAiBody.IsWindingUp`, read from `AttackStateComponent`).
 - `MonsterBrainSystem` (`Carbon.Creatures`): Owns positioning and attack selection while in `Attack`.
-- `AttackSystem` (`Carbon.Combat`) & `CombatService`: Resolves timelines; `CombatService` says who struck whom and how hard, and `Carbon.AI/Threat` decides what the monster makes of it.
+- `AttackSystem` (`Carbon.Combat`) & `MonsterDamage`: Resolves timelines; `MonsterDamage` says who struck whom and how hard, and `Carbon.AI/Threat` decides what the monster makes of it.
 
 ## Enemies
 
