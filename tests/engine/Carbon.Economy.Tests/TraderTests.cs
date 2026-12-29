@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Carbon.Contracts.Items.Traders;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Trading;
@@ -72,9 +73,34 @@ public sealed class TraderTests
     }
 
     [Fact]
+    public void Angler_BuysEveryCatch_AndPaysNoLessThanAnyoneElse()
+    {
+        Catalog.TryGet(TraderProfiles.Angler, out TraderProfile angler).Should().BeTrue();
+        // One price for all he buys: the fishing ceiling leaves no room for a better one (ADR-210 D6).
+        angler.BuyRatioPercent.Should().Be(35);
+
+        foreach (uint caught in ShippedConfig.Fishing.Fish.ToArray().Select(fish => fish.ItemId).Concat(ShippedConfig.Fishing.Rubbish.ToArray()))
+        {
+            ShippedConfig.Items.TryGet(caught, out ItemCatalogEntry? item).Should().BeTrue();
+            angler.AcceptsItem(item!).Should().BeTrue("the angler buys {0}", item!.Code);
+            long paid = Prices.GetSellPrice(caught, angler);
+            paid.Should().BeLessThan(Prices.GetListPrice(caught), "he pays under the price of {0}", item.Code);
+            foreach (TraderProfile other in Catalog.Profiles.Where(other => other.AcceptsItem(item)))
+            {
+                Prices.GetSellPrice(caught, other).Should().BeLessThanOrEqualTo(paid, "{0} pays no more than the angler for {1}", other.Id, item.Code);
+            }
+        }
+
+        foreach (uint rubbish in ShippedConfig.Fishing.Rubbish.ToArray())
+        {
+            Prices.GetSellPrice(rubbish, angler).Should().Be(1L);
+        }
+    }
+
+    [Fact]
     public void LoadFromJson_ShippedConfig_HasTheSpecializedProfiles()
     {
-        Catalog.Profiles.Should().HaveCount(8);
+        Catalog.Profiles.Should().HaveCount(9);
         Catalog.TryGet("wanderer", out _).Should().BeTrue();
         Catalog.TryGet("innkeeper", out TraderProfile innkeeper).Should().BeTrue();
         innkeeper.BuyRatioPercent.Should().Be(25, "an innkeeper pays less than the village traders who buy the same goods");

@@ -104,6 +104,9 @@ public static class WorldActorCatalog
     /// <summary>The keeper of a wayfarer inn (ADR-212).</summary>
     public const ushort Innkeeper = 218;
 
+    /// <summary>The old angler of a lighthouse (ADR-210).</summary>
+    public const ushort OldAngler = 217;
+
     private static readonly MonsterArchetypeSpec[] s_monsters =
     [
         new(WildSlime, "Wild Slime", BaseLevel: 1, BaseMaxHealth: 75f, MoveSpeed: 130f, Radius: 8f),

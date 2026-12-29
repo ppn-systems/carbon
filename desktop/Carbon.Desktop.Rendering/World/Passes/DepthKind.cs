@@ -11,4 +11,5 @@ internal enum DepthKind : byte
     DyingMonster = 3,
     FallingProp = 4,
     HouseLayer = 5,
+    Lighthouse = 6,
 }
