@@ -19,6 +19,7 @@ namespace Carbon.Application.World;
 public sealed class SpatialAoiTracker
 {
     private const int InitialScratchCapacity = 256;
+    private const int InitialSlots = 1024;
 
     /// <summary>
     /// Default hysteresis band, in world units, between the enter radius and the exit radius. It equals the two-tile
@@ -35,6 +36,10 @@ public sealed class SpatialAoiTracker
     private readonly HashSet<ulong> _unseen = new();
     private int[] _broadphaseBuffer = new int[InitialScratchCapacity];
 
+    // Who stands in each entity slot and where, read once for all the observers of a round.
+    private Body[] _bodies = new Body[InitialSlots];
+    private ulong _round = 1UL;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="SpatialAoiTracker"/> class.
     /// </summary>
@@ -48,6 +53,9 @@ public sealed class SpatialAoiTracker
 
     /// <summary>Gets the configured Area of Interest radius in world units (the enter radius).</summary>
     public float ViewRadius => _viewRadius;
+
+    /// <summary>Begins to look for all observers anew: bodies may have moved, come or gone since the last round.</summary>
+    public void StartRound() => _round++;
 
     /// <summary>Nothing sees <paramref name="networkId"/> from the next tick on, until it is revealed.</summary>
     /// <param name="networkId">What to hide.</param>
@@ -97,7 +105,8 @@ public sealed class SpatialAoiTracker
     /// <summary>
     /// Evaluates visible network entities around <paramref name="observerPosition"/>, populating
     /// newly entered network IDs, still-visible bodies, and departed network IDs. <paramref name="radiusScale"/>
-    /// shrinks both the enter and the exit radius for this observer (blindness, ADR-036 D9).
+    /// shrinks both the enter and the exit radius for this observer (blindness, ADR-036 D9). Within one round
+    /// (<see cref="StartRound"/>) every body counts as standing where the first observer near it found it.
     /// </summary>
     public void ComputeVisibility(
         ulong connectionId,
@@ -144,30 +153,31 @@ public sealed class SpatialAoiTracker
         for (int i = 0; i < hits; i++)
         {
             int slot = _broadphaseBuffer[i];
-            Entity candidate = simulation.Entities.GetEntity(slot);
-            if (!candidate.IsValid ||
-                !identities.TryGet(slot, out NetworkIdentity identity) ||
-                identity.NetworkId == selfNetworkId ||
-                (_unseen.Count > 0 && _unseen.Contains(identity.NetworkId)) ||
-                !transforms.TryGet(slot, out Transform2D transform))
+            if (slot >= _bodies.Length)
+            {
+                Array.Resize(ref _bodies, Math.Max(slot + 1, _bodies.Length * 2));
+            }
+
+            ref Body body = ref _bodies[slot];
+            if (body.Round != _round)
+            {
+                body = this.Look(simulation.Entities.GetEntity(slot), identities, transforms);
+            }
+
+            float distSq = Vector2.DistanceSquared(observerPosition, body.Position);
+            if (distSq > exitRadiusSq || !body.Entity.IsValid || body.NetworkId == selfNetworkId)
             {
                 continue;
             }
 
-            float distSq = Vector2.DistanceSquared(observerPosition, transform.Position);
-            if (distSq > exitRadiusSq)
+            if (known.Contains(body.NetworkId))
             {
-                continue;
-            }
-
-            if (known.Contains(identity.NetworkId))
-            {
-                visible.Add(new VisibleBody(candidate, identity.NetworkId));
+                visible.Add(new VisibleBody(body.Entity, body.NetworkId));
             }
             else if (!(distSq > enterRadiusSq))
             {
-                _ = known.Add(identity.NetworkId);
-                enteredIds.Add(identity.NetworkId);
+                _ = known.Add(body.NetworkId);
+                enteredIds.Add(body.NetworkId);
             }
         }
 
@@ -177,6 +187,18 @@ public sealed class SpatialAoiTracker
             this.TakeOutThoseWhoLeft(known, enteredIds, visible, exitedIds);
         }
     }
+
+    // Reads who stands in a slot; one that nobody can see is noted as no entity.
+    private Body Look(Entity entity, ComponentPool<NetworkIdentity> identities, ComponentPool<Transform2D> transforms) =>
+        entity.IsValid &&
+        identities.TryGet(entity.Id, out NetworkIdentity identity) &&
+        !_unseen.Contains(identity.NetworkId) &&
+        transforms.TryGet(entity.Id, out Transform2D transform)
+            ? new Body(_round, entity, identity.NetworkId, transform.Position)
+            : new Body(_round, Entity.Null, 0UL, Vector2.Zero);
+
+    // An entity slot as it was in a round.
+    private readonly record struct Body(ulong Round, Entity Entity, ulong NetworkId, Vector2 Position);
 
     private void TakeOutThoseWhoLeft(HashSet<ulong> known, List<ulong> enteredIds, List<VisibleBody> visible, List<ulong> exitedIds)
     {
