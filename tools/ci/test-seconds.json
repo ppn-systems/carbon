@@ -100,6 +100,7 @@
  "Carbon.Desktop.Tests.ClientResetTests": 0.2,
  "Carbon.Desktop.Tests.CliffBakerTests": 0.5,
  "Carbon.Desktop.Tests.CliffFingerprintTests": 0.0,
+ "Carbon.Desktop.Tests.CloseUpArtTests": 0.3,
  "Carbon.Desktop.Tests.CloudShapesTests": 0.0,
  "Carbon.Desktop.Tests.CodexAndWardrobeDesktopTests": 0.1,
  "Carbon.Desktop.Tests.CodexCompletenessTests": 33.1,
