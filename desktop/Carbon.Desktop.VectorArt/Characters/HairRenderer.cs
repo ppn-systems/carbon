@@ -46,5 +46,5 @@ internal static class HairRenderer
     }
 
     private static PartColours Colours(in CharacterPalette palette) =>
-        new(palette.Hair, palette.Hair, ShadeRamp.For(palette.Hair).Bottom, palette.HairHighlight, palette.SkinShadow);
+        new(palette.Hair, palette.Skin, ShadeRamp.For(palette.Hair).Bottom, palette.HairHighlight, palette.SkinShadow);
 }
