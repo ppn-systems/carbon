@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 2,
+  "structureType": 72,
+  "id": "lighthouse",
+  "displayName": "Lighthouse",
+  "size": [3,2],
+  "palette": {"ink":"#1A1C2A","shade":"#12162850","wood":"#8A5A2E","lit":"#B8834A","dark":"#5A3B24","iron":"#3E4450","ironLit":"#6B7384","rope":"#C9AE78","ropeDark":"#8E7648","glass":"#FFD888","net":"#7C8C86","netDark":"#52625E","cork":"#C4643E","fish":"#9FB6C4","fishDark":"#5E7688","stone":"#838898","stoneLit":"#A9AEBA","stoneDark":"#5B6072"},
+  "shapes": [
+    {"kind":"ellipse","x":48,"y":54,"rx":44,"ry":10,"color":"$shade"},
+    {"kind":"rect","x":8,"y":46,"w":80,"h":18,"color":"$ink"},
+    {"kind":"rect","x":10,"y":47,"w":76,"h":15,"color":"$stone"},
+    {"kind":"rect","x":10,"y":47,"w":76,"h":4,"color":"$stoneLit"},
+    {"kind":"rect","x":10,"y":59,"w":76,"h":3,"color":"$stoneDark"}
+  ]
+}

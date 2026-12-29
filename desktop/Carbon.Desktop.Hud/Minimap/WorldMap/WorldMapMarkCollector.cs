@@ -312,6 +312,11 @@ internal sealed class WorldMapMarkCollector
             return MapMarkKind.Motherlode;
         }
 
+        if (type == MapLandmarkKind.Lighthouse)
+        {
+            return MapMarkKind.Lighthouse;
+        }
+
         if (type == MapLandmarkKind.Inn)
         {
             return MapMarkKind.Inn;

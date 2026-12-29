@@ -98,7 +98,7 @@ public sealed class PriceBook
             return 0;
         }
 
-        int ratio = trader?.BuyRatioPercent ?? this.Config.Vendor.SellRatioPercent;
+        int ratio = trader?.BuyRatioOf(itemId) ?? this.Config.Vendor.SellRatioPercent;
         return item.BasePrice * ratio / 100;
     }
 
@@ -122,7 +122,7 @@ public sealed class PriceBook
             {
                 if (profile.AcceptsItem(item))
                 {
-                    long price = item.BasePrice * profile.BuyRatioPercent / 100;
+                    long price = item.BasePrice * profile.BuyRatioOf(itemId) / 100;
                     if (price > max)
                     {
                         max = price;
