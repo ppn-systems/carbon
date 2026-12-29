@@ -1,4 +1,4 @@
-# 393 — Lands and villages up close
+# 396 — Lands and villages up close
 
 > **Type:** `feat`
 > **Scope:** lands and villages up close
