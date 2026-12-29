@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 2,
+  "structureType": 74,
+  "id": "mooring_post",
+  "displayName": "Mooring Post",
+  "size": [1,1],
+  "palette": {"ink":"#1A1C2A","shade":"#12162850","wood":"#8A5A2E","lit":"#B8834A","dark":"#5A3B24","iron":"#3E4450","ironLit":"#6B7384","rope":"#C9AE78","ropeDark":"#8E7648","glass":"#FFD888","net":"#7C8C86","netDark":"#52625E","cork":"#C4643E","fish":"#9FB6C4","fishDark":"#5E7688","stone":"#838898","stoneLit":"#A9AEBA","stoneDark":"#5B6072"},
+  "shapes": [
+    {"kind":"ellipse","x":16,"y":27,"rx":11,"ry":4,"color":"$shade"},
+    {"kind":"rect","x":6,"y":-2,"w":10,"h":30,"color":"$ink"},
+    {"kind":"rect","x":7,"y":-1,"w":8,"h":28,"color":"$wood"},
+    {"kind":"rect","x":7,"y":-1,"w":3,"h":28,"color":"$lit"},
+    {"kind":"rect","x":13,"y":-1,"w":2,"h":28,"color":"$dark"},
+    {"kind":"rect","x":7,"y":-1,"w":8,"h":3,"color":"$lit"},
+    {"kind":"rect","x":5,"y":14,"w":12,"h":9,"color":"$ink"},
+    {"kind":"rect","x":6,"y":15,"w":10,"h":3,"color":"$rope"},
+    {"kind":"rect","x":6,"y":19,"w":10,"h":3,"color":"$rope"},
+    {"kind":"rect","x":6,"y":18,"w":10,"h":1,"color":"$ropeDark"},
+    {"kind":"rect","x":6,"y":22,"w":10,"h":1,"color":"$ropeDark"},
+    {"kind":"rect","x":14,"y":-6,"w":12,"h":4,"color":"$ink"},
+    {"kind":"rect","x":15,"y":-5,"w":10,"h":2,"color":"$iron"},
+    {"kind":"rect","x":20,"y":-3,"w":2,"h":4,"color":"$iron"},
+    {"kind":"rect","x":16,"y":0,"w":11,"h":13,"color":"$ink"},
+    {"kind":"rect","x":18,"y":2,"w":7,"h":8,"color":"$glass"},
+    {"kind":"rect","x":18,"y":2,"w":2,"h":8,"color":"#FFF4C8"},
+    {"kind":"rect","x":21,"y":2,"w":1,"h":8,"color":"$iron"},
+    {"kind":"rect","x":17,"y":0,"w":9,"h":2,"color":"$ironLit"},
+    {"kind":"rect","x":17,"y":10,"w":9,"h":2,"color":"$iron"}
+  ]
+}
