@@ -1,48 +1,52 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Threading;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using Carbon.Maps.Landmarks.Places;
 
 namespace Carbon.Desktop.Rendering.World.SeaPlaces;
 
-/// <summary>Every picture of the sunken places, each painted when it is first seen and kept.</summary>
+/// <summary>
+/// The composed pictures of the places in view, each made off the frame when its structure is first seen and kept. Used
+/// by the render thread alone.
+/// </summary>
 internal sealed class SeaPictures
 {
-    private readonly SeaPicture?[] _wrecks = new SeaPicture?[SeaPlacePlan.Layouts * 2];
-    private readonly SeaPicture?[] _temples = new SeaPicture?[SeaPlacePlan.Layouts * 2];
-    private SeaPicture? _chest;
+    // More than are ever near one player; past it all are made again as they are seen.
+    private const int Kept = 24;
 
-    public SeaPicture Wreck(SeaPlacePlan plan)
-    {
-        ref SeaPicture? held = ref _wrecks[(plan.Layout * 2) + (plan.Mirrored ? 1 : 0)];
-        return LazyInitializer.EnsureInitialized(ref held, () =>
-        {
-            SeaSketch sketch = new(ShipwreckPainter.Width, ShipwreckPainter.Height);
-            ShipwreckPainter.Paint(sketch, plan.Layout);
-            return SeaPicture.Of(sketch, plan.Mirrored, ShipwreckPainter.AnchorX, ShipwreckPainter.AnchorY);
-        });
-    }
+    private readonly Dictionary<(int X, int Y), Task<SeaPicture>> _made = [];
 
-    public SeaPicture Temple(SeaPlacePlan plan)
+    /// <summary>Gets the wreck or temple anchored on the tile, or <see langword="null"/> while it is being made.</summary>
+    public SeaPicture? Place(PlaceKind kind, int tileX, int tileY)
     {
-        ref SeaPicture? held = ref _temples[(plan.Layout * 2) + (plan.Mirrored ? 1 : 0)];
-        return LazyInitializer.EnsureInitialized(ref held, () =>
+        if (!_made.TryGetValue((tileX, tileY), out Task<SeaPicture>? making))
         {
-            SeaSketch sketch = new(TemplePainter.Width, TemplePainter.Height);
-            TemplePainter.Paint(sketch, plan.Layout);
-            return SeaPicture.Of(sketch, plan.Mirrored, TemplePainter.AnchorX, TemplePainter.AnchorY);
-        });
-    }
-
-    public SeaPicture Chest()
-    {
-        if (_chest is null)
-        {
-            SeaSketch sketch = new(SeaChestPainter.Width, SeaChestPainter.Height);
-            SeaChestPainter.Paint(sketch);
-            _chest = SeaPicture.Of(sketch, mirrored: false, SeaChestPainter.AnchorX, SeaChestPainter.AnchorY);
+            making = this.Keep(tileX, tileY, Task.Run(() => SeaSceneComposer.Place(kind, tileX, tileY)));
         }
 
-        return _chest;
+        return making.IsCompleted ? making.Result : null;
+    }
+
+    /// <summary>Gets the chest on the tile, or <see langword="null"/> while it is being made.</summary>
+    public SeaPicture? Chest(int tileX, int tileY)
+    {
+        if (!_made.TryGetValue((tileX, tileY), out Task<SeaPicture>? making))
+        {
+            making = this.Keep(tileX, tileY, Task.Run(() => SeaSceneComposer.Chest(tileX, tileY)));
+        }
+
+        return making.IsCompleted ? making.Result : null;
+    }
+
+    private Task<SeaPicture> Keep(int tileX, int tileY, Task<SeaPicture> making)
+    {
+        if (_made.Count >= Kept)
+        {
+            _made.Clear();
+        }
+
+        _made[(tileX, tileY)] = making;
+        return making;
     }
 }

@@ -44,7 +44,6 @@ internal static class ShipwreckPainter
     // Still in one piece: a mast snapped off and lying across the sand behind, the side stove in.
     private static void Whole(SeaSketch sketch)
     {
-        SeaBedPieces.Drift(sketch, 100, 100, 92, 14);
         FallenMast(sketch, new Vector2(92, 52), new Vector2(34, 16), sail: true);
 
         SeaCurve rail = new(new(20, 46), new(52, 38), new(96, 42), new(136, 36), new(178, 24));
@@ -60,8 +59,6 @@ internal static class ShipwreckPainter
         Stump(sketch, 90, 56, 24);
         Stump(sketch, 126, 52, 13);
 
-        SeaBedPieces.Drift(sketch, 62, 102, 36, 8);
-        SeaBedPieces.Drift(sketch, 146, 96, 30, 8);
         Plank(sketch, new Vector2(98, 106), new Vector2(120, 102));
         Plank(sketch, new Vector2(108, 112), new Vector2(124, 116));
         Barrel(sketch, 79, 104);
@@ -77,7 +74,6 @@ internal static class ShipwreckPainter
     // Broken amidships: the bow has settled nose up, the stern has rolled away, and the keel between shows its ribs.
     private static void InTwo(SeaSketch sketch)
     {
-        SeaBedPieces.Drift(sketch, 100, 100, 94, 14);
         sketch.Line(SeaInk.WoodDeep, new Vector2(62, 90), new Vector2(140, 96), 5);
         sketch.Seal();
         for (int i = 0; i < 5; i++)
@@ -102,8 +98,6 @@ internal static class ShipwreckPainter
         Castle(sketch, 146, 188, sternSheer);
 
         FallenMast(sketch, new Vector2(126, 62), new Vector2(72, 30), sail: true);
-        SeaBedPieces.Drift(sketch, 44, 96, 32, 8);
-        SeaBedPieces.Drift(sketch, 160, 99, 30, 8);
         Plank(sketch, new Vector2(78, 108), new Vector2(98, 112));
         Plank(sketch, new Vector2(112, 110), new Vector2(128, 104));
         Barrel(sketch, 108, 80);
@@ -119,7 +113,6 @@ internal static class ShipwreckPainter
     // Rotted open: the ribs of both sides stand from the keel; the stern still holds together.
     private static void Ribs(SeaSketch sketch)
     {
-        SeaBedPieces.Drift(sketch, 100, 98, 92, 16);
 
         // The far side's ribs, lower and darker, then the floor of the hold.
         for (int i = 0; i < 7; i++)
@@ -166,8 +159,6 @@ internal static class ShipwreckPainter
         Flank(sketch, sternSheer, sternKeel, 138, 188, jagLeft: true, jagRight: false);
         Castle(sketch, 148, 187, sternSheer);
 
-        SeaBedPieces.Drift(sketch, 66, 102, 34, 8);
-        SeaBedPieces.Drift(sketch, 150, 94, 34, 9);
         Plank(sketch, new Vector2(108, 108), new Vector2(132, 112));
         Plank(sketch, new Vector2(30, 98), new Vector2(46, 106));
         Barrel(sketch, 122, 103);

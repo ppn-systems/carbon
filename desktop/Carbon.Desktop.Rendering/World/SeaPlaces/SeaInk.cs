@@ -7,7 +7,6 @@ internal enum SeaInk : byte
 {
     None,
     Edge,
-    Shade,
     Hollow,
     WoodDeep,
     WoodDark,
@@ -35,4 +34,8 @@ internal enum SeaInk : byte
     CoralLit,
     Plum,
     PlumLit,
+    SandPale,
+    Silt,
+    SiltDeep,
+    SiltShade,
 }

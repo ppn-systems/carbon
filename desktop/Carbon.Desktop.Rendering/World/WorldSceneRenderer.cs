@@ -111,7 +111,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _props = new PropsInView(_art, _propImpacts);
         _figures = new FiguresInView(_art, _loot, _impact, _grass);
         _figurePainter = new FiguresPainter(_art, _figures, _impact, new FestivalHatPainter(_art));
-        _land = new LandPass(_sky, _townSky, _impact, _bound, _marks, new SeaPlaceRenderer());
+        _land = new LandPass(_sky, _townSky, _impact, _bound, _marks, new SeaPlaceRenderer(_art.Library));
         _shadows = new ShadowPass(_props, _art, _marks);
         _aim = new AimPass(_art);
         _effects = new WorldEffectsPass(_feedback, _townSky, sight, _art);

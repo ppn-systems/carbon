@@ -2,36 +2,12 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Cells;
 
 namespace Carbon.Desktop.Rendering.World.SeaPlaces;
 
-/// <summary>What lies on the bed around a wreck and a temple alike: drifted sand, weed, coral and shells.</summary>
+/// <summary>What lies on the bed around a wreck and a temple alike: weed, coral, stones and what broke off.</summary>
 internal static class SeaBedPieces
 {
-    /// <summary>A low heap of sand with a lit crest and a frayed lower edge.</summary>
-    public static void Drift(SeaSketch sketch, int cx, int cy, int rx, int ry)
-    {
-        for (int x = -rx; x <= rx; x++)
-        {
-            float round = MathF.Sqrt(MathF.Max(0f, 1f - (x * x / (float)(rx * rx))));
-            int top = (int)MathF.Round(cy - (ry * round) + ((CellHash.Value((cx + x) / 5, cy) - 0.5f) * 2f));
-            int bottom = (int)MathF.Round(cy + (ry * 0.6f * round));
-            for (int y = top; y <= bottom; y++)
-            {
-                SeaInk ink = y <= top + 1 ? SeaInk.SandLit : y >= bottom - 1 ? SeaInk.SandDark : SeaInk.Sand;
-                if (y >= bottom - 2 && !CellCanvasShapes.Dither(cx + x, y, 0.5f))
-                {
-                    continue;
-                }
-
-                sketch.Dot(cx + x, y, ink);
-            }
-        }
-
-        sketch.Settle();
-    }
-
     /// <summary>A tuft of weed rooted at (x, foot).</summary>
     public static void Weed(SeaSketch sketch, int x, int foot, int height)
     {
@@ -70,6 +46,25 @@ internal static class SeaBedPieces
         sketch.Ellipse(x, y, rx, ry, SeaInk.StoneDeep);
         sketch.Ellipse(x - 1, y - 1, rx - 1, ry - 1, SeaInk.StoneDark);
         sketch.Ellipse(x - 2, y - 2, Math.Max(1, rx / 2), Math.Max(1, ry / 2), SeaInk.Stone);
+        sketch.Seal();
+    }
+
+    /// <summary>A plank come away from a hull, lying at a slant.</summary>
+    public static void Plank(SeaSketch sketch, int x, int y, int length, int slant)
+    {
+        Vector2 from = new(x - (length / 2), y - (slant / 2));
+        Vector2 to = new(x + (length / 2), y + (slant / 2));
+        sketch.Line(SeaInk.WoodDark, from, to, 3);
+        sketch.Line(SeaInk.Wood, from - Vector2.UnitY, to - Vector2.UnitY);
+        sketch.Seal();
+    }
+
+    /// <summary>A dressed stone fallen from a wall, tipped a little.</summary>
+    public static void Slab(SeaSketch sketch, int x, int y, int wide, int tip)
+    {
+        int half = wide / 2;
+        sketch.Poly(SeaInk.StoneDark, new(x - half, y - 2 + tip), new(x + half, y - 2 - tip), new(x + half, y + 3 - tip), new(x - half, y + 3 + tip));
+        sketch.Poly(SeaInk.StoneLit, new(x - half, y - 3 + tip), new(x + half, y - 3 - tip), new(x + half, y - tip), new(x - half, y + tip));
         sketch.Seal();
     }
 }

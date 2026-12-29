@@ -6,7 +6,8 @@ What lies in the deep sea and what it takes to open it. The decisions are in
 ## Finding one
 
 A wreck or a sunken temple lies in Deep water of the open sea, never in a river or a lake. From a boat it is a dark shape
-under the surface with bubbles over it; a diver sees it clearly. Once seen it is marked on the World Map, and `/locate`
+under the surface with bubbles over it; a diver sees it clearly, lying half buried in a spread of sand and silt that runs
+out into the water. Once seen it is marked on the World Map, and `/locate`
 finds the nearest one by the names of `PlaceKind`. Boats and swimmers pass over and between its pieces.
 
 ## The guards

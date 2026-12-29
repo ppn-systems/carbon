@@ -33,7 +33,7 @@ internal sealed class LandPass(WorldSky sky, TownSky town, ImpactPresenter impac
 
         // Under the foam and the waterfalls, which lie on the water.
         WaterBody.Draw(batch, in water, frame.Light.NightDepth, sky.Scene.NightVisionActive, frame.Chunks, frame.View.Rect);
-        sea.DrawBed(in frame, batch, lights);
+        sea.DrawBed(in frame, batch, lights, sky.Scene.NightVisionActive);
         this.DrawOnTheWater(in frame, batch, in water, dungeon);
         DrawFoamAndFalls(in frame, batch, meshes);
         sea.DrawBubbles(in frame, batch);

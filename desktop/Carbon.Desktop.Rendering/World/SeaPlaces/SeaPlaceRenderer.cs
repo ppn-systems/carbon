@@ -7,6 +7,9 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Cells;
+using Carbon.Desktop.Rendering.Water;
+using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.World.Passes;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Graphics.Batching.Common;
@@ -17,18 +20,18 @@ using Carbon.Maps.Landmarks.Places;
 namespace Carbon.Desktop.Rendering.World.SeaPlaces;
 
 /// <summary>
-/// Draws the wrecks, drowned temples and their chests on the bed of the sea (ADR-211 D7): clearly to a diver, as a soft
-/// dark shape that stirs with the water to anyone above, with bubbles rising over them either way.
+/// Draws the wrecks, drowned temples and their chests in the bed of the sea (ADR-211 D7): to a diver sunk in the colour
+/// of the water, to anyone above as a faint dark shape under the moving surface, with bubbles rising over them either way.
 /// </summary>
-internal sealed class SeaPlaceRenderer
+/// <param name="art">The art the water's colour is taken from.</param>
+internal sealed class SeaPlaceRenderer(IVectorArtLibrary? art)
 {
     private const int Bubbles = 14;
     private const int PlainBubbles = 5;
 
-    private const byte GhostAlpha = 0x3C;
 
-    private static readonly ColorRgba s_core = new(0x02, 0x08, 0x12, 0xB4);
-    private static readonly ColorRgba s_rim = new(0x2E, 0x7A, 0x86, 0x4C);
+    // What the things below take their colour toward, seen from above.
+    private static readonly ColorRgba s_deep = new(0x0A, 0x18, 0x2C);
     private static readonly ColorRgba s_bubble = new(0xD8, 0xF2, 0xFA, 0xD0);
     private static readonly ColorRgba s_water = new(0xC8, 0xEC, 0xF6);
     private static readonly ColorRgba s_gold = new(0xFF, 0xD8, 0x80);
@@ -39,24 +42,35 @@ internal sealed class SeaPlaceRenderer
     private GeometryBatch? _batch;
 
     /// <summary>Draws what lies on the bed, over the water's own colour and under everything that swims or sails.</summary>
-    public void DrawBed(in WorldFrame frame, GeometryBatch batch, List<PointLight> lights)
+    public void DrawBed(in WorldFrame frame, GeometryBatch batch, List<PointLight> lights, bool nightVision)
     {
         _ = _index.Refresh(frame.Chunks);
-        bool diving = frame.World.LocalWater.SwimState == SwimState.Diving;
-        float time = frame.Feel.ReduceMotion ? 0f : frame.Time;
+        WaterView water = frame.World.LocalWater;
+        bool diving = water.SwimState == SwimState.Diving;
+        float time = frame.Feel.ReduceMotion || frame.Plain ? 0f : frame.Time;
+        ColorRgba body = WaterBody.ColorFor(in water, frame.Light.NightDepth, nightVision);
         foreach ((int tx, int ty) in _index.GetSpan(StructureKind.Shipwreck))
         {
-            this.Draw(in frame, batch, _pictures.Wreck(SeaPlacePlan.Of(tx, ty)), tx, ty, diving, time, lights, 150f);
+            if (_pictures.Place(PlaceKind.Shipwreck, tx, ty) is { } picture)
+            {
+                this.Draw(in frame, batch, picture, tx, ty, diving, body, time, lights, chest: false);
+            }
         }
 
         foreach ((int tx, int ty) in _index.GetSpan(StructureKind.SunkenTemple))
         {
-            this.Draw(in frame, batch, _pictures.Temple(SeaPlacePlan.Of(tx, ty)), tx, ty, diving, time, lights, 150f);
+            if (_pictures.Place(PlaceKind.SunkenTemple, tx, ty) is { } picture)
+            {
+                this.Draw(in frame, batch, picture, tx, ty, diving, body, time, lights, chest: false);
+            }
         }
 
         foreach ((int tx, int ty) in _index.GetSpan(StructureKind.SeaChest))
         {
-            this.Draw(in frame, batch, _pictures.Chest(), tx, ty, diving, time, lights, 0f);
+            if (_pictures.Chest(tx, ty) is { } picture)
+            {
+                this.Draw(in frame, batch, picture, tx, ty, diving, body, time, lights, chest: true);
+            }
         }
     }
 
@@ -131,17 +145,56 @@ internal sealed class SeaPlaceRenderer
 
     private static float CellFor(float art) => art * Math.Max(1, (int)MathF.Round(2f / art));
 
-    private void Draw(
-        in WorldFrame frame, GeometryBatch batch, SeaPicture picture, int tx, int ty, bool diving, float time,
-        List<PointLight> lights, float glow)
+    // A diver's colours go to the water the farther a thing stands up and out, and the bed goes farther than what is
+    // built on it. The outlines go farthest, so that nothing stands cut out of the blue.
+    private static ColorRgba Under(SeaRun run, ColorRgba water, bool chest)
     {
-        float art = ArtOf(in frame);
-        float cell = CellFor(art);
+        float share = run.Sit.Built
+            ? (chest ? 0.12f : 0.25f) + (0.08f * run.Sit.Height) + (0.07f * run.Sit.Rim)
+            : 0.5f + (0.09f * run.Sit.Rim);
+        if (run.Ink == SeaInk.Edge)
+        {
+            share += 0.24f;
+        }
+
+        ColorRgba ink = SeaPalette.Of(run.Ink);
+        share = MathF.Min(share, 0.9f);
+        return new ColorRgba(
+            (byte)float.Lerp(ink.R, water.R, share), (byte)float.Lerp(ink.G, water.G, share),
+            (byte)float.Lerp(ink.B, water.B, share), (byte)(255f * run.Sit.Alpha));
+    }
+
+    // From above the water itself shows through, so it needs no colour of its own here: what is low is the faintest.
+    private static ColorRgba Above(SeaRun run, bool chest)
+    {
+        ColorRgba ink = SeaPalette.Of(run.Ink);
+        float dark = run.Sit.Built ? 0.6f : 0.25f;
+        float share = run.Sit.Built
+            ? (chest ? 0.36f : 0.41f) + (0.11f * run.Sit.Height) - (0.035f * run.Sit.Rim)
+            : 0.26f * run.Sit.Alpha;
+        if (run.Ink == SeaInk.Edge)
+        {
+            share *= 0.65f;
+        }
+
+        return new ColorRgba(
+            (byte)float.Lerp(ink.R, s_deep.R, dark), (byte)float.Lerp(ink.G, s_deep.G, dark),
+            (byte)float.Lerp(ink.B, s_deep.B, dark), (byte)(255f * share * MathF.Min(1f, run.Sit.Alpha + 0.15f)));
+    }
+
+    // Seen through the moving surface: every few rows stand a cell aside.
+    private static int Sway(int row, float time) => (int)MathF.Round(1.6f * MathF.Sin((row / 3 * 0.9f) + (time * 1.5f)));
+
+    private void Draw(
+        in WorldFrame frame, GeometryBatch batch, SeaPicture picture, int tx, int ty, bool diving, ColorRgba body, float time,
+        List<PointLight> lights, bool chest)
+    {
+        float pixel = ArtOf(in frame);
+        float cell = CellFor(pixel);
         float tile = frame.TileSize;
         Vector2 centre = new((tx + 0.5f) * tile, (ty + 0.5f) * tile);
-        Vector2 origin = WildPixels.Snap(centre - (new Vector2(picture.AnchorX, picture.AnchorY) * cell), art);
-        RectangleF drawn = new(
-            origin.X - (8f * cell), origin.Y - (8f * cell), (picture.Width + 16) * cell, (picture.Height + 16) * cell);
+        Vector2 origin = WildPixels.Snap(centre - (new Vector2(picture.AnchorX, picture.AnchorY) * cell), pixel);
+        RectangleF drawn = new(origin.X - (2f * cell), origin.Y, (picture.Width + 4) * cell, picture.Height * cell);
         if (!frame.View.Rect.Overlaps(drawn))
         {
             return;
@@ -157,44 +210,49 @@ internal sealed class SeaPlaceRenderer
         canvas.CellSize = cell;
         canvas.Origin = origin;
         canvas.Opacity = 1f;
+        canvas.Offset = 0;
+        int first = (int)MathF.Floor((frame.View.Rect.Y - origin.Y) / cell);
+        int last = (int)MathF.Ceiling((frame.View.Rect.Bottom - origin.Y) / cell);
+
+        // The water as a diver sees it here: the bed's ground with the blue of the deep over it.
+        ColorRgba water = default;
         if (diving)
         {
-            foreach (ref readonly SeaRun run in picture.Paint)
+            ColorRgba floor = WaterTint.At(art, centre, tile, frame.World.LocalWater.Depth, down: 1f);
+            float share = body.A / 255f;
+            water = new ColorRgba(
+                (byte)float.Lerp(floor.R, body.R, share), (byte)float.Lerp(floor.G, body.G, share),
+                (byte)float.Lerp(floor.B, body.B, share));
+        }
+
+        foreach (ref readonly SeaRun run in picture.Runs)
+        {
+            if (run.Y < first || run.Y > last)
             {
-                canvas.Fill(run.X, run.Y, run.Width, 1, SeaPalette.Of(run.Ink));
+                continue;
             }
 
-            // A pale light of the water about a place, and the gleam of the chest.
-            lights.Add(glow > 0f
-                ? new PointLight(centre, glow, s_water, 0.45f)
-                : new PointLight(centre, 56f, s_gold, 0.7f));
-            return;
-        }
+            if (diving)
+            {
+                canvas.Fill(run.X, run.Y, run.Width, 1, Under(run, water, chest));
+                continue;
+            }
 
-        Shadow(canvas, picture.Soft, s_rim, time);
-        Shadow(canvas, picture.Core, s_core, time);
-
-        // A ghost of the thing itself in the dark, so that a ship and a fallen hall are told apart.
-        foreach (ref readonly SeaRun run in picture.Paint)
-        {
+            // The swell passes over it: rows stand aside, and bands of it dim and clear.
             canvas.Offset = Sway(run.Y, time);
-            canvas.Fill(run.X, run.Y, run.Width, 1, SeaPalette.Of(run.Ink).WithAlpha(GhostAlpha));
+            canvas.Opacity = 0.86f + (0.14f * MathF.Sin((run.Y * 0.11f) + (run.X * 0.028f) - (time * 1.2f)));
+            canvas.Fill(run.X, run.Y, run.Width, 1, Above(run, chest));
         }
 
         canvas.Offset = 0;
-    }
-
-    private static int Sway(int row, float time) => (int)MathF.Round(1.6f * MathF.Sin((row / 3 * 0.9f) + (time * 1.5f)));
-
-    // Seen through the moving surface: every few rows stand a cell aside.
-    private static void Shadow(GeometryCellCanvas canvas, ReadOnlySpan<SeaRun> runs, ColorRgba colour, float time)
-    {
-        foreach (ref readonly SeaRun run in runs)
+        canvas.Opacity = 1f;
+        if (diving && chest)
         {
-            canvas.Offset = Sway(run.Y, time);
-            canvas.Fill(run.X, run.Y, run.Width, 1, colour);
+            lights.Add(new PointLight(centre, 56f, s_gold, 0.7f));
         }
-
-        canvas.Offset = 0;
+        else if (diving)
+        {
+            lights.Add(new PointLight(centre, 190f, s_water, 0.18f));
+        }
     }
 }

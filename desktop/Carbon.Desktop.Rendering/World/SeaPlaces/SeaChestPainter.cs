@@ -20,7 +20,6 @@ internal static class SeaChestPainter
     public static void Paint(SeaSketch sketch)
     {
         ArgumentNullException.ThrowIfNull(sketch);
-        SeaBedPieces.Drift(sketch, 16, 23, 14, 3);
 
         // The arched lid.
         sketch.Poly(SeaInk.Wood, new(5, 14), new(6, 8), new(10, 5), new(22, 5), new(26, 8), new(27, 14));
@@ -43,7 +42,6 @@ internal static class SeaChestPainter
         sketch.Rect(14, 12, 6, 2, SeaInk.GoldLit);
         sketch.Rect(16, 15, 2, 3, SeaInk.Hollow);
         sketch.Settle();
-        SeaBedPieces.Drift(sketch, 7, 24, 7, 2);
         SeaBedPieces.Weed(sketch, 28, 24, 9);
     }
 }

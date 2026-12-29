@@ -46,7 +46,6 @@ internal static class TemplePainter
 
     private static void Colonnade(SeaSketch sketch)
     {
-        SeaBedPieces.Drift(sketch, 100, 104, 98, 16);
 
         // The floor on its two steps.
         Platform(sketch, 24, 46, 176, 94, 9);
@@ -82,7 +81,6 @@ internal static class TemplePainter
 
     private static void Round(SeaSketch sketch)
     {
-        SeaBedPieces.Drift(sketch, 100, 100, 96, 22);
 
         // A drum of two courses under a round floor.
         Disc(sketch, 100, 82, 82, 42, SeaInk.StoneDeep, 9);
@@ -129,7 +127,6 @@ internal static class TemplePainter
 
     private static void Gate(SeaSketch sketch)
     {
-        SeaBedPieces.Drift(sketch, 100, 102, 96, 16);
         Platform(sketch, 32, 56, 168, 82, 8);
         Way(sketch);
         Steps(sketch, 82, 83, 38);
@@ -406,8 +403,6 @@ internal static class TemplePainter
         Flag(sketch, new(113, 113), new(124, 112), new(128, 118), new(114, 121));
         Flag(sketch, new(81, 124), new(91, 123), new(89, 129), new(78, 128));
         Flag(sketch, new(106, 125), new(121, 127), new(117, 133), new(104, 131));
-        SeaBedPieces.Drift(sketch, 76, 121, 12, 3);
-        SeaBedPieces.Drift(sketch, 122, 122, 14, 4);
     }
 
     private static void Flag(SeaSketch sketch, Vector2 a, Vector2 b, Vector2 c, Vector2 d)
