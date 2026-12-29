@@ -98,7 +98,7 @@ public sealed class PartyAllocationTests
         List<ulong> recipients = new(8);
         AllocationResult window = AllocationProbe.Measure(100, warmupIterations: 100, iteration =>
         {
-            parties.Service.Ping(1UL, 3, 4, Carbon.Contracts.Social.Parties.PartyPingKind.Go);
+            parties.Pings.Ping(1UL, 3, 4, Carbon.Contracts.Social.Parties.PartyPingKind.Go);
             recipients.Clear();
             _ = parties.Roster.TryCollectPartyRecipients(1UL, recipients);
         });

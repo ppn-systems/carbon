@@ -26,6 +26,8 @@ using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
+using Carbon.Simulation.ECS;
+using Carbon.Simulation.ECS.Components;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
@@ -636,6 +638,25 @@ public sealed partial class FarmingWorldTests
         f.Clock.Advance(TimeSpan.FromMinutes(5));
 
         f.Grown(x, y).Should().Be(10 * 60);
+    }
+
+    [Theory]
+    [InlineData(3, 0, true)]
+    [InlineData(0, -3, true)]
+    [InlineData(4, 0, false)]
+    [InlineData(0, -4, false)]
+    public void PlotsOfAChunk_AreServedWithinTheChunkRequestReachOnly(int chunksEast, int chunksSouth, bool served)
+    {
+        Fixture f = new();
+        (int x, int y) = f.RipeWheat();
+        (int cx, int cy) = (Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y));
+        f.World.TryGetSessionByConnection(Owner, out ConnectedPlayerSession? session).Should().BeTrue();
+        f.World.Simulation.TryGetEntityByNetworkId(session!.PlayerNetworkId, out Entity player).Should().BeTrue();
+        float chunk = Chunk2D.Size * f.World.TileSize;
+        f.World.Simulation.Entities.SetTransform(player, new Transform2D(new Vector2((cx - chunksEast + 0.5f) * chunk, (cy - chunksSouth + 0.5f) * chunk)));
+
+        using FarmPlotsChangedEvent packet = new();
+        f.World.TryPopulateFarmPlotSync(Owner, cx, cy, 0, packet).Should().Be(served);
     }
 
     [Fact]

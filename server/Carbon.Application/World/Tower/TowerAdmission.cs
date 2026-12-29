@@ -16,7 +16,7 @@ internal sealed class TowerAdmission(
     TowerRuns runs,
     TowerRunEnds ends,
     PlayerRegistry players,
-    ArenaGrounds grounds,
+    ArenaWayHome wayHome,
     WorldTables tables,
     WorldTicks ticks)
 {
@@ -60,7 +60,7 @@ internal sealed class TowerAdmission(
                 return false;
             }
 
-            grounds.Forget(connectionId);
+            wayHome.Forget(connectionId);
             run.ConnectionId = connectionId;
 
             // A rest that is already over: the tick spawns the chosen floor.

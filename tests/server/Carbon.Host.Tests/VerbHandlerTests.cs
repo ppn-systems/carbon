@@ -14,6 +14,7 @@ using Carbon.Contracts.Social.Friends.C2S;
 using Carbon.Contracts.Social.GuildVault.C2S;
 using Carbon.Contracts.Social.GuildWars.C2S;
 using Carbon.Contracts.Social.Guilds.C2S;
+using Carbon.Contracts.Social.Parties;
 using Carbon.Contracts.Social.Parties.C2S;
 using Carbon.Creatures.Pets;
 using Carbon.Handlers.Duels;
@@ -123,7 +124,8 @@ public sealed class VerbHandlerTests : IDisposable
     public void PartyVerbs_ReachThePartyService()
     {
         IPartyService parties = Substitute.For<IPartyService>();
-        PartyHandlers handlers = new(parties, _transports);
+        IPartyPingService pings = Substitute.For<IPartyPingService>();
+        PartyHandlers handlers = new(parties, pings, _transports);
 
         handlers.HandleInviteToParty(this.Context<InviteToParty>(p => { p.TargetName = "a"; }));
         handlers.HandleLeaveParty(this.Context<LeaveParty>());
@@ -136,6 +138,9 @@ public sealed class VerbHandlerTests : IDisposable
         parties.Received(1).Kick(Sender, "b");
         parties.Received(1).Promote(Sender, "c");
         parties.Received(1).Disband(Sender);
+
+        handlers.HandlePingParty(this.Context<PingParty>(p => { (p.TileX, p.TileY, p.Kind) = (3, -4, PartyPingKind.Danger); }));
+        pings.Received(1).Ping(Sender, 3, -4, PartyPingKind.Danger);
     }
 
     [Fact]

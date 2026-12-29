@@ -135,7 +135,7 @@ public sealed class ArenaBossTests
         foreach ((Entity Entity, ulong NetworkId, NpcActorProfile Profile, Vector2 Position) minion in called)
         {
             MonsterDefinition def = catalog.GetDefinition(simulation.Entities.GetComponent<MonsterComponent>(minion.Entity).MonsterIndex);
-            float expected = ArenaGrounds.StatsAt(def, Systems(f.Tower).Spawner.Scaling.Config.StatCurves, level).MaxHealth;
+            float expected = Systems(f.Tower).Spawner.Scaling.ComputeInArena(level, def).MaxHealth;
             minion.Profile.Level.Should().Be((ushort)level);
             simulation.Entities.GetHealth(minion.Entity).Max.Should().BeApproximately(expected, 0.01f);
             simulation.Entities.GetComponent<AiBrainComponent>(minion.Entity).LeashRadius
@@ -184,12 +184,12 @@ public sealed class ArenaBossTests
         WorldSimulation simulation = Simulation(f.Tower);
         int arena = ArenaOf(f.Position(climber));
         (int x, int y) = TowerArenaLayout.GetOrigin(arena);
-        ArenaGrounds grounds = WorldProbe.Arenas(f.Tower);
+        ArenaMonsters monsters = WorldProbe.ArenaMonsters(f.Tower);
         HashSet<ulong> before = [.. f.Monsters().Select(m => m.NetworkId)];
         lock (WorldProbe.Gate(f.Tower))
         {
-            grounds.SpawnMonster(bossId, 60, MonsterRank.Boss, x, y, 2);
-            grounds.BindSpawned();
+            monsters.SpawnMonster(bossId, 60, MonsterRank.Boss, x, y, 2);
+            WorldProbe.BindSpawned(f.Tower);
         }
 
         (Entity Entity, ulong NetworkId, NpcActorProfile Profile, Vector2 Position) boss = f.Monsters().Single(m => !before.Contains(m.NetworkId));

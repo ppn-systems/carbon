@@ -83,6 +83,7 @@ internal sealed class GroundParts
             WorldPhysics = this.ChunkWorld.Physics,
         };
         this.LivingPlayers = new(this.Players, this.Simulation);
+        this.ChunkReach = new ChunkReach(this.Players, this.Simulation, built.Dependencies.TileSize);
         this.RewardDelivery = new(this.BagReplicator, this.Tables, this.Clock);
         this.Area = new AreaOfInterest(this.Players, this.Simulation, this.Outbound, built.Dependencies.TileSize * 24f, built.Dependencies.TileSize);
         this.NpcReach = new Actors.NpcReach(this.Simulation, this.ActorsByNetworkId, this.Npcs, WorldLayers.Npc, this.ChunkWorld.Hand);
@@ -102,6 +103,8 @@ internal sealed class GroundParts
     internal CharacterWriteLedger CharacterWrites { get; }
 
     internal IChunkDeltaStore ChunkDeltaStore { get; }
+
+    internal ChunkReach ChunkReach { get; }
 
     internal ChunkWorld2D ChunkWorld { get; }
 
