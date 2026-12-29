@@ -88,6 +88,7 @@ internal static class DoubleChestBaker
         float lockAt = isLeft ? 29f : 0f;
         Block(in t, x, y, u, isLeft ? lockAt - 1f : lockAt, 13f, 4f, 8f, s_outline);
         Block(in t, x, y, u, lockAt, 14f, 3f, 6f, s_gold);
+        Block(in t, x, y, u, isLeft ? 31f : 0f, 16f, 1f, 3f, s_outline);
     }
 
     // One above the other: the upper half is the lid, the lower one runs down to the feet.
@@ -106,6 +107,7 @@ internal static class DoubleChestBaker
             Band(in t, x, y, u, 18f);
             Block(in t, x, y, u, 13f, 28f, 6f, 4f, s_outline);
             Block(in t, x, y, u, 14f, 29f, 4f, 3f, s_gold);
+            Block(in t, x, y, u, 15f, 31f, 2f, 1f, s_outline);
         }
         else
         {
@@ -121,6 +123,7 @@ internal static class DoubleChestBaker
             Band(in t, x, y, u, 8f);
             Block(in t, x, y, u, 13f, 0f, 6f, 4f, s_outline);
             Block(in t, x, y, u, 14f, 0f, 4f, 3f, s_gold);
+            Block(in t, x, y, u, 15f, 0f, 2f, 2f, s_outline);
         }
     }
 

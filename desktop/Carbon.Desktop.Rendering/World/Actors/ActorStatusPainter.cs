@@ -129,7 +129,7 @@ internal static class ActorStatusPainter
         // Weakness and blindness are one glyph each, whatever else the figure carries.
         if (signs.Weakened > 0f)
         {
-            Vector2 at = foot + new Vector2(radius * 1.45f, -(height * 0.35f));
+            Vector2 at = foot + new Vector2(radius * 1.5f, -(height * 0.55f));
             if (signs.Weakened < BudLevel)
             {
                 StatusGlyphs.Bud(batch, px, at, StatusGlyphs.Hilt);

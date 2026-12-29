@@ -82,7 +82,7 @@ public sealed class StructureQuadRecordTests
         ["bridge sides"] = "154496 C3C227008C6B45A8",
         ["bridge runs"] = "13656 174DF7E1ADDC3AE1",
         ["bridge under buildings"] = "2480 802D8C6E359FE2A9",
-        ["double chest"] = "268 1237560E844D91E7",
+        ["double chest"] = "284 C31993E65788D3F1",
         ["contact shade"] = "32 1E2758DF0FD7813D",
         ["tile wall"] = "5004 6E2E4F06AB631329",
         ["tile door"] = "4124 776FA8EE8C7B264C",
@@ -92,7 +92,7 @@ public sealed class StructureQuadRecordTests
         ["tile station"] = "3148 64BC9917608D8277",
         ["tile furniture"] = "3148 9239BC40EBEA8BAC",
         ["tile rug"] = "3068 2A13E10F10D663D6",
-        ["tile chest"] = "3432 BD8FB76AB251B8E0",
+        ["tile chest"] = "3448 8C86D94FCE71305D",
         ["tile balloon"] = "2976 53A811D1E568FDBF",
         ["tile ruin"] = "3036 8BDB43E0535B1C12",
     };
