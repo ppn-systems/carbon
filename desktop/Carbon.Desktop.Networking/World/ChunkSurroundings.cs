@@ -42,6 +42,9 @@ internal sealed class ChunkSurroundings
     public void BeginLocked(ChunkWorld2D world)
     {
         _construction.ClearLocked();
+
+        // The world left behind keeps nothing made ahead for us (ADR-214).
+        _ring.World?.ReleaseStream(0);
         _sites = new GeneratedSiteStreamer(world);
     }
 
@@ -87,6 +90,7 @@ internal sealed class ChunkSurroundings
     {
         _fetch.Requests.Reset();
         _sites = null;
+        _ring.World?.ReleaseStream(0);
         _ring.Reset();
     }
 
