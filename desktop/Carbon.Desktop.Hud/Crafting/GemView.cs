@@ -51,7 +51,7 @@ internal sealed class GemView
         _stage.Arrive((float)context.Now);
     }
 
-    public void DrawSkin(in ForgeFrame frame, in GemPlan plan, Gem shown, Gem picked)
+    public void DrawSkin(in ForgeFrame frame, in GemPlan plan, Gem shown)
     {
         ForgeContext forge = frame.Forge;
         Vector2? mouse = frame.Window.Mouse;
@@ -71,7 +71,7 @@ internal sealed class GemView
 
         if (plan.Sockets > 0 && !plan.Drill.IsOffered)
         {
-            GemShelf.DrawSkin(in frame, shown, picked);
+            GemShelf.DrawSkin(in frame, shown);
         }
 
         for (int i = 0; plan.Need > 0 && i <= plan.Need; i++)

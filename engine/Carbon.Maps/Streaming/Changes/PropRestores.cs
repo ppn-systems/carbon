@@ -14,6 +14,9 @@ public sealed class PropRestores
     private readonly ChunkRevision _revision;
     private readonly Dictionary<int, long> _atUnixMs = [];
 
+    private DueTimes? _due;
+    private int _slot;
+
     internal PropRestores(ChunkRevision revision) => _revision = revision;
 
     /// <summary>Gets how many props wait for their time.</summary>
@@ -24,7 +27,7 @@ public sealed class PropRestores
     /// <summary>Has the broken prop on a local tile come back at <paramref name="atUnixMs"/>.</summary>
     public void Schedule(int localX, int localY, long atUnixMs)
     {
-        _atUnixMs[ChunkDelta.ToLocalIndex(localX, localY)] = atUnixMs;
+        this.WaitUntil(ChunkDelta.ToLocalIndex(localX, localY), atUnixMs);
         _revision.Raise();
     }
 
@@ -43,5 +46,34 @@ public sealed class PropRestores
 
     internal void Forget(int key) => _ = _atUnixMs.Remove(key);
 
-    internal void Restore(int key, long atUnixMs) => _atUnixMs[key] = atUnixMs;
+    internal void Restore(int key, long atUnixMs) => this.WaitUntil(key, atUnixMs);
+
+    /// <summary>Says from now on in <paramref name="due"/>, at <paramref name="slot"/>, when a prop is due here.</summary>
+    internal void ReportTo(int slot, DueTimes due)
+    {
+        _slot = slot;
+        _due = due;
+        this.ReportEarliest();
+    }
+
+    /// <summary>Reports the first time anew, once the props that were due are dealt with.</summary>
+    internal void ReportEarliest()
+    {
+        ulong earliest = DueTimes.Never;
+        foreach (KeyValuePair<int, long> entry in _atUnixMs)
+        {
+            earliest = Math.Min(earliest, TimeOf(entry.Value));
+        }
+
+        _due?.Set(_slot, earliest);
+    }
+
+    /// <summary>Gets a real time as <see cref="DueTimes"/> keeps it.</summary>
+    internal static ulong TimeOf(long unixMs) => (ulong)Math.Max(0L, unixMs);
+
+    private void WaitUntil(int key, long atUnixMs)
+    {
+        _atUnixMs[key] = atUnixMs;
+        _due?.Expect(_slot, TimeOf(atUnixMs));
+    }
 }

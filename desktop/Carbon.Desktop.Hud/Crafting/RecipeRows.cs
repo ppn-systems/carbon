@@ -97,6 +97,11 @@ internal sealed class RecipeRows
                 ItemCellState.OfStack(world.Items.Rules, row.Recipe.Output.ItemId, row.Recipe.Output.Quantity),
                 mouse is { } point && rect.Contains(point),
                 row.Recipe.Id == _pane.RecipeId);
+            if (this.ShowsIngredients(world, in row))
+            {
+                RecipeRowIngredients.DrawSkin(spriteBatch, skin, in rect, row.Recipe);
+            }
+
             if (_pane.Marks.IsPinned(row.Recipe.Id))
             {
                 UiPixelGlyphs.Draw(spriteBatch, skin, UiPixelGlyph.Star, new Vector2(rect.Right - 9f, rect.Y + 11f), UiPalette.TextWarm);
@@ -112,6 +117,10 @@ internal sealed class RecipeRows
         foreach (ShownRecipe row in this.Shown(in layout, world))
         {
             ItemRow.DrawIcon(batch, art, row.Rect, ItemCellState.OfStack(world.Items.Rules, row.Recipe.Output.ItemId), time, quality);
+            if (this.ShowsIngredients(world, in row))
+            {
+                RecipeRowIngredients.Draw(batch, art, world, _browser.Bag, row.Rect, row.Recipe, time, quality);
+            }
         }
     }
 
@@ -147,7 +156,8 @@ internal sealed class RecipeRows
                 label,
                 _notes.Get(row.Shown, world.Items, recipe, outlook.Plan, bag, _stored),
                 right: 14f,
-                cellText: false);
+                cellText: false,
+                secondRight: this.ShowsIngredients(world, in row) ? RecipeRowIngredients.Room(recipe) : 0f);
         }
 
         if (_browser.List.Count == 0)
@@ -176,6 +186,10 @@ internal sealed class RecipeRows
         (itemId, quantity) = (recipe.Output.ItemId, recipe.Output.Quantity);
         return true;
     }
+
+    // Two recipes that make one thing read alike: their rows show what each of them takes.
+    private bool ShowsIngredients(IWorldReadModel world, in ShownRecipe row) =>
+        _browser.List.SharesOutput(world.Items.Rules.Recipes.All, _browser.List.Range.First + row.Shown);
 
     private UiRowList Rows(in PlayerModalLayout layout) => new(GetListBounds(in layout), ItemRow.Height, ItemRow.Pitch, _browser.List.Range);
 

@@ -53,6 +53,42 @@ public sealed class HouseThingTests
     }
 
     [Fact]
+    public void No_house_hangs_the_same_thing_twice()
+    {
+        // Two homes under one roof, each with its own run of south wall.
+        ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
+        _ = world.Chunks.GetOrCreate(0, 0);
+        for (int y = 10; y <= 16; y++)
+        {
+            for (int x = 4; x <= 30; x++)
+            {
+                bool rim = x is 4 or 17 or 30 || y is 10 or 16;
+                StructureKind kind = x is 10 or 23 && y == 16 ? StructureKind.WoodDoor : rim ? StructureKind.WoodWall : StructureKind.StoneFloor;
+                world.Buildings.ForcePlaceStructure(x, y, kind);
+            }
+        }
+
+        world.Buildings.ForcePlaceStructure(5, 11, StructureKind.WoodBed);
+        world.Buildings.ForcePlaceStructure(18, 11, StructureKind.WoodBed);
+        Houses houses = new(Tile, world.Generator);
+        houses.Shelf.Use(ShippedHouseThings.All);
+
+        houses.Survey.Refresh(world.Buildings, new ViewBounds(0f, 0f, 40f * Tile, 30f * Tile));
+
+        List<string> hung = [];
+        for (int room = 0; room < houses.InView.RoomCount; room++)
+        {
+            foreach (WallThing thing in houses.Fronts.ThingsOf(room))
+            {
+                hung.Add(thing.Art.Id);
+            }
+        }
+
+        houses.InView.BuildingCount.Should().Be(1);
+        hung.Should().HaveCountGreaterThan(2).And.OnlyHaveUniqueItems();
+    }
+
+    [Fact]
     public void No_thing_of_a_house_covers_a_door_window_or_sign()
     {
         int seen = 0;
