@@ -70,8 +70,7 @@ internal sealed class TitleButtons
     internal bool MarksUnnamedHero => _chip.IsUnnamed;
 
     /// <summary>
-    /// Words the buttons in the language in use. Language is a sign and Profile a face and a name, so each has a caption
-    /// of its own.
+    /// Words the buttons in the language in use. Language is a sign and Profile a face, so each has a caption of its own.
     /// </summary>
     public void Relabel()
     {
@@ -110,8 +109,8 @@ internal sealed class TitleButtons
         this.Place(StartMenuAction.Quit, new RectangleF(quitX, y, x + buttonWidth - quitX, utilityHeight), arrival.Row);
         float languageX = MathF.Max(12f, x - utilityGap - utilityHeight);
         this.Place(StartMenuAction.Language, new RectangleF(languageX, y, utilityHeight, utilityHeight), arrival.Row);
-        float profileX = MathF.Min(width - TitleHeroChip.Width - 12f, x + buttonWidth + utilityGap);
-        this.Place(StartMenuAction.Profile, new RectangleF(profileX, y, TitleHeroChip.Width, utilityHeight), arrival.Row);
+        float profileX = MathF.Min(width - utilityHeight - 12f, x + buttonWidth + utilityGap);
+        this.Place(StartMenuAction.Profile, new RectangleF(profileX, y, utilityHeight, utilityHeight), arrival.Row);
 
         float totalHeight = y + utilityHeight - top + (statusShown ? 52f : 0f);
         return new RectangleF(x, top, buttonWidth, totalHeight);
@@ -156,11 +155,9 @@ internal sealed class TitleButtons
     public void DrawTexts(SpriteBatch spriteBatch, BitmapFont font, BitmapFont captionFont)
     {
         _ring.DrawTexts(spriteBatch, font);
-        MenuButton profile = _buttons[(int)StartMenuAction.Profile];
-        _chip.DrawName(spriteBatch, font, profile);
         if (this.ShowsProfileCaption)
         {
-            DrawCaption(spriteBatch, captionFont, _profileCaption, profile);
+            DrawCaption(spriteBatch, captionFont, _profileCaption, _buttons[(int)StartMenuAction.Profile]);
         }
 
         if (this.ShowsLanguageCaption)

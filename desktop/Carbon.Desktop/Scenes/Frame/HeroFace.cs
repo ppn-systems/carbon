@@ -36,7 +36,7 @@ internal sealed class HeroFace(MenuFlow flow)
         }
 
         // No server has sent its catalog before the first join, so the shipped one says what the look is.
-        RaceCatalog races = flow.Session.Races.Current ?? (_shipped ??= RaceCatalog.LoadShippedDefaults());
+        RaceCatalog races = flow.Session.Races?.Current ?? (_shipped ??= RaceCatalog.LoadShippedDefaults());
         if (!CharacterLookResolver.TryResolve(art, races, this.Hero.Look, out CompiledVectorRig? rig, out CharacterPalette palette) || rig is null)
         {
             return false;

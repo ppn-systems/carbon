@@ -229,225 +229,228 @@ public sealed partial class JoinCardTests : JoinTestsStage
             """,
         ("login", false) =>
             """
-            Login [400,189,480,342] focus Password status -
-            skins [432,289,302,34] [744,289,104,34] [432,355,416,38] [432,428,22,22] [432,473,202,40] [646,473,202,40]
-            shapes [427,350,426,48] [435.8,433.1,14.3,11.9]
-            texts 'login.server.custom'@570,261 'login.back'@493,483 'server_join.login_subtitle kestrel'@442,297
-              'server_join.change_name'@704,296 'login.field.password'@432,332 'login.hint.password'@464,364
-              'login.remember_me'@464,429 'login.remember_note'@464,450 'server_join.login_enter'@655,483
+            Login [400,184,480,352] focus Password status -
+            skins [744,284,104,34] [432,350,416,38] [432,423,22,22] [432,478,202,40] [646,478,202,40]
+            shapes [438.1,293.2,13.9,15.6] [432,322,416,1] [427,345,426,48] [435.8,428.1,14.3,11.9]
+            texts 'login.server.custom'@570,256 'login.back'@493,488 'server_join.login_subtitle kest..'@466,292
+              'server_join.change_name'@704,291 'login.field.password'@432,327 'login.hint.password'@464,359
+              'login.remember_me'@464,424 'login.remember_note'@464,445 'server_join.login_enter'@655,488
             tab Password>ShowPassword>RememberMe>Submit>Back>ChangeName>Password
             shift-tab Password>ChangeName>Back>Submit>RememberMe>ShowPassword>Password
             """,
         ("login", true) =>
             """
-            Login [400,162,480,396] focus Password status -
-            skins [432,262,296,36] [738,262,110,36] [432,316,302,34] [744,316,104,34] [432,382,416,38] [432,455,22,22]
-              [432,500,202,40] [646,500,202,40]
-            shapes [432,307,416,1] [427,377,426,48] [435.8,460.1,14.3,11.9]
-            texts 'login.server.custom'@570,234 'login.back'@493,510 'login.continue_as magpie'@484,270
-              'server_join.clear_saved'@701,270 'server_join.login_subtitle kestrel'@442,324 'server_join.change_name'@704,323
-              'login.field.password'@432,359 'login.hint.password'@464,391 'login.remember_me'@464,456 'login.remember_note'@464,477
-              'server_join.login_enter'@655,510
+            Login [400,157,480,406] focus Password status -
+            skins [432,257,296,36] [738,257,110,36] [744,311,104,34] [432,377,416,38] [432,450,22,22] [432,505,202,40]
+              [646,505,202,40]
+            shapes [432,302,416,1] [438.1,320.2,13.9,15.6] [432,349,416,1] [427,372,426,48] [435.8,455.1,14.3,11.9]
+            texts 'login.server.custom'@570,229 'login.back'@493,515 'login.continue_as magpie'@484,265
+              'server_join.clear_saved'@701,265 'server_join.login_subtitle kest..'@466,319 'server_join.change_name'@704,318
+              'login.field.password'@432,354 'login.hint.password'@464,386 'login.remember_me'@464,451 'login.remember_note'@464,472
+              'server_join.login_enter'@655,515
             tab Password>ShowPassword>RememberMe>Submit>Back>ChangeName>Continue>Forget>Password
             shift-tab Password>Forget>Continue>ChangeName>Back>Submit>RememberMe>ShowPassword>Password
             """,
         ("login notice", false) =>
             """
-            Login [400,173,480,374] focus Password status file.notice
-            skins [432,273,302,34] [744,273,104,34] [432,339,416,38] [432,412,22,22] [432,457,202,40] [646,457,202,40]
-            shapes [427,334,426,48] [435.8,417.1,14.3,11.9]
-            texts 'login.server.custom'@570,245 'login.back'@493,467 'server_join.login_subtitle kestrel'@442,281
-              'server_join.change_name'@704,280 'login.field.password'@432,316 'login.hint.password'@464,348
-              'login.remember_me'@464,413 'login.remember_note'@464,434 'server_join.login_enter'@655,467
+            Login [400,168,480,384] focus Password status file.notice
+            skins [744,268,104,34] [432,334,416,38] [432,407,22,22] [432,462,202,40] [646,462,202,40]
+            shapes [438.1,277.2,13.9,15.6] [432,306,416,1] [427,329,426,48] [435.8,412.1,14.3,11.9]
+            texts 'login.server.custom'@570,240 'login.back'@493,472 'server_join.login_subtitle kest..'@466,276
+              'server_join.change_name'@704,275 'login.field.password'@432,311 'login.hint.password'@464,343
+              'login.remember_me'@464,408 'login.remember_note'@464,429 'server_join.login_enter'@655,472
             tab Password>ShowPassword>RememberMe>Submit>Back>ChangeName>Password
             shift-tab Password>ChangeName>Back>Submit>RememberMe>ShowPassword>Password
             """,
         ("login notice", true) =>
             """
-            Login [400,146,480,428] focus Password status file.notice
-            skins [432,246,296,36] [738,246,110,36] [432,300,302,34] [744,300,104,34] [432,366,416,38] [432,439,22,22]
-              [432,484,202,40] [646,484,202,40]
-            shapes [432,291,416,1] [427,361,426,48] [435.8,444.1,14.3,11.9]
-            texts 'login.server.custom'@570,218 'login.back'@493,494 'login.continue_as magpie'@484,254
-              'server_join.clear_saved'@701,254 'server_join.login_subtitle kestrel'@442,308 'server_join.change_name'@704,307
-              'login.field.password'@432,343 'login.hint.password'@464,375 'login.remember_me'@464,440 'login.remember_note'@464,461
-              'server_join.login_enter'@655,494
+            Login [400,141,480,438] focus Password status file.notice
+            skins [432,241,296,36] [738,241,110,36] [744,295,104,34] [432,361,416,38] [432,434,22,22] [432,489,202,40]
+              [646,489,202,40]
+            shapes [432,286,416,1] [438.1,304.2,13.9,15.6] [432,333,416,1] [427,356,426,48] [435.8,439.1,14.3,11.9]
+            texts 'login.server.custom'@570,213 'login.back'@493,499 'login.continue_as magpie'@484,249
+              'server_join.clear_saved'@701,249 'server_join.login_subtitle kest..'@466,303 'server_join.change_name'@704,302
+              'login.field.password'@432,338 'login.hint.password'@464,370 'login.remember_me'@464,435 'login.remember_note'@464,456
+              'server_join.login_enter'@655,499
             tab Password>ShowPassword>RememberMe>Submit>Back>ChangeName>Continue>Forget>Password
             shift-tab Password>Forget>Continue>ChangeName>Back>Submit>RememberMe>ShowPassword>Password
             """,
         ("register", false) =>
             """
-            Register [400,145,480,430] focus Password status -
-            skins [432,245,302,34] [744,245,104,34] [432,311,416,38] [432,399,416,38] [432,472,22,22] [432,517,202,40]
-              [646,517,202,40]
-            shapes [427,306,426,48] [822.4,410.2,19.1,15.5] [442,410.8,12,15.2] [435.8,477.1,14.3,11.9]
-            texts 'login.server.custom'@570,217 'login.back'@493,527 'server_join.register_subtitle kes..'@442,253
-              'server_join.change_name'@704,252 'login.field.password'@432,288 'login.hint.password'@464,320
-              'login.field.confirm'@432,376 'login.remember_me'@464,473 'login.remember_note'@464,494
-              'server_join.register_enter'@643,527
+            Register [400,140,480,440] focus Password status -
+            skins [744,240,104,34] [432,306,416,38] [432,394,416,38] [432,467,22,22] [432,522,202,40] [646,522,202,40]
+            shapes [438.1,249.2,13.9,15.6] [432,278,416,1] [427,301,426,48] [822.4,405.2,19.1,15.5] [442,405.8,12,15.2]
+              [435.8,472.1,14.3,11.9]
+            texts 'login.server.custom'@570,212 'login.back'@493,532 'server_join.register_subtitle k..'@466,248
+              'server_join.change_name'@704,247 'login.field.password'@432,283 'login.hint.password'@464,315
+              'login.field.confirm'@432,371 'login.remember_me'@464,468 'login.remember_note'@464,489
+              'server_join.register_enter'@643,532
             tab Password>ShowPassword>Confirm>RememberMe>Submit>Back>ChangeName>Password
             shift-tab Password>ChangeName>Back>Submit>RememberMe>Confirm>ShowPassword>Password
             """,
         ("register", true) =>
             """
-            Register [400,118,480,484] focus Password status -
-            skins [432,218,296,36] [738,218,110,36] [432,272,302,34] [744,272,104,34] [432,338,416,38] [432,426,416,38]
-              [432,499,22,22] [432,544,202,40] [646,544,202,40]
-            shapes [432,263,416,1] [427,333,426,48] [822.4,437.2,19.1,15.5] [442,437.8,12,15.2] [435.8,504.1,14.3,11.9]
-            texts 'login.server.custom'@570,190 'login.back'@493,554 'login.continue_as magpie'@484,226
-              'server_join.clear_saved'@701,226 'server_join.register_subtitle kes..'@442,280 'server_join.change_name'@704,279
-              'login.field.password'@432,315 'login.hint.password'@464,347 'login.field.confirm'@432,403 'login.remember_me'@464,500
-              'login.remember_note'@464,521 'server_join.register_enter'@643,554
+            Register [400,113,480,494] focus Password status -
+            skins [432,213,296,36] [738,213,110,36] [744,267,104,34] [432,333,416,38] [432,421,416,38] [432,494,22,22]
+              [432,549,202,40] [646,549,202,40]
+            shapes [432,258,416,1] [438.1,276.2,13.9,15.6] [432,305,416,1] [427,328,426,48] [822.4,432.2,19.1,15.5]
+              [442,432.8,12,15.2] [435.8,499.1,14.3,11.9]
+            texts 'login.server.custom'@570,185 'login.back'@493,559 'login.continue_as magpie'@484,221
+              'server_join.clear_saved'@701,221 'server_join.register_subtitle k..'@466,275 'server_join.change_name'@704,274
+              'login.field.password'@432,310 'login.hint.password'@464,342 'login.field.confirm'@432,398 'login.remember_me'@464,495
+              'login.remember_note'@464,516 'server_join.register_enter'@643,559
             tab Password>ShowPassword>Confirm>RememberMe>Submit>Back>ChangeName>Continue>Forget>Password
             shift-tab Password>Forget>Continue>ChangeName>Back>Submit>RememberMe>Confirm>ShowPassword>Password
             """,
         ("register notice", false) =>
             """
-            Register [400,129,480,462] focus Password status file.notice
-            skins [432,229,302,34] [744,229,104,34] [432,295,416,38] [432,383,416,38] [432,456,22,22] [432,501,202,40]
-              [646,501,202,40]
-            shapes [427,290,426,48] [822.4,394.2,19.1,15.5] [442,394.8,12,15.2] [435.8,461.1,14.3,11.9]
-            texts 'login.server.custom'@570,201 'login.back'@493,511 'server_join.register_subtitle kes..'@442,237
-              'server_join.change_name'@704,236 'login.field.password'@432,272 'login.hint.password'@464,304
-              'login.field.confirm'@432,360 'login.remember_me'@464,457 'login.remember_note'@464,478
-              'server_join.register_enter'@643,511
+            Register [400,124,480,472] focus Password status file.notice
+            skins [744,224,104,34] [432,290,416,38] [432,378,416,38] [432,451,22,22] [432,506,202,40] [646,506,202,40]
+            shapes [438.1,233.2,13.9,15.6] [432,262,416,1] [427,285,426,48] [822.4,389.2,19.1,15.5] [442,389.8,12,15.2]
+              [435.8,456.1,14.3,11.9]
+            texts 'login.server.custom'@570,196 'login.back'@493,516 'server_join.register_subtitle k..'@466,232
+              'server_join.change_name'@704,231 'login.field.password'@432,267 'login.hint.password'@464,299
+              'login.field.confirm'@432,355 'login.remember_me'@464,452 'login.remember_note'@464,473
+              'server_join.register_enter'@643,516
             tab Password>ShowPassword>Confirm>RememberMe>Submit>Back>ChangeName>Password
             shift-tab Password>ChangeName>Back>Submit>RememberMe>Confirm>ShowPassword>Password
             """,
         ("register notice", true) =>
             """
-            Register [400,102,480,516] focus Password status file.notice
-            skins [432,202,296,36] [738,202,110,36] [432,256,302,34] [744,256,104,34] [432,322,416,38] [432,410,416,38]
-              [432,483,22,22] [432,528,202,40] [646,528,202,40]
-            shapes [432,247,416,1] [427,317,426,48] [822.4,421.2,19.1,15.5] [442,421.8,12,15.2] [435.8,488.1,14.3,11.9]
-            texts 'login.server.custom'@570,174 'login.back'@493,538 'login.continue_as magpie'@484,210
-              'server_join.clear_saved'@701,210 'server_join.register_subtitle kes..'@442,264 'server_join.change_name'@704,263
-              'login.field.password'@432,299 'login.hint.password'@464,331 'login.field.confirm'@432,387 'login.remember_me'@464,484
-              'login.remember_note'@464,505 'server_join.register_enter'@643,538
+            Register [400,97,480,526] focus Password status file.notice
+            skins [432,197,296,36] [738,197,110,36] [744,251,104,34] [432,317,416,38] [432,405,416,38] [432,478,22,22]
+              [432,533,202,40] [646,533,202,40]
+            shapes [432,242,416,1] [438.1,260.2,13.9,15.6] [432,289,416,1] [427,312,426,48] [822.4,416.2,19.1,15.5]
+              [442,416.8,12,15.2] [435.8,483.1,14.3,11.9]
+            texts 'login.server.custom'@570,169 'login.back'@493,543 'login.continue_as magpie'@484,205
+              'server_join.clear_saved'@701,205 'server_join.register_subtitle k..'@466,259 'server_join.change_name'@704,258
+              'login.field.password'@432,294 'login.hint.password'@464,326 'login.field.confirm'@432,382 'login.remember_me'@464,479
+              'login.remember_note'@464,500 'server_join.register_enter'@643,543
             tab Password>ShowPassword>Confirm>RememberMe>Submit>Back>ChangeName>Continue>Forget>Password
             shift-tab Password>Forget>Continue>ChangeName>Back>Submit>RememberMe>Confirm>ShowPassword>Password
             """,
         ("signing in", false) =>
             """
-            Login [400,173,480,374] focus Password status login.status.signing_in
-            skins [432,273,302,34] [744,273,104,34] [432,339,416,38] [432,412,22,22] [432,457,202,40] [646,457,202,40]
-            shapes [427,334,426,48] [435.8,417.1,14.3,11.9] [666.2,468.4,3.6,3.1] [661.3,470.5,3.6,3.1] [671.1,470.5,3.6,3.1]
-              [659.2,475.4,3.6,3.1] [673.2,475.4,3.6,3.1] [661.3,480.4,3.6,3.1] [671.1,480.4,3.6,3.1] [666.2,482.4,3.6,3.1]
-            texts 'login.server.custom'@570,245 'login.back'@493,467 'server_join.login_subtitle kestrel'@442,281
-              'server_join.change_name'@704,280 'login.field.password'@432,316 '*********'@464,348 'login.remember_me'@464,413
-              'login.remember_note'@464,434 'server_join.login_enter'@655,467
+            Login [400,168,480,384] focus Password status login.status.signing_in
+            skins [744,268,104,34] [432,334,416,38] [432,407,22,22] [432,462,202,40] [646,462,202,40]
+            shapes [438.1,277.2,13.9,15.6] [432,306,416,1] [427,329,426,48] [435.8,412.1,14.3,11.9] [666.2,473.4,3.6,3.1]
+              [661.3,475.5,3.6,3.1] [671.1,475.5,3.6,3.1] [659.2,480.4,3.6,3.1] [673.2,480.4,3.6,3.1] [661.3,485.4,3.6,3.1]
+              [671.1,485.4,3.6,3.1] [666.2,487.4,3.6,3.1]
+            texts 'login.server.custom'@570,240 'login.back'@493,472 'server_join.login_subtitle kest..'@466,276
+              'server_join.change_name'@704,275 'login.field.password'@432,311 '*********'@464,343 'login.remember_me'@464,408
+              'login.remember_note'@464,429 'server_join.login_enter'@655,472
             tab Password>Password
             shift-tab Password>Password
             """,
         ("signing in", true) =>
             """
-            Login [400,146,480,428] focus Password status login.status.signing_in
-            skins [432,246,296,36] [738,246,110,36] [432,300,302,34] [744,300,104,34] [432,366,416,38] [432,439,22,22]
-              [432,484,202,40] [646,484,202,40]
-            shapes [432,291,416,1] [427,361,426,48] [435.8,444.1,14.3,11.9] [666.2,495.4,3.6,3.1] [661.3,497.5,3.6,3.1]
-              [671.1,497.5,3.6,3.1] [659.2,502.4,3.6,3.1] [673.2,502.4,3.6,3.1] [661.3,507.4,3.6,3.1] [671.1,507.4,3.6,3.1]
-              [666.2,509.4,3.6,3.1]
-            texts 'login.server.custom'@570,218 'login.back'@493,494 'login.continue_as magpie'@484,254
-              'server_join.clear_saved'@701,254 'server_join.login_subtitle kestrel'@442,308 'server_join.change_name'@704,307
-              'login.field.password'@432,343 '*********'@464,375 'login.remember_me'@464,440 'login.remember_note'@464,461
-              'server_join.login_enter'@655,494
+            Login [400,141,480,438] focus Password status login.status.signing_in
+            skins [432,241,296,36] [738,241,110,36] [744,295,104,34] [432,361,416,38] [432,434,22,22] [432,489,202,40]
+              [646,489,202,40]
+            shapes [432,286,416,1] [438.1,304.2,13.9,15.6] [432,333,416,1] [427,356,426,48] [435.8,439.1,14.3,11.9]
+              [666.2,500.4,3.6,3.1] [661.3,502.5,3.6,3.1] [671.1,502.5,3.6,3.1] [659.2,507.4,3.6,3.1] [673.2,507.4,3.6,3.1]
+              [661.3,512.4,3.6,3.1] [671.1,512.4,3.6,3.1] [666.2,514.4,3.6,3.1]
+            texts 'login.server.custom'@570,213 'login.back'@493,499 'login.continue_as magpie'@484,249
+              'server_join.clear_saved'@701,249 'server_join.login_subtitle kest..'@466,303 'server_join.change_name'@704,302
+              'login.field.password'@432,338 '*********'@464,370 'login.remember_me'@464,435 'login.remember_note'@464,456
+              'server_join.login_enter'@655,499
             tab Password>Password
             shift-tab Password>Password
             """,
         ("registering", false) =>
             """
-            Register [400,129,480,462] focus Password status login.status.registering
-            skins [432,229,302,34] [744,229,104,34] [432,295,416,38] [432,383,416,38] [432,456,22,22] [432,501,202,40]
-              [646,501,202,40]
-            shapes [427,290,426,48] [700,343,34,5] [738,343,34,5] [776,343,34,5] [814,343,34,5] [822.4,394.2,19.1,15.5]
-              [442,394.8,12,15.2] [793,396.2,14,11.6] [435.8,461.1,14.3,11.9] [666.2,512.4,3.6,3.1] [661.3,514.5,3.6,3.1]
-              [671.1,514.5,3.6,3.1] [659.2,519.4,3.6,3.1] [673.2,519.4,3.6,3.1] [661.3,524.4,3.6,3.1] [671.1,524.4,3.6,3.1]
-              [666.2,526.4,3.6,3.1]
-            texts 'login.server.custom'@570,201 'login.back'@493,511 'server_join.register_subtitle kes..'@442,237
-              'server_join.change_name'@704,236 'login.field.password'@432,272 '*********'@464,304 'login.strength.label
-              login.strength.fair'@432,337 'login.field.confirm'@432,360 '*********'@464,392 'login.passwords_match'@432,425
-              'login.remember_me'@464,457 'login.remember_note'@464,478 'server_join.register_enter'@643,511
+            Register [400,124,480,472] focus Password status login.status.registering
+            skins [744,224,104,34] [432,290,416,38] [432,378,416,38] [432,451,22,22] [432,506,202,40] [646,506,202,40]
+            shapes [438.1,233.2,13.9,15.6] [432,262,416,1] [427,285,426,48] [700,338,34,5] [738,338,34,5] [776,338,34,5]
+              [814,338,34,5] [822.4,389.2,19.1,15.5] [442,389.8,12,15.2] [793,391.2,14,11.6] [435.8,456.1,14.3,11.9]
+              [666.2,517.4,3.6,3.1] [661.3,519.5,3.6,3.1] [671.1,519.5,3.6,3.1] [659.2,524.4,3.6,3.1] [673.2,524.4,3.6,3.1]
+              [661.3,529.4,3.6,3.1] [671.1,529.4,3.6,3.1] [666.2,531.4,3.6,3.1]
+            texts 'login.server.custom'@570,196 'login.back'@493,516 'server_join.register_subtitle k..'@466,232
+              'server_join.change_name'@704,231 'login.field.password'@432,267 '*********'@464,299 'login.strength.label
+              login.strength.fair'@432,332 'login.field.confirm'@432,355 '*********'@464,387 'login.passwords_match'@432,420
+              'login.remember_me'@464,452 'login.remember_note'@464,473 'server_join.register_enter'@643,516
             tab Password>Password
             shift-tab Password>Password
             """,
         ("registering", true) =>
             """
-            Register [400,102,480,516] focus Password status login.status.registering
-            skins [432,202,296,36] [738,202,110,36] [432,256,302,34] [744,256,104,34] [432,322,416,38] [432,410,416,38]
-              [432,483,22,22] [432,528,202,40] [646,528,202,40]
-            shapes [432,247,416,1] [427,317,426,48] [700,370,34,5] [738,370,34,5] [776,370,34,5] [814,370,34,5]
-              [822.4,421.2,19.1,15.5] [442,421.8,12,15.2] [793,423.2,14,11.6] [435.8,488.1,14.3,11.9] [666.2,539.4,3.6,3.1]
-              [661.3,541.5,3.6,3.1] [671.1,541.5,3.6,3.1] [659.2,546.4,3.6,3.1] [673.2,546.4,3.6,3.1] [661.3,551.4,3.6,3.1]
-              [671.1,551.4,3.6,3.1] [666.2,553.4,3.6,3.1]
-            texts 'login.server.custom'@570,174 'login.back'@493,538 'login.continue_as magpie'@484,210
-              'server_join.clear_saved'@701,210 'server_join.register_subtitle kes..'@442,264 'server_join.change_name'@704,263
-              'login.field.password'@432,299 '*********'@464,331 'login.strength.label login.strength.fair'@432,364
-              'login.field.confirm'@432,387 '*********'@464,419 'login.passwords_match'@432,452 'login.remember_me'@464,484
-              'login.remember_note'@464,505 'server_join.register_enter'@643,538
+            Register [400,97,480,526] focus Password status login.status.registering
+            skins [432,197,296,36] [738,197,110,36] [744,251,104,34] [432,317,416,38] [432,405,416,38] [432,478,22,22]
+              [432,533,202,40] [646,533,202,40]
+            shapes [432,242,416,1] [438.1,260.2,13.9,15.6] [432,289,416,1] [427,312,426,48] [700,365,34,5] [738,365,34,5]
+              [776,365,34,5] [814,365,34,5] [822.4,416.2,19.1,15.5] [442,416.8,12,15.2] [793,418.2,14,11.6] [435.8,483.1,14.3,11.9]
+              [666.2,544.4,3.6,3.1] [661.3,546.5,3.6,3.1] [671.1,546.5,3.6,3.1] [659.2,551.4,3.6,3.1] [673.2,551.4,3.6,3.1]
+              [661.3,556.4,3.6,3.1] [671.1,556.4,3.6,3.1] [666.2,558.4,3.6,3.1]
+            texts 'login.server.custom'@570,169 'login.back'@493,543 'login.continue_as magpie'@484,205
+              'server_join.clear_saved'@701,205 'server_join.register_subtitle k..'@466,259 'server_join.change_name'@704,258
+              'login.field.password'@432,294 '*********'@464,326 'login.strength.label login.strength.fair'@432,359
+              'login.field.confirm'@432,382 '*********'@464,414 'login.passwords_match'@432,447 'login.remember_me'@464,479
+              'login.remember_note'@464,500 'server_join.register_enter'@643,543
             tab Password>Password
             shift-tab Password>Password
             """,
         ("continuing as", false) =>
             """
-            Login [400,173,480,374] focus Continue status login.status.continuing magpie
-            skins [432,273,302,34] [744,273,104,34] [432,339,416,38] [432,412,22,22] [432,457,202,40] [646,457,202,40]
-            shapes [822.4,350.2,19.1,15.5] [442,350.8,12,15.2] [435.8,417.1,14.3,11.9]
-            texts 'login.server.custom'@570,245 'login.back'@493,467 'server_join.login_subtitle magpie'@442,281
-              'server_join.change_name'@704,280 'login.field.password'@432,316 'login.hint.password'@464,348
-              'login.remember_me'@464,413 'login.remember_note'@464,434 'server_join.login_enter'@655,467
+            Login [400,168,480,384] focus Continue status login.status.continuing magpie
+            skins [744,268,104,34] [432,334,416,38] [432,407,22,22] [432,462,202,40] [646,462,202,40]
+            shapes [438.1,277.2,13.9,15.6] [432,306,416,1] [822.4,345.2,19.1,15.5] [442,345.8,12,15.2] [435.8,412.1,14.3,11.9]
+            texts 'login.server.custom'@570,240 'login.back'@493,472 'server_join.login_subtitle magpie'@466,276
+              'server_join.change_name'@704,275 'login.field.password'@432,311 'login.hint.password'@464,343
+              'login.remember_me'@464,408 'login.remember_note'@464,429 'server_join.login_enter'@655,472
             tab Continue>Continue
             shift-tab Continue>Continue
             """,
         ("login refused", false) =>
             """
-            Login [400,173,480,374] focus Password status auth.credentials_required
-            skins [432,273,302,34] [744,273,104,34] [432,339,416,38] [432,412,22,22] [432,457,202,40] [646,457,202,40]
-            shapes [427,334,426,48] [432,383.2,12,11.7] [435.8,417.1,14.3,11.9]
-            texts 'login.server.custom'@570,245 'login.back'@493,467 'server_join.login_subtitle kestrel'@442,281
-              'server_join.change_name'@704,280 'login.field.password'@432,316 'login.hint.password'@464,348
-              'login.error.password_required'@450,381 'login.remember_me'@464,413 'login.remember_note'@464,434
-              'server_join.login_enter'@655,467
+            Login [400,168,480,384] focus Password status auth.credentials_required
+            skins [744,268,104,34] [432,334,416,38] [432,407,22,22] [432,462,202,40] [646,462,202,40]
+            shapes [438.1,277.2,13.9,15.6] [432,306,416,1] [427,329,426,48] [432,378.2,12,11.7] [435.8,412.1,14.3,11.9]
+            texts 'login.server.custom'@570,240 'login.back'@493,472 'server_join.login_subtitle kest..'@466,276
+              'server_join.change_name'@704,275 'login.field.password'@432,311 'login.hint.password'@464,343
+              'login.error.password_required'@450,376 'login.remember_me'@464,408 'login.remember_note'@464,429
+              'server_join.login_enter'@655,472
             tab Password>ShowPassword>RememberMe>Submit>Back>ChangeName>Password
             shift-tab Password>ChangeName>Back>Submit>RememberMe>ShowPassword>Password
             """,
         ("login refused", true) =>
             """
-            Login [400,146,480,428] focus Password status auth.credentials_required
-            skins [432,246,296,36] [738,246,110,36] [432,300,302,34] [744,300,104,34] [432,366,416,38] [432,439,22,22]
-              [432,484,202,40] [646,484,202,40]
-            shapes [432,291,416,1] [427,361,426,48] [432,410.2,12,11.7] [435.8,444.1,14.3,11.9]
-            texts 'login.server.custom'@570,218 'login.back'@493,494 'login.continue_as magpie'@484,254
-              'server_join.clear_saved'@701,254 'server_join.login_subtitle kestrel'@442,308 'server_join.change_name'@704,307
-              'login.field.password'@432,343 'login.hint.password'@464,375 'login.error.password_required'@450,408
-              'login.remember_me'@464,440 'login.remember_note'@464,461 'server_join.login_enter'@655,494
+            Login [400,141,480,438] focus Password status auth.credentials_required
+            skins [432,241,296,36] [738,241,110,36] [744,295,104,34] [432,361,416,38] [432,434,22,22] [432,489,202,40]
+              [646,489,202,40]
+            shapes [432,286,416,1] [438.1,304.2,13.9,15.6] [432,333,416,1] [427,356,426,48] [432,405.2,12,11.7]
+              [435.8,439.1,14.3,11.9]
+            texts 'login.server.custom'@570,213 'login.back'@493,499 'login.continue_as magpie'@484,249
+              'server_join.clear_saved'@701,249 'server_join.login_subtitle kest..'@466,303 'server_join.change_name'@704,302
+              'login.field.password'@432,338 'login.hint.password'@464,370 'login.error.password_required'@450,403
+              'login.remember_me'@464,435 'login.remember_note'@464,456 'server_join.login_enter'@655,499
             tab Password>ShowPassword>RememberMe>Submit>Back>ChangeName>Continue>Forget>Password
             shift-tab Password>Forget>Continue>ChangeName>Back>Submit>RememberMe>ShowPassword>Password
             """,
         ("register refused", false) =>
             """
-            Register [400,129,480,462] focus Password status login.error.password_length
-            skins [432,229,302,34] [744,229,104,34] [432,295,416,38] [432,383,416,38] [432,456,22,22] [432,501,202,40]
-              [646,501,202,40]
-            shapes [427,290,426,48] [432,339.2,12,11.7] [822.4,394.2,19.1,15.5] [442,394.8,12,15.2] [435.8,461.1,14.3,11.9]
-            texts 'login.server.custom'@570,201 'login.back'@493,511 'server_join.register_subtitle kes..'@442,237
-              'server_join.change_name'@704,236 'login.field.password'@432,272 'login.hint.password'@464,304
-              'login.error.password_length'@450,337 'login.field.confirm'@432,360 'login.remember_me'@464,457
-              'login.remember_note'@464,478 'server_join.register_enter'@643,511
+            Register [400,124,480,472] focus Password status login.error.password_length
+            skins [744,224,104,34] [432,290,416,38] [432,378,416,38] [432,451,22,22] [432,506,202,40] [646,506,202,40]
+            shapes [438.1,233.2,13.9,15.6] [432,262,416,1] [427,285,426,48] [432,334.2,12,11.7] [822.4,389.2,19.1,15.5]
+              [442,389.8,12,15.2] [435.8,456.1,14.3,11.9]
+            texts 'login.server.custom'@570,196 'login.back'@493,516 'server_join.register_subtitle k..'@466,232
+              'server_join.change_name'@704,231 'login.field.password'@432,267 'login.hint.password'@464,299
+              'login.error.password_length'@450,332 'login.field.confirm'@432,355 'login.remember_me'@464,452
+              'login.remember_note'@464,473 'server_join.register_enter'@643,516
             tab Password>ShowPassword>Confirm>RememberMe>Submit>Back>ChangeName>Password
             shift-tab Password>ChangeName>Back>Submit>RememberMe>Confirm>ShowPassword>Password
             """,
         ("register refused", true) =>
             """
-            Register [400,102,480,516] focus Password status login.error.password_length
-            skins [432,202,296,36] [738,202,110,36] [432,256,302,34] [744,256,104,34] [432,322,416,38] [432,410,416,38]
-              [432,483,22,22] [432,528,202,40] [646,528,202,40]
-            shapes [432,247,416,1] [427,317,426,48] [432,366.2,12,11.7] [822.4,421.2,19.1,15.5] [442,421.8,12,15.2]
-              [435.8,488.1,14.3,11.9]
-            texts 'login.server.custom'@570,174 'login.back'@493,538 'login.continue_as magpie'@484,210
-              'server_join.clear_saved'@701,210 'server_join.register_subtitle kes..'@442,264 'server_join.change_name'@704,263
-              'login.field.password'@432,299 'login.hint.password'@464,331 'login.error.password_length'@450,364
-              'login.field.confirm'@432,387 'login.remember_me'@464,484 'login.remember_note'@464,505
-              'server_join.register_enter'@643,538
+            Register [400,97,480,526] focus Password status login.error.password_length
+            skins [432,197,296,36] [738,197,110,36] [744,251,104,34] [432,317,416,38] [432,405,416,38] [432,478,22,22]
+              [432,533,202,40] [646,533,202,40]
+            shapes [432,242,416,1] [438.1,260.2,13.9,15.6] [432,289,416,1] [427,312,426,48] [432,361.2,12,11.7]
+              [822.4,416.2,19.1,15.5] [442,416.8,12,15.2] [435.8,483.1,14.3,11.9]
+            texts 'login.server.custom'@570,169 'login.back'@493,543 'login.continue_as magpie'@484,205
+              'server_join.clear_saved'@701,205 'server_join.register_subtitle k..'@466,259 'server_join.change_name'@704,258
+              'login.field.password'@432,294 'login.hint.password'@464,326 'login.error.password_length'@450,359
+              'login.field.confirm'@432,382 'login.remember_me'@464,479 'login.remember_note'@464,500
+              'server_join.register_enter'@643,543
             tab Password>ShowPassword>Confirm>RememberMe>Submit>Back>ChangeName>Continue>Forget>Password
             shift-tab Password>Forget>Continue>ChangeName>Back>Submit>RememberMe>Confirm>ShowPassword>Password
             """,

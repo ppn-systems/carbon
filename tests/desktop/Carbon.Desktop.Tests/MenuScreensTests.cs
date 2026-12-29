@@ -200,7 +200,7 @@ public sealed class MenuScreensTests : IDisposable
         lang.Right.Should().BeLessThan(options.X);
         lang.Width.Should().Be(lang.Height);
         profile.X.Should().BeGreaterThan(quit.Right);
-        profile.Width.Should().Be(190f, "the hero's face and name are on it");
+        profile.Width.Should().Be(lang.Width, "the hero's face stands on a square like the globe's");
         profile.Height.Should().Be(lang.Height);
         (profile.X - quit.Right).Should().BeApproximately(options.X - lang.Right, 0.01f);
     }
