@@ -79,6 +79,7 @@ internal sealed class MinimapIconPainter
             case MinimapIconKind.OutpostFreed:
             case MinimapIconKind.Inn:
             case MinimapIconKind.Lighthouse:
+            case MinimapIconKind.HotSpring:
             default:
                 ActorGlyphs.DrawActorMarker(batch, icon.Kind, icon.Position);
                 break;

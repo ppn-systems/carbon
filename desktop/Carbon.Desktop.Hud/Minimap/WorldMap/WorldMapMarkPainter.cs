@@ -99,6 +99,9 @@ internal static class WorldMapMarkPainter
             case MapMarkKind.Lighthouse:
                 LandmarkGlyphs.DrawLighthouse(batch, at, LandmarkGlyphs.WorldMapCell);
                 break;
+            case MapMarkKind.HotSpring:
+                LandmarkGlyphs.DrawHotSpring(batch, at, LandmarkGlyphs.WorldMapCell);
+                break;
             case MapMarkKind.Party:
                 PartyMapMarkers.Draw(batch, at);
                 break;

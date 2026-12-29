@@ -9,6 +9,7 @@ using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Landmarks.Places;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World.Structures;
@@ -52,6 +53,12 @@ internal sealed class StationFires
 
             foreach ((int tx, int ty) in tiles)
             {
+                // A piece of many tiles shines and moves once, from its anchor.
+                if (kind == StructureKind.HotSpring && !IsAnchor(chunkWorld, tx, ty))
+                {
+                    continue;
+                }
+
                 Vector2 corner = new(tx * tileSize, ty * tileSize);
                 float seed = AmbientAnimator.Hash01(1847u, (tx * 7919) + ty);
                 if (scene.CollectLights)
@@ -60,7 +67,7 @@ internal sealed class StationFires
                     StationLights.Shine(lights, in light, corner + (light.Offset * scale), scene.Time, seed, scene.SteadyLight, in view, open);
                 }
 
-                if (InView(corner, tileSize, in view))
+                if (InView(corner, tileSize, kind == StructureKind.HotSpring ? SpringPool.Width : 1, in view))
                 {
                     DrawFire(batch, chunkWorld, kind, tx, ty, corner, scale, seed, in scene);
                 }
@@ -69,9 +76,12 @@ internal sealed class StationFires
     }
 
     // A station can draw a little over its own tile: the smoke above it and the ring around it.
-    private static bool InView(Vector2 corner, float tileSize, in RectangleF view) =>
-        corner.X + (tileSize * 2f) >= view.X && corner.X - tileSize <= view.X + view.Width &&
-        corner.Y + (tileSize * 2f) >= view.Y && corner.Y - tileSize <= view.Y + view.Height;
+    private static bool InView(Vector2 corner, float tileSize, int tiles, in RectangleF view) =>
+        corner.X + (tileSize * (tiles + 1)) >= view.X && corner.X - tileSize <= view.X + view.Width &&
+        corner.Y + (tileSize * (tiles + 1)) >= view.Y && corner.Y - tileSize <= view.Y + view.Height;
+
+    private static bool IsAnchor(ChunkWorld2D chunkWorld, int tx, int ty) =>
+        chunkWorld.Records.TryGetRecord(tx, ty, out StructureRecord record) && record.AnchorOffsetX == 0 && record.AnchorOffsetY == 0;
 
     private static void DrawFire(
         GeometryBatch batch, ChunkWorld2D chunkWorld, StructureKind kind, int tx, int ty, Vector2 corner, float scale, float seed,
@@ -108,6 +118,15 @@ internal sealed class StationFires
         else if (kind == StructureKind.Waystone)
         {
             WaystoneEffectRenderer.DrawRing(batch, corner + (new Vector2(16f, 8f) * scale), scene.Cell, scene.Time, seed, scene.Still);
+        }
+
+        else if (kind == StructureKind.HotSpring)
+        {
+            SpringPainter.DrawWater(batch, corner, scale, scene.Cell, scene.Time, seed, !scene.Rich);
+            if (scene.Rich && !scene.Still)
+            {
+                SpringPainter.DrawVeil(batch, corner, scale, scene.Time, seed, scene.Wind);
+            }
         }
 
         // Any other kind is a lamp: its picture is its art, it only shines.

@@ -138,7 +138,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
         ActorVisualEffectMask vfx = remote.VisualEffects;
         if (art is not null && hasRig && rig is not null)
         {
-            if (remote.Kind == EntityKind.Player && remote.EquippedWeaponId != 0 && !footing.Aboard && !remoteRiding)
+            if (remote.Kind == EntityKind.Player && remote.EquippedWeaponId != 0 && !footing.Aboard && !remoteRiding && !wade.InSpring)
             {
                 HeldItemLight.Add(lights, world, in remote, feel, animTime);
             }

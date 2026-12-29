@@ -1,0 +1,23 @@
+{"schemaVersion": 2, "structureType": 85, "id": "spring_lantern", "displayName": "Stone Lantern", "size": [1, 1], "palette": {},
+  "shapes": [
+    {"kind": "ellipse", "x": 16, "y": 28, "rx": 13, "ry": 4, "color": "#1F293744"},
+    {"kind": "polygon", "points": [[7, 24], [25, 24], [27, 30], [5, 30]], "color": "#6B707B", "outlineColor": "#2B2E36", "outlineThickness": 1.0},
+    {"kind": "rect", "x": 8, "y": 25, "w": 16, "h": 1.5, "color": "#9AA0AB"},
+    {"kind": "polygon", "points": [[13, 11], [19, 11], [20, 24], [12, 24]], "color": "#7D838E", "outlineColor": "#2B2E36", "outlineThickness": 1.0},
+    {"kind": "rect", "x": 13.5, "y": 12, "w": 2, "h": 11, "color": "#A4AAB5"},
+    {"kind": "polygon", "points": [[8, 8], [24, 8], [22, 12], [10, 12]], "color": "#8A909B", "outlineColor": "#2B2E36", "outlineThickness": 1.0},
+    {"kind": "rect", "x": 9, "y": -3, "w": 14, "h": 11, "color": "#2B2E36"},
+    {"kind": "rect", "x": 10, "y": -2, "w": 12, "h": 9, "color": "#767C87"},
+    {"kind": "rect", "x": 12, "y": -1, "w": 8, "h": 7, "color": "#3A2A18"},
+    {"kind": "rect", "x": 13, "y": 0, "w": 6, "h": 5, "color": "#F6A63A"},
+    {"kind": "rect", "x": 14, "y": 1, "w": 4, "h": 3, "color": "#FFDF8E"},
+    {"kind": "rect", "x": 15.6, "y": 0, "w": 0.9, "h": 5, "color": "#5C4022"},
+    {"kind": "polygon", "points": [[11, -10], [21, -10], [28, -3], [4, -3]], "color": "#5E636E", "outlineColor": "#24262D", "outlineThickness": 1.0},
+    {"kind": "polygon", "points": [[12, -9], [20, -9], [23, -6], [9, -6]], "color": "#EEF4FB"},
+    {"kind": "ellipse", "x": 16, "y": -9, "rx": 6, "ry": 2.2, "color": "#FFFFFF"},
+    {"kind": "ellipse", "x": 9, "y": -4.6, "rx": 4, "ry": 1.3, "color": "#EEF4FB"},
+    {"kind": "ellipse", "x": 23, "y": -4.6, "rx": 3.5, "ry": 1.2, "color": "#EEF4FB"},
+    {"kind": "ellipse", "x": 16, "y": -12.5, "rx": 2.4, "ry": 2.4, "color": "#7D838E", "outlineColor": "#2B2E36", "outlineThickness": 1.0},
+    {"kind": "ellipse", "x": 8, "y": 29, "rx": 4, "ry": 1.8, "color": "#EEF4FB"}
+  ]
+}

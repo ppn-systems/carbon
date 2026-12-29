@@ -10,7 +10,7 @@ namespace Carbon.Desktop.VectorArt.Compilation;
 /// <summary>Compiles the art of a structure and refuses one that cannot be drawn.</summary>
 internal static class StructureArtCompiler
 {
-    private const int LargestSide = 4;
+    private const int LargestSide = 7;
     private const int MostTraces = 12;
     private const int MostTones = 3;
     private const float Tile = 32f; // the units a tile is authored in

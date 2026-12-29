@@ -58,4 +58,7 @@ internal enum MinimapIconKind : byte
 
     /// <summary>A lighthouse (ADR-210).</summary>
     Lighthouse,
+
+    /// <summary>A hot spring.</summary>
+    HotSpring,
 }

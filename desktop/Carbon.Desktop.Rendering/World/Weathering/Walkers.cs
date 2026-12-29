@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
@@ -76,7 +77,7 @@ internal sealed class Walkers
         }
 
         // A floor laid on the land keeps no print of it.
-        bool laid = world.ChunkWorld.Buildings.TryGetStructure(tx, ty, out StructureTile under) && under.Category == StructureCategory.Floor;
+        bool laid = world.ChunkWorld.Buildings.TryGetStructure(tx, ty, out StructureTile under) && (under.Category == StructureCategory.Floor || under.Type == StructureKind.HotSpring);
         Walker walker = new(
             id,
             footing.Foot,

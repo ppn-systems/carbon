@@ -131,55 +131,65 @@ public sealed class WorldFrameAllocationTests(ITestOutputHelper output) : IDispo
             }
         }
 
-        for (int frame = 0; frame < 240; frame++)
+        try
         {
-            if (walking)
+            for (int frame = 0; frame < 240; frame++)
             {
-                Walk(world, walkers, frame);
+                if (walking)
+                {
+                    Walk(world, walkers, frame);
+                }
+
+                if (frame == 235)
+                {
+                    world.Strike();
+                }
+
+                renderer.Render(
+                    world, camera, new FrameStep(width, height, Step, 1f), sprites,
+                    new AimInput(world.LocalPlayerInterpolatedPosition), new OverlayText(hud.Fonts, hud.NumberFonts));
             }
 
-            if (frame == 235)
+            if (arenas)
             {
-                world.Strike();
+                // A duel at its busiest and a war's three flags stand on the ground of the measured frames.
+                Vector2 here = world.LocalPlayerInterpolatedPosition;
+                renderer.DuelRing.Show(new DuelRingSight(here, 384f, 32f, 1f, here + new Vector2(384f, 0f), here));
+                renderer.WarFlags.Show(0, GuildWarFlagOwner.Own, GuildWarFlagOwner.Enemy, GuildWarFlagOwner.Neutral);
+                renderer.Render(
+                    world, camera, new FrameStep(width, height, Step, 1f), sprites,
+                    new AimInput(world.LocalPlayerInterpolatedPosition), new OverlayText(hud.Fonts, hud.NumberFonts));
+                _ = renderer.DuelRing.IsShown.Should().BeTrue();
             }
 
-            renderer.Render(
-                world, camera, new FrameStep(width, height, Step, 1f), sprites,
-                new AimInput(world.LocalPlayerInterpolatedPosition), new OverlayText(hud.Fonts, hud.NumberFonts));
-        }
+            // Finish any background VFX sheet decodes requested during warm-up before measuring steady-state frames.
+            renderer.WaitForPendingLoads();
 
-        if (arenas)
-        {
-            // A duel at its busiest and a war's three flags stand on the ground of the measured frames.
-            Vector2 here = world.LocalPlayerInterpolatedPosition;
-            renderer.DuelRing.Show(new DuelRingSight(here, 384f, 32f, 1f, here + new Vector2(384f, 0f), here));
-            renderer.WarFlags.Show(0, GuildWarFlagOwner.Own, GuildWarFlagOwner.Enemy, GuildWarFlagOwner.Neutral);
-            renderer.Render(
-                world, camera, new FrameStep(width, height, Step, 1f), sprites,
-                new AimInput(world.LocalPlayerInterpolatedPosition), new OverlayText(hud.Fonts, hud.NumberFonts));
-            _ = renderer.DuelRing.IsShown.Should().BeTrue();
-        }
-
-        long draws = device.DrawCallCount;
-        long vertices = device.VertexCount;
-        AllocationWindow window = AllocationProbe.Start();
-        for (int frame = 0; frame < Frames; frame++)
-        {
-            if (walking)
+            long draws = device.DrawCallCount;
+            long vertices = device.VertexCount;
+            AllocationWindow window = AllocationProbe.Start();
+            for (int frame = 0; frame < Frames; frame++)
             {
-                Walk(world, walkers, 240 + frame);
+                if (walking)
+                {
+                    Walk(world, walkers, 240 + frame);
+                }
+
+                renderer.Render(
+                    world, camera, new FrameStep(width, height, Step, 1f), sprites,
+                    new AimInput(world.LocalPlayerInterpolatedPosition), new OverlayText(hud.Fonts, hud.NumberFonts));
             }
 
-            renderer.Render(
-                world, camera, new FrameStep(width, height, Step, 1f), sprites,
-                new AimInput(world.LocalPlayerInterpolatedPosition), new OverlayText(hud.Fonts, hud.NumberFonts));
+            AllocationResult result = window.Stop(Frames);
+            output.WriteLine($"{quality}: bytes per frame {result.BytesPerIteration}, draws per frame {(device.DrawCallCount - draws) / (double)Frames}, vertices per frame {(device.VertexCount - vertices) / Frames}");
+            _ = result.Bytes.Should().Be(0L, result.ToString());
+            _ = ((device.DrawCallCount - draws) / Frames).Should().BeLessThanOrEqualTo(drawCeiling);
+            return ((device.VertexCount - vertices) / Frames, (device.DrawCallCount - draws) / Frames);
         }
-
-        AllocationResult result = window.Stop(Frames);
-        output.WriteLine($"{quality}: bytes per frame {result.BytesPerIteration}, draws per frame {(device.DrawCallCount - draws) / (double)Frames}, vertices per frame {(device.VertexCount - vertices) / Frames}");
-        _ = result.Bytes.Should().Be(0L, result.ToString());
-        _ = ((device.DrawCallCount - draws) / Frames).Should().BeLessThanOrEqualTo(drawCeiling);
-        return ((device.VertexCount - vertices) / Frames, (device.DrawCallCount - draws) / Frames);
+        finally
+        {
+            _ = world.ChunkWorld.StopBackgroundBuilds(TimeSpan.FromSeconds(5));
+        }
     }
 
     // Four players who run east across the view, each on a row of their own, and start again at its west edge.
@@ -197,17 +207,24 @@ public sealed class WorldFrameAllocationTests(ITestOutputHelper output) : IDispo
     private static StillWorld InTheSnow()
     {
         ChunkWorld2D land = new(new ProceduralWorldGenerator(1337UL), 32f);
-        for (int ring = 0; ring < 200; ring++)
+        try
         {
-            int tx = -ring * 16;
-            for (int ty = -ring * 16; ty <= ring * 16; ty += 16)
+            for (int ring = 0; ring < 200; ring++)
             {
-                land.UpdateAroundPosition(new Vector2(tx * 32f, ty * 32f), chunkRadius: 1, evictionRadius: 2);
-                if (SnowLand.Is(land.Ground.PeekTile(tx, ty).Biome) && SnowLand.Is(land.Ground.PeekTile(tx + 8, ty + 8).Biome))
+                int tx = -ring * 16;
+                for (int ty = -ring * 16; ty <= ring * 16; ty += 16)
                 {
-                    return new StillWorld(tx, ty);
+                    land.UpdateAroundPosition(new Vector2(tx * 32f, ty * 32f), chunkRadius: 1, evictionRadius: 2);
+                    if (SnowLand.Is(land.Ground.PeekTile(tx, ty).Biome) && SnowLand.Is(land.Ground.PeekTile(tx + 8, ty + 8).Biome))
+                    {
+                        return new StillWorld(tx, ty);
+                    }
                 }
             }
+        }
+        finally
+        {
+            _ = land.StopBackgroundBuilds(TimeSpan.FromSeconds(5));
         }
 
         throw new InvalidOperationException("seed 1337 has no tundra near its start");
