@@ -27,4 +27,10 @@ public sealed record FishingFishEntry
 
     /// <summary>Gets or sets the item code of the worst rod that can land it.</summary>
     public string MinRod { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets how hard the fish is to land, <c>1..100</c>.</summary>
+    public int Difficulty { get; set; }
+
+    /// <summary>Gets or sets how it moves: a <see cref="FishTemperament"/> name in lower case.</summary>
+    public string Temperament { get; set; } = string.Empty;
 }

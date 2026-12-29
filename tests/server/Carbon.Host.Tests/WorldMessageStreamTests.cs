@@ -354,6 +354,11 @@ public sealed partial class WorldMessageStreamTests
                     }
 
                     this.Sink.Note("reel", world.TryFishingReel(Hero));
+                    while (world.PlayFishBatch(Hero))
+                    {
+                        Step(WorldActions.FightBatchTicks);
+                    }
+
                 }
 
                 Step(TickRate);

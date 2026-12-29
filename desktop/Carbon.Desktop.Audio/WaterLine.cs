@@ -10,4 +10,5 @@ namespace Carbon.Desktop.Audio;
 /// <param name="Bobber">Float position in world pixels, meaningful while the line is out.</param>
 /// <param name="LandsAfter">Seconds from a cast until its float is seen on the water.</param>
 /// <param name="BreaksAfter">Seconds from a catch until the fish is seen to break the water.</param>
-public readonly record struct WaterLine(FishingView View, Vector2 Bobber, float LandsAfter, float BreaksAfter);
+/// <param name="Slipping">In a contest, whether the fish is off the zone.</param>
+public readonly record struct WaterLine(FishingView View, Vector2 Bobber, float LandsAfter, float BreaksAfter, bool Slipping = false);

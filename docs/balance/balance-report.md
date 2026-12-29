@@ -203,18 +203,18 @@ Gold per hour, items at the best price a trader pays, against the gold looted an
 | Source | Stages | Gold/h | Hunting/h | Share | Repeatable | Basis |
 | --- | --- | ---: | ---: | ---: | --- | --- |
 | quests | 1–80 | 424 | 2,416 | 0.18 | no | 55 quests, 13,632 gold once, over 32.2 h |
-| treasure maps | 1–7 | 282 | 348 | 0.81 | yes | 0.91 maps/h x 310 gold |
-| treasure maps | 8–19 | 282 | 1,268 | 0.22 | yes | 0.91 maps/h x 310 gold |
-| treasure maps | 20–34 | 736 | 1,141 | 0.64 | yes | 0.91 maps/h x 809 gold |
-| treasure maps | 35–54 | 736 | 2,047 | 0.36 | yes | 0.91 maps/h x 809 gold |
-| treasure maps | 55–74 | 1,935 | 3,469 | 0.56 | yes | 0.91 maps/h x 2,128 gold |
-| treasure maps | 75–155 | 1,935 | 4,931 | 0.39 | yes | 0.91 maps/h x 2,128 gold |
-| fishing | 1–7 | 70 | 348 | 0.20 | yes | wood_rod, best water, hour and biome |
-| fishing | 8–19 | 265 | 1,268 | 0.21 | yes | iron_rod, best water, hour and biome |
+| treasure maps | 1–7 | 114 | 348 | 0.33 | yes | 0.37 maps/h x 310 gold |
+| treasure maps | 8–19 | 177 | 1,268 | 0.14 | yes | 0.57 maps/h x 310 gold |
+| treasure maps | 20–34 | 691 | 1,141 | 0.61 | yes | 0.85 maps/h x 809 gold |
+| treasure maps | 35–54 | 509 | 2,047 | 0.25 | yes | 0.63 maps/h x 809 gold |
+| treasure maps | 55–74 | 1,366 | 3,469 | 0.39 | yes | 0.64 maps/h x 2,128 gold |
+| treasure maps | 75–155 | 1,597 | 4,931 | 0.32 | yes | 0.75 maps/h x 2,128 gold |
+| fishing | 1–7 | 63 | 348 | 0.18 | yes | wood_rod, best water, hour and biome |
+| fishing | 8–19 | 290 | 1,268 | 0.23 | yes | iron_rod, best water, hour and biome |
 | fishing | 20–34 | 321 | 1,141 | 0.28 | yes | crystal_rod, best water, hour and biome |
-| fishing | 35–54 | 445 | 2,047 | 0.22 | yes | silverthorn_rod, best water, hour and biome |
-| fishing | 55–74 | 854 | 3,469 | 0.25 | yes | emberite_rod, best water, hour and biome |
-| fishing | 75–155 | 1,124 | 4,931 | 0.23 | yes | starfall_rod, best water, hour and biome |
+| fishing | 35–54 | 418 | 2,047 | 0.20 | yes | silverthorn_rod, best water, hour and biome |
+| fishing | 55–74 | 665 | 3,469 | 0.19 | yes | emberite_rod, best water, hour and biome |
+| fishing | 75–155 | 932 | 4,931 | 0.19 | yes | starfall_rod, best water, hour and biome |
 | bounties | 1–7 | 374 | 348 | 1.08 | yes | best tier Wood |
 | bounties | 8–19 | 949 | 1,268 | 0.75 | yes | best tier Bronze |
 | bounties | 20–34 | 1,376 | 1,141 | 1.21 | yes | best tier Iron |

@@ -52,9 +52,11 @@ internal static class CastStory
     {
         FishingPhase.Waiting => Waiting(age, seed, still),
         FishingPhase.Bite => new CastBeat(CastMoment.Bite, still ? 1f : Math.Min(1f, age / TautSeconds), age),
+        FishingPhase.Fighting => new CastBeat(CastMoment.Fight, 1f, age),
         FishingPhase.Caught => Caught(age, still),
         FishingPhase.Missed when before == FishingPhase.Bite => End(CastMoment.Snap, age, SnapSeconds, still),
         FishingPhase.Missed => End(CastMoment.Empty, age, EmptySeconds, still),
+        FishingPhase.Lost => End(CastMoment.Snap, age, SnapSeconds, still),
         FishingPhase.Cancelled => End(CastMoment.CalledOff, age, CalledOffSeconds, still),
         FishingPhase.None or _ => default,
     };

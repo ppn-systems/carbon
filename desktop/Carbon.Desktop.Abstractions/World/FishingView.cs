@@ -9,12 +9,16 @@ namespace Carbon.Desktop.Abstractions.World;
 /// of its own: a bite shows because the server said so, and the line goes when the server ends the cast. How it ended
 /// stays in the view until the next push, so that it can be shown.
 /// </summary>
-/// <param name="Phase"><see cref="FishingPhase.Waiting"/> or <see cref="FishingPhase.Bite"/> while a line is out, else how the last cast ended.</param>
+/// <param name="Phase">
+/// <see cref="FishingPhase.Waiting"/>, <see cref="FishingPhase.Bite"/> or <see cref="FishingPhase.Fighting"/> while a line is
+/// out, else how the last cast ended.
+/// </param>
 /// <param name="TileX">Water tile X of the float.</param>
 /// <param name="TileY">Water tile Y of the float.</param>
 /// <param name="ItemId">The fish of a catch, as the server names it; 0 otherwise.</param>
-public readonly record struct FishingView(FishingPhase Phase, int TileX, int TileY, uint ItemId = 0U)
+/// <param name="IsPerfect">Whether a catch was won without the zone leaving the mark.</param>
+public readonly record struct FishingView(FishingPhase Phase, int TileX, int TileY, uint ItemId = 0U, bool IsPerfect = false)
 {
     /// <summary>Gets whether a line is out.</summary>
-    public bool IsActive => this.Phase is FishingPhase.Waiting or FishingPhase.Bite;
+    public bool IsActive => this.Phase is FishingPhase.Waiting or FishingPhase.Bite or FishingPhase.Fighting;
 }

@@ -24,6 +24,7 @@ using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Commands;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Progression.Quests;
+using Carbon.Simulation.Fishing;
 
 namespace Carbon.Testing;
 
@@ -144,7 +145,9 @@ internal class TestSinks :
 
     public virtual void SendQuestChangedEvent(ulong connectionId, CharacterQuest quest) => this.OnSend();
 
-    public virtual void SendFishingChangedEvent(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId) => this.OnSend();
+    public virtual void SendFishingChangedEvent(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId, bool isPerfect) => this.OnSend();
+
+    public virtual void SendFishFightStartedEvent(ulong connectionId, FishFightSetup setup) => this.OnSend();
 
     public virtual void SendAnglerSeenEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, SeenCast cast, int tileX, int tileY, ushort itemId) => this.OnSend();
 

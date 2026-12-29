@@ -29,19 +29,17 @@ internal static class WallBaker
         ChunkWorld2D world,
         float s)
     {
-        bool hasN = StructureNeighbours.IsWallConnectable(world, wtx, wty - 1);
-        bool hasE = StructureNeighbours.IsWallConnectable(world, wtx + 1, wty);
-        bool hasS = StructureNeighbours.IsWallConnectable(world, wtx, wty + 1);
-        bool hasW = StructureNeighbours.IsWallConnectable(world, wtx - 1, wty);
+        TileCell cell = new(wtx, wty, x, y, s, StructureNeighbours.Around(world, wtx, wty, StructureNeighbours.IsWallConnectable));
+        (bool hasN, bool hasE, bool hasS, bool hasW) = (cell.HasNorth, cell.HasEast, cell.HasSouth, cell.HasWest);
 
         StructureSurface t = new(builder, null, 255);
-        float u = s / 32f;
+        float u = cell.Unit;
         uint h = TileVariation.TileHash(wtx, wty);
         float topH = hasS ? 32f : 20f;
 
-        (ColorRgba top, ColorRgba topAlt, ColorRgba front, ColorRgba frontDark, ColorRgba trim, ColorRgba hi) = WallPalette.For(wallType);
-        top = TileVariation.VaryColor(top, h, 8);
-        topAlt = TileVariation.VaryColor(topAlt, h ^ 0x9E37U, 8);
+        WallPalette palette = WallPalette.For(wallType);
+        palette = palette with { Top = TileVariation.VaryColor(palette.Top, h, 8), TopAlt = TileVariation.VaryColor(palette.TopAlt, h ^ 0x9E37U, 8) };
+        (ColorRgba top, _, ColorRgba front, ColorRgba frontDark, ColorRgba trim, ColorRgba hi) = palette;
 
         // Exposed drop shadows only on open South & East faces (never between connected wall tiles)
         if (!hasS)
@@ -62,15 +60,15 @@ internal static class WallBaker
 
         if (wallType is StructureKind.StoneWall or StructureKind.SandstoneWall)
         {
-            BakeMasonryWallCrown(in t, wtx, wty, x, y, u, topH, h, wallType == StructureKind.SandstoneWall, topAlt, trim, frontDark, hi);
+            BakeMasonryWallCrown(in t, in cell, topH, h, wallType == StructureKind.SandstoneWall, in palette);
         }
         else if (wallType == StructureKind.MetalWall)
         {
-            BakeMetalWallCrown(in t, x, y, u, topH, hasN, hasE, hasS, hasW, topAlt, trim, hi);
+            BakeMetalWallCrown(in t, in cell, topH, in palette);
         }
         else
         {
-            BakeWoodWallCrown(in t, wtx, wty, x, y, u, topH, h, hasN, hasE, hasS, hasW, topAlt, trim, frontDark, hi);
+            BakeWoodWallCrown(in t, in cell, topH, h, in palette);
         }
 
         // Sunlit top bevel only along exposed North crown edge
@@ -129,24 +127,11 @@ internal static class WallBaker
         }
     }
 
-    private static void BakeWoodWallCrown(
-        in StructureSurface t,
-        int wtx,
-        int wty,
-        float x,
-        float y,
-        float u,
-        float topH,
-        uint h,
-        bool hasN,
-        bool hasE,
-        bool hasS,
-        bool hasW,
-        ColorRgba grain,
-        ColorRgba trim,
-        ColorRgba dowel,
-        ColorRgba hi)
+    private static void BakeWoodWallCrown(in StructureSurface t, in TileCell cell, float topH, uint h, in WallPalette palette)
     {
+        (int wtx, int wty, float x, float y, float u) = (cell.TileX, cell.TileY, cell.X, cell.Y, cell.Unit);
+        (bool hasN, bool hasE, bool hasS, bool hasW) = (cell.HasNorth, cell.HasEast, cell.HasSouth, cell.HasWest);
+        (ColorRgba grain, ColorRgba trim, ColorRgba dowel, ColorRgba hi) = (palette.TopAlt, palette.Trim, palette.FrontDark, palette.Hi);
         bool verticalRun = (hasN || hasS) && !(hasE && hasW);
         if (verticalRun)
         {
@@ -195,21 +180,10 @@ internal static class WallBaker
         }
     }
 
-    private static void BakeMasonryWallCrown(
-        in StructureSurface t,
-        int wtx,
-        int wty,
-        float x,
-        float y,
-        float u,
-        float topH,
-        uint h,
-        bool isSandstone,
-        ColorRgba block,
-        ColorRgba mortar,
-        ColorRgba dark,
-        ColorRgba hi)
+    private static void BakeMasonryWallCrown(in StructureSurface t, in TileCell cell, float topH, uint h, bool isSandstone, in WallPalette palette)
     {
+        (int wtx, int wty, float x, float y, float u) = (cell.TileX, cell.TileY, cell.X, cell.Y, cell.Unit);
+        (ColorRgba block, ColorRgba mortar, ColorRgba dark, ColorRgba hi) = (palette.TopAlt, palette.Trim, palette.FrontDark, palette.Hi);
         float r0H = MathF.Min(8.5f, topH - 1f);
         bool flip = ((wtx + wty) & 1) != 0;
         ColorRgba b0 = TileVariation.VaryColor(block, h ^ 0x1111U, 10);
@@ -251,20 +225,11 @@ internal static class WallBaker
         }
     }
 
-    private static void BakeMetalWallCrown(
-        in StructureSurface t,
-        float x,
-        float y,
-        float u,
-        float topH,
-        bool hasN,
-        bool hasE,
-        bool hasS,
-        bool hasW,
-        ColorRgba plateHi,
-        ColorRgba seam,
-        ColorRgba rivet)
+    private static void BakeMetalWallCrown(in StructureSurface t, in TileCell cell, float topH, in WallPalette palette)
     {
+        (float x, float y, float u) = (cell.X, cell.Y, cell.Unit);
+        (bool hasN, bool hasE, bool hasS, bool hasW) = (cell.HasNorth, cell.HasEast, cell.HasSouth, cell.HasWest);
+        (ColorRgba plateHi, ColorRgba seam, ColorRgba rivet) = (palette.TopAlt, palette.Trim, palette.Hi);
         t.Rect(x + (3f * u), y + (3f * u), 26f * u, MathF.Max(2f, topH - 6f) * u, plateHi);
         if (!hasN && !hasS)
         {

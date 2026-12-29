@@ -41,9 +41,6 @@ internal static class SocialTimeFormatter
         GuildRank.None or _ => string.Empty,
     };
 
-    public static string FormatLastOnline(long lastOnlineUnixSeconds, DateTimeOffset nowUtc) =>
-        FormatBucket(LastOnlineBucket(lastOnlineUnixSeconds, nowUtc));
-
     /// <summary>
     /// Writes a <see cref="LastOnlineBucket"/>. A cache keyed by the bucket needs nothing else, so it captures nothing.
     /// </summary>
@@ -57,7 +54,7 @@ internal static class SocialTimeFormatter
     };
 
     /// <summary>
-    /// Returns a coarse monotonic bucket key matching the unit displayed by <see cref="FormatLastOnline"/> so UI caches
+    /// Returns a coarse monotonic bucket key matching the unit displayed by <see cref="FormatBucket"/> so UI caches
     /// reformat only when the displayed minute/hour/day string changes.
     /// </summary>
     public static long LastOnlineBucket(long lastOnlineUnixSeconds, DateTimeOffset nowUtc)

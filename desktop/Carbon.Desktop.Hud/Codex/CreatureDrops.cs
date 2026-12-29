@@ -95,9 +95,7 @@ internal sealed class CreatureDrops
             if (cell.Contains(mouse))
             {
                 ItemSlot item = CodexItemDetail.Sample(frame.World, drops[index]);
-                _card.Render(
-                    spriteBatch, geometryBatch, skin, frame.Fonts, frame.Art, frame.ScreenProj, frame.World, in item, in cell,
-                    frame.ViewportWidth, frame.ViewportHeight, frame.Time, frame.Quality);
+                _card.Render(frame.CardSurface(spriteBatch, geometryBatch, skin), in item, in cell);
                 return;
             }
         }

@@ -12,7 +12,7 @@ using Nalix.Abstractions.Security;
 
 namespace Carbon.Handlers.Fishing;
 
-/// <summary>Fishing packets (ADR-083).</summary>
+/// <summary>Fishing packets (ADR-083, ADR-208).</summary>
 [PacketHandler("Carbon.Fishing")]
 public sealed class FishingHandlers
 {
@@ -43,4 +43,13 @@ public sealed class FishingHandlers
     public ValueTask HandleReelFishingLineAsync(IPacketContext<ReelFishingLine> context) =>
         PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.ReelFishingLine, (connId, _) =>
             _fishing.Resolve(connId).SubmitFishingReelAsync(connId));
+
+    /// <summary>Opcode <c>0x6084</c>. The next steps of the contest on the line (ADR-208).</summary>
+    [PacketOpcode(AdventureOpCode.PlayFishFight)]
+    [PacketPermission(PermissionLevel.USER)]
+    [PacketRateLimit(20, 20)]
+    [PacketTimeout(5_000)]
+    public ValueTask HandlePlayFishFightAsync(IPacketContext<PlayFishFight> context) =>
+        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.PlayFishFight, (connId, req) =>
+            _fishing.Resolve(connId).SubmitFishFightAsync(connId, req.FirstStep, req.Count, req.Held));
 }

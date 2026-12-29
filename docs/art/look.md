@@ -173,6 +173,7 @@ A line in the water is read from across the screen, moment by moment ([fishing](
 - **Loud only once.** The bite is the one moment with a mark over it; every other one stays on the water.
 - **The rod keeps clear.** It crosses the face in no direction, resting or cast, and its line starts at its drawn end, bent or straight.
 - **The catch is the fish's picture**, held above the head large enough to tell the species, with its name; rarity is said by the word and a 3 px bar, never by colour alone.
+- The contest on the own line is drawn on square cells of its own, over the world (`FishFightRenderer`); its figure of a fish is one for every species.
 - A cast keeps to a vertex budget besides the figure, the rod and the plate (`FishingStoryTests`), adds no draw call and allocates nothing in a frame; its line is one quad for each straight run of cells.
 
 ## Shots and spells
