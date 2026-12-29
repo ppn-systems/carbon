@@ -19,7 +19,8 @@ internal sealed class Rain(WeatherRules? rules, WorldEnvironmentState environmen
 
     public bool IsStorm => this.IsRaining && environment.Weather == WeatherKind.Thunder;
 
-    public bool IsUnderOpenSky(Vector2 position) => !ground.Buildings.Roofs.IsRoofedAt(TileSpace.TileOf(position.X, ground.TileSize), TileSpace.TileOf(position.Y, ground.TileSize));
+    public bool IsUnderOpenSky(Vector2 position) =>
+        !ground.Buildings.Roofs.IsRoofedAt(TileSpace.TileOf(position.X, ground.TileSize), TileSpace.TileOf(position.Y, ground.TileSize));
 
     public bool FallsAt(Vector2 position) => this.IsRaining && this.IsUnderOpenSky(position);
 

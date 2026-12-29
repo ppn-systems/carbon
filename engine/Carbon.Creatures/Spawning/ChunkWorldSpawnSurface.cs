@@ -56,7 +56,8 @@ public sealed class ChunkWorldSpawnSurface : ISpawnSurface
     }
 
     /// <inheritdoc/>
-    public MineKind MineAt(Vector2 worldPosition) => _world.Generator.Caves?.MineOfTile(TileSpace.TileOf(worldPosition.X, _world.TileSize), TileSpace.TileOf(worldPosition.Y, _world.TileSize)) ?? MineKind.Stone;
+    public MineKind MineAt(Vector2 worldPosition) => _world.Generator.Caves?.MineOfTile(
+        TileSpace.TileOf(worldPosition.X, _world.TileSize), TileSpace.TileOf(worldPosition.Y, _world.TileSize)) ?? MineKind.Stone;
 
     /// <inheritdoc/>
     public bool TrySampleSpawnWater(Vector2 worldPosition, out WaterDepthTier tier)

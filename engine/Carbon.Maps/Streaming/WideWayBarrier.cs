@@ -33,8 +33,8 @@ internal ref struct WideWayBarrier(WayBarrier way, Span<long> steps) : IRayBarri
 
     public bool Closes(int fromX, int fromY, int x, int y)
     {
-        long from = Pack(fromX, fromY);
-        long to = Pack(x, y);
+        long from = TileKey.Pack(fromX, fromY);
+        long to = TileKey.Pack(x, y);
         if (_isKnown && this.WasOpen(from, to))
         {
             return false;
@@ -68,6 +68,4 @@ internal ref struct WideWayBarrier(WayBarrier way, Span<long> steps) : IRayBarri
 
         return false;
     }
-
-    private static long Pack(int x, int y) => TileKey.Pack(x, y);
 }
