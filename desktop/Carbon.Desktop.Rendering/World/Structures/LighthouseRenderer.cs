@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Cells;
 using Carbon.Desktop.Rendering.World.Flight;
@@ -11,6 +12,7 @@ using Carbon.Desktop.Rendering.World.Passes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World.Structures;
 
@@ -39,6 +41,7 @@ internal sealed class LighthouseRenderer(HeroSight sight)
 
     private static readonly ColorRgba s_beam = new(0xFF, 0xF0, 0xC0);
     private static readonly ColorRgba s_lamp = new(0xFF, 0xD8, 0x88);
+    private static readonly ColorRgba s_flame = new(0xFF, 0xC8, 0x80);
 
     private readonly VisibleStructureEffectIndex _index = new(StructureKind.Lighthouse, StructureKind.MooringPost);
     private readonly Vector2[] _feet = new Vector2[MostTowers];
@@ -70,7 +73,7 @@ internal sealed class LighthouseRenderer(HeroSight sight)
             }
 
             Vector2 foot = new((tx + (Pieces * 0.5f)) * tile, (ty + 2f) * tile);
-            float cell = CellFor(frame.ArtPixel);
+            float cell = CellFor(ArtOf(in frame));
             if (_count >= MostTowers || foot.X < frame.View.MinX - BeamLength || foot.X > frame.View.MaxX + BeamLength ||
                 foot.Y < frame.View.MinY - BeamLength || foot.Y > frame.View.MaxY + BeamLength - (LighthousePainter.TopRow * cell))
             {
@@ -90,11 +93,13 @@ internal sealed class LighthouseRenderer(HeroSight sight)
 
         foreach ((int tx, int ty) in _index.GetSpan(StructureKind.MooringPost))
         {
+            // The lamp leans in over the planks, so its pool falls on the head of the pier and whoever stands there.
             Vector2 glass = new((tx * tile) + 22f, (ty * tile) - 2f);
-            if (frame.View.Rect.Overlaps(new RectangleF(glass.X - 56f, glass.Y - 56f, 112f, 112f)))
+            Vector2 pool = new((tx + 0.5f + Inward(frame.Chunks, tx, ty, 1, 0)) * tile, (ty + 0.5f + Inward(frame.Chunks, tx, ty, 0, 1)) * tile);
+            if (frame.View.Rect.Overlaps(new RectangleF(pool.X - 96f, pool.Y - 96f, 192f, 192f)))
             {
-                // Kept to the planks round the post: a wide pool on the water reads as a wisp, not as a lamp.
-                lights.Add(new PointLight(glass, 56f, s_lamp, 0.55f * strength));
+                lights.Add(new PointLight(pool, 96f, s_flame, 0.7f * strength));
+                lights.Add(new PointLight(glass, 30f, s_flame, 0.6f * strength));
             }
         }
     }
@@ -108,8 +113,9 @@ internal sealed class LighthouseRenderer(HeroSight sight)
             _canvas = new GeometryCellCanvas(batch);
         }
 
-        float cell = CellFor(frame.ArtPixel);
-        Vector2 foot = WildPixels.Snap(_feet[index], frame.ArtPixel > 0f ? frame.ArtPixel : 1f);
+        float art = ArtOf(in frame);
+        float cell = CellFor(art);
+        Vector2 foot = WildPixels.Snap(_feet[index], art);
         RectangleF drawn = new(
             foot.X - (LighthousePainter.HalfWidth * cell), foot.Y + (LighthousePainter.TopRow * cell),
             LighthousePainter.HalfWidth * 2 * cell, -LighthousePainter.TopRow * cell);
@@ -132,7 +138,7 @@ internal sealed class LighthouseRenderer(HeroSight sight)
         }
 
         float angle = AngleAt(frame.Time, frame.Feel.ReduceFlashes, frame.Feel.ReduceMotion);
-        float cell = CellFor(frame.ArtPixel);
+        float cell = CellFor(ArtOf(in frame));
         batch.Begin(frame.ViewProj);
         for (int i = 0; i < _count; i++)
         {
@@ -145,11 +151,20 @@ internal sealed class LighthouseRenderer(HeroSight sight)
         batch.End();
     }
 
-    private static float CellFor(float artPixel)
-    {
-        float art = artPixel > 0f ? artPixel : 1f;
-        return art * Math.Max(1, (int)MathF.Round(2f / art));
-    }
+    // The art pixel of the frame; a preset with no low-resolution target takes the one Auto would give its window, so
+    // the tower is one size whatever the quality.
+    private static float ArtOf(in WorldFrame frame) => frame.ArtPixel > 0f
+        ? frame.ArtPixel
+        : PixelArtPolicy.MinLineWorldWidth(PixelArtPolicy.AutoScale(frame.Height), frame.Camera.Camera.Zoom);
+
+    private static float CellFor(float art) => art * Math.Max(1, (int)MathF.Round(2f / art));
+
+    // Which way along one axis the planks go on from the corner the lamp stands on.
+    private static int Inward(ChunkWorld2D world, int tx, int ty, int dx, int dy) =>
+        IsDeck(world, tx + dx, ty + dy) ? dx + dy : IsDeck(world, tx - dx, ty - dy) ? -(dx + dy) : 0;
+
+    private static bool IsDeck(ChunkWorld2D world, int tx, int ty) =>
+        world.Buildings.TryGetStructure(tx, ty, out StructureTile piece) && piece.Type == StructureKind.PierDeck;
 
     private static Vector2 Along(float angle, float length) => new(MathF.Cos(angle) * length, MathF.Sin(angle) * length * Squash);
 
@@ -172,7 +187,7 @@ internal sealed class LighthouseRenderer(HeroSight sight)
             return;
         }
 
-        float cell = CellFor(frame.ArtPixel);
+        float cell = CellFor(ArtOf(in frame));
         Vector2 lamp = foot + new Vector2(0f, LighthousePainter.LampRow * cell);
         lights.Add(new PointLight(lamp, 80f, s_lamp, 0.6f * strength));
         lights.Add(new PointLight(foot - new Vector2(0f, 40f), 170f, s_beam, 0.18f * strength));

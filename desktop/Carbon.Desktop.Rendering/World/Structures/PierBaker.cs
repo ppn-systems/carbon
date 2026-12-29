@@ -79,7 +79,9 @@ internal static class PierBaker
         }
 
         // The posts stand on every other tile of a side, and at each corner of the pier.
-        if (eastWest ? (wtx & 1) == 0 : (wty & 1) == 0)
+        // A tile that has a corner post of its own gets no second one beside it.
+        bool between = eastWest ? west && east : north && south;
+        if (between && (eastWest ? (wtx & 1) == 0 : (wty & 1) == 0))
         {
             if (!west && !eastWest)
             {
@@ -183,6 +185,11 @@ internal static class PierBaker
                 float high = MathF.Min(from + 7f, at.Bottom) - ly;
                 float lx = at.Left + (at.OpenLeft ? early * 2f : 0f);
                 float wide = at.Right - (at.OpenRight ? late * 2f : 0f) - lx;
+                if (high <= 0f)
+                {
+                    continue; // past the sawn end of the deck: nothing, and no nails on the sand
+                }
+
                 Plank(in t, x, y, u, lx, ly, wide, high, wood);
                 Box(in t, x, y, u, lx, ly, wide, 1f, s_plankLit);
                 Box(in t, x, y, u, lx + 3f, ly + 2.5f, 1.5f, 1.5f, s_gap);
