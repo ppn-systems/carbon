@@ -48,6 +48,7 @@ internal static class DebugVariables
             UseFarmField = variables.Switch("CARBON_DEBUG_FARM") ?? false,
             UseMeeting = variables.Switch("CARBON_DEBUG_MEETING") ?? false,
             UseFurnace = variables.Switch("CARBON_DEBUG_FURNACE") ?? false,
+            Beds = Facings(variables, "CARBON_DEBUG_BEDS"),
             Season = Season(variables, "CARBON_DEBUG_SEASON"),
             LodeStage = (byte)(variables.Number("CARBON_DEBUG_LODE_STAGE", 1UL, 4UL) ?? 0UL),
             RiftClearRooms = (byte)(variables.Number("CARBON_DEBUG_RIFT_CLEAR", 0UL, RiftRules.Rooms) ?? 0UL),
@@ -73,6 +74,14 @@ internal static class DebugVariables
             : float.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out float hour) && hour >= 0f && hour < 24f
                 ? hour
                 : throw VariableReader.Refusal(name, "an hour from 0 to below 24", raw);
+
+    // Up to two beds, each a letter for the side its head lies on.
+    private static string Facings(VariableReader variables, string name) =>
+        variables.Text(name) is not { } raw
+            ? string.Empty
+            : raw.Length is 1 or 2 && raw.All("nesw".Contains)
+                ? raw
+                : throw VariableReader.Refusal(name, "one or two of the letters n, e, s and w", raw);
 
     private static string Season(VariableReader variables, string name) =>
         variables.Text(name) is not { } raw

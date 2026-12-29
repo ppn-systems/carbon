@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Structures;
 
@@ -17,4 +18,7 @@ public static class SiegeRules
     /// <summary>Gets whether a monster of a raid attacks a structure in its way: a wall or a door, never a chest.</summary>
     public static bool MayBeStruck(in StructureTile tile) =>
         !tile.IsDestroyed && (tile.IsSolid || tile.Category == StructureCategory.Door) && !NeverBreaks(tile.Type);
+
+    /// <summary>Gets what one blow of a monster does to a structure: its attack, and no less than the least a blow does.</summary>
+    public static float StructureDamage(float attackDamage) => MathF.Max(10f, attackDamage);
 }

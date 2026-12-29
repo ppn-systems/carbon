@@ -143,11 +143,14 @@ harness, not with a test in the tree.
 
 | Benchmark (`--job short`, range of three means) | Cost |
 | :--- | ---: |
-| `ChunkGenerationBenchmarks.PopulateChunk` | 0.88–1.03 ms, 0 B |
+| `ChunkGenerationBenchmarks.PopulateChunk` (on `fe296212`, Intel Xeon at 2.10 GHz) | 0.71–0.78 ms, 0 B |
 | `ChunkStreamingBenchmarks.CrossOneChunk` | 0.20–0.25 ms, 294 B |
 
 - Landmark sites are resolved on the thread pool ahead of the player
   ([ADR-114](../adr/ADR-114-landmark-sites-ahead-of-the-player.md)), so that work costs CPU the tick does not.
+- The same workers look for boss lairs in the cells within 4,096 units beyond a lair scan
+  (`BossLairSystem.PrepareDistance`). A cell that nobody looked at ahead, such as one a player is teleported to, costs the
+  tick 80 ms in the median and up to 293 ms, for the search may build river regions far from every player.
 - The river cache counts a region shared by several players once. The price: a region that no player is near, but that
   something still samples (a village's residents), can be trimmed and built again on the tick.
 
@@ -160,6 +163,7 @@ Range of the means of two `--job short` rounds, recorded in `ecf4ca5`, cloud con
 | :--- | ---: |
 | `SpatialHashGridRegionBenchmarks`, radius 1 cell | 74–87 ns |
 | `SpatialHashGridRegionBenchmarks`, radius 10 cells | 1.2–1.4 µs |
+| `SpatialHashGridRegionBenchmarks`, what a player sees among 2,400 entities (on `ee6d5942`, Intel Xeon at 2.10 GHz) | 1.3–1.5 µs |
 | `WorldCollisionBenchmarks.ResolveCircle` | 0.50–0.72 µs |
 | `WorldCollisionBenchmarks.Raycast` | 2.47–2.48 µs |
 | `WorldCollisionBenchmarks.PeekTile` | 30–32 ns |
@@ -309,7 +313,7 @@ completed, which fails a run.
 
 | Candidate | Measured cost | Why not taken |
 | :--- | :--- | :--- |
-| Replication of players standing together (`SpatialAoiTracker`, `PlayerObservationStep`) | about 4 ms of a 7–9 ms tick at 200 together | Not measured again since the other changes |
+| Replication of players standing together (`SpatialAoiTracker`, `PlayerObservationStep`) | about half of a 3.4 ms tick at 200 together (on `f1ee48c0`, cloud container, 4 vCPU) | The budget is met |
 | AI behaviour of the monsters that still think | 4.2 ms of a 15.7 ms tick at 200 spread | The budget is met |
 | Movement of every entity | 3.7 ms of the same tick | The budget is met |
 | Monster steering raycasts and navigation clearance | not measured on its own since spatial lookups got cheaper | Fewer rays would change monster behaviour; needs its own measurement and proof |

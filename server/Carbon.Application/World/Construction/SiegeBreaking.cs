@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Maps.Building.Defence;
 using Carbon.AI.Components;
 using Carbon.Application.World.Actors;
 using Carbon.Maps.Building;
@@ -14,8 +15,6 @@ namespace Carbon.Application.World.Construction;
 /// <summary>A chasing monster breaks the solid piece that stands between it and what it chases. Call under the world lock.</summary>
 internal sealed class SiegeBreaking(WorldSimulation simulation, BuildingGrid buildings, StructureStrikes strikes, float tileSize)
 {
-    private const float LeastDamage = 10f;
-
     public void Break(NpcActorProfile monster, Entity entity, Vector2 position)
     {
         if (monster.IsBattleMonster ||
@@ -42,7 +41,7 @@ internal sealed class SiegeBreaking(WorldSimulation simulation, BuildingGrid bui
             standing.IsSolid &&
             standing.Category != StructureCategory.Door)
         {
-            _ = strikes.ByMonster(x, y, MathF.Max(LeastDamage, monster.AttackDamage));
+            _ = strikes.ByMonster(x, y, SiegeRules.StructureDamage(monster.AttackDamage));
         }
     }
 }

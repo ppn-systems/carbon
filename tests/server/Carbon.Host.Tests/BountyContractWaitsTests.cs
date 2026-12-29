@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Creatures.Bounties;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -295,7 +296,7 @@ public sealed class BountyContractWaitsTests
 
         // Every monster of the pools is the one species, and it lives in the caverns.
         public void UsePool(ushort species) =>
-            this.Directory.Worlds[0].Shared.Bounties!.Service.UpdatePolicy(new BountyBoardPolicy([species], [species], [species]));
+            this.Directory.Worlds[0].Shared.Bounties!.Service.UpdatePolicy(new BountyBoardPolicy(BountyPools.Of([species], [species], [species]), BountyBoardPolicy.Default.LuckyTicketItemId));
 
         // The worlds tick together, so every clock is wound.
         public void WindToDay(int day)

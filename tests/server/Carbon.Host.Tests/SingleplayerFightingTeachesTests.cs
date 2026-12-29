@@ -70,7 +70,7 @@ public sealed class SingleplayerFightingTeachesTests
     {
         Fixture f = new(singleplayer: true);
         PlayerState player = f.EnterPlayer();
-        int stage = f.World.Features.ProgressionService.Config.StagePower.GetEquivalentStage(player.Power);
+        int stage = f.World.Features.DerivedStats.Config.StagePower.GetEquivalentStage(player.Power);
         stage.Should().BeGreaterThanOrEqualTo(7);
         f.StartTraining(player, skillId: 1);
         long beforeFinish = player.Progression.TrainingFinishUtcMs;
@@ -135,7 +135,7 @@ public sealed class SingleplayerFightingTeachesTests
         public PlayerState EnterPlayer()
         {
             Vector2 at = this.World.DefaultSpawnWorldPosition;
-            ulong power = this.World.Features.ProgressionService.Config.StagePower.GetStagePowerThreshold(10);
+            ulong power = this.World.Features.DerivedStats.Config.StagePower.GetStagePowerThreshold(10);
             CharacterRecord hero = new(
                 Guid.NewGuid(), Guid.NewGuid(), "Hero", Power: power, Look: default, PositionX: at.X, PositionY: at.Y,
                 CurrentHealth: 100f, MaxHealth: 100f, SelectedHotbarSlot: 0, InventoryBlob: [],
@@ -148,7 +148,7 @@ public sealed class SingleplayerFightingTeachesTests
         public void StartTraining(PlayerState player, ushort skillId)
         {
             long nowMs = this.Clock.GetUtcNow().ToUnixTimeMilliseconds();
-            this.World.Features.ProgressionService.TryStartSkillTraining(player, skillId, nowMs).Should().Be(OpStatus.Ok);
+            this.World.Features.SkillTraining.TryStartSkillTraining(player, skillId, nowMs).Should().Be(OpStatus.Ok);
             player.IsStatsDirty = false;
             player.IsPersistenceDirty = false;
         }

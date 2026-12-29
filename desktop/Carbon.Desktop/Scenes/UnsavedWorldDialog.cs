@@ -43,9 +43,6 @@ internal sealed class UnsavedWorldDialog
     /// <summary>Gets the sentences shown under the title (tests).</summary>
     internal ReadOnlySpan<string> Lines => _lines;
 
-    /// <summary>Gets where the dismiss button sits, in canvas units (tests click it).</summary>
-    internal RectangleF OkBounds => _ok.Bounds;
-
     /// <summary>Places the window for the canvas and returns it.</summary>
     public RectangleF Layout(int width, int height)
     {

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Hosting;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -10,7 +11,7 @@ using Carbon.Contracts.Common;
 namespace Carbon.Application.World.Admin;
 
 /// <summary>Admin commands (ADR-065): they queue off the lock and run on the tick.</summary>
-internal sealed class WorldAdminService(string hostedWorldId, AdminActionTable acts, AdminLandmarkSearch landmarks)
+internal sealed class WorldAdminService(string hostedWorldId, AdminActionTable acts, AdminLandmarkSearch landmarks) : IClosesWithWorld
 {
     private readonly AnsweredQueue<WorldAdminRequest, WorldAdminOutcome> _actions = new();
     private readonly Func<WorldAdminRequest, WorldAdminOutcome> _run = acts.RunLocked;
@@ -43,6 +44,11 @@ internal sealed class WorldAdminService(string hostedWorldId, AdminActionTable a
 
     /// <summary>Answers every command, waiting or later, when the world stops.</summary>
     public void FailPending() => _actions.Close(WorldAdminOutcome.Failed(OpStatus.Conflict));
+
+    /// <inheritdoc/>
+    public void CloseLocked()
+    {
+    }
 
     /// <summary>Runs what was queued when it was called. Call under the world lock.</summary>
     public void DrainLocked() => _actions.Drain(_run);

@@ -101,6 +101,12 @@ public sealed record WorldDebugOverrides
     public bool UseFurnace { get; init; }
 
     /// <summary>
+    /// Gets the beds placed within reach of the spawn (ADR-206), a letter each for the side the head lies on; empty for
+    /// none.
+    /// </summary>
+    public string Beds { get; init; } = string.Empty;
+
+    /// <summary>
     /// Gets how many stages of the motherlode nearest the spawn start broken (<c>CARBON_DEBUG_LODE_STAGE=1..4</c>,
     /// ADR-194), for screenshot review of its stages.
     /// </summary>
@@ -139,5 +145,5 @@ public sealed record WorldDebugOverrides
     /// <summary>Gets a value indicating whether any override is set.</summary>
     public bool IsActive => this.SpawnTile.HasValue || this.SpawnBiome is not null || this.SpawnPoi is not null || this.SpawnWorld is not null || this.StartHour.HasValue ||
         this.SpawnOffset != default || this.StartLevel.HasValue || this.UseForgeKit || this.UsePetKit || this.StarterItems.Count > 0 || this.UseWornGear || this.WornGearPercents.Count > 0 || this.ArmorFxLevel > 0 || this.ArmorFxLines > 0 ||
-        this.StatusEffects.Length > 0 || this.UseTreeStages || this.UsePlantedGrove || this.UseFurnace || this.UseFarmField || this.UseMeeting || this.Season.Length > 0 || this.RiftClearRooms > 0 || this.LodeStage > 0;
+        this.StatusEffects.Length > 0 || this.UseTreeStages || this.UsePlantedGrove || this.UseFurnace || this.UseFarmField || this.UseMeeting || this.Season.Length > 0 || this.Beds.Length > 0 || this.RiftClearRooms > 0 || this.LodeStage > 0;
 }

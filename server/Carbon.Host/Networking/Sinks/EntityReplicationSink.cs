@@ -6,6 +6,8 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Entities.Presence.S2C;
+using Carbon.Contracts.Entities.Vitals;
+using Carbon.Contracts.Entities.Vitals.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
@@ -43,6 +45,15 @@ internal sealed class EntityReplicationSink : IEntityReplicationSink
         }
 
         _ = DispatchEntityLeftViewEventAsync(conn, networkId, _sender);
+    }
+
+    /// <inheritdoc/>
+    public void SendRestChangedEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, RestMode mode, int bedTileX, int bedTileY)
+    {
+        if (_sender.TryCollectTargets(recipientConnectionIds, out List<IConnection>? targets))
+        {
+            _ = DispatchRestChangedAsync(targets!, networkId, mode, bedTileX, bedTileY, _sender);
+        }
     }
 
     /// <inheritdoc/>
@@ -114,6 +125,29 @@ internal sealed class EntityReplicationSink : IEntityReplicationSink
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             sender.Report(nameof(EntityEquipmentChangedEvent), ex);
+        }
+        finally
+        {
+            StreamSender.Release(targets);
+        }
+    }
+
+    private static async Task DispatchRestChangedAsync(
+        List<IConnection> targets, ulong networkId, RestMode mode, int bedTileX, int bedTileY, StreamSender sender)
+    {
+        try
+        {
+            using PacketScope<RestChangedEvent> lease = PacketFactory<RestChangedEvent>.Acquire();
+            RestChangedEvent pkt = lease.Value;
+            pkt.NetworkId = networkId;
+            pkt.Mode = mode;
+            pkt.BedTileX = bedTileX;
+            pkt.BedTileY = bedTileY;
+            await sender.BroadcastAsync(targets, pkt, nameof(RestChangedEvent)).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            sender.Report(nameof(RestChangedEvent), ex);
         }
         finally
         {

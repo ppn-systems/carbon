@@ -30,12 +30,12 @@ public sealed class CreatureRedrawTests
         VectorArtValidator.TryFindArtRootDirectory() ?? throw new InvalidOperationException("art root not found"));
 
     [Theory]
-    [InlineData("tidecaller_hydra", 192, "-9.5,-31.4 9.5,-31.4", "mire_matriarch")]
+    [InlineData("tidecaller_hydra", 87, "-9.5,-31.4 9.5,-31.4", "mire_matriarch")]
     [InlineData("reef_siren", 68, "-1.7,-20.2 1.7,-20.2", "bloom_moth")]
     [InlineData("tundra_yeti", 68, "-3,-29.4 3,-29.4", "moss_warden")]
-    [InlineData("sun_scarab_pharaoh", 42, "-2.6,-35.8 2.6,-35.8", "crimson_overlord")]
+    [InlineData("sun_scarab_pharaoh", 52, "-2.6,-35.8 2.6,-35.8", "crimson_overlord")]
     [InlineData("gnoll_raider", 46, "-2.2,-24 2.2,-24", "orc_warlord")]
-    [InlineData("gnoll_trapper", 39, "-2.2,-24 2.2,-24", "orc_shaman")]
+    [InlineData("gnoll_trapper", 41, "-2.2,-24 2.2,-24", "orc_shaman")]
     [InlineData("gnoll_warchief", 46, "-2.2,-24 2.2,-24", "orc_warlord")]
     public void RedrawnMonster_OwnsItsClips_AndKeepsEyesTimingAndShapeBudget(string id, int shapeBudget, string eyes, string formerDonor)
     {
@@ -46,9 +46,9 @@ public sealed class CreatureRedrawTests
         donorFile?.Should().StartWith(Family(id), "clips are only shared inside one family");
 
         using JsonDocument own = Read("monsters/" + (donorFile ?? (id + ".cvg.json")));
-        rig.RootElement.GetProperty("shapes").EnumerateArray()
-            .Count(static s => !s.TryGetProperty("tag", out JsonElement tag) || tag.GetString() == "intact")
-            .Should().BeLessThanOrEqualTo(shapeBudget, "the calm figure draws no more than it did");
+        CompiledVectorRig figure = RigCompiler.Compile(Path.Combine(s_artRoot.Value, "monsters", id + ".cvg.json"), "t", 1, "#FFFFFF");
+        Enum.GetValues<RigView>().Max(view => figure.Shapes.Count(s => s.IsSeenFrom(view)))
+            .Should().BeLessThanOrEqualTo(shapeBudget, "no view of the calm figure draws more than it may");
 
         string.Join(' ', rig.RootElement.GetProperty("markers").GetProperty("eyes").EnumerateArray()
                 .Select(static e => FormattableString.Invariant($"{e.GetProperty("x").GetDouble():G},{e.GetProperty("y").GetDouble():G}")))

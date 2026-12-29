@@ -41,8 +41,17 @@ public sealed class AnimationLayeringTests
             map[name] = clip;
         }
 
-        return new CompiledVectorRig("test", "Test", 1, new ColorRgba(255, 255, 255, 255), 34f, 34f, 30f,
-            Vector2.Zero, Vector2.Zero, Vector2.Zero, new Vector2[Bones], [], map);
+        return new CompiledVectorRig(34f, 34f, new Vector2[Bones], [], map)
+        {
+            Id = "test",
+            Title = "Test",
+            Level = 1,
+            AccentColor = new ColorRgba(255, 255, 255, 255),
+            HeadTopOffset = 30f,
+            SouthGrip = Vector2.Zero,
+            SideGrip = Vector2.Zero,
+            NorthGrip = Vector2.Zero,
+        };
     }
 
     private static float BlendedBodyDx(float fromDx, float toDx, float weight)
@@ -282,9 +291,16 @@ public sealed class AnimationLayeringTests
     [Fact]
     public void StepSecondary_FirstSample_StartsAtRestOnTheTarget()
     {
-        CompiledVectorRig rig = new("test", "Test", 1, new ColorRgba(255, 255, 255, 255), 34f, 34f, 30f,
-            Vector2.Zero, Vector2.Zero, Vector2.Zero, new Vector2[Bones], [], new Dictionary<string, CompiledVectorAnimation>())
+        CompiledVectorRig rig = new(34f, 34f, new Vector2[Bones], [], new Dictionary<string, CompiledVectorAnimation>())
         {
+            Id = "test",
+            Title = "Test",
+            Level = 1,
+            AccentColor = new ColorRgba(255, 255, 255, 255),
+            HeadTopOffset = 30f,
+            SouthGrip = Vector2.Zero,
+            SideGrip = Vector2.Zero,
+            NorthGrip = Vector2.Zero,
             CapeSpring = s_spring,
         };
         FigureAnimator tracker = new();

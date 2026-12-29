@@ -3,16 +3,12 @@
 using Carbon.Application.World.Hosting;
 using System;
 using System.Collections.Generic;
-using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Vitals;
-using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Maps.Building;
-using Carbon.Maps.Building.Structures;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
@@ -27,7 +23,7 @@ namespace Carbon.Application.World.Needs;
 /// <summary>
 /// Owns the survival-needs tuning and the entity-level needs rules (audit SOLID-1, extracted from
 /// <see cref="AuthoritativeWorld"/>): the needs and meal systems, food lookup and spoilage, needs restore/reset/persist,
-/// the needs' gameplay effects and snapshots, and bed lookup for resting. Player-session glue (events, commands,
+/// the needs' gameplay effects and snapshots. Player-session glue (events, commands,
 /// replication) stays in the world. Called only from inside the world lock.
 /// </summary>
 internal sealed class NeedsService
@@ -36,8 +32,6 @@ internal sealed class NeedsService
     public const float RespawnFoodFraction = 0.5f;
 
     private readonly WorldSimulation _simulation;
-    private readonly BuildingGrid _buildings;
-    private readonly float _tileSize;
     private readonly WorldTables _tables;
     private readonly EatActionSystem _eatAction;
     private readonly NeedsSystem _needsSystem;
@@ -46,16 +40,12 @@ internal sealed class NeedsService
     /// <summary>Initializes a new instance of the <see cref="NeedsService"/> class and registers its systems.</summary>
     public NeedsService(
         WorldSimulation simulation,
-        BuildingGrid buildings,
-        float tileSize,
         WorldTables tables,
         NeedsConfig? config,
         FoodCatalog? foodCatalog,
         IGameplayEntropy entropy)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
-        _buildings = buildings ?? throw new ArgumentNullException(nameof(buildings));
-        _tileSize = tileSize;
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
         this.Config = config ?? new NeedsConfig();
         this.Food = foodCatalog ?? new FoodCatalog([], this.Config.FoodMax);
@@ -256,50 +246,6 @@ internal sealed class NeedsService
             (byte)needs.Fatigue,
             restMode);
     }
-
-    /// <summary>Finds the closest intact wood bed within <see cref="NeedsConfig.BedReachTiles"/> of <paramref name="pos"/>.</summary>
-    public bool TryFindBed(Vector2 pos, out int bedX, out int bedY)
-    {
-        float reach = this.Config.BedReachTiles * _tileSize;
-        int radius = (int)MathF.Ceiling(this.Config.BedReachTiles);
-        int ptx = (int)MathF.Floor(pos.X / _tileSize);
-        int pty = (int)MathF.Floor(pos.Y / _tileSize);
-        float best = float.MaxValue;
-        bedX = 0;
-        bedY = 0;
-        for (int dy = -radius; dy <= radius; dy++)
-        {
-            for (int dx = -radius; dx <= radius; dx++)
-            {
-                int tx = ptx + dx;
-                int ty = pty + dy;
-                if (!this.IsIntactBed(tx, ty))
-                {
-                    continue;
-                }
-
-                Vector2 center = new((tx + 0.5f) * _tileSize, (ty + 0.5f) * _tileSize);
-                float dist = Vector2.Distance(center, pos);
-                if (dist <= reach && dist < best)
-                {
-                    best = dist;
-                    bedX = tx;
-                    bedY = ty;
-                }
-            }
-        }
-
-        return best < float.MaxValue;
-    }
-
-    /// <summary>Gets whether an intact wood bed stands on the tile.</summary>
-    public bool IsIntactBed(int tileX, int tileY) =>
-        _buildings.TryGetStructure(tileX, tileY, out StructureTile tile) &&
-        tile.Type == StructureKind.WoodBed &&
-        !tile.IsDestroyed;
-
-    /// <summary>Gets whether the bed tile is under a roof (comfortable sleep).</summary>
-    public bool IsRoofed(int tileX, int tileY) => _buildings.Roofs.IsRoofedAt(tileX, tileY);
 
     /// <summary>Resolves an item id to its code from the built-in catalog, then the data-driven economy catalog.</summary>
     private string? ResolveItemCode(uint itemId)

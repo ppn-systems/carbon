@@ -23,6 +23,9 @@ public sealed class TileGround
     /// <summary>Gets the world units one tile spans.</summary>
     public float TileSize { get; }
 
+    /// <summary>Gets the tile the seed makes at the world coordinate, whatever is loaded. Safe on any thread.</summary>
+    public MapTile SampleTile(int worldTileX, int worldTileY) => _generator.SampleTile(worldTileX, worldTileY, _frequency);
+
     /// <summary>
     /// Gets the tile at the world coordinate without loading its chunk: the loaded chunk if there is one, otherwise the
     /// generator's sample. Player edits to unloaded chunks are not reflected.
@@ -35,6 +38,6 @@ public sealed class TileGround
             return chunk.GetTile(lx, ly);
         }
 
-        return _generator.SampleTile(worldTileX, worldTileY, _frequency);
+        return this.SampleTile(worldTileX, worldTileY);
     }
 }

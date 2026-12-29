@@ -31,7 +31,10 @@ internal static class CommandStep
         WorldPause? pause = launch.Singleplayer is null
             ? null
             : new WorldPause(() => worlds.Directory.CountHeldByPause(worlds.OwnerEnd.HasEnded), () => worlds.Door.IsOpen, logger);
-        LocalNetworkControl? network = launch.Singleplayer is null ? null : LocalNetworkComposition.Create(worlds, logger);
+        LocalNetworkControl? network = launch.Singleplayer is null ? null : LocalNetworkComposition.Create(worlds, launch, logger);
+
+        // ADR-203 D10: the calls stop with the word to stop, before anything of the world is taken down.
+        _ = stop.Source.Token.Register(() => network?.End());
         (CommandDispatcher dispatcher, ParentProcessWatchdog watchdog) = HostCommandComposition.Create(
             new CommandSession(launch.Singleplayer, launch.ParentPid, stop.Source, pause, network),
             new CommandWorld(worlds.Directory, community.Chat, worlds.Wire.Sinks.Commands, community.Modding, worlds.Config, community.Evidence),

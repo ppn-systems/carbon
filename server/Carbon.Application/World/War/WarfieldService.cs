@@ -26,13 +26,21 @@ namespace Carbon.Application.World.War;
 /// <param name="doors">A stopping server declares no war.</param>
 internal sealed class WarfieldService(
     Lock gate, WarGround ground, PlayerDeeds deeds, TimeProvider time, ILogger logger, NoticeBoard notices,
-    ShutdownDoors doors)
+    ShutdownDoors doors) : IClosesWithWorld
 {
     private readonly WarArrivals _arrivals = new();
     private GuildWarDispatch? _dispatch;
 
     /// <summary>Gets the wars, once <see cref="OpenGuildWarsAsync"/> has run; else <see langword="null"/>.</summary>
     public GuildWarService? War { get; private set; }
+
+    /// <inheritdoc/>
+    public void FailPending() => this.War?.Inbox.FailPending();
+
+    /// <inheritdoc/>
+    public void CloseLocked()
+    {
+    }
 
     /// <summary>Starts the guild war in this world. Call once at boot, when the guilds are loaded.</summary>
     public async Task OpenGuildWarsAsync(IGuildWarRoster roster, IGuildWarStore store, WarRecruits recruits, GuildWarMover mover)

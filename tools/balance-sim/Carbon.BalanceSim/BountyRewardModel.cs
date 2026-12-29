@@ -2,12 +2,13 @@
 
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Creatures.Bounties;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
-using Carbon.Creatures.Spawning.Config;
 using Carbon.Progression.Characters;
 
 namespace Carbon.BalanceSim;
@@ -98,30 +99,10 @@ internal static class BountyRewardModel
         return total / (max - min + 1);
     }
 
-    /// <summary>The species a tier may name; mirrors <c>BountyBoardPolicy</c>, pinned by <c>IncomeSourceTests</c>.</summary>
+    /// <summary>The species a tier may name (<see cref="BountyPools"/>), in the order of the catalog.</summary>
     public static IReadOnlyList<MonsterDefinition> Pool(BalanceContent content, BountyTier tier)
     {
-        MonsterDefinition[] all = content.Creatures.Catalog.Definitions.ToArray();
-        SpawningConfig spawning = content.Creatures.Spawning;
-        static bool Common(MonsterDefinition d) => d is { IsBoss: false, IsElite: false, ArchetypeId: not 0 };
-        return tier == BountyTier.Mythril
-            ? Mythril(all, spawning)
-            : [.. all.Where(d => tier switch
-            {
-                BountyTier.Wood => Common(d) && d.MinLevel <= 6,
-                BountyTier.Bronze => Common(d) && d.MinLevel <= 12,
-                BountyTier.Iron => Common(d) && d.MinLevel is >= 6 and <= 20,
-                BountyTier.Silver => Common(d) && d.MinLevel is >= 12 and <= 30,
-                BountyTier.Gold => Common(d) && d.MinLevel >= 18,
-                BountyTier.Platinum => Common(d) && d.MinLevel >= 24,
-                BountyTier.Mythril or BountyTier.Mythic or _ => d.IsBoss,
-            })];
-    }
-
-    private static MonsterDefinition[] Mythril(MonsterDefinition[] all, SpawningConfig spawning)
-    {
-        const int Level = 35;
-        MonsterDefinition[] bosses = [.. all.Where(d => d.IsBoss && d.ReachesLevel(Level) && spawning.LandBossLairs.Any(l => l.Monster == d.Id && l.LairChance > 0f))];
-        return bosses.Length > 0 ? bosses : [.. all.Where(d => d.IsElite && d.ReachesLevel(Level))];
+        ImmutableArray<ushort> named = BountyPools.From(content.Creatures.Catalog, content.Creatures.Spawning).For(tier);
+        return [.. content.Creatures.Catalog.Definitions.ToArray().Where(d => named.Contains(d.ArchetypeId))];
     }
 }

@@ -45,9 +45,6 @@ public sealed class DuelRingPresenter
     /// <summary>Gets whether anything of a ring is on the ground.</summary>
     public bool IsShown { get; private set; }
 
-    /// <summary>Gets whether the ring is breaking up.</summary>
-    public bool IsBreaking => _breaking > 0f;
-
     /// <summary>Takes this frame's sight of a running duel.</summary>
     public void Show(in DuelRingSight sight)
     {

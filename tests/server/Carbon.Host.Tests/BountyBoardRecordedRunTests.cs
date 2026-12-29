@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Creatures.Bounties;
 using System;
 using System.IO;
 using System.Linq;
@@ -245,7 +246,7 @@ public sealed class BountyBoardRecordedRunTests
 
         // Every monster of the pools is the one species.
         public void UsePool(ushort species) =>
-            _directory.Worlds[0].Shared.Bounties!.Service.UpdatePolicy(new BountyBoardPolicy([species], [species], [species]));
+            _directory.Worlds[0].Shared.Bounties!.Service.UpdatePolicy(new BountyBoardPolicy(BountyPools.Of([species], [species], [species]), BountyBoardPolicy.Default.LuckyTicketItemId));
 
         public void WindToDay(int day)
         {

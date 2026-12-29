@@ -9,27 +9,23 @@
 
 - name: "feature"
   color: "a2eeef"
-  description: "New feature proposal or request"
-
-- name: "major"
-  color: "000000"
-  description: "Major version bump"
+  description: "New gameplay, engine, server, or client feature"
 
 - name: "breaking-change"
   color: "d93f0b"
   description: "Significant change that breaks backward compatibility or wire protocol"
 
-- name: "documentation"
-  color: "0075ca"
-  description: "Improvements or additions to documentation and ADRs"
+- name: "performance"
+  color: "0e8a16"
+  description: "Performance optimization, zero-allocation hot paths, or NativeAOT"
 
 - name: "refactor"
   color: "c5def5"
   description: "Code refactoring without changing behavior"
 
-- name: "performance"
-  color: "0e8a16"
-  description: "Performance optimization, zero-allocation hot paths, or NativeAOT"
+- name: "documentation"
+  color: "0075ca"
+  description: "Improvements or additions to documentation and ADRs"
 
 - name: "test"
   color: "bfd4f2"
@@ -41,19 +37,7 @@
 
 - name: "dependencies"
   color: "0366d6"
-  description: "Pull requests that update NuGet packages or GitHub Actions"
-
-- name: "chore"
-  color: "cccccc"
-  description: "Maintenance (no production code)"
-
-- name: "style"
-  color: "f9d0c4"
-  description: "Formatting or non-functional cleanup"
-
-- name: "revert"
-  color: "ff5555"
-  description: "Revert a previous commit"
+  description: "Pull requests that update NuGet packages, prebuilt assemblies, or GitHub Actions"
 
 - name: "ci"
   color: "1d76db"
@@ -61,16 +45,20 @@
 
 - name: "build"
   color: "ff9900"
-  description: "Build system, publish, NativeAOT, or packaging changes"
+  description: "Build system, solution, Docker, publish, NativeAOT, or packaging changes"
 
-- name: "internal"
-  color: "ededed"
-  description: "Internal engineering work not exposed in user-facing release notes"
+- name: "chore"
+  color: "cccccc"
+  description: "Maintenance or asset housekeeping without gameplay behavior changes"
+
+- name: "revert"
+  color: "ff5555"
+  description: "Reverts a previous commit or pull request"
 
 # ── Layer ────────────────────────────────────────────────────────────────────
 - name: "layer:contracts"
   color: "5319e7"
-  description: "Shared wire protocols, DTOs, and game event contracts (contracts/)"
+  description: "Shared wire protocols, opcodes, DTOs, and game contracts (contracts/)"
 
 - name: "layer:engine"
   color: "1d76db"
@@ -82,46 +70,67 @@
 
 - name: "layer:server"
   color: "b60205"
-  description: "Dedicated server, gateway multiplexer, handlers, host (server/)"
+  description: "Dedicated server, authoritative world, handlers, persistence, host (server/)"
 
 - name: "layer:desktop"
   color: "0e8a16"
-  description: "Native desktop client, UI, HUD, networking (desktop/)"
+  description: "Native desktop client, scenes, HUD, session networking (desktop/)"
+
+- name: "layer:resources"
+  color: "d4a72c"
+  description: "Gameplay config, balance, localization, vector art, audio, maps (resources/)"
 
 - name: "layer:tools"
   color: "fbca04"
-  description: "Developer CLI tools, balance-sim, worldgen-preview, screenshots (tools/)"
+  description: "Developer CLI tools, balance-sim, worldgen-preview, screenshots, audits (tools/)"
 
-# ── Status ───────────────────────────────────────────────────────────────────
-- name: "in progress"
+# ── Governance & Risk ────────────────────────────────────────────────────────
+- name: "adr"
+  color: "6f42c1"
+  description: "Adds or updates an Architecture Decision Record (docs/adr/)"
+
+- name: "schema"
+  color: "e99695"
+  description: "Database schema, SQLite/PostgreSQL stores, or save format changes (ADR-119)"
+
+- name: "owner-review"
+  color: "b60205"
+  description: "Touches CODEOWNERS, wire contracts, ADRs, packages, or schema — requires owner review"
+
+- name: "exec"
+  color: "bfdadc"
+  description: "Autonomous execution prompt pull request ([exec/N])"
+
+# ── Size ─────────────────────────────────────────────────────────────────────
+- name: "size:S"
+  color: "2da44e"
+  description: "Small change (up to 80 weighted lines)"
+
+- name: "size:M"
   color: "fbca04"
-  description: "Work is currently in progress"
+  description: "Medium change (81–300 weighted lines)"
 
-- name: "needs review"
-  color: "f9a825"
-  description: "Requires code or architecture review"
+- name: "size:L"
+  color: "e16f24"
+  description: "Large change (301–800 weighted lines)"
 
+- name: "size:XL"
+  color: "cf222e"
+  description: "Extra-large change (over 800 weighted lines)"
+
+# ── Issue & Triage ───────────────────────────────────────────────────────────
 - name: "blocked"
   color: "b60205"
   description: "Issue or PR is currently blocked"
 
-# ── Resolution ───────────────────────────────────────────────────────────────
+- name: "discussion"
+  color: "d4c5f9"
+  description: "Further discussion or ADR alignment is required"
+
 - name: "duplicate"
   color: "cfd3d7"
   description: "This issue or pull request already exists"
 
-- name: "invalid"
-  color: "e4e669"
-  description: "This doesn't seem right"
-
 - name: "wontfix"
   color: "ffffff"
   description: "This will not be worked on"
-
-- name: "question"
-  color: "d876e3"
-  description: "Further information is requested"
-
-- name: "discussion"
-  color: "d4c5f9"
-  description: "Further discussion or ADR alignment is required"

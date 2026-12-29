@@ -39,9 +39,13 @@ internal sealed class HeroNeeds : INeedsView
     /// <inheritdoc/>
     public RestMode RestMode { get; private set; }
 
+    /// <inheritdoc/>
+    public RestPicture RestPicture { get; set; }
+
     /// <summary>Forgets what was told.</summary>
     public void Reset()
     {
+        this.RestPicture = default;
         this.Food = 100f;
         this.MaxFood = 100f;
         this.HungerState = 0;
