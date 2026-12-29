@@ -11,10 +11,16 @@ namespace Carbon.Desktop.Rendering.World.Terrain;
 internal readonly record struct ChunkRange(int MinX, int MinY, int MaxX, int MaxY)
 {
     /// <summary>
-    /// How far, in tiles, what stands on a chunk may reach beyond it: a piece is drawn from its anchor over its footprint
-    /// and a little past that. The widest piece, a hot spring's pool, is seven tiles from its anchor.
+    /// How far, in tiles, anything that stands on a chunk may reach beyond it: a piece is drawn from its anchor over its
+    /// footprint and a little past that. The widest piece, a hot spring's pool, is seven tiles from its anchor.
     /// </summary>
     public const int OverhangTiles = 6;
+
+    /// <summary>
+    /// How far all but a wide piece reaches. A chunk farther off than this is drawn only when it holds a wide one, so the
+    /// others cost no draw call and no vertex.
+    /// </summary>
+    public const int UsualOverhangTiles = 2;
 
     /// <summary>Gets the middle of the range in chunk units.</summary>
     public Vector2 Centre => new((this.MinX + this.MaxX) * 0.5f, (this.MinY + this.MaxY) * 0.5f);
@@ -30,10 +36,10 @@ internal readonly record struct ChunkRange(int MinX, int MinY, int MaxX, int Max
             (int)MathF.Floor((view.Y + view.Height) / span));
     }
 
-    /// <summary>Gets the chunks whose standing pieces can show in a view: the view grown by <see cref="OverhangTiles"/>.</summary>
-    public static ChunkRange Reaching(in RectangleF view, float tileSize)
+    /// <summary>Gets the chunks whose standing pieces can show in a view: the view grown by <paramref name="tiles"/>.</summary>
+    public static ChunkRange Reaching(in RectangleF view, float tileSize, int tiles = OverhangTiles)
     {
-        float reach = OverhangTiles * tileSize;
+        float reach = tiles * tileSize;
         return Seen(new RectangleF(view.X - reach, view.Y - reach, view.Width + (2f * reach), view.Height + (2f * reach)), tileSize);
     }
 

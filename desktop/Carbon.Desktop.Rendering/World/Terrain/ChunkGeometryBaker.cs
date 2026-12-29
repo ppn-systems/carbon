@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
@@ -84,6 +85,9 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
 
     ColorRgba CliffBaker.ISurroundings.CornerColorAt(int cx, int cy, in MapTile tile, IVectorArtLibrary? art) => this.CornerColor(cx, cy, in tile, art);
 
+    /// <summary>Gets whether the last <see cref="Bake"/> drew a piece wider than most (<see cref="ChunkRange"/>).</summary>
+    public bool HoldsWidePiece { get; private set; }
+
     /// <summary>
     /// Bakes the complete static geometry of one chunk (ground, decals, cliffs, ramps, and structures) into
     /// <paramref name="builder"/>. Pure CPU work: no GPU calls, so it can be measured headless.
@@ -96,6 +100,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
     {
         _waterfalls.Clear();
         _shoreSpots.Clear();
+        this.HoldsWidePiece = false;
         float tileSize = world.TileSize;
         chunk.GetBounds(tileSize, out float cMinX, out float cMinY, out _, out _);
         _ground.Fill(chunk, world);
@@ -162,6 +167,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
                 int wty = (chunk.ChunkY * Chunk2D.Size) + ly;
                 int first = builder.VertexCount;
                 StructureTileBaker.BakeStructures(builder, wtx, wty, tileWorldX, tileWorldY, world, tileSize, art);
+                this.HoldsWidePiece |= IsWide(world, wtx, wty, art);
                 this.MarkStanding(builder, first, world, wtx, wty, _sky[lx, ly]);
             }
         }
@@ -184,6 +190,11 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
 
         return true;
     }
+
+    private static bool IsWide(ChunkWorld2D world, int wtx, int wty, IVectorArtLibrary? art) =>
+        art is not null && world.Buildings.TryGetStructure(wtx, wty, out StructureTile stands) &&
+        art.TryGetStructure((byte)stands.Type, out CompiledStructureArt? drawn) &&
+        Math.Max(drawn.FootprintWidth, drawn.FootprintHeight) - 1 > ChunkRange.UsualOverhangTiles;
 
     // What stands is upright, so snow lies only on its top; on a wall or a door front not at all.
     private void MarkStanding(ChunkMeshBuilder builder, int first, ChunkWorld2D world, int wtx, int wty, SkyReach reach)
