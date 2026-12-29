@@ -14,14 +14,14 @@ using Carbon.Application.World.Hosting;
 namespace Carbon.Application.World.Tower;
 
 /// <summary>The monsters of a floor: raised into an arena and swept out of it. Call under the tower world's lock.</summary>
-internal sealed class TowerWaves(ArenaGrounds grounds, MonsterBirths births, GameplayEntropy entropy, WorldTicks ticks)
+internal sealed class TowerWaves(ArenaMonsters monsters, MonsterBirths births, GameplayEntropy entropy, WorldTicks ticks)
 {
     private ulong _ordinal;
 
     public void Clear(int arena)
     {
         (int x, int y) = TowerArenaLayout.GetOrigin(arena);
-        grounds.ClearSquare(x, y, TowerArenaLayout.ArenaSize);
+        monsters.ClearSquare(x, y, TowerArenaLayout.ArenaSize);
     }
 
     /// <summary>Raises the wave of <paramref name="floor"/> and starts its timer.</summary>
@@ -57,6 +57,6 @@ internal sealed class TowerWaves(ArenaGrounds grounds, MonsterBirths births, Gam
     private void Spawn(int arena, int ordinal, string monsterId, int level, MonsterRank rank, float healthScale = 1f)
     {
         (int x, int y) = TowerArenaLayout.GetOrigin(arena);
-        grounds.SpawnMonster(monsterId, level, rank, x, y, ordinal, healthScale);
+        monsters.SpawnMonster(monsterId, level, rank, x, y, ordinal, healthScale);
     }
 }

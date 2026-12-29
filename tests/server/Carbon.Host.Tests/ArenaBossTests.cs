@@ -184,11 +184,11 @@ public sealed class ArenaBossTests
         WorldSimulation simulation = Simulation(f.Tower);
         int arena = ArenaOf(f.Position(climber));
         (int x, int y) = TowerArenaLayout.GetOrigin(arena);
-        ArenaGrounds grounds = WorldProbe.Arenas(f.Tower);
+        ArenaMonsters monsters = WorldProbe.ArenaMonsters(f.Tower);
         HashSet<ulong> before = [.. f.Monsters().Select(m => m.NetworkId)];
         lock (WorldProbe.Gate(f.Tower))
         {
-            grounds.SpawnMonster(bossId, 60, MonsterRank.Boss, x, y, 2);
+            monsters.SpawnMonster(bossId, 60, MonsterRank.Boss, x, y, 2);
             WorldProbe.BindSpawned(f.Tower);
         }
 

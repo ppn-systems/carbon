@@ -99,10 +99,10 @@ public sealed class MonsterArrivalWorldTests
         simulation.Entities.SetTransform(player, simulation.Entities.GetTransform(player) with { Position = firstPlace });
         HashSet<ulong> before = [.. f.Monsters().Select(m => m.NetworkId)];
 
-        ArenaGrounds grounds = WorldProbe.Arenas(f.Tower);
+        ArenaMonsters monsters = WorldProbe.ArenaMonsters(f.Tower);
         lock (WorldProbe.Gate(f.Tower))
         {
-            grounds.SpawnMonster("gnoll_warchief", 60, MonsterRank.Boss, originX, originY, 0);
+            monsters.SpawnMonster("gnoll_warchief", 60, MonsterRank.Boss, originX, originY, 0);
             WorldProbe.BindSpawned(f.Tower);
         }
 

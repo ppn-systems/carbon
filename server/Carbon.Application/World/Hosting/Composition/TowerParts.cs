@@ -8,7 +8,7 @@ namespace Carbon.Application.World.Hosting.Composition;
 /// <summary>Makes the Tower Keeper's desk of a world and, in the tower world, the tower (ADR-095).</summary>
 internal sealed class TowerParts
 {
-    public TowerParts(WorldBlueprint built, ArenaGrounds arenas, ArenaWayHome wayHome)
+    public TowerParts(WorldBlueprint built, ArenaMonsters monsters, ArenaWayHome wayHome)
     {
         TowerLedger ledger = built.Ground.Shared.TowerLedger;
         TowerKeeperReach reach = new(built.Ground.LivingPlayers, built.Ground.NpcReach, built.Ground.Tables);
@@ -21,7 +21,7 @@ internal sealed class TowerParts
 
         WorldTicks ticks = new(built.Ground.Clock, built.Dependencies.TickRate);
         TowerRuns runs = new(built.Dependencies.TileSize);
-        TowerWaves waves = new(arenas, built.Defence.MonsterBirths, built.Ground.Entropy, ticks);
+        TowerWaves waves = new(monsters, built.Defence.MonsterBirths, built.Ground.Entropy, ticks);
         TowerReports reports = new(built.Ground.Outbound, ticks);
         TowerClimbers climbers = new(built.Ground.Simulation, built.Character.StatusEffects);
         TowerRunEnds ends = new(runs, waves, reports, climbers, built.Ground.Players, wayHome);

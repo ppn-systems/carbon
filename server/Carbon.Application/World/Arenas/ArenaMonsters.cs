@@ -21,7 +21,7 @@ namespace Carbon.Application.World.Arenas;
 /// The monsters of the closed arenas of a tower or rift world: raising a wave and sweeping a square clean. Call under
 /// the world lock.
 /// </summary>
-internal sealed class ArenaGrounds
+internal sealed class ArenaMonsters
 {
     private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
     private readonly WorldSimulation _simulation;
@@ -33,7 +33,7 @@ internal sealed class ArenaGrounds
     private readonly Entity[] _hitScratch = new Entity[32];
     private readonly List<ulong> _sweepScratch = new(16);
 
-    public ArenaGrounds(
+    public ArenaMonsters(
         Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
         WorldSimulation simulation,
         CreatureSystems creatures,

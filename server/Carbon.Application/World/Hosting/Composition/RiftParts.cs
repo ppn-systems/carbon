@@ -8,7 +8,7 @@ namespace Carbon.Application.World.Hosting.Composition;
 /// <summary>Makes the Rift Keeper's desk of a world and, in the rift world, the rifts (ADR-106).</summary>
 internal sealed class RiftParts
 {
-    public RiftParts(WorldBlueprint built, ArenaGrounds arenas, ArenaWayHome wayHome)
+    public RiftParts(WorldBlueprint built, ArenaMonsters monsters, ArenaWayHome wayHome)
     {
         this.Payouts = built.Ground.Shared.RiftPayouts;
         this.Desk = new RiftKeeperDesk(
@@ -23,7 +23,7 @@ internal sealed class RiftParts
         RiftBodies bodies = new(built.Ground.Simulation, built.Character.StatusEffects, built.Environment.Revival, built.Environment.FallenBody);
         this.Fates = new RiftFates(runs, bodies, built.Ground.Tables, ticks);
         this.Effects = new RiftModifierEffects(built.Ground.Simulation, runs, this.Fates, ticks);
-        this.Waves = new RiftWaves(arenas, built.Defence.MonsterBirths, built.Ground.Entropy, ticks, this.Effects);
+        this.Waves = new RiftWaves(monsters, built.Defence.MonsterBirths, built.Ground.Entropy, ticks, this.Effects);
         RiftReports reports = new(built.Ground.Outbound, ticks);
         this.Exits = new RiftExits(runs, this.Waves, reports, bodies, built.Ground.Players, wayHome);
         RiftItemRewards items = new(
