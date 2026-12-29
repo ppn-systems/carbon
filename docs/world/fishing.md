@@ -96,7 +96,7 @@ Fishing without bait works as before.
 
 ## Rubbish
 
-Now and then the line brings up an old boot, a sodden branch, a broken bottle, a rusty can or a torn net. It is most common at the shore with the first rod (about one bite in seven) and rare in the deep. It does not fight, counts for no quest, achievement, treasure map or record, and wears the rod as a fish does; like any item that reaches the bag, it is listed in the codex as seen. The workbench takes it apart into a little plain material, and villagers who buy fish buy it too, for one gold a piece.
+Now and then the line brings up an old boot, a sodden branch, a broken bottle, a rusty can or a torn net. It is most common at the shore with the first rod (about one bite in seven) and rare in the deep. It does not fight, counts for no quest, achievement, treasure map or record, and wears the rod as a fish does; like any item that reaches the bag, it is listed in the codex as seen. The workbench takes it apart into a little plain material, and villagers who buy fish buy it too, as does the angler of a [lighthouse](coast.md), for one gold a piece.
 
 ## Lands
 
