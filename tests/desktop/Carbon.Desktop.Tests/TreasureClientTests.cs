@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Adventures.Treasure.S2C;
@@ -54,6 +55,11 @@ public sealed class TreasureClientTests
         session.View.Should().Be(default(TreasureView));
         told.Should().Equal(key);
     }
+
+    /// <summary>An event that gains no line of its own fails here.</summary>
+    [Fact]
+    public void KeyOf_EveryEventThatHappens_HasSomethingToSay() =>
+        Enum.GetValues<TreasureEvent>().Where(static happened => TreasureEventText.KeyOf(happened) is null).Should().Equal(TreasureEvent.None);
 
     [Fact]
     public void HandleClick_Dig_AsksOnce()

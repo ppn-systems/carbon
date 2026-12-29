@@ -84,7 +84,7 @@ internal static class CastPoser
         (float sin, float cos) = MathF.SinCos(angle);
         Vector2 pull = scene.Water - (fisher - new Vector2(0f, HandHeight));
         int side = (cos * pull.Y) - (sin * pull.X) >= 0f ? 1 : -1;
-        int bend = side * (int)MathF.Round(bent * CompiledItemVectorArt.BendSteps);
+        int bend = side * (int)MathF.Round(bent * BentRod.Steps);
         string clip = view == RigView.Side ? HoldSideClip : HoldClip;
         return new CastPose(clip, angle, bend, ShowsRod: true);
     }

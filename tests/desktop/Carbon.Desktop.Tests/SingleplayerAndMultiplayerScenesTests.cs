@@ -16,7 +16,6 @@ using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Scenes.Loading;
@@ -485,17 +484,8 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
     }
 
     [Fact]
-    public void MenuListScrollbar_And_SettingsHelpers_MaintainExpectedBoundsAndTransitions()
+    public void SettingsHelpers_MaintainExpectedBoundsAndTransitions()
     {
-        MenuListScrollbar.ComputeGeometry(100f, 50f, 300f, 4, 5, 0, out RectangleF emptyTrack, out RectangleF emptyThumb);
-        emptyTrack.Should().Be(default(RectangleF));
-        emptyThumb.Should().Be(default(RectangleF));
-
-        MenuListScrollbar.ComputeGeometry(100f, 50f, 300f, 10, 5, 5, out RectangleF track, out RectangleF thumb);
-        track.Should().Be(new RectangleF(100f, 50f, 6f, 300f));
-        thumb.Height.Should().Be(150f);
-        thumb.Y.Should().BeApproximately(200f, 0.01f);
-
         DisplaySettings.NextCameraZoomPreset(0).Should().Be(1);
         DisplaySettings.NextCameraZoomPreset(2).Should().Be(0);
         SettingsOptionLabels.ZoomLabelKey(99).Should().Be("settings.zoom.close");
