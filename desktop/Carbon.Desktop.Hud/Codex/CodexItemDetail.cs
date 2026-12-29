@@ -3,6 +3,7 @@
 using System;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Fishing;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -22,6 +23,8 @@ internal sealed class CodexItemDetail
 {
     private readonly ItemCard _card = new(comparesHeld: true, namesSources: false);
     private readonly ItemCardLayout _layout = new();
+    private uint _record;
+    private string _recordText = string.Empty;
 
     public ItemCardContent Content => _card.Content;
 
@@ -36,6 +39,8 @@ internal sealed class CodexItemDetail
     {
         if (!CodexDiscovery.Item(world, itemId))
         {
+            _record = 0U;
+            _recordText = string.Empty;
             if (!_card.Content.IsEmpty)
             {
                 _card.Content.Clear();
@@ -48,6 +53,12 @@ internal sealed class CodexItemDetail
         world.CopyInventorySlots(carried);
         ItemSlot sample = Sample(world, itemId);
         _card.Fill(world.Items, world.Foods, in sample, -1, carried, heldSlot: -1, skills: world.Skills.Current);
+        uint record = world.Codex.View.GetFishRecord((ushort)itemId);
+        if (record != _record)
+        {
+            _record = record;
+            _recordText = record > 0U ? GameText.Format("codex.heaviest", new TextArg("weight", FishWords.Weight(record))) : string.Empty;
+        }
     }
 
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in CodexFrame frame)
@@ -83,7 +94,14 @@ internal sealed class CodexItemDetail
             return;
         }
 
-        ItemCardPainter.DrawText(spriteBatch, frame.Fonts, _card.Content, _layout, this.Box(frame));
+        RectangleF box = this.Box(frame);
+        ItemCardPainter.DrawText(spriteBatch, frame.Fonts, _card.Content, _layout, box);
+        if (_recordText.Length > 0)
+        {
+            RectangleF line = new(box.X, box.Bottom + UiMetrics.Space2, box.Width, 20f);
+            UiText.DrawCenteredTruncatedText(
+                spriteBatch, frame.Font, _recordText, in line, line.Width, UiPalette.GoldText, UiPalette.TextOutline, UiMetrics.BodyScale);
+        }
     }
 
     private static RectangleF UnknownRect(in CodexFrame frame)

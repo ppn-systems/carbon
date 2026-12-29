@@ -4,6 +4,7 @@ using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Hud.Mail;
 using System.Collections.Generic;
 using System.Linq;
+using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Adventures.WorldBosses;
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Desktop.Abstractions.Localization;
@@ -42,7 +43,7 @@ public sealed class ToastPlacementTests
     {
         using HudOverlayRenderer hud = Hud(new HudUiState(), showMinimap);
 
-        (float right, float top) = hud.Elements.Toasts.Anchor(QuietWorld.For<IWorldReadModel>(), width);
+        (float right, float top) = hud.Elements.Toasts.Anchor(QuietWorld.For<IWorldReadModel>(), width, height);
         using BitmapFont font = Bake();
         ToastFeedWidget feed = TallestFeed(font);
 
@@ -110,7 +111,7 @@ public sealed class ToastPlacementTests
     {
         using HudOverlayRenderer hud = Hud(new HudUiState(), showMinimap: true);
 
-        hud.Elements.Toasts.Anchor(QuietWorld.For<IWorldReadModel>(), 1280).Top.Should().Be(HudColumnLayout.ToastBesideCardsTop);
+        hud.Elements.Toasts.Anchor(QuietWorld.For<IWorldReadModel>(), 1280, 720).Top.Should().Be(HudColumnLayout.ToastBesideCardsTop);
     }
 
     [Fact]
@@ -119,15 +120,40 @@ public sealed class ToastPlacementTests
         using HudOverlayRenderer hud = Hud(new HudUiState(), showMinimap: true);
         hud.State.Windows.Open(hud.SkillMasterWindow);
 
-        (float right, float top) = hud.Elements.Toasts.Anchor(QuietWorld.For<IWorldReadModel>(), 1280);
+        (float right, float top) = hud.Elements.Toasts.Anchor(QuietWorld.For<IWorldReadModel>(), 1280, 720);
 
         right.Should().Be(1280f - HudColumnLayout.EdgeMargin);
         top.Should().Be(HudColumnLayout.GetToastTop(1280, showMinimap: true, statusRows: 0));
     }
 
+    // The plate over a catch hangs over the hero, who stands in the middle of the screen, and the longest one the game can
+    // say (any species, its class, perfect and record, in either language) is wider than the room left of the column.
+    // So while a catch is held up the toasts start under that middle line, where no plate reaches.
+    [Theory]
+    [InlineData(1280, 720, true)]
+    [InlineData(1280, 720, false)]
+    [InlineData(960, 540, true)]
+    [InlineData(960, 540, false)]
+    public void WhileACatchIsHeldUp_TheToastsStartInTheLowerHalf_AndGoBackAfter(int width, int height, bool showMinimap)
+    {
+        using HudOverlayRenderer hud = Hud(new HudUiState(), showMinimap);
+        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
+        world.IsReady.Returns(true);
+        world.Fishing.View.Returns(new FishingView(FishingPhase.Caught, 0, 0, 534));
+        (float Right, float Top) resting = hud.Elements.Toasts.Anchor(world, width, height);
+
+        hud.Elements.Toasts.Age(world, 1f / 60f);
+        (float right, float top) = hud.Elements.Toasts.Anchor(world, width, height);
+        hud.Elements.Toasts.Age(world, 5f);
+
+        top.Should().BeGreaterThanOrEqualTo(height * 0.5f);
+        right.Should().Be(width - HudColumnLayout.EdgeMargin);
+        hud.Elements.Toasts.Anchor(world, width, height).Should().Be(resting, "the plate is gone");
+    }
+
     private static void AssertToastsClear(HudOverlayRenderer hud, IWorldReadModel world, int width, int height, params RectangleF[] banners)
     {
-        (float right, float top) = hud.Elements.Toasts.Anchor(world, width);
+        (float right, float top) = hud.Elements.Toasts.Anchor(world, width, height);
         using BitmapFont font = Bake();
         ToastFeedWidget feed = TallestFeed(font);
         for (int i = 0; i < ToastFeedWidget.MaxToasts; i++)

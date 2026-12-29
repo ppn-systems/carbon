@@ -9,13 +9,23 @@ using Carbon.Simulation.Fishing;
 
 namespace Carbon.Application.World.Fishing;
 
-/// <summary>A strike in time (ADR-208 D1): the species is rolled, stays here, and its contest begins.</summary>
-internal sealed class FishingStrike(BitingFish biting, FishingRolls rolls, WorldTables tables, FishingLines lines, LineNews news, IWorldClock clock)
+/// <summary>
+/// A strike in time (ADR-208 D1, ADR-209): the species and its weight are rolled, stay here, and their contest begins.
+/// Rubbish does not fight: it is landed at once.
+/// </summary>
+internal sealed class FishingStrike(
+    BitingFish biting, FishingRolls rolls, WorldTables tables, FishingLines lines, LineNews news, FishLanding landing, IWorldClock clock)
 {
     public void StrikeLocked(PlayerState state)
     {
-        uint fishId = biting.RollLocked(state);
-        if (fishId == 0U)
+        Hooked hooked = biting.RollLocked(state);
+        if (hooked.Rubbish != 0U)
+        {
+            landing.LandRubbishLocked(state, hooked.Rubbish);
+            return;
+        }
+
+        if (hooked.Fish.ItemId == 0U)
         {
             lines.EndLocked(state, FishingPhase.Cancelled);
             return;
@@ -24,12 +34,14 @@ internal sealed class FishingStrike(BitingFish biting, FishingRolls rolls, World
         FishingTable table = tables.Fishing!;
         ref FishingLine line = ref state.Fishing;
         _ = table.TryGetRod(line.RodItemId, out FishingRod rod);
-        _ = table.TryGetFish(fishId, out FishSpec fish);
+        _ = table.TryGetBait(line.BaitId, out FishingBait bait);
+        rod = rod with { ZoneSize = rod.ZoneSize + bait.ZoneBonus };
+        FishSpec fish = hooked.Fish;
         DeterministicRandom random = rolls.NextLocked(rolls.Key, state.Session.PlayerNetworkId);
         FishFightSetup setup = FishFightPath.Draw(table, in rod, in fish, ref random);
 
         line.Phase = FishingPhase.Fighting;
-        line.Fight = new FishFight(setup, fishId, clock.CurrentTick);
+        line.Fight = new FishFight(setup, fish.ItemId, (uint)hooked.Grams, hooked.Size, clock.CurrentTick);
         news.StruckLocked(state, in line);
     }
 }

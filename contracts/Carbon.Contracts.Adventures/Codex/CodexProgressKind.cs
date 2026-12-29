@@ -20,4 +20,7 @@ public enum CodexProgressKind : byte
 
     /// <summary>Item, food, or equipment discovered for <c>TargetId</c> (item id).</summary>
     ItemDiscovered = 3,
+
+    /// <summary>A heavier fish than before of <c>TargetId</c> (item id); the count is its weight in grams (ADR-209).</summary>
+    FishRecord = 4,
 }

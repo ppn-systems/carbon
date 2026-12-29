@@ -92,7 +92,7 @@ internal static class FigureCrown
 
         ActorFooting footing = ActorFooting.Remote(world, in remote, art);
         return SeenAngler.HoldsUpCatch(world, in remote, in footing, reduceMotion)
-            ? remote.Position.Y - footing.Jump - FishingCatchPainter.HeldTop - Clearance
+            ? remote.Position.Y - footing.Jump - FishingCatchPainter.HeldTop(remote.Cast.Size) - Clearance
             : float.PositiveInfinity;
     }
 

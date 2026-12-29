@@ -53,6 +53,7 @@ internal static class CombatTextRenderer
     public static void DrawText(SpriteBatch spriteBatch, in OverlayFrame frame)
     {
         CombatTextFeed feed = frame.Feedback.Texts;
+        RectangleF catchPlate = frame.CatchPlate.Width > 0f ? frame.OnScreen(frame.CatchPlate) : default;
         for (CombatNumberSize size = CombatNumberSize.Small; size <= CombatNumberSize.Large; size++)
         {
             BitmapFont font = FontOf(size, frame.Fonts, frame.Numbers);
@@ -66,6 +67,11 @@ internal static class CombatTextRenderer
 
                 byte alpha = (byte)(CombatTextMotion.Alpha(text.Age) * 255f);
                 RectangleF box = BoxOf(in text, font, frame.Camera, frame.Scale, frame.Feel.ReduceMotion);
+                if (IsUnderCatch(in text, in box, in catchPlate))
+                {
+                    continue;
+                }
+
                 spriteBatch.DrawOutlinedString(
                     font,
                     text.Text,
@@ -76,6 +82,14 @@ internal static class CombatTextRenderer
             }
         }
     }
+
+    /// <summary>
+    /// Gets whether <paramref name="text"/> gives way to the plate over a catch held up: news of nobody's body, such as
+    /// the gain of the fish the plate names, is not written across it. The toast still says it.
+    /// </summary>
+    internal static bool IsUnderCatch(in FloatingCombatText text, in RectangleF box, in RectangleF catchPlate) =>
+        catchPlate.Width > 0f && text.TargetNetworkId == 0UL && !text.OnHero &&
+        box.X < catchPlate.Right && box.Right > catchPlate.X && box.Y < catchPlate.Bottom && box.Bottom > catchPlate.Y;
 
     /// <summary>Gets the face of a size.</summary>
     public static BitmapFont FontOf(CombatNumberSize size, GameFontSet fonts, NumberFontSet? numbers) => size switch

@@ -45,5 +45,17 @@
   {"itemId": "banh_day", "nutrition": 40, "quality": "simple", "poisonChance": 0.0, "moodOffset": 3, "moodDurationSeconds": 600, "eatSeconds": 4, "spoilSeconds": 0, "spoilsInto": ""},
   {"itemId": "mooncake", "nutrition": 40, "quality": "simple", "poisonChance": 0.0, "moodOffset": 3, "moodDurationSeconds": 600, "eatSeconds": 4, "spoilSeconds": 0, "spoilsInto": ""},
   {"itemId": "pumpkin_cake", "nutrition": 40, "quality": "simple", "poisonChance": 0.0, "moodOffset": 3, "moodDurationSeconds": 600, "eatSeconds": 4, "spoilSeconds": 0, "spoilsInto": ""},
-  {"itemId": "yule_log", "nutrition": 40, "quality": "simple", "poisonChance": 0.0, "moodOffset": 3, "moodDurationSeconds": 600, "eatSeconds": 4, "spoilSeconds": 0, "spoilsInto": ""}
+  {"itemId": "yule_log", "nutrition": 40, "quality": "simple", "poisonChance": 0.0, "moodOffset": 3, "moodDurationSeconds": 600, "eatSeconds": 4, "spoilSeconds": 0, "spoilsInto": ""},
+  {"itemId": "reef_snapper", "nutrition": 18, "quality": "raw", "poisonChance": 0.12, "moodOffset": -5, "moodDurationSeconds": 600, "eatSeconds": 3, "spoilSeconds": 1200, "spoilsInto": "rotten_food"},
+  {"itemId": "meadow_carp", "nutrition": 18, "quality": "raw", "poisonChance": 0.12, "moodOffset": -5, "moodDurationSeconds": 600, "eatSeconds": 3, "spoilSeconds": 1200, "spoilsInto": "rotten_food"},
+  {"itemId": "petal_loach", "nutrition": 18, "quality": "raw", "poisonChance": 0.12, "moodOffset": -5, "moodDurationSeconds": 600, "eatSeconds": 3, "spoilSeconds": 1200, "spoilsInto": "rotten_food"},
+  {"itemId": "mossback_trout", "nutrition": 18, "quality": "raw", "poisonChance": 0.12, "moodOffset": -5, "moodDurationSeconds": 600, "eatSeconds": 3, "spoilSeconds": 1200, "spoilsInto": "rotten_food"},
+  {"itemId": "mire_catfish", "nutrition": 18, "quality": "raw", "poisonChance": 0.12, "moodOffset": -5, "moodDurationSeconds": 600, "eatSeconds": 3, "spoilSeconds": 1200, "spoilsInto": "rotten_food"},
+  {"itemId": "canopy_arowana", "nutrition": 18, "quality": "raw", "poisonChance": 0.12, "moodOffset": -5, "moodDurationSeconds": 600, "eatSeconds": 3, "spoilSeconds": 1200, "spoilsInto": "rotten_food"},
+  {"itemId": "oasis_tilapia", "nutrition": 18, "quality": "raw", "poisonChance": 0.12, "moodOffset": -5, "moodDurationSeconds": 600, "eatSeconds": 3, "spoilSeconds": 1200, "spoilsInto": "rotten_food"},
+  {"itemId": "clay_sturgeon", "nutrition": 18, "quality": "raw", "poisonChance": 0.12, "moodOffset": -5, "moodDurationSeconds": 600, "eatSeconds": 3, "spoilSeconds": 1200, "spoilsInto": "rotten_food"},
+  {"itemId": "golden_mudskipper", "nutrition": 18, "quality": "raw", "poisonChance": 0.12, "moodOffset": -5, "moodDurationSeconds": 600, "eatSeconds": 3, "spoilSeconds": 1200, "spoilsInto": "rotten_food"},
+  {"itemId": "ice_smelt", "nutrition": 18, "quality": "raw", "poisonChance": 0.12, "moodOffset": -5, "moodDurationSeconds": 600, "eatSeconds": 3, "spoilSeconds": 1200, "spoilsInto": "rotten_food"},
+  {"itemId": "snow_char", "nutrition": 18, "quality": "raw", "poisonChance": 0.12, "moodOffset": -5, "moodDurationSeconds": 600, "eatSeconds": 3, "spoilSeconds": 1200, "spoilsInto": "rotten_food"},
+  {"itemId": "ash_lungfish", "nutrition": 18, "quality": "raw", "poisonChance": 0.12, "moodOffset": -5, "moodDurationSeconds": 600, "eatSeconds": 3, "spoilSeconds": 1200, "spoilsInto": "rotten_food"}
 ]

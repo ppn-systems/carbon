@@ -87,16 +87,18 @@ internal sealed class EnvironmentParts
         Fishing.LineNews lineNews = new(built.Ground.Players, built.Ground.Outbound, built.Ground.Onlookers);
         built.Settlement.Replication.Entered += lineNews.ArrivedLocked;
         Fishing.FishingRolls fishingRolls = new(built.Ground.Entropy, built.Ground.Clock);
-        this.FishingLines = new Fishing.FishingLines(built.Ground.Players, built.Ground.Simulation, built.Ground.Tables, built.Character.BagLocks, built.Ground.Clock, lineNews, built.Dependencies.TickRate);
+        this.FishingLines = new Fishing.FishingLines(built.Ground.Players, built.Ground.Simulation, built.Ground.Tables, built.Character.BagLocks,
+            new Fishing.LineClock(built.Ground.Clock, built.Dependencies.TickRate), lineNews,
+            new Fishing.BaitSupply(built.Ground.BagReplicator, built.Character.Changes));
         this.Cast = new Fishing.FishingCast(
             built.Gate, built.Ground.Players, built.Ground.Tables, this.FishingLines, new Fishing.CastTarget(built.Ground.ChunkWorld, built.Character.Combat, built.Dependencies.TileSize),
             new Fishing.BiteWait(fishingRolls, built.Ground.Rain, built.Dependencies.Weather?.RainFishingWaitMultiplier ?? 1f, built.Dependencies.TickRate));
         Fishing.FishLanding landing = new(
             new Fishing.CatchBag(built.Character.Codex, built.Creature.GroundLoot, built.Ground.RewardDelivery, built.Ground.Tables, built.Ground.BagReplicator, built.Character.Changes, built.Ground.Clock, built.Dependencies.TickRate),
-            built.Character.PlayerDeeds, built.Treasure.MapSources, built.Hand.Wear, this.FishingLines);
+            built.Character.Codex, built.Character.PlayerDeeds, built.Treasure.MapSources, built.Hand.Wear, this.FishingLines);
         Fishing.FishingStrike strike = new(
             new Fishing.BitingFish(fishingRolls, built.Ground.Tables, built.Ground.Environment, built.Ground.ChunkWorld, built.Ground.Clock, built.Dependencies.TickRate),
-            fishingRolls, built.Ground.Tables, this.FishingLines, lineNews, built.Ground.Clock);
+            fishingRolls, built.Ground.Tables, this.FishingLines, lineNews, landing, built.Ground.Clock);
         this.Reel = new Fishing.FishingReel(built.Gate, built.Ground.Players, built.Ground.Tables, this.FishingLines, strike, built.Ground.Clock, built.Dependencies.TickRate);
         this.Play = new Fishing.FishingPlay(built.Gate, built.Ground.Players, this.FishingLines, landing, built.Ground.Clock, built.Dependencies.TickRate);
         this.HomeBeds = new(built.Ground.ChunkWorld.Buildings, built.Ground.ChunkWorld.Records, built.Ground.BuildRights.Table);

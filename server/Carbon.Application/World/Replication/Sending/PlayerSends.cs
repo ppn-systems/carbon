@@ -34,7 +34,8 @@ internal static class PlayerSends
         sinks.Quests.SendQuestChangedEvent(m.ConnectionId, m.Quest);
 
     public static void Fishing(in OutboundFishingStatus m, OutboundBatch _, WorldSinks sinks) =>
-        sinks.Fishing.SendFishingChangedEvent(m.ConnectionId, m.Phase, m.TileX, m.TileY, m.ItemId, m.IsPerfect);
+        sinks.Fishing.SendFishingChangedEvent(
+            m.ConnectionId, m.Phase, m.TileX, m.TileY, m.ItemId, m.IsPerfect, m.Grams, m.Size, m.IsRecord, m.BaitId);
 
     public static void FishFight(in OutboundFishFight m, OutboundBatch _, WorldSinks sinks) =>
         sinks.Fishing.SendFishFightStartedEvent(m.ConnectionId, m.Setup);
