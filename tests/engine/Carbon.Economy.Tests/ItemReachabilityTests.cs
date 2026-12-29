@@ -123,11 +123,6 @@ public sealed class ItemReachabilityTests
             {
                 Add(fish.GetProperty("item").GetString()!, "fishing");
             }
-
-            foreach (JsonElement rubbish in fishing.RootElement.GetProperty("rubbish").GetProperty("items").EnumerateArray())
-            {
-                Add(rubbish.GetString()!, "fishing");
-            }
         }
 
         using (JsonDocument treasure = JsonDocument.Parse(ShippedConfig.Read("treasure.json")))
@@ -265,12 +260,6 @@ public sealed class ItemReachabilityTests
 
         // Seeds are planted in farm plots (ADR-103).
         sinks.UnionWith(Crops().Select(c => c.Seed));
-
-        // Bait goes on a fishing hook (ADR-209 D8).
-        using (JsonDocument fishing = JsonDocument.Parse(ShippedConfig.Read("fishing.json")))
-        {
-            sinks.UnionWith(fishing.RootElement.GetProperty("bait").EnumerateArray().Select(b => b.GetProperty("item").GetString()!));
-        }
 
         // Saplings are planted (ADR-040).
         _ = sinks.Add("sapling");

@@ -41,7 +41,6 @@ public sealed class ShippedMergeKeyTests
         ["festival:festivals[].decorations"] = Appended,
         ["fishing:rods"] = Appended,
         ["fishing:fish"] = Appended,
-        ["fishing:bait"] = Appended,
         ["food:"] = "itemId",
         ["gems:gems"] = Appended,
         ["item_sets:sets"] = Appended,

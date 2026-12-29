@@ -270,9 +270,9 @@ public sealed class StoreRoundTripTests
         using TestDatabase database = TestDatabase.Create(provider);
         using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
         Guid character = await CharacterAsync(stores).ConfigureAwait(true);
-        CharacterCodexRecord latest = new(character, [7, 0, 255], uint.MaxValue, [1, 0], [8, 0, 132, 3, 0, 0]);
+        CharacterCodexRecord latest = new(character, [7, 0, 255], uint.MaxValue, [1, 0]);
 
-        await stores.Codex.UpsertAsync(new CharacterCodexRecord(character, [], 1U, [9], [7])).ConfigureAwait(true);
+        await stores.Codex.UpsertAsync(new CharacterCodexRecord(character, [], 1U, [9])).ConfigureAwait(true);
         await stores.Codex.UpsertAsync(latest).ConfigureAwait(true);
 
         using PersistenceStores restarted = database.Open();

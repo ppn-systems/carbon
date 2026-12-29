@@ -28,7 +28,6 @@ internal sealed class ScreenPass(
     AimPass aim)
 {
     private readonly CatchPlateRenderer _catch = new();
-    private readonly BaitSignRenderer _bait = new();
     private readonly FishFightRenderer _fight = new();
 
     public void Draw(
@@ -59,12 +58,10 @@ internal sealed class ScreenPass(
 
         RectangleF kept = _catch.Layout(art.Actors.LocalCatch, frame.World, frame.Camera, font, scale, frame.Feel.ReduceMotion);
         OverlayFrame over = overlays.FrameOf(in frame, in text, lights, (maskHouses, activeBuilding), kept);
-        _bait.Layout(frame.World, frame.Camera, font, scale);
         _fight.Layout(
             frame.World, frame.Camera, font, scale, frame.Width, frame.Height, new FightMoment(frame.Time, frame.Dt, frame.Feel, frame.Plain));
         overlays.DrawGeometry(batch, in over, props.Damaged);
         _catch.DrawGeometry(batch);
-        _bait.DrawGeometry(batch, art.Library);
         aim.DrawBars(in frame, batch, scale);
         _fight.DrawGeometry(batch);
         batch.End();
@@ -72,7 +69,6 @@ internal sealed class ScreenPass(
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: units);
         overlays.DrawText(sprites, in over);
         _catch.DrawText(sprites, font);
-        _bait.DrawText(sprites, font);
         aim.DrawText(in frame, sprites, font, scale);
         _fight.DrawText(sprites, font);
         sprites.End();

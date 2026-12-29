@@ -281,14 +281,8 @@ internal sealed class RecordingOutboundSink : TestSinks
     /// <summary>Gets who was told that a catch was perfect.</summary>
     public List<ulong> PerfectCatches { get; } = [];
 
-    /// <summary>Gets what each caught state said about the weight, the record and the bait.</summary>
-    public List<(FishingPhase Phase, uint ItemId, uint Grams, FishSize Size, bool IsRecord, uint BaitId)> CatchDetails { get; } = [];
-
-    public override void SendFishingChangedEvent(
-        ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId, bool isPerfect,
-        uint grams, FishSize size, bool isRecord, uint baitId)
+    public override void SendFishingChangedEvent(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId, bool isPerfect)
     {
-        this.CatchDetails.Add((phase, itemId, grams, size, isRecord, baitId));
         this.FishingStatuses.Add((connectionId, phase, tileX, tileY, itemId));
         if (isPerfect)
         {
@@ -302,14 +296,8 @@ internal sealed class RecordingOutboundSink : TestSinks
 
     public List<(ulong[] Recipients, ulong NetworkId, SeenCast Cast, int TileX, int TileY, ushort ItemId)> AnglersSeen { get; } = [];
 
-    /// <summary>Gets the size told with each of <see cref="AnglersSeen"/>.</summary>
-    public List<FishSize> AnglerSizes { get; } = [];
-
-    public override void SendAnglerSeenEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, SeenCast cast, int tileX, int tileY, ushort itemId, FishSize size)
-    {
+    public override void SendAnglerSeenEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, SeenCast cast, int tileX, int tileY, ushort itemId) =>
         this.AnglersSeen.Add((recipientConnectionIds.ToArray(), networkId, cast, tileX, tileY, itemId));
-        this.AnglerSizes.Add(size);
-    }
 
     public List<(ulong ConnectionId, TreasureEvent Event, byte Tier, int CentreX, int CentreY, ushort Radius)> TreasureStatuses { get; } = [];
 

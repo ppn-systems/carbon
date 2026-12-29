@@ -22,7 +22,4 @@ public enum ItemSourceKind : byte
 
     /// <summary>Given by a cleared party rift; the id is empty.</summary>
     Rift = 5,
-
-    /// <summary>Left by food that went off; the id is empty.</summary>
-    Spoilage = 6,
 }

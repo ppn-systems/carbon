@@ -9,7 +9,6 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\contracts\Carbon.Contracts.Adventures\Carbon.Contracts.Adventures.csproj" />
         <ProjectReference Include="..\Carbon.Primitives\Carbon.Primitives.csproj" />
         <ProjectReference Include="..\Carbon.Physics\Carbon.Physics.csproj" />
     </ItemGroup>

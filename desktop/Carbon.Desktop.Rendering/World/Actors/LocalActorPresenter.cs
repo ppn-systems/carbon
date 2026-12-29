@@ -367,6 +367,6 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
         Vector2 standing = entityPos + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink);
         FishingPresenter.Draw(batch, art, in fishing, rodTip, standing, ItemRarities.Of(world.Items.Rules, fishing.ItemId));
         FishingPresenter.DrawBiteMark(batch, in fishing, standing);
-        this.Catch = CatchCard.Of(in fishing, standing) is { } card ? card with { IsPerfect = line.IsPerfect, Grams = line.Grams, IsRecord = line.IsRecord } : null;
+        this.Catch = CatchCard.Of(in fishing, standing) is { } card ? card with { IsPerfect = line.IsPerfect } : null;
     }
 }

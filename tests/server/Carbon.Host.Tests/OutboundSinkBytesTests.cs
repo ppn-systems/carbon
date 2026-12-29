@@ -195,7 +195,7 @@ public sealed partial class OutboundSinkBytesTests
         pin("MutationResult", () => sink.SendActionRefused(Connection, 42, (OpStatus)3));
         pin("PlayerDiedEvent", () => sink.SendPlayerDiedEvent(Connection, new PlayerDeathSnapshot((DeathCause)1, 4, 5UL, 60L, 70, 8)));
         pin("PlayerOxygenChangedEvent", () => sink.SendPlayerOxygen(Connection, new PlayerOxygenSnapshot(1, 2, 300U, 400U)));
-        pin("FishingChangedEvent", () => sinks.Fishing.SendFishingChangedEvent(Connection, (FishingPhase)1, 3, 4, 9U, true, 1200U, (FishSize)2, true, 550U));
+        pin("FishingChangedEvent", () => sinks.Fishing.SendFishingChangedEvent(Connection, (FishingPhase)1, 3, 4, 9U, true));
         pin("FishFightStartedEvent", () => sinks.Fishing.SendFishFightStartedEvent(Connection, new FishFightSetup
         {
             ZoneSize = 1,
@@ -211,7 +211,7 @@ public sealed partial class OutboundSinkBytesTests
             Bounce = 11,
             Moves = new FishMove[] { new(12, 13), new(14, 15) },
         }));
-        pin("AnglerSeenEvent", () => sinks.Fishing.SendAnglerSeenEvent([Connection], 1UL, (SeenCast)3, 3, 4, 9, (FishSize)3));
+        pin("AnglerSeenEvent", () => sinks.Fishing.SendAnglerSeenEvent([Connection], 1UL, (SeenCast)3, 3, 4, 9));
         pin("QuestChangedEvent", () => sinks.Quests.SendQuestChangedEvent(Connection, new CharacterQuest(2, true, 5L, false)));
         pin("TowerChangedEvent", () => sinks.Towers.SendTowerChangedEvent(Connection, new TowerStatusSnapshot(
             (OpStatus)1, (TowerError)1, true, (TowerPhase)1, (TowerEndReason)1, 3, 4, 50, 6, 7,
@@ -343,7 +343,7 @@ public sealed partial class OutboundSinkBytesTests
             (GuildWarFlagOwner)1, (GuildWarFlagOwner)2, (GuildWarFlagOwner)1, 70U, 80U, 9)));
         pin("WorldBossChangedEvent", () => bosses.SendWorldBossChangedEvent(Connection, new WorldBossStatusSnapshot(
             (WorldBossPhase)1, 2, 3f, 4f, 50U, 600, 70, 8, 9, true, 100L, 11, 12)));
-        pin("CodexChangedEvent", () => codex.SendCodexStatus(Connection, new WorldCodexOutcome(3U, [new() { ArchetypeId = 1, Kills = 3U }, new() { ArchetypeId = 2, Kills = 4U }], [5], [new() { ArchetypeId = 6, ItemId = 7 }], [new() { ItemId = 8, Grams = 900U }])));
+        pin("CodexChangedEvent", () => codex.SendCodexStatus(Connection, new WorldCodexOutcome(3U, [new() { ArchetypeId = 1, Kills = 3U }, new() { ArchetypeId = 2, Kills = 4U }], [5], [new() { ArchetypeId = 6, ItemId = 7 }])));
         pin("CodexProgressedEvent", () => codex.SendCodexProgress(Connection, (CodexProgressKind)1, 2, 3U, [4, 5]));
     }
 

@@ -188,8 +188,7 @@
       "acceptTags": [
         "food",
         "crop",
-        "seed",
-        "rubbish"
+        "seed"
       ],
       "acceptItems": [
         "berry_herb"
@@ -710,8 +709,7 @@
       ],
       "acceptTags": [
         "wood",
-        "building",
-        "fishing_bait"
+        "building"
       ],
       "acceptItems": [
         "rope",

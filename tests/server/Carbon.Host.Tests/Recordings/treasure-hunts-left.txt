@@ -18,7 +18,7 @@ SendTreasureChangedEvent 71 Searching 0 0 0 0
 = gone
   row none; no hunt
   ground
-SendCodexStatus 71 WorldCodexOutcome{DiscoveredBiomeMask=8;Kills=[];DiscoveredItemIds=[371,385,];Drops=[];FishRecords=[];}
+SendCodexStatus 71 WorldCodexOutcome{DiscoveredBiomeMask=8;Kills=[];DiscoveredItemIds=[371,385,];Drops=[];}
 SendQuestChangedEvent 71 CharacterQuest{Completed=0;Accepted=True;Progress=0;Hidden=False;QuestId="first_wood";}
 SendShrineChangedEvent 71 Snapshot []
 SendWalletChangedEvent 71 0 0 0
@@ -63,7 +63,7 @@ SendTreasureChangedEvent 71 Digging 1 -5 36 24
 = gone
   row none; no hunt
   ground
-SendCodexStatus 71 WorldCodexOutcome{DiscoveredBiomeMask=8;Kills=[];DiscoveredItemIds=[371,385,];Drops=[];FishRecords=[];}
+SendCodexStatus 71 WorldCodexOutcome{DiscoveredBiomeMask=8;Kills=[];DiscoveredItemIds=[371,385,];Drops=[];}
 SendTreasureChangedEvent 71 Circle 1 -5 36 24
 SendQuestChangedEvent 71 CharacterQuest{Completed=0;Accepted=True;Progress=0;Hidden=False;QuestId="first_wood";}
 SendShrineChangedEvent 71 Snapshot []

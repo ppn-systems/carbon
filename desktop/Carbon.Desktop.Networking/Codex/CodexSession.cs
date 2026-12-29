@@ -24,7 +24,6 @@ internal sealed class CodexSession : SessionFeature, ICodexSession
     private readonly Dictionary<ushort, uint> _killsByArchetype = new();
     private readonly HashSet<ushort> _discoveredItems = new();
     private readonly Dictionary<ushort, ushort[]> _dropsByArchetype = new();
-    private readonly Dictionary<ushort, uint> _fishRecords = new();
     private CodexView _currentView = CodexView.Empty;
 
     /// <summary>Gets the latest immutable Codex snapshot.</summary>
@@ -39,7 +38,6 @@ internal sealed class CodexSession : SessionFeature, ICodexSession
             _killsByArchetype.Clear();
             _discoveredItems.Clear();
             _dropsByArchetype.Clear();
-            _fishRecords.Clear();
             Volatile.Write(ref _currentView, CodexView.Empty);
         }
     }
@@ -69,12 +67,6 @@ internal sealed class CodexSession : SessionFeature, ICodexSession
                 {
                     _ = _discoveredItems.Add(pkt.DiscoveredItemIds[i]);
                 }
-            }
-
-            _fishRecords.Clear();
-            foreach (CodexFishWire record in pkt.FishRecords)
-            {
-                _fishRecords[record.ItemId] = record.Grams;
             }
 
             _dropsByArchetype.Clear();
@@ -144,10 +136,6 @@ internal sealed class CodexSession : SessionFeature, ICodexSession
 
                     break;
 
-                case CodexProgressKind.FishRecord:
-                    _fishRecords[pkt.TargetId] = pkt.NewCount;
-                    break;
-
                 case CodexProgressKind.None:
                 default:
                     break;
@@ -176,8 +164,7 @@ internal sealed class CodexSession : SessionFeature, ICodexSession
             _biomeMask,
             killsCopy,
             itemsCopy,
-            dropsCopy,
-            new Dictionary<ushort, uint>(_fishRecords));
+            dropsCopy);
         Volatile.Write(ref _currentView, next);
     }
 

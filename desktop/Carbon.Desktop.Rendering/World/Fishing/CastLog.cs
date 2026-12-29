@@ -35,6 +35,6 @@ internal sealed class CastLog
             _changedAt = float.NegativeInfinity;
         }
 
-        return new CastReport(_before, _last.Phase, now - _changedAt, _last.TileX, _last.TileY, _last.ItemId, _last.Size);
+        return new CastReport(_before, _last.Phase, now - _changedAt, _last.TileX, _last.TileY, _last.ItemId);
     }
 }

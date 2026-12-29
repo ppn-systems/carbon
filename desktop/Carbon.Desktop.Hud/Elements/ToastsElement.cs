@@ -1,9 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Graphics.Batching.Sprites;
 
 namespace Carbon.Desktop.Hud.Elements;
@@ -19,10 +17,6 @@ internal sealed class ToastsElement(HudSurface surface, HudColumn column, ToastF
     private PetResultWatch? _petResults;
     private ITopBanner[] _banners = [];
 
-    // Seconds since the line in the water came up with something, and whether it still says so.
-    private float _sinceCatch;
-    private bool _caught;
-
     /// <summary>Sets the top-centre cards the toasts start under while one shows.</summary>
     internal void MakeRoomFor(params ITopBanner[] banners) => _banners = banners;
 
@@ -36,9 +30,6 @@ internal sealed class ToastsElement(HudSurface surface, HudColumn column, ToastF
         this.Feed.Step(frameDt);
         if (world.IsReady)
         {
-            bool caught = world.Fishing.View.Phase == FishingPhase.Caught;
-            _sinceCatch = caught && _caught ? _sinceCatch + frameDt : 0f;
-            _caught = caught;
             (_training ??= new TrainingWatch(surface.Heroes, this.Feed)).Step(world);
             (_chatRefusals ??= new ChatRefusalWatch(surface.State.Chat, this.Feed)).Step();
             (_petResults ??= new PetResultWatch(this.Feed)).Step(world);
@@ -47,38 +38,30 @@ internal sealed class ToastsElement(HudSurface surface, HudColumn column, ToastF
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
-        (float right, float top) = this.Anchor(f.World, f.ViewportWidth, f.ViewportHeight);
+        (float right, float top) = this.Anchor(f.World, f.ViewportWidth);
         this.Feed.DrawSkin(spriteBatch, f.Skin, f.Fonts.Numeric, right, top);
     }
 
     internal override void DrawGeometry(in HudFrame f)
     {
-        (float right, float top) = this.Anchor(f.World, f.ViewportWidth, f.ViewportHeight);
+        (float right, float top) = this.Anchor(f.World, f.ViewportWidth);
         this.Feed.DrawGeometry(f.Geometry, f.Fonts.Numeric, right, top);
     }
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
     {
-        (float right, float top) = this.Anchor(f.World, f.ViewportWidth, f.ViewportHeight);
+        (float right, float top) = this.Anchor(f.World, f.ViewportWidth);
         this.Feed.DrawText(spriteBatch, f.Fonts.Numeric, right, top);
     }
 
     // Over the world the column's cards show, so the toasts stay left of them. Over a window or the death screen they are
     // hidden, and the toasts keep the corner under the column.
-    internal (float RightEdge, float Top) Anchor(IWorldReadModel world, int viewportWidth, int viewportHeight)
+    internal (float RightEdge, float Top) Anchor(IWorldReadModel world, int viewportWidth)
     {
         HudUiState state = surface.State;
         bool covered = state.Windows.IsCovering || (state.DeathPreview ?? world.Death.View) is not null;
-        float corner = HudColumnLayout.GetToastTop(viewportWidth, surface.Settings.Display.ShowMinimap, column.StatusRows, column.StripInset);
-        if (covered)
-        {
-            return (viewportWidth - HudColumnLayout.EdgeMargin, corner);
-        }
-
-        // The plate over a catch stands over the hero, so above the middle of the screen, and the gain of that catch is
-        // told at the same time: meanwhile the toasts start in the lower half, under the column.
-        return _caught && _sinceCatch < CastStory.LiftSeconds + CastStory.HoldSeconds
-            ? (viewportWidth - HudColumnLayout.EdgeMargin, MathF.Max(corner, viewportHeight * 0.5f))
+        return covered
+            ? (viewportWidth - HudColumnLayout.EdgeMargin, HudColumnLayout.GetToastTop(viewportWidth, surface.Settings.Display.ShowMinimap, column.StatusRows, column.StripInset))
             : (HudColumnLayout.GetToastRightBesideCards(viewportWidth), this.TopBesideCards(world));
     }
 

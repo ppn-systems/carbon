@@ -30,9 +30,6 @@ internal struct FishingLine
     /// <summary>Where the fisher stood, and their health at the last check: moving or losing it breaks the cast.</summary>
     public StandingStill Still;
 
-    /// <summary>Item id of the bait on the hook, or <c>0</c>. The wait was rolled with it; the bite spends one (ADR-209).</summary>
-    public uint BaitId;
-
     /// <summary>Biome under the fisher's feet at the cast.</summary>
     public BiomeKind Biome;
 

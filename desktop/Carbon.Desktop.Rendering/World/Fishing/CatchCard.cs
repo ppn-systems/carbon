@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Adventures.Fishing;
 
 namespace Carbon.Desktop.Rendering.World.Fishing;
 
@@ -11,11 +10,7 @@ namespace Carbon.Desktop.Rendering.World.Fishing;
 /// <param name="Anchor">The point of the world the plate stands on: just above the fish.</param>
 /// <param name="Alpha">0 to 1 as it comes and goes.</param>
 /// <param name="IsPerfect">Whether the contest for it was perfect.</param>
-/// <param name="Grams">The fish's weight; 0 for rubbish.</param>
-/// <param name="Size">The fish's size, which also says how large it is held up.</param>
-/// <param name="IsRecord">Whether it beat the heaviest of its species.</param>
-internal readonly record struct CatchCard(
-    uint ItemId, Vector2 Anchor, float Alpha, bool IsPerfect = false, uint Grams = 0U, FishSize Size = FishSize.None, bool IsRecord = false)
+internal readonly record struct CatchCard(uint ItemId, Vector2 Anchor, float Alpha, bool IsPerfect = false)
 {
     private const float EnterSeconds = 0.18f;
     private const float LeaveSeconds = 0.13f;
@@ -30,7 +25,7 @@ internal readonly record struct CatchCard(
         }
 
         float alpha = Math.Clamp(MathF.Min(beat.Age / EnterSeconds, (CastStory.HoldSeconds - beat.Age) / LeaveSeconds), 0f, 1f);
-        Vector2 anchor = fisher - new Vector2(0f, FishingCatchPainter.HeldTop(scene.Size));
-        return new CatchCard(scene.ItemId, anchor, alpha, Size: scene.Size);
+        Vector2 anchor = fisher - new Vector2(0f, FishingCatchPainter.HeldHeight + (FishingCatchPainter.HeldSize * 0.5f));
+        return new CatchCard(scene.ItemId, anchor, alpha);
     }
 }

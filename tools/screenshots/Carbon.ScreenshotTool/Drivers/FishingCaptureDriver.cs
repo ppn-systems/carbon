@@ -23,8 +23,7 @@ namespace Carbon.ScreenshotTool.Drivers;
 /// would: <c>fight</c> is its start, <c>fightdown</c> a moment the fish swims down, <c>fightnear</c> the gauge nearly full, <c>fightloss</c> a hand that never holds with
 /// the gauge nearly empty. A <c>see_*</c> moment casts nothing: it stands at the water and waits for somebody else's cast
 /// (<see cref="FishingSighting"/>). With <c>,again</c> the client is the one seen: it fishes from the water's edge, over
-/// and over, until it is stopped. <c>catch,shore,small</c>, <c>giant</c> or <c>record</c> casts until a real catch is one, so that
-/// the plate, the toast and the bag name the same fish.
+/// and over, until it is stopped.
 /// </summary>
 /// <param name="setup">What the drivers are built from.</param>
 internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
@@ -35,8 +34,6 @@ internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
 
     // A monster this near walks up, hits the angler and calls every cast off.
     private const float SafeTiles = 10f;
-    private const float StrikeTiles = 4f;
-    private const int SlipSteps = 45;
 
     // A step on the way there would call the cast off: the player has to have stood still this long.
     private const int SettleFrames = 45;
@@ -113,14 +110,10 @@ internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
             return;
         }
 
-        bool beaten = _stage == "catch" && phase is FishingPhase.Lost or FishingPhase.Missed;
-        // A monster close enough to strike draws its warning on the ground, over the shot.
-        bool spurned = _stage == "catch" && phase == FishingPhase.Caught &&
-            !(this.IsAskedFor(_session.Fishing.View) && this.IsQuiet(_session.LocalPlayerInterpolatedPosition, StrikeTiles));
-        if (_cast >= 0 && !lost && (_reeled < 0 || beaten || spurned) && frame > _cast + SettleFrames && phase is not (FishingPhase.Waiting or FishingPhase.Bite or FishingPhase.Fighting))
+        if (_cast >= 0 && !lost && _reeled < 0 && frame > _cast + SettleFrames && phase is not (FishingPhase.Waiting or FishingPhase.Bite or FishingPhase.Fighting))
         {
             _cast = -1;
-            (_found, _arrived, _reeled) = (false, false, -1);
+            (_found, _arrived) = (false, false);
             Console.WriteLine($"[Fishing] the cast ended as {phase}: casting again");
         }
 
@@ -168,15 +161,6 @@ internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
         };
     }
 
-    // Whether this is the catch the shot asks for; a plain one takes any.
-    private bool IsAskedFor(in FishingView view) => _plan.Split(',') is not [_, _, var word] || word switch
-    {
-        "small" => view.Size == FishSize.Small,
-        "giant" => view.Size == FishSize.Giant,
-        "record" => view.IsRecord,
-        _ => true,
-    };
-
     private FishFightView Fight() => _session.Fishing.Fight;
 
     // Well below the highest it has been, and so turned about.
@@ -192,8 +176,6 @@ internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
         FishFightView fight = this.Fight();
         // A shot of the fish swimming down lets the contest run long: the hand rests while the gauge is well up.
         bool rests = _stage == "fightdown" && fight.Gauge >= 0.4f * FishFightRule.Full;
-        // A perfect contest counts the fish a size up, so the shot of a small one first lets the fish slip away once.
-        rests |= _stage == "catch" && _plan.EndsWith(",small", StringComparison.Ordinal) && fight.Current.Step < SlipSteps;
         if (fight.Setup is not { } setup || _stage == "fightloss" || rests)
         {
             return false;
@@ -256,7 +238,7 @@ internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
     {
         bool shallow = _plan.Contains(",shallow", StringComparison.Ordinal);
         Func<ChunkWorld2D, Vector2, bool> shore = shallow ? ShoreSearch.IsShallowFacingEast : ShoreSearch.IsShoreFacingEast;
-        _found = ShoreSearch.TryFind(_session.ChunkWorld, player, (world, at) => shore(world, at) && !_tried.Contains(at) && this.IsQuiet(at, SafeTiles), out _stand)
+        _found = ShoreSearch.TryFind(_session.ChunkWorld, player, (world, at) => shore(world, at) && !_tried.Contains(at) && this.IsQuiet(at), out _stand)
             || ShoreSearch.TryFind(_session.ChunkWorld, player, (world, at) => shore(world, at) && !_tried.Contains(at), out _stand);
         if (_found && _stage.StartsWith("see_", StringComparison.Ordinal))
         {
@@ -268,9 +250,9 @@ internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
         _sought = _frame;
     }
 
-    private bool IsQuiet(Vector2 at, float tiles)
+    private bool IsQuiet(Vector2 at)
     {
-        float safe = _session.ChunkWorld.TileSize * tiles;
+        float safe = _session.ChunkWorld.TileSize * SafeTiles;
         IReadOnlyList<RemoteEntityView> remotes = _session.RemoteEntities;
         for (int i = 0; i < remotes.Count; i++)
         {

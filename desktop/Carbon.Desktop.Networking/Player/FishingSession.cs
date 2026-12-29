@@ -14,7 +14,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
-using Carbon.Simulation.Fishing;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 
@@ -127,9 +126,7 @@ internal sealed class FishingSession(
     public void OnStatus(FishingChangedEvent packet)
     {
         ArgumentNullException.ThrowIfNull(packet);
-        FishingView next = new(
-            packet.Phase, packet.TileX, packet.TileY, packet.ItemId, packet.IsPerfect,
-            packet.WeightGrams, packet.Size, packet.IsRecord, packet.BaitId);
+        FishingView next = new(packet.Phase, packet.TileX, packet.TileY, packet.ItemId, packet.IsPerfect);
 
         // The bag as it was before the catch: the slot changes may arrive on either side of the Caught push.
         if (packet.Phase == FishingPhase.Bite)
@@ -153,7 +150,7 @@ internal sealed class FishingSession(
             FishingPhase.Missed => MissedKey,
             FishingPhase.Lost => LostKey,
             FishingPhase.Cancelled => CancelledKey,
-            FishingPhase.Caught when !this.FitsTheBag(packet.ItemId, FishSizes.Pieces(packet.Size)) => BagFullKey,
+            FishingPhase.Caught when !this.FitsTheBag(packet.ItemId) => BagFullKey,
             FishingPhase.None or FishingPhase.Waiting or FishingPhase.Bite or FishingPhase.Caught or FishingPhase.Fighting or _ => null,
         };
         if (wasOut && ended is not null)
@@ -206,14 +203,14 @@ internal sealed class FishingSession(
     }
 
     // With a full bag the server drops the fish at the fisher's feet (ADR-083 D7), so no gain says it.
-    private bool FitsTheBag(uint fishId, int pieces)
+    private bool FitsTheBag(uint fishId)
     {
         if (_bagAtBite is not { } slots || maxStack is null)
         {
             return true;
         }
 
-        ItemSlot fish = new(fishId, pieces);
+        ItemSlot fish = new(fishId, 1);
         return StackTransfer.HasRoom(slots.AsSpan(0, Math.Min(slots.Length, PlayerInventoryLayout.BagLimit)), in fish, maxStack(fishId));
     }
 

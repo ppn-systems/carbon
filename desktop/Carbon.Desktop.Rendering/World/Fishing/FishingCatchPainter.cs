@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Rendering;
@@ -24,16 +23,8 @@ internal static class FishingCatchPainter
     /// <summary>How far above the fisher's feet the held fish's middle is.</summary>
     public const float HeldHeight = 42f;
 
-    /// <summary>Gets how many world units across a fish of this size is held: a large one and a giant show it.</summary>
-    public static float HeldAcross(FishSize size) => size switch
-    {
-        FishSize.Large => HeldSize * 1.3f,
-        FishSize.Giant => HeldSize * 1.7f,
-        FishSize.None or FishSize.Small or FishSize.Common or _ => HeldSize,
-    };
-
-    /// <summary>Gets how far above a fisher's position a held fish of this size reaches.</summary>
-    public static float HeldTop(FishSize size) => HeldHeight - (HeldSize / 2f) + HeldAcross(size);
+    /// <summary>How far above a fisher's position a held fish reaches.</summary>
+    public const float HeldTop = HeldHeight + (HeldSize / 2f);
 
     private const float LeapSize = 18f;
     private const float Arc = 40f;
@@ -45,10 +36,10 @@ internal static class FishingCatchPainter
     private static readonly ColorRgba s_glint = new(255, 244, 200, 255);
 
     /// <summary>Gets where the fish is <paramref name="p"/> (0 to 1) of its way from the water to above the head.</summary>
-    public static Vector2 Leap(Vector2 water, Vector2 fisher, float p, FishSize size = FishSize.None)
+    public static Vector2 Leap(Vector2 water, Vector2 fisher, float p)
     {
         p = Math.Clamp(p, 0f, 1f);
-        Vector2 end = fisher - new Vector2(0f, HeldTop(size) - (HeldAcross(size) / 2f));
+        Vector2 end = fisher - new Vector2(0f, HeldHeight);
         return Vector2.Lerp(water, end, p) - new Vector2(0f, Arc * MathF.Sin(MathF.PI * p));
     }
 
@@ -58,10 +49,10 @@ internal static class FishingCatchPainter
     /// <summary>Draws the fish on its way to the fisher.</summary>
     public static void DrawLeap(GeometryBatch batch, CompiledItemVectorArt fish, in CastScene scene, Vector2 fisher, float share)
     {
-        Vector2 at = Leap(scene.Water, fisher, share, scene.Size);
+        Vector2 at = Leap(scene.Water, fisher, share);
         // Nose first on the way up, level as it arrives.
         float turn = (fisher.X >= scene.Water.X ? 1f : -1f) * (1f - share) * -1.1f;
-        VectorRigRenderer.DrawItemIcon(batch, fish, at, float.Lerp(LeapSize, HeldAcross(scene.Size), share), turn);
+        VectorRigRenderer.DrawItemIcon(batch, fish, at, float.Lerp(LeapSize, HeldSize, share), turn);
         if (batch.MinLineThickness <= 0f)
         {
             return;
@@ -76,7 +67,7 @@ internal static class FishingCatchPainter
                 break;
             }
 
-            Vector2 drop = Leap(scene.Water, fisher, behind, scene.Size) + new Vector2((i % 2 * 8f) - 4f, (share - behind) * 40f);
+            Vector2 drop = Leap(scene.Water, fisher, behind) + new Vector2((i % 2 * 8f) - 4f, (share - behind) * 40f);
             PixelGround.Block(batch, px, (int)MathF.Round(drop.X / px), (int)MathF.Round(drop.Y / px), 1, 2, s_drop);
         }
     }
@@ -86,10 +77,8 @@ internal static class FishingCatchPainter
     {
         float age = scene.Beat.Age;
         float grow = scene.Still || age >= SettleSeconds ? 0f : MathF.Sin(MathF.PI * age / SettleSeconds) * Pop;
-        // A bigger fish grows upward, clear of the head.
-        float across = HeldAcross(scene.Size);
-        Vector2 at = fisher - new Vector2(0f, HeldTop(scene.Size) - (across / 2f));
-        VectorRigRenderer.DrawItemIcon(batch, fish, at, across * (1f + grow));
+        Vector2 at = fisher - new Vector2(0f, HeldHeight);
+        VectorRigRenderer.DrawItemIcon(batch, fish, at, HeldSize * (1f + grow));
         if (rarity >= ItemRarity.Rare && !scene.Feel.ReduceFlashes && batch.MinLineThickness > 0f)
         {
             Glints(batch, at, scene.Still ? 0f : scene.Time);

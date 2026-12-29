@@ -23,13 +23,10 @@ internal sealed class CatchBag(
     IWorldClock clock,
     ushort tickRate)
 {
-    /// <summary>
-    /// Puts a catch of <paramref name="quantity"/> pieces into the bag, or all of them at <paramref name="feet"/> when
-    /// they do not all fit.
-    /// </summary>
-    public void StowLocked(PlayerState state, uint fishId, int quantity, Vector2 feet)
+    /// <summary>Puts one fish into the bag, or at <paramref name="feet"/> when it is full.</summary>
+    public void StowLocked(PlayerState state, uint fishId, Vector2 feet)
     {
-        ItemSlot fish = new(fishId, quantity);
+        ItemSlot fish = new(fishId, 1);
         // Told by CommitLocked, with the wear on the rod.
         if (delivery.TryPutAll(state, new ReadOnlySpan<ItemSlot>(in fish)))
         {

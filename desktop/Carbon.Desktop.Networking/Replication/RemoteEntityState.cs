@@ -190,7 +190,7 @@ internal sealed class RemoteEntityState
     }
 
     /// <summary>Takes what is told of its cast.</summary>
-    public void SeeCast(AnglerSeenEvent pkt) => this.Cast = this.Cast.Told(pkt.Cast, pkt.TileX, pkt.TileY, pkt.ItemId, pkt.Size);
+    public void SeeCast(AnglerSeenEvent pkt) => this.Cast = this.Cast.Told(pkt.Cast, pkt.TileX, pkt.TileY, pkt.ItemId);
 
     /// <summary>Takes the health a hit left.</summary>
     public void Wound(float remainingHealth) => this.CurrentHealth = remainingHealth;

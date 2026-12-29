@@ -1,29 +1,28 @@
 > cast Ok
-SendFishingChangedEvent 71 Waiting -21 24 0 False 0 None False 0
-SendAnglerSeenEvent [72,] 1001 Thrown -21 24 0 None
+SendFishingChangedEvent 71 Waiting -21 24 0 False
+SendAnglerSeenEvent [72,] 1001 Thrown -21 24 0
 = waiting
   row none; no hunt
   bag [0]371x1/60 [1]385x3/0
   ground
-SendFishingChangedEvent 71 Bite -21 24 0 False 0 None False 0
+SendFishingChangedEvent 71 Bite -21 24 0 False
 = bite at tick 279
   row none; no hunt
   bag [0]371x1/60 [1]385x3/0
   ground
 > reel Ok
-SendFishingChangedEvent 71 Fighting -21 24 0 False 0 None False 0
+SendFishingChangedEvent 71 Fighting -21 24 0 False
 SendFishFightStartedEvent 71 3000 1500 3000 31
-SendAnglerSeenEvent [72,] 1001 Fighting -21 24 0 None
+SendAnglerSeenEvent [72,] 1001 Fighting -21 24 0
 = struck
   row none; no hunt
   bag [0]371x1/60 [1]385x3/0
   ground
 SendInventorySlotChangedEvent 71 0 371 1 59 0 0 0 0 0
 SendInventorySlotChangedEvent 71 2 374 1 0 0 0 0 0 0
-SendFishingChangedEvent 71 Caught -21 24 374 True 15 Common False 0
-SendAnglerSeenEvent [72,] 1001 Landed -21 24 374 Common
+SendFishingChangedEvent 71 Caught -21 24 374 True
+SendAnglerSeenEvent [72,] 1001 Landed -21 24 374
 SendCodexProgress 71 ItemDiscovered 374 1 []
-SendCodexProgress 71 FishRecord 374 15 []
 = ended
   row none; no hunt
   bag [0]371x1/59 [1]385x3/0 [2]374x1/0

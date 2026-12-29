@@ -1,15 +1,15 @@
 > cast Ok
-SendFishingChangedEvent 71 Waiting -21 24 0 False 0 None False 0
+SendFishingChangedEvent 71 Waiting -21 24 0 False
 = waiting
   row none; no hunt
   bag [0]371x1/60 [1]385x3/0
   ground
-SendFishingChangedEvent 71 Bite -21 24 0 False 0 None False 0
+SendFishingChangedEvent 71 Bite -21 24 0 False
 = bite at tick 279
   row none; no hunt
   bag [0]371x1/60 [1]385x3/0
   ground
-SendFishingChangedEvent 71 Missed -21 24 0 False 0 None False 0
+SendFishingChangedEvent 71 Missed -21 24 0 False
 = the window
   row none; no hunt
   bag [0]371x1/60 [1]385x3/0

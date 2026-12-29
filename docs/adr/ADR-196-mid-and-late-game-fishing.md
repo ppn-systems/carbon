@@ -4,7 +4,6 @@
 - **Status**: Accepted (by delegation of the owner, prompt 361)
 - **Scope**: `resources/config/`, `resources/art/`, `resources/localization/`, `tools/balance-sim/`, `tests/engine/Carbon.Economy.Tests/`, `tests/desktop/Carbon.Desktop.Tests/`, `docs/world/fishing.md`, `docs/balance/`
 - **Amends**: [ADR-083](ADR-083-fishing.md) (D4–D6), [ADR-186](ADR-186-the-long-way-up.md) (fishing band evaluation)
-- **Amended by**: [ADR-209](ADR-209-waters-with-a-character.md) (weights, sizes, bait, rubbish, land fish, prices; D2–D5)
 
 ## Context
 

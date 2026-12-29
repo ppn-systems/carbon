@@ -15,7 +15,6 @@ public sealed class CodexView
     private readonly Dictionary<ushort, uint> _killsByArchetype;
     private readonly HashSet<ushort> _discoveredItems;
     private readonly Dictionary<ushort, ushort[]> _unlockedDropsByArchetype;
-    private readonly Dictionary<ushort, uint>? _fishRecords;
 
     /// <summary>Gets the empty default snapshot prior to server sync.</summary>
     public static CodexView Empty { get; } = new(
@@ -29,10 +28,8 @@ public sealed class CodexView
         uint discoveredBiomeMask,
         Dictionary<ushort, uint> killsByArchetype,
         HashSet<ushort> discoveredItems,
-        Dictionary<ushort, ushort[]> unlockedDropsByArchetype,
-        Dictionary<ushort, uint>? fishRecords = null)
+        Dictionary<ushort, ushort[]> unlockedDropsByArchetype)
     {
-        _fishRecords = fishRecords;
         this.DiscoveredBiomeMask = discoveredBiomeMask;
         _killsByArchetype = killsByArchetype;
         _discoveredItems = discoveredItems;
@@ -58,10 +55,6 @@ public sealed class CodexView
 
     /// <summary>Gets whether <paramref name="itemId"/> has been discovered.</summary>
     public bool IsItemDiscovered(ushort itemId) => _discoveredItems.Contains(itemId);
-
-    /// <summary>Gets the heaviest landed of this fish in grams, or <c>0</c> for none.</summary>
-    public uint GetFishRecord(ushort itemId) =>
-        _fishRecords is not null && _fishRecords.TryGetValue(itemId, out uint grams) ? grams : 0U;
 
     /// <summary>Gets the server-unlocked Tier-3 possible drop item IDs for <paramref name="archetypeId"/>.</summary>
     public ReadOnlySpan<ushort> GetUnlockedDrops(ushort archetypeId) =>

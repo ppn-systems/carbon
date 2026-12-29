@@ -30,27 +30,11 @@ public sealed partial class FishingChangedEvent : PacketBase<FishingChangedEvent
     [SerializeOrder(2)]
     public int TileY { get; set; }
 
-    /// <summary>The fish or rubbish caught; <c>0</c> unless <see cref="Phase"/> is <see cref="FishingPhase.Caught"/>.</summary>
+    /// <summary>The fish caught; <c>0</c> unless <see cref="Phase"/> is <see cref="FishingPhase.Caught"/>.</summary>
     [SerializeOrder(3)]
     public ushort ItemId { get; set; }
 
     /// <summary>With <see cref="FishingPhase.Caught"/>: the zone never left the mark in the contest.</summary>
     [SerializeOrder(4)]
     public bool IsPerfect { get; set; }
-
-    /// <summary>With a fish caught: its weight in grams. Not sent before the landing (ADR-209).</summary>
-    [SerializeOrder(5)]
-    public uint WeightGrams { get; set; }
-
-    /// <summary>With a fish caught: its size, raised by a perfect contest; <see cref="FishSize.None"/> for rubbish.</summary>
-    [SerializeOrder(6)]
-    public FishSize Size { get; set; }
-
-    /// <summary>With a fish caught: it beat the heaviest of its species this character had landed.</summary>
-    [SerializeOrder(7)]
-    public bool IsRecord { get; set; }
-
-    /// <summary>Item id of the bait on the hook of this cast; <c>0</c> for a bare hook.</summary>
-    [SerializeOrder(8)]
-    public ushort BaitId { get; set; }
 }

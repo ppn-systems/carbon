@@ -1,6 +1,6 @@
 # Fishing
 
-Cast a rod at water, wait for the bite, strike, then win the contest. Decided by [ADR-083](../adr/ADR-083-fishing.md) [ADR-208](../adr/ADR-208-a-fish-that-fights.md) and [ADR-209](../adr/ADR-209-waters-with-a-character.md). Numbers live in `resources/config/fishing.json`, which the server never sends to clients.
+Cast a rod at water, wait for the bite, strike, then win the contest. Decided by [ADR-083](../adr/ADR-083-fishing.md) and [ADR-208](../adr/ADR-208-a-fish-that-fights.md). Numbers live in `resources/config/fishing.json`, which the server never sends to clients.
 
 ## Flow
 
@@ -14,11 +14,11 @@ Moving, changing the hotbar slot or the held item, taking a hit, dying, opening 
 
 The client says when a line comes back empty: the fish got away, the contest was lost, or the cast was cancelled. A catch is said by the item gained; with a full bag the client says the fish is at the fisher's feet.
 
-A catch goes to the bag. When the bag cannot take all its pieces, all of them drop at the fisher's feet, claimed by them like monster loot. Each catch wears the rod by one; rods are repaired like other tools.
+A catch goes to the bag. With a full bag it drops at the fisher's feet, claimed by them like monster loot. Each catch wears the rod by one; rods are repaired like other tools.
 
 ## The contest
 
-A fish swims up and down a column of water. Holding `GameAction.Attack` raises the net band, letting go lets it sink, and it bounces softly off the bed. While the net holds the fish the gauge fills; while it does not the gauge drains, except in the first `fishing.json:fight.graceSeconds`. A full gauge lands the fish and an empty one loses it, as does a contest longer than `fight.longestSeconds`. A contest in which the net never lost the fish is perfect: the plate of the catch says so, and the fish counts one size larger.
+A fish swims up and down a column of water. Holding `GameAction.Attack` raises the net band, letting go lets it sink, and it bounces softly off the bed. While the net holds the fish the gauge fills; while it does not the gauge drains, except in the first `fishing.json:fight.graceSeconds`. A full gauge lands the fish and an empty one loses it, as does a contest longer than `fight.longestSeconds`. A contest in which the net never lost the fish is perfect: the plate of the catch says so, and it pays nothing more.
 
 - **Fish differ** by `difficulty` and `temperament`: a calm one drifts, a darting one bolts, a diving one keeps low, a rising one high, a wild one hardly rests. A better rod has a larger net (`fishing.json:rods[].zone`). The easiest fish is won at the first try with the first rod; the hardest is often lost with the best.
 - **One rule on both sides** (`FishFightRule`): the client plays its own input at once, so latency is not felt, and sends the steps in small batches. The server plays them again and alone decides. Steps may not run ahead of the time passed, and a player who stops sending them loses the fish (`FishFightReferee`).
@@ -75,54 +75,10 @@ A rod's art lists in `shapes` what the hand holds and in `iconShapes` what only 
 
 Raw fish are food that can poison and spoils into rotten food (`food.json`). `recipes.json` cooks them into grilled fish, fish stew and higher-tier dishes.
 
-## Weight and records
-
-Each species has a least and a greatest weight (`fishing.json:fish[].minGrams`, `maxGrams`). The server rolls the size at the strike by the rod (`rods[].sizes`) and the bait, then a weight within it (`fishing.json:size`): small, common, large or giant. Small and common fish give one piece, large two, giant three; the pieces stack like any fish. A perfect contest raises the size by one. A heavier fish fights harder, a giant much harder.
-
-The plate of a catch names the fish, its weight, its size, "perfect" and "new record". The heaviest of each species is kept per character and shown on the fish's codex entry. While the plate shows, toasts move to the lower half of the screen and the item-gain popup stays quiet.
-
-## Bait
-
-A cast takes the first bait in the bag, hotbar first; a bite uses one up, a cancelled cast none, and pet bait does not go on a hook. The sign beside the float shows which is on and how many are left. `recipes.json` makes them eight at a time:
-
-| Bait | What it does |
-| :--- | :--- |
-| Worm bait | The bite comes about a third sooner |
-| Shrimp bait | Rare fish bite more often, a little sooner |
-| Heavy bait | Heavier fish |
-| Steady bait | A larger net in the contest |
-
-Fishing without bait works as before.
-
-## Rubbish
-
-Now and then the line brings up an old boot, a sodden branch, a broken bottle, a rusty can or a torn net. It is most common at the shore with the first rod (about one bite in seven) and rare in the deep. It does not fight, counts for no quest, achievement, treasure map or record, and wears the rod as a fish does. The workbench takes it apart into a little plain material, and villagers who buy fish buy it too, for one gold a piece.
-
-## Lands
-
-Twelve lands have a fish of their own, which bites only there and can be caught on foot from the shore:
-
-| Land | Fish |
-| :--- | :--- |
-| Beach | Reef snapper |
-| Plains | Meadow carp |
-| Blossom woods | Petal loach |
-| Ancient forest | Mossback trout |
-| Swamp | Mire catfish |
-| Jungle | Canopy arowana |
-| Desert | Oasis tilapia |
-| Mesa | Clay sturgeon |
-| Savanna | Golden mudskipper |
-| Tundra | Ice smelt |
-| Peaks | Snow char |
-| Ashland | Ash lungfish |
-
-Frost salmon live in tundra and peak waters, magma bream in ashland.
-
 ## Gold
 
 Fishing must stay at or below half of monster hunting gold (ADR-083 D6, amended by [ADR-186](../adr/ADR-186-the-long-way-up.md) and [ADR-196](../adr/ADR-196-mid-and-late-game-fishing.md)), whether the fish are sold raw or cooked into dishes and sold. Each rod is checked from the bands of [`balance/gold-bands.csv`](../balance/gold-bands.csv) starting at its required level: the wood rod in every band, the iron rod from 8–19 on, the crystal rod from 20–34 on, the silverthorn rod from 35–54 on, the emberite rod from 55–74 on, and the starfall rod in 75–155. A better rod given to a new character may earn more than that until stage 8.
 
-`FishingTableTests` takes the best mix of raw sales and recipes over any water, hour and biome, reeling the moment a fish bites, winning every contest in `fishing.json:fight.typicalSeconds` (the upper limit is checked with the shortest contest there can be), paying the station fee, with cooking and growing taking no time. Sizes, rubbish and bait, with what the bait costs, are counted. Wheat, berries and mushrooms count as free, because a player can grow or pick them.
+`FishingTableTests` takes the best mix of raw sales and recipes over any water, hour and biome, reeling the moment a fish bites, winning every contest in `fishing.json:fight.typicalSeconds` (the upper limit is checked with the shortest contest there can be), paying the station fee, with cooking and growing taking no time. Wheat, berries and mushrooms count as free, because a player can grow or pick them.
 
 With the current prices the best hour of cooking earns no more than the best hour of selling raw: dishes are for eating. `FishingTableTests` fails a config change that breaks the limit, and prints the best gold per hour of each rod.

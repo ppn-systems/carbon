@@ -93,14 +93,7 @@ internal sealed class CodexSender(Lock gate, ICodexOutboundSink sink, OutboundTi
             }
         }
 
-        CodexFishWire[] fishRows = codex.FishRecords.Count == 0 ? [] : new CodexFishWire[codex.FishRecords.Count];
-        int fIdx = 0;
-        foreach ((ushort itemId, uint grams) in codex.FishRecords)
-        {
-            fishRows[fIdx++] = new CodexFishWire { ItemId = itemId, Grams = grams };
-        }
-
-        return new WorldCodexOutcome(codex.DiscoveredBiomeMask, killRows, codex.CopyDiscoveredItems(), dropRows, fishRows);
+        return new WorldCodexOutcome(codex.DiscoveredBiomeMask, killRows, codex.CopyDiscoveredItems(), dropRows);
     }
 
     private ushort[]? ShownDrops(ushort archetypeId, uint kills, bool isCreative) =>

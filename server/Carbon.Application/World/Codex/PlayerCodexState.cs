@@ -22,7 +22,6 @@ internal sealed class PlayerCodexState
     private readonly uint[] _killsByArchetype = new uint[MaxArchetypes];
     private readonly ulong[] _discoveredItemBits = new ulong[MaxBitsetItems / 64];
     private HashSet<ushort>? _overflowDiscoveredItems;
-    private readonly Dictionary<ushort, uint> _fishRecords = [];
 
     /// <summary>Bitmask of discovered <c>BiomeKind</c> values (<c>1u &lt;&lt; (byte)biome</c>).</summary>
     public uint DiscoveredBiomeMask { get; private set; }
@@ -39,33 +38,6 @@ internal sealed class PlayerCodexState
     internal ReadOnlySpan<uint> KillsByArchetypeSpan => _killsByArchetype;
     internal ReadOnlySpan<ulong> DiscoveredItemBitsSpan => _discoveredItemBits;
     internal IReadOnlyCollection<ushort>? OverflowDiscoveredItems => _overflowDiscoveredItems;
-
-    /// <summary>Gets the heaviest landed of each fish, in grams by item id (ADR-209 D5).</summary>
-    internal IReadOnlyDictionary<ushort, uint> FishRecords => _fishRecords;
-
-    /// <summary>
-    /// Keeps <paramref name="grams"/> when it is the heaviest of the species so far. <paramref name="beaten"/> says that
-    /// a lighter one was on record: the first of a species beats nothing.
-    /// </summary>
-    public bool TryRecordFish(ushort itemId, uint grams, out bool beaten)
-    {
-        beaten = false;
-        if (itemId == 0 || grams == 0U)
-        {
-            return false;
-        }
-
-        bool known = _fishRecords.TryGetValue(itemId, out uint best);
-        if (known && grams <= best)
-        {
-            return false;
-        }
-
-        _fishRecords[itemId] = grams;
-        beaten = known;
-        this.IsDirty = true;
-        return true;
-    }
 
     /// <summary>Returns the recorded kill count for <paramref name="archetypeId"/>.</summary>
     internal uint GetKillCount(ushort archetypeId) =>
@@ -184,7 +156,6 @@ internal sealed class PlayerCodexState
         Array.Clear(_killsByArchetype);
         Array.Clear(_discoveredItemBits);
         _overflowDiscoveredItems?.Clear();
-        _fishRecords.Clear();
         this.DiscoveredItemCount = 0;
         this.DiscoveredBiomeMask = discoveredBiomeMask;
         this.IsDirty = false;

@@ -11,22 +11,21 @@ namespace Carbon.Infrastructure.Persistence.Sql;
 public sealed class SqlCodexStore : ICodexStore
 {
     private const string LoadSql = """
-        SELECT kills_blob, discovered_biome_mask, discovered_items_blob, fish_records_blob
+        SELECT kills_blob, discovered_biome_mask, discovered_items_blob
         FROM character_codex
         WHERE character_id = @charId;
         """;
 
     private const string UpsertSql = """
         INSERT INTO character_codex (
-            character_id, kills_blob, discovered_biome_mask, discovered_items_blob, fish_records_blob)
+            character_id, kills_blob, discovered_biome_mask, discovered_items_blob)
         VALUES (
-            @charId, @killsBlob, @biomeMask, @itemsBlob, @fishBlob)
+            @charId, @killsBlob, @biomeMask, @itemsBlob)
         ON CONFLICT (character_id)
         DO UPDATE SET
             kills_blob = excluded.kills_blob,
             discovered_biome_mask = excluded.discovered_biome_mask,
-            discovered_items_blob = excluded.discovered_items_blob,
-            fish_records_blob = excluded.fish_records_blob;
+            discovered_items_blob = excluded.discovered_items_blob;
         """;
 
     private readonly SqlDatabase _database;
@@ -43,8 +42,7 @@ public sealed class SqlCodexStore : ICodexStore
                 characterId,
                 reader.IsDBNull(0) ? [] : (byte[])reader.GetValue(0),
                 unchecked((uint)reader.Number(1)),
-                reader.IsDBNull(2) ? [] : (byte[])reader.GetValue(2),
-                (byte[])reader.GetValue(3)),
+                reader.IsDBNull(2) ? [] : (byte[])reader.GetValue(2)),
             ct,
             ("@charId", _database.IdValue(characterId)));
 
@@ -58,7 +56,6 @@ public sealed class SqlCodexStore : ICodexStore
             ("@charId", _database.IdValue(record.CharacterId)),
             ("@killsBlob", record.KillsBlob),
             ("@biomeMask", unchecked((long)record.DiscoveredBiomeMask)),
-            ("@itemsBlob", record.DiscoveredItemsBlob),
-            ("@fishBlob", record.FishRecordsBlob));
+            ("@itemsBlob", record.DiscoveredItemsBlob));
     }
 }

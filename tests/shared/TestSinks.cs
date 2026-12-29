@@ -145,12 +145,11 @@ internal class TestSinks :
 
     public virtual void SendQuestChangedEvent(ulong connectionId, CharacterQuest quest) => this.OnSend();
 
-    public virtual void SendFishingChangedEvent(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId, bool isPerfect,
-        uint grams, FishSize size, bool isRecord, uint baitId) => this.OnSend();
+    public virtual void SendFishingChangedEvent(ulong connectionId, FishingPhase phase, int tileX, int tileY, uint itemId, bool isPerfect) => this.OnSend();
 
     public virtual void SendFishFightStartedEvent(ulong connectionId, FishFightSetup setup) => this.OnSend();
 
-    public virtual void SendAnglerSeenEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, SeenCast cast, int tileX, int tileY, ushort itemId, FishSize size) => this.OnSend();
+    public virtual void SendAnglerSeenEvent(ReadOnlySpan<ulong> recipientConnectionIds, ulong networkId, SeenCast cast, int tileX, int tileY, ushort itemId) => this.OnSend();
 
     public virtual void SendRiftChangedEvent(ulong connectionId, in RiftStatusSnapshot status) => this.OnSend();
 

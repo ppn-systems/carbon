@@ -2,8 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Contracts.Adventures.Fishing;
-using Carbon.Desktop.Abstractions.World.Fishing;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.World.Actors;
@@ -20,9 +18,9 @@ using Carbon.Desktop.Abstractions.Localization;
 namespace Carbon.Desktop.Rendering.Overlays;
 
 /// <summary>
-/// The small plate over a catch held up, on the glass of the HUD with the rarity in a bar down its left side
-/// (docs/art/look.md rule 9): the fish's name and weight, under them its size (rubbish: its rarity's word). A perfect
-/// contest and a new record are said in gold, with a gold line on top and a small glint at both ends of it.
+/// The small plate over a catch held up: the fish's name and its rarity's word on the glass of the HUD, with the rarity in a
+/// bar down its left side (docs/art/look.md rule 9). A perfect contest adds a word in gold, a gold line on top and a small
+/// glint at both ends of it.
 /// </summary>
 internal sealed class CatchPlateRenderer
 {
@@ -32,14 +30,12 @@ internal sealed class CatchPlateRenderer
     private const float Rise = 10f;
     private const float NameScale = 0.875f;
     private const float RarityScale = 0.75f;
-    private const float WeightGap = 7f;
 
-    private (uint ItemId, bool Perfect, uint Grams, FishSize Size, bool Record) _said;
+    private uint _itemId;
+    private bool _perfect;
     private string _name = string.Empty;
-    private string _weight = string.Empty;
     private string _rarity = string.Empty;
     private string _gold = string.Empty;
-    private float _nameWidth;
     private float _rarityWidth;
     private ColorRgba _bar;
     private RectangleF _plate;
@@ -56,36 +52,33 @@ internal sealed class CatchPlateRenderer
     {
         if (card is not { } shown)
         {
-            _said = default;
+            _itemId = 0U;
             _plate = default;
             _alpha = 0f;
             return default;
         }
 
-        if ((shown.ItemId, shown.IsPerfect, shown.Grams, shown.Size, shown.IsRecord) != _said)
+        if (shown.ItemId != _itemId || shown.IsPerfect != _perfect)
         {
-            this.Name(in shown, world);
+            this.Name(shown.ItemId, shown.IsPerfect, world);
         }
 
         Vector2 name = Size(font, _name, NameScale);
-        Vector2 weight = Size(font, _weight, RarityScale);
-        float first = _weight.Length == 0 ? name.X : name.X + WeightGap + weight.X;
         Vector2 rarity = Size(font, _rarity, RarityScale);
         Vector2 gold = Size(font, _gold, RarityScale);
-        float width = scale.Span(MathF.Max(first, rarity.X + gold.X)) + (scale.Round(PadX) * 2f) + scale.Line(HudPlate.EdgeWidth);
+        float width = scale.Span(MathF.Max(name.X, rarity.X + gold.X)) + (scale.Round(PadX) * 2f) + scale.Line(HudPlate.EdgeWidth);
         float height = scale.Span(name.Y + rarity.Y) + (scale.Round(PadY) * 2f);
         Vector2 anchor = cameraRig.Camera.WorldToScreen(shown.Anchor);
         float rise = reduceMotion ? 0f : (1f - UiMotion.EaseOutBack(shown.Alpha)) * Rise * scale.Pixels;
         _plate = new RectangleF(MathF.Floor(anchor.X - (width * 0.5f)), MathF.Floor(anchor.Y - scale.Round(Gap) - height + rise), width, height);
         _scale = scale;
-        _nameWidth = scale.Span(name.X + WeightGap);
         _rarityWidth = scale.Span(rarity.X);
         _nameHeight = scale.Span(name.Y);
         _alpha = shown.Alpha;
 
         Vector2 topLeft = cameraRig.Camera.ScreenToWorld(new Vector2(_plate.X, _plate.Y));
         float right = cameraRig.Camera.ScreenToWorld(new Vector2(_plate.Right, _plate.Y)).X;
-        float foot = shown.Anchor.Y + FishingCatchPainter.HeldAcross(shown.Size);
+        float foot = shown.Anchor.Y + FishingCatchPainter.HeldSize;
         return new RectangleF(topLeft.X, topLeft.Y, right - topLeft.X, foot - topLeft.Y);
     }
 
@@ -105,7 +98,7 @@ internal sealed class CatchPlateRenderer
         batch.FillRectangle(new RectangleF(plate.X, plate.Bottom - line, plate.Width, line), hairline);
         batch.FillRectangle(new RectangleF(plate.Right - line, plate.Y + line, line, plate.Height - (line * 2f)), hairline);
         batch.FillRectangle(new RectangleF(plate.X, plate.Y, _scale.Line(HudPlate.EdgeWidth), plate.Height), NameplateStyle.Fade(_bar, _alpha));
-        if (_gold.Length > 0)
+        if (_perfect)
         {
             ColorRgba gold = NameplateStyle.Fade(UiPalette.GoldText, _alpha);
             batch.FillRectangle(new RectangleF(plate.X, plate.Y - line, plate.Width, line), gold);
@@ -114,7 +107,7 @@ internal sealed class CatchPlateRenderer
         }
     }
 
-    /// <summary>Draws the words.</summary>
+    /// <summary>Draws the two words.</summary>
     public void DrawText(SpriteBatch spriteBatch, BitmapFont font)
     {
         if (_alpha <= 0f)
@@ -126,14 +119,8 @@ internal sealed class CatchPlateRenderer
         float y = _plate.Y + _scale.Round(PadY);
         ColorRgba outline = NameplateStyle.Fade(UiPalette.TextOutline, _alpha);
         spriteBatch.DrawOutlinedString(font, _name, _scale.Units(x, y), NameplateStyle.Fade(UiPalette.TextPrimary, _alpha), outline, NameScale);
-        if (_weight.Length > 0)
-        {
-            spriteBatch.DrawOutlinedString(
-                font, _weight, _scale.Units(x + _nameWidth, y + _scale.Round(1f)), NameplateStyle.Fade(UiPalette.TextPrimary, _alpha), outline, RarityScale);
-        }
-
         spriteBatch.DrawOutlinedString(font, _rarity, _scale.Units(x, y + _nameHeight), NameplateStyle.Fade(_bar, _alpha), outline, RarityScale);
-        if (_gold.Length > 0)
+        if (_perfect)
         {
             spriteBatch.DrawOutlinedString(
                 font, _gold, _scale.Units(x + _rarityWidth, y + _nameHeight), NameplateStyle.Fade(UiPalette.GoldText, _alpha), outline, RarityScale);
@@ -157,21 +144,14 @@ internal sealed class CatchPlateRenderer
     }
 
     // Looked up once for a catch, not once a frame.
-    private void Name(in CatchCard card, IWorldReadModel world)
+    private void Name(uint itemId, bool perfect, IWorldReadModel world)
     {
-        _said = (card.ItemId, card.IsPerfect, card.Grams, card.Size, card.IsRecord);
-        _name = world.Items.GetDisplayName(card.ItemId);
-        _weight = card.Grams > 0U ? FishWords.Weight(card.Grams) : string.Empty;
-        ItemRarity rarity = ItemRarities.Of(world.Items.Rules, card.ItemId);
-        string kind = card.Size == FishSize.None ? ItemRarities.NameOf(rarity) : FishWords.Size(card.Size);
-        _gold = (card.IsPerfect, card.IsRecord) switch
-        {
-            (true, true) => $"{GameText.Get("fishing.perfect")} · {GameText.Get("fishing.new_record")}",
-            (true, false) => GameText.Get("fishing.perfect"),
-            (false, true) => GameText.Get("fishing.new_record"),
-            (false, false) => string.Empty,
-        };
-        _rarity = _gold.Length > 0 ? $"{kind} · " : kind;
+        _itemId = itemId;
+        _perfect = perfect;
+        _name = world.Items.GetDisplayName(itemId);
+        ItemRarity rarity = ItemRarities.Of(world.Items.Rules, itemId);
+        _rarity = perfect ? $"{ItemRarities.NameOf(rarity)} · " : ItemRarities.NameOf(rarity);
+        _gold = perfect ? GameText.Get("fishing.perfect") : string.Empty;
         _bar = rarity == ItemRarity.Common ? UiPalette.TextMuted : RarityPalette.Of(rarity);
     }
 }

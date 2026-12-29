@@ -15,7 +15,6 @@ internal static class SheetList
         new WaterCreatureSheet(),
         new Round4MonsterSheet(),
         new ItemCatalogueSheet(),
-        new NewCatchSheet(),
         new AttackPhaseSheet(AttackLineups.Monsters, "MONSTER ATTACKS BY WAY", "monsters_attack_phases"),
         new AttackPhaseSheet(AttackLineups.Bosses, "BOSS ATTACKS BY WAY", "boss_attack_phases"),
         new AttackPhaseSheet(AttackLineups.Monsters, "MONSTER ATTACKS BY WAY, IN INK", "monsters_attack_ink", ink: true),

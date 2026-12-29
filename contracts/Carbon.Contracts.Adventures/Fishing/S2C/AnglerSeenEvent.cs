@@ -37,8 +37,4 @@ public sealed partial class AnglerSeenEvent : PacketBase<AnglerSeenEvent>, IPack
     /// <summary>The fish caught; <c>0</c> unless <see cref="Cast"/> is <see cref="SeenCast.Landed"/>.</summary>
     [SerializeOrder(4)]
     public ushort ItemId { get; set; }
-
-    /// <summary>The size of the fish caught, which says how large it is held up; else <see cref="FishSize.None"/>.</summary>
-    [SerializeOrder(5)]
-    public FishSize Size { get; set; }
 }

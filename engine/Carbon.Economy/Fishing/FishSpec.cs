@@ -15,12 +15,7 @@ namespace Carbon.Economy.Fishing;
 /// <param name="MinRodRank">Worst rod rank that can land it.</param>
 /// <param name="Difficulty">1 to 100: how long, fast and close together its moves are in a contest.</param>
 /// <param name="Temperament">How it moves in a contest.</param>
-/// <param name="MinGrams">Least weight of the species.</param>
-/// <param name="MaxGrams">Greatest weight of the species.</param>
-/// <param name="IsRare">Whether bait that draws rare fish draws it.</param>
-public readonly record struct FishSpec(
-    uint ItemId, int Weight, int TierMask, int FromHour, int ToHour, int BiomeMask, int MinRodRank, int Difficulty,
-    FishTemperament Temperament, int MinGrams, int MaxGrams, bool IsRare)
+public readonly record struct FishSpec(uint ItemId, int Weight, int TierMask, int FromHour, int ToHour, int BiomeMask, int MinRodRank, int Difficulty, FishTemperament Temperament)
 {
     /// <summary>Gets whether the fish can bite in this water, at this hour, on this rod.</summary>
     public bool Bites(WaterDepthTier tier, int hour, BiomeKind biome, int rodRank) =>

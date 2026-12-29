@@ -51,7 +51,6 @@ internal sealed class CodexOutboundSink : ICodexOutboundSink
             pkt.Kills = snapshot.Kills;
             pkt.DiscoveredItemIds = snapshot.DiscoveredItemIds;
             pkt.Drops = snapshot.Drops;
-            pkt.FishRecords = snapshot.FishRecords;
 
             try
             {
@@ -62,7 +61,6 @@ internal sealed class CodexOutboundSink : ICodexOutboundSink
                 pkt.Kills = [];
                 pkt.DiscoveredItemIds = [];
                 pkt.Drops = [];
-                pkt.FishRecords = [];
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)

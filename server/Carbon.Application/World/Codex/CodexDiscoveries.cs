@@ -96,23 +96,6 @@ internal sealed class CodexDiscoveries(
         sender.QueueProgressLocked(player, CodexProgressKind.ItemDiscovered, (ushort)itemId, 1U, []);
     }
 
-    /// <summary>
-    /// Keeps a landed fish's weight when it is the heaviest of its species, and tells the fisher's codex.
-    /// </summary>
-    /// <returns>
-    /// Whether it beat one on record. A codex not yet read cannot tell, and says it did not.
-    /// </returns>
-    public bool RecordFishLocked(PlayerState player, uint itemId, uint grams)
-    {
-        if (!player.Codex.TryRecordFish((ushort)itemId, grams, out bool beaten))
-        {
-            return false;
-        }
-
-        sender.QueueProgressLocked(player, CodexProgressKind.FishRecord, (ushort)itemId, grams, []);
-        return beaten && player.Codex.IsHydrated;
-    }
-
     /// <summary>Zero-allocation scan of the player's inventory slots called under the world lock whenever inventory mutates.</summary>
     public void RecordInventoryItemsLocked(PlayerState player)
     {

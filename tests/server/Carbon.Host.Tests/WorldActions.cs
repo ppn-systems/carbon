@@ -65,13 +65,7 @@ internal static class WorldActions
     public static bool PlayFishBatch(this AuthoritativeWorld world, ulong connectionId)
     {
         world.Players.TryGetByConnection(connectionId, out PlayerState? angler).Should().BeTrue();
-        // Rubbish is landed at the strike, with no contest to play (ADR-209 D7).
-        FishFight? fight = angler!.Fishing.Fight;
-        if (fight is null)
-        {
-            return false;
-        }
-
+        FishFight fight = angler!.Fishing.Fight!;
         FishFightState state = fight.State;
         int first = state.Step;
         (int count, ulong held) = HoldingTheMark(fight.Setup, ref state, FightBatchTicks);
