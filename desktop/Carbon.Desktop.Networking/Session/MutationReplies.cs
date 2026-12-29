@@ -52,6 +52,9 @@ internal static class MutationReplies
     /// <summary>Matches the reply to <c>ReelFishingLine</c>.</summary>
     public static readonly Func<MutationResult, bool> ReelFishingLine = static r => r.RequestOpCode == AdventureOpCode.ReelFishingLine;
 
+    /// <summary>Matches the reply to <c>PlayFishFight</c>.</summary>
+    public static readonly Func<MutationResult, bool> PlayFishFight = static r => r.RequestOpCode == AdventureOpCode.PlayFishFight;
+
     /// <summary>Matches the reply to <c>RevokeRememberToken</c>.</summary>
     public static readonly Func<MutationResult, bool> RevokeRememberToken = static r => r.RequestOpCode == IdentityOpCode.RevokeRememberToken;
 }

@@ -28,6 +28,8 @@ internal static class CastLine
             CastMoment.Wait or CastMoment.Nibble => new LinePose(end, slack, 0f, Shown: true),
             CastMoment.Bite => new LinePose(
                 end, slack * (1f - beat.Progress), scene.Still || beat.Progress < 1f ? 0f : MathF.Sin(scene.Time * ShakeRadians) * ShakeUnits, Shown: true),
+            CastMoment.Fight => new LinePose(
+                end, 0f, scene.Still ? 0f : MathF.Sin(scene.Time * ShakeRadians) * ShakeUnits * (scene.Slipping ? 1.6f : 0.8f), Shown: true),
             CastMoment.Lift => new LinePose(end, 0f, 0f, Shown: true),
             CastMoment.Empty => new LinePose(end, slack * 0.5f * (1f - beat.Progress), 0f, Shown: true),
             CastMoment.CalledOff => new LinePose(end, slack * (1f + beat.Progress) * (1f - beat.Progress), 0f, Shown: true),

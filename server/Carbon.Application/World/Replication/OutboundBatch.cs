@@ -53,6 +53,7 @@ internal sealed class OutboundBatch
         this.DefenceStatuses = this.Kind<OutboundDefenceStatus>(8, ContestSends.Defence);
         this.QuestStatuses = this.Kind<OutboundQuestStatus>(8, PlayerSends.Quest);
         this.FishingStatuses = this.Kind<OutboundFishingStatus>(8, PlayerSends.Fishing);
+        this.FishFights = this.Kind<OutboundFishFight>(4, PlayerSends.FishFight);
         this.AnglersSeen = this.Kind<OutboundAnglerSeen>(8, BodySends.AnglerSeen);
         this.RiftStatuses = this.Kind<(ulong ConnectionId, RiftStatusSnapshot Status)>(64, ContestSends.Rift);
         this.TowerStatuses = this.Kind<(ulong ConnectionId, TowerStatusSnapshot Status)>(16, ContestSends.Tower);
@@ -124,6 +125,7 @@ internal sealed class OutboundBatch
     public OutboundKind<OutboundDefenceStatus> DefenceStatuses { get; }
     public OutboundKind<OutboundQuestStatus> QuestStatuses { get; }
     public OutboundKind<OutboundFishingStatus> FishingStatuses { get; }
+    public OutboundKind<OutboundFishFight> FishFights { get; }
 
     /// <summary>Gets what others are to see of casts (ADR-153).</summary>
     public OutboundKind<OutboundAnglerSeen> AnglersSeen { get; }

@@ -24,4 +24,10 @@ public enum FishingPhase : byte
 
     /// <summary>The cast was broken off: the player moved, changed item, was hit, died or started a trade.</summary>
     Cancelled = 5,
+
+    /// <summary>The strike was in time and the contest runs (ADR-208).</summary>
+    Fighting = 6,
+
+    /// <summary>The cast ended without a fish: it won the contest.</summary>
+    Lost = 7,
 }

@@ -31,7 +31,7 @@ Active design specifications, architecture decision records, balance reports, an
 - [building.md](world/building.md) — Tile construction lifecycle, Builder's Hammer, smart autotiling, room bonuses, and permissions.
 - [base-defence.md](world/base-defence.md) — Guard post, war horn, monster waves, rebuilding and the victory reward ([ADR-096](adr/ADR-096-base-defence-waves.md)).
 - [farming.md](world/farming.md) — Farm plots, crops, water and rain, cooking and the gold limit ([ADR-103](adr/ADR-103-farming.md)).
-- [fishing.md](world/fishing.md) — Rods, fish, bite timing, cooking and the gold limit ([ADR-083](adr/ADR-083-fishing.md)).
+- [fishing.md](world/fishing.md) — Rods, fish, bite timing, the contest, cooking and the gold limit ([ADR-083](adr/ADR-083-fishing.md), [ADR-208](adr/ADR-208-a-fish-that-fights.md)).
 - [boats.md](world/boats.md) — Held boats: speed on water, what is refused on board, wear and prediction ([ADR-094](adr/ADR-094-boats.md)).
 - [mounts.md](world/mounts.md) — Held mounts: speeds, being thrown by a hit, where no one rides ([ADR-105](adr/ADR-105-mounts.md)).
 - [mines.md](world/mines.md) — Cave entrances, the five kinds of mine, traps, crypt chests and miner's caches ([ADR-194](adr/ADR-194-mines-worth-the-way-down.md)).

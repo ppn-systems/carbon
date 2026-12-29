@@ -85,11 +85,17 @@ public static class AdventureOpCode
     /// <summary>C2S: reel in the running cast; answered with <c>MutationResult</c>, then a <see cref="FishingChangedEvent"/> push.</summary>
     public const ushort ReelFishingLine = 0x6082;
 
+    /// <summary>C2S: the next steps of the contest on the line (ADR-208); answered with <c>MutationResult</c>.</summary>
+    public const ushort PlayFishFight = 0x6084;
+
     /// <summary>S2C: the state of the player's own cast.</summary>
     public const ushort FishingChangedEvent = 0x6880;
 
     /// <summary>S2C: what others see of a player's cast (ADR-153).</summary>
     public const ushort AnglerSeenEvent = 0x6881;
+
+    /// <summary>S2C: the start of the contest after a strike in time (ADR-208).</summary>
+    public const ushort FishFightStartedEvent = 0x6882;
 
     // ── Treasure ────────────────────────────────────────────────────────────────
     // Treasure maps.

@@ -4,6 +4,7 @@
 - **Status**: Accepted (theo ủy quyền của owner, prompt 313)
 - **Scope**: `contracts`, `server`, `desktop`
 - **Amends**: [ADR-083](ADR-083-fishing.md) D2 và D8 (bổ sung); đứng cạnh [ADR-135](ADR-135-others-see-what-a-player-does.md)
+- **Amended by**: [ADR-208](ADR-208-a-fish-that-fights.md) (người khác thấy cuộc giằng co; D1–D3, D8)
 
 ## Context
 

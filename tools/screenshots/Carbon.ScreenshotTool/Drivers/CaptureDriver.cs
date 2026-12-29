@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Input;
 
 namespace Carbon.ScreenshotTool.Drivers;
 
@@ -27,6 +28,9 @@ internal abstract class CaptureDriver
 
     /// <summary>Returns the move of this frame, given <paramref name="move"/> of the entries before.</summary>
     public virtual Vector2 Steer(Vector2 move, IReadOnlyList<RemoteEntityView> remotes, Vector2 player) => move;
+
+    /// <summary>Returns the input of this frame with what the driver holds down.</summary>
+    public virtual DesktopInputFrame PinInput(in DesktopInputFrame input) => input;
 
     /// <summary>Returns where the pointer is pinned, or <see langword="null"/>.</summary>
     public virtual Vector2? Mouse(int frame, int width, int height) => null;
