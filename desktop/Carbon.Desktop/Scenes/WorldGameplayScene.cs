@@ -423,6 +423,13 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     {
         bool held = _pause!.Step(context.Window);
         _session.Update(dt, move, sprint, jump);
+        bool lifting = _worldInput!.TakeAttackHeld();
+        if (!held)
+        {
+            // ADR-208 D3: the contest is played by this frame; a paused world's waits with it.
+            _session.Fishing.Advance((float)dt, lifting);
+        }
+
         _feeds!.Flush();
         if (end == FrameEnd.DeathScreen)
         {

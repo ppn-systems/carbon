@@ -10,7 +10,7 @@ using Nalix.SDK.Transport;
 
 namespace Carbon.Desktop.Networking.Player;
 
-/// <summary>The fishing packets (ADR-083); the rules live in <see cref="FishingSession"/>.</summary>
+/// <summary>The fishing packets (ADR-083, ADR-208); the rules live in <see cref="FishingSession"/>.</summary>
 /// <param name="tcp">The reliable session, or <see langword="null"/> while offline.</param>
 internal sealed class FishingRequests(Func<TcpSession?> tcp)
 {
@@ -30,5 +30,15 @@ internal sealed class FishingRequests(Func<TcpSession?> tcp)
     {
         using PacketScope<ReelFishingLine> lease = PacketFactory<ReelFishingLine>.Acquire();
         return await MutationRequests.SendAsync(_tcp(), lease.Value, MutationReplies.ReelFishingLine).ConfigureAwait(false);
+    }
+
+    /// <summary>Sends the next steps of the contest.</summary>
+    public async Task<OpStatus> PlayAsync(ushort firstStep, byte count, ulong held)
+    {
+        using PacketScope<PlayFishFight> lease = PacketFactory<PlayFishFight>.Acquire();
+        lease.Value.FirstStep = firstStep;
+        lease.Value.Count = count;
+        lease.Value.Held = held;
+        return await MutationRequests.SendAsync(_tcp(), lease.Value, MutationReplies.PlayFishFight).ConfigureAwait(false);
     }
 }

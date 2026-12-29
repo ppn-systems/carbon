@@ -12,6 +12,7 @@ using Carbon.Maps.Hydrology;
 using Carbon.Primitives.Random;
 using Carbon.Primitives.Validation;
 using Carbon.Primitives.Time;
+using Carbon.Simulation.Fishing;
 
 namespace Carbon.Economy.Fishing;
 
@@ -27,12 +28,14 @@ public sealed class FishingTable
     private readonly FishingRod[] _rods;
     private readonly FishSpec[] _fish;
 
-    private FishingTable(float castRangeTiles, float reelWindowSeconds, FishingRod[] rods, FishSpec[] fish)
+    private FishingTable(float castRangeTiles, float reelWindowSeconds, FishingRod[] rods, FishSpec[] fish, FishFightSetup fight, float typicalFightSeconds)
     {
         this.CastRangeTiles = castRangeTiles;
         this.ReelWindowSeconds = reelWindowSeconds;
         _rods = rods;
         _fish = fish;
+        this.FightRules = fight;
+        this.TypicalFightSeconds = typicalFightSeconds;
     }
 
     /// <summary>Gets how far a water tile may be cast at, in tiles.</summary>
@@ -40,6 +43,19 @@ public sealed class FishingTable
 
     /// <summary>Gets how long after the bite a reel still lands the fish, in seconds.</summary>
     public float ReelWindowSeconds { get; }
+
+    /// <summary>
+    /// Gets what every contest shares: the rates and the pace of the zone. <see cref="FishFightPath"/> adds the zone of the
+    /// rod and the moves of the fish.
+    /// </summary>
+    public FishFightSetup FightRules { get; }
+
+    /// <summary>Gets the seconds a typical contest lasts.</summary>
+    public float TypicalFightSeconds { get; }
+
+    /// <summary>Gets the seconds of the shortest contest there can be: the mark never left.</summary>
+    public float ShortestFightSeconds =>
+        (float)((FishFightRule.Full - this.FightRules.GaugeStart + this.FightRules.Fill - 1) / this.FightRules.Fill) / FishFightRule.StepsPerSecond;
 
     /// <summary>Gets the rods, worst first.</summary>
     public ReadOnlySpan<FishingRod> Rods => _rods;
@@ -60,6 +76,22 @@ public sealed class FishingTable
         }
 
         rod = default;
+        return false;
+    }
+
+    /// <summary>Finds the fish with this item id.</summary>
+    public bool TryGetFish(uint itemId, out FishSpec fish)
+    {
+        for (int i = 0; i < _fish.Length; i++)
+        {
+            if (_fish[i].ItemId == itemId)
+            {
+                fish = _fish[i];
+                return true;
+            }
+        }
+
+        fish = default;
         return false;
     }
 
@@ -160,7 +192,8 @@ public sealed class FishingTable
             Require(
                 entry.MinWaitSeconds >= 1f && entry.MaxWaitSeconds >= entry.MinWaitSeconds && entry.MaxWaitSeconds <= 60f,
                 $"rod '{entry.Item}' needs 1 <= minWaitSeconds <= maxWaitSeconds <= 60");
-            rods[i] = new FishingRod(item.Id, i, entry.MinWaitSeconds, entry.MaxWaitSeconds);
+            Require(entry.Zone is >= 0.1f and <= 0.6f, $"rod '{entry.Item}' needs a zone of 0.1..0.6");
+            rods[i] = new FishingRod(item.Id, i, entry.MinWaitSeconds, entry.MaxWaitSeconds, (int)(entry.Zone * FishFightRule.Track));
         }
 
         IReadOnlyList<FishingFishEntry> fishEntries = document.Fish ?? [];
@@ -194,7 +227,11 @@ public sealed class FishingTable
                 biomeMask |= 1 << (int)Enum.Parse<BiomeKind>(name);
             }
 
-            fish[i] = new FishSpec(item.Id, entry.Weight, tierMask, entry.FromHour, entry.ToHour, biomeMask, rank);
+            Require(entry.Difficulty is >= 1 and <= 100, $"fish '{entry.Item}' needs a difficulty of 1..100");
+            Require(
+                Enum.TryParse(entry.Temperament, ignoreCase: true, out FishTemperament temperament) && Enum.IsDefined(temperament),
+                $"fish '{entry.Item}' names unknown temperament '{entry.Temperament}'");
+            fish[i] = new FishSpec(item.Id, entry.Weight, tierMask, entry.FromHour, entry.ToHour, biomeMask, rank, entry.Difficulty, temperament);
         }
 
         // Every water tier has something for the worst rod at every hour, whatever the biome.
@@ -212,7 +249,41 @@ public sealed class FishingTable
             }
         }
 
-        return new FishingTable(document.CastRangeTiles, document.ReelWindowSeconds, rods, fish);
+        FishingFightEntry fight = document.Fight ?? new FishingFightEntry();
+        return new FishingTable(
+            document.CastRangeTiles, document.ReelWindowSeconds, rods, fish, CompileFight(fight), fight.TypicalSeconds);
+    }
+
+    private static FishFightSetup CompileFight(FishingFightEntry fight)
+    {
+        const float Step = FishFightRule.StepsPerSecond;
+        Require(fight.GaugeStart is >= 0.1f and <= 0.9f, "fight.gaugeStart must be 0.1..0.9");
+        Require(fight.FillSeconds is >= 1f and <= 30f, "fight.fillSeconds must be 1..30");
+        Require(fight.DrainSeconds is >= 1f and <= 30f, "fight.drainSeconds must be 1..30");
+        Require(fight.GraceSeconds is >= 0f and <= 5f, "fight.graceSeconds must be 0..5");
+        Require(fight.LongestSeconds is >= 10f and <= 60f, "fight.longestSeconds must be 10..60");
+        Require(
+            fight.TypicalSeconds >= (1f - fight.GaugeStart) * fight.FillSeconds && fight.TypicalSeconds <= fight.LongestSeconds,
+            "fight.typicalSeconds must lie between the shortest and the longest contest");
+        Require(fight.Rise is >= 0.5f and <= 20f && fight.Fall is >= 0.5f and <= 20f, "fight.rise and fight.fall must be 0.5..20");
+        Require(fight.TopSpeed is >= 0.2f and <= 5f, "fight.topSpeed must be 0.2..5");
+        Require(fight.Bounce is >= 0f and <= 0.9f, "fight.bounce must be 0..0.9");
+
+        return new FishFightSetup
+        {
+            ZoneSize = 0,
+            MarkStart = 0,
+            GaugeStart = (int)(fight.GaugeStart * FishFightRule.Full),
+            Fill = (int)MathF.Round(FishFightRule.Full / (fight.FillSeconds * Step)),
+            Drain = (int)MathF.Round(FishFightRule.Full / (fight.DrainSeconds * Step)),
+            GraceSteps = (int)MathF.Round(fight.GraceSeconds * Step),
+            MaxSteps = (int)MathF.Round(fight.LongestSeconds * Step),
+            Rise = (int)MathF.Round(fight.Rise * FishFightRule.Track / (Step * Step)),
+            Fall = (int)MathF.Round(fight.Fall * FishFightRule.Track / (Step * Step)),
+            TopSpeed = (int)MathF.Round(fight.TopSpeed * FishFightRule.Track / Step),
+            Bounce = (int)MathF.Round(fight.Bounce * 1000f),
+            Moves = default,
+        };
     }
 
     private static ItemCatalogEntry Resolve(ItemCatalog items, string? code) =>

@@ -13,7 +13,8 @@ namespace Carbon.Desktop.Rendering.World.Fishing;
 /// <param name="ItemId">The fish of a catch.</param>
 /// <param name="Time">Render clock of the frame.</param>
 /// <param name="Feel">Motion and flash options.</param>
-internal readonly record struct CastScene(CastBeat Beat, Vector2 Water, Direction8 Facing, uint ItemId, float Time, ImpactFeelOptions Feel)
+/// <param name="Slipping">In one's own contest, whether the fish is off the zone.</param>
+internal readonly record struct CastScene(CastBeat Beat, Vector2 Water, Direction8 Facing, uint ItemId, float Time, ImpactFeelOptions Feel, bool Slipping = false)
 {
     /// <summary>Gets whether anything of the cast shows.</summary>
     public bool Shows => this.Beat.Moment != CastMoment.None;

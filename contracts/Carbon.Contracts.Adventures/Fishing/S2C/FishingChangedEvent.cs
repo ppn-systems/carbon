@@ -33,4 +33,8 @@ public sealed partial class FishingChangedEvent : PacketBase<FishingChangedEvent
     /// <summary>The fish caught; <c>0</c> unless <see cref="Phase"/> is <see cref="FishingPhase.Caught"/>.</summary>
     [SerializeOrder(3)]
     public ushort ItemId { get; set; }
+
+    /// <summary>With <see cref="FishingPhase.Caught"/>: the zone never left the mark in the contest.</summary>
+    [SerializeOrder(4)]
+    public bool IsPerfect { get; set; }
 }

@@ -15,6 +15,7 @@ internal static class CastFloat
     private const float ArcShare = 0.14f;
     private const float Dangle = 9f;
     private const float Drift = 12f;
+    private const float FightDrag = 5f;
     private const int BiteUnder = 4;
     private const int SunkUnder = 7;
 
@@ -38,6 +39,10 @@ internal static class CastFloat
                 return Riding(water, Twitch(beat.Progress));
             case CastMoment.Bite:
                 return Riding(water, BiteUnder + (still ? 0 : (int)MathF.Floor(beat.Age * 14f) % 2));
+            case CastMoment.Fight:
+                // The fish drags the float about under the surface.
+                Vector2 drag = still ? Vector2.Zero : new Vector2(MathF.Sin(beat.Age * 3.1f) * FightDrag, MathF.Sin(beat.Age * 4.7f) * FightDrag * 0.4f);
+                return Riding(water + drag, BiteUnder + (still ? 0 : (int)MathF.Floor(beat.Age * 9f) % 2));
             case CastMoment.Lift:
                 return beat.Progress < CastStory.BreakShare ? Riding(water, BiteUnder) : default;
             case CastMoment.Empty:

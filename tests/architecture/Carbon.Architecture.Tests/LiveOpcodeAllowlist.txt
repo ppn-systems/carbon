@@ -13,8 +13,6 @@ AllocatePoint
 EquipSkill
 PickUpLoot
 SetResting
-CastFishingRod
-ReelFishingLine
 ListGuilds
 ListInventory
 SpinLuckyWheel
