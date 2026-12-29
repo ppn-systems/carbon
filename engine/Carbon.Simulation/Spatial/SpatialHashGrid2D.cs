@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using Carbon.Physics.Shapes;
 
 namespace Carbon.Simulation.Spatial;
@@ -18,8 +19,8 @@ public sealed class SpatialHashGrid2D
 
     private readonly float _cellSize;
     private readonly float _invCellSize;
-    // The cells and the occupancy words are keyed by CellCoord.HashKey.
-    private readonly Dictionary<ulong, List<int>> _cells = new(1024);
+    // The cells and the occupancy words are found by CellCoord.HashKey.
+    private readonly CellTable<CellOccupants> _cells = new(4096);
     private readonly CellOccupancy _occupancy = new();
     private readonly CellBoundsTable _entityBounds = new();
     private readonly Stack<List<int>> _bucketPool = new(256);
@@ -159,9 +160,12 @@ public sealed class SpatialHashGrid2D
                 for (; occupied != 0UL; occupied &= occupied - 1UL)
                 {
                     int cx = (word << 6) + BitOperations.TrailingZeroCount(occupied);
-                    List<int> bucket = _cells[new CellCoord(cx, cy).HashKey];
-                    int bucketCount = bucket.Count;
-                    for (int i = 0; i < bucketCount; i++)
+                    _ = _cells.TryGet(new CellCoord(cx, cy).HashKey, out CellOccupants occupants);
+                    int only = occupants.Only;
+                    ReadOnlySpan<int> bucket = occupants.All is null
+                        ? new ReadOnlySpan<int>(in only)
+                        : CollectionsMarshal.AsSpan(occupants.All);
+                    for (int i = 0; i < bucket.Length; i++)
                     {
                         int id = bucket[i];
                         if (_entityBounds.TryGetSpanning(id, out CellBounds bounds))
@@ -255,29 +259,46 @@ public sealed class SpatialHashGrid2D
     private void AddEntityToCell(CellCoord cell, int entityId)
     {
         ulong key = cell.HashKey;
-        if (!_cells.TryGetValue(key, out List<int>? bucket))
+        if (!_cells.TryGet(key, out CellOccupants occupants))
         {
-            bucket = _bucketPool.Count > 0 ? _bucketPool.Pop() : new List<int>(16);
-            _cells[key] = bucket;
+            _cells.Set(key, new CellOccupants(entityId, null));
             _occupancy.Occupy(cell);
+            return;
         }
 
-        bucket.Add(entityId);
+        List<int>? all = occupants.All;
+        if (all is null)
+        {
+            all = _bucketPool.Count > 0 ? _bucketPool.Pop() : new List<int>(16);
+            all.Add(occupants.Only);
+            _cells.Set(key, new CellOccupants(occupants.Only, all));
+        }
+
+        all.Add(entityId);
     }
 
     private void RemoveEntityFromCell(CellCoord cell, int entityId)
     {
         ulong key = cell.HashKey;
-        if (_cells.TryGetValue(key, out List<int>? bucket))
+        if (!_cells.TryGet(key, out CellOccupants occupants))
         {
-            _ = bucket.Remove(entityId);
-            if (bucket.Count == 0)
+            return;
+        }
+
+        if (occupants.All is { } all)
+        {
+            _ = all.Remove(entityId);
+            if (all.Count == 1)
             {
-                _ = _cells.Remove(key);
-                bucket.Clear();
-                _bucketPool.Push(bucket);
-                _occupancy.Vacate(cell);
+                _cells.Set(key, new CellOccupants(all[0], null));
+                all.Clear();
+                _bucketPool.Push(all);
             }
+        }
+        else if (occupants.Only == entityId)
+        {
+            _cells.Remove(key);
+            _occupancy.Vacate(cell);
         }
     }
 }

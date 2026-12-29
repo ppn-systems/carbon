@@ -164,8 +164,8 @@ Range of the means of two `--job short` rounds, recorded in `ecf4ca5`, cloud con
 
 | Benchmark | Mean |
 | :--- | ---: |
-| `SpatialHashGridRegionBenchmarks`, radius 1 cell | 74–87 ns |
-| `SpatialHashGridRegionBenchmarks`, radius 10 cells | 1.2–1.4 µs |
+| `SpatialHashGridRegionBenchmarks`, radius 1 cell (on `3df5212f`, Intel Xeon at 2.30 GHz) | 14 ns |
+| `SpatialHashGridRegionBenchmarks`, radius 10 cells (on `3df5212f`, Intel Xeon at 2.30 GHz) | 0.14–0.23 µs |
 | `SpatialHashGridRegionBenchmarks`, what a player sees among 2,400 entities (on `ee6d5942`, Intel Xeon at 2.10 GHz) | 1.3–1.5 µs |
 | `WorldCollisionBenchmarks.ResolveCircle` | 0.50–0.72 µs |
 | `WorldCollisionBenchmarks.Raycast` | 2.47–2.48 µs |
