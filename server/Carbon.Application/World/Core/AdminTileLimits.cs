@@ -5,7 +5,7 @@ using System.Globalization;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Contracts.Common;
 
-namespace Carbon.Application.World.Admin;
+namespace Carbon.Application.World.Core;
 
 /// <summary>How far from the origin an operator command may send a player or a creature.</summary>
 internal static class AdminTileLimits
