@@ -2,7 +2,7 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 
 namespace Carbon.Application.World.Persistence;
 

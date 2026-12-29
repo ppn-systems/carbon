@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Actors;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;

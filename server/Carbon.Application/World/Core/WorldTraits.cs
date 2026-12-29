@@ -4,7 +4,7 @@ using System;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Maps.Generators;
 
-namespace Carbon.Application.World.Hosting;
+namespace Carbon.Application.World.Core;
 
 /// <summary>What a world is from its first tick to its last: its ruleset and terrain, and what follows from them.</summary>
 /// <param name="kind">The ruleset classification (ADR-050).</param>

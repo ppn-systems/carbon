@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Core;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Hosting;

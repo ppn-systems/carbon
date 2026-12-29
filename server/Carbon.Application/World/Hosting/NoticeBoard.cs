@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.Chat;
+using Carbon.Application.World.Core;
 
 namespace Carbon.Application.World.Hosting;
 

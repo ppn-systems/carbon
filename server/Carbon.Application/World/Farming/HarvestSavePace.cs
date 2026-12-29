@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Persistence;
 
 namespace Carbon.Application.World.Farming;

@@ -2,7 +2,7 @@
 
 using System;
 
-namespace Carbon.Application.World.Hosting;
+namespace Carbon.Application.World.Core;
 
 /// <summary>
 /// Closes a cycle: a feature takes the holder, and whoever builds the other part sets it once it is built.

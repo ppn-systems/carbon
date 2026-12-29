@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Application.World.Hosting;
+namespace Carbon.Application.World.Core;
 
 /// <summary>The network ids of a world, each given once, in the order they are asked for. Called under the world lock.</summary>
 /// <param name="after">The first id given is the one after this.</param>

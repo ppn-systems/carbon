@@ -2,7 +2,6 @@
 
 using System.Numerics;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Maps.Caverns.Kinds;

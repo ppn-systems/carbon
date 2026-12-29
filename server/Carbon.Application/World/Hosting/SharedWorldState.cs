@@ -11,6 +11,7 @@ using Carbon.Application.Parties;
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Caverns;
 using Carbon.Application.World.Codex;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Rift;
 using Carbon.Contracts.Social.Notices;
 
