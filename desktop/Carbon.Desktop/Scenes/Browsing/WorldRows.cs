@@ -31,6 +31,9 @@ internal sealed class WorldRows(LocalWorldList worlds, MenuListView view, UiScal
     /// <summary>Gets or sets the pictures of the worlds' lands; without them a row shows its emblem.</summary>
     public LandThumbnailTextures? Lands { get; set; }
 
+    /// <summary>Gets the key of the line that stands for a list with no row: no world at all, or none the search finds.</summary>
+    internal string EmptyKey => worlds.HasNone ? "singleplayer.empty" : "singleplayer.search_empty";
+
     /// <summary>Returns where Create stands in the empty box <paramref name="box"/>.</summary>
     public static RectangleF CreateIn(in RectangleF box) =>
         new(MathF.Floor(box.X + ((box.Width - 240f) * 0.5f)), box.Bottom - 56f, 240f, 40f);
@@ -84,7 +87,7 @@ internal sealed class WorldRows(LocalWorldList worlds, MenuListView view, UiScal
         if (worlds.Items.Count == 0)
         {
             RectangleF line = worlds.HasNone ? _emptyBox with { Y = _emptyBox.Y + LineTop, Height = 24f } : _emptyBox;
-            UiText.DrawCenteredText(spriteBatch, font, GameText.Get("singleplayer.empty"), in line, UiPalette.TextPrimary, UiPalette.TextOutline, 1f);
+            UiText.DrawCenteredText(spriteBatch, font, GameText.Get(this.EmptyKey), in line, UiPalette.TextPrimary, UiPalette.TextOutline, 1f);
         }
 
         BitmapFont titleFont = ui.FontSet?.Ui ?? font;
