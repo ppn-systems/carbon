@@ -64,7 +64,8 @@ internal sealed class ChunkDeltaFetch : IDisposable
     public bool CanAsk => _connection.Tcp is { IsConnected: true } && _world.ChunkWorld is not null;
 
     /// <summary>Asks for what changed in a chunk; the answer is applied on the main thread.</summary>
-    public void Ask(int chunkX, int chunkY) => _ = this.SyncAsync(chunkX, chunkY);
+    /// <returns>A task that ends once the answer is queued or the request has failed; it does not fault.</returns>
+    public Task AskAsync(int chunkX, int chunkY) => this.SyncAsync(chunkX, chunkY);
 
     /// <summary>Remembers that a structure appeared, changed or vanished in the chunk of a tile.</summary>
     public void MarkStructureChanged(int tileX, int tileY) =>

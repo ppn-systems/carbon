@@ -435,7 +435,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IFigureForgettin
     /// <summary>Applies queued network world mutations on the calling (main) thread, under the world lock.</summary>
     private void DrainWorldInbox()
     {
-        _parts.Core.World.Drain(_parts.Scene.Inbox);
+        _parts.Core.World.Drain(_parts.Scene.Inbox, _parts.Scene.Surroundings.Centre);
         _parts.Scene.ChunkFetch.RequestChangedStructureChunks();
     }
 

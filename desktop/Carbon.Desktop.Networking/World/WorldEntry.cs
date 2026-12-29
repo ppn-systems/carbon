@@ -41,6 +41,9 @@ internal sealed class WorldEntry(
     /// <summary>How long the player waits for the server to let them in before being told and offered another try.</summary>
     private const int AnswerTimeoutMs = 15_000;
 
+    /// <summary>How long the entry waits for the changes of the chunks around the player.</summary>
+    private const int SurroundingsTimeoutMs = 5_000;
+
     private readonly ServerConnection _connection = connection ?? throw new ArgumentNullException(nameof(connection));
     private readonly GameConfigSession _gameData = gameData ?? throw new ArgumentNullException(nameof(gameData));
     private readonly SessionPartings _partings = partings ?? throw new ArgumentNullException(nameof(partings));
@@ -74,7 +77,7 @@ internal sealed class WorldEntry(
         // Outside the reconnect's deadline and gate: it asks again until the bag is complete.
         _ = _filling.RefillAsync(tcp, reqOpts, _connection.LinkToken);
 
-        _arrival.AskForSurroundings(enter);
+        _ = _arrival.AskForSurroundingsAsync(enter);
         _ = _bounties.TryQuery();
         return true;
     }
@@ -106,6 +109,19 @@ internal sealed class WorldEntry(
         {
             // Trying again is safe when the server admitted the character after all: entering replaces that session.
             return new EntryFailure(EntryFailureKind.NoAnswer);
+        }
+    }
+
+    // Whoever waits for the entry keeps its loading screen up meanwhile, so the first frame has the changes around the
+    // player. The player is in the world already: an answer that does not come is asked again from the frame.
+    private static async Task WaitForSurroundingsAsync(Task surroundings, CancellationToken ct)
+    {
+        try
+        {
+            await surroundings.WaitAsync(TimeSpan.FromMilliseconds(SurroundingsTimeoutMs), ct).ConfigureAwait(false);
+        }
+        catch (TimeoutException)
+        {
         }
     }
 
@@ -150,9 +166,10 @@ internal sealed class WorldEntry(
 
         _arrival.Arrive(enter, characterId, _roster.NameOf(characterId), _partings);
         await _filling.FetchAsync(tcp, reqOpts, answered).ConfigureAwait(false);
-        _arrival.AskForSurroundings(enter);
+        Task surroundings = _arrival.AskForSurroundingsAsync(enter);
         _ = _bounties.TryQuery();
         await _connection.HeroEnteredAsync(tcp, ct).ConfigureAwait(false);
+        await WaitForSurroundingsAsync(surroundings, ct).ConfigureAwait(false);
         return null;
     }
 }

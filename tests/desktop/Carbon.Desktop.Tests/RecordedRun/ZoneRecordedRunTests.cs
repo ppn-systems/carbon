@@ -25,7 +25,7 @@ public sealed class ZoneRecordedRunTests : IAsyncDisposable
     public async Task TheRecordedZone_AsksAndShowsWhatItDid()
     {
         await _run.EnterAsync().ConfigureAwait(true);
-        await this.MoreThanFourAtOnceAsync().ConfigureAwait(true);
+        _run.Seen("the ring is answered");
         await this.NewsOfAnotherPlayerAsync().ConfigureAwait(true);
         await this.NewsOfAChunkNotLoadedAsync().ConfigureAwait(true);
         await this.AnswersAfterTheWorldWasLeftAsync().ConfigureAwait(true);
@@ -49,14 +49,6 @@ public sealed class ZoneRecordedRunTests : IAsyncDisposable
 
             seen.Should().Be(recorded, $"line {line + 1} is the first that differs; what was seen is in {actual}");
         }
-    }
-
-    private async Task MoreThanFourAtOnceAsync()
-    {
-        _run.Frame();
-        await _run.FirstAskedAsync("a ring around the hero, four at a time").ConfigureAwait(true);
-        await _run.AnswerEverythingAsync(revision: 7U).ConfigureAwait(true);
-        _run.Seen("the ring is answered");
     }
 
     private async Task NewsOfAnotherPlayerAsync()

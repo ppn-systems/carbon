@@ -69,7 +69,7 @@ internal sealed class MapNews : SessionFeature
             if (!_world.ChunkWorld.Props.TryGetPropAt(tileX, tileY, out _))
             {
                 // A prop the client does not have yet: a tree a player just planted (ADR-040). Its chunk delta carries it.
-                _fetch.Ask(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY));
+                _ = _fetch.AskAsync(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY));
                 return;
             }
 

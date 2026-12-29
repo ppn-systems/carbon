@@ -290,6 +290,32 @@ The walker does not take the same route twice, so the walking rows compare loose
 chunk a frame. What still allocates in steady state is deserialization on the network thread (Nalix and the packet
 formatters).
 
+### Changes of chunks
+
+The client takes the server's changes of a resident chunk in by copying the ground and props the seed made and applying
+the changes to the copy (`ChunkStreamer`); nothing is generated. A frame takes `InboxBacklog.ChunkChangesPerFrame` of them,
+nearest the player first, except the frame that builds a world, which takes all that has come.
+
+`6cd8a8ec` and the change on top of it, taken in turn three times each on a cloud container, 4 vCPU Intel Xeon at
+2.30 GHz. Ranges of the three.
+
+| `ChunkImportBenchmarks`, mean | Before | After |
+| :--- | ---: | ---: |
+| `Import`, felled props | 643–800 µs | 33–36 µs |
+| `Import`, felled props and nine houses | 864–976 µs | 161–207 µs |
+| `ImportAndBake`, felled props | 1.19–1.42 ms | 0.68–0.78 ms |
+| `ImportAndBake`, felled props and nine houses (the bake outweighs the import) | 6.6–9.0 ms | 6.4–7.2 ms |
+
+An import allocates the replaced chunk's lists, about 7 KB more than generating did.
+
+The slowest frame of a burst, the inbox drained and the changed chunks baked, on open land with 20 felled props each.
+Median of 30 bursts, timed with a throwaway test that is not in the repository.
+
+| Changes that came at once | Before | After |
+| :--- | ---: | ---: |
+| 5 (a step into new chunks) | 8.7–13.9 ms, 1 frame | 2.4–3.3 ms, 3 frames |
+| 25 (all around the player) | 37–39 ms, 1 frame | 2.5–3.8 ms, 13 frames |
+
 ### First use of an effect sheet
 
 A sheet is read, decoded and halved on the thread pool and uploaded by a later frame, at most two sheets a frame

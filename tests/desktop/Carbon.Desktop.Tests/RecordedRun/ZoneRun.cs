@@ -98,6 +98,11 @@ internal sealed class ZoneRun : IAsyncDisposable
         await _server.AnswerAsync<SelectCharacterReply>(select, this.World).ConfigureAwait(false);
         ListInventory bag = await _server.ExpectAsync<ListInventory>().ConfigureAwait(false);
         await this.SendBagAsync(bag).ConfigureAwait(false);
+
+        // The entry waits for the ring, so that its loading screen stays until the changes around the hero are here.
+        await this.FirstAskedAsync("a ring around the hero, four at a time").ConfigureAwait(false);
+        this.Line($"the entry is over before the answers: {entering.IsCompleted}");
+        await this.AnswerEverythingAsync(revision: 7U).ConfigureAwait(false);
         (bool succeeded, string message) = await Eventually.CompletesAsync(entering, "the world entry ends").ConfigureAwait(false);
         this.Line($"entered {succeeded} {message}");
         _ = _session.DrainAll();

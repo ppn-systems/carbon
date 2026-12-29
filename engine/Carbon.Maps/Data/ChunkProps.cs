@@ -32,6 +32,11 @@ public sealed class ChunkProps : IReadOnlyList<MapProp>
     // O(1) lookup from local tile index to the first prop index in _props (-1 when empty).
     private readonly short[] _indexByTile = new short[Chunk2D.Size * Chunk2D.Size];
 
+    // The props as the seed made them, kept once an edit changes a sealed chunk; until then _props still is them.
+    private List<MapProp>? _made;
+    private bool _sealed;
+    private bool _edited;
+
     internal ChunkProps() => Array.Fill(_indexByTile, (short)-1);
 
     /// <inheritdoc/>
@@ -54,6 +59,7 @@ public sealed class ChunkProps : IReadOnlyList<MapProp>
     /// <param name="prop">The prop to add.</param>
     public void Add(in MapProp prop)
     {
+        this.KeepAsMade();
         _props.Add(prop);
         this.Index(_props.Count - 1, prop, _solidMask, _activeMask);
     }
@@ -63,6 +69,7 @@ public sealed class ChunkProps : IReadOnlyList<MapProp>
     /// <param name="prop">The updated prop.</param>
     public void Set(int index, in MapProp prop)
     {
+        this.KeepAsMade();
         _props[index] = prop;
         this.Reindex();
     }
@@ -72,6 +79,7 @@ public sealed class ChunkProps : IReadOnlyList<MapProp>
     /// <returns>The number of props removed.</returns>
     public int RemoveAll(Predicate<MapProp> match)
     {
+        this.KeepAsMade();
         int removed = _props.RemoveAll(match);
         if (removed > 0)
         {
@@ -112,6 +120,32 @@ public sealed class ChunkProps : IReadOnlyList<MapProp>
         Array.Clear(_solidMask);
         Array.Clear(_activeMask);
         Array.Fill(_indexByTile, (short)-1);
+        _made?.Clear();
+        _sealed = false;
+        _edited = false;
+    }
+
+    // What stands now is what the seed made: an edit from here on leaves a copy of it behind.
+    internal void Seal() => _sealed = true;
+
+    // Takes the props the source was made with, without its edits; no reader holds this chunk yet.
+    internal void CopyMadeFrom(ChunkProps source)
+    {
+        this.Reset();
+        List<MapProp> made = source._edited ? source._made! : source._props;
+        for (int i = 0; i < made.Count; i++)
+        {
+            this.Add(made[i]);
+        }
+    }
+
+    private void KeepAsMade()
+    {
+        if (_sealed && !_edited)
+        {
+            (_made ??= new List<MapProp>(_props.Count)).AddRange(_props);
+            _edited = true;
+        }
     }
 
     private static bool IsSet(ulong[] mask, int localX, int localY)
