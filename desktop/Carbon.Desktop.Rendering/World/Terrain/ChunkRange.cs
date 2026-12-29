@@ -12,9 +12,9 @@ internal readonly record struct ChunkRange(int MinX, int MinY, int MaxX, int Max
 {
     /// <summary>
     /// How far, in tiles, what stands on a chunk may reach beyond it: a piece is drawn from its anchor over its footprint
-    /// and a little past that.
+    /// and a little past that. The widest piece, a hot spring's pool, is seven tiles from its anchor.
     /// </summary>
-    public const int OverhangTiles = 2;
+    public const int OverhangTiles = 6;
 
     /// <summary>Gets the middle of the range in chunk units.</summary>
     public Vector2 Centre => new((this.MinX + this.MaxX) * 0.5f, (this.MinY + this.MaxY) * 0.5f);

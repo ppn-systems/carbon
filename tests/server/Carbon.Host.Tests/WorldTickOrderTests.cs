@@ -83,6 +83,7 @@ public sealed class WorldTickOrderTests
         "motherlode-regrowth",
         "player-upkeep",
         "shrines",
+        "springs",
         "journeys",
         "rest-disturbed",
         "night-sleep",

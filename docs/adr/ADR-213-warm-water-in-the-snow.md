@@ -38,7 +38,8 @@ Frozen tundra and alpine peaks give a traveller nothing to stop for. A steaming 
 - **D7 On the wire.** `StructureKind.HotSpring` (84), `SpringLantern` (85) and `SpringBench` (86), none for players to
   build; `SoakChangedEvent`; `StatusSource.Spring` (7). No version rises.
 
-Structure art may now be up to 7 tiles on a side (`StructureArtCompiler`), for the pool.
+Structure art may now be up to 7 tiles on a side (`StructureArtCompiler`), for the pool, and
+the terrain renderer asks for what stands up to six tiles past a chunk (`ChunkRange.OverhangTiles`).
 
 ## Alternatives
 
