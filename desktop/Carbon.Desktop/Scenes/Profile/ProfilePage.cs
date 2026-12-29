@@ -92,6 +92,8 @@ internal sealed class ProfilePage : IMenuPage
     /// <summary>Gets picker bounds for row <paramref name="row"/> (tests).</summary>
     internal RectangleF OptionBounds(int row) => _controls.Bounds(row);
 
+    internal RectangleF SwatchBounds(int row, int choice) => _controls.SwatchBounds(row, choice);
+
     /// <inheritdoc/>
     public string Title => GameText.Get("profile.header");
 
