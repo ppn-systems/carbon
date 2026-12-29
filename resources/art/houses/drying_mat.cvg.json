@@ -3,7 +3,7 @@
   "id": "drying_mat",
   "displayName": "Drying Mat",
   "on": "deck",
-  "homes": ["home", "smithy", "shop"],
+  "homes": ["home", "smithy", "shop", "inn"],
   "walls": ["clay"],
   "palette": {
     "straw": "#D6B260",

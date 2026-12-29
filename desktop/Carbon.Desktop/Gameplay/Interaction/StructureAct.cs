@@ -22,6 +22,7 @@ internal static class StructureAct
         : structure is StructureKind.Waystone ? InteractionKind.Waystone
         : structure is StructureKind.Mailbox ? InteractionKind.Mailbox
         : structure is StructureKind.BountyBoard ? InteractionKind.BountyBoard
+        : structure is StructureKind.InnBoard ? InteractionKind.InnBoard
         : structure is StructureKind.Furnace ? InteractionKind.Furnace
         : structure is StructureKind.WoodChest or StructureKind.CryptChest or StructureKind.MinerCache or StructureKind.OldChest
             ? OfChest(worldId, tileX, tileY)

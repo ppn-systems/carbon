@@ -52,6 +52,28 @@ public sealed class HouseThingTests
         }
     }
 
+    [Theory]
+    [InlineData(StructureKind.StoneWall)]
+    [InlineData(StructureKind.SandstoneWall)]
+    public void An_inn_hangs_each_of_its_own_things_once(StructureKind wall)
+    {
+        ChunkWorld2D world = Room(13, wall);
+        world.Buildings.ForcePlaceStructure(11, 11, StructureKind.WoodBed);
+        world.Buildings.ForcePlaceStructure(12, 16, StructureKind.InnSign);
+
+        Houses houses = Survey(world);
+
+        houses.InView.Room(0).Use.Should().Be(HouseUses.Inn);
+        List<CompiledHouseArt> arts = [];
+        foreach (WallThing thing in houses.Fronts.ThingsOf(0))
+        {
+            arts.Add(thing.Art);
+        }
+
+        arts.Should().NotBeEmpty().And.OnlyHaveUniqueItems();
+        arts.Should().OnlyContain(art => (art.Homes & HouseUses.Inn) != 0);
+    }
+
     [Fact]
     public void No_thing_of_a_house_covers_a_door_window_or_sign()
     {

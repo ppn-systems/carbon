@@ -3,7 +3,7 @@
   "id": "firewood",
   "displayName": "Split Wood",
   "on": "wall",
-  "homes": ["home"],
+  "homes": ["home", "inn", "snowedInn"],
   "walls": ["plaster", "stone"],
   "palette": {
     "bark": "#5A3B24",

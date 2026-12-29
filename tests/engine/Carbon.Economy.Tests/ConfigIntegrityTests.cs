@@ -293,10 +293,10 @@ public sealed class ConfigIntegrityTests
     public void Traders_ShippedProfiles_HaveZeroStockOverlap_AndCoverAllFourBiomes()
     {
         TraderCatalog catalog = TraderCatalog.LoadFromJson(ShippedConfig.Read("traders.json"), ShippedConfig.Items, ShippedConfig.Economy);
-        catalog.Profiles.Should().HaveCount(7);
+        catalog.Profiles.Should().HaveCount(8);
         TraderCatalog.StyleNames.Should().HaveCount(4);
 
-        string[] expectedIds = ["ore_broker", "provisioner", "blacksmith", "merchant", "general", "scroll_merchant", "wanderer"];
+        string[] expectedIds = ["ore_broker", "provisioner", "blacksmith", "merchant", "general", "scroll_merchant", "wanderer", "innkeeper"];
         foreach (string id in expectedIds)
         {
             catalog.TryGet(id, out _).Should().BeTrue($"profile '{id}' must exist in traders.json");
@@ -306,9 +306,9 @@ public sealed class ConfigIntegrityTests
         foreach (TraderProfile profile in catalog.Profiles)
         {
             profile.Slots.Should().BeLessThanOrEqualTo(TraderCatalog.MaxSlots);
-            // The wandering trader resells ingots and saplings on a rare visit (ADR-089 D4), so only village traders
-            // are held to one seller per item.
-            foreach (TraderStockEntry entry in profile.Id == "wanderer" ? [] : profile.Entries)
+            // The wandering trader resells ingots and saplings on a rare visit (ADR-089 D4), and a lone inn serves food
+            // and torches far from any village (ADR-212 D4), so only village traders are held to one seller per item.
+            foreach (TraderStockEntry entry in profile.Id is "wanderer" or "innkeeper" ? [] : profile.Entries)
             {
                 seenItems.TryAdd(entry.ItemId, profile.Id).Should().BeTrue(
                     $"item {entry.ItemId} is stocked by '{seenItems.GetValueOrDefault(entry.ItemId)}' and '{profile.Id}'");

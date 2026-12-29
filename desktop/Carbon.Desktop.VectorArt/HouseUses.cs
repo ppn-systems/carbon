@@ -19,4 +19,10 @@ public enum HouseUses
 
     /// <summary>A trader.</summary>
     Shop = 4,
+
+    /// <summary>An innkeeper (ADR-212), where no snow lies.</summary>
+    Inn = 8,
+
+    /// <summary>An innkeeper in the snow.</summary>
+    SnowedInn = 16,
 }

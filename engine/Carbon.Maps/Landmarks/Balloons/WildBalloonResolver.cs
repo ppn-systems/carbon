@@ -167,4 +167,31 @@ public sealed class WildBalloonResolver
             !_landmarks.IsNearAny(x, y, VillageClearance) &&
             !_caves.TryGetNearTile(x, y, CaveClearance, out _);
     }
+
+    /// <summary>Gets whether a balloon is moored nearer than <paramref name="distance"/> tiles to the tile.</summary>
+    internal bool IsWithin(int tileX, int tileY, int distance)
+    {
+        (int firstX, int firstY) = CellOfTile(tileX - distance, tileY - distance);
+        (int lastX, int lastY) = CellOfTile(tileX + distance, tileY + distance);
+        for (int cellY = firstY; cellY <= lastY; cellY++)
+        {
+            for (int cellX = firstX; cellX <= lastX; cellX++)
+            {
+                if (!CouldStandNear(cellX, cellY, tileX, tileY, tileX, tileY, distance))
+                {
+                    continue;
+                }
+
+                WildBalloonSite balloon = this.GetCell(cellX, cellY);
+                long dx = balloon.TileX - (long)tileX;
+                long dy = balloon.TileY - (long)tileY;
+                if (balloon.Exists && (dx * dx) + (dy * dy) < (long)distance * distance)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
 }

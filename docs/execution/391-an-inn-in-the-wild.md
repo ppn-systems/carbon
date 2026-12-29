@@ -2,7 +2,7 @@
 
 > **Type:** feat
 > **Scope:** generated wayfarer inns in lands without villages
-> **Depends on:** 390 and 379 (PR 868) merged
+> **Depends on:** 379 (PR 868) merged
 > **ADR:** 212. The owner approved these decisions on 2026-12-28, so its status is Accepted
 > **Declared paths:**
 > - `contracts/**`

@@ -1854,6 +1854,54 @@
         1
       ],
       "moveSpeed": 1.0
+    },
+    {
+      "id": "inn_board",
+      "type": "InnBoard",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Impassable",
+      "rotatable": false,
+      "buildable": false,
+      "cost": [
+        {
+          "item": "wood_plank",
+          "qty": 4
+        }
+      ],
+      "work": 200,
+      "hitPoints": 10000,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "inn_sign",
+      "type": "InnSign",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Impassable",
+      "rotatable": false,
+      "buildable": false,
+      "cost": [
+        {
+          "item": "wood_plank",
+          "qty": 4
+        }
+      ],
+      "work": 200,
+      "hitPoints": 10000,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
     }
   ],
   "builderWorkPerSecond": 60

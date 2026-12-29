@@ -513,6 +513,13 @@
       "title": "Festival Keeper",
       "accentColor": "#BC4C52",
       "file": "npcs/festival_keeper.cvg.json"
+    },
+    {
+      "archetypeId": 218,
+      "id": "innkeeper",
+      "title": "Innkeeper",
+      "accentColor": "#C9584A",
+      "file": "npcs/innkeeper.cvg.json"
     }
   ],
   "items": [
@@ -3991,6 +3998,18 @@
       "id": "village_sign",
       "displayName": "Village Sign",
       "file": "structures/village_sign.cvg.json"
+    },
+    {
+      "structureType": 82,
+      "id": "inn_board",
+      "displayName": "Inn Board",
+      "file": "structures/inn_board.cvg.json"
+    },
+    {
+      "structureType": 83,
+      "id": "inn_sign",
+      "displayName": "Inn Sign",
+      "file": "structures/inn_sign.cvg.json"
     }
   ],
   "houses": [
@@ -3998,6 +4017,7 @@
     { "id": "drying_strings", "file": "houses/drying_strings.cvg.json" },
     { "id": "washing_line", "file": "houses/washing_line.cvg.json" },
     { "id": "firewood", "file": "houses/firewood.cvg.json" },
+    { "id": "snow_shovel", "file": "houses/snow_shovel.cvg.json" },
     { "id": "broom_pail", "file": "houses/broom_pail.cvg.json" },
     { "id": "tongs", "file": "houses/tongs.cvg.json" },
     { "id": "horseshoes", "file": "houses/horseshoes.cvg.json" },
@@ -4007,6 +4027,8 @@
     { "id": "awning_cloth", "file": "houses/awning_cloth.cvg.json" },
     { "id": "drying_mat", "file": "houses/drying_mat.cvg.json" },
     { "id": "water_jars", "file": "houses/water_jars.cvg.json" },
+    { "id": "wall_jars", "file": "houses/wall_jars.cvg.json" },
+    { "id": "water_barrel", "file": "houses/water_barrel.cvg.json" },
     { "id": "stair_hatch", "file": "houses/stair_hatch.cvg.json" }
   ],
   "uiIcons": [

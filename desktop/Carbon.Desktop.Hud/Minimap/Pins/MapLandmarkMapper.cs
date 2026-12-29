@@ -2,6 +2,7 @@
 
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Landmarks;
+using Carbon.Maps.Landmarks.Places;
 
 namespace Carbon.Desktop.Hud.Minimap.Pins;
 
@@ -29,7 +30,15 @@ internal static class MapLandmarkMapper
         MapLandmarkKind.SnowVillage => PointOfInterestKind.SnowVillage,
         MapLandmarkKind.SwampVillage => PointOfInterestKind.SwampVillage,
         MapLandmarkKind.None or MapLandmarkKind.CaveEntrance or MapLandmarkKind.CaveExit or MapLandmarkKind.Balloon
-            or MapLandmarkKind.Motherlode or MapLandmarkKind.OutpostHeld or MapLandmarkKind.OutpostFreed or _ => PointOfInterestKind.None,
+            or MapLandmarkKind.Motherlode or MapLandmarkKind.OutpostHeld or MapLandmarkKind.OutpostFreed
+            or MapLandmarkKind.Inn or _ => PointOfInterestKind.None,
+    };
+
+    /// <summary>The mark of a lone place of a kind.</summary>
+    public static MapLandmarkKind FromPlace(PlaceKind kind) => kind switch
+    {
+        PlaceKind.Inn => MapLandmarkKind.Inn,
+        _ => MapLandmarkKind.None,
     };
 
     public static MapLandmarkKind FromCavePortal(StructureKind portalKind)

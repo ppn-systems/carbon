@@ -13,6 +13,7 @@ using Carbon.Maps.Generators.Stages;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Landmarks.Balloons;
 using Carbon.Maps.Landmarks.Outposts;
+using Carbon.Maps.Landmarks.Places;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Hydrology.Rivers;
 
@@ -23,7 +24,7 @@ namespace Carbon.Maps.Generators;
 /// Synthesizes continuous multi-layered coherent noise fields (Elevation, Temperature, Moisture, Hydrology)
 /// with domain warping to produce massive macro-continental 10-biome landscapes.
 /// </summary>
-public sealed class ProceduralWorldGenerator : IWorldGenerator, IWildBalloonSites, IOutpostSites
+public sealed class ProceduralWorldGenerator : IWorldGenerator, IWildBalloonSites, IOutpostSites, IPlaceWorld
 {
     /// <summary>
     /// Version of the generation algorithm, sent to clients in <c>SelectCharacterReply.GeneratorVersion</c>.
@@ -49,6 +50,7 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator, IWildBalloonSite
     private readonly CaveEntranceResolver _caves;
     private readonly WildBalloonResolver _balloons;
     private readonly OutpostResolver _outposts;
+    private readonly PlaceSites[] _places;
     private readonly SitePrewarmer _sites;
     private readonly Lazy<(int X, int Y)> _spawn;
     private readonly ITileStage[] _tileStages;
@@ -82,6 +84,9 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator, IWildBalloonSite
 
     /// <inheritdoc/>
     public OutpostResolver Outposts => _outposts;
+
+    /// <inheritdoc/>
+    public IReadOnlyList<PlaceSites> Places => _places;
 
     /// <inheritdoc/>
     public StructureKind CavePortalKind => StructureKind.CaveEntrance;
@@ -135,7 +140,9 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator, IWildBalloonSite
         _spawn = new Lazy<(int X, int Y)>(() => SpawnLocator.Locate(this, settings.Frequency));
         _balloons = new WildBalloonResolver(seed, this, _rivers, _landmarks, _caves, _spawn);
         _outposts = new OutpostResolver(seed, this, _rivers, _landmarks, _caves, _balloons, _spawn);
-        _sites = new SitePrewarmer(_landmarks, _caves, _balloons, _outposts);
+        PlaceNeighbours neighbours = new(_landmarks, _caves, _balloons, _outposts, _spawn);
+        _places = [new InnSites(seed, this, _rivers, neighbours, this.Structures)];
+        _sites = new SitePrewarmer(_landmarks, _caves, _balloons, _outposts, _places);
 
         List<ITileStage> tileStages = [elevation, new ClimateStage(seed), new HydrologyStage(seed, _rivers), new BiomeStage(seed)];
         if (extraTileStages != null)
@@ -146,7 +153,7 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator, IWildBalloonSite
         List<IChunkStage> chunkStages =
         [
             new LandmarkStage(_landmarks),
-            new PropStage(seed, _landmarks, elevation, _caves, _balloons, _outposts),
+            new PropStage(seed, _landmarks, elevation, _caves, _balloons, _outposts, _places),
             new SpawnClearingStage(_spawn),
         ];
         if (extraChunkStages != null)

@@ -60,6 +60,21 @@ internal static class WallThingLayout
 
         int wanted = Math.Min(Most, (free + TilesEach - 1) / TilesEach);
         int first = into.Count;
+        if (wall.OneOfEach)
+        {
+            wanted = Math.Min(wanted, kinds.Length);
+            for (int i = 0; i < wanted; i++)
+            {
+                if (kinds[i].Shapes.Length <= spare && TryFind(in wall, kinds[i].Width, (i + 0.5f) * length / wanted, into, first, out float x, out int row))
+                {
+                    into.Add(new WallThing(kinds[i], x, row));
+                    spare -= kinds[i].Shapes.Length;
+                }
+            }
+
+            return;
+        }
+
         Span<int> kept = stackalloc int[Kinds];
         int keeps = 0;
         for (int i = 0; i < wanted; i++)

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 2,
+  "id": "wall_jars",
+  "displayName": "Storage Jars",
+  "on": "wall",
+  "homes": ["inn"],
+  "walls": ["clay"],
+  "palette": {"pot":"#A85434","lit":"#D08A5C","lid":"#7A4A30","band":"#E9C58A"},
+  "shapes": [
+    { "kind": "rect", "x": 3, "y": 9, "w": 6, "h": 3, "color": "#0F172A", "shade": 0 },
+    { "kind": "rect", "x": 4, "y": 10, "w": 4, "h": 1, "color": "$lid", "shade": 0 },
+    { "kind": "rect", "x": 1, "y": 11, "w": 10, "h": 17, "color": "#0F172A", "shade": 0 },
+    { "kind": "rect", "x": 0, "y": 14, "w": 12, "h": 11, "color": "#0F172A", "shade": 0 },
+    { "kind": "rect", "x": 2, "y": 12, "w": 8, "h": 15, "color": "$pot", "shade": 0 },
+    { "kind": "rect", "x": 1, "y": 15, "w": 10, "h": 9, "color": "$pot", "shade": 0 },
+    { "kind": "rect", "x": 2, "y": 15, "w": 2, "h": 9, "color": "$lit", "shade": 0 },
+    { "kind": "rect", "x": 1, "y": 18, "w": 10, "h": 2, "color": "$band", "shade": 0 },
+    { "kind": "rect", "x": 14, "y": 17, "w": 6, "h": 3, "color": "#0F172A", "shade": 0 },
+    { "kind": "rect", "x": 15, "y": 18, "w": 4, "h": 1, "color": "$lid", "shade": 0 },
+    { "kind": "rect", "x": 12, "y": 19, "w": 10, "h": 9, "color": "#0F172A", "shade": 0 },
+    { "kind": "rect", "x": 13, "y": 20, "w": 8, "h": 7, "color": "$pot", "shade": 0 },
+    { "kind": "rect", "x": 13, "y": 21, "w": 2, "h": 4, "color": "$lit", "shade": 0 },
+    { "kind": "rect", "x": 13, "y": 23, "w": 8, "h": 1, "color": "$band", "shade": 0 }
+  ]
+}

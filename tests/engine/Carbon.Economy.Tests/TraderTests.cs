@@ -32,8 +32,10 @@ public sealed class TraderTests
     [Fact]
     public void LoadFromJson_ShippedConfig_HasTheSpecializedProfiles()
     {
-        Catalog.Profiles.Should().HaveCount(7);
+        Catalog.Profiles.Should().HaveCount(8);
         Catalog.TryGet("wanderer", out _).Should().BeTrue();
+        Catalog.TryGet("innkeeper", out TraderProfile innkeeper).Should().BeTrue();
+        innkeeper.BuyRatioPercent.Should().Be(0, "an innkeeper buys nothing");
         Catalog.TryGet("ore_broker", out TraderProfile oreBroker).Should().BeTrue();
         Catalog.TryGet("provisioner", out TraderProfile provisioner).Should().BeTrue();
         Catalog.TryGet("blacksmith", out TraderProfile smith).Should().BeTrue();

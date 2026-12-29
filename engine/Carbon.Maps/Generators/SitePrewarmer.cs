@@ -9,16 +9,22 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Landmarks.Balloons;
 using Carbon.Maps.Landmarks.Outposts;
+using Carbon.Maps.Landmarks.Places;
 
 namespace Carbon.Maps.Generators;
 
 /// <summary>
-/// Resolves landmark sites, cave, balloon and outpost cells on the thread pool ahead of the players (ADR-114), so the chunks they are about
+/// Resolves landmark sites, cave, balloon, outpost and lone-place cells on the thread pool ahead of the players (ADR-114), so the chunks they are about
 /// to load find them ready. At most <see cref="MaxWorkers"/> jobs run at once (ADR-045 D5); a queued cell no stream still
 /// wants is dropped before it starts (D6); jobs take no world lock (D9) and stop with the server (D10). Other work that only
 /// samples the world is run by the same workers once no cell waits (<see cref="Run"/>).
 /// </summary>
-internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntranceResolver caves, WildBalloonResolver balloons, OutpostResolver outposts)
+internal sealed class SitePrewarmer(
+    PointOfInterestResolver landmarks,
+    CaveEntranceResolver caves,
+    WildBalloonResolver balloons,
+    OutpostResolver outposts,
+    IReadOnlyList<PlaceSites> places)
 {
     /// <summary>Chunks beyond the load radius whose sites are wanted.</summary>
     public const int MarginChunks = 1;
@@ -81,7 +87,8 @@ internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntra
                 OutpostOf(x0 - BalloonAheadTiles),
                 OutpostOf(y0 - BalloonAheadTiles),
                 OutpostOf(x1 + BalloonAheadTiles),
-                OutpostOf(y1 + BalloonAheadTiles)));
+                OutpostOf(y1 + BalloonAheadTiles)),
+            new CellRect(x0 - BalloonAheadTiles, y0 - BalloonAheadTiles, x1 + BalloonAheadTiles, y1 + BalloonAheadTiles));
 
         lock (_gate)
         {
@@ -134,6 +141,23 @@ internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntra
                         !outposts.HasCell(x, y))
                     {
                         this.EnqueueLocked(new Cell(CellKind.Outpost, x, y));
+                    }
+                }
+            }
+
+            for (int i = 0; i < places.Count; i++)
+            {
+                PlaceSites sites = places[i];
+                (int firstX, int firstY) = sites.CellOfTile(wanted.PlaceTiles.X0, wanted.PlaceTiles.Y0);
+                (int lastX, int lastY) = sites.CellOfTile(wanted.PlaceTiles.X1, wanted.PlaceTiles.Y1);
+                for (int y = firstY; y <= lastY; y++)
+                {
+                    for (int x = firstX; x <= lastX; x++)
+                    {
+                        if (sites.CouldStandNear(x, y, x0, y0, x1, y1, BalloonAheadTiles) && !sites.HasCell(x, y))
+                        {
+                            this.EnqueueLocked(new Cell(CellKind.Place, x, y, (byte)i));
+                        }
                     }
                 }
             }
@@ -265,6 +289,7 @@ internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntra
             CellKind.Cave => caves.GetCell(cell.X, cell.Y).Exists,
             CellKind.Balloon => balloons.GetCell(cell.X, cell.Y).Exists,
             CellKind.Outpost => outposts.GetCell(cell.X, cell.Y).Exists,
+            CellKind.Place => places[cell.Place].GetCell(cell.X, cell.Y).Exists,
             CellKind.Site or _ => landmarks.GetSite(cell.X, cell.Y).Type != PointOfInterestKind.None,
         };
 
@@ -276,7 +301,9 @@ internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntra
             _ = _queued.Remove(cell);
             foreach (Wanted wanted in _wanted.Values)
             {
-                if (wanted.Of(cell.Kind).Contains(cell.X, cell.Y))
+                if (cell.Kind == CellKind.Place
+                    ? this.IsPlaceWanted(in cell, wanted.PlaceTiles)
+                    : wanted.Of(cell.Kind).Contains(cell.X, cell.Y))
                 {
                     return true;
                 }
@@ -284,6 +311,14 @@ internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntra
         }
 
         return false;
+    }
+
+    private bool IsPlaceWanted(in Cell cell, CellRect tiles)
+    {
+        PlaceSites sites = places[cell.Place];
+        (int firstX, int firstY) = sites.CellOfTile(tiles.X0, tiles.Y0);
+        (int lastX, int lastY) = sites.CellOfTile(tiles.X1, tiles.Y1);
+        return new CellRect(firstX, firstY, lastX, lastY).Contains(cell.X, cell.Y);
     }
 
     private static int SiteOf(int tile) => (int)Math.Floor(tile / (double)PointOfInterestResolver.SiteSize);
@@ -300,23 +335,24 @@ internal sealed class SitePrewarmer(PointOfInterestResolver landmarks, CaveEntra
         Cave,
         Balloon,
         Outpost,
+        Place,
     }
 
-    private readonly record struct Cell(CellKind Kind, int X, int Y);
+    private readonly record struct Cell(CellKind Kind, int X, int Y, byte Place = 0);
 
     private readonly record struct CellRect(int X0, int Y0, int X1, int Y1)
     {
         public bool Contains(int x, int y) => x >= this.X0 && x <= this.X1 && y >= this.Y0 && y <= this.Y1;
     }
 
-    private readonly record struct Wanted(CellRect Sites, CellRect Caves, CellRect Balloons, CellRect Outposts)
+    private readonly record struct Wanted(CellRect Sites, CellRect Caves, CellRect Balloons, CellRect Outposts, CellRect PlaceTiles)
     {
         public CellRect Of(CellKind kind) => kind switch
         {
             CellKind.Cave => this.Caves,
             CellKind.Balloon => this.Balloons,
             CellKind.Outpost => this.Outposts,
-            CellKind.Site or _ => this.Sites,
+            CellKind.Site or CellKind.Place or _ => this.Sites,
         };
     }
 }

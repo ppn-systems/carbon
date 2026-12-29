@@ -148,6 +148,7 @@ internal sealed class HouseFrontLayout
             Windows = CollectionsMarshal.AsSpan(_windows)[windowStart..],
             Sign = (signColumn, signRow),
             TileSize = _tileSize,
+            OneOfEach = room.Use is HouseUses.Inn or HouseUses.SnowedInn,
         };
         WallThingLayout.Place(in wall, _picks.AsSpan(0, count), ref spare, _things);
 

@@ -25,4 +25,7 @@ public static class TraderProfiles
 
     /// <summary>The wandering trader (ADR-089), who buys nothing.</summary>
     public const string Wanderer = "wanderer";
+
+    /// <summary>The keeper of a wayfarer inn (ADR-212), who buys nothing.</summary>
+    public const string Innkeeper = "innkeeper";
 }

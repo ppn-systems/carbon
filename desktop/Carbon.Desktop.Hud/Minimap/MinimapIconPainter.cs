@@ -77,6 +77,7 @@ internal sealed class MinimapIconPainter
             case MinimapIconKind.Motherlode:
             case MinimapIconKind.OutpostHeld:
             case MinimapIconKind.OutpostFreed:
+            case MinimapIconKind.Inn:
             default:
                 ActorGlyphs.DrawActorMarker(batch, icon.Kind, icon.Position);
                 break;
