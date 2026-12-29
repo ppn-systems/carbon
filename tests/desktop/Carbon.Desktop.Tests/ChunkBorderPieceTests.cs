@@ -119,6 +119,22 @@ public sealed class ChunkBorderPieceTests
         draws.Should().NotContain(stage.GroundOf(0, 0));
     }
 
+    // Four tiles past the edge only a wide piece can still show, so only its chunk costs a draw call.
+    [Theory]
+    [InlineData(StructureKind.HotSpring, true)]
+    [InlineData(StructureKind.CaveEntrance, false)]
+    public void Render_ViewFartherOffThanMostPiecesReach_DrawsOnlyAChunkWithAWideOne(StructureKind piece, bool drawn)
+    {
+        ChunkWorld2D world = CreateWorld();
+        world.Buildings.ForcePlaceStructure(Last, 10, piece);
+        float span = Chunk2D.Size * world.TileSize;
+        using Stage stage = new(world);
+
+        List<HeadlessGl.Draw> draws = stage.Frame(new RectangleF(span + (4f * world.TileSize), 0.25f * span, 0.5f * span, 0.5f * span));
+
+        draws.Contains(stage.StandingOf(0, 0)).Should().Be(drawn);
+    }
+
     [Fact]
     public void OverhangTiles_HoldsEveryShippedDrawingOfAPiece()
     {

@@ -113,6 +113,8 @@ internal sealed class WorldTickOrder
             new("player-upkeep", world.Upkeep.StepLocked),
             // After the upkeep, which regenerates health.
             new("shrines", world.Shrines.StepLocked),
+            // After the upkeep and the blows: a soak broken this tick gives nothing.
+            new("springs", world.Springs.StepLocked),
             new("journeys", world.JourneyWatch.StepLocked),
             // After everything that may break a bed, so that the same tick wakes its sleeper (ADR-206 D4).
             new("rest-disturbed", () => world.Rest.WakeDisturbedLocked(world.Players)),

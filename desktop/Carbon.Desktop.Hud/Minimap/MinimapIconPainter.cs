@@ -79,6 +79,7 @@ internal sealed class MinimapIconPainter
             case MinimapIconKind.OutpostFreed:
             case MinimapIconKind.Inn:
             case MinimapIconKind.Lighthouse:
+            case MinimapIconKind.HotSpring:
             case MinimapIconKind.Shipwreck:
             case MinimapIconKind.SunkenTemple:
             default:

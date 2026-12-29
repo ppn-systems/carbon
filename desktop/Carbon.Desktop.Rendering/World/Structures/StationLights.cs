@@ -24,6 +24,7 @@ internal static class StationLights
     private static readonly ColorRgba s_star = new(0xFF, 0x6A, 0x5A);
     private static readonly ColorRgba s_pumpkin = new(0xFF, 0x9A, 0x3C);
     private static readonly ColorRgba s_hoard = new(0x2D, 0xD4, 0xBF);
+    private static readonly ColorRgba s_spring = new(0xFF, 0xA8, 0x58);
 
     // Where each light sits on its tile, its radius and brightness, its colour and how far it flickers.
     private static readonly (StructureKind Kind, StationLight Light)[] s_table =
@@ -42,6 +43,8 @@ internal static class StationLights
         (StructureKind.MinerCache, new(new Vector2(12f, 8f), 62f, 0.55f, s_hoard, LampFlicker)),
         (StructureKind.OldChest, new(new Vector2(16f, 16f), 70f, 0.55f, s_hoard, LampFlicker)),
         (StructureKind.Lighthouse, new(new Vector2(48f, 74f), 48f, 0.16f, s_lantern, LampFlicker)),
+        (StructureKind.SpringLantern, new(new Vector2(16f, 2f), 150f, 0.82f, s_lantern, LampFlicker)),
+        (StructureKind.HotSpring, new(new Vector2(112f, 80f), 80f, 0.30f, s_spring, 0f)),
     ];
 
     private static readonly StructureKind[] s_kinds = Array.ConvertAll(s_table, static row => row.Kind);

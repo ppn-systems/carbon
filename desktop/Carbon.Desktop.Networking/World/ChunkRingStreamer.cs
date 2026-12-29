@@ -123,7 +123,7 @@ internal sealed class ChunkRingStreamer
 
     private void Stream(ChunkWorld2D world, Vector2 position, int radius, int evictionRadius)
     {
-        world.UpdateAroundPosition(position, radius, evictionRadius);
+        world.UpdateAroundPosition(position, radius, evictionRadius, fillRadius: LoadRadius);
         _world = world;
         Volatile.Write(ref _centreX, ChunkCoord(position.X, world.TileSize));
         Volatile.Write(ref _centreY, ChunkCoord(position.Y, world.TileSize));

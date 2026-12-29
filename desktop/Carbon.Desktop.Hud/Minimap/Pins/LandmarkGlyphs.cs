@@ -245,6 +245,20 @@ internal static class LandmarkGlyphs
         "..@@@@@@@@@@..",
     ];
 
+    // Three curls of steam over a pool in its stones.
+    private static readonly string[] s_hotSpring =
+    [
+        "..@@..@@..@@..",
+        "..@+..@+..@+..",
+        "...@+..@+..@+.",
+        "..@+..@+..@+..",
+        ".@@@@@@@@@@@@.",
+        "@%%^^^^^^^^%%@",
+        "@%^^^^^^^^^^%@",
+        "@==%%%%%%%%==@",
+        ".@@@@@@@@@@@@.",
+    ];
+
     // A hull heeled over in the water, its mast snapped: a wreck.
     private static readonly string[] s_shipwreck =
     [
@@ -311,7 +325,7 @@ internal static class LandmarkGlyphs
         MapLandmarkKind.SwampVillage => s_swampVillage,
         MapLandmarkKind.None or MapLandmarkKind.RiverVillage or MapLandmarkKind.MountainShrine or MapLandmarkKind.CaveEntrance or
             MapLandmarkKind.CaveExit or MapLandmarkKind.Balloon or MapLandmarkKind.Motherlode or MapLandmarkKind.OutpostHeld or
-            MapLandmarkKind.OutpostFreed or MapLandmarkKind.Inn or MapLandmarkKind.Lighthouse or
+            MapLandmarkKind.OutpostFreed or MapLandmarkKind.Inn or MapLandmarkKind.Lighthouse or MapLandmarkKind.HotSpring or
             MapLandmarkKind.Shipwreck or MapLandmarkKind.SunkenTemple or _ => s_temperateVillage,
     };
 
@@ -330,6 +344,7 @@ internal static class LandmarkGlyphs
         MapLandmarkKind.OutpostFreed => s_outpostFreed,
         MapLandmarkKind.Inn => s_inn,
         MapLandmarkKind.Lighthouse => s_lighthouse,
+        MapLandmarkKind.HotSpring => s_hotSpring,
         MapLandmarkKind.Shipwreck => s_shipwreck,
         MapLandmarkKind.SunkenTemple => s_sunkenTemple,
         MapLandmarkKind.None or MapLandmarkKind.RiverVillage or _ => s_riverVillage,
@@ -421,6 +436,13 @@ internal static class LandmarkGlyphs
     {
         CellColors colors = new(new ColorRgba(250, 246, 232, 255), new ColorRgba(188, 182, 176, 255), new ColorRgba(208, 74, 56, 255), new ColorRgba(255, 214, 92, 255), new ColorRgba(214, 160, 60, 255));
         CellArt.Draw(batch, s_lighthouse, center, cell, in colors);
+    }
+
+    /// <summary>Draws a hot spring: steam over a pool.</summary>
+    public static void DrawHotSpring(GeometryBatch batch, Vector2 center, float cell)
+    {
+        CellColors colors = new(new ColorRgba(255, 232, 204, 255), new ColorRgba(84, 190, 196, 255), new ColorRgba(150, 222, 220, 255), new ColorRgba(150, 156, 170, 255), new ColorRgba(150, 156, 170, 255));
+        CellArt.Draw(batch, s_hotSpring, center, cell, in colors);
     }
 
     /// <summary>Draws a wreck under the sea: a heeled hull and its snapped mast.</summary>

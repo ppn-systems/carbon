@@ -42,6 +42,12 @@ internal sealed class HeroNeeds : INeedsView
     /// <inheritdoc/>
     public RestPicture RestPicture { get; set; }
 
+    /// <inheritdoc/>
+    public uint SoakMilliseconds { get; private set; }
+
+    /// <inheritdoc/>
+    public uint SoakSerial { get; private set; }
+
     /// <summary>Forgets what was told.</summary>
     public void Reset()
     {
@@ -55,6 +61,14 @@ internal sealed class HeroNeeds : INeedsView
         this.MaxRest = 100f;
         this.RestState = 0;
         this.RestMode = RestMode.None;
+        this.SoakMilliseconds = 0U;
+    }
+
+    /// <summary>Takes the count of a soak that started or ended.</summary>
+    public void Take(SoakChangedEvent soak)
+    {
+        this.SoakMilliseconds = soak.Milliseconds;
+        this.SoakSerial++;
     }
 
     /// <summary>Takes its share of the hero's numbers; a part the server left out stays.</summary>

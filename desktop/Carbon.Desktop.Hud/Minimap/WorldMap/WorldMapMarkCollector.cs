@@ -322,6 +322,11 @@ internal sealed class WorldMapMarkCollector
             return MapMarkKind.Inn;
         }
 
+        if (type == MapLandmarkKind.HotSpring)
+        {
+            return MapMarkKind.HotSpring;
+        }
+
         if (type == MapLandmarkKind.Shipwreck)
         {
             return MapMarkKind.Shipwreck;

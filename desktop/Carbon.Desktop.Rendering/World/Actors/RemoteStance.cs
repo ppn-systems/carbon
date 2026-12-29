@@ -59,17 +59,19 @@ internal readonly record struct RemoteStance(string Clip, float Time, bool IsNor
         float animTime)
     {
         bool seated = footing.Aboard || footing.IsRiding;
+        // The warm water of a hot spring hides what is held, as a seat does.
+        bool handsHidden = seated || footing.Wade.InSpring;
         CompiledItemVectorArt? weapon = null;
         VisualEquipmentLoadout loadout = new(
             remote.EquippedHeadId,
             remote.EquippedChestId,
             remote.EquippedLegsId,
             remote.EquippedFeetId,
-            seated ? (ushort)0 : remote.EquippedWeaponId,
+            handsHidden ? (ushort)0 : remote.EquippedWeaponId,
             remote.WeaponUpgradeLevel,
             remote.WeaponEnchantLines,
             WorldActorRenderer.ArmorFxOf(in remote));
-        if (remote.EquippedWeaponId != 0 && !seated)
+        if (remote.EquippedWeaponId != 0 && !handsHidden)
         {
             _ = art.TryGetItem(remote.EquippedWeaponId, out weapon);
         }

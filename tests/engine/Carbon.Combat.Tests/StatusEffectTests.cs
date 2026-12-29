@@ -318,7 +318,7 @@ public sealed class StatusEffectTests
     [Fact]
     public void LoadShippedDefaults_HasTheAdrEffectsAndRules()
     {
-        s_shipped.Effects.Should().HaveCount(31, "ADR-029, drowning (ADR-032), the four ADR-036 effects, iron_aegis/war_haste (ADR-048), slimed, ADR-077 buffs, unsaddled (ADR-105), protected (ADR-124), the four food buffs (ADR-125) the four shrine blessings (ADR-126) and travel_weary (ADR-187)");
+        s_shipped.Effects.Should().HaveCount(32, "ADR-029, drowning (ADR-032), the four ADR-036 effects, iron_aegis/war_haste (ADR-048), slimed, ADR-077 buffs, unsaddled (ADR-105), protected (ADR-124), the four food buffs (ADR-125) the four shrine blessings (ADR-126), travel_weary (ADR-187) and thermal_ease (ADR-213)");
         s_shipped.TryGetByKey("travel_weary", out StatusEffectDefinition weary).Should().BeTrue();
         weary.SurvivesDeath.Should().BeTrue("death does not end the wait");
         weary.Persist.Should().BeTrue();

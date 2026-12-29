@@ -63,6 +63,7 @@ place of arrival in [ADR-139](../adr/ADR-139-home-is-where-you-slept.md); the ti
   moving or being hurt breaks it. Nobody prays in a duel: it is refused from the countdown on, and a prayer under way when a duel is accepted ends without cost.
 - The blessing depends on the land around the shrine, and each has its own length and strength
   (`status_effects.json:effects.durationSeconds` of the `shrine_` statuses). A new one replaces the old one.
+  The blessing of tundra and peaks and the warmth of a [hot spring](hot-springs.md) also replace each other.
 
   | Land | Blessing |
   | :--- | :--- |

@@ -253,7 +253,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
         Vector2 rodTip = entityPos + new Vector2(0f, -20f);
         if (art is not null && hasRig && rig is not null)
         {
-            uint shownId = restClip is not null || !body.Pose.ShowsRod || ((footing.Aboard || riding) && !action.IsActive)
+            uint shownId = wade.InSpring || restClip is not null || !body.Pose.ShowsRod || ((footing.Aboard || riding) && !action.IsActive)
                 ? 0U
                 : (action.IsActive && action.EquippedItemId != 0U ? action.EquippedItemId : activeItem.ItemId);
             CompiledItemVectorArt? equipped = null;

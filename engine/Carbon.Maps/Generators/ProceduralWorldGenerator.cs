@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Threading.Tasks;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
@@ -142,10 +141,11 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator, IWildBalloonSite
         _outposts = new OutpostResolver(seed, this, _rivers, _landmarks, _caves, _balloons, _spawn);
         PlaceNeighbours neighbours = new(_landmarks, _caves, _balloons, _outposts, _spawn);
         InnSites inns = new(seed, this, _rivers, neighbours, this.Structures);
+        LighthouseSites lighthouses = new(seed, this, _rivers, neighbours, inns);
         SeaSites wrecks = new(seed, this, PlaceKind.Shipwreck, neighbours, others: null);
         _places =
         [
-            inns, new LighthouseSites(seed, this, _rivers, neighbours, inns),
+            inns, lighthouses, new SpringSites(seed, this, _rivers, neighbours, inns, lighthouses),
             wrecks, new SeaSites(seed, this, PlaceKind.SunkenTemple, neighbours, wrecks),
         ];
         _sites = new SitePrewarmer(_landmarks, _caves, _balloons, _outposts, _places);
@@ -290,15 +290,7 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator, IWildBalloonSite
         long started = Stopwatch.GetTimestamp();
         bool rivers = _rivers.StopBackgroundBuilds(timeout);
         TimeSpan left = timeout - Stopwatch.GetElapsedTime(started);
-        try
-        {
-            return Task.WaitAll(_sites.Running(), left > TimeSpan.Zero ? left : TimeSpan.Zero) && rivers;
-        }
-        catch (AggregateException)
-        {
-            // A failed job was already observed when it faulted.
-            return rivers;
-        }
+        return _sites.WaitIdle(left > TimeSpan.Zero ? left : TimeSpan.Zero) && rivers;
     }
 
     /// <summary>

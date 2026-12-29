@@ -17,6 +17,12 @@ internal static class WaterTint
     /// <summary>How far a diver's colours go to the water of their depth.</summary>
     public const float Diving = 0.35f;
 
+    /// <summary>The clear water of a hot spring lets as much of a body through as water this deep.</summary>
+    public const float ClearDepth = 0.45f;
+
+    /// <summary>The colour of the water of a hot spring.</summary>
+    public static ColorRgba Spring { get; } = new(0x45, 0xAE, 0xB0);
+
     private const float Shallow = 110f / 255f;
     private const float Deepest = 190f / 255f;
 

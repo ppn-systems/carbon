@@ -115,6 +115,9 @@ internal static class ActorGlyphs
             case MinimapIconKind.Lighthouse:
                 LandmarkGlyphs.DrawLighthouse(batch, position, MathF.Round(scale));
                 break;
+            case MinimapIconKind.HotSpring:
+                LandmarkGlyphs.DrawHotSpring(batch, position, MathF.Round(scale));
+                break;
             case MinimapIconKind.Shipwreck:
                 LandmarkGlyphs.DrawShipwreck(batch, position, MathF.Round(scale));
                 break;
