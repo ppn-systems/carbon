@@ -24,6 +24,6 @@ internal static class CommunityHandlerBindings
             .MapHandlers(() => new GuildWarHandlers(transports, ports.GuildWars))
             .MapHandlers(() => new AchievementHandlers(community.Achievements, transports))
             .MapHandlers(() => new MailHandlers(community.Mail, transports))
-            .MapHandlers(() => new PartyHandlers(community.Party, transports))
+            .MapHandlers(() => new PartyHandlers(community.Party, community.PartyPings, transports))
             .MapHandlers(() => new AuctionHandlers(community.Auction, transports));
 }
