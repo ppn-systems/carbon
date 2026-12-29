@@ -12,13 +12,13 @@ namespace Carbon.Maps.Landmarks.Places;
 /// </summary>
 internal static class InnLayouts
 {
-    public const int Width = 11;
+    public const int Width = 13;
 
     /// <summary>The column of the door.</summary>
-    public const int DoorX = 5;
+    public const int DoorX = 6;
 
     /// <summary>The row in front of the door, where a visitor stands to enter.</summary>
-    public const int DoorstepY = 8;
+    public const int DoorstepY = 9;
 
     /// <summary>Where the innkeeper stands, behind the counter, as drawn.</summary>
     private const int KeeperX = 8;
@@ -27,18 +27,19 @@ internal static class InnLayouts
     // The house with a low wall between the beds and the kitchen, a step before the door, and ground for the fire.
     private static readonly string[] s_rows =
     [
-        "WWWWWWWWWWW",
-        "W.....W...W",
-        "W.....W...W",
-        "W.........W",
-        "W.........W",
-        "W.........W",
-        "W.........W",
-        "WWWWWDWWWWW",
-        "   ppppp   ",
-        "   ppppp   ",
-        "           ",
-        "           ",
+        "WWWWWWWWWWWWW",
+        "W.....W.....W",
+        "W.....W.....W",
+        "W.....W.....W",
+        "W...........W",
+        "W...........W",
+        "W...........W",
+        "W...........W",
+        "WWWWWWDWWWWWW",
+        "    ppppp    ",
+        "    ppppp    ",
+        "             ",
+        "             ",
     ];
 
     private static readonly VillageBuildingTemplate[] s_variants = [Build(0), Build(1), Build(2), Build(3)];
@@ -70,45 +71,36 @@ internal static class InnLayouts
             furniture.Add(new VillageFurniture(type, mirrored ? Width - x - width : x, y, looks));
         }
 
-        // Sleeping: beds along the back wall, a table and a light between them, rugs by their feet.
+        // Sleeping: beds with a free tile between them, one large rug before them and one light on the side wall.
         Add(StructureKind.WoodBed, 1, 1);
-        Add(StructureKind.WoodTable, 2, 1);
         Add(StructureKind.WoodBed, 3, 1);
-        Add(StructureKind.StandingTorch, 4, 1);
         if (threeBeds)
         {
             Add(StructureKind.WoodBed, 5, 1);
         }
 
-        Add(StructureKind.RugSmall, 2, 2);
-        Add(StructureKind.RugSmall, 4, 2);
+        Add(StructureKind.RugLarge, 2, 3, 2);
+        Add(StructureKind.WallTorch, 1, 4, turned: StructureRotation.West);
 
-        // The kitchen behind its low wall and its counter, open at one end.
+        // The kitchen: the shelf and the stove at the back wall, the keeper between them behind one long counter.
         Add(StructureKind.WoodShelf, 7, 1);
-        Add(StructureKind.CookingPot, 7, 2);
-        Add(StructureKind.Stove, 9, 1);
-        Add(StructureKind.WoodTable, 7, 3);
-        Add(StructureKind.WoodTable, 8, 3);
+        Add(StructureKind.Stove, 10, 1);
+        Add(StructureKind.InnCounter, 7, 3, 3);
 
-        // Eating: the hearth, and beside it a table with a bench on each side.
-        Add(StructureKind.Fireplace, 1, 5);
-        Add(StructureKind.Bench, 2, 4, 2);
-        Add(StructureKind.WoodTable, 2, 5);
-        Add(StructureKind.WoodTable, 3, 5);
-        Add(StructureKind.Bench, 2, 6, 2);
-
-        // The mat inside the door.
-        Add(StructureKind.RugSmall, 5, 6);
+        // Resting: two chairs at the fire, facing each other across the floor before it.
+        Add(StructureKind.Chair, 10, 5);
+        Add(StructureKind.Chair, 10, 7, turned: StructureRotation.South);
+        Add(StructureKind.Fireplace, 11, 6);
 
         // Outside: a light on each side of the door, the sign, the board by the step, and the fire with its seats.
-        Add(StructureKind.WallTorch, 4, 8);
-        Add(StructureKind.WallTorch, 6, 8);
-        Add(StructureKind.InnSign, 2, 8);
-        Add(StructureKind.InnBoard, 8, 9);
-        Add(StructureKind.Chair, 1, 9);
-        Add(StructureKind.Chair, 0, 10, turned: StructureRotation.West);
-        Add(StructureKind.Campfire, 1, 10);
-        Add(StructureKind.Chair, 2, 10, turned: StructureRotation.East);
+        Add(StructureKind.WallTorch, 5, 9);
+        Add(StructureKind.WallTorch, 7, 9);
+        Add(StructureKind.InnSign, 3, 9);
+        Add(StructureKind.InnBoard, 9, 10);
+        Add(StructureKind.Chair, 2, 10);
+        Add(StructureKind.Chair, 1, 11, turned: StructureRotation.West);
+        Add(StructureKind.Campfire, 2, 11);
+        Add(StructureKind.Chair, 3, 11, turned: StructureRotation.East);
 
         return new VillageBuildingTemplate(
             $"inn_{variant}", VillageBuildingRole.House, Width, s_rows.Length, cells, furniture,

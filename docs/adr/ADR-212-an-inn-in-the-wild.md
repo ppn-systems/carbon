@@ -18,23 +18,29 @@ no roof, no bed and nobody who knows the way.
   `InnSites.VillageClearance` tiles from every village, `InnSites.SpawnClearance` from the first spawn, and
   `InnSites.SiteClearance` from shrines, balloons, cave mouths and outposts.
 - **D2 The house.** A stone house with a wooden floor, in the style of the desert villages in the mesa and of the snow
-  villages elsewhere, with three corners: the beds behind a low wall, with a table and a light; a kitchen behind a
-  counter where the innkeeper stands; and a table with a bench on each side by the hearth. Outside, one porch before
+  villages elsewhere, with one thing in one place: the beds along the back wall with a free tile between them,
+  one rug and one wall light; behind a low wall the kitchen, with a shelf, a stove and the innkeeper behind one
+  long counter; and two chairs facing each other at the hearth. A guest walks from the door to the
+  counter and to every bed. Two variants have two beds and two have three, each also mirrored. Outside, one porch before
   the door with a torch on each side, the sign, the board, and seats about a campfire. The ways from the step to the
   door, each bed, the counter and the hearth are free. Against the front hangs what the land calls for, each thing once:
   split wood, a water barrel, a snow shovel, storage jars or drying strings. Its pieces are owned by the world: anyone
   opens the door and uses what is in it, and nobody takes them down.
 - **D3 The beds.** Sleeping there is free and is sleep under a roof (ADR-206). A world's bed never becomes home
   (ADR-139), so the recall scroll still goes where it did.
-- **D4 The innkeeper.** One villager (`WorldActorCatalog.Innkeeper`) who cannot be harmed, sells warm food and torches
-  from the trader profile `innkeeper` and buys nothing.
+- **D4 The innkeeper.** One villager (`WorldActorCatalog.Innkeeper`) who cannot be harmed, and who trades both ways by
+  the trader profile `innkeeper`, over the counter (the owner's wish). He sells warm food, bread, torches, bandages and
+  small healing potions at village prices. He buys what a traveller gathers in the wild (food, plants, crops, seeds,
+  wood, stone, fuel, cloth, hides and rope), never weapons, armour, gems, tomes or boss trophies, at 25 % of the base
+  price: less than any village trader who buys the same, so the way to a village still pays.
 - **D5 The board.** It tells the way to the nearest village and the nearest cave mouth: a compass direction and a
   distance rounded to `Waymark.DistanceStep` tiles. A village is named only when the player has seen it. It puts
   nothing on the map. The client works the answer out from the seed, off the frame, and keeps it; nothing is sent.
 - **D6 The night.** The campfire is a light like any other, so monsters do not appear about it. One that chases a
   traveller follows them in.
 - **D7 On the map.** An inn is marked once seen, is listed in the legend and is found by `/locate inn`.
-- **D8 On the wire.** `StructureKind.InnBoard` (82) and `StructureKind.InnSign` (83), and `TraderKind.Innkeeper`. By
+- **D8 On the wire.** `StructureKind.InnBoard` (82), `InnSign` (83) and `InnCounter` (87), one piece three
+  tiles long and not for players to build, and `TraderKind.Innkeeper`. By
   the owner's choice no version rises, and worlds saved and clients built before this change are not supported.
 
 A lone place is one kind of `PlaceSites` (where it fits and what it is built of) with one `PlaceKind` entry. The

@@ -367,4 +367,7 @@ public enum StructureKind : byte
 
     /// <summary>The hanging sign by the door of a wayfarer inn (ADR-212 D2); players cannot build it.</summary>
     InnSign = 83,
+
+    /// <summary>The long counter of a wayfarer inn (ADR-212 D2), one piece; players cannot build it.</summary>
+    InnCounter = 87,
 }

@@ -59,6 +59,25 @@ public sealed class InnSiteTests(ITestOutputHelper output)
         innNearest.Should().BeGreaterThanOrEqualTo(200, "each keeps a hundred tiles from the borders of its own cell");
     }
 
+    [Theory]
+    [MemberData(nameof(Seeds))]
+    public void Inn_HasLevelGroundUnderItsWholeFootprint(ulong seed)
+    {
+        ProceduralWorldGenerator generator = SharedGenerators.ForSeed(seed);
+        foreach (PlaceSite inn in Inns(generator, Half))
+        {
+            byte level = generator.SampleTile(inn.TileX, inn.TileY).HeightLevel;
+            for (int y = -InnLayouts.DoorstepY; y < InnLayouts.Height - InnLayouts.DoorstepY; y++)
+            {
+                for (int x = -InnLayouts.DoorX; x < InnLayouts.Width - InnLayouts.DoorX; x++)
+                {
+                    generator.SampleTile(inn.TileX + x, inn.TileY + y).HeightLevel
+                        .Should().Be(level, $"inn at ({inn.TileX}, {inn.TileY}) stands on one level, also {x},{y} from its step");
+                }
+            }
+        }
+    }
+
     [Fact]
     public void Inns_AreTheSameWhateverOrderTheyAreAskedIn()
     {

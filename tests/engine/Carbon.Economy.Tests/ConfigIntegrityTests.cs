@@ -335,10 +335,11 @@ public sealed class ConfigIntegrityTests
                 continue;
             }
 
+            // An inn is a second, poorer buyer out in the wild, beside whoever takes the goods in a village (ADR-212 D4).
             List<string> buyers = [];
             foreach (TraderProfile profile in catalog.Profiles)
             {
-                if (profile.AcceptsItem(item))
+                if (profile.Id != TraderProfiles.Innkeeper && profile.AcceptsItem(item))
                 {
                     buyers.Add(profile.Id);
                 }

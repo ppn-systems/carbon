@@ -10,7 +10,7 @@ namespace Carbon.Desktop.Hud.Trade;
 internal static class TradeWindowRules
 {
     /// <summary>Gets whether the window has a sell side; the wandering trader has no kind and only sells.</summary>
-    public static bool BuysFromPlayers(TraderView trader) => trader.Kind is not (TraderKind.None or TraderKind.Innkeeper);
+    public static bool BuysFromPlayers(TraderView trader) => trader.Kind != TraderKind.None;
 
     public static bool ShowsRepair(TraderView trader) => trader.CanRepair || trader.Kind == TraderKind.ScrollMerchant;
 
