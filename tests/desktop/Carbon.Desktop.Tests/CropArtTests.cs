@@ -14,8 +14,9 @@ namespace Carbon.Desktop.Tests;
 /// <summary>The pictures of the crops (prompt 187): one for every crop and stage, each told apart in solid black.</summary>
 public sealed class CropArtTests
 {
-    private const int MostBlocks = 14;
-    private const int MostRows = 9;
+    // A plant drawn about eleven cells square with its outline (prompt 383); three of them stand on a plot.
+    private const int MostBlocks = 48;
+    private const int MostRows = 12;
 
     private static readonly CropKind[] s_crops = [.. Enum.GetValues<CropKind>().Where(crop => crop != CropKind.None)];
 
@@ -37,7 +38,7 @@ public sealed class CropArtTests
     }
 
     [Fact]
-    public void LookOf_EveryPlant_IsAtMostNineCellsHigh()
+    public void LookOf_EveryPlant_IsAtMostTwelveCellsHigh()
     {
         foreach (CropKind crop in s_crops)
         {
@@ -54,14 +55,18 @@ public sealed class CropArtTests
     }
 
     [Fact]
-    public void LookOf_Stage0_ShowsTheSameMoundsThenASproutOfItsOwn()
+    public void LookOf_Stage0_ShowsOneShapeOfMoundWithASeedOfItsOwnThenASprout()
     {
-        CropPicture mounds = CropArt.LookOf(CropKind.Wheat, 0, 0f).Picture;
+        CropLook wheat = CropArt.LookOf(CropKind.Wheat, 0, 0f);
+        HashSet<string> seeds = [];
 
         foreach (CropKind crop in s_crops)
         {
-            CropArt.LookOf(crop, 0, 0.49f).Picture.Should().BeSameAs(mounds);
-            CropArt.LookOf(crop, 0, 0.5f).Picture.Should().NotBeSameAs(mounds);
+            CropLook mound = CropArt.LookOf(crop, 0, 0.49f);
+
+            Silhouette(mound).Should().Be(Silhouette(wheat), "{0} lies under the same heap of earth", crop);
+            seeds.Add(string.Join(';', Posed(mound).Select(block => block.ToString()))).Should().BeTrue("{0} has its own seed", crop);
+            CropArt.LookOf(crop, 0, 0.5f).Picture.Should().NotBeSameAs(mound.Picture);
         }
     }
 
@@ -85,16 +90,16 @@ public sealed class CropArtTests
     }
 
     [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
-    public void LookOf_SecondHalfOfAStage_IsOneCellTaller(int stage)
+    [InlineData(1, 2)]
+    [InlineData(2, 1)]
+    public void LookOf_SecondHalfOfAStage_IsTallerByItsRise(int stage, int rise)
     {
         foreach (CropKind crop in s_crops)
         {
             CropLook early = CropArt.LookOf(crop, stage, 0.49f);
             CropLook late = CropArt.LookOf(crop, stage, 0.5f);
 
-            Top(late).Should().Be(Top(early) - 1, "{0} grows by a row", crop);
+            Top(late).Should().Be(Top(early) - rise, "{0} grows", crop);
             Bottom(late).Should().Be(Bottom(early), "{0} stays on the ground", crop);
         }
     }
@@ -108,7 +113,7 @@ public sealed class CropArtTests
         ((Action)(() => CropArt.LookOf(CropKind.None, 1, 0f))).Should().Throw<ArgumentOutOfRangeException>();
 
     private static IEnumerable<CropBlock> Posed(CropLook look) =>
-        look.Picture.Blocks.ToArray().Select(block => look.Picture.Posed(in block, 0, look.Taller));
+        look.Picture.Blocks.ToArray().Select(block => look.Picture.Posed(in block, 0));
 
     private static int Top(CropLook look) => Posed(look).Min(block => block.Row);
 

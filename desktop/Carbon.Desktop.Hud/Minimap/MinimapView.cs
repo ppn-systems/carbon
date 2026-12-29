@@ -47,11 +47,6 @@ internal readonly record struct MinimapView(float CenterTileX, float CenterTileY
     /// <summary>Projects a world position (world units) to a screen point.</summary>
     public Vector2 ProjectWorld(Vector2 worldPosition, float tileSize) => this.Project(worldPosition.X / tileSize, worldPosition.Y / tileSize);
 
-    /// <summary>Returns whether <paramref name="screenPoint"/> lies inside the map, shrunk by <paramref name="inset"/> pixels.</summary>
-    public bool IsInside(Vector2 screenPoint, float inset = 0f) =>
-        screenPoint.X >= this.MapRect.X + inset && screenPoint.X <= this.MapRect.Right - inset &&
-        screenPoint.Y >= this.MapRect.Y + inset && screenPoint.Y <= this.MapRect.Bottom - inset;
-
     /// <summary>Gets the inclusive chunk range the view touches.</summary>
     public (int MinX, int MinY, int MaxX, int MaxY) VisibleChunks()
     {

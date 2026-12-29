@@ -558,7 +558,7 @@ public sealed class WindowAllocationTests : IDisposable
             widget.Render(in frame, chest, -1, -1, pointerDown: false);
             if (widget.TryGetHovered(pointer, chest, _world, Width, Height, out ItemSlot item, out RectangleF anchor, out int bagSlot))
             {
-                card.Render(in frame, in item, in anchor, bagSlot);
+                card.Render(frame.CardSurface, in item, in anchor, bagSlot);
             }
         }).Should().Be(0L);
         card.Bounds.Width.Should().BeGreaterThan(0f, "the card of the hovered item was drawn");
@@ -583,7 +583,7 @@ public sealed class WindowAllocationTests : IDisposable
             widget.Render(in frame, furnace, -1, DateTimeOffset.UnixEpoch.AddSeconds(1), pointerDown: false);
             if (widget.TryGetHovered(pointer, furnace, _world, Width, Height, out ItemSlot item, out RectangleF anchor, out int bagSlot))
             {
-                card.Render(in frame, in item, in anchor, bagSlot);
+                card.Render(frame.CardSurface, in item, in anchor, bagSlot);
             }
         }).Should().Be(0L);
         card.Bounds.Width.Should().BeGreaterThan(0f, "the card of the hovered item was drawn");

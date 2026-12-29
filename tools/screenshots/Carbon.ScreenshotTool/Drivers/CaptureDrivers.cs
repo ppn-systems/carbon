@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Input;
 
 namespace Carbon.ScreenshotTool.Drivers;
 
@@ -85,6 +86,16 @@ internal sealed class CaptureDrivers(IReadOnlyList<CaptureDriver> drivers)
         }
 
         return move;
+    }
+
+    public DesktopInputFrame PinInput(DesktopInputFrame input)
+    {
+        for (int i = 0; i < drivers.Count; i++)
+        {
+            input = drivers[i].PinInput(in input);
+        }
+
+        return input;
     }
 
     public Vector2? Mouse(int frame, int width, int height)

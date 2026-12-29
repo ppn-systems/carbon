@@ -40,114 +40,134 @@ public static class EntityCollisionSystem
         ArgumentNullException.ThrowIfNull(entities);
         ArgumentNullException.ThrowIfNull(spatialGrid);
 
-        ComponentPool<Collider2D> colliders = entities.GetPool<Collider2D>();
-        ComponentPool<Transform2D> transforms = entities.GetPool<Transform2D>();
-        ReadOnlySpan<int> slots = colliders.EntitySlots;
-        ReadOnlySpan<Collider2D> colSpan = colliders.AsSpan();
-        ComponentPool<Dormant> resting = entities.GetPool<Dormant>();
+        Pass pass = new(entities, spatialGrid, markDirty, worldPhysics);
+        pass.SyncGrid();
 
-        // Step 1: Synchronize multi-cell spatial grid bounds
-        for (int i = 0; i < slots.Length; i++)
-        {
-            int slot = slots[i];
-            if (colSpan[i].Kind == ColliderKind.None || resting.Has(slot) || !transforms.Has(slot))
-            {
-                continue;
-            }
-
-            Aabb2D worldBounds = Collider2DMath.GetWorldAabb(in colSpan[i], transforms.Get(slot).Position);
-            _ = spatialGrid.Update(slot, in worldBounds);
-        }
-
-        // Step 2: Broadphase & Narrowphase entity-to-entity resolution
-        int[]? rentedBuffer = spatialGrid.EntityCount > MaxQueryBuffer
+        int[]? rented = spatialGrid.EntityCount > MaxQueryBuffer
             ? ArrayPool<int>.Shared.Rent(spatialGrid.EntityCount)
             : null;
         try
         {
-            Span<int> nearbyBuffer = rentedBuffer is not null
-                ? rentedBuffer
-                : stackalloc int[MaxQueryBuffer];
-
-            for (int i = 0; i < slots.Length; i++)
-            {
-                int slotA = slots[i];
-                Collider2D colA = colSpan[i];
-                if (!colA.IsSolid || colA.IsNoClip || resting.Has(slotA) || !transforms.Has(slotA))
-                {
-                    continue;
-                }
-
-                Entity entityA = entities.GetEntity(slotA);
-                if (!entityA.IsValid)
-                {
-                    continue;
-                }
-
-                ref Transform2D transA = ref transforms.Get(slotA);
-                Aabb2D worldBoundsA = Collider2DMath.GetWorldAabb(in colA, transA.Position);
-                CellCoord minCell = spatialGrid.WorldToCell(worldBoundsA.Min);
-                CellCoord maxCell = spatialGrid.WorldToCell(worldBoundsA.Max);
-                CellCoord queryMin = new(minCell.X - 1, minCell.Y - 1);
-                CellCoord queryMax = new(maxCell.X + 1, maxCell.Y + 1);
-
-                spatialGrid.QueryRegion(in queryMin, in queryMax, nearbyBuffer, out int nearbyCount);
-
-                for (int k = 0; k < nearbyCount; k++)
-                {
-                    int otherId = nearbyBuffer[k];
-
-                    // Avoid duplicate pairs and self-collision: only test when entityA.Id < otherId
-                    if (slotA >= otherId || resting.Has(otherId) || !transforms.Has(otherId) || !colliders.TryGet(otherId, out Collider2D colB))
-                    {
-                        continue;
-                    }
-
-                    Entity entityB = entities.GetEntity(otherId);
-                    if (!entityB.IsValid)
-                    {
-                        continue;
-                    }
-
-                    if (!Collider2DMath.Collide(in colA, in colB))
-                    {
-                        continue;
-                    }
-
-                    ref Transform2D transB = ref transforms.Get(otherId);
-
-                    Vector2 posA = transA.Position;
-                    Vector2 posB = transB.Position;
-
-                    if (EntitySeparation.ResolveCircleOverlap(ref posA, ref posB, colA.Radius, colB.Radius, separationRatio: 0.5f))
-                    {
-                        if (worldPhysics is not null)
-                        {
-                            // Movement kept both out of the walls; separation must not push them back in (DET-3).
-                            _ = Collider2DMath.ResolveAgainst(in colA, worldPhysics, ref posA, out _);
-                            _ = Collider2DMath.ResolveAgainst(in colB, worldPhysics, ref posB, out _);
-                        }
-
-                        transA.Position = posA;
-                        transB.Position = posB;
-
-                        Aabb2D updatedBoundsA = Collider2DMath.GetWorldAabb(in colA, posA);
-                        Aabb2D updatedBoundsB = Collider2DMath.GetWorldAabb(in colB, posB);
-                        _ = spatialGrid.Update(slotA, in updatedBoundsA);
-                        _ = spatialGrid.Update(otherId, in updatedBoundsB);
-
-                        markDirty?.Invoke(entityA, EntityDirtyMask.Transform);
-                        markDirty?.Invoke(entityB, EntityDirtyMask.Transform);
-                    }
-                }
-            }
+            pass.SeparateAll(rented is not null ? rented : stackalloc int[MaxQueryBuffer]);
         }
         finally
         {
-            if (rentedBuffer is not null)
+            if (rented is not null)
             {
-                ArrayPool<int>.Shared.Return(rentedBuffer);
+                ArrayPool<int>.Shared.Return(rented);
             }
         }
+    }
+
+    // What one update works on.
+    private readonly ref struct Pass(
+        EntityRegistry entities,
+        SpatialHashGrid2D grid,
+        Action<Entity, EntityDirtyMask>? markDirty,
+        IWorldPhysics2D? worldPhysics)
+    {
+        private readonly ComponentPool<Collider2D> _colliders = entities.GetPool<Collider2D>();
+        private readonly ComponentPool<Transform2D> _transforms = entities.GetPool<Transform2D>();
+        private readonly ComponentPool<Dormant> _resting = entities.GetPool<Dormant>();
+
+        /// <summary>Puts every body into the cells it stands in now.</summary>
+        public void SyncGrid()
+        {
+            ReadOnlySpan<int> slots = _colliders.EntitySlots;
+            ReadOnlySpan<Collider2D> colliders = _colliders.AsSpan();
+            for (int i = 0; i < slots.Length; i++)
+            {
+                if (colliders[i].Kind != ColliderKind.None && this.TakesPart(slots[i]))
+                {
+                    this.SyncBounds(slots[i], in colliders[i], _transforms.Get(slots[i]).Position);
+                }
+            }
+        }
+
+        /// <summary>Pushes apart every pair of solid bodies that overlap, in slot order.</summary>
+        public void SeparateAll(Span<int> nearby)
+        {
+            ReadOnlySpan<int> slots = _colliders.EntitySlots;
+            ReadOnlySpan<Collider2D> colliders = _colliders.AsSpan();
+            for (int i = 0; i < slots.Length; i++)
+            {
+                Collider2D collider = colliders[i];
+                if (collider.IsSolid && !collider.IsNoClip && this.TakesPart(slots[i]))
+                {
+                    this.SeparateFromNeighbours(slots[i], in collider, nearby);
+                }
+            }
+        }
+
+        private void SeparateFromNeighbours(int slot, in Collider2D collider, Span<int> nearby)
+        {
+            Entity entity = entities.GetEntity(slot);
+            if (!entity.IsValid)
+            {
+                return;
+            }
+
+            ref Transform2D transform = ref _transforms.Get(slot);
+            Aabb2D bounds = Collider2DMath.GetWorldAabb(in collider, transform.Position);
+            CellCoord min = grid.WorldToCell(bounds.Min);
+            CellCoord max = grid.WorldToCell(bounds.Max);
+            grid.QueryRegion(new CellCoord(min.X - 1, min.Y - 1), new CellCoord(max.X + 1, max.Y + 1), nearby, out int count);
+
+            foreach (int otherSlot in nearby[..count])
+            {
+                // Each pair is met twice, and is settled when the lower slot meets the higher.
+                if (slot >= otherSlot || !this.TakesPart(otherSlot) || !_colliders.TryGet(otherSlot, out Collider2D otherCollider))
+                {
+                    continue;
+                }
+
+                Entity other = entities.GetEntity(otherSlot);
+                if (other.IsValid && Collider2DMath.Collide(in collider, in otherCollider))
+                {
+                    Body here = new(entity, slot, collider);
+                    Body there = new(other, otherSlot, otherCollider);
+                    this.Separate(in here, ref transform, in there, ref _transforms.Get(otherSlot));
+                }
+            }
+        }
+
+        private void Separate(in Body a, ref Transform2D transformA, in Body b, ref Transform2D transformB)
+        {
+            Vector2 positionA = transformA.Position;
+            Vector2 positionB = transformB.Position;
+            if (!EntitySeparation.ResolveCircleOverlap(ref positionA, ref positionB, a.Collider.Radius, b.Collider.Radius, separationRatio: 0.5f))
+            {
+                return;
+            }
+
+            if (worldPhysics is not null)
+            {
+                // Movement kept both out of the walls; separation must not push them back in (DET-3).
+                _ = Collider2DMath.ResolveAgainst(in a.Collider, worldPhysics, ref positionA, out _);
+                _ = Collider2DMath.ResolveAgainst(in b.Collider, worldPhysics, ref positionB, out _);
+            }
+
+            transformA.Position = positionA;
+            transformB.Position = positionB;
+            this.SyncBounds(a.Slot, in a.Collider, positionA);
+            this.SyncBounds(b.Slot, in b.Collider, positionB);
+            markDirty?.Invoke(a.Entity, EntityDirtyMask.Transform);
+            markDirty?.Invoke(b.Entity, EntityDirtyMask.Transform);
+        }
+
+        private bool TakesPart(int slot) => !_resting.Has(slot) && _transforms.Has(slot);
+
+        private void SyncBounds(int slot, in Collider2D collider, Vector2 position)
+        {
+            Aabb2D bounds = Collider2DMath.GetWorldAabb(in collider, position);
+            _ = grid.Update(slot, in bounds);
+        }
+    }
+
+    private readonly struct Body(Entity entity, int slot, Collider2D collider)
+    {
+        public readonly Entity Entity = entity;
+        public readonly int Slot = slot;
+        public readonly Collider2D Collider = collider;
     }
 }

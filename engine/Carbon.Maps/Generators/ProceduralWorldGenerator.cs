@@ -255,6 +255,10 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator, IWildBalloonSite
         }
     }
 
+    /// <summary>Runs work that only samples this world on the background workers of ADR-114. Dropped once they are stopped.</summary>
+    /// <param name="work">The work. It takes no world lock.</param>
+    internal void RunAhead(Action work) => _sites.Run(work);
+
     /// <summary>Releases what <paramref name="stream"/> kept cached or wanted planned (the player left).</summary>
     /// <param name="stream">The stream passed to <see cref="PrewarmHydrology"/>.</param>
     public void ReleaseStream(ulong stream)

@@ -316,7 +316,7 @@ public sealed class ForgeWindowRecordTests : IDisposable
 
     private const string Gems =
         "gem tab: slot 0\n" +
-        "insert without a gem: slot 0\n" +
+        "insert without a gem: TrySetGem(0,0,1) slot 0\n" +
         "ruby: slot 0\n" +
         "insert: TrySetGem(0,0,1) slot 0\n" +
         "set socket: slot 0\n" +

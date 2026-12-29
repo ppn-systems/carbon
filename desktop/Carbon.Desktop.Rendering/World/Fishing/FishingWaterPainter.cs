@@ -20,6 +20,7 @@ internal static class FishingWaterPainter
     /// <summary>How long the ring of a float that has just landed shows.</summary>
     public const float LandingSeconds = 0.55f;
     private const float SplashSeconds = 0.4f;
+    private const float FightSplashEvery = 1.1f;
 
     private static readonly ColorRgba s_ring = new(225, 242, 255, 200);
     private static readonly ColorRgba s_drop = new(214, 236, 255, 240);
@@ -69,6 +70,23 @@ internal static class FishingWaterPainter
                 if (beat.Age < SplashSeconds)
                 {
                     Crown(batch, at, beat.Age / SplashSeconds, 13f, 16f);
+                }
+
+                break;
+            case CastMoment.Fight:
+                if (still)
+                {
+                    Ring(batch, at, 10f, 0.2f, 0.3f);
+                    break;
+                }
+
+                float churn = beat.Age % BiteRingEvery / BiteRingEvery;
+                Ring(batch, at, 5f + (churn * 14f), churn, 0.3f);
+                Ring(batch, at, 5f + ((churn + 0.5f) % 1f * 14f), (churn + 0.5f) % 1f, 2.1f);
+                float leap = beat.Age % FightSplashEvery;
+                if (leap < SplashSeconds)
+                {
+                    Crown(batch, at, leap / SplashSeconds, 11f, 14f);
                 }
 
                 break;

@@ -5,17 +5,19 @@
   "displayName": "Gold Vein",
   "designRadius": 16,
   "hasCanopy": false,
-  "allowMirror": true,
+  "allowMirror": false,
   "isWoody": false,
   "isIcy": false,
   "rareLastVariantChance": 0.12,
   "light": null,
   "paletteVariants": [
     {
-      "stone": "#786B5E",
-      "stoneShade": "#52483F",
-      "stoneHi": "#A89B8C70",
-      "ore": "#FACC15"
+      "stone": "#85705F",
+      "stoneShade": "#584450",
+      "stoneHi": "#B49E82",
+      "ore": "#F5B81B",
+      "oreShade": "#B9700F",
+      "oreHi": "#FFF0A0"
     }
   ],
   "groundShapes": [
@@ -31,215 +33,412 @@
       "kind": "polygon",
       "points": [
         [
-          14.87,
-          2.54
+          -13.0,
+          3.0
         ],
         [
-          6.8,
-          10.91
+          -10.0,
+          -6.0
         ],
         [
-          -6.39,
-          11.07
+          -3.0,
+          -9.6
         ],
         [
-          -14.77,
-          2.89
+          6.0,
+          -8.0
         ],
         [
-          -12.02,
-          -7.46
+          11.0,
+          -2.0
         ],
         [
-          -0.23,
-          -12.2
+          12.0,
+          6.0
         ],
         [
-          11.74,
-          -7.75
+          8.0,
+          11.0
+        ],
+        [
+          -7.0,
+          11.0
+        ],
+        [
+          -12.0,
+          8.0
         ]
       ],
       "color": "$stoneShade",
-      "outlineColor": "#1E293B",
-      "outlineThickness": 1.3
+      "outlineColor": "#141824",
+      "outlineThickness": 1.3,
+      "shade": 0
     },
     {
       "kind": "polygon",
       "points": [
         [
-          10.54,
-          -0.05
+          -11.6,
+          2.6
         ],
         [
-          4.28,
-          6.41
+          -9.0,
+          -5.0
         ],
         [
-          -5.96,
-          6.53
+          -3.0,
+          -8.4
         ],
         [
-          -12.46,
-          0.23
+          5.0,
+          -7.0
         ],
         [
-          -10.33,
-          -7.75
+          9.0,
+          -2.0
         ],
         [
-          -1.18,
-          -11.4
+          5.0,
+          4.0
         ],
         [
-          8.11,
-          -7.97
+          -6.0,
+          6.0
         ]
       ],
-      "color": "$stone"
-    },
-    {
-      "kind": "ellipse",
-      "x": -4.5,
-      "y": -5.5,
-      "rx": 4.2,
-      "ry": 3.0,
-      "color": "$stoneHi"
+      "color": "$stone",
+      "shade": 0
     },
     {
       "kind": "polygon",
       "points": [
         [
-          -2.85,
-          -2.57
+          -10.4,
+          0.0
         ],
         [
-          -5.55,
-          -0.52
+          -8.4,
+          -5.0
         ],
         [
-          -8.88,
-          -1.9
+          -3.0,
+          -7.8
         ],
         [
-          -8.22,
-          -4.8
+          1.0,
+          -7.2
         ],
         [
-          -4.5,
-          -5.21
+          -4.0,
+          -3.4
         ]
       ],
-      "color": "#FACC15",
-      "outlineColor": "#52483F",
-      "outlineThickness": 0.7
+      "color": "$stoneHi",
+      "shade": 0
     },
     {
       "kind": "polygon",
       "points": [
         [
-          7.29,
-          -2.74
+          2.0,
+          -6.0
         ],
         [
-          4.18,
-          -1.9
+          5.0,
+          -12.4
         ],
         [
-          2.2,
-          -3.96
+          9.0,
+          -11.0
         ],
         [
-          4.09,
-          -6.08
+          10.0,
+          -6.0
         ],
         [
-          7.24,
-          -5.32
+          5.0,
+          -3.0
         ]
       ],
-      "color": "#FACC15",
-      "outlineColor": "#52483F",
-      "outlineThickness": 0.7
+      "color": "$ore",
+      "outlineColor": "#141824",
+      "outlineThickness": 1.2,
+      "shade": 0
     },
     {
       "kind": "polygon",
       "points": [
         [
-          3.82,
-          3.79
+          9.4,
+          -6.4
         ],
         [
-          0.9,
-          5.3
+          5.2,
+          -3.8
         ],
         [
-          -1.88,
-          3.63
+          3.4,
+          -5.4
         ],
         [
-          -0.68,
-          1.09
-        ],
-        [
-          2.85,
-          1.19
+          8.0,
+          -7.0
         ]
       ],
-      "color": "#FACC15",
-      "outlineColor": "#52483F",
-      "outlineThickness": 0.7
+      "color": "$oreShade",
+      "shade": 0
     },
     {
-      "kind": "polygon",
-      "points": [
-        [
-          -0.74,
-          -6.61
-        ],
-        [
-          -3.32,
-          -6.64
-        ],
-        [
-          -4.08,
-          -8.55
-        ],
-        [
-          -1.96,
-          -9.7
-        ],
-        [
-          0.1,
-          -8.5
-        ]
-      ],
-      "color": "#FACC15",
-      "outlineColor": "#52483F",
-      "outlineThickness": 0.7
-    },
-    {
-      "kind": "ellipse",
-      "x": -7,
-      "y": -4,
-      "rx": 1.1,
-      "ry": 0.9,
-      "color": "#FEF9C3"
-    },
-    {
-      "kind": "ellipse",
+      "kind": "rect",
       "x": 4,
-      "y": -5,
-      "rx": 1.0,
-      "ry": 0.8,
-      "color": "#FEF9C3"
+      "y": -10.4,
+      "w": 2.6,
+      "h": 1.8,
+      "color": "$oreHi",
+      "shade": 0
     },
     {
-      "kind": "ellipse",
-      "x": 0,
-      "y": 2,
-      "rx": 1.0,
-      "ry": 0.8,
-      "color": "#FEF9C3"
+      "kind": "polygon",
+      "points": [
+        [
+          7.0,
+          -8.0
+        ],
+        [
+          12.0,
+          -9.0
+        ],
+        [
+          14.6,
+          -4.0
+        ],
+        [
+          11.0,
+          -1.0
+        ],
+        [
+          7.0,
+          -3.0
+        ]
+      ],
+      "color": "$ore",
+      "outlineColor": "#141824",
+      "outlineThickness": 1.2,
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          14.0,
+          -4.0
+        ],
+        [
+          11.0,
+          -1.6
+        ],
+        [
+          8.6,
+          -3.0
+        ],
+        [
+          12.0,
+          -4.6
+        ]
+      ],
+      "color": "$oreShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "x": 9,
+      "y": -7.6,
+      "w": 2,
+      "h": 1.6,
+      "color": "$oreHi",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          -15.4,
+          3.0
+        ],
+        [
+          -12.0,
+          -0.6
+        ],
+        [
+          -8.0,
+          1.0
+        ],
+        [
+          -9.0,
+          6.0
+        ],
+        [
+          -13.0,
+          6.6
+        ]
+      ],
+      "color": "$ore",
+      "outlineColor": "#141824",
+      "outlineThickness": 1.2,
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          -8.8,
+          2.0
+        ],
+        [
+          -9.6,
+          5.4
+        ],
+        [
+          -12.6,
+          6.0
+        ],
+        [
+          -10.6,
+          3.6
+        ]
+      ],
+      "color": "$oreShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "x": -12.8,
+      "y": 0.8,
+      "w": 2,
+      "h": 1.6,
+      "color": "$oreHi",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          -2.0,
+          3.0
+        ],
+        [
+          1.0,
+          0.0
+        ],
+        [
+          5.4,
+          1.4
+        ],
+        [
+          4.0,
+          6.0
+        ],
+        [
+          -1.0,
+          6.0
+        ]
+      ],
+      "color": "$ore",
+      "outlineColor": "#141824",
+      "outlineThickness": 1.2,
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          4.8,
+          2.0
+        ],
+        [
+          3.6,
+          5.4
+        ],
+        [
+          0.0,
+          5.4
+        ],
+        [
+          2.8,
+          3.4
+        ]
+      ],
+      "color": "$oreShade",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "x": -0.4,
+      "y": 1.4,
+      "w": 2.2,
+      "h": 1.6,
+      "color": "$oreHi",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "x": -6,
+      "y": -3.4,
+      "w": 2.6,
+      "h": 2.4,
+      "color": "$ore",
+      "outlineColor": "#141824",
+      "outlineThickness": 1.0,
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "x": -6,
+      "y": -3.4,
+      "w": 1.4,
+      "h": 1.2,
+      "color": "$oreHi",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "x": 9.4,
+      "y": 6,
+      "w": 2.6,
+      "h": 2.6,
+      "color": "$ore",
+      "outlineColor": "#141824",
+      "outlineThickness": 1.0,
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "x": 9.4,
+      "y": 6,
+      "w": 1.4,
+      "h": 1.2,
+      "color": "$oreHi",
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "x": -6.6,
+      "y": 7.6,
+      "w": 2.2,
+      "h": 2,
+      "color": "$ore",
+      "outlineColor": "#141824",
+      "outlineThickness": 1.0,
+      "shade": 0
+    },
+    {
+      "kind": "rect",
+      "x": 1.4,
+      "y": -6,
+      "w": 1.6,
+      "h": 1.6,
+      "color": "$oreHi",
+      "shade": 0
     }
   ],
   "canopyShapes": [],

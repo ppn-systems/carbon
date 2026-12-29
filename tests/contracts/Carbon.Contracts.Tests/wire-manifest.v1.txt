@@ -171,6 +171,7 @@
 0x6064 Carbon.Contracts.Adventures.Achievements.C2S.SelectTitle 0:TitleId:String
 0x6080 Carbon.Contracts.Adventures.Fishing.C2S.CastFishingRod 0:TileX:Int32 1:TileY:Int32
 0x6082 Carbon.Contracts.Adventures.Fishing.C2S.ReelFishingLine
+0x6084 Carbon.Contracts.Adventures.Fishing.C2S.PlayFishFight 0:FirstStep:UInt16 1:Count:Byte 2:Held:UInt64
 0x60A2 Carbon.Contracts.Adventures.Treasure.C2S.DigTreasure
 0x60A4 Carbon.Contracts.Adventures.Treasure.C2S.AbandonTreasureHunt
 0x60C0 Carbon.Contracts.Adventures.Seasons.C2S.ExchangeSeasonTokens 0:KeeperNetworkId:UInt64 1:ItemId:UInt16 2:Quantity:UInt16
@@ -190,8 +191,9 @@
 0x6841 Carbon.Contracts.Adventures.Codex.S2C.CodexProgressedEvent 0:Kind:Carbon.Contracts.Adventures.Codex.CodexProgressKind 1:TargetId:UInt16 2:NewCount:UInt32 3:UnlockedDropItemIds:UInt16[]
 0x6860 Carbon.Contracts.Adventures.Achievements.S2C.AchievementsChangedEvent 0:Result:Carbon.Contracts.Adventures.Achievements.AchievementResult 1:TitleId:String 2:Counters:UInt32[] 3:EarnedIds:String[]
 0x6861 Carbon.Contracts.Adventures.Achievements.S2C.PlayerTitlesChangedEvent 0:Replace:Boolean 1:Titles:Carbon.Contracts.Adventures.Achievements.PlayerTitleWire[]
-0x6880 Carbon.Contracts.Adventures.Fishing.S2C.FishingChangedEvent 0:Phase:Carbon.Contracts.Adventures.Fishing.FishingPhase 1:TileX:Int32 2:TileY:Int32 3:ItemId:UInt16
+0x6880 Carbon.Contracts.Adventures.Fishing.S2C.FishingChangedEvent 0:Phase:Carbon.Contracts.Adventures.Fishing.FishingPhase 1:TileX:Int32 2:TileY:Int32 3:ItemId:UInt16 4:IsPerfect:Boolean
 0x6881 Carbon.Contracts.Adventures.Fishing.S2C.AnglerSeenEvent 0:NetworkId:UInt64 1:Cast:Carbon.Contracts.Adventures.Fishing.SeenCast 2:TileX:Int32 3:TileY:Int32 4:ItemId:UInt16
+0x6882 Carbon.Contracts.Adventures.Fishing.S2C.FishFightStartedEvent 0:ZoneSize:UInt16 1:MarkStart:UInt16 2:GaugeStart:UInt16 3:Fill:UInt16 4:Drain:UInt16 5:GraceSteps:UInt16 6:MaxSteps:UInt16 7:Rise:UInt16 8:Fall:UInt16 9:TopSpeed:UInt16 10:Bounce:UInt16 11:Moves:ReadOnlyMemory<Carbon.Contracts.Adventures.Fishing.FishMoveWire>
 0x68A0 Carbon.Contracts.Adventures.Treasure.S2C.TreasureChangedEvent 0:Event:Carbon.Contracts.Adventures.Treasure.TreasureEvent 1:Tier:Byte 2:CentreX:Int32 3:CentreY:Int32 4:RadiusTiles:UInt16
 0x6900 Carbon.Contracts.Adventures.Rifts.S2C.RiftChangedEvent 0:Error:Carbon.Contracts.Adventures.Rifts.RiftError 1:IsReply:Boolean 2:Phase:Carbon.Contracts.Adventures.Rifts.RiftPhase 3:EndReason:Carbon.Contracts.Adventures.Rifts.RiftEndReason 4:Tier:Byte 5:Level:Byte 6:FirstModifier:Carbon.Contracts.Adventures.Rifts.RiftModifier 7:SecondModifier:Carbon.Contracts.Adventures.Rifts.RiftModifier 8:Room:Byte 9:MonstersLeft:Byte 10:SecondsLeft:UInt16 11:BestTier:Byte 12:MaxTier:Byte 13:RewardsToday:Byte 14:Gold:Int32 15:SelfIndex:Byte 16:MemberCount:Byte 17:AgreedMask:Byte 18:DownMask:Byte 19:AwayMask:Byte 20:RespawnSeconds:Byte 21:Member0:String 22:Member1:String 23:Member2:String 24:Member3:String 25:Member4:String 26:Shards:Byte 27:Scrolls:Byte 28:ItemsMailed:Boolean
 0x6920 Carbon.Contracts.Adventures.Towers.S2C.TowerChangedEvent 0:Error:Carbon.Contracts.Adventures.Towers.TowerError 1:IsReply:Boolean 2:Phase:Carbon.Contracts.Adventures.Towers.TowerPhase 3:EndReason:Carbon.Contracts.Adventures.Towers.TowerEndReason 4:Floor:Byte 5:MonstersLeft:Byte 6:SecondsLeft:UInt16 7:HighestFloor:Byte 8:ClaimedMask:Byte 9:Rewards:Carbon.Contracts.Adventures.Towers.TowerRewardWire[]

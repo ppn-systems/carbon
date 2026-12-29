@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Hosting;
@@ -78,6 +79,15 @@ internal sealed class ChunkDeltaImport(
                 otherGenerator,
                 worldId);
         }
+    }
+
+    /// <summary>Grows the chunks around the spawn point, the imported deltas in them.</summary>
+    /// <returns>The spawn point.</returns>
+    public Vector2 GrowSpawnLocked()
+    {
+        Vector2 spawn = chunkWorld.SpawnWorldPosition;
+        chunkWorld.UpdateAroundPosition(spawn, chunkRadius: AuthoritativeWorld.StreamChunkRadius, evictionRadius: 8);
+        return spawn;
     }
 
     /// <summary>Rebuilds what the imported buildings hold. Call when nothing builds on them any more.</summary>

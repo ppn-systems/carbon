@@ -37,29 +37,26 @@ internal static class FloorBaker
             return;
         }
 
-        bool hasN = StructureNeighbours.HasFloorContinuity(world, wtx, wty - 1);
-        bool hasE = StructureNeighbours.HasFloorContinuity(world, wtx + 1, wty);
-        bool hasS = StructureNeighbours.HasFloorContinuity(world, wtx, wty + 1);
-        bool hasW = StructureNeighbours.HasFloorContinuity(world, wtx - 1, wty);
+        TileCell cell = new(wtx, wty, x, y, s, StructureNeighbours.Around(world, wtx, wty, StructureNeighbours.HasFloorContinuity));
 
         // Exposed drop shadows only outside the floored room perimeter
-        if (!hasS)
+        if (!cell.HasSouth)
         {
             t.Rect(x, y + s, s, 2.5f * u, new ColorRgba(0, 0, 0, 48));
         }
 
-        if (!hasE)
+        if (!cell.HasEast)
         {
             t.Rect(x + s, y + (1f * u), 2f * u, s, new ColorRgba(0, 0, 0, 34));
         }
 
         if (floorType == StructureKind.StoneFloor)
         {
-            PavingBaker.Bake(in t, wtx, wty, x, y, s, u, hasN, hasE, hasS, hasW, world);
+            PavingBaker.Bake(in t, in cell, world);
         }
         else
         {
-            PlankFloorBaker.Bake(in t, wtx, wty, x, y, s, u, hasN, hasE, hasS, hasW, isDeck: floorType == StructureKind.PlankDeck);
+            PlankFloorBaker.Bake(in t, in cell, isDeck: floorType == StructureKind.PlankDeck);
         }
     }
 }

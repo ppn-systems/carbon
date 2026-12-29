@@ -67,7 +67,10 @@ internal static class CaptureListSamples
         File.WriteAllText(Path.Combine(ended.WorldDirectory, LocalWorldEnd.FileName), "day = 12\nrealm = forsaken_stray\n");
     }
 
-    public static void Languages()
+    public static void Languages() => GameText.Current = SampleLanguages(GameText.Current.Language);
+
+    /// <summary>Builds the shipped languages and the made-up ones after them, speaking <paramref name="current"/>.</summary>
+    internal static Localizer SampleLanguages(string current)
     {
         string directory = LocaleCatalog.TryFindDirectory() ?? throw new InvalidOperationException("resources/localization not found");
         IniDocument manifest = IniDocument.Load(Path.Combine(directory, LocaleCatalog.ManifestFileName));
@@ -82,14 +85,22 @@ internal static class CaptureListSamples
         for (int i = 1; i <= Rows; i++)
         {
             string code = $"x{i.ToString(CultureInfo.InvariantCulture)}";
-            text += $"\n[locale.{code}]\nname = Sample Language {i.ToString(CultureInfo.InvariantCulture)}\nfonts = inter_medium.ttf@16\n";
+            text += $"""
+
+                [locale.{code}]
+                name = Sample Language {i.ToString(CultureInfo.InvariantCulture)}
+                group = ,
+                decimal = .
+                date = yyyy-MM-dd
+                fonts = inter_medium.ttf@16
+
+                """;
             tables[code] = shipped.GetTable(LocaleCatalog.FallbackLocale);
         }
 
-        string current = GameText.Current.Language;
         Localizer localizer = new(LocaleCatalog.FromTables(LocaleManifest.FromIni(IniDocument.Parse(text)), tables));
         _ = localizer.SetLanguage(current);
-        GameText.Current = localizer;
+        return localizer;
     }
 
     /// <summary>Writes sample packs into <paramref name="directory"/>: as many enabled as disabled.</summary>

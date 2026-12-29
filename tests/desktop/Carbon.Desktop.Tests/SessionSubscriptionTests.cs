@@ -126,6 +126,7 @@ public sealed class SessionSubscriptionTests : IAsyncDisposable
         ["EntityEnteredViewEvent"] = "RemoteEntitySession",
         ["FarmPlotsChangedEvent"] = "FarmingSession",
         ["FishingChangedEvent"] = "FishingSession",
+        ["FishFightStartedEvent"] = "FishingSession",
         ["AnglerSeenEvent"] = "RemoteEntitySession",
         ["FriendListChangedEvent"] = "SocialSession",
         ["FriendPresenceChangedEvent"] = "SocialSession",

@@ -34,6 +34,9 @@ internal sealed class CraftRecipePane
     /// <summary>Gets how many crafts the stepper says.</summary>
     internal int Quantity => _quantity;
 
+    /// <summary>Gets where the ingredient rows of the last plan stand.</summary>
+    internal IngredientRows Rows { get; } = new();
+
     /// <summary>Gets what the last plan allows.</summary>
     internal CraftOutlook Outlook => _outlook;
 
@@ -74,6 +77,7 @@ internal sealed class CraftRecipePane
         ArgumentNullException.ThrowIfNull(planner);
         _outlook = planner.Outlook(world, slots, recipe);
         _quantity = Math.Clamp(_quantity, 1, Math.Max(1, _outlook.Plan.Max));
+        this.Rows.Plan(world, slots, recipe, _quantity);
     }
 
     public CraftPaneClick HandleClick(Vector2 mouse, bool shift, in PlayerModalLayout layout, CraftingRecipe recipe)
@@ -106,7 +110,7 @@ internal sealed class CraftRecipePane
 
         for (int i = 0; i < Math.Min(recipe.Ingredients.Count, MaxIngredientRows); i++)
         {
-            if (GetIngredientRect(in layout, i).Contains(mouse))
+            if (this.Rows.Rect(in layout, i).Contains(mouse))
             {
                 return new CraftPaneClick(IngredientItemId: recipe.Ingredients[i].ItemId);
             }
@@ -123,7 +127,7 @@ internal sealed class CraftRecipePane
         ArgumentNullException.ThrowIfNull(recipe);
         for (int i = 0; i < Math.Min(recipe.Ingredients.Count, MaxIngredientRows); i++)
         {
-            targets.Add(GetIngredientRect(in layout, i));
+            targets.Add(this.Rows.Rect(in layout, i));
         }
 
         RectangleF stepper = GetStepperRect(in layout);
@@ -162,7 +166,7 @@ internal sealed class CraftRecipePane
 
         for (int i = 0; i < Math.Min(recipe.Ingredients.Count, MaxIngredientRows); i++)
         {
-            anchor = GetIngredientRect(in layout, i);
+            anchor = this.Rows.Rect(in layout, i);
             if (anchor.Contains(mouse))
             {
                 (itemId, quantity) = (recipe.Ingredients[i].ItemId, recipe.Ingredients[i].Quantity);

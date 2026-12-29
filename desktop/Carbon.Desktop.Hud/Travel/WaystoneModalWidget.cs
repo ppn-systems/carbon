@@ -24,6 +24,8 @@ namespace Carbon.Desktop.Hud.Travel;
 /// <summary>The waystone window (ADR-126): the destinations with distance and bearing, and the name of the stone used.</summary>
 internal sealed class WaystoneModalWidget(KnownVillages? villages = null)
 {
+    private const float NameWidth = 286f;
+
     private static readonly string[] s_bearings =
     [
         "waystone.bearing.n", "waystone.bearing.ne", "waystone.bearing.e", "waystone.bearing.se",
@@ -99,6 +101,16 @@ internal sealed class WaystoneModalWidget(KnownVillages? villages = null)
 
         geometryBatch.Begin(screenProj);
         UiWindowFrame.DrawCloseGlyph(geometryBatch, in panel);
+        for (int row = 0; ready && row < WaystoneWindowLayout.Rows; row++)
+        {
+            if (WaystoneWindowModel.EntryAt(in view, page, row) is int entry and >= 0)
+            {
+                WaystoneDestinationView destination = view.Entries![entry];
+                RectangleF rect = WaystoneWindowLayout.Row(in panel, row);
+                WaystoneDestinationSigns.Draw(geometryBatch, WaystoneWindowLayout.SignCenter(in rect), destination.Kind, destination.WorldId);
+            }
+        }
+
         geometryBatch.End();
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: screenProj);
@@ -161,13 +173,13 @@ internal sealed class WaystoneModalWidget(KnownVillages? villages = null)
         ColorRgba outline = UiPalette.TextOutline;
         string name = _names[row].Get((entry.Kind, entry.Name, version), static k => WaystoneDestinationNames.Of(k.Kind, k.Name));
         UiText.DrawTruncatedOutlinedString(
-            spriteBatch, font, name, new Vector2(rect.X + UiMetrics.CardInset, rect.Y + 2f), 310f, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
+            spriteBatch, font, name, new Vector2(rect.X + WaystoneWindowLayout.TextLeft, rect.Y + 2f), NameWidth, UiPalette.TextPrimary, outline, UiMetrics.BodyScale);
         // A village of the traveller's own world, if a known one is near, says more than the land does.
         bool sameWorld = string.Equals(entry.WorldId, currentWorldId, StringComparison.OrdinalIgnoreCase);
         string? village = sameWorld ? villages?.NameNear(entry.TileX, entry.TileY) : null;
         string place = _places[row].Get((entry.WorldId, entry.Biome, village, version), static k => PlaceOf(k.WorldId, k.Biome, k.Village));
         UiText.DrawTruncatedOutlinedString(
-            spriteBatch, font, place, new Vector2(rect.X + UiMetrics.CardInset, rect.Y + 19f), 310f, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
+            spriteBatch, font, place, new Vector2(rect.X + WaystoneWindowLayout.TextLeft, rect.Y + 19f), NameWidth, UiPalette.TextMuted, outline, UiMetrics.CaptionScale);
 
         // A distance between two worlds means nothing, so only the traveller's own world shows one.
         string way = _ways[row].Get(

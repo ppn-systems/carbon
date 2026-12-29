@@ -22,7 +22,6 @@ namespace Carbon.Application.World.Progression;
 internal sealed class SkillScrollService(
     WorldTables tables,
     DerivedStats derived,
-    IWornGear gear,
     HeldItemUse held,
     CombatService combat,
     WorldSimulation simulation,
@@ -30,7 +29,6 @@ internal sealed class SkillScrollService(
 {
     private readonly WorldTables _tables = tables ?? throw new ArgumentNullException(nameof(tables));
     private readonly DerivedStats _derived = derived ?? throw new ArgumentNullException(nameof(derived));
-    private readonly IWornGear _gear = gear ?? throw new ArgumentNullException(nameof(gear));
     private readonly HeldItemUse _held = held ?? throw new ArgumentNullException(nameof(held));
     private readonly CombatService _combat = combat ?? throw new ArgumentNullException(nameof(combat));
     private readonly WorldSimulation _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
@@ -61,7 +59,7 @@ internal sealed class SkillScrollService(
             _ = state.Progression.TryAutoAssignSkill(skillId);
         }
 
-        _gear.RecomputeDerivedStats(state);
+        _derived.Recompute(state);
         state.IsStatsDirty = true;
         _held.Used(state, scroll.Id, inventoryChanged: !state.IsCreative);
 

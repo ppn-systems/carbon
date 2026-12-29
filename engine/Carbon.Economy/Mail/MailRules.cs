@@ -24,6 +24,15 @@ public static class MailRules
     public static long Postage(MailConfig config, int items, long gold)
     {
         ArgumentNullException.ThrowIfNull(config);
-        return config.Postage + (config.PostagePerItem * items) + (gold * config.GoldPercent / 100L);
+        return Postage(config.Postage, config.PostagePerItem, config.GoldPercent, items, gold);
     }
+
+    /// <summary>Gets the postage from the terms alone, which is how a client holds them.</summary>
+    /// <param name="flat">What every letter costs.</param>
+    /// <param name="perItem">What each stack adds.</param>
+    /// <param name="goldPercent">The share of the attached gold, in percent, that is added, rounded down.</param>
+    /// <param name="items">Attached stacks.</param>
+    /// <param name="gold">Attached gold.</param>
+    public static long Postage(long flat, long perItem, int goldPercent, int items, long gold) =>
+        flat + (perItem * items) + (gold * goldPercent / 100L);
 }

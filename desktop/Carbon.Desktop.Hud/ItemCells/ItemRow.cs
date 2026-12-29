@@ -52,6 +52,7 @@ internal static class ItemRow
 
     /// <summary>Draws the name in its rarity colour and the muted second line, cut at <paramref name="right"/> units from the row's end.</summary>
     /// <remarks>
+    /// A row whose second line ends in pictures of its own passes their room as <paramref name="secondRight"/>.
     /// A cell's numbers have a font of their own, so a list writes them all first and passes <paramref name="cellText"/>
     /// as <see langword="false"/> here: taking turns row by row costs two draws a row.
     /// </remarks>
@@ -64,7 +65,8 @@ internal static class ItemRow
         ReadOnlySpan<char> name,
         ReadOnlySpan<char> second,
         float right = 0f,
-        bool cellText = true)
+        bool cellText = true,
+        float secondRight = 0f)
     {
         ArgumentNullException.ThrowIfNull(fonts);
         bool tall = row.Height >= Height;
@@ -81,7 +83,8 @@ internal static class ItemRow
         if (tall && !second.IsEmpty)
         {
             UiText.DrawTruncatedOutlinedString(
-                spriteBatch, fonts.Ui, second, new Vector2(left, row.Y + 24f), width, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
+                spriteBatch, fonts.Ui, second, new Vector2(left, row.Y + 24f), width - MathF.Max(0f, secondRight - right),
+                UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
         }
     }
 }

@@ -11,11 +11,8 @@ namespace Carbon.Application.World.Players;
 internal sealed class WornGear(DerivedStats derived, WorldSimulation simulation, PlayerUpdateReplicator updates)
     : IWornGear
 {
-    /// <summary>Recomputes the player's derived stats from level, gear and derived.</summary>
-    public void RecomputeDerivedStats(PlayerState state) => derived.Recompute(state);
-
     /// <inheritdoc/>
-    public void RecomputeDerivedStats(PlayerState state, byte hotbarSlot) => derived.Recompute(state, hotbarSlot);
+    public void RecomputeStats(PlayerState state) => derived.Recompute(state);
 
     /// <summary>Chests, shops, letters, crafting and pickups move items without saying so: compare what is held and worn.</summary>
     public void SyncLocked(PlayerState state)
@@ -23,7 +20,7 @@ internal sealed class WornGear(DerivedStats derived, WorldSimulation simulation,
         GearSignature gear = GearSignature.Of(state);
         if (gear != state.StatsGear)
         {
-            this.RecomputeDerivedStats(state);
+            derived.Recompute(state);
             state.IsStatsDirty = true;
         }
 

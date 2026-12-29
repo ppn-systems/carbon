@@ -53,7 +53,8 @@ internal static class GemShelf
         }
     }
 
-    public static void DrawSkin(in ForgeFrame frame, Gem shown, Gem picked)
+    /// <summary>Draws the cells, the ring on the shown kind and on its shown level: what is ringed is what is set.</summary>
+    public static void DrawSkin(in ForgeFrame frame, Gem shown)
     {
         ForgeContext forge = frame.Forge;
         for (int kind = 0; kind < Gem.Kinds; kind++)
@@ -63,7 +64,7 @@ internal static class GemShelf
 
         for (int level = 1; level <= Gem.Levels; level++)
         {
-            Cell(in frame, LevelRect(forge.Ox, forge.Oy, level), LevelState(in forge, Gem.Of(shown.Kind, level)), picked == Gem.Of(shown.Kind, level));
+            Cell(in frame, LevelRect(forge.Ox, forge.Oy, level), LevelState(in forge, Gem.Of(shown.Kind, level)), shown.Level == level);
         }
     }
 
