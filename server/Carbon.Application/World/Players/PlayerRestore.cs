@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Creative;
 using Carbon.Application.World.Progression;
 
 namespace Carbon.Application.World.Players;
@@ -10,7 +9,7 @@ namespace Carbon.Application.World.Players;
 /// <summary>What went on while the character was away: training, the game mode and the cooldowns. Under the world lock.</summary>
 internal sealed class PlayerRestore(
     SkillTrainingService training,
-    CreativeModes creative,
+    IModeEntry creative,
     AbilityCooldowns cooldowns,
     CooldownLedger cooldownLedger,
     TimeProvider time,
