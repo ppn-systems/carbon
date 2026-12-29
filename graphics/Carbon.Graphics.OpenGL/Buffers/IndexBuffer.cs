@@ -202,6 +202,37 @@ public sealed class IndexBuffer : IIndexBuffer
         }
     }
 
+    /// <summary>
+    /// Replaces the whole buffer with 32-bit <paramref name="indices"/>, as <see cref="ReplaceData(ReadOnlySpan{ushort})"/> does.
+    /// </summary>
+    /// <param name="indices">The new contents.</param>
+    public unsafe void ReplaceData(ReadOnlySpan<uint> indices)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (this.IndexType != DrawElementsType.UnsignedInt)
+        {
+            throw new InvalidOperationException("Index buffer was configured for 16-bit unsigned shorts.");
+        }
+
+        if (indices.IsEmpty)
+        {
+            return;
+        }
+
+        if ((uint)indices.Length > this.IndexCount)
+        {
+            throw new ArgumentOutOfRangeException(nameof(indices), "Index data exceeds buffer capacity.");
+        }
+
+        this.Bind();
+        fixed (uint* ptr = indices)
+        {
+            nuint sizeBytes = checked((nuint)((ulong)(uint)indices.Length * sizeof(uint)));
+            _gl.BufferData(BufferTargetARB.ElementArrayBuffer, sizeBytes, ptr, ResolveGlUsage(this.Usage));
+            _storeBytes = sizeBytes;
+        }
+    }
+
     private static BufferUsageARB ResolveGlUsage(BufferUsage usage) => usage switch
     {
         BufferUsage.StaticDraw => BufferUsageARB.StaticDraw,

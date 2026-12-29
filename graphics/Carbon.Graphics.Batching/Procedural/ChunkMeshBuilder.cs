@@ -69,17 +69,19 @@ public sealed class ChunkMeshBuilder
         float x1 = position.X + size.X;
         float y1 = position.Y + size.Y;
 
-        _vertices.Add(new GroundVertex(new Vector2(x0, y0), mark, packedColor));
-        _vertices.Add(new GroundVertex(new Vector2(x1, y0), mark, packedColor));
-        _vertices.Add(new GroundVertex(new Vector2(x1, y1), mark, packedColor));
-        _vertices.Add(new GroundVertex(new Vector2(x0, y1), mark, packedColor));
+        Span<GroundVertex> vertices = Extend(_vertices, 4);
+        vertices[0] = new GroundVertex(new Vector2(x0, y0), mark, packedColor);
+        vertices[1] = new GroundVertex(new Vector2(x1, y0), mark, packedColor);
+        vertices[2] = new GroundVertex(new Vector2(x1, y1), mark, packedColor);
+        vertices[3] = new GroundVertex(new Vector2(x0, y1), mark, packedColor);
 
-        _indices.Add(baseIndex + 0);
-        _indices.Add(baseIndex + 1);
-        _indices.Add(baseIndex + 2);
-        _indices.Add(baseIndex + 2);
-        _indices.Add(baseIndex + 3);
-        _indices.Add(baseIndex + 0);
+        Span<uint> indices = Extend(_indices, 6);
+        indices[0] = baseIndex + 0;
+        indices[1] = baseIndex + 1;
+        indices[2] = baseIndex + 2;
+        indices[3] = baseIndex + 2;
+        indices[4] = baseIndex + 3;
+        indices[5] = baseIndex + 0;
     }
 
     /// <summary>
@@ -104,13 +106,15 @@ public sealed class ChunkMeshBuilder
         uint baseIndex = (uint)_vertices.Count;
         uint packedColor = color.PackedValue;
 
-        _vertices.Add(new GroundVertex(p0, mark, packedColor));
-        _vertices.Add(new GroundVertex(p1, mark, packedColor));
-        _vertices.Add(new GroundVertex(p2, mark, packedColor));
+        Span<GroundVertex> vertices = Extend(_vertices, 3);
+        vertices[0] = new GroundVertex(p0, mark, packedColor);
+        vertices[1] = new GroundVertex(p1, mark, packedColor);
+        vertices[2] = new GroundVertex(p2, mark, packedColor);
 
-        _indices.Add(baseIndex + 0);
-        _indices.Add(baseIndex + 1);
-        _indices.Add(baseIndex + 2);
+        Span<uint> indices = Extend(_indices, 3);
+        indices[0] = baseIndex + 0;
+        indices[1] = baseIndex + 1;
+        indices[2] = baseIndex + 2;
     }
 
     /// <summary>
@@ -126,13 +130,15 @@ public sealed class ChunkMeshBuilder
     public void AddTriangle(Vector2 p0, Vector2 p1, Vector2 p2, ColorRgba c0, ColorRgba c1, ColorRgba c2, float mark = 0f)
     {
         uint baseIndex = (uint)_vertices.Count;
-        _vertices.Add(new GroundVertex(p0, mark, c0.PackedValue));
-        _vertices.Add(new GroundVertex(p1, mark, c1.PackedValue));
-        _vertices.Add(new GroundVertex(p2, mark, c2.PackedValue));
+        Span<GroundVertex> vertices = Extend(_vertices, 3);
+        vertices[0] = new GroundVertex(p0, mark, c0.PackedValue);
+        vertices[1] = new GroundVertex(p1, mark, c1.PackedValue);
+        vertices[2] = new GroundVertex(p2, mark, c2.PackedValue);
 
-        _indices.Add(baseIndex + 0);
-        _indices.Add(baseIndex + 1);
-        _indices.Add(baseIndex + 2);
+        Span<uint> indices = Extend(_indices, 3);
+        indices[0] = baseIndex + 0;
+        indices[1] = baseIndex + 1;
+        indices[2] = baseIndex + 2;
     }
 
     /// <summary>
@@ -161,17 +167,19 @@ public sealed class ChunkMeshBuilder
         float x1 = rect.Right;
         float y1 = rect.Bottom;
 
-        _vertices.Add(new GroundVertex(new Vector2(x0, y0), mark, topLeft.PackedValue));
-        _vertices.Add(new GroundVertex(new Vector2(x1, y0), mark, topRight.PackedValue));
-        _vertices.Add(new GroundVertex(new Vector2(x1, y1), mark, bottomRight.PackedValue));
-        _vertices.Add(new GroundVertex(new Vector2(x0, y1), mark, bottomLeft.PackedValue));
-        _vertices.Add(new GroundVertex(new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f), mark, centre.PackedValue));
+        Span<GroundVertex> vertices = Extend(_vertices, 5);
+        vertices[0] = new GroundVertex(new Vector2(x0, y0), mark, topLeft.PackedValue);
+        vertices[1] = new GroundVertex(new Vector2(x1, y0), mark, topRight.PackedValue);
+        vertices[2] = new GroundVertex(new Vector2(x1, y1), mark, bottomRight.PackedValue);
+        vertices[3] = new GroundVertex(new Vector2(x0, y1), mark, bottomLeft.PackedValue);
+        vertices[4] = new GroundVertex(new Vector2((x0 + x1) * 0.5f, (y0 + y1) * 0.5f), mark, centre.PackedValue);
 
-        for (uint i = 0; i < 4; i++)
+        Span<uint> indices = Extend(_indices, 12);
+        for (int i = 0; i < 4; i++)
         {
-            _indices.Add(baseIndex + 4);
-            _indices.Add(baseIndex + i);
-            _indices.Add(baseIndex + ((i + 1) & 3));
+            indices[3 * i] = baseIndex + 4;
+            indices[(3 * i) + 1] = baseIndex + (uint)i;
+            indices[(3 * i) + 2] = baseIndex + (uint)((i + 1) & 3);
         }
     }
 
@@ -283,16 +291,19 @@ public sealed class ChunkMeshBuilder
     /// </summary>
     /// <param name="device">The graphics device.</param>
     /// <param name="worldBounds">The spatial boundary rectangle of the chunk.</param>
+    /// <param name="replaced">
+    /// The mesh the new one takes the place of, or <see langword="null"/>. When its buffers are large enough the new mesh
+    /// takes them over and this one is disposed; else it is left as it is, for its owner to dispose.
+    /// </param>
     /// <returns>A new <see cref="ChunkMesh2D"/> instance.</returns>
-    public ChunkMesh2D Build(IGraphicsDevice device, in RectangleF worldBounds)
+    public ChunkMesh2D Build(IGraphicsDevice device, in RectangleF worldBounds, ChunkMesh2D? replaced = null)
     {
-        ChunkMesh2D chunk = new(
-            device,
-            worldBounds,
-            CollectionsMarshal.AsSpan(_vertices),
-            CollectionsMarshal.AsSpan(_indices),
-            this.RaisedStart);
-
+        ReadOnlySpan<GroundVertex> vertices = CollectionsMarshal.AsSpan(_vertices);
+        ReadOnlySpan<uint> indices = CollectionsMarshal.AsSpan(_indices);
+        ChunkMesh2D? reused = replaced is null
+            ? null
+            : ChunkMesh2D.TryReplace(replaced, device, in worldBounds, vertices, indices, this.RaisedStart);
+        ChunkMesh2D chunk = reused ?? new ChunkMesh2D(device, worldBounds, vertices, indices, this.RaisedStart);
         this.Clear();
         return chunk;
     }
@@ -305,5 +316,13 @@ public sealed class ChunkMeshBuilder
         _vertices.Clear();
         _indices.Clear();
         _raisedStart = -1;
+    }
+
+    // Room for a whole shape at once, which the caller fills: the list checks its capacity once and not once an element.
+    private static Span<T> Extend<T>(List<T> list, int count)
+    {
+        int at = list.Count;
+        CollectionsMarshal.SetCount(list, at + count);
+        return CollectionsMarshal.AsSpan(list).Slice(at, count);
     }
 }
