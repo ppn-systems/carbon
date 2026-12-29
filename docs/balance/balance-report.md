@@ -161,6 +161,17 @@ Gold per member without the clock bonus, at most five times a day. Fighting is o
 | 55–74 | 327 | 1,011 | 1,156 | 1.16 |
 | 75–155 | 429 | 1,503 | 1,644 | 1.18 |
 
+## Under the sea: the chest of a wreck or a temple vs 20 minutes of hunting (ADR-211 D5)
+
+| Stages | Chest gold | Items and map (sale value) | 20 min of hunting | Chest / hunting |
+| --- | ---: | ---: | ---: | ---: |
+| 1–7 | 63 | 78 | 116 | 1.22 |
+| 8–19 | 126 | 260 | 423 | 0.91 |
+| 20–34 | 195 | 261 | 380 | 1.20 |
+| 35–54 | 261 | 505 | 682 | 1.12 |
+| 55–74 | 327 | 1,054 | 1,156 | 1.19 |
+| 75–155 | 429 | 1,597 | 1,644 | 1.23 |
+
 ## World boss: one share vs 15 minutes of hunting (ADR-102 D6)
 
 | Stage | Mean gold | Mean material value | 15 min of hunting | Share / hunting |
