@@ -40,6 +40,20 @@ on top. The first part can be done anywhere and at any time.
 
 The world is the same byte for byte with and without work ahead (ADR-114 D3).
 
+`ProceduralWorldGenerator.PopulateChunk` is safe on several threads at once, each with its own chunk. Each stage and what
+it calls was read:
+
+- **Elevation, climate, biome.** Read-only seeds and noise objects, written only when built.
+- **Hydrology.** Read-only fields. River regions and relief blocks are built once each, behind `Lazy` values in
+  concurrent caches; a built `RiverRegion` is only read. The builder's working arrays are rented for one build. Pins sit
+  behind their own lock.
+- **Landmarks and props.** Sites are resolved once each in `SiteCache`; village layouts are built in objects of their own
+  and published to a concurrent cache. Lists and stack buffers belong to the call, catalogs and tables are only read, and
+  the lazy spawn and catalogs are published once.
+- **Spawn clearing.** Writes only its chunk, after reading the lazy spawn.
+
+The one buffer shared between calls, the chunk's samples, is thread-static.
+
 ## Alternatives considered
 
 - **Wait for a chunk that is being made.** Rejected: waiting for a job that has only just started can be slower than
@@ -55,3 +69,6 @@ The world is the same byte for byte with and without work ahead (ADR-114 D3).
 - When more streams explore at once than the bound covers, some of their chunks are dropped before they are wanted and
   are made on the spot, and the background work spent on them is lost.
 - A teleport, a first entry and a machine with no spare core still make their chunks on the streaming thread.
+- In the measurement with ten players, the worst tick in which nobody crosses a chunk edge was 21-26 ms, against 7-10 ms
+  without work ahead. Both trees had one gen2 collection of about 20 ms. Background work sharing the cores with the tick
+  was not ruled out as a part of it.
