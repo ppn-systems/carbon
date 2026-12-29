@@ -35,6 +35,8 @@ internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
 
     // A monster this near walks up, hits the angler and calls every cast off.
     private const float SafeTiles = 10f;
+    private const float StrikeTiles = 4f;
+    private const int SlipSteps = 45;
 
     // A step on the way there would call the cast off: the player has to have stood still this long.
     private const int SettleFrames = 45;
@@ -112,7 +114,9 @@ internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
         }
 
         bool beaten = _stage == "catch" && phase is FishingPhase.Lost or FishingPhase.Missed;
-        bool spurned = _stage == "catch" && phase == FishingPhase.Caught && !this.IsAskedFor(_session.Fishing.View);
+        // A monster close enough to strike draws its warning on the ground, over the shot.
+        bool spurned = _stage == "catch" && phase == FishingPhase.Caught &&
+            !(this.IsAskedFor(_session.Fishing.View) && this.IsQuiet(_session.LocalPlayerInterpolatedPosition, StrikeTiles));
         if (_cast >= 0 && !lost && (_reeled < 0 || beaten || spurned) && frame > _cast + SettleFrames && phase is not (FishingPhase.Waiting or FishingPhase.Bite or FishingPhase.Fighting))
         {
             _cast = -1;
@@ -157,8 +161,7 @@ internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
             "fightnear" => this.Fight() is { IsRunning: true } near && near.Gauge >= 0.82f * FishFightRule.Full,
             "fightloss" => this.Fight() is { IsRunning: true } losing && losing.Gauge <= 0.16f * FishFightRule.Full,
             "lift" => beat.Moment == CastMoment.Lift && beat.Progress >= 0.6f,
-            // A monster in the shot would draw its warning on the ground.
-            "catch" => beat.Moment == CastMoment.Hold && beat.Age >= 0.4f && this.IsQuiet(_session.LocalPlayerInterpolatedPosition),
+            "catch" => beat.Moment == CastMoment.Hold && beat.Age >= 0.4f,
             "empty" => beat.Moment == CastMoment.Empty && beat.Progress >= 0.3f,
             "gotaway" => beat.Moment == CastMoment.Snap && beat.Progress >= 0.12f,
             _ => throw new InvalidOperationException($"Unknown fishing shot '{_plan}'"),
@@ -189,6 +192,8 @@ internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
         FishFightView fight = this.Fight();
         // A shot of the fish swimming down lets the contest run long: the hand rests while the gauge is well up.
         bool rests = _stage == "fightdown" && fight.Gauge >= 0.4f * FishFightRule.Full;
+        // A perfect contest counts the fish a size up, so the shot of a small one first lets the fish slip away once.
+        rests |= _stage == "catch" && _plan.EndsWith(",small", StringComparison.Ordinal) && fight.Current.Step < SlipSteps;
         if (fight.Setup is not { } setup || _stage == "fightloss" || rests)
         {
             return false;
@@ -251,7 +256,7 @@ internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
     {
         bool shallow = _plan.Contains(",shallow", StringComparison.Ordinal);
         Func<ChunkWorld2D, Vector2, bool> shore = shallow ? ShoreSearch.IsShallowFacingEast : ShoreSearch.IsShoreFacingEast;
-        _found = ShoreSearch.TryFind(_session.ChunkWorld, player, (world, at) => shore(world, at) && !_tried.Contains(at) && this.IsQuiet(at), out _stand)
+        _found = ShoreSearch.TryFind(_session.ChunkWorld, player, (world, at) => shore(world, at) && !_tried.Contains(at) && this.IsQuiet(at, SafeTiles), out _stand)
             || ShoreSearch.TryFind(_session.ChunkWorld, player, (world, at) => shore(world, at) && !_tried.Contains(at), out _stand);
         if (_found && _stage.StartsWith("see_", StringComparison.Ordinal))
         {
@@ -263,9 +268,9 @@ internal sealed class FishingCaptureDriver(CaptureSetup setup) : CaptureDriver
         _sought = _frame;
     }
 
-    private bool IsQuiet(Vector2 at)
+    private bool IsQuiet(Vector2 at, float tiles)
     {
-        float safe = _session.ChunkWorld.TileSize * SafeTiles;
+        float safe = _session.ChunkWorld.TileSize * tiles;
         IReadOnlyList<RemoteEntityView> remotes = _session.RemoteEntities;
         for (int i = 0; i < remotes.Count; i++)
         {
