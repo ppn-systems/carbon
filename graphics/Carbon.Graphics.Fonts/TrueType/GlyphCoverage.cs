@@ -4,9 +4,22 @@ using System;
 
 namespace Carbon.Graphics.Fonts.TrueType;
 
-/// <summary>Scan-converts the edges of a glyph into an anti-aliased coverage bitmap.</summary>
-internal static class GlyphCoverage
+/// <summary>
+/// Scan-converts the edges of a glyph into an anti-aliased coverage bitmap. The working buffers are reused, so it is not safe
+/// to share between threads.
+/// </summary>
+internal sealed class GlyphCoverage
 {
+    // A pixel is sampled on a square of this many points a side.
+    private const int SubSamples = 1 << SubShift;
+    private const int SubShift = 2;
+    private const float SubStep = 1f / SubSamples;
+
+    private ScanEdge[] _edges = [];
+    private ScanEdge[] _rowEdges = [];
+    private Crossing[] _crossings = [];
+    private byte[] _rowHits = [];
+
     /// <summary>Gets the coverage of each pixel of a bitmap, row by row from the top, under the non-zero rule.</summary>
     /// <param name="edges">The edges of the glyph in font units.</param>
     /// <param name="gx0">Left edge of the bitmap in pixels from the pen.</param>
@@ -14,7 +27,7 @@ internal static class GlyphCoverage
     /// <param name="width">Bitmap width.</param>
     /// <param name="height">Bitmap height.</param>
     /// <param name="scale">Pixels per font unit.</param>
-    public static byte[] Rasterize(
+    public byte[] Rasterize(
         ReadOnlySpan<OutlineEdge> edges,
         int gx0,
         int gy1,
@@ -28,118 +41,170 @@ internal static class GlyphCoverage
             return alpha;
         }
 
-        const int subSamples = 4;
+        this.Reserve(edges.Length, width);
+        int edgeCount = this.LoadEdges(edges);
         float invScale = 1f / scale;
-        const float subStep = 1f / subSamples;
-        const float halfSub = subStep * 0.5f;
+        Span<byte> rowHits = _rowHits.AsSpan(0, width);
 
-        // Precompute scanline edge equations once per glyph (only non-horizontal edges were added).
-        ScanEdge[] scanEdgesArray = edges.Length <= 128 ? [] : new ScanEdge[edges.Length];
-        Span<ScanEdge> scanEdges = edges.Length <= 128 ? stackalloc ScanEdge[128] : scanEdgesArray;
-        int scanEdgeCount = 0;
+        for (int py = 0; py < height; py++)
+        {
+            float highest = SampleY(gy1, py, 0, invScale);
+            float lowest = SampleY(gy1, py, SubSamples - 1, invScale);
+            int rowEdgeCount = this.SelectRowEdges(edgeCount, lowest, highest);
+            if (rowEdgeCount < 2)
+            {
+                continue;
+            }
+
+            rowHits.Clear();
+            for (int sy = 0; sy < SubSamples; sy++)
+            {
+                int crossingCount = this.Cross(rowEdgeCount, SampleY(gy1, py, sy, invScale));
+                AddSpans(_crossings.AsSpan(0, crossingCount), gx0, scale, rowHits);
+            }
+
+            WriteRow(rowHits, alpha.AsSpan(py * width, width));
+        }
+
+        return alpha;
+    }
+
+    // The height in font units of one row of samples; a higher row index is lower in the glyph.
+    private static float SampleY(int gy1, int py, int sy, float invScale) =>
+        (gy1 - (py + (sy * SubStep) + (SubStep * 0.5f))) * invScale;
+
+    private void Reserve(int edgeCount, int width)
+    {
+        if (_edges.Length < edgeCount)
+        {
+            int capacity = Math.Max(edgeCount, _edges.Length * 2);
+            _edges = new ScanEdge[capacity];
+            _rowEdges = new ScanEdge[capacity];
+            _crossings = new Crossing[capacity];
+        }
+
+        if (_rowHits.Length < width)
+        {
+            _rowHits = new byte[Math.Max(width, _rowHits.Length * 2)];
+        }
+    }
+
+    // Keeps the edges that are not horizontal, each from its lower end, with the way it winds.
+    private int LoadEdges(ReadOnlySpan<OutlineEdge> edges)
+    {
+        int count = 0;
         for (int i = 0; i < edges.Length; i++)
         {
             OutlineEdge e = edges[i];
             if (e.A.Y < e.B.Y)
             {
-                scanEdges[scanEdgeCount++] = new ScanEdge(e.A.Y, e.B.Y, e.A.X, (e.B.X - e.A.X) / (e.B.Y - e.A.Y), 1);
+                _edges[count++] = new ScanEdge(e.A.Y, e.B.Y, e.A.X, (e.B.X - e.A.X) / (e.B.Y - e.A.Y), 1);
             }
             else if (e.B.Y < e.A.Y)
             {
-                scanEdges[scanEdgeCount++] = new ScanEdge(e.B.Y, e.A.Y, e.B.X, (e.A.X - e.B.X) / (e.A.Y - e.B.Y), -1);
+                _edges[count++] = new ScanEdge(e.B.Y, e.A.Y, e.B.X, (e.A.X - e.B.X) / (e.A.Y - e.B.Y), -1);
             }
         }
 
-        if (scanEdgeCount == 0)
+        return count;
+    }
+
+    // The edges that some row of samples between the two heights can cross, in their order.
+    private int SelectRowEdges(int edgeCount, float lowest, float highest)
+    {
+        int count = 0;
+        for (int i = 0; i < edgeCount; i++)
         {
-            return alpha;
+            ScanEdge e = _edges[i];
+            if (e.MinY <= highest && lowest < e.MaxY)
+            {
+                _rowEdges[count++] = e;
+            }
         }
 
-        int totalSubWidth = width * subSamples;
-        byte[] rowHitsHeap = width <= 256 ? [] : new byte[width];
-        Span<byte> rowHits = width <= 256 ? stackalloc byte[width] : rowHitsHeap;
+        return count;
+    }
 
-        int maxCrossings = scanEdgeCount;
-        Crossing[] crossingsHeap = maxCrossings <= 128 ? [] : new Crossing[maxCrossings];
-        Span<Crossing> crossings = maxCrossings <= 128 ? stackalloc Crossing[128] : crossingsHeap;
-
-        for (int py = 0; py < height; py++)
+    // Where the edges of the row cross one height, left to right; crossings at one place keep the order of their edges.
+    private int Cross(int rowEdgeCount, float y)
+    {
+        int count = 0;
+        for (int i = 0; i < rowEdgeCount; i++)
         {
-            rowHits[..width].Clear();
-
-            for (int sy = 0; sy < subSamples; sy++)
+            ScanEdge e = _rowEdges[i];
+            if (e.MinY <= y && y < e.MaxY)
             {
-                float sampleFontY = (gy1 - (py + (sy * subStep) + halfSub)) * invScale;
-                int crossingCount = 0;
-
-                for (int i = 0; i < scanEdgeCount; i++)
+                float x = e.XAtMinY + ((y - e.MinY) * e.DxPerY);
+                int at = count++;
+                for (; at > 0 && _crossings[at - 1].X > x; at--)
                 {
-                    ScanEdge e = scanEdges[i];
-                    if (e.MinY <= sampleFontY && sampleFontY < e.MaxY)
-                    {
-                        float x = e.XAtMinY + ((sampleFontY - e.MinY) * e.DxPerY);
-                        crossings[crossingCount++] = new Crossing(x, e.Dir);
-                    }
+                    _crossings[at] = _crossings[at - 1];
                 }
 
-                if (crossingCount < 2)
-                {
-                    continue;
-                }
-
-                // Insertion sort: very small crossing counts (typically 2-8 per scanline).
-                for (int i = 1; i < crossingCount; i++)
-                {
-                    Crossing key = crossings[i];
-                    int j = i - 1;
-                    while (j >= 0 && crossings[j].X > key.X)
-                    {
-                        crossings[j + 1] = crossings[j];
-                        j--;
-                    }
-
-                    crossings[j + 1] = key;
-                }
-
-                int winding = 0;
-                float spanStartX = 0f;
-                for (int i = 0; i < crossingCount; i++)
-                {
-                    Crossing c = crossings[i];
-                    int nextWinding = winding + c.Dir;
-                    if (winding == 0 && nextWinding != 0)
-                    {
-                        spanStartX = c.X;
-                    }
-                    else if (winding != 0 && nextWinding == 0)
-                    {
-                        float uStart = (((spanStartX * scale) - gx0) * subSamples) - 0.5f;
-                        float uEnd = (((c.X * scale) - gx0) * subSamples) - 0.5f;
-                        int sStart = Math.Max(0, (int)MathF.Floor(uStart) + 1);
-                        int sEnd = Math.Min(totalSubWidth - 1, (int)MathF.Ceiling(uEnd) - 1);
-                        for (int s = sStart; s <= sEnd; s++)
-                        {
-                            rowHits[s >> 2]++;
-                        }
-                    }
-
-                    winding = nextWinding;
-                }
-            }
-
-            int rowBase = py * width;
-            for (int px = 0; px < width; px++)
-            {
-                int hits = rowHits[px];
-                if (hits > 0)
-                {
-                    int cov = hits * 255 / (subSamples * subSamples);
-                    alpha[rowBase + px] = cov >= 245 ? (byte)255 : (byte)cov;
-                }
+                _crossings[at] = new Crossing(x, e.Dir);
             }
         }
 
-        return alpha;
+        return count;
+    }
+
+    // Counts the samples of one height that lie inside the outline, pixel by pixel.
+    private static void AddSpans(ReadOnlySpan<Crossing> crossings, int gx0, float scale, Span<byte> rowHits)
+    {
+        int winding = 0;
+        float spanStartX = 0f;
+        for (int i = 0; i < crossings.Length; i++)
+        {
+            Crossing c = crossings[i];
+            int nextWinding = winding + c.Dir;
+            if (winding == 0 && nextWinding != 0)
+            {
+                spanStartX = c.X;
+            }
+            else if (winding != 0 && nextWinding == 0)
+            {
+                AddSpan(((spanStartX * scale) - gx0) * SubSamples, ((c.X * scale) - gx0) * SubSamples, rowHits);
+            }
+
+            winding = nextWinding;
+        }
+    }
+
+    // Adds the samples whose middles lie strictly between two places, both in samples from the left of the bitmap.
+    private static void AddSpan(float from, float to, Span<byte> rowHits)
+    {
+        int first = Math.Max(0, (int)MathF.Floor(from - 0.5f) + 1);
+        int last = Math.Min((rowHits.Length * SubSamples) - 1, (int)MathF.Ceiling(to - 0.5f) - 1);
+        if (first > last)
+        {
+            return;
+        }
+
+        int firstPixel = first >> SubShift;
+        int lastPixel = last >> SubShift;
+        if (firstPixel == lastPixel)
+        {
+            rowHits[firstPixel] += (byte)(last - first + 1);
+            return;
+        }
+
+        rowHits[firstPixel] += (byte)(SubSamples - (first & (SubSamples - 1)));
+        for (int px = firstPixel + 1; px < lastPixel; px++)
+        {
+            rowHits[px] += SubSamples;
+        }
+
+        rowHits[lastPixel] += (byte)((last & (SubSamples - 1)) + 1);
+    }
+
+    // Turns the hits of a row of pixels into coverage; what is all but full counts as full.
+    private static void WriteRow(ReadOnlySpan<byte> rowHits, Span<byte> alpha)
+    {
+        for (int px = 0; px < rowHits.Length; px++)
+        {
+            int coverage = rowHits[px] * 255 / (SubSamples * SubSamples);
+            alpha[px] = coverage >= 245 ? byte.MaxValue : (byte)coverage;
+        }
     }
 
     private readonly record struct ScanEdge(float MinY, float MaxY, float XAtMinY, float DxPerY, int Dir);

@@ -140,7 +140,8 @@ public sealed class ProceduralWorldGenerator : IWorldGenerator, IWildBalloonSite
         _balloons = new WildBalloonResolver(seed, this, _rivers, _landmarks, _caves, _spawn);
         _outposts = new OutpostResolver(seed, this, _rivers, _landmarks, _caves, _balloons, _spawn);
         PlaceNeighbours neighbours = new(_landmarks, _caves, _balloons, _outposts, _spawn);
-        _places = [new InnSites(seed, this, _rivers, neighbours, this.Structures)];
+        InnSites inns = new(seed, this, _rivers, neighbours, this.Structures);
+        _places = [inns, new LighthouseSites(seed, this, _rivers, neighbours, inns)];
         _sites = new SitePrewarmer(_landmarks, _caves, _balloons, _outposts, _places);
 
         List<ITileStage> tileStages = [elevation, new ClimateStage(seed), new HydrologyStage(seed, _rivers), new BiomeStage(seed)];

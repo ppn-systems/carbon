@@ -17,6 +17,7 @@ dotnet run --project tools/worldgen-preview/Carbon.WorldgenPreview -c Release --
   - green: swamp village
   - red: mountain shrine
   - white: other landmarks
+- Lone places are marked and counted too: purple for an inn, white for a lighthouse.
 
 The default run builds every river region in the window and takes one to two minutes.
 
