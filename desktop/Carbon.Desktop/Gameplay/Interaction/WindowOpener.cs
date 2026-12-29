@@ -57,6 +57,9 @@ internal sealed class WindowOpener(IWorldSession session, HudOverlayRenderer hud
             case InteractionKind.BountyBoard:
                 _hud.BountyBoardWindow.Open(_session, target.TileX, target.TileY);
                 return true;
+            case InteractionKind.InnBoard:
+                _hud.InnBoardWindow.Open(_session, target.TileX, target.TileY);
+                return true;
             case InteractionKind.SkillMaster:
                 _hud.SkillMasterWindow.Open(target.NetworkId);
                 return true;

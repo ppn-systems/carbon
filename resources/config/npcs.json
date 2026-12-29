@@ -122,6 +122,14 @@
       "capabilities": [
         "Festival"
       ]
+    },
+    {
+      "archetypeId": 218,
+      "code": "innkeeper",
+      "name": "Innkeeper",
+      "level": 12,
+      "radius": 8.0,
+      "capabilities": ["Trader"]
     }
   ]
 }

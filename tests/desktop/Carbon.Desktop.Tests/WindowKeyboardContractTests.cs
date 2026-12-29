@@ -65,6 +65,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         [nameof(FurnaceWindow)] = null,
         [nameof(ChestWindow)] = null,
         [nameof(BountyBoardWindow)] = null,
+        [nameof(InnBoardWindow)] = null,
         [nameof(CodexWindow)] = "codex",
         [nameof(PetsWindow)] = "pets",
         [nameof(SkillMasterWindow)] = null,
@@ -532,6 +533,9 @@ public sealed class WindowKeyboardContractTests : IDisposable
                 break;
             case nameof(BountyBoardWindow):
                 _hud.State.Windows.Open(_hud.BountyBoardWindow);
+                break;
+            case nameof(InnBoardWindow):
+                _hud.InnBoardWindow.Show(0, 0, default);
                 break;
             case nameof(CodexWindow):
                 _hud.State.Windows.Open(_hud.CodexWindow);

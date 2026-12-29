@@ -3,7 +3,7 @@
   "id": "drying_strings",
   "displayName": "Maize And Garlic",
   "on": "wall",
-  "homes": ["home"],
+  "homes": ["home", "inn"],
   "walls": ["plaster", "clay"],
   "palette": {
     "cord": "#5A3B24",

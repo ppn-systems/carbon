@@ -206,7 +206,7 @@ internal static class MinimapIconCollector
             int chunkX = Chunk2D.ToChunkCoord(place.TileX);
             int chunkY = Chunk2D.ToChunkCoord(place.TileY);
             if (place.Type is MapLandmarkKind.Balloon or MapLandmarkKind.Motherlode or MapLandmarkKind.OutpostHeld
-                    or MapLandmarkKind.OutpostFreed && chunkX >= minX && chunkX <= maxX && chunkY >= minY && chunkY <= maxY)
+                    or MapLandmarkKind.OutpostFreed or MapLandmarkKind.Inn && chunkX >= minX && chunkX <= maxX && chunkY >= minY && chunkY <= maxY)
             {
                 Vector2 p = view.Project(place.TileX + 0.5f, place.TileY + 0.5f);
                 MinimapIconKind kind = SignOf(place.Type);
@@ -224,6 +224,11 @@ internal static class MinimapIconCollector
         if (place == MapLandmarkKind.OutpostHeld)
         {
             return MinimapIconKind.OutpostHeld;
+        }
+
+        if (place == MapLandmarkKind.Inn)
+        {
+            return MinimapIconKind.Inn;
         }
 
         if (place == MapLandmarkKind.OutpostFreed)

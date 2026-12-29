@@ -3,7 +3,7 @@
   "id": "water_jars",
   "displayName": "Water Jars",
   "on": "deck",
-  "homes": ["home", "smithy", "shop"],
+  "homes": ["home", "smithy", "shop", "inn"],
   "walls": ["clay"],
   "palette": {
     "pot": "#A85434",
