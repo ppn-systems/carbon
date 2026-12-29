@@ -88,6 +88,21 @@ internal sealed class UndergroundBaker(ChunkGroundSampler tiles)
         }
 
         FloorShadePainter.Paint(in canvas, in around);
+        this.PaintOnFloor(in canvas);
+    }
+
+    // The pool of a thin fall lies on the floor below its wall.
+    private void PaintOnFloor(in TileCanvas canvas)
+    {
+        for (int i = 0; i < _landmarkCount; i++)
+        {
+            CaveLandmark landmark = _landmarks[i];
+            if (landmark.Kind == CaveLandmarkKind.ThinFall && canvas.TileY == landmark.TileY + 1 &&
+                canvas.TileX >= landmark.TileX && canvas.TileX < landmark.TileX + landmark.Width)
+            {
+                CaveLandmarkPainter.Paint(in canvas, in landmark);
+            }
+        }
     }
 
     private void PaintInWall(in TileCanvas canvas, in RockNeighbourhood around)

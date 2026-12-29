@@ -93,25 +93,28 @@ internal sealed class CaveEffects
         at.X > view.X - LightSpan && at.X < view.X + view.Width + LightSpan &&
         at.Y > view.Y - LightSpan && at.Y < view.Y + view.Height + LightSpan;
 
-    // Bright drops run down the three threads of the fall, and the foam at its foot stirs.
+    // Bright drops run down the threads of the fall, and the foam at its foot stirs.
     private static void Water(GeometryBatch batch, Vector2 corner, float scale, float time)
     {
-        ReadOnlySpan<float> threads = [57f, 67.5f, 74f];
-        for (int t = 0; t < threads.Length; t++)
+        for (int thread = 0; thread < ThinFallShape.Threads; thread++)
         {
+            int top = ThinFallShape.Top(thread);
             for (int i = 0; i < 3; i++)
             {
-                float age = ((time / FallSeconds) + (i / 3f) + (t * 0.21f)) % 1f;
+                float age = ((time / FallSeconds) + (i / 3f) + (thread * 0.21f)) % 1f;
+                int row = top + (int)(age * age * (ThinFallShape.Foot - top - 2));
+                (int left, int width) = ThinFallShape.Span(thread, row);
                 batch.FillRectangle(
-                    new RectangleF(corner.X + (threads[t] * scale), corner.Y + ((4.5f + (age * age * 30f)) * scale), Cell, Cell * 2f),
+                    new RectangleF(corner.X + ((left + (width / 2)) * Cell * scale), corner.Y + (row * Cell * scale), Cell, Cell * 2f),
                     s_drop);
             }
         }
 
-        for (int i = 0; i < 4; i++)
+        ReadOnlySpan<(int X, int Y)> foam = [(32, 22), (40, 19), (47, 20), (54, 22)];
+        for (int i = 0; i < foam.Length; i++)
         {
-            float x = 48f + (i * 9f) + (MathF.Sin((time * 5f) + (i * 1.7f)) * 3f);
-            batch.FillRectangle(new RectangleF(corner.X + (x * scale), corner.Y + (36f * scale), Cell * 2f, Cell), s_drop);
+            float x = foam[i].X + MathF.Round(MathF.Sin((time * 5f) + (i * 1.7f)) * 1.5f);
+            batch.FillRectangle(new RectangleF(corner.X + (x * Cell * scale), corner.Y + (foam[i].Y * Cell * scale), Cell * 2f, Cell), s_drop);
         }
     }
 

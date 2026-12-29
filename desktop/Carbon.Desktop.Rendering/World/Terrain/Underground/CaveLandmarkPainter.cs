@@ -8,12 +8,10 @@ namespace Carbon.Desktop.Rendering.World.Terrain.Underground;
 
 /// <summary>
 /// The four landmarks of a cave, each four tiles wide and as high as the wall it is in: (x, y) below are from the top left
-/// of the wall, 128 by 40.
+/// of the wall, 128 by 40. The pool of a thin fall alone reaches further, into the floor below.
 /// </summary>
 internal static class CaveLandmarkPainter
 {
-    private static readonly ColorRgba s_hollow = new(0x12, 0x11, 0x20);
-    private static readonly ColorRgba s_bone = new(0xD8, 0xD2, 0xBE);
     private static readonly ColorRgba s_boneShade = new(0x8E, 0x88, 0x8C);
     private static readonly ColorRgba s_crystalDeep = new(0x3A, 0x45, 0x9C);
     private static readonly ColorRgba s_crystal = new(0x5F, 0x86, 0xE0);
@@ -22,8 +20,6 @@ internal static class CaveLandmarkPainter
     private static readonly ColorRgba s_rootLit = new(0x7E, 0x62, 0x58);
     private static readonly ColorRgba s_cap = new(0x2F, 0xB8, 0x9C);
     private static readonly ColorRgba s_capLit = new(0xB6, 0xF5, 0xDD);
-    private static readonly ColorRgba s_water = new(0x4C, 0x86, 0xB8);
-    private static readonly ColorRgba s_waterLit = new(0xB8, 0xDC, 0xF2);
 
     /// <summary>Paints what of the landmark lies on the canvas.</summary>
     public static void Paint(in TileCanvas canvas, in CaveLandmark landmark)
@@ -33,7 +29,7 @@ internal static class CaveLandmarkPainter
         switch (landmark.Kind)
         {
             case CaveLandmarkKind.GiantRibs:
-                Ribs(in canvas, x, y);
+                GiantRibsPainter.Paint(new TileCells(canvas, x, y));
                 break;
             case CaveLandmarkKind.CrystalVein:
                 Crystals(in canvas, x, y);
@@ -42,7 +38,7 @@ internal static class CaveLandmarkPainter
                 Roots(in canvas, x, y);
                 break;
             case CaveLandmarkKind.ThinFall:
-                Fall(in canvas, x, y);
+                ThinFallPainter.Paint(new TileCells(canvas, x, y));
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(landmark), landmark.Kind, "Unknown landmark.");
@@ -51,38 +47,6 @@ internal static class CaveLandmarkPainter
 
     private static void Box(in TileCanvas canvas, float x, float y, float width, float height, ColorRgba color) =>
         canvas.Fill(x, y, x + width, y + height, color);
-
-    // A spine along the top and five ribs that bow out from it and curve back in to a point, shorter towards the tail.
-    private static void Ribs(in TileCanvas canvas, float x, float y)
-    {
-        Box(in canvas, x + 7.5f, y + 4.5f, 111f, 34.5f, s_hollow);
-        for (int i = 0; i < 9; i++)
-        {
-            Box(in canvas, x + 10.5f + (i * 12f), y + 6f, 9f, 4.5f, s_bone);
-            Box(in canvas, x + 13.5f + (i * 12f), y + 4.5f, 3f, 1.5f, s_bone);
-            Box(in canvas, x + 10.5f + (i * 12f), y + 9f, 9f, 1.5f, s_boneShade);
-        }
-
-        for (int i = 0; i < 5; i++)
-        {
-            float at = x + 27f + (i * 21f);
-            float deep = 1f - (i * 0.11f);
-            Rib(in canvas, at, y + 10.5f, deep);
-        }
-    }
-
-    // One rib as steps of bone: out to the left, down, and in again.
-    private static void Rib(in TileCanvas canvas, float x, float y, float deep)
-    {
-        ReadOnlySpan<float> bow = [0f, -4.5f, -7.5f, -9f, -9f, -7.5f, -4.5f, 0f, 3f];
-        for (int i = 0; i < bow.Length; i++)
-        {
-            float width = i < 6 ? 6f : (i < 8 ? 4.5f : 3f);
-            float top = y + (i * 3f * deep);
-            Box(in canvas, x + bow[i], top, width, 3f, s_bone);
-            Box(in canvas, x + bow[i] + width, top + 1.5f, 1.5f, 3f, s_boneShade);
-        }
-    }
 
     // A seam of crystal running askew through the rock, with three clusters standing out of it.
     private static void Crystals(in TileCanvas canvas, float x, float y)
@@ -140,20 +104,5 @@ internal static class CaveLandmarkPainter
         Box(in canvas, x, y - 3f, width, 3f, s_cap);
         Box(in canvas, x + 1.5f, y - 4.5f, width - 3f, 1.5f, s_cap);
         Box(in canvas, x + 1.5f, y - 3f, 3f, 1.5f, s_capLit);
-    }
-
-    // Water over a lip in the crest, three threads of it, into foam at the foot.
-    private static void Fall(in TileCanvas canvas, float x, float y)
-    {
-        Box(in canvas, x + 45f, y, 39f, 39f, s_hollow);
-        Box(in canvas, x + 51f, y, 27f, 4.5f, s_water);
-        Box(in canvas, x + 51f, y, 27f, 1.5f, s_waterLit);
-        Box(in canvas, x + 54f, y + 4.5f, 7.5f, 33f, s_water);
-        Box(in canvas, x + 64.5f, y + 4.5f, 6f, 33f, s_water);
-        Box(in canvas, x + 73.5f, y + 4.5f, 3f, 33f, s_water);
-        Box(in canvas, x + 55.5f, y + 4.5f, 1.5f, 33f, s_waterLit);
-        Box(in canvas, x + 66f, y + 13.5f, 1.5f, 18f, s_waterLit);
-        Box(in canvas, x + 45f, y + 36f, 39f, 3f, s_waterLit);
-        Box(in canvas, x + 42f, y + 39f, 46.5f, 1.5f, s_water);
     }
 }
