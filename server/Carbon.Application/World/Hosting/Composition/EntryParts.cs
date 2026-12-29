@@ -10,7 +10,7 @@ internal sealed class EntryParts
     public EntryParts(WorldBlueprint built)
     {
         PlayerEntryService entry = new(built.Ground.Simulation, built.Ground.Tables, built.Character.DerivedStats, built.Character.Needs, built.Character.StatusEffects, built.Ground.BagReplicator);
-        AdmissionGate admission = new(built.Ground.Players, built.Lifecycle.Record, built.Lifecycle.Departure, built.Arena.Arenas);
+        AdmissionGate admission = new(built.Ground.Players, built.Lifecycle.Record, built.Lifecycle.Departure, built.Arena.WayHome);
         LookChoice looks = new(built.Ground.Tables, built.Ground.Time);
         PlayerExploration exploration = new(built.Ground.Traits, built.Ground.ChunkWorld, built.Character.Codex, built.Character.QuestGoals, built.Settlement.Population, built.Dependencies.TileSize);
         EntryDescription description = new(

@@ -2,6 +2,7 @@
 
 using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Entropy;
+using Carbon.Application.World.Monsters;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Economy.Rift;
 using Carbon.Items.Rift;
@@ -12,7 +13,7 @@ using Carbon.Application.World.Hosting;
 namespace Carbon.Application.World.Rift;
 
 /// <summary>The monsters of a zone: raised room by room and swept out. Call under the rift world's lock.</summary>
-internal sealed class RiftWaves(ArenaGrounds grounds, GameplayEntropy entropy, WorldTicks ticks, RiftModifierEffects effects)
+internal sealed class RiftWaves(ArenaMonsters monsters, MonsterBirths births, GameplayEntropy entropy, WorldTicks ticks, RiftModifierEffects effects)
 {
     private ulong _ordinal;
 
@@ -24,7 +25,7 @@ internal sealed class RiftWaves(ArenaGrounds grounds, GameplayEntropy entropy, W
         for (int room = 0; room < RiftArenaLayout.RoomsPerZone; room++)
         {
             (int x, int y) = RiftArenaLayout.GetOrigin(zone, room);
-            grounds.ClearSquare(x, y, RiftArenaLayout.RoomSize);
+            monsters.ClearSquare(x, y, RiftArenaLayout.RoomSize);
         }
     }
 
@@ -63,7 +64,7 @@ internal sealed class RiftWaves(ArenaGrounds grounds, GameplayEntropy entropy, W
             this.Spawn(run, ordinal++, band.Monsters[random.NextInt(0, band.Monsters.Count)], level, MonsterRank.Normal, members);
         }
 
-        grounds.BindSpawned();
+        births.BindSpawned();
         run.MonstersLeft = ordinal;
     }
 
@@ -71,7 +72,7 @@ internal sealed class RiftWaves(ArenaGrounds grounds, GameplayEntropy entropy, W
     {
         (int x, int y) = RiftArenaLayout.GetOrigin(run.Zone, run.Room);
         (float health, float damage, float speed) = effects.MonsterScales(run);
-        grounds.SpawnMonster(
+        monsters.SpawnMonster(
             monsterId,
             level,
             rank,

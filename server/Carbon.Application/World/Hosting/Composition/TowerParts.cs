@@ -8,7 +8,7 @@ namespace Carbon.Application.World.Hosting.Composition;
 /// <summary>Makes the Tower Keeper's desk of a world and, in the tower world, the tower (ADR-095).</summary>
 internal sealed class TowerParts
 {
-    public TowerParts(WorldBlueprint built, ArenaGrounds arenas)
+    public TowerParts(WorldBlueprint built, ArenaMonsters monsters, ArenaWayHome wayHome)
     {
         TowerLedger ledger = built.Ground.Shared.TowerLedger;
         TowerKeeperReach reach = new(built.Ground.LivingPlayers, built.Ground.NpcReach, built.Ground.Tables);
@@ -21,14 +21,14 @@ internal sealed class TowerParts
 
         WorldTicks ticks = new(built.Ground.Clock, built.Dependencies.TickRate);
         TowerRuns runs = new(built.Dependencies.TileSize);
-        TowerWaves waves = new(arenas, built.Ground.Entropy, ticks);
+        TowerWaves waves = new(monsters, built.Defence.MonsterBirths, built.Ground.Entropy, ticks);
         TowerReports reports = new(built.Ground.Outbound, ticks);
         TowerClimbers climbers = new(built.Ground.Simulation, built.Character.StatusEffects);
-        TowerRunEnds ends = new(runs, waves, reports, climbers, built.Ground.Players, arenas);
-        TowerFloorClears clears = new(ledger, arenas, built.Character.PlayerDeeds, built.Ground.Players);
-        TowerCensus census = new(runs, built.Ground.Players, built.Ground.ActorsByNetworkId, built.Ground.Simulation, arenas);
+        TowerRunEnds ends = new(runs, waves, reports, climbers, built.Ground.Players, wayHome);
+        TowerFloorClears clears = new(ledger, wayHome, built.Character.PlayerDeeds, built.Ground.Players);
+        TowerCensus census = new(runs, built.Ground.Players, built.Ground.ActorsByNetworkId, built.Ground.Simulation, wayHome);
         this.Tower = new TowerService(runs, census, new TowerRunStep(ends, waves, reports, clears, ticks), built.Ground.Tables);
-        this.Admission = new TowerAdmission(built.Gate, runs, ends, built.Ground.Players, arenas, built.Ground.Tables, ticks);
+        this.Admission = new TowerAdmission(built.Gate, runs, ends, built.Ground.Players, wayHome, built.Ground.Tables, ticks);
         this.Fates = new TowerFates(runs, ends, climbers);
     }
 
