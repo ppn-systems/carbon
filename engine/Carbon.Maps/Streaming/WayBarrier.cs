@@ -24,6 +24,7 @@ internal readonly struct WayBarrier(RayTerrain terrain, uint terrainMask) : IRay
         // Only solid ground has anything for a deck to carry a body over.
         bool deck = tile.IsSolid && !TerrainMask.IsWaterBound(terrainMask) && terrain.Decks.IsBridgeAt(x, y);
         return ClosedGround.Closes(tile, deck, terrainMask) ||
-            ((x != fromX || y != fromY) && !terrain.Walkability.CanTraverse(fromX, fromY, x, y, terrainMask));
+            ((x != fromX || y != fromY) && !terrain.Walkability.CanTraverse(
+                fromX, fromY, terrain.Ground.PeekTile(fromX, fromY), x, y, in tile, terrainMask));
     }
 }
