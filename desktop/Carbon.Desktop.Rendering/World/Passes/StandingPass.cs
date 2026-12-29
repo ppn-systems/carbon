@@ -6,12 +6,15 @@ using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Props;
+using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Rendering.World.Passes;
 
 /// <summary>Draws everything that stands, north to south.</summary>
-internal sealed class StandingPass(PropsPainter props, FiguresPainter figures, HousesPass houses, HeroSight sight, LoadedArt art, GrassBend grass)
+internal sealed class StandingPass(
+    PropsPainter props, FiguresPainter figures, HousesPass houses, LighthouseRenderer lighthouses, HeroSight sight, LoadedArt art,
+    GrassBend grass)
 {
     public void Draw(in WorldFrame frame, GeometryBatch batch, List<PointLight> lights, DepthOrder order)
     {
@@ -40,6 +43,9 @@ internal sealed class StandingPass(PropsPainter props, FiguresPainter figures, H
                     break;
                 case DepthKind.HouseLayer:
                     houses.DrawLayer(in frame, batch, key.Index);
+                    break;
+                case DepthKind.Lighthouse:
+                    lighthouses.DrawTower(in frame, batch, key.Index);
                     break;
                 default:
                     break;

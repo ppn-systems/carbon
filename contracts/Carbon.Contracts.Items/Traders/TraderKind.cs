@@ -28,4 +28,7 @@ public enum TraderKind : byte
 
     /// <summary>The keeper of a wayfarer inn (food and torches; buys nothing).</summary>
     Innkeeper = 7,
+
+    /// <summary>The old angler at a lighthouse, who buys fish and sells bait (ADR-210 D5).</summary>
+    Angler = 8,
 }

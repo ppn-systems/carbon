@@ -15,7 +15,6 @@ namespace Carbon.Maps.Landmarks.Places;
 /// </summary>
 public abstract class PlaceSites
 {
-    private const int Candidates = 640;
     private const int MaxCachedCells = 2048;
 
     private readonly ulong _seed;
@@ -80,8 +79,17 @@ public abstract class PlaceSites
     /// <summary>Gets how many times a cell's tiles are gone through, the most wanted ground first.</summary>
     private protected virtual int Passes => 1;
 
+    /// <summary>Gets how many tiles of a cell are tried on one pass.</summary>
+    private protected virtual int Candidates => 640;
+
     /// <summary>Gets whether a place of this kind can stand on the tile, on one pass through the cell's tiles.</summary>
     private protected abstract bool Fits(int tileX, int tileY, int pass);
+
+    /// <summary>
+    /// Tries a hashed tile. A kind that stands on a line, such as a shore, moves the tile to where it fits and says in
+    /// the variant which way it lies.
+    /// </summary>
+    private protected virtual bool TryFit(ref int tileX, ref int tileY, ref byte variant, int pass) => this.Fits(tileX, tileY, pass);
 
     /// <summary>Gets whether a cell is cached or being computed.</summary>
     internal bool HasCell(int cellX, int cellY) => _cells.Contains(cellX, cellY);
@@ -95,12 +103,12 @@ public abstract class PlaceSites
         for (int pass = 0; pass < this.Passes; pass++)
         {
             DeterministicRandom rng = new(SpatialHash.MixCell(_seed, cellX, cellY));
-            for (int candidate = 0; candidate < Candidates; candidate++)
+            for (int candidate = 0; candidate < this.Candidates; candidate++)
             {
                 int x = (cellX * this.CellTiles) + this.CellMargin + rng.NextInt(0, this.Span);
                 int y = (cellY * this.CellTiles) + this.CellMargin + rng.NextInt(0, this.Span);
                 byte variant = (byte)rng.NextInt(0, 4);
-                if (this.Fits(x, y, pass))
+                if (this.TryFit(ref x, ref y, ref variant, pass))
                 {
                     return new PlaceSite(true, x, y, variant);
                 }

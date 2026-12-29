@@ -60,6 +60,7 @@ public sealed class TradeModalWidget
         TraderKind.Provisioner => GameText.Get("trade.title_provisioner"),
         TraderKind.ScrollMerchant => GameText.Get("trade.title_scroll_merchant"),
         TraderKind.Innkeeper => GameText.Get("trade.title_innkeeper"),
+        TraderKind.Angler => GameText.Get("trade.title_angler"),
         // Only the wandering trader has no kind of its own (ADR-089 D5: it sells and never buys).
         TraderKind.None => GameText.Get("trade.title_wanderer"),
         TraderKind.General or _ => GameText.Get("trade.title_general"),
