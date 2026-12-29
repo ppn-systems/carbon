@@ -2,7 +2,6 @@
 
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Smelting;
 using Carbon.Application.World.Storage;
 using Carbon.Maps.Streaming;
 
@@ -14,7 +13,7 @@ namespace Carbon.Application.World.Players;
 /// </summary>
 internal sealed class ConnectionRelease(
     BuildOrders building,
-    FurnaceWatchers furnaces,
+    IContainerViews furnaces,
     ChestWindows chests,
     StorageWatchers storage,
     AoiReplicator replication,

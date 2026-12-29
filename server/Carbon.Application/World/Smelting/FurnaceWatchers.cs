@@ -25,7 +25,7 @@ internal sealed class FurnaceWatchers(
     BurningFurnaces burning,
     WorldTables tables,
     OutboundTickBuffer outbound,
-    ushort tickRate)
+    ushort tickRate) : IContainerViews
 {
     private readonly FurnaceReach _reach = reach ?? throw new ArgumentNullException(nameof(reach));
     private readonly FurnaceTiles _tiles = tiles ?? throw new ArgumentNullException(nameof(tiles));
