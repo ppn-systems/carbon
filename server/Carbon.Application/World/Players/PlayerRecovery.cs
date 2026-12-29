@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Enchanting;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Simulation.ECS.Components;
@@ -15,7 +14,7 @@ namespace Carbon.Application.World.Players;
 /// Call under the world lock.
 /// </summary>
 internal sealed class PlayerRecovery(
-    SelfMendingGear mending,
+    IGearMending mending,
     WorldSimulation simulation,
     NeedsActivityReport activity,
     StatusEffectService statusEffects,

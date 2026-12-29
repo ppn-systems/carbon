@@ -13,7 +13,7 @@ using Carbon.Items.Enhancement;
 namespace Carbon.Application.World.Enchanting;
 
 /// <summary>The worn gear that mends itself by its Renewal Weave lines (ADR-052).</summary>
-internal sealed class SelfMendingGear(WorldTables tables, BagReplicator replicator, ICharacterChanges changes, BagLocks bags)
+internal sealed class SelfMendingGear(WorldTables tables, BagReplicator replicator, ICharacterChanges changes, BagLocks bags) : IGearMending
 {
     /// <summary>Seconds between two Renewal Weave repairs.</summary>
     private const float MendIntervalSeconds = 60f;
