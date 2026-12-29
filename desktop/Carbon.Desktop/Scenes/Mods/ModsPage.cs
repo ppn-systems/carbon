@@ -105,7 +105,7 @@ internal sealed class ModsPage : IMenuPage, IDisposable
         float rightX = sideMargin + colW + colGap;
 
         float searchW = MathF.Min(460f, totalW * 0.55f);
-        _searchField.Bounds = new RectangleF((width - searchW) * 0.5f, 54f, searchW, 34f);
+        _searchField.Bounds = new RectangleF((width - searchW) * 0.5f, 60f, searchW, 34f);
 
         _board.Layout(leftX, rightX, colW, bandTop, bandBottom);
 

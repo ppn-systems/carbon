@@ -119,7 +119,7 @@ internal sealed class WorldListPage : IMenuPage
     {
         _focus.Sync();
         float searchW = 480f;
-        _search.Bounds = new RectangleF(MathF.Floor((width - searchW) * 0.5f), 54f, searchW, 38f);
+        _search.Bounds = new RectangleF(MathF.Floor((width - searchW) * 0.5f), 60f, searchW, 38f);
 
         float listX = MathF.Floor((width - ListWidth) * 0.5f);
         float startY = bandTop + 14f;

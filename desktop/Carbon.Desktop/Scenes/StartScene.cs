@@ -199,7 +199,7 @@ internal sealed class StartScene : MenuScene
     {
         if (_unsaved is { } unsaved)
         {
-            unsaved.DrawTexts(spriteBatch, font);
+            unsaved.DrawTexts(spriteBatch, font, this.Flow.Ui.FontSet?.Heading ?? font);
             return;
         }
 

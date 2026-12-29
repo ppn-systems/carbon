@@ -68,10 +68,10 @@ internal sealed class UnsavedWorldDialog
         _ok.DrawSkin(spriteBatch, skin);
     }
 
-    public void DrawTexts(SpriteBatch spriteBatch, BitmapFont font)
+    public void DrawTexts(SpriteBatch spriteBatch, BitmapFont font, BitmapFont heading)
     {
         RectangleF line = new(_card.X + Padding, _card.Y + Padding, _card.Width - (Padding * 2f), LineHeight);
-        UiText.DrawCenteredText(spriteBatch, font, GameText.Get("login.world_unsaved_title"), in line, UiPalette.DangerText, UiPalette.TextOutline, 1.15f);
+        UiText.DrawCenteredText(spriteBatch, heading, GameText.Get("login.world_unsaved_title"), in line, UiPalette.DangerText, UiPalette.TextOutline, 1f);
         for (int i = 0; i < _lines.Length; i++)
         {
             line = new RectangleF(line.X, line.Y + LineHeight, line.Width, LineHeight);
