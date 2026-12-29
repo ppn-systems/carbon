@@ -38,6 +38,7 @@ public sealed class ItemUseRulesTests
         SyncedFoodCatalog foods = new();
         foods.Apply(ShippedConfig.Catalog("food", "needs")).Should().BeTrue();
         items.Apply(ShippedConfig.Catalog("items", "recipes", "enhancement", "repair")).Should().BeTrue();
+        _world.WorldKind.Returns(WorldKind.Overworld);
         _world.Foods.Returns(foods);
         _world.Needs.EatProgress.Returns(-1f);
         _world.Needs.MaxFood.Returns(100f);
@@ -183,6 +184,34 @@ public sealed class ItemUseRulesTests
             widget.TryHitTestHotbar(new Vector2(rect.X + 1f, rect.Y + 1f), 1280, 720, out byte left).Should().BeTrue();
             widget.TryHitTestHotbar(new Vector2(rect.Right - 1f, rect.Bottom - 1f), 1280, 720, out byte right).Should().BeTrue();
             (left, right).Should().Be(((byte)i, (byte)i));
+        }
+    }
+
+    [Theory]
+    [InlineData("small_health_potion", "skyhaven", true)]
+    [InlineData("bread", "skyhaven", true)]
+    [InlineData("home_recall_scroll", "skyhaven", true)]
+    [InlineData("war_horn", "skyhaven", true)]
+    [InlineData("marrow_cleansing_elixir", "skyhaven", true)]
+    [InlineData("scroll_whirlwind", "skyhaven", false)]
+    [InlineData("firework_tet", "skyhaven", false)]
+    [InlineData("small_health_potion", "warfield", false)]
+    public void Town_SaysWhatCannotBeUsedThere(string code, string worldId, bool refused)
+    {
+        _world.WorldKind.Returns(WorldKind.TownHub);
+        _world.WorldId.Returns(worldId);
+        this.Hold(code);
+
+        HudNotice? notice = this.Refusal();
+
+        HudNotice town = HudNotice.Warning(GameText.Get("hud.town.no_use"));
+        if (refused)
+        {
+            notice.Should().Be(town);
+        }
+        else
+        {
+            notice.Should().NotBe(town);
         }
     }
 

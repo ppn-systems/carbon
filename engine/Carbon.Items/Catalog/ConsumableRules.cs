@@ -49,6 +49,16 @@ public static class ConsumableRules
         return takesEffect ? ConsumableUseKind.Dose : ConsumableUseKind.None;
     }
 
+    /// <summary>
+    /// Gets whether a hand may use the item in a town. A town refuses every blow (ADR-109 D5): only a firework, which is
+    /// for the eyes, and a skill scroll, which is learned from, get through. The server and the client ask here.
+    /// </summary>
+    public static bool IsUsableInTown(ItemArchetype item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return item.Category == ItemCategory.Consumable && (item.Firework > 0 || item.UnlocksSkillId > 0);
+    }
+
     /// <summary>Gets whether the item is drunk: a consumable tagged <see cref="DrinkTag"/>.</summary>
     public static bool IsDrink(ItemCatalogEntry item)
     {

@@ -36,12 +36,12 @@ internal sealed class PlayerInputs(Lock gate, PlayerRegistry players, WorldTrait
         lock (gate)
         {
             if (!players.TryGetByConnection(connectionId, out PlayerState? state) || state.IsDead ||
-                (safeZone && !this.IsHoldingFireworkLocked(state, abilitySlot)))
+                (safeZone && !this.IsHoldingTownUsableLocked(state, abilitySlot)))
             {
                 return OpStatus.Forbidden;
             }
 
-            state.PendingAttackFireworkOnly = safeZone;
+            state.PendingAttackInTown = safeZone;
             state.HasPendingAttack = true;
             state.HeldAttackSlot = -1;
             state.PendingAttackTargetId = targetNetworkId;
@@ -51,7 +51,7 @@ internal sealed class PlayerInputs(Lock gate, PlayerRegistry players, WorldTrait
         }
     }
 
-    // ADR-109 D5: a town refuses every blow, but a firework is only for the eyes and the festival is held in one.
-    private bool IsHoldingFireworkLocked(PlayerState state, byte hotbarSlot) =>
-        hotbarSlot < 9 && hotbarSlot < state.Inventory.Capacity && kinds.IsFirework(state.Inventory.GetSlot(hotbarSlot));
+    // A skill cast is no hotbar slot, so a town refuses it here too.
+    private bool IsHoldingTownUsableLocked(PlayerState state, byte hotbarSlot) =>
+        hotbarSlot < 9 && hotbarSlot < state.Inventory.Capacity && kinds.IsUsableInTown(state.Inventory.GetSlot(hotbarSlot));
 }
