@@ -26,7 +26,12 @@ public sealed class CliffSurface
     {
         int tx = (int)MathF.Floor(position.X / _tileSize);
         int ty = (int)MathF.Floor(position.Y / _tileSize);
-        byte tileHeight = _ground.PeekTile(tx, ty).HeightLevel;
+        return this.HeightLevelAt(position, tx, ty, _ground.PeekTile(tx, ty).HeightLevel);
+    }
+
+    /// <summary>Gets what <see cref="HeightLevelAt(Vector2)"/> does, for one who has read the tile of the position already.</summary>
+    internal byte HeightLevelAt(Vector2 position, int tx, int ty, byte tileHeight)
+    {
         if (!this.TryGetCutCorner(tx, ty, tileHeight, out ChamferSide side, out byte lowerHeight))
         {
             return tileHeight;
