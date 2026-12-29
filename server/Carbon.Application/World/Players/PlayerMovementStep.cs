@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Needs;
-using Carbon.Application.World.Stamina;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Statuses;
 using Carbon.Maps.Hydrology;
@@ -21,7 +20,7 @@ internal sealed class PlayerMovementStep(
     PlayerRest rest,
     IBoatRiding boats,
     IMountRiding mounts,
-    StaminaService stamina,
+    IStaminaPool stamina,
     NeedsService needs)
 {
     /// <summary>Queues the move and spends the stamina.</summary>

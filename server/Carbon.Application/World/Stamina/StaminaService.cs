@@ -20,7 +20,7 @@ namespace Carbon.Application.World.Stamina;
 /// <see cref="StaminaMeter"/>, drains sprint and build work, regenerates after the delay (slower while moving, tired or
 /// hungry), and pushes exhaustion and refusals to the owning client. Runs inside the world tick lock.
 /// </summary>
-internal sealed class StaminaService
+internal sealed class StaminaService : IStaminaPool
 {
     private readonly WorldSimulation _simulation;
     private readonly OutboundTickBuffer _outbound;

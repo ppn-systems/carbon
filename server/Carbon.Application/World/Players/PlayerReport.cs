@@ -3,7 +3,6 @@
 using System.Numerics;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Stamina;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Simulation.Networking;
 
@@ -16,7 +15,7 @@ internal sealed class PlayerReport(
     PlayerUpdateReplicator updates,
     OwnerStatusSync statuses,
     IAirSync oxygen,
-    StaminaService stamina)
+    IStaminaPool stamina)
 {
     private const ulong StatsPeriodTicks = 10UL;
 
