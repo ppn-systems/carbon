@@ -259,8 +259,8 @@ internal sealed class PlayerState
     /// <summary>The season this player was last told in this world (ADR-109); -1 before the first update.</summary>
     public int ToldSeason { get; set; }
 
-    /// <summary>Gets or sets whether the pending attack input may only light a firework (a safe zone).</summary>
-    public bool PendingAttackFireworkOnly { get; set; }
+    /// <summary>Gets or sets whether the pending attack input was pressed in a town, where only some items act.</summary>
+    public bool PendingAttackInTown { get; set; }
     public uint EatingItemId { get; set; }
     public RestMode RestMode { get; set; }
 

@@ -86,8 +86,8 @@ internal sealed class PrimaryAction(
             return false;
         }
 
-        // A town lets nothing through but a firework (ADR-109 D5), whatever the slot holds by now.
-        if ((state.PendingAttackFireworkOnly && !_kinds.IsFirework(in held)) || _consumables.TryUse(state, in held))
+        // A town lets through only what a hand may use there, whatever the slot holds by now.
+        if ((state.PendingAttackInTown && !_kinds.IsUsableInTown(in held)) || _consumables.TryUse(state, in held))
         {
             return false;
         }
