@@ -53,6 +53,9 @@ internal static class PlayerSends
     public static void Stamina(in OutboundStaminaStatus m, OutboundBatch _, WorldSinks sinks) =>
         sinks.Players.SendStaminaStatus(m.ConnectionId, m.Exhausted, m.RefusalCount);
 
+    public static void Soak(in OutboundSoak m, OutboundBatch _, WorldSinks sinks) =>
+        sinks.Players.SendSoakChangedEvent(m.ConnectionId, m.Milliseconds);
+
     public static void StatusEffects(in OutboundStatusSync m, OutboundBatch batch, WorldSinks sinks) =>
         sinks.Statuses.SendStatusEffects(m.ConnectionId, CollectionsMarshal.AsSpan(batch.StatusEntries).Slice(m.Offset, m.Count));
 

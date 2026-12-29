@@ -180,6 +180,9 @@ internal sealed class WorldFeatures
     public required PlayerUpkeepStep Upkeep { get; init; }
     public required PlayerObservationStep Observation { get; init; }
     public required ShrineService Shrines { get; init; }
+
+    /// <summary>Gets the soaks in hot springs (ADR-213).</summary>
+    public required Springs.SpringSoaking Springs { get; init; }
     public required LingerService Linger { get; init; }
     public required AoiReplicator Replication { get; init; }
 

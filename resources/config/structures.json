@@ -1927,6 +1927,79 @@
       ]
     },
     {
+      "id": "hot_spring",
+      "type": "HotSpring",
+      "category": "Furniture",
+      "material": "Stone",
+      "passability": "Standable",
+      "rotatable": false,
+      "buildable": false,
+      "cost": [
+        {
+          "item": "stone_chunk",
+          "qty": 4
+        }
+      ],
+      "work": 200,
+      "hitPoints": 10000,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        7,
+        5
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "spring_lantern",
+      "type": "SpringLantern",
+      "category": "Furniture",
+      "material": "Stone",
+      "passability": "Impassable",
+      "lightRadius": 7,
+      "rotatable": false,
+      "buildable": false,
+      "cost": [
+        {
+          "item": "stone_chunk",
+          "qty": 4
+        }
+      ],
+      "work": 200,
+      "hitPoints": 10000,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        1,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
+      "id": "spring_bench",
+      "type": "SpringBench",
+      "category": "Furniture",
+      "material": "Wood",
+      "passability": "Impassable",
+      "rotatable": false,
+      "buildable": false,
+      "cost": [
+        {
+          "item": "stone_chunk",
+          "qty": 4
+        }
+      ],
+      "work": 200,
+      "hitPoints": 10000,
+      "toolTier": 1,
+      "affordance": "Light",
+      "size": [
+        2,
+        1
+      ],
+      "moveSpeed": 1.0
+    },
+    {
       "id": "lighthouse",
       "type": "Lighthouse",
       "category": "Furniture",

@@ -18,7 +18,7 @@ internal static class StructureNeighbours
     /// <summary>Whether a placed thing stands up from the floor, and so has a foot to shade.</summary>
     public static bool Stands(StructureTile structure) =>
         structure.Category is StructureCategory.Pillar or StructureCategory.Station or StructureCategory.Furniture &&
-        structure.Type is not (StructureKind.RugSmall or StructureKind.RugLarge or StructureKind.Painting or
+        structure.Type is not (StructureKind.RugSmall or StructureKind.RugLarge or StructureKind.HotSpring or StructureKind.Painting or
             StructureKind.Banner or StructureKind.Chandelier or StructureKind.FarmPlot or StructureKind.SpikeTrap or
             StructureKind.CaveEntrance or StructureKind.CaveExit or StructureKind.WallTorch);
 

@@ -34,10 +34,12 @@ internal sealed class ChunkMeshStore : IDisposable
         }
     }
 
-    /// <summary>Draws what stands on the chunk, if it has a mesh.</summary>
-    public void DrawStanding(long key)
+    /// <summary>
+    /// Draws what stands on the chunk, if it has a mesh; with <paramref name="wideOnly"/>, only if it holds a wide piece.
+    /// </summary>
+    public void DrawStanding(long key, bool wideOnly)
     {
-        if (this.TryGet(key, out BakedChunk chunk))
+        if (this.TryGet(key, out BakedChunk chunk) && (!wideOnly || chunk.HoldsWidePiece))
         {
             chunk.Mesh.DrawRaised();
         }

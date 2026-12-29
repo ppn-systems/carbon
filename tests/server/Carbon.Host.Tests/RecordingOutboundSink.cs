@@ -73,6 +73,11 @@ internal sealed class RecordingOutboundSink : TestSinks
 
     public List<(ulong ConnectionId, int Moved)> QuickStacks { get; } = [];
 
+    /// <summary>Gets the soaks told, in milliseconds; zero calls one off or ends it.</summary>
+    public List<uint> Soaks { get; } = [];
+
+    public override void SendSoakChangedEvent(ulong connectionId, uint milliseconds) => this.Soaks.Add(milliseconds);
+
     public List<(ulong ConnectionId, NearbyItemWire[] Items)> NearbyStorages { get; } = [];
 
     public override void SendQuickStack(ulong connectionId, int moved) => this.QuickStacks.Add((connectionId, moved));

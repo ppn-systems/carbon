@@ -255,6 +255,7 @@ public sealed partial class OutboundSinkBytesTests
         pin("TreasureChangedEvent", () => sinks.Treasure.SendTreasureChangedEvent(Connection, (TreasureEvent)1, 2, 3, 4, 5));
         pin("ShrineChangedEvent", () => sinks.Shrines.SendShrineChangedEvent(Connection, (ShrinePhase)1, [new() { TileX = 3, TileY = 5 }, new() { TileX = 4, TileY = 6 }]));
         pin("JourneyChangedEvent", () => sinks.Players.SendJourneyChangedEvent(Connection, (JourneyPhase)1, (JourneyKind)2, (JourneyStop)3, (JourneyGoal)4, 5UL, 6000U));
+        pin("SoakChangedEvent", () => sinks.Players.SendSoakChangedEvent(Connection, 10_000U));
         pin("NightSleepChangedEvent", () => sinks.Players.SendNightSleepChangedEvent(Connection, NightSleepState.Offered));
     }
 

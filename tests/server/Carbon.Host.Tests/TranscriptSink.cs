@@ -108,6 +108,9 @@ internal sealed class TranscriptSink : TestSinks
     public override void SendShrineChangedEvent(ulong connectionId, ShrinePhase phase, ShrineTileWire[] used) =>
         this.Record(nameof(SendShrineChangedEvent), connectionId, phase, used);
 
+    public override void SendSoakChangedEvent(ulong connectionId, uint milliseconds) =>
+        this.Record(nameof(SendSoakChangedEvent), connectionId, milliseconds);
+
     public override void SendQuestChangedEvent(ulong connectionId, CharacterQuest quest) =>
         this.Record(nameof(SendQuestChangedEvent), connectionId, quest);
 

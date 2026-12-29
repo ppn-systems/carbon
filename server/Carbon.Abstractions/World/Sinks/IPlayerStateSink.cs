@@ -35,6 +35,9 @@ public interface IPlayerStateSink
     /// </summary>
     void SendStaminaStatus(ulong connectionId, bool exhausted, uint refusalCount);
 
+    /// <summary>Tells a player that their soak count started, or with 0 that it ended (ADR-213).</summary>
+    void SendSoakChangedEvent(ulong connectionId, uint milliseconds);
+
     /// <summary>
     /// Tells a player that something no request is waiting on was refused, as the reply to <paramref name="requestOpCode"/>
     /// would.

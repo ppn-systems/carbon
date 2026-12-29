@@ -67,6 +67,15 @@ internal sealed class LocalStatsSession(
         }
     }
 
+    /// <summary>Takes the server's count of the hero's soak in a hot spring.</summary>
+    public void OnSoakChangedEvent(SoakChangedEvent pkt)
+    {
+        lock (_world.Gate)
+        {
+            _local.Needs.Take(pkt);
+        }
+    }
+
     /// <summary>Tells of somebody's upgrade.</summary>
     public void OnEnhancementAnnouncedEvent(EnhancementAnnouncedEvent pkt)
     {
@@ -90,6 +99,7 @@ internal sealed class LocalStatsSession(
     {
         subscriptions.Add(tcp.On<PlayerStatsChangedEvent>(this.OnPlayerStatsChangedEvent));
         subscriptions.Add(tcp.On<WalletChangedEvent>(this.OnWalletChangedEvent));
+        subscriptions.Add(tcp.On<SoakChangedEvent>(this.OnSoakChangedEvent));
         subscriptions.Add(tcp.On<EnhancementAnnouncedEvent>(this.OnEnhancementAnnouncedEvent));
     }
 }

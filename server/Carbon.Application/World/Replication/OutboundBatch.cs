@@ -60,6 +60,7 @@ internal sealed class OutboundBatch
         this.WorldBossStatuses = this.Kind<OutboundWorldBossStatus>(64, ContestSends.WorldBoss);
         this.SeasonStatuses = this.Kind<OutboundSeasonStatus>(8, ContestSends.Season);
         this.ShrineStatuses = this.Kind<OutboundShrineStatus>(8, ContestSends.Shrine);
+        this.Soaks = this.Kind<OutboundSoak>(8, PlayerSends.Soak);
         this.JourneyStatuses = this.Kind<OutboundJourneyStatus>(4, PlayerSends.Journey);
         this.LightningWarnings = this.Kind<OutboundLightningWarning>(8, LandSends.LightningWarning);
         this.DurabilityAlerts = this.Kind<OutboundDurabilityAlert>(8, PlayerSends.DurabilityAlert);
@@ -136,6 +137,9 @@ internal sealed class OutboundBatch
 
     /// <summary>Gets the pending prayer updates.</summary>
     public OutboundKind<OutboundShrineStatus> ShrineStatuses { get; }
+
+    /// <summary>Gets the pending soak counts.</summary>
+    public OutboundKind<OutboundSoak> Soaks { get; }
 
     public OutboundKind<OutboundJourneyStatus> JourneyStatuses { get; }
     public OutboundKind<OutboundLightningWarning> LightningWarnings { get; }

@@ -139,10 +139,12 @@ internal sealed class WorldSoundProbe
         : buildings.Roofs.IsRoofedAt(tileX, tileY) ? RainPlace.Roof
         : RainPlace.OpenSky;
 
+    // The pool of a hot spring sounds like the cobbles about it: no snow underfoot, and no water (ADR-213).
     internal static StructureKind FloorAt(BuildingGrid buildings, int tileX, int tileY) =>
-        buildings.TryGetStructure(tileX, tileY, out StructureTile under) && under.Category == StructureCategory.Floor && !under.IsDestroyed
-            ? under.Type
-            : StructureKind.None;
+        !buildings.TryGetStructure(tileX, tileY, out StructureTile under) || under.IsDestroyed ? StructureKind.None
+        : under.Type == StructureKind.HotSpring ? StructureKind.StoneFloor
+        : under.Category == StructureCategory.Floor ? under.Type
+        : StructureKind.None;
 
     // The animal under the hero: one who flies or has fallen is on none.
     private static ushort RiddenBy(IWorldSession session, Vector2 position)

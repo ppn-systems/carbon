@@ -58,6 +58,9 @@ internal sealed class PlayerState
     /// <summary>Gets or sets the prayer in progress, or <see langword="null"/>.</summary>
     public Shrines.ShrinePrayer? Prayer { get; set; }
 
+    /// <summary>Gets or sets the soak in a hot spring being counted (ADR-213), or <see langword="null"/>.</summary>
+    public Springs.SpringSoak? Soak { get; set; }
+
     /// <summary>Gets or sets the journey being prepared (ADR-187), or <see langword="null"/>.</summary>
     public FastTravel.PreparingJourney? Journey { get; set; }
 

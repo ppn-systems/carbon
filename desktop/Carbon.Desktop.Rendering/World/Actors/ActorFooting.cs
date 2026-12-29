@@ -12,6 +12,7 @@ using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Hydrology;
+using Carbon.Maps.Landmarks.Places;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 
@@ -92,6 +93,8 @@ internal readonly record struct ActorFooting(
             ? null
             : MountRiding.ArtUnder(art, world, held, WorldActorRenderer.ResolveLocalStatusVisuals(world).VisualEffects, position);
 
+        wade = InSpring(world, new Vector2(position.X, position.Y + radius), height, radius, flying || aboard || mount is not null) ?? wade;
+
         bool downed = previewDowned || fallen;
         bool still = !ActorGait.IsDrawnWalking(velocity) && !world.Pose.Action.IsActive && world.Pose.SwingTimer <= 0f;
         RestMode rest = downed || wade.IsWading || !still || ActorClipResolver.RestClip(world.Needs.RestMode) is null
@@ -124,6 +127,7 @@ internal readonly record struct ActorFooting(
             ? MountRiding.ArtUnder(art, world, remote.EquippedWeaponId, remote.VisualEffects, remote.Position)
             : null;
         Vector2 foot = new(remote.Position.X, remote.Position.Y + radius);
+        wade = InSpring(world, foot, height, radius, aboard || mount is not null) ?? wade;
         bool still = !ActorGait.IsDrawnWalking(remote.Velocity) && remote.AttackAnimRemaining <= 0f;
         RestMode rest = !alivePlayer || wade.IsWading || !still ? RestMode.None : remote.Rest.Mode;
         return new ActorFooting(foot, mount?.ShadowRadius ?? radius, radius, mount?.Behind.WorldHeight ?? height, jump, aboard, aboard ? BoatAboard.ArtOf(art, remote.EquippedWeaponId) : null, wade, mount, rest)
@@ -132,6 +136,10 @@ internal readonly record struct ActorFooting(
             OnWaterTile = world.ChunkWorld.Water.GetWaterTierAt(remote.Position) != WaterDepthTier.Dry,
         };
     }
+
+    // A hot spring is no water of the terrain (ADR-213): only the picture stands a body in it to the waist.
+    private static WadingRenderer.Wade? InSpring(IWorldReadModel world, Vector2 foot, float height, float radius, bool carried) =>
+        !carried && SpringPool.IsBathing(world.ChunkWorld, foot) ? WadingRenderer.Bathing(height, radius) : null;
 
     /// <summary>The rig a replicated actor is drawn with, and the colours of a player's look.</summary>
     public static bool TryRig(IWorldReadModel world, in RemoteEntityView remote, IVectorArtLibrary art, out CompiledVectorRig? rig, out CharacterPalette palette)

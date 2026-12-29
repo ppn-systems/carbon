@@ -4221,6 +4221,24 @@
       "id": "drying_net",
       "displayName": "Drying Net",
       "file": "structures/drying_net.cvg.json"
+    },
+    {
+      "structureType": 84,
+      "id": "hot_spring",
+      "displayName": "Hot Spring",
+      "file": "structures/hot_spring.cvg.json"
+    },
+    {
+      "structureType": 85,
+      "id": "spring_lantern",
+      "displayName": "Stone Lantern",
+      "file": "structures/spring_lantern.cvg.json"
+    },
+    {
+      "structureType": 86,
+      "id": "spring_bench",
+      "displayName": "Bathing Bench",
+      "file": "structures/spring_bench.cvg.json"
     }
   ],
   "houses": [
@@ -4342,6 +4360,10 @@
     {
       "id": "status_rested",
       "file": "ui/status_rested.cvg.json"
+    },
+    {
+      "id": "status_thermal_ease",
+      "file": "ui/status_thermal_ease.cvg.json"
     },
     {
       "id": "status_iron_aegis",

@@ -164,7 +164,7 @@ public sealed class LighthouseSites : PlaceSites
         if (!_neighbours.IsFarFromSpawn(footX, footY, SpawnClearance) ||
             _rivers.GetDistance(footX, footY) < RiverClearance ||
             !_neighbours.IsClearOfSites(footX, footY, SiteClearance) ||
-            !this.IsClearOfInns(footX, footY) ||
+            _inns.IsWithin(footX, footY, SiteClearance) ||
             !_neighbours.IsClearOfVillages(footX, footY, VillageClearance))
         {
             return false;
@@ -279,27 +279,6 @@ public sealed class LighthouseSites : PlaceSites
                 MapTile tile = _tiles.SampleTile(x, y);
                 if (tile.HeightLevel != level || tile.IsSolid || WaterWading.IsWater(tile.Biome) ||
                     (sand && tile.Biome != BiomeKind.BeachSand))
-                {
-                    return false;
-                }
-            }
-        }
-
-        return true;
-    }
-
-    private bool IsClearOfInns(int tileX, int tileY)
-    {
-        (int firstX, int firstY) = _inns.CellOfTile(tileX - SiteClearance, tileY - SiteClearance);
-        (int lastX, int lastY) = _inns.CellOfTile(tileX + SiteClearance, tileY + SiteClearance);
-        for (int cellY = firstY; cellY <= lastY; cellY++)
-        {
-            for (int cellX = firstX; cellX <= lastX; cellX++)
-            {
-                PlaceSite inn = _inns.GetCell(cellX, cellY);
-                long dx = inn.TileX - (long)tileX;
-                long dy = inn.TileY - (long)tileY;
-                if (inn.Exists && (dx * dx) + (dy * dy) < (long)SiteClearance * SiteClearance)
                 {
                     return false;
                 }

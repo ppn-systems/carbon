@@ -97,7 +97,7 @@ public sealed class ArtCompileRefusalTests : IDisposable
     [InlineData("rig", """{"id":"t","shapes":[""" + Shape + "]}", "animations")]
     [InlineData("prop", """{"id":"t","groundShapes":[""" + Shape + """],"hasCanopy":true}""", "canopyShapes")]
     [InlineData("prop", """{"id":"t","groundShapes":[""" + Shape + """],"canopyShapes":[""" + Shape + """],"canopyVariants":[[]]}""", "empty canopy variant")]
-    [InlineData("structure", """{"id":"t","shapes":[""" + Shape + """],"size":[5,1]}""", "size")]
+    [InlineData("structure", """{"id":"t","shapes":[""" + Shape + """],"size":[8,1]}""", "size")]
     [InlineData("structure", """{"id":"t","shapes":[""" + Shape + """],"size":[1,0]}""", "size")]
     [InlineData("structure", """{"id":"t","shapes":[""" + Shape + """],"northShapes":[""" + Shape + """]}""", "none of them")]
     public void Compile_ADocumentWithoutWhatItsKindNeeds_IsRefused(string kind, string json, string named)
