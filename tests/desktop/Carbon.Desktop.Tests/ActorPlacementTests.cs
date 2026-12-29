@@ -24,6 +24,7 @@ using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Festivals;
 using Carbon.Desktop.Rendering.World.Passes;
+using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Props;
 using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Desktop.Rendering.World.Sky;
@@ -406,7 +407,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
             PropImpactPresenter impacts = new(new CombatFeedbackTracker(), _impact, _art.Library, _loot);
             PropsPainter props = new(_art, new PropsInView(_art, impacts), impacts, _grass, sight, new WeatherMarks());
             FiguresPainter figures = new(_art, _figures, _impact, new FestivalHatPainter(_art));
-            new StandingPass(props, figures, new HousesPass(new BoundWorld(), _art), sight, _art, _grass).Draw(in _frame, batch, [], _order);
+            new StandingPass(props, figures, new HousesPass(new BoundWorld(), _art), new LighthouseRenderer(sight), sight, _art, _grass).Draw(in _frame, batch, [], _order);
         }
     }
 }
