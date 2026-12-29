@@ -16,6 +16,7 @@ using Carbon.Desktop.Menu.Browsing;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Scenes.Browsing;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Scenes.Abstractions;
@@ -183,8 +184,6 @@ public sealed class WorldListBackupTests : IDisposable
         emptyScene.Enter(context);
 
         this.PressOn(emptyScene, Key.Tab);
-        emptyScene.List.Focus.Should().Be(WorldStop.Create);
-        this.PressOn(emptyScene, Key.Tab);
         emptyScene.List.Focus.Should().Be(WorldStop.Back);
 
         _ = _worlds.Create("Tab World", 7UL, allowCheats: false, GameMode.Survival);
@@ -202,6 +201,46 @@ public sealed class WorldListBackupTests : IDisposable
         populatedScene.List.Focus.Should().Be(WorldStop.OpenFolder);
         this.PressOn(populatedScene, Key.Tab);
         populatedScene.List.Focus.Should().Be(WorldStop.Back);
+    }
+
+    [Fact]
+    public void EmptyList_OffersCreateInTheBox_AndEnterTakesIt()
+    {
+        using SingleplayerWorldScene scene = new(_flow);
+        SceneContext context = this.CreateContext(1280, 720);
+        scene.Enter(context);
+        scene.Update(context, 0.016);
+
+        WorldFooter footer = scene.List.Footer;
+        scene.List.Focus.Should().Be(WorldStop.Create, "it is the one thing to do");
+        footer.CreateStyle.Should().Be(MenuButtonStyle.Primary);
+        (footer.CreateBounds.Width, footer.CreateBounds.Height).Should().Be((240f, 40f));
+        footer.CreateBounds.Bottom.Should().BeLessThan(footer.BackBounds.Y, "Create stands in the box above Back");
+        footer.PlayBounds.Should().Be(default(RectangleF));
+        footer.EditBounds.Should().Be(default(RectangleF));
+        footer.DeleteBounds.Should().Be(default(RectangleF));
+        footer.RecreateBounds.Should().Be(default(RectangleF));
+        footer.BackupBounds.Should().Be(default(RectangleF));
+        footer.OpenFolderBounds.Should().Be(default(RectangleF));
+
+        this.PressOn(scene, Key.Enter);
+
+        scene.IsCreateMode.Should().BeTrue();
+    }
+
+    [Fact]
+    public void ListWithAWorld_KeepsEveryAction()
+    {
+        _ = _worlds.Create("One", 7UL, allowCheats: false, GameMode.Survival);
+        using SingleplayerWorldScene scene = new(_flow);
+        SceneContext context = this.CreateContext(1280, 720);
+        scene.Enter(context);
+        scene.Update(context, 0.016);
+
+        scene.List.Focus.Should().Be(WorldStop.List);
+        scene.List.Footer.CreateStyle.Should().Be(MenuButtonStyle.Secondary);
+        scene.List.Footer.PlayBounds.Width.Should().BeGreaterThan(0f);
+        scene.List.Footer.OpenFolderBounds.Width.Should().BeGreaterThan(0f);
     }
 
     [Theory]

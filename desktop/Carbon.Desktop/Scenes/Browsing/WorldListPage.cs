@@ -35,7 +35,7 @@ internal sealed class WorldListPage : IMenuPage
         isPassword: false,
         maxLength: 48)
     {
-        Icon = MenuFieldIcon.Globe,
+        Icon = MenuFieldIcon.Search,
     };
     private readonly MenuListView _view;
     private readonly WorldRows _rows;
@@ -64,7 +64,8 @@ internal sealed class WorldListPage : IMenuPage
             flow.Audio,
             () => _worlds.Selected is not null,
             focused => _search.IsFocused = focused,
-            () => _backupTask is not null);
+            () => _backupTask is not null,
+            () => !_worlds.HasNone);
         _focus = new WorldListFocus(worlds, _view, _footer.Ring, _search);
         _deletion = new WorldDeletion(worlds, _view.Question, status);
     }
@@ -116,8 +117,9 @@ internal sealed class WorldListPage : IMenuPage
         float listX = MathF.Floor((width - ListWidth) * 0.5f);
         float startY = bandTop + 14f;
         _view.Layout(listX, startY, ListWidth);
-        _rows.Layout(new RectangleF(listX, startY, ListWidth, RowHeight));
-        _footer.Layout(width, bandBottom);
+        RectangleF emptyBox = new(listX, MathF.Floor((bandTop + bandBottom - WorldRows.EmptyHeight) * 0.5f), ListWidth, WorldRows.EmptyHeight);
+        _rows.Layout(_worlds.HasNone ? emptyBox : new RectangleF(listX, startY, ListWidth, RowHeight));
+        _footer.Layout(width, bandBottom, _worlds.HasNone ? WorldRows.CreateIn(in emptyBox) : null);
         return new RectangleF(listX, bandTop, ListWidth, _footer.Bottom - bandTop);
     }
 

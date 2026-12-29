@@ -43,7 +43,10 @@ internal sealed class ModsPage : IMenuPage, IDisposable
         GameText.Get("settings.mods_search_hint"),
         string.Empty,
         isPassword: false,
-        maxLength: 48);
+        maxLength: 48)
+    {
+        Icon = MenuFieldIcon.Search,
+    };
 
     private float _elapsed;
     private Vector2 _lastMousePos = new(-1000f, -1000f);
