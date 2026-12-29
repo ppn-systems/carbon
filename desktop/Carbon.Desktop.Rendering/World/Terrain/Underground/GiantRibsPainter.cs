@@ -34,19 +34,19 @@ internal static class GiantRibsPainter
         (74, [1, 2, 3, 3, 3, 2]),
     ];
 
-    // The skull, seen from the side: L lit bone, B bone, S shade, K the hollow of the eye.
-    private static readonly string[] s_skull =
+    // The skull, seen from the side, as runs of one tone: lit bone, bone, shade and the hollow of the eye.
+    private static readonly (int X, int Y, int Width, ColorRgba Color)[] s_skull =
     [
-        "......BLLLLB..",
-        "....BLLLLLLLB.",
-        "...LLLLLLLLLLB",
-        "..LLLLKKKLLLLB",
-        ".LLLLLKKKLLBBS",
-        "LLLLLBBKKBBBSS",
-        "LKLBBBBBBBBSS.",
-        "BBBBBSSSSSSS..",
-        ".L.B.B.BSS....",
-        "SBBBBBBBS.....",
+        (6, 0, 1, s_bone), (7, 0, 4, s_boneLit), (11, 0, 1, s_bone),
+        (4, 1, 1, s_bone), (5, 1, 7, s_boneLit), (12, 1, 1, s_bone),
+        (3, 2, 10, s_boneLit), (13, 2, 1, s_bone),
+        (2, 3, 4, s_boneLit), (6, 3, 3, s_hollow), (9, 3, 4, s_boneLit), (13, 3, 1, s_bone),
+        (1, 4, 5, s_boneLit), (6, 4, 3, s_hollow), (9, 4, 2, s_boneLit), (11, 4, 2, s_bone), (13, 4, 1, s_boneShade),
+        (0, 5, 5, s_boneLit), (5, 5, 2, s_bone), (7, 5, 2, s_hollow), (9, 5, 3, s_bone), (12, 5, 2, s_boneShade),
+        (0, 6, 1, s_boneLit), (1, 6, 1, s_hollow), (2, 6, 1, s_boneLit), (3, 6, 8, s_bone), (11, 6, 2, s_boneShade),
+        (0, 7, 5, s_bone), (5, 7, 7, s_boneShade),
+        (1, 8, 1, s_boneLit), (3, 8, 1, s_bone), (5, 8, 1, s_bone), (7, 8, 1, s_bone), (8, 8, 2, s_boneShade),
+        (0, 9, 1, s_boneShade), (1, 9, 7, s_bone), (8, 9, 1, s_boneShade),
     ];
 
     private const int SkullLeft = 5;
@@ -171,17 +171,9 @@ internal static class GiantRibsPainter
     private static void Skull<TCells>(in TCells cells)
         where TCells : ICellCanvas
     {
-        for (int row = 0; row < s_skull.Length; row++)
+        foreach ((int x, int y, int width, ColorRgba color) in s_skull)
         {
-            string line = s_skull[row];
-            for (int column = 0; column < line.Length; column++)
-            {
-                if (line[column] != '.')
-                {
-                    ColorRgba color = line[column] switch { 'L' => s_boneLit, 'B' => s_bone, 'S' => s_boneShade, _ => s_hollow };
-                    cells.Fill(SkullLeft + column, SkullTop + row, 1, 1, color);
-                }
-            }
+            cells.Fill(SkullLeft + x, SkullTop + y, width, 1, color);
         }
     }
 }
