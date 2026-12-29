@@ -11,7 +11,7 @@ the classes of its job to P processes, the heaviest first and always to the ligh
 computes the same plan. The processes run at the same time, each with its own results folder and temporary folder.
 A collection that runs alone does so inside one process; two processes need no guard against each other.
 It fails if a test failed, a process failed, or a class of a part is missing from that part's result files.
-`--exclude` leaves out the classes under a prefix, for another step of the same job to run.
+`--exclude` leaves out the classes under a prefix, for another job or step to run.
 
 `weigh` writes tools/ci/test-seconds.json from .trx files. A class that is not in it weighs by its number of tests.
 """
@@ -238,10 +238,9 @@ def run(arguments):
     classes = list_classes(assembly)
     check_quiet(suite, classes, QUIET)
     table = read_table()
-    excluded = {name: tests for name, tests in classes.items() if name.startswith(tuple(arguments.exclude))}
-    elsewhere = sum(weight(name, tests, table) for name, tests in excluded.items())
+    excluded = {name for name in classes if name.startswith(tuple(arguments.exclude))}
     classes = {name: tests for name, tests in classes.items() if name not in excluded}
-    parts, alone = plan(classes, table, jobs, processes, QUIET, elsewhere)[job - 1]
+    parts, alone = plan(classes, table, jobs, processes, QUIET)[job - 1]
     results = os.path.abspath(arguments.results or os.path.join(ROOT, "artifacts", "test-results", suite))
     shutil.rmtree(results, ignore_errors=True)
     print(f"{suite}: job {job} of {jobs}, {len(classes)} classes in the suite, {processes} processes of "

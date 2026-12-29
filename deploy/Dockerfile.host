@@ -1,13 +1,30 @@
 # The build and runtime images are the same distribution: the Native AOT binary links against the glibc it was built with.
-FROM mcr.microsoft.com/dotnet/sdk:10.0-noble AS build
-RUN apt-get update && apt-get install -y --no-install-recommends clang zlib1g-dev && rm -rf /var/lib/apt/lists/*
+FROM mcr.microsoft.com/dotnet/sdk:10.0-noble AS projects
 WORKDIR /src
-
 COPY .editorconfig global.json Directory.Build.props Directory.Packages.props ./
 COPY contracts ./contracts
 COPY engine ./engine
 COPY server ./server
 COPY library ./library
+RUN find contracts engine server -type f ! -name '*.csproj' -delete
+
+FROM mcr.microsoft.com/dotnet/sdk:10.0-noble AS build
+RUN apt-get update && apt-get install -y --no-install-recommends clang zlib1g-dev && rm -rf /var/lib/apt/lists/*
+WORKDIR /src
+
+ARG TARGETARCH=amd64
+COPY --from=projects /src ./
+RUN set -eux; \
+    case "$TARGETARCH" in \
+        amd64) rid="linux-x64" ;; \
+        arm64) rid="linux-arm64" ;; \
+        *) echo "Unsupported TARGETARCH: $TARGETARCH" >&2; exit 1 ;; \
+    esac; \
+    dotnet restore server/Carbon.Host/Carbon.Host.csproj -r "$rid"
+
+COPY contracts ./contracts
+COPY engine ./engine
+COPY server ./server
 COPY resources/config ./resources/config
 # Embedded into Carbon.Maps, and the host's icon.
 COPY resources/maps ./resources/maps
@@ -15,7 +32,6 @@ COPY resources/ui/app_icon.ico ./resources/ui/app_icon.ico
 # Built into the host: the lines the server writes itself (stop notice, command answers).
 COPY resources/localization ./resources/localization
 
-ARG TARGETARCH=amd64
 ARG VERSION=""
 ARG ASSEMBLY_VERSION=""
 RUN set -eux; \

@@ -1,22 +1,18 @@
 # Audit tools
 
-Reusable dev-only scripts originally built during the [November 2026 audits](../../docs/archive/2026-11-audits.md). No
-product project, solution or CI step references them. Each one reports **candidates**. A person still checks every row
-against the ADRs before deleting or moving anything.
+Audit scripts and analyzers originally built during the [November 2026 audits](../../docs/archive/2026-11-audits.md).
+`WireAudit/` is referenced by `ContractUsageTests`, and `stale_doc_refs.py --instructions` checks `AGENTS.md` and
+`.claude/skills/`; the rest are dev-only tools that report **candidates** for a person to check against the ADRs before
+deleting or moving anything.
 
 | Tool | What it finds | Run |
 | :--- | :--- | :--- |
-| `config_keys.py` | JSON keys in `resources/config` that no DTO reads, DTO properties that only tests read, properties no file sets | `python3 -I tools/audit/config_keys.py` |
 | `i18n_keys.py` | Locale keys no C# builds, beyond what `LocalizationTests` already guards; in-flight keys listed separately | `python3 -I tools/audit/i18n_keys.py` |
 | `art_entries.py` | Orphan or missing art, catalog ids without art, catalog fields the loader never reads | `python3 -I tools/audit/art_entries.py` |
-| `screenshot_scenarios.py` | `CARBON_*` knobs: read but undocumented, handled but never used by a scenario | `python3 -I tools/audit/screenshot_scenarios.py` |
 | `find_duplicate_rules.py` | Identical method bodies (`bodies`), the same gameplay constant in several files (`consts`), `resources/` walk-up loops (`walkup`) | `python3 -I tools/audit/find_duplicate_rules.py consts` |
 | `field_clusters.py` | Per class: which members read and write which private fields; hub fields; clusters of members that share fields | `python3 -I tools/audit/field_clusters.py MultiplayerSession desktop/Carbon.Desktop.Networking/Session/MultiplayerSession*.cs` |
-| `project_graph.py` | Project, package, `<HintPath>` and `using` edges checked against the AGENTS.md layer rules | `python3 -I tools/audit/project_graph.py` |
 | `stale_doc_refs.py` | History report: paths and symbols that ADRs, execution prompts and the archive name and the tree no longer holds (living documents are checked by `LivingDocumentTests`) | `python3 -I tools/audit/stale_doc_refs.py` |
 | `stale_doc_refs.py --instructions` | What the guard does not check in AGENTS.md and the skills, exit code 1 on any finding: files named in shell blocks, front matter, and the skill table | `python3 -I tools/audit/stale_doc_refs.py --instructions` |
-| `naming.py` | Namespace ↔ folder ↔ project drift, vague suffixes (`Manager`, `Helper`), abbreviations, Hungarian names, interface prefix, `Async` suffix, boolean property phrasing, files with several top-level types or a mismatched name, non-English identifiers, dumping-ground folders, duplicate type names ([archive](../../docs/archive/2026-11-audits.md)) | `python3 -I tools/audit/naming.py [check ...]` |
-| `data_naming.py` | JSON keys that are not camelCase, id value shapes, locale key segments, art file stems, C# JSON naming policies | `python3 -I tools/audit/data_naming.py [json jsonid i18n art policy]` |
 | `DeadCode/` | Source-declared types and members that no code references, or that only tests or generated code reference. Also unused parameters of non-virtual methods that are not delegate targets. Covers the public and internal surface that IDE0051/IDE0052/IDE0060/CA1823 cannot see, because those already fail the product build for private members. | `dotnet run --project tools/audit/DeadCode -c Release -- . /tmp/deadcode.tsv` (about 2 minutes, after a restore) |
 
 `DeadCode` loads every `*.csproj` with Roslyn's MSBuildWorkspace and binds every expression once. A type counts as used only
@@ -30,9 +26,9 @@ Known blind spots:
 - an interface that is implemented but never consumed. The base list counts as a use.
 
 `DeadCode/` has its own `Directory.Build.props` and `Directory.Packages.props`, so the Roslyn workspace packages never
-reach the product's central package list. `WireAudit/` and `wire-audit.sh` inspect live packet opcodes and field coverage
+reach the product's central package list. `WireAudit/` inspects live packet opcodes and field coverage
 ([archived Nov 2026 wire audit](../../docs/archive/2026-11-audits.md)).
-`dotnet artifacts/bin/WireAudit/release/WireAudit.dll --self-test` checks how it classifies an expression and how it
+`dotnet run --project tools/audit/WireAudit -c Release -- --self-test` checks how it classifies an expression and how it
 spreads sides and reachability over callers; `--reverse` reads the sources backwards, and the report must not change.
 `dotnet run --project tools/audit/DeadCode -c Release -- --self-test` compiles small sources held in the tool and
 expects exactly their rows.

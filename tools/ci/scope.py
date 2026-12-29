@@ -41,12 +41,17 @@ RULES = (
     # Desktop tests reference Carbon.Host.
     (("server/*", "library/*"), {"server", "desktop", "architecture", "smoke"}),
     (("desktop/*", "tools/screenshots/*"), {"desktop", "architecture", "smoke"}),
-    (("resources/*",), {"engine", "server", "desktop", "architecture"}),
+    (("resources/art/*", "resources/vfx/*", "resources/client/*"), {"desktop", "architecture", "smoke"}),
+    (("resources/ui/app_icon.ico",), {"desktop", "architecture"}),
+    (("resources/ui/*",), {"desktop", "architecture", "smoke"}),
+    (("resources/audio/*", "resources/fonts/*"), {"graphics", "desktop", "architecture", "smoke"}),
+    (("resources/localization/*",), {"server", "desktop", "architecture", "smoke"}),
+    (("resources/config/*", "resources/maps/*", "resources/*"), {"engine", "server", "desktop", "architecture", "smoke"}),
     (("tools/balance-sim/*", "tools/worldgen-preview/*", "tools/mod-tool/*", "tools/installer/*"), {"engine", "architecture"}),
     # Load bots play the real client against the real host, and their tests are built with the desktop tier.
     (("tools/load-bots/*", "tests/tools/Carbon.LoadBots.Tests/*"), {"desktop", "architecture"}),
-    (("tools/art-studio/*",), {"desktop", "architecture"}),
     (("tools/benchmarks/*",), {"architecture"}),
+    (("tools/audit/*", "tools/assets/*", "tools/audio/*"), {"architecture"}),
     (("tools/ci/postgres_tests.py",), {"server", "architecture"}),
     (("tools/ci/*",), {"architecture"}),
     (("tests/contracts/*",), {"contracts", "architecture"}),
@@ -59,7 +64,8 @@ RULES = (
 
 # The server image is built from these alone: what deploy/Dockerfile.host copies, and the files that build it.
 IMAGE_PATHS = ("deploy/*", ".dockerignore", ".editorconfig", "global.json", "Directory.Build.props",
-               "Directory.Packages.props", "server/*", "library/*", "engine/*", "contracts/*", "resources/*")
+               "Directory.Packages.props", "server/*", "library/*", "engine/*", "contracts/*",
+               "resources/config/*", "resources/maps/*", "resources/localization/*", "resources/ui/app_icon.ico")
 
 
 def matches(path, patterns):
@@ -197,13 +203,24 @@ def self_test():
     check("library/x.dll", ["server", "desktop", "architecture", "smoke", "image"])
     check("desktop/Carbon.Desktop/A.cs", ["desktop", "architecture", "smoke"])
     check("tools/screenshots/smoke.sh", ["desktop", "architecture", "smoke"])
-    check("resources/config/items.json", ["engine", "server", "desktop", "architecture", "image"])
+    check("resources/config/items.json", ["engine", "server", "desktop", "architecture", "smoke", "image"])
+    check("resources/art/hero.cvg.json", ["desktop", "architecture", "smoke"])
+    check("resources/vfx/hit.json", ["desktop", "architecture", "smoke"])
+    check("resources/client/binds.ini", ["desktop", "architecture", "smoke"])
+    check("resources/ui/app_icon.ico", ["desktop", "architecture", "image"])
+    check("resources/ui/theme.json", ["desktop", "architecture", "smoke"])
+    check("resources/audio/hit.ogg", ["graphics", "desktop", "architecture", "smoke"])
+    check("resources/fonts/main.ttf", ["graphics", "desktop", "architecture", "smoke"])
+    check("resources/localization/en.ini", ["server", "desktop", "architecture", "smoke", "image"])
+    check("resources/maps/world.json", ["engine", "server", "desktop", "architecture", "smoke", "image"])
     for path in ("tools/balance-sim/A.cs", "tools/worldgen-preview/A.cs", "tools/mod-tool/A.cs", "tools/installer/A.cs"):
         check(path, ["engine", "architecture"])
     for path in ("tools/load-bots/A.cs", "tests/tools/Carbon.LoadBots.Tests/A.cs"):
         check(path, ["desktop", "architecture"])
-    check("tools/art-studio/A.cs", ["desktop", "architecture"])
     check("tools/benchmarks/A.cs", ["architecture"])
+    check("tools/audit/art_entries.py", ["architecture"])
+    check("tools/assets/gem_art.py", ["architecture"])
+    check("tools/audio/master_audio.py", ["architecture"])
     check("tools/ci/postgres_tests.py", ["server", "architecture"])
     check("tools/ci/verify.sh", ["architecture"])
     check("tests/contracts/A.cs", ["contracts", "architecture"])

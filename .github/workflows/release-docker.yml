@@ -123,7 +123,7 @@ jobs:
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.licenses=Apache-2.0
           cache-from: type=gha,scope=docker-host-${{ matrix.target.arch }}
-          cache-to: type=gha,mode=min,scope=docker-host-${{ matrix.target.arch }}
+          cache-to: type=gha,mode=max,scope=docker-host-${{ matrix.target.arch }}
 
       - name: Verify server boot (--verify-boot)
         run: docker run --rm carbon-host:verify-${{ matrix.target.arch }} --verify-boot
