@@ -163,6 +163,13 @@ public sealed class TreasureTable
         Require(IsChance(d.EliteMapChance) && IsChance(d.BossMapChance) && IsChance(d.CryptChestMapChance) && IsChance(d.OutpostChestMapChance) && IsChance(d.FishingMapChance), "chances must be 0..1");
         Require(d.CryptRefillHours is >= 0.1f and <= 168f, "cryptRefillHours must be 0.1..168");
         Require(d.Motherlode is { ShareVeins: >= 1 and <= 8, RegrowHours: >= 0.1f and <= 168f }, "motherlode needs shareVeins 1..8 and regrowHours 0.1..168");
+        Require(d.SeaPlaces is { MinGuards: >= 1, MaxGuards: <= 5 } sea && sea.MaxGuards >= sea.MinGuards, "seaPlaces guards must be 1..5");
+        Require(d.SeaPlaces.Guards is { Count: > 0 }, "seaPlaces needs guards");
+        Require(d.SeaPlaces.HealthShare is >= 0.2f and <= 2f && d.SeaPlaces.DamageShare is >= 0.2f and <= 2f, "seaPlaces shares must be 0.2..2");
+        Require(d.SeaPlaces.AggroTiles is >= 2 and <= 12, "seaPlaces aggroTiles must be 2..12");
+        Require(d.SeaPlaces.LeashTiles is >= 4 and <= 24 && d.SeaPlaces.RaiseTiles is >= 16 and <= 64 &&
+            d.SeaPlaces.LeaveTiles > d.SeaPlaces.RaiseTiles, "seaPlaces needs leash 4..24, raise 16..64 and leave beyond raise");
+        Require(d.SeaPlaces.RefillHours is >= 0.1f and <= 168f && IsChance(d.SeaPlaces.MapChance), "seaPlaces needs refillHours 0.1..168 and a chance");
 
         IReadOnlyList<TreasureMapEntry> entries = d.Maps ?? [];
         Require(entries.Count is >= 1 and <= 8, "maps must hold 1..8 entries");

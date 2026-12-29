@@ -40,6 +40,8 @@ internal static class WorldMapLegend
         "world_map.legend_inn",
         "world_map.legend_lighthouse",
         "world_map.legend_hotspring",
+        "world_map.legend_shipwreck",
+        "world_map.legend_sunken_temple",
     ];
 
     public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in WorldMapLayout layout)
@@ -72,6 +74,8 @@ internal static class WorldMapLegend
         LandmarkGlyphs.DrawInn(batch, layout.GetLegendGlyphCenter(19), 1f);
         LandmarkGlyphs.DrawLighthouse(batch, layout.GetLegendGlyphCenter(20), 1f);
         LandmarkGlyphs.DrawHotSpring(batch, layout.GetLegendGlyphCenter(21), 1f);
+        LandmarkGlyphs.DrawShipwreck(batch, layout.GetLegendGlyphCenter(22), 1f);
+        LandmarkGlyphs.DrawSunkenTemple(batch, layout.GetLegendGlyphCenter(23), 1f);
     }
 
     public static void DrawText(SpriteBatch spriteBatch, BitmapFont font, in WorldMapLayout layout)

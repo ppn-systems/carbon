@@ -12,7 +12,8 @@ namespace Carbon.BalanceSim;
 /// The reward of a won base defence battle against the hunting it stands for (ADR-096 D6): the expected gold and the
 /// sale value of the expected materials of the <c>defence_reward</c> table, next to 20 minutes of the run's income at
 /// the same stages. The old chest of a freed outpost (ADR-205 D9) is held to the same measure with its
-/// <c>outpost_chest</c> table and the worth of the map it may hold.
+/// <c>outpost_chest</c> table and the worth of the map it may hold, and so is a chest under the sea (ADR-211 D5) with its
+/// <c>sea_chest</c> table.
 /// </summary>
 internal static class DefenceRewardModel
 {
@@ -24,6 +25,7 @@ internal static class DefenceRewardModel
 
     private const string DefenceTableId = "defence_reward";
     private const string ChestTableId = "outpost_chest";
+    private const string SeaTableId = "sea_chest";
     private const double HuntingHours = 20d / 60d;
 
     /// <summary>Measures the battle reward, one row per gold band of the run.</summary>
@@ -41,6 +43,19 @@ internal static class DefenceRewardModel
 
         double[] maps = TreasureRewardModel.Values(economy, treasure);
         return Measure(economy, run, ChestTableId, (_, level) => treasure.Settings.OutpostChestMapChance * maps[treasure.MapForLevel(level).Tier - 1]);
+    }
+
+    /// <summary>Measures the chest of a wreck or a sunken temple the same way.</summary>
+    public static IReadOnlyList<DefenceRewardRow> MeasureSeaChest(GameEconomy economy, SimulationResult run)
+    {
+        ArgumentNullException.ThrowIfNull(economy);
+        if (economy.Treasure is not { Settings.SeaPlaces: { } sea } treasure)
+        {
+            return Measure(economy, run, SeaTableId, static (_, _) => 0d);
+        }
+
+        double[] maps = TreasureRewardModel.Values(economy, treasure);
+        return Measure(economy, run, SeaTableId, (_, level) => sea.MapChance * maps[treasure.MapForLevel(level).Tier - 1]);
     }
 
     private static List<DefenceRewardRow> Measure(

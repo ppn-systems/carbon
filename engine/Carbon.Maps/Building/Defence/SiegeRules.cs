@@ -10,7 +10,7 @@ namespace Carbon.Maps.Building.Defence;
 public static class SiegeRules
 {
     /// <summary>Gets whether a structure takes no harm in a raid: a chest.</summary>
-    public static bool NeverBreaks(StructureKind kind) => kind is StructureKind.WoodChest or StructureKind.CryptChest or StructureKind.MinerCache or StructureKind.OldChest;
+    public static bool NeverBreaks(StructureKind kind) => kind is StructureKind.WoodChest or StructureKind.CryptChest or StructureKind.MinerCache or StructureKind.OldChest or StructureKind.SeaChest;
 
     /// <summary>Gets whether a structure broken in a raid is built again: a trap is spent and a post is lost.</summary>
     public static bool IsRebuilt(StructureKind kind) => kind is not (StructureKind.SpikeTrap or StructureKind.GuardPost);

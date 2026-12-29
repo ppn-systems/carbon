@@ -4223,6 +4223,24 @@
       "file": "structures/drying_net.cvg.json"
     },
     {
+      "structureType": 77,
+      "id": "sea_chest",
+      "displayName": "Sea Chest",
+      "file": "structures/sea_chest.cvg.json"
+    },
+    {
+      "structureType": 78,
+      "id": "shipwreck",
+      "displayName": "Shipwreck",
+      "file": "structures/shipwreck.cvg.json"
+    },
+    {
+      "structureType": 79,
+      "id": "sunken_temple",
+      "displayName": "Sunken Temple",
+      "file": "structures/sunken_temple.cvg.json"
+    },
+    {
       "structureType": 84,
       "id": "hot_spring",
       "displayName": "Hot Spring",

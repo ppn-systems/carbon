@@ -87,10 +87,10 @@ internal sealed class OxygenService
             }
 
             Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
-            // A sailor is out of the water (ADR-094 D3): breathing, not swimming.
-            WaterDepthTier tier = state.IsCreativeFlying || (_isAboard?.Invoke(state) ?? false)
-                ? WaterDepthTier.Dry
-                : _chunkWorld.Water.GetWaterTierAt(position);
+            // A sailor is out of the water (ADR-094 D3): breathing, not swimming, though over deep water only slowly (ADR-211 D6).
+            bool aboard = _isAboard?.Invoke(state) ?? false;
+            WaterDepthTier under = state.IsCreativeFlying ? WaterDepthTier.Dry : _chunkWorld.Water.GetWaterTierAt(position);
+            WaterDepthTier tier = aboard ? WaterDepthTier.Dry : under;
             state.WaterTier = tier;
             state.SwimState = state.IsCreativeFlying ? SwimState.Walking : WaterRules.SwimStateOf(tier);
             _ = _statusEffects.ExtinguishInWater(state.Entity, tier); // ADR-036 D9: water puts out burning.
@@ -99,7 +99,7 @@ internal sealed class OxygenService
             float drain = state.IsDead || state.IsGodMode || state.IsCreative ? 0f : rules.DrainPerSecond(tier);
             oxygen = drain > 0f
                 ? MathF.Max(0f, oxygen - (drain * dt))
-                : MathF.Min(rules.MaxOxygenSeconds, oxygen + (rules.RefillPerSecond * dt));
+                : MathF.Min(rules.MaxOxygenSeconds, oxygen + (rules.RefillRate(aboard, under) * dt));
             state.OxygenSeconds = MathF.Min(oxygen, rules.MaxOxygenSeconds);
 
             this.UpdateDrowning(state, drowning: drain > 0f && state.OxygenSeconds <= 0f, rules);

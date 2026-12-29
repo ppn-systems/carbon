@@ -8,6 +8,7 @@ using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Water;
+using Carbon.Desktop.Rendering.World.SeaPlaces;
 using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Rendering.World.Weathering;
@@ -21,7 +22,7 @@ namespace Carbon.Desktop.Rendering.World.Passes;
 /// Draws the land under everything that stands: the sky below a town, water, foam, falls, the shades of the sky, haze,
 /// what lies on the ground, stains and fields.
 /// </summary>
-internal sealed class LandPass(WorldSky sky, TownSky town, ImpactPresenter impact, BoundWorld bound, WeatherMarks marks)
+internal sealed class LandPass(WorldSky sky, TownSky town, ImpactPresenter impact, BoundWorld bound, WeatherMarks marks, SeaPlaceRenderer sea)
 {
     public void Draw(in WorldFrame frame, GeometryBatch batch, List<PointLight> lights, ChunkMeshStore meshes)
     {
@@ -32,8 +33,10 @@ internal sealed class LandPass(WorldSky sky, TownSky town, ImpactPresenter impac
 
         // Under the foam and the waterfalls, which lie on the water.
         WaterBody.Draw(batch, in water, frame.Light.NightDepth, sky.Scene.NightVisionActive, frame.Chunks, frame.View.Rect);
+        sea.DrawBed(in frame, batch, lights, sky.Scene.NightVisionActive);
         this.DrawOnTheWater(in frame, batch, in water, dungeon);
         DrawFoamAndFalls(in frame, batch, meshes);
+        sea.DrawBubbles(in frame, batch);
         if (!dungeon)
         {
             marks.DrawGround(in frame, batch, AmbientAnimator.SkyTint(sky.Clock.Hour, frame.Light.BloodMoon));
