@@ -8,7 +8,7 @@ using Carbon.Graphics.Batching.Common;
 namespace Carbon.Desktop.Rendering.World.Terrain.Underground;
 
 /// <summary>
-/// Water pouring through a notch of broken rock: threads of uneven width that spread as they drop, a mound of foam where they
+/// Water pouring over a lit lip of broken rock: threads of uneven width that spread as they drop, a mound of foam where they
 /// land and a shallow pool on the floor below. In cells of the landmark; the pool reaches into the floor under the wall.
 /// </summary>
 internal static class ThinFallPainter
@@ -20,10 +20,13 @@ internal static class ThinFallPainter
     private static readonly ColorRgba s_waterDeep = new(0x33, 0x5C, 0x86);
     private static readonly ColorRgba s_waterLit = new(0xA8, 0xD2, 0xEE);
     private static readonly ColorRgba s_white = new(0xEE, 0xF8, 0xFF);
+    private static readonly ColorRgba s_lipLit = new(0xF0, 0xCA, 0x8C);
+    private static readonly ColorRgba s_lipFace = new(0xC0, 0x92, 0x60);
+    private static readonly ColorRgba s_lipUnder = new(0x4E, 0x33, 0x22);
 
-    // How deep the lip is broken in each column from LipLeft on.
+    // How far down the lip of rock hangs in each column from LipLeft on: the crest of the wall carried over the opening.
     private const int LipLeft = 31;
-    private static readonly int[] s_lip = [1, 2, 2, 3, 3, 4, 4, 4, 3, 3, 3, 4, 4, 5, 5, 4, 4, 3, 3, 3, 2, 2, 1, 1];
+    private static readonly int[] s_lip = [4, 4, 5, 5, 4, 3, 3, 3, 4, 5, 5, 4, 3, 3, 3, 4, 5, 5, 4, 3, 3, 4, 4, 4];
 
     // The lumps of the foam, the one behind first: centre and half sizes.
     private static readonly (int X, int Y, int Rx, int Ry)[] s_foam = [(43, 23, 8, 4), (33, 24, 6, 3), (53, 24, 5, 3)];
@@ -46,7 +49,7 @@ internal static class ThinFallPainter
         Foam(in cells);
     }
 
-    // The wet rock behind the water, wider towards the foot, and the notch the water has worn in the lip.
+    // The wet rock behind the water, wider towards the foot, and the lit lip over it.
     private static void Rock<TCells>(in TCells cells)
         where TCells : ICellCanvas
     {
@@ -67,7 +70,9 @@ internal static class ThinFallPainter
 
         for (int i = 0; i < s_lip.Length; i++)
         {
-            cells.Fill(LipLeft + i, 0, 1, s_lip[i], s_wet);
+            cells.Fill(LipLeft + i, 0, 1, 2, s_lipLit);
+            cells.Fill(LipLeft + i, 2, 1, s_lip[i] - 2, s_lipFace);
+            cells.Fill(LipLeft + i, s_lip[i], 1, 1, s_lipUnder);
         }
     }
 
@@ -76,8 +81,7 @@ internal static class ThinFallPainter
     {
         for (int thread = 0; thread < ThinFallShape.Threads; thread++)
         {
-            int top = ThinFallShape.Top(thread);
-            for (int y = top; y <= ThinFallShape.Foot; y++)
+            for (int y = 0; y <= ThinFallShape.Foot; y++)
             {
                 (int left, int width) = ThinFallShape.Span(thread, y);
                 cells.Fill(left, y, width, 1, s_water);
@@ -87,20 +91,32 @@ internal static class ThinFallPainter
                 }
             }
 
+            Fold(in cells, thread);
             Dashes(in cells, thread);
         }
+    }
 
-        // The water breaks white over the edge.
-        cells.Fill(36, 3, 3, 1, s_white);
-        cells.Fill(41, 4, 5, 1, s_white);
-        cells.Fill(48, 3, 2, 1, s_waterLit);
+    // The water breaks white as it folds over the lip.
+    private static void Fold<TCells>(in TCells cells, int thread)
+        where TCells : ICellCanvas
+    {
+        (int left, int width) = ThinFallShape.Span(thread, 0);
+
+        // The water has rounded the rock at either side of it.
+        cells.Fill(left - 1, 0, 1, 2, s_lipFace);
+        cells.Fill(left + width, 0, 1, 2, s_lipFace);
+        cells.Fill(left - 1, 2, 1, 1, s_lipUnder);
+        cells.Fill(left + width, 2, 1, 1, s_lipUnder);
+        cells.Fill(left, 0, width, 1, s_waterLit);
+        cells.Fill(left, 1, width, 1, s_white);
+        cells.Fill(left, 2, Math.Max(1, width - 1), 1, s_waterLit);
     }
 
     // Broken white streaks down a thread, no two the same length or the same distance apart.
     private static void Dashes<TCells>(in TCells cells, int thread)
         where TCells : ICellCanvas
     {
-        int y = ThinFallShape.Top(thread) + RaggedEdge.Draw(thread, 421, 1, 3);
+        int y = 3 + RaggedEdge.Draw(thread, 421, 1, 3);
         while (y < ThinFallShape.Foot - 2)
         {
             int length = RaggedEdge.Draw((thread * 37) + y, 422, 2, 4);

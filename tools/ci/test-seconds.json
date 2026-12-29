@@ -403,6 +403,7 @@
  "Carbon.Desktop.Tests.RoofLayoutTests": 0.0,
  "Carbon.Desktop.Tests.RoofRendererTests": 0.7,
  "Carbon.Desktop.Tests.RoofSnowTests": 0.0,
+ "Carbon.Desktop.Tests.SailRigTests": 0.1,
  "Carbon.Desktop.Tests.ScheduledRainTests": 0.0,
  "Carbon.Desktop.Tests.ScreenshotTests": 0.2,
  "Carbon.Desktop.Tests.SeasonExchangeTests": 0.0,

@@ -17,12 +17,13 @@ public sealed class FloatClearanceTests
 {
     private const uint Minnow = 374U;
 
-    // The head of a hero drawn with their feet at their own point, as the film of a cast draws them.
-    private const float HeadTop = 37f;
-    private const float Chin = 20f;
-    private const float HalfHead = 9f;
-
     private static readonly Vector2 s_fisher = new(400f, 400f);
+
+    private static readonly (FishingPhase Phase, float Age)[] s_moments =
+    [
+        (FishingPhase.Waiting, 0.6f), (FishingPhase.Waiting, 1.8f), (FishingPhase.Bite, 0.2f),
+        (FishingPhase.Bite, 0.4f), (FishingPhase.Fighting, 0.5f),
+    ];
 
     [Theory]
     [InlineData(FishingPhase.Waiting, 0.6f)]
@@ -41,6 +42,26 @@ public sealed class FloatClearanceTests
 
         geometry.VertexCount.Should().BePositive();
         OverTheHead(geometry).Should().Be(0);
+    }
+
+    // Beside the head, out to where the widest thing on the water just reaches it, once the float is down.
+    [Theory]
+    [InlineData(16f, -30f)]
+    [InlineData(-18f, -30f)]
+    [InlineData(24f, -24f)]
+    [InlineData(-30f, -36f)]
+    [InlineData(34f, -28f)]
+    public void A_cast_beside_the_head_draws_nothing_over_it(float dx, float dy)
+    {
+        CastStage stage = new(s_fisher, s_fisher + new Vector2(dx, dy));
+        using HeadlessGeometry geometry = new(1.5f);
+
+        foreach ((FishingPhase phase, float age) in s_moments)
+        {
+            CastScene scene = stage.After(phase, age, Minnow);
+            FishingPresenter.Draw(geometry.Batch, HeroArt.Library, in scene, s_fisher + new Vector2(23f, -20f), s_fisher, ItemRarity.Common);
+            OverTheHead(geometry).Should().Be(0, "{0} {1} seconds in", phase, age);
+        }
     }
 
     [Theory]
@@ -69,8 +90,8 @@ public sealed class FloatClearanceTests
             Vector2 c = vertices[indices[i + 2]].Position;
             Vector2 low = Vector2.Min(a, Vector2.Min(b, c));
             Vector2 high = Vector2.Max(a, Vector2.Max(b, c));
-            if (high.X > s_fisher.X - HalfHead && low.X < s_fisher.X + HalfHead &&
-                high.Y > s_fisher.Y - HeadTop && low.Y < s_fisher.Y - Chin)
+            if (high.X > s_fisher.X - FisherFigure.HalfWidth && low.X < s_fisher.X + FisherFigure.HalfWidth &&
+                high.Y > s_fisher.Y - FisherFigure.HeadTop && low.Y < s_fisher.Y - FisherFigure.Chin)
             {
                 over++;
             }

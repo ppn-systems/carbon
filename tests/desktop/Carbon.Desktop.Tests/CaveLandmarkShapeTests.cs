@@ -61,7 +61,34 @@ public sealed class CaveLandmarkShapeTests
         for (int thread = 0; thread < ThinFallShape.Threads; thread++)
         {
             ThinFallShape.Span(thread, ThinFallShape.Foot).Width
-                .Should().BeGreaterThan(ThinFallShape.Span(thread, ThinFallShape.Top(thread)).Width);
+                .Should().BeGreaterThan(ThinFallShape.Span(thread, 0).Width);
+        }
+    }
+
+    [Fact]
+    public void The_fall_pours_over_a_lit_lip_at_the_top_of_its_opening()
+    {
+        RecordedCells cells = new();
+
+        ThinFallPainter.Paint(cells);
+
+        for (int thread = 0; thread < ThinFallShape.Threads; thread++)
+        {
+            (int left, int width) = ThinFallShape.Span(thread, 0);
+            foreach (int column in Enumerable.Range(left, width))
+            {
+                IsWater(cells.Cells[(column, 0)]).Should().BeTrue("a thread starts at the top edge");
+            }
+
+            (int under, _) = ThinFallShape.Span(thread, 3);
+            IsWater(cells.Cells[(under, 3)]).Should().BeTrue("and does not break off under the lip");
+        }
+
+        (int first, int firstWidth) = ThinFallShape.Span(0, 0);
+        (int second, _) = ThinFallShape.Span(1, 0);
+        foreach (int column in Enumerable.Range(first + firstWidth + 1, second - first - firstWidth - 2))
+        {
+            cells.Cells[(column, 0)].Should().Be(new ColorRgba(0xF0, 0xCA, 0x8C), "lit rock lies between the threads");
         }
     }
 
@@ -97,6 +124,8 @@ public sealed class CaveLandmarkShapeTests
 
         throw new System.InvalidOperationException("No thin fall near the origin.");
     }
+
+    private static bool IsWater(ColorRgba color) => color.B > color.R;
 
     // The three values of bone, not the hollow round it.
     private static bool IsBone(ColorRgba color) => color.R > 0x80;

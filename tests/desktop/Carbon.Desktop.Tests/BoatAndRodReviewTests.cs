@@ -131,7 +131,8 @@ public sealed class BoatAndRodReviewTests
         geometry.VertexCount.Should().BeGreaterThan(0);
         foreach (VertexColor vertex in geometry.Vertices)
         {
-            bool over = MathF.Abs(vertex.Position.X - fisher.X) < 10f && vertex.Position.Y > fisher.Y - 28f && vertex.Position.Y < fisher.Y + 7f;
+            bool over = MathF.Abs(vertex.Position.X - fisher.X) < FisherFigure.HalfWidth &&
+                vertex.Position.Y > fisher.Y - FisherFigure.HeadTop && vertex.Position.Y < fisher.Y + FisherFigure.Below;
             over.Should().BeFalse($"the mark at {vertex.Position} would cover the fisher");
         }
     }

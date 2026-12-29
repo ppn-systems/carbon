@@ -98,11 +98,10 @@ internal sealed class CaveEffects
     {
         for (int thread = 0; thread < ThinFallShape.Threads; thread++)
         {
-            int top = ThinFallShape.Top(thread);
             for (int i = 0; i < 3; i++)
             {
                 float age = ((time / FallSeconds) + (i / 3f) + (thread * 0.21f)) % 1f;
-                int row = top + (int)(age * age * (ThinFallShape.Foot - top - 2));
+                int row = (int)(age * age * (ThinFallShape.Foot - 2));
                 (int left, int width) = ThinFallShape.Span(thread, row);
                 batch.FillRectangle(
                     new RectangleF(corner.X + ((left + (width / 2)) * Cell * scale), corner.Y + (row * Cell * scale), Cell, Cell * 2f),
