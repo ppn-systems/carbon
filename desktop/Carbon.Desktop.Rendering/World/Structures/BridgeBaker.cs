@@ -53,7 +53,6 @@ internal static class BridgeBaker
         ColorRgba plankA = TileVariation.VaryColor(new ColorRgba(174, 128, 76, 255), h, 8);
         ColorRgba plankB = TileVariation.VaryColor(new ColorRgba(152, 108, 62, 255), h ^ 0x51U, 8);
         ColorRgba plankHi = new(255, 240, 215, 34);
-        ColorRgba rail = new(118, 78, 42, 255);
         ColorRgba trim = new(62, 40, 20, 255);
 
         if (verticalRun)
@@ -75,23 +74,32 @@ internal static class BridgeBaker
             for (int i = 0; i < 4; i++)
             {
                 float py = y + (i * 8f * u);
-                t.Rect(leftX, py + (0.4f * u), spanW, 6.8f * u, (i & 1) == 0 ? plankA : plankB);
-                t.Rect(leftX, py + (0.4f * u), spanW, 0.9f * u, plankHi);
+
+                // The ends of the planks are not sawn alike: each stops a little short of an open side.
+                float short1 = hasW ? 0f : ((h >> i) & 1) * 1.5f * u;
+                float short2 = hasE ? 0f : ((h >> (i + 4)) & 1) * 1.5f * u;
+                float from = leftX + short1;
+                float wide = spanW - short1 - short2;
+                t.Rect(from, py + (0.4f * u), wide, 6.8f * u, (i & 1) == 0 ? plankA : plankB);
+                t.Rect(from, py + (0.4f * u), wide, 0.9f * u, plankHi);
                 t.Rect(leftX, py + (7.2f * u), spanW, 0.8f * u, trim);
+                t.Rect(x + (6f * u), py + (3f * u), 1.5f * u, 1.5f * u, trim);
+                t.Rect(x + (24.5f * u), py + (3f * u), 1.5f * u, 1.5f * u, trim);
             }
+
+            // One plank of the tile has split from an end.
+            float crack = y + ((h >> 8) % 4 * 8f * u);
+            t.Rect(x + (14f * u), crack + (1.5f * u), 1f * u, 3f * u, trim);
+            t.Rect(x + (15f * u), crack + (4f * u), 1f * u, 3f * u, trim);
 
             if (!hasW)
             {
-                t.Rect(x + (1f * u), y, 3f * u, s, rail);
-                t.Rect(x + (1f * u), y + (2f * u), 3.4f * u, 3.4f * u, trim);
-                t.Rect(x + (1f * u), y + (26f * u), 3.4f * u, 3.4f * u, trim);
+                RopeAlong(in t, x + (1.5f * u), y, u, upright: true, ends: !bridgeS);
             }
 
             if (!hasE)
             {
-                t.Rect(x + (28f * u), y, 3f * u, s, rail);
-                t.Rect(x + (27.6f * u), y + (2f * u), 3.4f * u, 3.4f * u, trim);
-                t.Rect(x + (27.6f * u), y + (26f * u), 3.4f * u, 3.4f * u, trim);
+                RopeAlong(in t, x + (28.5f * u), y, u, upright: true, ends: !bridgeS);
             }
         }
         else
@@ -113,24 +121,57 @@ internal static class BridgeBaker
             for (int i = 0; i < 4; i++)
             {
                 float px = x + (i * 8f * u);
-                t.Rect(px + (0.4f * u), topY, 6.8f * u, spanH, (i & 1) == 0 ? plankA : plankB);
-                t.Rect(px + (0.4f * u), topY, 0.9f * u, spanH, plankHi);
+                float short1 = hasN ? 0f : ((h >> i) & 1) * 1.5f * u;
+                float short2 = hasS ? 0f : ((h >> (i + 4)) & 1) * 1.5f * u;
+                float from = topY + short1;
+                float high = spanH - short1 - short2;
+                t.Rect(px + (0.4f * u), from, 6.8f * u, high, (i & 1) == 0 ? plankA : plankB);
+                t.Rect(px + (0.4f * u), from, 0.9f * u, high, plankHi);
                 t.Rect(px + (7.2f * u), topY, 0.8f * u, spanH, trim);
+                t.Rect(px + (3f * u), y + (6f * u), 1.5f * u, 1.5f * u, trim);
+                t.Rect(px + (3f * u), y + (24.5f * u), 1.5f * u, 1.5f * u, trim);
             }
+
+            float crack = x + ((h >> 8) % 4 * 8f * u);
+            t.Rect(crack + (1.5f * u), y + (14f * u), 3f * u, 1f * u, trim);
+            t.Rect(crack + (4f * u), y + (15f * u), 3f * u, 1f * u, trim);
 
             if (!hasN)
             {
-                t.Rect(x, y + (1f * u), s, 3f * u, rail);
-                t.Rect(x + (2f * u), y + (1f * u), 3.4f * u, 3.4f * u, trim);
-                t.Rect(x + (26f * u), y + (1f * u), 3.4f * u, 3.4f * u, trim);
+                RopeAlong(in t, x, y + (1.5f * u), u, upright: false, ends: !bridgeE);
             }
 
             if (!hasS)
             {
-                t.Rect(x, y + (28f * u), s, 3f * u, rail);
-                t.Rect(x + (2f * u), y + (27.6f * u), 3.4f * u, 3.4f * u, trim);
-                t.Rect(x + (26f * u), y + (27.6f * u), 3.4f * u, 3.4f * u, trim);
+                RopeAlong(in t, x, y + (28.5f * u), u, upright: false, ends: !bridgeE);
             }
+        }
+    }
+
+    // A rope rail along one side of the tile: a twisted line tied to a post at its upper or left end, and to a second one
+    // where the run ends.
+    private static void RopeAlong(in StructureSurface t, float x, float y, float u, bool upright, bool ends)
+    {
+        ColorRgba shadow = new(62, 40, 20, 255);
+        ColorRgba rope = new(201, 174, 120, 255);
+        ColorRgba post = new(118, 78, 42, 255);
+        float wide = 2f * u;
+        float length = 32f * u;
+        t.Rect(x - (0.5f * u), y - (0.5f * u), upright ? wide + u : length + u, upright ? length + u : wide + u, shadow);
+        t.Rect(x, y, upright ? wide : length, upright ? length : wide, rope);
+        for (int twist = 0; twist < 6; twist++)
+        {
+            float along = ((twist * 5f) + 3f) * u;
+            t.Rect(upright ? x : x + along, upright ? y + along : y, upright ? wide : u, upright ? u : wide, shadow);
+        }
+
+        for (int end = 0; end < (ends ? 2 : 1); end++)
+        {
+            float along = (end == 0 ? 1f : 27f) * u;
+            float left = upright ? x - (1f * u) : x + along;
+            float top = upright ? y + along : y - (1f * u);
+            t.Rect(left, top, 4f * u, 4f * u, shadow);
+            t.Rect(left + (0.8f * u), top + (0.8f * u), 2.4f * u, 2.4f * u, post);
         }
     }
 }

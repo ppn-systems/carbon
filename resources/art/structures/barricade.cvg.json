@@ -4,47 +4,349 @@
   "id": "barricade",
   "displayName": "Barricade",
   "palette": {
-    "beam": "#78716C",
-    "cap": "#A8A29E",
-    "brace": "#44403C",
-    "trim": "#292524"
+    "outline": "#141824",
+    "woodLight": "#C08D57",
+    "wood": "#8A5E36",
+    "woodBack": "#6E4A2A",
+    "woodDark": "#4A301B",
+    "cut": "#E3BC84",
+    "rope": "#D9C08A",
+    "ropeShade": "#9C8454"
   },
   "shapes": [
     {
-      "kind": "rect",
-      "x": 2,
+      "kind": "polygon",
+      "points": [
+        [
+          24,
+          30.5
+        ],
+        [
+          6,
+          12.5
+        ],
+        [
+          3,
+          2.5
+        ],
+        [
+          13,
+          5.5
+        ],
+        [
+          31,
+          23.5
+        ]
+      ],
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          24,
+          28.5
+        ],
+        [
+          7,
+          11.5
+        ],
+        [
+          4.5,
+          4
+        ],
+        [
+          12.5,
+          6.5
+        ],
+        [
+          29.5,
+          23.5
+        ]
+      ],
+      "color": "$woodBack",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          28,
+          25
+        ],
+        [
+          11,
+          8
+        ],
+        [
+          12.5,
+          6.5
+        ],
+        [
+          29.5,
+          23.5
+        ]
+      ],
+      "color": "$wood",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          24,
+          28.5
+        ],
+        [
+          7,
+          11.5
+        ],
+        [
+          8,
+          10.5
+        ],
+        [
+          25,
+          27.5
+        ]
+      ],
+      "color": "$woodDark",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          7,
+          11.5
+        ],
+        [
+          4.5,
+          4
+        ],
+        [
+          12.5,
+          6.5
+        ]
+      ],
+      "color": "$cut",
+      "shade": 0
+    },
+    {
+      "kind": "ellipse",
+      "x": 26.75,
+      "y": 26,
+      "rx": 3.8,
+      "ry": 3.8,
+      "color": "$cut",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "x": 26.75,
+      "y": 26,
+      "rx": 1.8,
+      "ry": 1.8,
+      "color": "$woodDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 26.75,
+      "y": 26,
+      "rx": 0.8,
+      "ry": 0.8,
+      "color": "$cut"
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          1,
+          23.5
+        ],
+        [
+          19,
+          5.5
+        ],
+        [
+          29,
+          2.5
+        ],
+        [
+          26,
+          12.5
+        ],
+        [
+          8,
+          30.5
+        ]
+      ],
+      "color": "$outline",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          2.5,
+          23.5
+        ],
+        [
+          19.5,
+          6.5
+        ],
+        [
+          27.5,
+          4
+        ],
+        [
+          25,
+          11.5
+        ],
+        [
+          8,
+          28.5
+        ]
+      ],
+      "color": "$wood",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          2.5,
+          23.5
+        ],
+        [
+          19.5,
+          6.5
+        ],
+        [
+          21,
+          8
+        ],
+        [
+          4,
+          25
+        ]
+      ],
+      "color": "$woodLight",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          7,
+          27.5
+        ],
+        [
+          24,
+          10.5
+        ],
+        [
+          25,
+          11.5
+        ],
+        [
+          8,
+          28.5
+        ]
+      ],
+      "color": "$woodDark",
+      "shade": 0
+    },
+    {
+      "kind": "polygon",
+      "points": [
+        [
+          19.5,
+          6.5
+        ],
+        [
+          27.5,
+          4
+        ],
+        [
+          25,
+          11.5
+        ]
+      ],
+      "color": "$cut",
+      "shade": 0
+    },
+    {
+      "kind": "ellipse",
+      "x": 5.25,
+      "y": 26,
+      "rx": 3.8,
+      "ry": 3.8,
+      "color": "$cut",
+      "outlineColor": "$outline",
+      "outlineThickness": 1.0
+    },
+    {
+      "kind": "ellipse",
+      "x": 5.25,
+      "y": 26,
+      "rx": 1.8,
+      "ry": 1.8,
+      "color": "$woodDark"
+    },
+    {
+      "kind": "ellipse",
+      "x": 5.25,
+      "y": 26,
+      "rx": 0.8,
+      "ry": 0.8,
+      "color": "$cut"
+    },
+    {
+      "kind": "line",
+      "x": 12,
+      "y": 15,
+      "x2": 19,
+      "y2": 22,
+      "thickness": 3.4,
+      "color": "$outline"
+    },
+    {
+      "kind": "line",
+      "x": 12,
+      "y": 15,
+      "x2": 19,
+      "y2": 22,
+      "thickness": 1.6,
+      "color": "$rope"
+    },
+    {
+      "kind": "line",
+      "x": 14.5,
       "y": 13,
-      "w": 28,
-      "h": 14,
-      "color": "$beam",
-      "outlineColor": "$trim",
-      "outlineThickness": 1.0
+      "x2": 21.5,
+      "y2": 20,
+      "thickness": 3.4,
+      "color": "$outline"
+    },
+    {
+      "kind": "line",
+      "x": 14.5,
+      "y": 13,
+      "x2": 21.5,
+      "y2": 20,
+      "thickness": 1.6,
+      "color": "$rope"
     },
     {
       "kind": "rect",
-      "x": 3,
-      "y": 10,
-      "w": 26,
-      "h": 5,
-      "color": "$cap",
-      "outlineColor": "$trim",
-      "outlineThickness": 1.0
-    },
-    {
-      "kind": "rect",
-      "x": 7,
-      "y": 15,
-      "w": 4,
-      "h": 11,
-      "color": "$brace"
-    },
-    {
-      "kind": "rect",
-      "x": 21,
-      "y": 15,
-      "w": 4,
-      "h": 11,
-      "color": "$brace"
+      "x": 15,
+      "y": 17,
+      "w": 2,
+      "h": 2,
+      "color": "$ropeShade"
     }
   ]
 }
