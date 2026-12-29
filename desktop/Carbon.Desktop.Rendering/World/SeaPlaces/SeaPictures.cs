@@ -22,7 +22,8 @@ internal sealed class SeaPictures
     {
         if (!_made.TryGetValue((tileX, tileY), out Task<SeaPicture>? making))
         {
-            making = this.Keep(tileX, tileY, Task.Run(() => SeaSceneComposer.Place(kind, tileX, tileY)));
+            this.MakeRoom();
+            _made[(tileX, tileY)] = making = Task.Run(() => SeaSceneComposer.Place(kind, tileX, tileY));
         }
 
         return making.IsCompleted ? making.Result : null;
@@ -33,20 +34,18 @@ internal sealed class SeaPictures
     {
         if (!_made.TryGetValue((tileX, tileY), out Task<SeaPicture>? making))
         {
-            making = this.Keep(tileX, tileY, Task.Run(() => SeaSceneComposer.Chest(tileX, tileY)));
+            this.MakeRoom();
+            _made[(tileX, tileY)] = making = Task.Run(() => SeaSceneComposer.Chest(tileX, tileY));
         }
 
         return making.IsCompleted ? making.Result : null;
     }
 
-    private Task<SeaPicture> Keep(int tileX, int tileY, Task<SeaPicture> making)
+    private void MakeRoom()
     {
         if (_made.Count >= Kept)
         {
             _made.Clear();
         }
-
-        _made[(tileX, tileY)] = making;
-        return making;
     }
 }
