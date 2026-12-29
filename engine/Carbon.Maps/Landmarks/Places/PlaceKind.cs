@@ -13,4 +13,10 @@ public enum PlaceKind : byte
 
     /// <summary>A lighthouse with its pier on the coast (ADR-210).</summary>
     Lighthouse = 1,
+
+    /// <summary>A wooden wreck on the bed of the deep sea (ADR-211).</summary>
+    Shipwreck = 3,
+
+    /// <summary>A stone temple that went under the deep sea (ADR-211).</summary>
+    SunkenTemple = 4,
 }
