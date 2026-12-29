@@ -120,7 +120,6 @@ A body, a boat and the light stand on the water in whole art pixels. All of it i
 - **Rings** are broken 2:1 ellipses, one every `BodyRings.MovingEvery` seconds moving and `BodyRings.RestingEvery` at rest, two at most.
 - **A diver** is tinted all over, never framed, and lets out a few small bubbles. Under a diver, faint clusters of light drift on the sea bed. Nothing is drawn over the screen for water.
 - **The sky** leaves short stepped glints on open water. A full night moon lays one broken lane toward the upper left.
-- **A sail boat seen from the front** carries its mast near the middle, stepped on a thwart and stayed to the gunwales, with one square sail between two yards above the head of whoever sits under it.
 - **A boat** has a dark row and a broken foam row where its hull meets the water, following the hull in each facing, and a V of foam that opens `WakeFoam.OpeningDegrees` to each side and leaves the middle calm. On ground that is not water neither is drawn.
 - **Moonlight pools** lie only on open dry ground: not on water, under a close stand of trees or in a cave.
 

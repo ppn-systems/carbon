@@ -18,6 +18,7 @@ description: >-
   ```
 
 - **Stay inside `Declared paths`.** Any other file is a blocker, however obvious the edit. Edit it only after the coordinator approved it by name on that issue, and link the issue in the PR. Never edit the prompt.
+- **Keep out of files every PR meets**, since each edit there makes the other open PRs conflict. Archiving a prompt only moves its file: `docs/archive/README.md` and other indexes are not edited. Leave `tools/ci/test-seconds.json` alone: no check asks for a new test class in it. In files that mostly grow (locale, scenarios, catalogues), put a new line beside its relatives, not at the end, and do not reorder or reformat.
 - **One writer per branch.** Push only to yours. Merge, never rebase or force-push.
 - **Never merge the PR** or mark it ready.
 - **Report only what happened**, including what did not run and why.

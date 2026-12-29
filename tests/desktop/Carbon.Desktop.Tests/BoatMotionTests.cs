@@ -241,9 +241,9 @@ public sealed class BoatMotionTests
             // The head of a standing hero: 14 wide, from the crown down to the chin.
             Vector2 min = scene.SailorFoot + new Vector2(-6f, -34f);
             Vector2 max = scene.SailorFoot + new Vector2(6f, -24f);
-            (IReadOnlyList<VertexColor> drawn, IReadOnlyList<ushort> indices) = capture.Triangles(batch => BoatPresenter.DrawFront(batch, in scene, s_sea));
+            IReadOnlyList<VertexColor> drawn = capture.Draw(batch => BoatPresenter.DrawFront(batch, in scene, s_sea));
 
-            Covers(drawn, indices, min, max).Should().BeFalse($"facing {direction}");
+            Covers(drawn, min, max).Should().BeFalse($"facing {direction}");
         }
     }
 
@@ -289,13 +289,13 @@ public sealed class BoatMotionTests
     }
 
     // Whether any triangle's bounds reach into the rectangle.
-    private static bool Covers(IReadOnlyList<VertexColor> vertices, IReadOnlyList<ushort> indices, Vector2 min, Vector2 max)
+    private static bool Covers(IReadOnlyList<VertexColor> vertices, Vector2 min, Vector2 max)
     {
-        for (int i = 0; i + 2 < indices.Count; i += 3)
+        for (int i = 0; i + 2 < vertices.Count; i += 3)
         {
-            Vector2 a = Position(vertices[indices[i]]);
-            Vector2 b = Position(vertices[indices[i + 1]]);
-            Vector2 c = Position(vertices[indices[i + 2]]);
+            Vector2 a = Position(vertices[i]);
+            Vector2 b = Position(vertices[i + 1]);
+            Vector2 c = Position(vertices[i + 2]);
             Vector2 low = Vector2.Min(a, Vector2.Min(b, c));
             Vector2 high = Vector2.Max(a, Vector2.Max(b, c));
             if (low.X < max.X && high.X > min.X && low.Y < max.Y && high.Y > min.Y)
