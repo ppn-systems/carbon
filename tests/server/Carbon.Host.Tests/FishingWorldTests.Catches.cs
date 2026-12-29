@@ -24,9 +24,9 @@ public sealed partial class FishingWorldTests
 {
     [Theory]
     [InlineData("[1, 0, 0, 0]")]
-    [InlineData("[0, 1, 0, 0]")]
-    [InlineData("[0, 0, 1, 0]")]
-    [InlineData("[0, 0, 0, 1]")]
+    [InlineData("[1, 1000000, 0, 0]")]
+    [InlineData("[1, 0, 1000000, 0]")]
+    [InlineData("[1, 0, 0, 1000000]")]
     public void ALandedFish_GivesThePiecesOfItsSize_OneSizeUpWhenPerfect(string sizes)
     {
         Fixture f = new(fishingJson: Rigged(sizes));
@@ -56,7 +56,7 @@ public sealed partial class FishingWorldTests
     [Fact]
     public void AGiantThatDoesNotFit_LiesWholeAtTheFeet()
     {
-        Fixture f = new(fillBag: true, fishingJson: Rigged("[0, 0, 0, 1]"));
+        Fixture f = new(fillBag: true, fishingJson: Rigged("[1, 0, 0, 1000000]"));
         FishFight fight = f.Strike();
 
         f.LandFish();
@@ -108,8 +108,10 @@ public sealed partial class FishingWorldTests
     {
         string always = Shipped().Replace(
             "\"Shore\": 0.18, \"Shallow\": 0.135, \"Medium\": 0.09, \"Deep\": 0.05, \"Abyss\": 0.03",
-            "\"Shore\": 1, \"Shallow\": 1, \"Medium\": 1, \"Deep\": 1, \"Abyss\": 1",
-            StringComparison.Ordinal);
+            "\"Shore\": 0.5, \"Shallow\": 0.5, \"Medium\": 0.5, \"Deep\": 0.5, \"Abyss\": 0.5",
+            StringComparison.Ordinal)
+            // The highest chance, doubled by the rod: every bite is rubbish.
+            .Replace("\"rubbish\": 0.8", "\"rubbish\": 2", StringComparison.Ordinal);
         string treasure = (await File.ReadAllTextAsync(Path.Combine(s_configDir, "treasure.json")).ConfigureAwait(true))
             .Replace("\"fishingMapChance\": 0.0012", "\"fishingMapChance\": 1", StringComparison.Ordinal);
         Fixture f = new(fishingJson: always, treasureJson: treasure);
@@ -204,7 +206,7 @@ public sealed partial class FishingWorldTests
 
     // The wood rod draws only the sizes given, and brings up no rubbish.
     private static string Rigged(string sizes) => Shipped().Replace(
-        "\"sizes\": [171, 12, 12, 5], \"rubbish\": 1.0",
+        "\"sizes\": [171, 12, 12, 5], \"rubbish\": 0.8",
         $"\"sizes\": {sizes}, \"rubbish\": 0",
         StringComparison.Ordinal);
 

@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Globalization;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Camera;
@@ -61,7 +61,7 @@ internal sealed class BaitSignRenderer
         if (count != _count)
         {
             _count = count;
-            _text = string.Create(CultureInfo.InvariantCulture, $"×{count}");
+            _text = "×" + GameText.Numbers.Quantity(count);
         }
 
         _baitId = line.BaitId;

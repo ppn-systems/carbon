@@ -36,14 +36,14 @@ public sealed class FishingTable
     private readonly float[] _rubbishByTier;
     private readonly FishingSizeEntry _size;
 
+    /// <summary>What a bite is rolled with besides the fish: its size, the baits and the rubbish.</summary>
+    private readonly record struct CatchRules(FishingSizeEntry Size, FishingBait[] Baits, uint[] Rubbish, float[] RubbishByTier);
+
     private FishingTable(
         float castRangeTiles, float reelWindowSeconds, FishingRod[] rods, FishSpec[] fish, FishFightSetup fight, float typicalFightSeconds,
-        FishingSizeEntry size, FishingBait[] baits, uint[] rubbish, float[] rubbishByTier)
+        CatchRules catches)
     {
-        _size = size;
-        _baits = baits;
-        _rubbish = rubbish;
-        _rubbishByTier = rubbishByTier;
+        (_size, _baits, _rubbish, _rubbishByTier) = catches;
         this.CastRangeTiles = castRangeTiles;
         this.ReelWindowSeconds = reelWindowSeconds;
         _rods = rods;
@@ -342,7 +342,7 @@ public sealed class FishingTable
         (uint[] rubbish, float[] rubbishByTier) = CompileRubbish(document.Rubbish ?? new FishingRubbishEntry(), items, seen);
         return new FishingTable(
             document.CastRangeTiles, document.ReelWindowSeconds, rods, fish, CompileFight(fight), fight.TypicalSeconds,
-            size, CompileBaits(document.Bait ?? [], items), rubbish, rubbishByTier);
+            new CatchRules(size, CompileBaits(document.Bait ?? [], items), rubbish, rubbishByTier));
     }
 
     private static (uint[] Items, float[] ByTier) CompileRubbish(FishingRubbishEntry entry, ItemCatalog items, HashSet<uint> fish)

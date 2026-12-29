@@ -4594,7 +4594,7 @@
         },
         {
           "item": "mud_carp",
-          "qty": 1
+          "qty": 2
         },
         {
           "item": "wheat",
@@ -6190,7 +6190,7 @@
       "outputs": [
         {
           "item": "plant_fiber",
-          "qty": 1
+          "qty": 3
         }
       ]
     },
@@ -6207,7 +6207,7 @@
       "outputs": [
         {
           "item": "wood_plank",
-          "qty": 1
+          "qty": 3
         }
       ]
     },
@@ -6224,7 +6224,7 @@
       "outputs": [
         {
           "item": "stone_chunk",
-          "qty": 1
+          "qty": 3
         }
       ]
     },
@@ -6241,7 +6241,7 @@
       "outputs": [
         {
           "item": "iron_nails",
-          "qty": 1
+          "qty": 3
         }
       ]
     },
@@ -6258,7 +6258,7 @@
       "outputs": [
         {
           "item": "plant_fiber",
-          "qty": 2
+          "qty": 6
         }
       ]
     },

@@ -4,6 +4,7 @@
 - **Status**: Accepted (owner duyệt ngày 2026-12-28, prompt 387)
 - **Scope**: `contracts`, `engine`, `server`, `desktop`, `resources`, `tools/balance-sim`
 - **Amends**: [ADR-083](ADR-083-fishing.md) (phương án bị bỏ đầu tiên, D1, D2, D8) và [ADR-153](ADR-153-others-see-a-cast.md) (D1–D3, D8)
+- **Amended by**: [ADR-209](ADR-209-waters-with-a-character.md) (cân nặng và mồi trong cuộc giằng co, giá và trọng số; D4, D6, D8, D11)
 
 ## Context
 
@@ -34,7 +35,7 @@ Một cú giật đúng lúc là cá vào túi ngay. Owner muốn một cuộc g
 
 ## Consequences
 
-- Một lượt câu dài thêm vài giây, nên vài loại cá và món cá bán đắt hơn, và `river_perch` cắn thường hơn (trọng số 18 lên 32). Ở trọng số 18, `FishingRewardModel_MatchesEachBandToItsRod_AndScalesAcrossBands` (`Carbon.BalanceSim.Tests`) cho cần gỗ ở bậc 1–7 chỉ 11,8 % vàng săn quái (41 trên 348 vàng mỗi giờ), dưới sàn 18 %; 32 là trọng số nhỏ nhất qua được (31 cho 17,8 %). Không mức giá nguyên nào của `river_perch` qua được cả hai giới hạn ở trọng số 18: giá đang dùng bán không đủ để qua sàn, còn mức đầu tiên bán được nhiều hơn (`basePrice` 6) làm cần gỗ lúc mưa đạt 122,6 vàng mỗi giờ, quá trần 50 % là 107,1.
+- Một lượt câu dài thêm vài giây, nên vài loại cá và món cá bán đắt hơn, và `river_perch` cắn thường hơn (trọng số 18 lên 32; [ADR-209](ADR-209-waters-with-a-character.md) hạ lại còn 13 khi rác và cân nặng vào mô hình). Lúc quyết định, ở trọng số 18, `FishingRewardModel_MatchesEachBandToItsRod_AndScalesAcrossBands` (`Carbon.BalanceSim.Tests`) cho cần gỗ ở bậc 1–7 chỉ 11,8 % vàng săn quái (41 trên 348 vàng mỗi giờ), dưới sàn 18 %; 32 là trọng số nhỏ nhất qua được (31 cho 17,8 %). Không mức giá nguyên nào của `river_perch` qua được cả hai giới hạn ở trọng số 18: giá đang dùng bán không đủ để qua sàn, còn mức đầu tiên bán được nhiều hơn (`basePrice` 6) làm cần gỗ lúc mưa đạt 122,6 vàng mỗi giờ, quá trần 50 % là 107,1.
 - Client bị sửa có thể tự chơi hoàn hảo, vì nó biết đường đi; nó vẫn không nhanh hơn luật.
 - Client bị sửa đoán được độ khó và tính khí từ đường đi, nên đoán hẹp được loại cá trước khi lên; không gói tin nào nêu tên nó.
 - Mô hình cân bằng tính mọi cuộc đều thắng, nên vàng câu cá thật thấp hơn số trong báo cáo khi người chơi thua.
