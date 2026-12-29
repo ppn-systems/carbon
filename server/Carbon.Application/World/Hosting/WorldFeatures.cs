@@ -284,6 +284,8 @@ internal sealed class WorldFeatures
 
     public Outposts.OutpostGarrisons? Outposts { get; init; }
 
+    public SeaPlaces.SeaWatches? SeaWatches { get; init; }
+
     /// <summary>Gets the packs the motherlodes call.</summary>
     public required MotherlodePacks MotherlodePacks { get; init; }
 

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.SeaPlaces;
 using Carbon.Application.World.Caverns;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Smelting;
@@ -39,9 +40,11 @@ internal sealed class StationParts
             Succeeded = command => built.Hand.Acts.TellCommand(in command),
         };
         ChestHalvesReader chestHalves = new(built.Ground.ChunkWorld);
+        this.SeaLock = new SeaChestLock(chestHalves, built.Ground.Tables, built.Ground.Time);
         ChestAccess chestAccess = new(
             built.Ground.LivingPlayers, built.Ground.ChunkWorld, built.Ground.BuildRights.Table, chestHalves,
             new CryptBossLock(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Dependencies.TileSize, WorldLayers.Monster),
+            this.SeaLock,
             built.Dependencies.WorldId);
         this.ChestWindows = new ChestWindows(built.Ground.Players, chestAccess, chestHalves, built.Ground.Outbound);
         this.ChestContents = new ChestContents(built.Ground.ChunkWorld, chestHalves, this.ChestWindows, built.Ground.Flusher.MarkTileDirty);
@@ -65,6 +68,8 @@ internal sealed class StationParts
     }
 
     internal BurningFurnaces BurningFurnaces { get; }
+
+    internal SeaChestLock SeaLock { get; }
 
     internal ChestContents ChestContents { get; }
 

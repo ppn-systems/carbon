@@ -61,6 +61,7 @@ public sealed class WorldTickOrderTests
         "world-boss-status",
         "motherlode-packs",
         "outposts",
+        "sea-places",
         "spawned-monsters",
         "outpost-leaders",
         "monster-attack-phases",

@@ -35,6 +35,7 @@ public sealed class ItemReachabilityTests
         HashSet<string> used = [.. MonsterTables().Select(m => m.Table)];
         used.Add("defence_reward"); // Rolled by a won defence battle (ADR-096), not by a monster.
         used.Add("outpost_chest"); // Fills the old chest of a freed outpost (ADR-205 D9).
+        used.Add("sea_chest"); // Fills the chest of a wreck or a sunken temple (ADR-211 D5).
         string[] orphaned = [.. TableIds().Where(id => !used.Contains(id))];
 
         orphaned.Should().BeEmpty("a loot table no monster uses is dead data, and its drops cannot be obtained");

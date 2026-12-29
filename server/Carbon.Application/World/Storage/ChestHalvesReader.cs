@@ -28,7 +28,7 @@ internal sealed class ChestHalvesReader
 
     /// <summary>Gets whether a structure of the kind holds a chest's slots.</summary>
     public static bool IsChestKind(StructureKind kind) =>
-        kind is StructureKind.WoodChest or StructureKind.CryptChest or StructureKind.MinerCache or StructureKind.OldChest;
+        kind is StructureKind.WoodChest or StructureKind.CryptChest or StructureKind.MinerCache or StructureKind.OldChest or StructureKind.SeaChest;
 
     /// <summary>Gets the owner of the structure on the tile, or 0 when it has none.</summary>
     public ulong OwnerOf(int tileX, int tileY) =>

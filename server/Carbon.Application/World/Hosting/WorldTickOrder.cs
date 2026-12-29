@@ -86,6 +86,7 @@ internal sealed class WorldTickOrder
             new("motherlode-packs", world.MotherlodePacks.StepLocked),
             // After the deaths of the tick are known to it, before the births are bound.
             new("outposts", () => world.Outposts?.StepLocked()),
+            new("sea-places", () => world.SeaWatches?.StepLocked()),
             new("spawned-monsters", world.MonsterBirths.BindSpawned),
             // After the births: the leader has its network number.
             new("outpost-leaders", () => world.Outposts?.NameLocked()),

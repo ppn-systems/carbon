@@ -210,6 +210,9 @@ public sealed class AuthoritativeWorld
     /// <summary>Gets the outposts players have come near; <see langword="null"/> in a world without them.</summary>
     internal Outposts.OutpostGarrisons? Outposts => _parts.Outposts;
 
+    /// <summary>Gets the watch over the wrecks and temples; <see langword="null"/> where there is no open sea.</summary>
+    internal SeaPlaces.SeaWatches? SeaWatches => _parts.SeaWatches;
+
     /// <summary>Gets the streamed chunk world (tests read chunk deltas through it).</summary>
     internal ChunkWorld2D Chunks => _parts.ChunkWorld;
 
