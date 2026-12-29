@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Players;
+using Carbon.Maps.Data;
 using Carbon.Simulation.World;
 using Carbon.Application.World.Actors;
 using Carbon.Contracts.Entities.Presence;
@@ -45,7 +46,7 @@ internal sealed class TileOccupancy
     {
         float radius = 2.5f * _tileSize;
         float radiusSq = radius * radius;
-        Vector2 doorCenter = new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
+        Vector2 doorCenter = TileSpace.Middle(tileX, tileY, _tileSize);
         Span<Entity> nearby = stackalloc Entity[32];
         _simulation.Overlaps.Circle(doorCenter, radius, nearby, out int count, WorldLayers.Monster);
         if (count < nearby.Length)
@@ -88,8 +89,7 @@ internal sealed class TileOccupancy
 
     private bool IsEntityOnTile(int tileX, int tileY, bool includeHostiles)
     {
-        float invTile = 1f / _tileSize;
-        Vector2 tileCenter = new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
+        Vector2 tileCenter = TileSpace.Middle(tileX, tileY, _tileSize);
         uint layerMask = includeHostiles ? (WorldLayers.Player | WorldLayers.Monster | WorldLayers.Npc) : (WorldLayers.Player | WorldLayers.Npc);
         Span<Entity> nearby = stackalloc Entity[32];
         _simulation.Overlaps.Circle(tileCenter, _tileSize * 0.75f, nearby, out int count, layerMask);
@@ -98,7 +98,7 @@ internal sealed class TileOccupancy
             for (int i = 0; i < count; i++)
             {
                 Vector2 pos = _simulation.Entities.GetTransform(nearby[i]).Position;
-                if ((int)MathF.Floor(pos.X * invTile) == tileX && (int)MathF.Floor(pos.Y * invTile) == tileY)
+                if (TileSpace.TileOf(pos.X, _tileSize) == tileX && TileSpace.TileOf(pos.Y, _tileSize) == tileY)
                 {
                     return true;
                 }
@@ -116,7 +116,7 @@ internal sealed class TileOccupancy
             }
 
             Vector2 pos = _simulation.Entities.GetTransform(entity).Position;
-            if ((int)MathF.Floor(pos.X * invTile) == tileX && (int)MathF.Floor(pos.Y * invTile) == tileY)
+            if (TileSpace.TileOf(pos.X, _tileSize) == tileX && TileSpace.TileOf(pos.Y, _tileSize) == tileY)
             {
                 return true;
             }
@@ -137,7 +137,7 @@ internal sealed class TileOccupancy
             }
 
             Vector2 pos = _simulation.Entities.GetTransform(actorEntity).Position;
-            if ((int)MathF.Floor(pos.X * invTile) == tileX && (int)MathF.Floor(pos.Y * invTile) == tileY)
+            if (TileSpace.TileOf(pos.X, _tileSize) == tileX && TileSpace.TileOf(pos.Y, _tileSize) == tileY)
             {
                 return true;
             }

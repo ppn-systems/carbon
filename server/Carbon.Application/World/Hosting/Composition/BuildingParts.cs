@@ -4,6 +4,7 @@ using Carbon.Application.World.Construction;
 using Carbon.Application.World.Props;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Maps.Building;
+using Carbon.Maps.Data;
 
 namespace Carbon.Application.World.Hosting.Composition;
 
@@ -58,7 +59,7 @@ internal sealed class BuildingParts
             built.Ground.Players, built.Ground.Simulation, automatic, built.Ground.Occupancy, built.Creature.LyingLoot, changes, tileSize);
 
         ArrivalGround arrivalGround = new(
-            built.Dependencies.WorldKind == WorldKind.Overworld ? WorldTerrain.TileOf(built.Ground.ChunkWorld.SpawnWorldPosition, tileSize) : null,
+            built.Dependencies.WorldKind == WorldKind.Overworld ? TileSpace.TileOf(built.Ground.ChunkWorld.SpawnWorldPosition, tileSize) : null,
             built.Ground.Generator.Caves,
             this.Engine.Catalog,
             built.Dependencies.ClosedArrivalGround);

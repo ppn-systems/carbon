@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Hosting;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Application.World.Players;
@@ -20,8 +20,8 @@ internal sealed class ArrivalSpot(DebugArrival debug, WorldTraits traits, ChunkW
         bool invalidHubPosition = traits.IsTown && (
             (character.PositionX == 0f && character.PositionY == 0f) ||
             chunkWorld.Generator.SampleTile(
-                (int)MathF.Floor(character.PositionX / tileSize),
-                (int)MathF.Floor(character.PositionY / tileSize)).IsSolid);
+                TileSpace.TileOf(character.PositionX, tileSize),
+                TileSpace.TileOf(character.PositionY, tileSize)).IsSolid);
         return debug.SpawnPosition
             ?? (diedBeforeLogout || invalidHubPosition ? chunkWorld.SpawnWorldPosition : new Vector2(character.PositionX, character.PositionY));
     }

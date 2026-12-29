@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
+using Carbon.Maps.Data;
 using Carbon.Maps.Navigation;
 using Carbon.Maps.Streaming;
 using Carbon.Physics.Shapes;
@@ -33,5 +33,5 @@ internal sealed class SummonPlaces(ChunkWorld2D chunkWorld, float tileSize)
     }
 
     private bool CanStand(ITileWalkabilityGrid? ground, Vector2 at) =>
-        ground is null || ground.IsWalkable((int)MathF.Floor(at.X / tileSize), (int)MathF.Floor(at.Y / tileSize));
+        ground is null || ground.IsWalkable(TileSpace.TileOf(at.X, tileSize), TileSpace.TileOf(at.Y, tileSize));
 }

@@ -7,6 +7,7 @@ using Carbon.Contracts.Adventures.Defence;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Maps.Building.Defence;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 
@@ -32,8 +33,8 @@ internal sealed class HornGround(
         }
 
         Vector2 position = simulation.Entities.GetTransform(state.Entity).Position;
-        tileX = (int)MathF.Floor(position.X / tileSize);
-        tileY = (int)MathF.Floor(position.Y / tileSize);
+        tileX = TileSpace.TileOf(position.X, tileSize);
+        tileY = TileSpace.TileOf(position.Y, tileSize);
         return true;
     }
 

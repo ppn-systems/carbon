@@ -80,8 +80,7 @@ internal sealed class WorldAdminNavigationService : IAdminAct
         }
 
         Vector2 pos = _simulation.Entities.GetTransform(target.Entity).Position;
-        int tileX = (int)MathF.Floor(pos.X / _tileSize);
-        int tileY = (int)MathF.Floor(pos.Y / _tileSize);
+        (int tileX, int tileY) = TileSpace.TileOf(pos, _tileSize);
         return new WorldAdminOutcome(
             OpStatus.Ok,
             target.SourceCharacter.Name,
@@ -108,12 +107,12 @@ internal sealed class WorldAdminNavigationService : IAdminAct
             Vector2 originPos = _simulation.Entities.GetTransform(origin.Entity).Position;
             if (relX)
             {
-                tileX += MathF.Floor(originPos.X / _tileSize);
+                tileX += TileSpace.TileOf(originPos.X, _tileSize);
             }
 
             if (relY)
             {
-                tileY += MathF.Floor(originPos.Y / _tileSize);
+                tileY += TileSpace.TileOf(originPos.Y, _tileSize);
             }
         }
 
@@ -146,8 +145,7 @@ internal sealed class WorldAdminNavigationService : IAdminAct
         _duels.CancelLocked(mover);
         Vector2 dest = _simulation.Entities.GetTransform(anchor.Entity).Position;
         this.TeleportPlayerLocked(mover, dest);
-        int tx = (int)MathF.Floor(dest.X / _tileSize);
-        int ty = (int)MathF.Floor(dest.Y / _tileSize);
+        (int tx, int ty) = TileSpace.TileOf(dest, _tileSize);
         return new WorldAdminOutcome(
             OpStatus.Ok,
             mover.SourceCharacter.Name,
@@ -167,8 +165,7 @@ internal sealed class WorldAdminNavigationService : IAdminAct
         _duels.CancelLocked(target);
         Vector2 spawn = _chunkWorld.SpawnWorldPosition;
         this.TeleportPlayerLocked(target, spawn);
-        int tx = (int)MathF.Floor(spawn.X / _tileSize);
-        int ty = (int)MathF.Floor(spawn.Y / _tileSize);
+        (int tx, int ty) = TileSpace.TileOf(spawn, _tileSize);
         return new WorldAdminOutcome(
             OpStatus.Ok,
             target.SourceCharacter.Name,
@@ -190,8 +187,7 @@ internal sealed class WorldAdminNavigationService : IAdminAct
             _simulation.Entities.SetVelocity(target.Entity, new Velocity2D(0f, 0f, 5f));
         }
 
-        target.LastStreamedChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(destWorldPos.X / _tileSize));
-        target.LastStreamedChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(destWorldPos.Y / _tileSize));
+        (target.LastStreamedChunkX, target.LastStreamedChunkY) = TileSpace.ChunkOf(destWorldPos, _tileSize);
         _chunkWorld.UpdateAroundPosition(destWorldPos, chunkRadius: AuthoritativeWorld.StreamChunkRadius, evictionRadius: 8, stream: target.Session.ConnectionId);
         _population.PopulateAround(destWorldPos);
         _characters.MarkDirty(target, inventoryChanged: false);

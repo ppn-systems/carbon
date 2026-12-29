@@ -3,11 +3,11 @@
 using Carbon.Economy.Settlements;
 using System;
 using System.Collections.Generic;
-using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Economy.Trading;
+using Carbon.Maps.Data;
 using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
@@ -69,7 +69,7 @@ internal sealed class VillagerSpawner
             spec.ArchetypeId,
             spec.Name,
             spec.Level,
-            new Vector2((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize),
+            TileSpace.Middle(tileX, tileY, _tileSize),
             post.Health,
             post.Speed,
             spec.Radius,

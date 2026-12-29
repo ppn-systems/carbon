@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Hosting;
@@ -27,8 +26,7 @@ internal sealed class PlayerExploration(
     /// </summary>
     public BiomeKind SettleLocked(PlayerState state, Vector2 position)
     {
-        int tileX = (int)MathF.Floor(position.X / tileSize);
-        int tileY = (int)MathF.Floor(position.Y / tileSize);
+        (int tileX, int tileY) = TileSpace.TileOf(position, tileSize);
         this.MarkStreamedLocked(state, position);
         state.LastCodexTileX = tileX;
         state.LastCodexTileY = tileY;
@@ -36,17 +34,13 @@ internal sealed class PlayerExploration(
     }
 
     /// <summary>Takes the chunks around <paramref name="position"/> as streamed. Under the world lock.</summary>
-    public void MarkStreamedLocked(PlayerState state, Vector2 position)
-    {
-        state.LastStreamedChunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(position.X / tileSize));
-        state.LastStreamedChunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(position.Y / tileSize));
-    }
+    public void MarkStreamedLocked(PlayerState state, Vector2 position) =>
+        (state.LastStreamedChunkX, state.LastStreamedChunkY) = TileSpace.ChunkOf(position, tileSize);
 
     /// <summary>Follows one player to where they stand now. Call under the world lock.</summary>
     public void StepLocked(PlayerState observer, Vector2 position)
     {
-        int tileX = (int)MathF.Floor(position.X / tileSize);
-        int tileY = (int)MathF.Floor(position.Y / tileSize);
+        (int tileX, int tileY) = TileSpace.TileOf(position, tileSize);
         // ADR-106 D6: a rift unlocks nothing, not even a biome.
         if (!traits.IsRift && (observer.LastCodexTileX != tileX || observer.LastCodexTileY != tileY))
         {
@@ -69,8 +63,7 @@ internal sealed class PlayerExploration(
     /// </summary>
     public bool TryStreamLocked(PlayerState observer, Vector2 position)
     {
-        int chunkX = Chunk2D.ToChunkCoord((int)MathF.Floor(position.X / tileSize));
-        int chunkY = Chunk2D.ToChunkCoord((int)MathF.Floor(position.Y / tileSize));
+        (int chunkX, int chunkY) = TileSpace.ChunkOf(position, tileSize);
         if (observer.LastStreamedChunkX == chunkX && observer.LastStreamedChunkY == chunkY)
         {
             return false;

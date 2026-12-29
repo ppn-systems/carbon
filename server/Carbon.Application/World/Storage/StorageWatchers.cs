@@ -9,6 +9,7 @@ using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Storage;
+using Carbon.Maps.Data;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Storage;
@@ -140,7 +141,7 @@ internal sealed class StorageWatchers
         // A building window measures Storeroom chests from the player: the site is not chosen yet.
         Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
         ChestReach reach = purpose == StorageWatchPurpose.Building
-            ? _goods.SearchFromSiteLocked(state, (int)MathF.Floor(position.X / _tileSize), (int)MathF.Floor(position.Y / _tileSize))
+            ? _goods.SearchFromSiteLocked(state, TileSpace.TileOf(position.X, _tileSize), TileSpace.TileOf(position.Y, _tileSize))
             : _goods.SearchFromStationLocked(state);
         _goods.AddTotalsLocked(in reach, _totals);
 

@@ -7,6 +7,7 @@ using Carbon.Application.World.Entropy;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Creatures.Definitions;
 using Carbon.Economy.WorldBoss;
+using Carbon.Maps.Data;
 
 namespace Carbon.Application.World.WorldBoss;
 
@@ -49,8 +50,8 @@ internal sealed class WorldBossHerald(
             SystemNoticeKind.WorldBossAnnounced,
             [
                 monster,
-                ((int)MathF.Floor(spot.X / tileSize)).ToString(CultureInfo.InvariantCulture),
-                ((int)MathF.Floor(spot.Y / tileSize)).ToString(CultureInfo.InvariantCulture),
+                TileSpace.TileOf(spot.X, tileSize).ToString(CultureInfo.InvariantCulture),
+                TileSpace.TileOf(spot.Y, tileSize).ToString(CultureInfo.InvariantCulture),
                 Math.Max(1L, (appearUnix - now + 59L) / 60L).ToString(CultureInfo.InvariantCulture),
             ]);
         return true;

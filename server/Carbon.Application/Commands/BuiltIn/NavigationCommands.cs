@@ -15,6 +15,7 @@ using Carbon.Contracts.Social.Commands;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Application.Commands.Resolution;
 using Carbon.Application.Commands.Binding;
+using Carbon.Maps.Data;
 
 namespace Carbon.Application.Commands.BuiltIn;
 
@@ -230,7 +231,7 @@ public sealed class NavigationCommands
                 int.TryParse(anchorPos.Arg2, NumberStyles.Integer, CultureInfo.InvariantCulture, out int tx) &&
                 int.TryParse(anchorPos.Arg3, NumberStyles.Integer, CultureInfo.InvariantCulture, out int ty))
             {
-                Vector2 destWorldPos = new((tx + 0.5f) * _tileSize, (ty + 0.5f) * _tileSize);
+                Vector2 destWorldPos = TileSpace.Middle(tx, ty, _tileSize);
                 WorldTransferOutcome xfer = await _zoneTransfer.SubmitAdminWorldTransferAsync(mover.ConnectionId, anchorPos.Arg1, destWorldPos, ct).ConfigureAwait(false);
                 if (xfer.Status == OpStatus.Ok)
                 {

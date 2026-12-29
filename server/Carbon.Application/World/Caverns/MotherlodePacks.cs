@@ -10,6 +10,7 @@ using Carbon.Creatures;
 using Carbon.Creatures.Spawning.Config;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Caverns.Motherlodes;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
@@ -65,7 +66,7 @@ internal sealed class MotherlodePacks(
         {
             if (!presence.IsNear(mouths[i].X, mouths[i].Y, MotherlodePackRules.QuietTiles))
             {
-                places[count++] = new Vector2((mouths[i].X + 0.5f) * tile, (mouths[i].Y + 0.5f) * tile);
+                places[count++] = TileSpace.Middle(mouths[i].X, mouths[i].Y, tile);
             }
         }
 

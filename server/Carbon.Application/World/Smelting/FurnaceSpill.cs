@@ -85,7 +85,7 @@ internal sealed class FurnaceSpill(
             return;
         }
 
-        Vector2 at = new((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize);
+        Vector2 at = TileSpace.Middle(tileX, tileY, tileSize);
         FurnaceContents contents = FurnaceSlotRules.EmptyOut(ref furnace);
         this.Drop(at, contents.Input);
         this.Drop(at + new Vector2(6f, 0f), contents.Fuel);

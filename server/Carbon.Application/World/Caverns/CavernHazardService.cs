@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Maps.Caverns.Kinds;
+using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 
@@ -39,8 +40,7 @@ internal static class CavernHazardService
             return default;
         }
 
-        int tileX = (int)MathF.Floor(worldPosition.X / world.TileSize);
-        int tileY = (int)MathF.Floor(worldPosition.Y / world.TileSize);
+        (int tileX, int tileY) = TileSpace.TileOf(worldPosition, world.TileSize);
         if (!world.Props.TryPeekPropAt(tileX, tileY, out MapProp prop) || prop.Destructibility.IsDestroyed ||
             !mines.TryGetTrap(prop.Type, out MineTrap trap))
         {

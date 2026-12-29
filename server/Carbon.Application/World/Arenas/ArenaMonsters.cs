@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Creatures;
+using Carbon.Maps.Data;
 using Carbon.Simulation.World;
 using System;
 using Carbon.AI.Components;
@@ -62,8 +63,7 @@ internal sealed class ArenaMonsters
                 _simulation.Entities.HasTransform(monster))
             {
                 Vector2 at = _simulation.Entities.GetTransform(monster).Position;
-                int tileX = (int)MathF.Floor(at.X / _tileSize);
-                int tileY = (int)MathF.Floor(at.Y / _tileSize);
+                (int tileX, int tileY) = TileSpace.TileOf(at, _tileSize);
                 if (tileX >= originX && tileX < originX + size && tileY >= originY && tileY < originY + size)
                 {
                     _sweepScratch.Add(kvp.Key);
@@ -116,7 +116,7 @@ internal sealed class ArenaMonsters
         MonsterDefinition def = _creatureCatalog.GetDefinition(index);
         ScaledMonsterStats stats = _creatures.Spawner.Scaling.ComputeInArena(level, def, healthScale, damageScale, speedScale);
         (int x, int y) = rank == MonsterRank.Boss ? this.BossTile(originX, originY) : ArenaPlaces.SpawnPoint(ordinal);
-        Vector2 position = new((originX + x + 0.5f) * _tileSize, (originY + y + 0.5f) * _tileSize);
+        Vector2 position = TileSpace.Middle(originX + x, originY + y, _tileSize);
         MonsterBirth birth = new(index, position, stats, _monsterLayer, _playerLayer) { Rank = rank, IsSeen = true };
         Entity monster = MonsterFactory.Spawn(_simulation, _creatureCatalog, in birth);
         WidenReach(_simulation, monster, _tileSize);

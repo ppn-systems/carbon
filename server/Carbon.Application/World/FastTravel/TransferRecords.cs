@@ -6,6 +6,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Maps.Caverns;
+using Carbon.Maps.Data;
 using Carbon.Maps.Travel;
 
 namespace Carbon.Application.World.FastTravel;
@@ -75,8 +76,7 @@ internal static class TransferRecords
     {
         if (target.WorldKind == WorldKind.Dungeon)
         {
-            int fromX = (int)MathF.Floor(left.X / MathF.Max(1f, source.TileSize));
-            int fromY = (int)MathF.Floor(left.Y / MathF.Max(1f, source.TileSize));
+            (int fromX, int fromY) = TileSpace.TileOf(left, MathF.Max(1f, source.TileSize));
             if (target.TryFindNearestCaveSite(fromX, fromY, out CaveEntranceSite nearest))
             {
                 return ThroughCave(source, target, snapshot, in nearest);

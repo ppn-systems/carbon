@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Maps.Data;
 using Carbon.Maps.Tower;
 
 namespace Carbon.Application.World.Tower;
@@ -37,7 +38,7 @@ internal sealed class TowerRuns(float tileSize)
             {
                 _runs[arena] = new TowerRun(characterId, arena, floor);
                 (int x, int y) = TowerArenaLayout.GetEntryTile(arena);
-                entry = new Vector2((x + 0.5f) * tileSize, (y + 0.5f) * tileSize);
+                entry = TileSpace.Middle(x, y, tileSize);
                 return true;
             }
         }
@@ -49,5 +50,5 @@ internal sealed class TowerRuns(float tileSize)
     public void Free(TowerRun run) => _runs[run.Arena] = null;
 
     public bool TryGetArenaAt(Vector2 position, out int arena) =>
-        TowerArenaLayout.TryGetArena((int)MathF.Floor(position.X / tileSize), (int)MathF.Floor(position.Y / tileSize), out arena);
+        TowerArenaLayout.TryGetArena(TileSpace.TileOf(position.X, tileSize), TileSpace.TileOf(position.Y, tileSize), out arena);
 }

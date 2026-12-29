@@ -11,6 +11,7 @@ using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
 using Carbon.Maps.Building.Defence;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
@@ -35,7 +36,7 @@ internal sealed class RaidWaves(
         DefenceRules rules = battle.Clock.Rules;
         int size = battle.Clock.WaveSize;
         Vector2 post = this.Centre(battle.PostX, battle.PostY);
-        ulong stream = ((ulong)(uint)battle.PostX << 32) | (uint)battle.PostY;
+        ulong stream = (ulong)TileKey.Pack(battle.PostX, battle.PostY);
         DeterministicRandom random = entropy.KeyAt(clock.CurrentTick).CreateRandom(GameplayDomain.Defence, clock.CurrentTick, stream);
         for (int i = 0; i < size; i++)
         {
@@ -64,5 +65,5 @@ internal sealed class RaidWaves(
         }
     }
 
-    private Vector2 Centre(int tileX, int tileY) => new((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize);
+    private Vector2 Centre(int tileX, int tileY) => TileSpace.Middle(tileX, tileY, tileSize);
 }

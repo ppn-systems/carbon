@@ -64,7 +64,7 @@ internal sealed class VillagerPlacer
 
     private bool IsTaken(int tileX, int tileY)
     {
-        Vector2 center = new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
+        Vector2 center = TileSpace.Middle(tileX, tileY, _tileSize);
         foreach (NpcActorProfile existing in _actors.Values)
         {
             if (Vector2.DistanceSquared(existing.HomePos, center) < (_tileSize * _tileSize * 0.8f))

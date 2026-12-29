@@ -23,8 +23,7 @@ internal sealed class ChunkReach(PlayerRegistry players, WorldSimulation simulat
         }
 
         Vector2 position = simulation.Entities.GetTransform(state.Entity).Position;
-        int playerCx = Chunk2D.ToChunkCoord((int)MathF.Floor(position.X / tileSize));
-        int playerCy = Chunk2D.ToChunkCoord((int)MathF.Floor(position.Y / tileSize));
+        (int playerCx, int playerCy) = TileSpace.ChunkOf(position, tileSize);
         return Math.Abs((long)chunkX - playerCx) <= AuthoritativeWorld.ChunkRequestReach &&
             Math.Abs((long)chunkY - playerCy) <= AuthoritativeWorld.ChunkRequestReach;
     }

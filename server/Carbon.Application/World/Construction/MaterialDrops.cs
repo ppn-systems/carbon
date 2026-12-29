@@ -5,6 +5,7 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Construction;
+using Carbon.Maps.Data;
 
 namespace Carbon.Application.World.Construction;
 
@@ -16,7 +17,7 @@ internal sealed class MaterialDrops(GroundLootService groundLoot, WorldTables ta
     /// <summary>Points the drops at a tile and returns them.</summary>
     public IMaterialSink At(int tileX, int tileY)
     {
-        _position = new Vector2((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize);
+        _position = TileSpace.Middle(tileX, tileY, tileSize);
         return this;
     }
 

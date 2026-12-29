@@ -23,6 +23,7 @@ using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Creatures;
 using Carbon.Items.Catalog;
+using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
@@ -341,8 +342,8 @@ public sealed class AuthoritativeWorld
     public byte GetZoneTier(float positionX, float positionY) =>
         WorldProgression.GetZoneTier(
             this.WorldSeed,
-            (int)MathF.Floor(positionX / this.TileSize),
-            (int)MathF.Floor(positionY / this.TileSize));
+            TileSpace.TileOf(positionX, this.TileSize),
+            TileSpace.TileOf(positionY, this.TileSize));
 
     /// <summary>Gets the doors a stopping server closes.</summary>
     internal ShutdownDoors Doors => _parts.ShutdownDoors;
@@ -645,9 +646,7 @@ public sealed class AuthoritativeWorld
     public bool IsRiftWorld => _parts.Traits.IsRift;
 
     /// <summary>Gets the world spawn tile coordinate.</summary>
-    public (int TileX, int TileY) SpawnTile => (
-        (int)MathF.Floor(_parts.ChunkWorld.SpawnWorldPosition.X / this.TileSize),
-        (int)MathF.Floor(_parts.ChunkWorld.SpawnWorldPosition.Y / this.TileSize));
+    public (int TileX, int TileY) SpawnTile => TileSpace.TileOf(_parts.ChunkWorld.SpawnWorldPosition, this.TileSize);
 
     /// <inheritdoc cref="Construction.BuildRightsRequests.Load"/>
     public void LoadBuildPermissions(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants) => _parts.BuildRightsRequests.Load(grants);

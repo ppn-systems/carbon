@@ -4,6 +4,7 @@ using System;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Economy.Treasure;
+using Carbon.Maps.Data;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Treasure;
@@ -42,7 +43,7 @@ internal sealed class MapUse(
         if (ground.HostsHunts && !study.IsStudyingLocked(id) && !hunts.IsUnsettledLocked(id) && !bags.IsBagLocked(connectionId) &&
             simulation.Entities.HasTransform(state.Entity))
         {
-            study.BeginLocked(table, state, map, ground.TileAt(simulation.Entities.GetTransform(state.Entity).Position));
+            study.BeginLocked(table, state, map, TileSpace.TileOf(simulation.Entities.GetTransform(state.Entity).Position, ground.TileSize));
         }
 
         return true;

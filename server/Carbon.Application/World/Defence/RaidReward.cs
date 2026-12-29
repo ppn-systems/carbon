@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Deeds;
 using Carbon.Application.World.Players;
+using Carbon.Maps.Data;
 
 namespace Carbon.Application.World.Defence;
 
@@ -38,8 +39,8 @@ internal sealed class RaidReward(
             return;
         }
 
-        Vector2 post = new((battle.PostX + 0.5f) * tileSize, (battle.PostY + 0.5f) * tileSize);
+        Vector2 post = TileSpace.Middle(battle.PostX, battle.PostY, tileSize);
         deeds.RecordDeed(claimant, AchievementDeed.DefenceWon);
-        drop.Drop(claimant, battle.Level, ((ulong)(uint)battle.PostX << 32) | (uint)battle.PostY, post);
+        drop.Drop(claimant, battle.Level, (ulong)TileKey.Pack(battle.PostX, battle.PostY), post);
     }
 }

@@ -7,6 +7,7 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Maps.Environment.S2C;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Weather;
 using Carbon.Primitives.Random;
@@ -51,8 +52,8 @@ internal sealed class StrikeWarning(
         // Never into a village, nor so close that the ring reaches into one.
         if (!rain.IsUnderOpenSky(position) ||
             (ground.Generator.Landmarks?.IsNearAny(
-                (int)MathF.Floor(position.X / tileSize),
-                (int)MathF.Floor(position.Y / tileSize),
+                TileSpace.TileOf(position.X, tileSize),
+                TileSpace.TileOf(position.Y, tileSize),
                 (int)MathF.Ceiling(LightningWarningEvent.RadiusTiles)) ?? false))
         {
             return false;

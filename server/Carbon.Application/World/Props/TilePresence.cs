@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Maps.Data;
@@ -24,7 +23,7 @@ internal sealed class TilePresence(PlayerRegistry players, WorldSimulation simul
             }
 
             Vector2 position = simulation.Entities.GetTransform(state.Entity).Position;
-            if ((int)MathF.Floor(position.X / tileSize) == tileX && (int)MathF.Floor(position.Y / tileSize) == tileY)
+            if (TileSpace.TileOf(position.X, tileSize) == tileX && TileSpace.TileOf(position.Y, tileSize) == tileY)
             {
                 return true;
             }

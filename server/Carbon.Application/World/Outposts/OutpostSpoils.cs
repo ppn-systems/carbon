@@ -14,6 +14,7 @@ using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks.Outposts;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Random;
@@ -62,7 +63,7 @@ internal sealed class OutpostSpoils(
 
         ulong tick = clock.CurrentTick;
         ushort level = (ushort)Math.Clamp(creatures.Spawner.GetAreaLevel(place.Centre), 1, ushort.MaxValue);
-        ulong sourceId = ((ulong)(uint)x << 32) | (uint)y;
+        ulong sourceId = (ulong)TileKey.Pack(x, y);
         DeterministicRandom random = LootRoller.CreateRandom(entropy.KeyAt(tick), tick, sourceId);
         LootContext context = new(level, level, IsElite: true); // Gold is certain, not a per-kill chance.
         LootPityState pity = default;
@@ -82,7 +83,7 @@ internal sealed class OutpostSpoils(
         }
 
         chests.SeedLootIfEmptyLocked(x, y, held[..count], time.GetUtcNow().ToUnixTimeMilliseconds(), Openers(place));
-        this.PayGold(place, rolled.Gold, new Vector2((x + 0.5f) * tileSize, (y + 0.5f) * tileSize));
+        this.PayGold(place, rolled.Gold, TileSpace.Middle(x, y, tileSize));
     }
 
     private static ulong[] Openers(OutpostPlace place)

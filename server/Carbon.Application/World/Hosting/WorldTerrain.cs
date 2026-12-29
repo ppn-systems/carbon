@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Numerics;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Generators;
@@ -32,8 +31,4 @@ internal static class WorldTerrain
 
         return ground;
     }
-
-    /// <summary>The tile a position lies on.</summary>
-    public static (int TileX, int TileY) TileOf(Vector2 position, float tileSize) =>
-        ((int)MathF.Floor(position.X / tileSize), (int)MathF.Floor(position.Y / tileSize));
 }

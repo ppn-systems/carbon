@@ -7,6 +7,7 @@ using Carbon.AI.Components;
 using Carbon.Application.World.Actors;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 
@@ -34,9 +35,8 @@ internal sealed class SiegeBreaking(WorldSimulation simulation, BuildingGrid bui
             return;
         }
 
-        float invTile = 1f / tileSize;
-        int x = (int)MathF.Floor(position.X * invTile) + stepX;
-        int y = (int)MathF.Floor(position.Y * invTile) + stepY;
+        int x = TileSpace.TileOf(position.X, tileSize) + stepX;
+        int y = TileSpace.TileOf(position.Y, tileSize) + stepY;
         if (buildings.TryGetStructure(x, y, out StructureTile standing) &&
             standing.IsSolid &&
             standing.Category != StructureCategory.Door)

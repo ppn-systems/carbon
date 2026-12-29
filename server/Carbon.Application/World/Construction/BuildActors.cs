@@ -7,6 +7,7 @@ using Carbon.Application.World.Players;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 
@@ -30,8 +31,8 @@ internal sealed class BuildActors(WorldSimulation simulation, WorldTables tables
         Vector2 pos = simulation.Entities.GetTransform(entity).Position;
         actor = new BuildActor(
             StructureOwners.OwnerIdOf(characterId),
-            (int)MathF.Floor(pos.X / tileSize),
-            (int)MathF.Floor(pos.Y / tileSize),
+            TileSpace.TileOf(pos.X, tileSize),
+            TileSpace.TileOf(pos.Y, tileSize),
             isCreative ? byte.MaxValue : tables.ItemRules.GetBestBuildToolTier(inventory),
             isCreative);
         return true;
