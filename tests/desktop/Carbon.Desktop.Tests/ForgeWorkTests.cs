@@ -310,6 +310,22 @@ public sealed class ForgeWorkTests : IDisposable
         ((float)GemMotion.Light(GemMotion.FallSeconds, reduceMotion: false, reduceFlashes: true)).Should().BeApproximately(full * 0.35f, 1f);
     }
 
+    [Fact]
+    public void TheGemShownWithoutAPick_IsTheGemSet()
+    {
+        uint piece = (uint)Enumerable.Range(1, 2000).First(i => _items.Rules.Gems.GetSocketCount((uint)i) > 0);
+        _world.Inventory[0] = new ItemSlot(piece, 1) { Sockets = default(ItemSockets).DrillNext() };
+        _world.Inventory[1] = new ItemSlot(_items.Rules.Gems.ItemOf(Gem.Of(GemKind.Ruby, 2)), 1);
+        _forge.Tab = ForgeTab.Gems;
+        _ = _forge.ResolveTargetSlot(_world);
+        _forge.Update(Step, _world);
+        (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
+
+        IForgeRequest? request = _forge.Click(Centre(ForgeAnvilLayout.GetForgeButtonRect(ox, oy)), _world, Width, Height);
+
+        request.Should().BeOfType<SocketRequest>().Which.Should().Be(new SocketRequest(SocketAction.Insert, 0, 0, 1));
+    }
+
     private static Vector2 Centre(RectangleF rect) => new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
 
     private ForgeContext Look()

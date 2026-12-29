@@ -35,7 +35,13 @@ internal sealed class AuctionSearchPage
             ItemRow.Draw(
                 f.SpriteBatch, f.Skin, in line, ItemCellState.Of(f.World.Items.Rules, entry.Item), Hovered(line, f.Mouse),
                 entry.Id == chosen);
-            MoneyText.DrawSign(f.SpriteBatch, f.Skin, AuctionPrices.RightOf(in f, in line, rows[i].Gold), diamond: false, entry.Gold <= f.World.LocalPlayerGold);
+            Vector2 price = AuctionPrices.RightOf(in f, in line, rows[i].Gold);
+            bool affordable = entry.Gold <= f.World.LocalPlayerGold;
+            MoneyText.DrawSign(f.SpriteBatch, f.Skin, price, diamond: false, affordable);
+            if (!affordable)
+            {
+                MoneyText.DrawCross(f.SpriteBatch, f.Skin, price);
+            }
         }
 
         UiPager.Draw(f.SpriteBatch, f.Skin, layout.Pager, contents.Page, Pages(contents), f.Mouse, pointerDown);
@@ -69,7 +75,7 @@ internal sealed class AuctionSearchPage
             RectangleF line = layout.Found(i);
             ItemRow.DrawText(
                 f.SpriteBatch, f.Skin, f.Fonts, in line, ItemCellState.Of(f.World.Items.Rules, entry.Item), row.Title, row.Second,
-                AuctionPrices.Room(in f, row.Gold));
+                AuctionPrices.Room(in f, row.Gold, entry.Gold <= f.World.LocalPlayerGold));
             MoneyText.DrawText(
                 f.SpriteBatch, f.Skin, f.Font, row.Gold, AuctionPrices.RightOf(in f, in line, row.Gold), diamond: false,
                 entry.Gold <= f.World.LocalPlayerGold);

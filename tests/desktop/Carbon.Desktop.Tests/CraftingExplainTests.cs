@@ -71,6 +71,19 @@ public sealed class CraftingExplainTests
     }
 
     [Fact]
+    public void SharesOutput_HoldsOnlyWhileAnotherListedRecipeMakesTheSameItem()
+    {
+        CraftingRecipe[] recipes = [.. s_rules.Recipes.All.ToArray().GroupBy(r => r.Output.ItemId).First(g => g.Count() > 1).Take(2)];
+        CraftList list = new();
+        _ = list.Refresh((recipes, 0, 0, null, false, string.Empty), recipes.Length, static _ => 0);
+        list.SharesOutput(recipes, 0).Should().BeTrue("their rows read alike but for what goes in");
+
+        _ = list.Refresh((recipes, 1, 0, null, false, string.Empty), recipes.Length, static i => i == 0 ? 0 : -1);
+
+        list.SharesOutput(recipes, 0).Should().BeFalse("its twin is filtered out");
+    }
+
+    [Fact]
     public void Compute_NoRoomForTheOutput_BlocksOnRoom()
     {
         CraftingRecipe recipe = s_rules.Recipes.All.ToArray().First(r => s_rules.GetMaxStackSize(r.Output.ItemId) == 1);
