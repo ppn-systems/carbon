@@ -71,6 +71,14 @@ A clay roof is flat: on a rectangular house a parapet 4 art pixels wide with its
 - **Contact shade** follows the art: as wide as its opaque foot less one art pixel each side, two rows of `#121628` and a paler one; a round foot steps in row by row.
 - **Paving** is of one grey, `#7E8490`; one small stone in six is a little warmer (`#828284`) and one in six a little cooler (`#797F8D`), single stones and no blocks. It has a faintly warm ring `#868380` around a waystone, and cracks or moss in groups of 2 to 4 slabs, about one group to forty slabs. A door without a floor of its own stands on the floor of the room it opens into.
 
+## Field, nodes and signs
+
+- **A crop** is drawn as it looks (`CropDrawings`), a grown or ripe plant about eleven cells square and a young one about eight by ten, with its outline round the outer contour and between its parts only, three plants to a plot.
+- **A sprinkler** against a farm plot stands on tilled, damp soil (`SprinklerBedBaker`), and no rim forms between the two.
+- **An ore node** has an outline of its own and is never mirrored, so the seven are told apart in solid black and each keeps its light on the upper left.
+- **A status sign** keeps the face clear: flames stand low, on the shoulders and on the head, bubbles rise beside the head, stars circle above it, and only the blindfold, which is what blindness is, crosses the eyes.
+- **A buildable** is built of its material at three values from the upper left, with the marks of how it was joined: straps and rivets, nails, a rope lashing or a rope rail.
+
 ## Under the ground
 
 Dark is a colour with an edge: the walls, the floor and the landmark of a place are read by their own tones, and the brightest thing is what one came for. All of it is cosmetic; walking follows the tiles. Code is in `desktop/Carbon.Desktop.Rendering/World/Underground` and `World/Terrain/Underground`. `UndergroundPlaces` says what a tile is (cave, crypt, rift room, tower arena) from the generator alone, and floor, light, air and landmark ask it.
@@ -179,6 +187,15 @@ A line in the water is read from across the screen, moment by moment ([fishing](
 ## Shots and spells
 
 A shot is told apart from another in solid black by its form, and by whose it is: a hero's has a dark outline and a whole tail, a monster's a red leading edge and a broken one. Its element's colour says what it does, the same colour its danger zone and burst have. The table is in [combat-animation.md §3.12](combat-animation.md#312-shots).
+
+## What a hero carries
+
+- A tool carried on the shoulder goes behind the head, and in profile a hammer or hoe wound up passes behind the ear; neither crosses the eye.
+- The hand on a grip is as round as the free one, with a crease for its thumb.
+- A cape is told from behind by its hem and its work, another for each chest style (`CapeHem`, `CapeTrim`).
+- Short hair from behind has an ear at each side, a nape in locks and shade on the side away from the light; cropped hair shows its crown too.
+- An arrow has a steel or bone point ahead and feathers that open backward, so its way is read in all eight directions.
+- An item icon shows the thing itself, never what it grows into or what a button does: a seed is a tied pouch with an emblem of its crop, a hide is a spread skin, a gem is a cut stone.
 
 ## Nothing on the hero
 

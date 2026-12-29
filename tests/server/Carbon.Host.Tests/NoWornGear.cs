@@ -8,11 +8,7 @@ namespace Carbon.Host.Tests;
 /// <summary>Worn gear of a test that has none to recompute or show.</summary>
 internal sealed class NoWornGear : IWornGear
 {
-    public void RecomputeDerivedStats(PlayerState state)
-    {
-    }
-
-    public void RecomputeDerivedStats(PlayerState state, byte hotbarSlot)
+    public void RecomputeStats(PlayerState state)
     {
     }
 

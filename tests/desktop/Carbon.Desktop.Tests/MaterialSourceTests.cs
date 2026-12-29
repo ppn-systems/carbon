@@ -11,6 +11,12 @@ using Carbon.Desktop.Abstractions.World.Sources;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Items.Containers;
 using Carbon.Items.Rift;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Items.Catalog;
+using Carbon.Items.Crafting;
+using NSubstitute;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -156,6 +162,42 @@ public sealed class MaterialSourceTests
         widget.Of(items, 1, Id(items, "iron_ingot")).Should().Be(GameText.Get("found.smelted"));
         widget.Of(items, 2, Id(items, "wood_plank")).Should().BeEmpty("a click shows its recipe instead");
         widget.Of(items, 3, Id(items, "rope")).Should().BeEmpty("it is twisted by hand, so the recipe comes before the monsters");
+    }
+
+    [Fact]
+    public void AShortIngredientWithASource_GetsATallRow_AndTheRowsUnderItMoveDown()
+    {
+        SyncedItemCatalog items = new();
+        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        world.Items.Returns(items);
+        CraftingRecipe recipe = new(
+            1, [new RecipeIngredient(Id(items, "iron_ore"), 2), new RecipeIngredient(Id(items, "wood_plank"), 1)], new ItemSlot(Id(items, "iron_ingot"), 1));
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
+        IngredientRows rows = new();
+
+        rows.Plan(world, new ItemSlot[PlayerInventoryLayout.TotalCapacity], recipe, quantity: 1);
+
+        rows.Source(0).Should().Be(ItemSources.Line("iron_ore"));
+        rows.Source(1).Should().BeEmpty("a click shows its recipe instead");
+        rows.Rect(in layout, 0).Height.Should().Be(IngredientRows.TallHeight);
+        rows.Rect(in layout, 1).Y.Should().BeGreaterThan(rows.Rect(in layout, 0).Bottom);
+        rows.Rect(in layout, 1).Height.Should().Be(ItemRow.CompactHeight);
+    }
+
+    [Fact]
+    public void WithMoreShortIngredientsThanFit_EveryRowStaysCompact()
+    {
+        SyncedItemCatalog items = new();
+        IWorldReadModel world = Substitute.For<IWorldReadModel>();
+        world.Items.Returns(items);
+        RecipeIngredient ore = new(Id(items, "iron_ore"), 2);
+        CraftingRecipe recipe = new(1, [.. Enumerable.Repeat(ore, CraftingModalLayout.MaxIngredientRows)], new ItemSlot(Id(items, "iron_ingot"), 1));
+        PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
+        IngredientRows rows = new();
+
+        rows.Plan(world, new ItemSlot[PlayerInventoryLayout.TotalCapacity], recipe, quantity: 1);
+
+        rows.Rect(in layout, 1).Should().Be(CraftingModalLayout.GetIngredientRect(in layout, 1));
     }
 
     private static uint Id(SyncedItemCatalog items, string code) => items.Rules.ItemCatalog.All.ToArray().First(i => i.Code == code).Id;

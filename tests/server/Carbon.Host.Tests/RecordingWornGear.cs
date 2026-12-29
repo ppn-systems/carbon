@@ -34,16 +34,10 @@ internal sealed class RecordingWornGear : ICharacterChanges, IWornGear
 
     public ushort EffectiveLevel { get; set; } = ushort.MaxValue;
 
-    public void RecomputeDerivedStats(PlayerState state)
+    public void RecomputeStats(PlayerState state)
     {
         this.StatRecomputes++;
         state.Stats = CharacterStatCalculator.Compute(s_rules, s_progression, state.Inventory, state.Session.SelectedHotbarSlot, state.Progression);
-    }
-
-    public void RecomputeDerivedStats(PlayerState state, byte hotbarSlot)
-    {
-        state.Session = state.Session with { SelectedHotbarSlot = hotbarSlot };
-        this.RecomputeDerivedStats(state);
     }
 
     public void BroadcastEquipment(PlayerState state) => this.EquipmentBroadcasts++;
