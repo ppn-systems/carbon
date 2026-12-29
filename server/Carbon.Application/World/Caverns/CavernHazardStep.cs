@@ -19,7 +19,7 @@ internal sealed class CavernHazardStep(
     ChunkWorld2D chunkWorld,
     WorldSimulation simulation,
     CavernHazardStrike strike,
-    MineStrength strength)
+    MineStrength strength) : ICavernHazards
 {
     /// <summary>Checks one player; only a dungeon has hazards.</summary>
     public void StepLocked(PlayerState state)
