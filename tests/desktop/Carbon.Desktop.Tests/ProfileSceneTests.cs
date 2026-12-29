@@ -102,6 +102,32 @@ public sealed class ProfileSceneTests : IDisposable
     }
 
     [Fact]
+    public void A_swatch_picks_its_colour_and_the_arrows_still_step()
+    {
+        using ProfileScene scene = new(_flow, races: TestRaces.Synced().Current);
+        scene.Enter(_context);
+        scene.Update(_context, 0.016);
+
+        // Row 2 shows a vector part (the hair style), which has no colour; row 3 is its tone.
+        scene.Page.SwatchBounds(2, 0).Should().Be(default(RectangleF));
+        scene.Page.SwatchBounds(3, 0).Width.Should().Be(14f);
+        scene.Page.SwatchBounds(3, 0).X.Should().BeLessThan(scene.Page.SwatchBounds(3, 3).X);
+
+        this.Click(CenterOf(scene.Page.SwatchBounds(3, 2)));
+        scene.Update(_context, 0.016);
+        this.Click(NextArrowOf(scene.Page.OptionBounds(3)));
+        scene.Update(_context, 0.016);
+        this.Click(CenterOf(scene.Page.SwatchBounds(4, 1)));
+        scene.Update(_context, 0.016);
+        this.Click(CenterOf(scene.Page.SaveButtonBounds));
+        scene.Update(_context, 0.016);
+
+        CharacterLook saved = _flow.Files.Heroes.Profile.Look;
+        saved.GetOption(1).Should().Be(3, "the swatch chose the third tone and the arrow went one on");
+        saved.GetOption(2).Should().Be(1);
+    }
+
+    [Fact]
     public void ProfileScene_SavePersistsNameAndSkin_AndCancelLeavesSettingsUntouched()
     {
         using ProfileScene scene = new(_flow, races: TestRaces.Synced().Current);

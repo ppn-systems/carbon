@@ -40,6 +40,7 @@ internal sealed class ServerJoinScene : MenuScene
         _state = new JoinState(flow.Target.SelectedServer);
         _runner = new JoinRunner(flow, _state);
         _cards = new JoinCards(_state);
+        _cards.SignIn.Identity.Face = new HeroFace(flow);
     }
 
     internal ServerJoinMode Mode => _state.Display.Step;

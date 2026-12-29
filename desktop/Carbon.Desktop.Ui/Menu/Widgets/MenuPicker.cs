@@ -18,7 +18,17 @@ namespace Carbon.Desktop.Ui.Menu.Widgets;
 /// </summary>
 internal sealed class MenuPicker
 {
+    /// <summary>The side of a swatch.</summary>
+    public const float SwatchSide = 14f;
+
     private const float ArrowWidth = 28f;
+    private const float SwatchGap = 4f;
+    private const float BandHeight = 3f;
+
+    // The room kept for "n/N", so the swatches stand still whatever the index says.
+    private const float IndexRoom = 36f;
+
+    private static readonly ColorRgba s_swatchOutline = new(0x14, 0x18, 0x24);
     private readonly MenuButton _prev = new(string.Empty, MenuButtonStyle.Secondary);
     private readonly MenuButton _next = new(string.Empty, MenuButtonStyle.Secondary);
     private float _time;
@@ -48,6 +58,12 @@ internal sealed class MenuPicker
     /// <summary>Gets or sets the whole row's rectangle.</summary>
     public RectangleF Bounds { get; set; }
 
+    /// <summary>
+    /// Gets or sets the colour of each choice, in order; <see langword="null"/> when the choices have none. With as many
+    /// colours as choices, the row shows them all and a click picks one.
+    /// </summary>
+    public MenuSwatch[]? Swatches { get; set; }
+
     public bool IsFocused { get; set; }
 
     public bool IsEnabled { get; set; } = true;
@@ -57,6 +73,20 @@ internal sealed class MenuPicker
 
     /// <summary>Gets the next-choice arrow's rectangle.</summary>
     public RectangleF NextBounds => new(this.Bounds.Right - ArrowWidth, this.Bounds.Y, ArrowWidth, this.Bounds.Height);
+
+    /// <summary>Gets where the swatch of choice <paramref name="choice"/> stands; empty without swatches.</summary>
+    public RectangleF SwatchBounds(int choice)
+    {
+        if (this.Swatches is not { } swatches || (uint)choice >= (uint)swatches.Length)
+        {
+            return default;
+        }
+
+        float width = (swatches.Length * (SwatchSide + SwatchGap)) - SwatchGap;
+        float left = MathF.Floor(this.NextBounds.X - 8f - IndexRoom - 6f - width);
+        float top = MathF.Floor(this.Bounds.Y + ((this.Bounds.Height - SwatchSide) * 0.5f));
+        return new RectangleF(left + (choice * (SwatchSide + SwatchGap)), top, SwatchSide, SwatchSide);
+    }
 
     /// <summary>Changes how many choices there are (e.g. a race with fewer options); the index is clamped.</summary>
     public void SetCount(int count)
@@ -79,7 +109,10 @@ internal sealed class MenuPicker
         return true;
     }
 
-    /// <summary>Tracks the pointer; a click on an arrow steps. Returns the step taken (-1, 0 or +1).</summary>
+    /// <summary>
+    /// Tracks the pointer; a click on an arrow steps by one, a click on a swatch goes to its choice. Returns the step
+    /// taken, 0 for none.
+    /// </summary>
     public int Update(Vector2 mousePos, bool leftDown, bool leftPressed, float dt)
     {
         _time += Math.Max(0f, dt);
@@ -90,6 +123,11 @@ internal sealed class MenuPicker
         if (_prev.Update(mousePos, leftDown, leftPressed, dt) && this.Step(-1))
         {
             return -1;
+        }
+
+        if (leftPressed && this.Pick(mousePos) is var picked and not 0)
+        {
+            return picked;
         }
 
         return _next.Update(mousePos, leftDown, leftPressed, dt) && this.Step(1) ? 1 : 0;
@@ -111,6 +149,7 @@ internal sealed class MenuPicker
         ColorRgba arrow = this.IsEnabled ? UiPalette.TextPrimary : MenuPalette.DisabledText;
         DrawArrow(batch, this.PrevBounds, left: true, arrow);
         DrawArrow(batch, this.NextBounds, left: false, arrow);
+        this.DrawSwatches(batch);
         if (this.IsFocused)
         {
             MenuButton.DrawFocusRing(batch, this.Bounds, _time);
@@ -125,8 +164,57 @@ internal sealed class MenuPicker
         TextMeasureOutcome im = font.MeasureString(this.IndexText, TextLayoutOptions.Default, 1f);
         float indexX = MathF.Floor(this.NextBounds.X - 8f - im.Width);
         float textX = this.PrevBounds.Right + 8f;
-        UiText.DrawTruncatedOutlinedString(spriteBatch, font, this.Text, new Vector2(textX, ty), indexX - textX - 8f, this.IsFocused ? UiPalette.TextWarm : UiPalette.TextPrimary, black);
+        float textEnd = this.Swatches is null ? indexX : this.SwatchBounds(0).X;
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, this.Text, new Vector2(textX, ty), textEnd - textX - 8f, this.IsFocused ? UiPalette.TextWarm : UiPalette.TextPrimary, black);
         spriteBatch.DrawOutlinedString(font, this.IndexText, new Vector2(indexX, ty), UiPalette.TextMuted, black, 1f);
+    }
+
+    // Goes to the swatch under the pointer, which also takes the half of each gap beside it.
+    private int Pick(Vector2 pointer)
+    {
+        if (!this.IsEnabled || this.Swatches is not { } swatches)
+        {
+            return 0;
+        }
+
+        for (int i = 0; i < swatches.Length && i < this.Count; i++)
+        {
+            RectangleF b = this.SwatchBounds(i);
+            RectangleF hit = new(b.X - (SwatchGap * 0.5f), this.Bounds.Y, b.Width + SwatchGap, this.Bounds.Height);
+            if (hit.Contains(pointer))
+            {
+                int step = i - this.Index;
+                this.Index = i;
+                return step;
+            }
+        }
+
+        return 0;
+    }
+
+    private void DrawSwatches(GeometryBatch batch)
+    {
+        if (this.Swatches is not { } swatches)
+        {
+            return;
+        }
+
+        for (int i = 0; i < swatches.Length; i++)
+        {
+            RectangleF b = this.SwatchBounds(i);
+            if (i == this.Index)
+            {
+                RectangleF ring = new(b.X - 3f, b.Y - 3f, b.Width + 6f, b.Height + 6f);
+                batch.DrawRectangle(in ring, UiPalette.Ember, 2f);
+            }
+
+            batch.FillRectangle(new RectangleF(b.X - 1f, b.Y - 1f, b.Width + 2f, b.Height + 2f), s_swatchOutline);
+            batch.FillRectangle(in b, swatches[i].Fill);
+            if (swatches[i].Band is { } band)
+            {
+                batch.FillRectangle(new RectangleF(b.X, b.Y, b.Width, BandHeight), band);
+            }
+        }
     }
 
     private static void DrawArrow(GeometryBatch batch, in RectangleF b, bool left, ColorRgba color)

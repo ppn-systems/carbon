@@ -17,8 +17,8 @@ internal sealed class WorldListFocus(LocalWorldList worlds, MenuListView view, M
     /// <summary>Gets whether the focus is on the list.</summary>
     public bool IsOnList => ring.Is(WorldStop.List);
 
-    /// <summary>Puts the focus back on the list.</summary>
-    public void Return() => ring.Current = WorldStop.List;
+    /// <summary>Puts the focus back on the list, or on Create while there is no world to list.</summary>
+    public void Return() => ring.Current = worlds.HasNone ? WorldStop.Create : WorldStop.List;
 
     /// <summary>Shows the list from the top, with the selected world in view, when it was listed again.</summary>
     public void Sync()
@@ -27,6 +27,10 @@ internal sealed class WorldListFocus(LocalWorldList worlds, MenuListView view, M
         {
             _listed = worlds.Version;
             view.Restart(worlds.Items.Count, worlds.SelectedIndex);
+            if (ring.Is(WorldStop.List) || ring.Is(WorldStop.Create))
+            {
+                this.Return();
+            }
         }
     }
 

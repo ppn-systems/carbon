@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Menu.Widgets;
@@ -9,6 +10,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Progression.Races;
 
 namespace Carbon.Desktop.Scenes.Profile;
 
@@ -22,6 +24,7 @@ internal sealed class LookRowControls(LookRows rows)
     private readonly MenuToggle _toggle = new(string.Empty, string.Empty);
     private readonly CachedText[] _rowText = [new(), new(), new(), new(), new(), new()];
     private readonly CachedText[] _indexText = [new(), new(), new(), new(), new(), new()];
+    private readonly IReadOnlyList<AppearanceChoiceDefinition>?[] _shown = new IReadOnlyList<AppearanceChoiceDefinition>?[LookRows.Capacity];
 
     /// <summary>Gets the rectangle the wheel scrolls the options in.</summary>
     public RectangleF OptionsBounds { get; private set; }
@@ -31,6 +34,9 @@ internal sealed class LookRowControls(LookRows rows)
 
     /// <summary>Gets the rectangle of <paramref name="row"/>'s picker (tests).</summary>
     public RectangleF Bounds(int row) => _pickers[row].Bounds;
+
+    /// <summary>Gets the rectangle of swatch <paramref name="choice"/> of <paramref name="row"/> (tests).</summary>
+    public RectangleF SwatchBounds(int row, int choice) => _pickers[row].SwatchBounds(choice);
 
     /// <summary>Places the rows from <paramref name="left"/>, <paramref name="top"/> downwards.</summary>
     public void Layout(float left, float top, float width)
@@ -53,6 +59,7 @@ internal sealed class LookRowControls(LookRows rows)
             int choices = rows.Choices(row);
             picker.SetCount(Math.Max(1, choices));
             picker.Index = rows.Chosen(row);
+            this.Colour(row);
             picker.Text = _rowText[row].Format("appearance.row", new TextArg("label", GameText.Get(rows.LabelKey(row))), new TextArg("value", GameText.Get(rows.ValueKey(row))));
             picker.IndexText = choices > 1
                 ? _indexText[row].Format("character.appearance.index", new TextArg("index", picker.Index + 1), new TextArg("count", choices))
@@ -133,6 +140,28 @@ internal sealed class LookRowControls(LookRows rows)
 
         return pickers;
     }
+
+    // Built again only when the row shows another option, so a frame allocates nothing.
+    private void Colour(int row)
+    {
+        IReadOnlyList<AppearanceChoiceDefinition>? choices = rows.Palette(row);
+        if (ReferenceEquals(choices, _shown[row]))
+        {
+            return;
+        }
+
+        _shown[row] = choices;
+        MenuSwatch[]? swatches = choices is null ? null : new MenuSwatch[choices.Count];
+        for (int i = 0; i < (swatches?.Length ?? 0); i++)
+        {
+            IReadOnlyList<uint> rgb = choices![i].Rgb;
+            swatches![i] = new MenuSwatch(Colour(rgb[0]), rgb.Count > 1 ? Colour(rgb[1]) : null);
+        }
+
+        _pickers[row].Swatches = swatches;
+    }
+
+    private static ColorRgba Colour(uint rgb) => new((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
 
     private LookWidget Widget(int row) => new(_pickers[row], rows.IsToggle(row) ? _toggle : null);
 }

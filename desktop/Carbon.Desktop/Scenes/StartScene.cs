@@ -36,7 +36,7 @@ internal sealed class StartScene : MenuScene
     public StartScene(MenuFlow flow)
         : base(nameof(StartScene), flow, "start")
     {
-        _buttons = new TitleButtons(flow.Audio);
+        _buttons = new TitleButtons(flow.Audio, new TitleHeroChip(new HeroFace(flow)));
         _auto = new TitleAutoStart(flow.Options.Server.AutoLogin, () => flow.Session.InitializeAsync(), this.TryStartCapture, this.EnterWorld);
         _title = new TitlePainter(flow.Splash);
     }
@@ -46,6 +46,9 @@ internal sealed class StartScene : MenuScene
 
     /// <summary>Gets where <paramref name="action"/>'s button sits, in canvas units (tests click it).</summary>
     internal RectangleF ButtonBounds(StartMenuAction action) => _buttons.Bounds(action);
+
+    /// <summary>Gets what the two small buttons say about themselves (tests).</summary>
+    internal TitleButtons Buttons => _buttons;
 
     /// <summary>Gets the notice of a world that was not saved, while it shows (tests).</summary>
     internal UnsavedWorldDialog? UnsavedNotice => _unsaved;
@@ -196,7 +199,7 @@ internal sealed class StartScene : MenuScene
     {
         if (_unsaved is { } unsaved)
         {
-            unsaved.DrawTexts(spriteBatch, font);
+            unsaved.DrawTexts(spriteBatch, font, this.Flow.Ui.FontSet?.Heading ?? font);
             return;
         }
 

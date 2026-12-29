@@ -155,7 +155,7 @@ internal sealed class WorldLoadingScene : MenuScene
     {
         ColorRgba black = UiPalette.TextOutline;
         string heading = GameText.Get("world_loading.loading_terrain");
-        UiText.DrawCenteredText(spriteBatch, font, heading, in _titleRect, UiPalette.TextPrimary, black, 1.15f);
+        UiText.DrawCenteredText(spriteBatch, this.Flow.Ui.FontSet?.Heading ?? font, heading, in _titleRect, UiPalette.TextPrimary, black, 1f);
 
         int pct = Math.Clamp((int)MathF.Round(_bar.Value * 100f), 0, 100);
         string pctLabel = _percentText.Format("world_loading.percent", new TextArg("value", pct));

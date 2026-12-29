@@ -12,6 +12,7 @@ namespace Carbon.Desktop.Scenes.Browsing;
 internal sealed class WorldFooter
 {
     private const float Width = 720f;
+    private const float BackAloneWidth = 240f;
 
     private readonly MenuButton _play = new(GameText.Get("singleplayer.play"), MenuButtonStyle.Primary);
     private readonly MenuButton _create = new(GameText.Get("singleplayer.create"), MenuButtonStyle.Secondary);
@@ -21,13 +22,17 @@ internal sealed class WorldFooter
     private readonly MenuButton _backup = new(GameText.Get("singleplayer.backup"), MenuButtonStyle.Secondary);
     private readonly MenuButton _openFolder = new(GameText.Get("singleplayer.open_folder"), MenuButtonStyle.Secondary);
     private readonly MenuButton _back = new(GameText.Get("login.back"), MenuButtonStyle.Secondary);
+    private readonly MenuButton[] _needWorld;
 
     /// <summary><paramref name="chosen"/> says whether a world is selected; <paramref name="search"/> shows the focus of the search box.</summary>
-    public WorldFooter(IUiSoundSink? sounds, Func<bool> chosen, Action<bool> search, Func<bool>? backupBusy = null) =>
+    public WorldFooter(
+        IUiSoundSink? sounds, Func<bool> chosen, Action<bool> search, Func<bool>? backupBusy = null, Func<bool>? listed = null)
+    {
+        _needWorld = [_play, _edit, _delete, _recreate, _backup, _openFolder];
         this.Ring = new MenuButtonRing<WorldStop>(
             sounds,
             new(WorldStop.Search, Show: search),
-            new(WorldStop.List),
+            new(WorldStop.List, Available: listed),
             new(WorldStop.Play, _play, Available: chosen),
             new(WorldStop.Create, _create),
             new(WorldStop.Edit, _edit, Available: chosen),
@@ -39,12 +44,15 @@ internal sealed class WorldFooter
         {
             Current = WorldStop.List,
         };
+    }
 
     public MenuButtonRing<WorldStop> Ring { get; }
 
     public RectangleF PlayBounds => _play.Bounds;
 
     public RectangleF CreateBounds => _create.Bounds;
+
+    internal MenuButtonStyle CreateStyle => _create.Style;
 
     public RectangleF EditBounds => _edit.Bounds;
 
@@ -73,8 +81,31 @@ internal sealed class WorldFooter
         _openFolder.IsEnabled = hasSelection;
     }
 
-    public void Layout(int width, float bandBottom)
+    /// <summary>
+    /// Places the two rows under the band. With no world to act on, <paramref name="emptyCreate"/> is where Create
+    /// stands, inside the empty box: it is the one thing to do, only Back stays with it and the rest is not shown.
+    /// </summary>
+    public void Layout(int width, float bandBottom, RectangleF? emptyCreate = null)
     {
+        bool empty = emptyCreate is not null;
+        _create.Style = empty ? MenuButtonStyle.Primary : MenuButtonStyle.Secondary;
+        foreach (MenuButton button in _needWorld)
+        {
+            button.Appear = empty ? 0f : 1f;
+        }
+
+        if (emptyCreate is { } inBox)
+        {
+            foreach (MenuButton button in _needWorld)
+            {
+                button.Bounds = default;
+            }
+
+            _create.Bounds = inBox;
+            _back.Bounds = new RectangleF(MathF.Floor((width - BackAloneWidth) * 0.5f), bandBottom + 10f, BackAloneWidth, 36f);
+            return;
+        }
+
         float x = MathF.Floor((width - Width) * 0.5f);
         float row1Y = bandBottom + 10f;
         float row2Y = bandBottom + 52f;
