@@ -367,4 +367,44 @@ public sealed class PropDomainTests
             }
         }
     }
+
+    [Theory]
+    [InlineData(Biomes.BiomeKind.Cavern, MapPropKind.AncientShrine, 0, 34f)]
+    [InlineData(Biomes.BiomeKind.Cavern, MapPropKind.Boulder, 0, 21f)]
+    [InlineData(Biomes.BiomeKind.RedMesa, MapPropKind.StarfallVein, BiomePropResolver.StarfallBandTiles, 21f)]
+    public void BiomePropResolver_PropsOutsideTheBiomeTables_KeepTheirSizeAndScale(
+        Biomes.BiomeKind biome,
+        MapPropKind type,
+        int originX,
+        float baseRadius)
+    {
+        List<MapProp> placed = [];
+        for (int y = 0; y < 200; y++)
+        {
+            for (int x = originX; x < originX + 200; x++)
+            {
+                if (BiomePropResolver.TryResolveProp(
+                    x, y, x % 32, y % 32,
+                    biome,
+                    elevation: 0.40f,
+                    foliageDensity: 0.90f,
+                    mineralNoise: 0.90f,
+                    isNearWater: false,
+                    tileSize: 32f,
+                    seed: 7UL,
+                    out MapProp prop) && prop.Type == type)
+                {
+                    placed.Add(prop);
+                }
+            }
+        }
+
+        Assert.NotEmpty(placed);
+        Assert.All(placed, prop =>
+        {
+            Assert.InRange(prop.Radius, baseRadius * 0.92f, baseRadius * 1.18f);
+            Assert.Equal(type == MapPropKind.AncientShrine ? 1.3f : prop.Radius / baseRadius, prop.Scale, 0.0001f);
+            Assert.True(prop.IsSolid);
+        });
+    }
 }
