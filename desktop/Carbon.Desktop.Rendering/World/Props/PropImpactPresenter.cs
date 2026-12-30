@@ -9,14 +9,14 @@ using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Loot;
-using Carbon.Desktop.Rendering.World.Props;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Props;
 
-namespace Carbon.Desktop.Rendering.Feedback;
+namespace Carbon.Desktop.Rendering.World.Props;
 
 /// <summary>
 /// Shows the blows on trees, rocks and walls. The hero's own blow is the first change in a running swing that lies within

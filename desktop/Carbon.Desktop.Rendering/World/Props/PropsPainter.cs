@@ -4,7 +4,6 @@ using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Desktop.Rendering.Atmospherics;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Passes;
 using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Desktop.VectorArt.Rendering;

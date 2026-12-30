@@ -10,6 +10,7 @@ using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.PostProcessing;
+using Carbon.Desktop.Rendering.World.Props;
 using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Streaming;

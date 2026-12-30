@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Desktop.Rendering.Feedback;
+namespace Carbon.Desktop.Rendering.World.Props;
 
 /// <summary>What a prop still shows of its last blow.</summary>
 /// <param name="ShakeTimer">Seconds left of its flash and motion.</param>

@@ -2,10 +2,9 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Ui.Skin;
 
-namespace Carbon.Desktop.Rendering.Overlays;
+namespace Carbon.Desktop.Rendering.Feedback;
 
 /// <summary>
 /// How a floating combat text moves, as a function of its age: it pops, then flies the path of its kind in screen pixels.

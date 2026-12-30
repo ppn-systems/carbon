@@ -3,8 +3,6 @@ Atmospherics <> World
 Atmospherics <> World.Structures
 Atmospherics <> World.Underground
 Atmospherics <> World.Weathering
-Feedback <> Overlays
-Feedback <> World.Props
 Overlays <> World.Passes
 World <> World.Actors
 World <> World.Festivals

@@ -6,14 +6,14 @@ using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Loot;
-using Carbon.Desktop.Rendering.World.Props;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Maps.Building;
 using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
 
-namespace Carbon.Desktop.Rendering.Feedback;
+namespace Carbon.Desktop.Rendering.World.Props;
 
 /// <summary>
 /// Sees what a last blow destroys off the screen: a tree topples and lands with its dust, sound and shake, a rock stands a
