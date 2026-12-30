@@ -1,9 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Progression.Config;
 
-namespace Carbon.Progression.Rewards;
+namespace Carbon.Progression.Config;
 
 /// <summary>What the death of a monster, or one hit on it, pays in SM/TN (ADR-080). Evaluation allocates nothing.</summary>
 public sealed class KillReward
