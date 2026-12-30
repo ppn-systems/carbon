@@ -26,7 +26,7 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>A wreck in a real world: its guards, its chest and the two hours between fills (ADR-211 D3, D4).</summary>
-public sealed class SeaPlaceWorldTests
+public sealed class SeaPlaceWorldTests : IDisposable
 {
     private const ulong Conn = JourneyWorlds.Conn;
     private const int Second = 30;
@@ -35,8 +35,13 @@ public sealed class SeaPlaceWorldTests
     private static readonly GameEconomy s_economy =
         GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
 
-    private readonly Carbon.Application.Data.Stores.World.ChunkDeltaStore _deltas = TestWorld.EphemeralDatabase.ChunkDeltas;
+    private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
+    private readonly Carbon.Application.Data.Stores.World.ChunkDeltaStore _deltas;
     private readonly ManualClock _time = new();
+
+    public SeaPlaceWorldTests() => _deltas = _db.ChunkDeltas;
+
+    public void Dispose() => _db.Dispose();
 
     [Fact]
     public async Task PlayerComingNear_RaisesThreeToFiveGuardsOneAChampion_AndLeavingTakesThemAway()

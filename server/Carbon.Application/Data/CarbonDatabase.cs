@@ -25,16 +25,14 @@ namespace Carbon.Application.Data;
 /// </summary>
 public sealed class CarbonDatabase : IDisposable
 {
-    private static readonly TaskManager s_memoryTaskManager = new();
-
     private readonly DatabaseDataSource _dataSource;
-    private readonly DatabasePartition _partition;
+    private readonly DatabasePartition? _partition;
     private readonly TaskManager? _ownedTaskManager;
     private int _disposed;
 
     private CarbonDatabase(
         DatabaseDataSource dataSource,
-        DatabasePartition partition,
+        DatabasePartition? partition,
         TaskManager? ownedTaskManager,
         string? directoryPath)
     {
@@ -214,7 +212,6 @@ public sealed class CarbonDatabase : IDisposable
     public static CarbonDatabase CreateInMemory(TimeProvider? time = null)
     {
         DatabaseDataSource? dataSource = null;
-        DatabasePartition? partition = null;
         try
         {
             DatabaseDataSourceBuilder builder = new();
@@ -227,15 +224,12 @@ public sealed class CarbonDatabase : IDisposable
 
             dataSource = builder.Build();
             DatabaseGuard.EnsureVersion(dataSource, ":memory:");
-            partition = new DatabasePartition(dataSource, s_memoryTaskManager);
-            CarbonDatabase database = new(dataSource, partition, ownedTaskManager: null, directoryPath: null);
+            CarbonDatabase database = new(dataSource, partition: null, ownedTaskManager: null, directoryPath: null);
             dataSource = null;
-            partition = null;
             return database;
         }
         finally
         {
-            partition?.Dispose();
             dataSource?.Dispose();
         }
     }
@@ -308,12 +302,14 @@ public sealed class CarbonDatabase : IDisposable
     internal Task WriteAsync(string table, string operation, Action<DatabaseTransaction> command, CancellationToken ct = default)
     {
         this.ThrowIfDisposed();
-        if (this.DirectoryPath is null && this.AsyncWriteGate is null)
+        if (_partition is { } partition)
         {
-            return this.WriteInMemorySync(table, operation, command, ct);
+            return this.WritePartitionAsync(partition, table, operation, command, ct);
         }
 
-        return this.WritePartitionAsync(table, operation, command, ct);
+        return this.AsyncWriteGate is { } gate
+            ? this.WriteInMemoryAsync(gate, table, operation, command, ct)
+            : this.WriteInMemorySync(table, operation, command, ct);
     }
 
     private Task WriteInMemorySync(string table, string operation, Action<DatabaseTransaction> command, CancellationToken ct)
@@ -337,7 +333,23 @@ public sealed class CarbonDatabase : IDisposable
         }
     }
 
-    private async Task WritePartitionAsync(string table, string operation, Action<DatabaseTransaction> command, CancellationToken ct)
+    private async Task WriteInMemoryAsync(
+        Func<string, string, CancellationToken, Task> gate,
+        string table,
+        string operation,
+        Action<DatabaseTransaction> command,
+        CancellationToken ct)
+    {
+        await gate(table, operation, ct).ConfigureAwait(false);
+        ct.ThrowIfCancellationRequested();
+        this.TableBlockHook?.Invoke(table, operation);
+        this.BeforeWriteHook?.Invoke(table, operation);
+        _ = _dataSource.ExecuteTransaction(command);
+        this.AfterWriteHook?.Invoke(table, operation);
+    }
+
+    private async Task WritePartitionAsync(
+        DatabasePartition partition, string table, string operation, Action<DatabaseTransaction> command, CancellationToken ct)
     {
         if (this.AsyncWriteGate is { } gate)
         {
@@ -347,7 +359,7 @@ public sealed class CarbonDatabase : IDisposable
         this.TableBlockHook?.Invoke(table, operation);
         this.BeforeWriteHook?.Invoke(table, operation);
 
-        _ = await _partition.ExecuteAsync(command, ct).ConfigureAwait(false);
+        _ = await partition.ExecuteAsync(command, ct).ConfigureAwait(false);
         this.AfterWriteHook?.Invoke(table, operation);
     }
 
@@ -355,12 +367,14 @@ public sealed class CarbonDatabase : IDisposable
         string table, string operation, TState state, Action<DatabaseTransaction, TState> command, CancellationToken ct = default)
     {
         this.ThrowIfDisposed();
-        if (this.DirectoryPath is null && this.AsyncWriteGate is null)
+        if (_partition is { } partition)
         {
-            return this.WriteInMemorySync(table, operation, state, command, ct);
+            return this.WritePartitionAsync(partition, table, operation, state, command, ct);
         }
 
-        return this.WritePartitionAsync(table, operation, state, command, ct);
+        return this.AsyncWriteGate is { } gate
+            ? this.WriteInMemoryAsync(gate, table, operation, state, command, ct)
+            : this.WriteInMemorySync(table, operation, state, command, ct);
     }
 
     private Task WriteInMemorySync<TState>(
@@ -385,8 +399,24 @@ public sealed class CarbonDatabase : IDisposable
         }
     }
 
+    private async Task WriteInMemoryAsync<TState>(
+        Func<string, string, CancellationToken, Task> gate,
+        string table,
+        string operation,
+        TState state,
+        Action<DatabaseTransaction, TState> command,
+        CancellationToken ct)
+    {
+        await gate(table, operation, ct).ConfigureAwait(false);
+        ct.ThrowIfCancellationRequested();
+        this.TableBlockHook?.Invoke(table, operation);
+        this.BeforeWriteHook?.Invoke(table, operation);
+        _ = _dataSource.ExecuteTransaction(state, command);
+        this.AfterWriteHook?.Invoke(table, operation);
+    }
+
     private async Task WritePartitionAsync<TState>(
-        string table, string operation, TState state, Action<DatabaseTransaction, TState> command, CancellationToken ct)
+        DatabasePartition partition, string table, string operation, TState state, Action<DatabaseTransaction, TState> command, CancellationToken ct)
     {
         if (this.AsyncWriteGate is { } gate)
         {
@@ -396,7 +426,7 @@ public sealed class CarbonDatabase : IDisposable
         this.TableBlockHook?.Invoke(table, operation);
         this.BeforeWriteHook?.Invoke(table, operation);
 
-        _ = await _partition.ExecuteAsync(state, command, ct).ConfigureAwait(false);
+        _ = await partition.ExecuteAsync(state, command, ct).ConfigureAwait(false);
         this.AfterWriteHook?.Invoke(table, operation);
     }
 
@@ -404,12 +434,14 @@ public sealed class CarbonDatabase : IDisposable
         string table, string operation, TState state, Func<DatabaseTransaction, TState, TResult> command, CancellationToken ct = default)
     {
         this.ThrowIfDisposed();
-        if (this.DirectoryPath is null && this.AsyncWriteGate is null)
+        if (_partition is { } partition)
         {
-            return this.WriteInMemorySync(table, operation, state, command, ct);
+            return this.WritePartitionAsync(partition, table, operation, state, command, ct);
         }
 
-        return this.WritePartitionAsync(table, operation, state, command, ct);
+        return this.AsyncWriteGate is { } gate
+            ? this.WriteInMemoryAsync(gate, table, operation, state, command, ct)
+            : this.WriteInMemorySync(table, operation, state, command, ct);
     }
 
     private Task<TResult> WriteInMemorySync<TState, TResult>(
@@ -434,8 +466,25 @@ public sealed class CarbonDatabase : IDisposable
         }
     }
 
+    private async Task<TResult> WriteInMemoryAsync<TState, TResult>(
+        Func<string, string, CancellationToken, Task> gate,
+        string table,
+        string operation,
+        TState state,
+        Func<DatabaseTransaction, TState, TResult> command,
+        CancellationToken ct)
+    {
+        await gate(table, operation, ct).ConfigureAwait(false);
+        ct.ThrowIfCancellationRequested();
+        this.TableBlockHook?.Invoke(table, operation);
+        this.BeforeWriteHook?.Invoke(table, operation);
+        TResult result = _dataSource.ExecuteTransaction(state, command, out _);
+        this.AfterWriteHook?.Invoke(table, operation);
+        return result;
+    }
+
     private async Task<TResult> WritePartitionAsync<TState, TResult>(
-        string table, string operation, TState state, Func<DatabaseTransaction, TState, TResult> command, CancellationToken ct)
+        DatabasePartition partition, string table, string operation, TState state, Func<DatabaseTransaction, TState, TResult> command, CancellationToken ct)
     {
         if (this.AsyncWriteGate is { } gate)
         {
@@ -445,7 +494,7 @@ public sealed class CarbonDatabase : IDisposable
         this.TableBlockHook?.Invoke(table, operation);
         this.BeforeWriteHook?.Invoke(table, operation);
 
-        (_, TResult result) = await _partition.ExecuteAsync(state, command, ct).ConfigureAwait(false);
+        (_, TResult result) = await partition.ExecuteAsync(state, command, ct).ConfigureAwait(false);
         this.AfterWriteHook?.Invoke(table, operation);
         return result;
     }
@@ -464,7 +513,7 @@ public sealed class CarbonDatabase : IDisposable
             return;
         }
 
-        _partition.Dispose();
+        _partition?.Dispose();
         _dataSource.Dispose();
         _ownedTaskManager?.Dispose();
     }

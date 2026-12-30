@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Concurrent;
 using System.Text.Json;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Sinks;
@@ -42,16 +43,26 @@ internal static class TestWorld
     public static readonly TimeSpan TickStep = TimeSpan.FromTicks(TimeSpan.TicksPerSecond / TickRate);
 
     private static readonly JourneyTimings s_journeys = WorldTemplateCatalog.LoadEmbedded().All[0].Journeys;
-    private static readonly CarbonDatabase s_ephemeralDatabase = CarbonDatabase.CreateInMemory();
+    private static readonly ConcurrentQueue<CarbonDatabase> s_ephemeralDatabases = new();
 
-    internal static CarbonDatabase EphemeralDatabase => s_ephemeralDatabase;
+    internal static CarbonDatabase EphemeralDatabase => NewEphemeralDatabase();
+
+    private static CarbonDatabase NewEphemeralDatabase()
+    {
+        CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        s_ephemeralDatabases.Enqueue(db);
+        return db;
+    }
 
     /// <summary>
     /// The overworld of the shipped catalog at 30 Hz, with the shipped rules, stores that keep nothing and no log.
     /// A test changes what it cares about with a <c>with</c> expression. No economy and no optional store means that
     /// feature is off; the rift store is there because the rift world cannot run without one.
     /// </summary>
-    public static AuthoritativeWorldDependencies Dependencies(WorldSinks sinks)
+    public static AuthoritativeWorldDependencies Dependencies(WorldSinks sinks) =>
+        BuildDependencies(sinks, EphemeralDatabase);
+
+    private static AuthoritativeWorldDependencies BuildDependencies(WorldSinks sinks, CarbonDatabase db)
     {
         NeedsConfig needs = new();
         return new AuthoritativeWorldDependencies
@@ -64,8 +75,8 @@ internal static class TestWorld
             Frequency = 0.0008f,
             TickRate = TickRate,
             Journeys = s_journeys,
-            ChunkDeltaStore = s_ephemeralDatabase.ChunkDeltas,
-            CharacterStore = s_ephemeralDatabase.Characters,
+            ChunkDeltaStore = db.ChunkDeltas,
+            CharacterStore = db.Characters,
             Sinks = sinks,
             Time = new ManualClock(),
             NeedsConfig = needs,
@@ -78,7 +89,7 @@ internal static class TestWorld
             StructureCatalog = StructureCatalog.LoadEmbedded(),
             Creatures = CreatureContent.LoadDefault(),
             Progression = ProgressionConfig.LoadShippedDefaults(),
-            TraderStock = s_ephemeralDatabase.TraderStocks,
+            TraderStock = db.TraderStocks,
             Entropy = GameplayEntropy.CreateEphemeral(TickRate),
             StatusEffects = StatusEffectLoader.ShippedDefaults(),
             Stamina = StaminaConfig.LoadShippedDefaults(),
@@ -92,15 +103,15 @@ internal static class TestWorld
             Logger = NullLogger.Instance,
             NameMask = null,
             BuildPermissions = null,
-            Shared = new SharedWorldState(s_ephemeralDatabase.Tower),
+            Shared = new SharedWorldState(db.Tower),
             CodexStore = null,
             TreasureStore = null,
             Farming = null,
             FarmingOdds = null,
             FarmPlots = null,
-            WorldRows = s_ephemeralDatabase.WorldRows,
-            WorldClocks = s_ephemeralDatabase.WorldClocks,
-            RiftStore = s_ephemeralDatabase.Rift,
+            WorldRows = db.WorldRows,
+            WorldClocks = db.WorldClocks,
+            RiftStore = db.Rift,
             Weather = null,
             ClosedArrivalGround = () => false,
             Doors = new ShutdownDoors(),
@@ -132,10 +143,8 @@ internal static class TestWorld
 
         return dependencies with
         {
-            Shared = new SharedWorldState(s_ephemeralDatabase.Tower, bounties),
-            WorldRows = ReferenceEquals(dependencies.WorldRows, s_ephemeralDatabase.WorldRows)
-                ? store.Database.WorldRows
-                : dependencies.WorldRows,
+            Shared = new SharedWorldState(store.Database.Tower, bounties),
+            WorldRows = store.Database.WorldRows,
         };
     }
 

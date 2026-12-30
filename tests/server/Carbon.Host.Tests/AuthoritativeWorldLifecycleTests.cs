@@ -112,15 +112,11 @@ public sealed class AuthoritativeWorldLifecycleTests
                 throw new InvalidOperationException("store down");
             }
         };
-        db.AfterWriteHook = (table, _) =>
+        db.Characters.AfterSaveBatchHook = batch =>
         {
-            if (table == "characters")
+            for (int i = 0; i < batch.Count; i++)
             {
-                CharacterRecord? saved = db.Characters.FindByIdAsync(record.Id).GetAwaiter().GetResult();
-                if (saved is not null)
-                {
-                    savedNames.Add(saved.Name);
-                }
+                savedNames.Add(batch[i].Name);
             }
         };
 

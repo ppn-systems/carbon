@@ -145,6 +145,11 @@ public sealed class WorldPersistenceFlushTests
                 this.SavedChunks.AddRange(batch.Select(d => (d.ChunkX, d.ChunkY)));
             _db.Characters.AfterSaveBatchHook = batch =>
                 this.SavedCharacters.AddRange(batch.Select(c => c.Name));
+            _db.WorldRows.AfterCommitHook = commit =>
+            {
+                this.SavedChunks.AddRange(commit.Chunks.Select(d => (d.ChunkX, d.ChunkY)));
+                this.SavedCharacters.AddRange(commit.Characters.Select(c => c.Name));
+            };
             _db.AfterWriteHook = (table, op) =>
             {
                 if (table == "build_permissions")

@@ -289,6 +289,7 @@ public sealed class PasswordChangeHostTests
         start.RedirectStandardError = true;
 
         // Nalix keeps server.ini and its keys under the user profile.
+        start.Environment["NALIX_CONFIG_PATH"] = Path.Combine(directory, "server.ini");
         start.Environment["HOME"] = directory;
         start.Environment["USERPROFILE"] = directory;
         start.Environment["APPDATA"] = directory;

@@ -203,13 +203,14 @@ public sealed class HandReachTableTests
             _economy = GameEconomy.LoadFromDirectory(config);
             _rules = FarmingRules.LoadFromJson(File.ReadAllText(Path.Combine(config, "farming.json")));
             GameplayEntropy entropy = new(GameplayKey.FromBytes([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]), bootSalt: 1UL, tickRate: 30);
+            Carbon.Application.Data.CarbonDatabase db = Carbon.Application.Data.CarbonDatabase.CreateInMemory();
             _world = TestWorld.Create(_sinks, d => (d with
             {
                 Economy = _economy,
-                FarmPlots = Substitute.For<IFarmPlotStore>(),
+                FarmPlots = db.FarmPlots,
                 Farming = _rules,
                 FarmingOdds = FarmingRules.LoadOdds(File.ReadAllText(Path.Combine(config, "farming_odds.json"))),
-            }).WithBounties(new InMemoryBountyStore(), entropy, BountyBoardPolicy.Default));
+            }).WithBounties(db.Bounties, entropy, BountyBoardPolicy.Default));
 
             Vector2 spawn = _world.DefaultSpawnWorldPosition;
             CharacterRecord hero = new(
