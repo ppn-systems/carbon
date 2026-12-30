@@ -33,7 +33,8 @@ internal sealed class HandParts
         this.Boats = new Boats.BoatService(built.Ground.Simulation, built.Ground.ChunkWorld, built.Ground.BagReplicator, built.Ground.Tables, this.Wear);
 
         this.Mounts = new Mounts.MountService(
-            built.Ground.Simulation, built.Ground.ChunkWorld, built.Character.StatusEffects, built.Ground.BagReplicator, built.Ground.Tables, built.Dependencies.WorldKind, built.Dependencies.GeneratorKind, this.Wear, built.Character.Chat);
+            built.Ground.Simulation, built.Ground.ChunkWorld, built.Character.StatusEffects, built.Ground.BagReplicator, built.Ground.Tables, built.Ground.Traits, this.Wear);
+        this.Unsaddling = new Mounts.MountUnsaddling(this.Mounts, built.Character.StatusEffects, built.Ground.Tables, built.Character.Chat);
         this.Vehicles = new PlayerVehicles(this.Boats, this.Mounts);
         this.SwingTarget = new(built.Ground.ChunkWorld, built.Dependencies.TileSize, this.Reach.IsInSight);
         PropHarvestReward reward = new(
@@ -86,6 +87,8 @@ internal sealed class HandParts
     internal MotherlodeParts Motherlodes { get; }
 
     internal MountService Mounts { get; }
+
+    internal MountUnsaddling Unsaddling { get; }
 
     internal OxygenService Oxygen { get; }
 

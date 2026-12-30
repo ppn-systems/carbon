@@ -16,7 +16,7 @@ internal sealed class DefenceParts
             built.Character.BagLocks.TradesOrIsHeld, built.Character.Blocks);
         Duels.DuelRing ring = new(built.Ground.Simulation, built.Character.Proximity, built.Dependencies.TileSize);
         Duels.DuelHold hold = new(
-            built.Ground.Simulation, built.Character.StatusEffects, new DuelReadying(built.Environment.Interruption, built.Hand.Mounts));
+            built.Ground.Simulation, built.Character.StatusEffects, new DuelReadying(built.Environment.Interruption, built.Hand.Unsaddling));
         Duels.DuelAnnouncer duelAnnouncer = new(built.Ground.Players, built.Ground.Outbound, built.Ground.Clock, built.Dependencies.TileSize, built.Dependencies.TickRate);
         Duels.DuelEnding ending = new(duels, hold, duelAnnouncer, built.Character.AchievementRecorder);
         this.Duels = new Duels.DuelService(built.Ground.Players, built.Ground.Clock, duels, new Duels.DuelRequests(duels, duelPair, ring, hold, ending, duelAnnouncer, built.Dependencies.TickRate),

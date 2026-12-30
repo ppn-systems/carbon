@@ -5,14 +5,10 @@ using Carbon.Application.World.Gear;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.StatusEffects;
-using Carbon.Combat.Statuses;
-using Carbon.Contracts.Common.Worlds;
-using Carbon.Contracts.Social.Notices;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
-using Carbon.Application.World.WorldChat;
 
 namespace Carbon.Application.World.Mounts;
 
@@ -23,17 +19,14 @@ namespace Carbon.Application.World.Mounts;
 internal sealed class MountService : IMountRiding
 {
     private const float MountWearPeriodSeconds = 60f;
-    private const float DuelUnsaddledSeconds = 3600f;
 
     private readonly WorldSimulation _simulation;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly StatusEffectService _statusEffects;
     private readonly BagReplicator _replicator;
     private readonly WorldTables _tables;
-    private readonly WorldKind _worldKind;
-    private readonly string _generatorKind;
+    private readonly WorldTraits _traits;
     private readonly EquipmentWearService _wear;
-    private readonly WorldChatService _notices;
 
     public MountService(
         WorldSimulation simulation,
@@ -41,20 +34,16 @@ internal sealed class MountService : IMountRiding
         StatusEffectService statusEffects,
         BagReplicator replicator,
         WorldTables tables,
-        WorldKind worldKind,
-        string generatorKind,
-        EquipmentWearService wear,
-        WorldChatService notices)
+        WorldTraits traits,
+        EquipmentWearService wear)
     {
         _simulation = simulation;
         _chunkWorld = chunkWorld;
         _statusEffects = statusEffects;
         _replicator = replicator;
         _tables = tables;
-        _worldKind = worldKind;
-        _generatorKind = generatorKind;
+        _traits = traits;
         _wear = wear;
-        _notices = notices;
     }
 
     // The speed of the mount being ridden; 0 on foot.
@@ -68,7 +57,7 @@ internal sealed class MountService : IMountRiding
         float speed = MountRules.SpeedOf(_tables.ItemRules, state.Inventory, state.Session.SelectedHotbarSlot);
         return speed > 0f &&
             !_statusEffects.HasActiveKey(state.Entity, MountRules.UnsaddledEffectKey) &&
-            MountRules.AllowsRiding(_chunkWorld, _worldKind, _generatorKind, _simulation.Entities.GetTransform(state.Entity).Position)
+            MountRules.AllowsRiding(_chunkWorld, _traits.Kind, _traits.GeneratorKind, _simulation.Entities.GetTransform(state.Entity).Position)
                 ? speed
                 : 0f;
     }
@@ -89,33 +78,6 @@ internal sealed class MountService : IMountRiding
         if (_wear.WearActiveTool(state, in held, MountRules.WearPerMinute, out _))
         {
             _replicator.StageSlot(state, state.Session.SelectedHotbarSlot);
-        }
-    }
-
-    // ADR-105 D5: no riding in a duel. The status shows everyone the fighter is on foot; the duel's end restores the
-    // effects held before it, which removes it.
-    public void UnsaddleForDuelLocked(PlayerState state)
-    {
-        if (MountRules.CarriesMount(_tables.ItemRules, state.Inventory))
-        {
-            _ = _statusEffects.Apply(state.Entity, MountRules.UnsaddledEffectKey, StatusSource.HeavyHit, durationSeconds: DuelUnsaddledSeconds);
-        }
-    }
-
-    // ADR-105 D4: a hit that lands throws the rider. It also marks a player on foot who carries a mount, so nobody gets
-    // on in the middle of a fight.
-    public void UnsaddleOnHitLocked(PlayerState victim)
-    {
-        if (!MountRules.CarriesMount(_tables.ItemRules, victim.Inventory))
-        {
-            return;
-        }
-
-        bool thrown = this.IsRidingLocked(victim);
-        _ = _statusEffects.Apply(victim.Entity, MountRules.UnsaddledEffectKey, StatusSource.HeavyHit);
-        if (thrown)
-        {
-            _notices.QueueSystemNoticeLocked(victim.Session.ConnectionId, SystemNoticeKind.Unsaddled, []);
         }
     }
 }
