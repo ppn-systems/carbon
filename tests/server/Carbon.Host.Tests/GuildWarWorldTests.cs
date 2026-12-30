@@ -9,6 +9,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Combat.Components;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.War;
 using Carbon.Contracts.Common;

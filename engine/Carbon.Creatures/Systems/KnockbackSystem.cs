@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Combat.Attacks;
+using Carbon.Combat.Components;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Contracts.Entities.Presence;

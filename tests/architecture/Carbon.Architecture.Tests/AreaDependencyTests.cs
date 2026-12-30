@@ -71,7 +71,7 @@ public sealed class AreaDependencyTests
             PairList: Lists + "AreaPairAllowlist.Desktop.Rendering.txt",
             NameTheComposition: new Dictionary<string, string>(StringComparer.Ordinal)),
         ["Carbon.AI"] = Engine("Carbon.AI", pairs: true),
-        ["Carbon.Combat"] = Engine("Carbon.Combat", pairs: true),
+        ["Carbon.Combat"] = Engine("Carbon.Combat"),
         ["Carbon.Configuration"] = Engine("Carbon.Configuration"),
         ["Carbon.Creatures"] = Engine("Carbon.Creatures", pairs: true, generated: Serialization),
         ["Carbon.Data"] = Engine("Carbon.Data"),

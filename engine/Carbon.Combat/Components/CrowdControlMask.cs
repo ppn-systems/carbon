@@ -2,7 +2,7 @@
 
 using System;
 
-namespace Carbon.Combat.Statuses;
+namespace Carbon.Combat.Components;
 
 /// <summary>
 /// Crowd-control state flags conferred by active status effects.

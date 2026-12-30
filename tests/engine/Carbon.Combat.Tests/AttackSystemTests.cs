@@ -7,7 +7,6 @@ using Carbon.Combat.Attacks;
 using Carbon.Combat.Components;
 using Carbon.Combat.Damage;
 using Carbon.Combat.Events;
-using Carbon.Combat.Statuses;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
