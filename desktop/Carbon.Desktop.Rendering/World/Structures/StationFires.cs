@@ -6,7 +6,6 @@ using System.Numerics;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building.Structures;
@@ -37,7 +36,7 @@ internal sealed class StationFires
         List<PointLight> lights,
         in RectangleF view,
         in FireScene scene,
-        RoofOpacity? roofs = null)
+        IRoofOpacity? roofs = null)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(chunkWorld);
