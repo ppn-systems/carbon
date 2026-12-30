@@ -4,6 +4,7 @@ using System;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Bouts;
+using Carbon.Application.World.Combat;
 using Carbon.Application.World.Death;
 using Carbon.Application.World.StatusEffects;
 
@@ -71,12 +72,12 @@ internal sealed class ConflictParts
         this.Deaths = new Combat.MonsterDeath(
             built.Ground.Simulation, hurters, built.Ground.ActorsByNetworkId, claims, this.HitPay, this.KillPay);
         built.Character.LateDeaths.Set(this.Deaths);
-        this.StatusPulses = new StatusEffects.StatusPulses(
+        this.StatusPulses = new StatusPulses(
             built.Ground.Simulation, built.Ground.Players,
-            new StatusEffects.PlayerPulses(
+            new PlayerPulses(
                 built.Ground.Simulation, new Bouts.BoutPulse(built.Ground.Simulation, built.Character.CombatAnnouncer, defeat), built.Character.CombatAnnouncer,
                 this.Death, built.Hand.Oxygen),
-            new StatusEffects.MonsterPulses(built.Ground.Simulation, built.Ground.Players, this.Deaths, built.Character.CombatAnnouncer));
+            new MonsterPulses(built.Ground.Simulation, built.Ground.Players, this.Deaths, built.Character.CombatAnnouncer));
         this.OwnerStatuses = new StatusEffects.OwnerStatusSync(
             built.Character.StatusEffects, built.Character.NeedsStatuses, built.Character.Needs,
             new OwnerStatusList(built.Character.StatusEffects, built.Character.NeedsStatuses, built.Dependencies.TickRate),

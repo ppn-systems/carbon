@@ -7,9 +7,8 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using System;
 using System.Numerics;
-using Carbon.Application.World.Combat;
 
-namespace Carbon.Application.World.StatusEffects;
+namespace Carbon.Application.World.Combat;
 
 /// <summary>A damage pulse on a monster: a tinted combat hit, and it may be the death of it. Call under the world lock.</summary>
 internal sealed class MonsterPulses(WorldSimulation simulation, PlayerRegistry players, MonsterDeath monsters, CombatAnnouncer announcer)

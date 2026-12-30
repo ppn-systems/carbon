@@ -11,7 +11,7 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using System.Numerics;
 
-namespace Carbon.Application.World.StatusEffects;
+namespace Carbon.Application.World.Combat;
 
 /// <summary>
 /// A damage pulse on a player: a tinted combat hit, and a lethal one goes the way of death. Call under the world lock.

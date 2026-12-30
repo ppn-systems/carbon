@@ -6,7 +6,7 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using System;
 
-namespace Carbon.Application.World.StatusEffects;
+namespace Carbon.Application.World.Combat;
 
 /// <summary>
 /// The one reader of the damage pulses of a tick (ADR-029): a pulse on a player and a pulse on a monster each go their way.

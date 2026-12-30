@@ -8,17 +8,14 @@ World.Caverns <> World.Storage
 World.Combat <> World.Commerce
 World.Combat <> World.Pets
 World.Combat <> World.Props
-World.Combat <> World.StatusEffects
 World.Commands <> World.Death
 World.Construction <> World.Defence
 World.Construction <> World.Outposts
 World.Construction <> World.Props
 World.Death <> World.Rift
-World.Death <> World.StatusEffects
 World.Defence <> World.Farming
 World.Loot <> World.Replication
 World.Needs <> World.Springs
 World.Needs <> World.StatusEffects
 World.Replication <> World.WorldChat
 World.SeaPlaces <> World.Storage
-World.StatusEffects <> World.Water
