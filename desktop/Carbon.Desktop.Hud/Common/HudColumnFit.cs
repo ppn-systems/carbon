@@ -2,11 +2,8 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Hud.Bounties;
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.Crafting;
 
-namespace Carbon.Desktop.Hud.Elements;
+namespace Carbon.Desktop.Hud.Common;
 
 /// <summary>
 /// Which of the column's cards end above the hotbar. They are laid out in order: a pinned recipe that does not fit shrinks
@@ -17,8 +14,8 @@ internal sealed class HudColumnFit
 {
     private readonly float[] _fullHeights = new float[CharacterMarks.MaxPins];
     private readonly HudPinShape[] _shapes = new HudPinShape[CharacterMarks.MaxPins];
-    private readonly float[] _bountyHeights = new float[BountyBoardLayout.MaxSlots];
-    private readonly float[] _bountyTops = new float[BountyBoardLayout.MaxSlots];
+    private readonly float[] _bountyHeights = new float[HudColumnLayout.BountyRows];
+    private readonly float[] _bountyTops = new float[HudColumnLayout.BountyRows];
     private int _pins;
     private int _bounties;
 
@@ -76,14 +73,14 @@ internal sealed class HudColumnFit
     public void Arrange(float top, float floor, float cardAboveTop)
     {
         float room = floor - top;
-        float used = PinnedTrackerWidget.Padding * 2f;
+        float used = HudColumnLayout.PinPadding * 2f;
         int shown = 0;
         this.NotePin = -1;
         this.NoteTop = cardAboveTop + HudColumnMoreNote.Inset;
         for (; shown < _pins; shown++)
         {
             HudPinShape shape = used + _fullHeights[shown] <= room ? HudPinShape.Full
-                : used + PinnedTrackerWidget.TitleHeight <= room ? HudPinShape.Title
+                : used + HudColumnLayout.PinTitleHeight <= room ? HudPinShape.Title
                 : HudPinShape.Hidden;
             if (shape == HudPinShape.Hidden)
             {
@@ -92,8 +89,8 @@ internal sealed class HudColumnFit
 
             _shapes[shown] = shape;
             this.NotePin = shown;
-            this.NoteTop = top + used - PinnedTrackerWidget.Padding;
-            used += shape == HudPinShape.Full ? _fullHeights[shown] : PinnedTrackerWidget.TitleHeight;
+            this.NoteTop = top + used - HudColumnLayout.PinPadding;
+            used += shape == HudPinShape.Full ? _fullHeights[shown] : HudColumnLayout.PinTitleHeight;
         }
 
         _shapes.AsSpan(shown).Clear();
@@ -111,7 +108,7 @@ internal sealed class HudColumnFit
 
         this.BountyRows = rows;
         this.WaitsTop = next;
-        this.WaitsShown = rows > 0 && rows == _bounties && next + BountyTrackerWidget.WaitsHeight <= floor;
+        this.WaitsShown = rows > 0 && rows == _bounties && next + HudColumnLayout.BountyWaitsHeight <= floor;
         this.More = _pins - shown + _bounties - rows;
         if (_bounties > 0 && rows == _bounties && !this.WaitsShown)
         {

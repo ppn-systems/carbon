@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
@@ -47,10 +46,10 @@ internal sealed class PinnedTrackerWidget(PinnedCards cards)
     private const float TooltipGap = 8f;
 
     /// <summary>Space above the first recipe and under the last one.</summary>
-    internal const float Padding = 6f;
+    internal const float Padding = HudColumnLayout.PinPadding;
 
     /// <summary>Height of a recipe that shows its title line only.</summary>
-    internal const float TitleHeight = LineHeight + 4f;
+    internal const float TitleHeight = HudColumnLayout.PinTitleHeight;
 
     private (int Pin, int Cell) _hover = (-1, -1);
 

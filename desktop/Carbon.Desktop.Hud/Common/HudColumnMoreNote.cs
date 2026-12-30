@@ -3,13 +3,12 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 
-namespace Carbon.Desktop.Hud.Elements;
+namespace Carbon.Desktop.Hud.Common;
 
 /// <summary>The words "+N more" at the right of the title line of the column's last card.</summary>
 internal sealed class HudColumnMoreNote

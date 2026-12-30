@@ -38,6 +38,18 @@ internal static class HudColumnLayout
     /// <summary>Width of the bezel ring outside the round minimap.</summary>
     internal const float MapBezel = 3f;
 
+    /// <summary>The most bounty rows the column holds.</summary>
+    internal const int BountyRows = 8;
+
+    /// <summary>Height of the plate under the bounty rows that says a contract waits.</summary>
+    internal const float BountyWaitsHeight = 38f;
+
+    /// <summary>Space inside the pinned recipes' card, over the first and under the last.</summary>
+    internal const float PinPadding = 6f;
+
+    /// <summary>Height of a pinned recipe that shows its title line only.</summary>
+    internal const float PinTitleHeight = 21f;
+
     /// <summary>Vertical gap between stacked panels.</summary>
     internal const float Gap = 6f;
 

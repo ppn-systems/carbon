@@ -19,7 +19,6 @@ using Carbon.Desktop.Hud.Bosses;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Crafting;
-using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Hud.Quests;
