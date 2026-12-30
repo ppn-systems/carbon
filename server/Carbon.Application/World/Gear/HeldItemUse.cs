@@ -13,7 +13,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 
-namespace Carbon.Application.World.Actions;
+namespace Carbon.Application.World.Gear;
 
 /// <summary>
 /// What goes with using an item from the bag: others see it used, the changed slot is sent, and the item counts as

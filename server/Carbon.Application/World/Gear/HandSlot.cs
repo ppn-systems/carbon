@@ -4,7 +4,7 @@ using System;
 using Carbon.Application.World.Players;
 using Carbon.Items.Containers;
 
-namespace Carbon.Application.World.Actions;
+namespace Carbon.Application.World.Gear;
 
 /// <summary>The hotbar slot in a player's hand: what it holds, and changing it. Called only under the world lock.</summary>
 internal sealed class HandSlot(DerivedStats derived, IWornGear gear, ICharacterChanges characters)

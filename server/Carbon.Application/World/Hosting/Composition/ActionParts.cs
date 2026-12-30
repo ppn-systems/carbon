@@ -2,6 +2,7 @@
 
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Actions;
+using Carbon.Application.World.Gear;
 using Carbon.Application.World.Players;
 
 namespace Carbon.Application.World.Hosting.Composition;

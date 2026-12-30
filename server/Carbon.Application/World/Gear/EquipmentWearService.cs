@@ -11,7 +11,7 @@ using Carbon.Application.World.Replication.Messages;
 using Carbon.Items.Enhancement;
 using Carbon.Items.Catalog.Tools;
 
-namespace Carbon.Application.World.Actions;
+namespace Carbon.Application.World.Gear;
 
 /// <summary>
 /// Applies authoritative durability wear to held tools/weapons and equipped armor, queuing slot updates,

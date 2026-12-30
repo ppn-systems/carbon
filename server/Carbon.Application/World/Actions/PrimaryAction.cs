@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Application.World.Combat;
+using Carbon.Application.World.Gear;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Attacks;
 using Carbon.Contracts.Entities.Attacks;
