@@ -7,7 +7,6 @@ using System.Text.Json;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Trading;
-using Carbon.Economy.Vendor;
 using Carbon.Items.Definitions;
 using Carbon.Primitives.Random;
 using FluentAssertions;

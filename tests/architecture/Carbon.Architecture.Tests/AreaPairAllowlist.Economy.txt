@@ -1,2 +1,0 @@
-# ADR-217: the pairs of areas of Carbon.Economy that still name each other. The list only shrinks.
-Trading <> Vendor

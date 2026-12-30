@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Economy.Currency;
-using Carbon.Economy.Vendor;
+using Carbon.Economy.Trading;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 

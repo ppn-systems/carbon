@@ -3,11 +3,10 @@
 using System;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Economy.Config;
-using Carbon.Economy.Trading;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 
-namespace Carbon.Economy.Vendor;
+namespace Carbon.Economy.Trading;
 
 /// <summary>
 /// Integer price rules derived from item base prices, <see cref="EconomyConfig"/> and <see cref="CraftingFeeConfig"/>: vendor buy/sell spread,

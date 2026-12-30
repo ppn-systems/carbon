@@ -5,7 +5,7 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
 using Carbon.Economy.Serialization;
-using Carbon.Economy.Vendor;
+using Carbon.Economy.Trading;
 using Carbon.Items.Definitions;
 using Carbon.Primitives.Random;
 using Carbon.Primitives.Validation;

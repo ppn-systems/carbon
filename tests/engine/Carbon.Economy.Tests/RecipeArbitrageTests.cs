@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Economy.Trading;
-using Carbon.Economy.Vendor;
 using Carbon.Items.Crafting;
 using FluentAssertions;
 using Xunit;

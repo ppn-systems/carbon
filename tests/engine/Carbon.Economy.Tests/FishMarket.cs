@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Carbon.Economy.Fishing;
-using Carbon.Economy.Vendor;
+using Carbon.Economy.Trading;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Biomes;

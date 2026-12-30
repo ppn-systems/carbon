@@ -7,7 +7,6 @@ using System.Linq;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Economy.Loot;
 using Carbon.Economy.Trading;
-using Carbon.Economy.Vendor;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 using FluentAssertions;

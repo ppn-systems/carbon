@@ -5,7 +5,7 @@ using Carbon.Application.World.Core;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Players;
 using Carbon.Economy.Currency;
-using Carbon.Economy.Vendor;
+using Carbon.Economy.Trading;
 using Carbon.Economy.WorldBoss;
 using Carbon.Primitives.Random;
 using Carbon.Simulation.World;

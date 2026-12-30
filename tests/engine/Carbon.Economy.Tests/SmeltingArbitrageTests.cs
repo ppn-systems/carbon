@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Economy.Trading;
-using Carbon.Economy.Vendor;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 using FluentAssertions;

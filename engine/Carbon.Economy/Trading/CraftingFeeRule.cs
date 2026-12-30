@@ -6,7 +6,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 
-namespace Carbon.Economy.Vendor;
+namespace Carbon.Economy.Trading;
 
 /// <summary>
 /// The one formula of the gold fee a craft costs (ADR-115 D3): the server charges it through <see cref="PriceBook"/> and the
