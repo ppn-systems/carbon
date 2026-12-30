@@ -1,11 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Core;
-using Carbon.Application.World.Players;
-using Carbon.Contracts.Adventures.Bounties;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Identity.Characters;
-using Carbon.Contracts.Maps.Travel;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -15,20 +9,23 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.FastTravel;
+using Carbon.Application.World.Players;
+using Carbon.Contracts.Adventures.Bounties;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Identity.Characters;
+using Carbon.Contracts.Maps.Travel;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Economy.Bounties;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Worlds;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Testing;
-using Carbon.Economy.Bounties;
 
 namespace Carbon.Host.Tests;
 
@@ -428,13 +425,12 @@ public sealed class BountyAndWaystoneTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon_home_recall_{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync();
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
 
-            SqlAccountStore accounts = new(new SqliteDatabase(factory));
-            SqlCharacterStore characters = new(new SqliteDatabase(factory));
-            SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(factory));
-            InMemoryBountyStore bountyStore = new();
+            AccountStore accounts = factory.Accounts;
+            CharacterStore characters = factory.Characters;
+            Carbon.Application.Data.Stores.World.ChunkDeltaStore chunkDeltas = factory.ChunkDeltas;
+            BountyStore bountyStore = factory.Bounties;
 
             Guid accountId = Guid.NewGuid();
             _ = await accounts.TryCreateAsync(new AccountRecord(
@@ -470,7 +466,7 @@ public sealed class BountyAndWaystoneTests
             {
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunkDeltas),
+                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
             }).WithBounties(bountyStore));
 
             await directory.InitializeAllFromStoreAsync();
@@ -505,7 +501,6 @@ public sealed class BountyAndWaystoneTests
         }
         finally
         {
-            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);

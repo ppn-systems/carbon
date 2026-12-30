@@ -6,12 +6,12 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
-using Carbon.Abstractions.Persistence;
-using Carbon.Contracts.Social.Commands;
 using Carbon.Abstractions.World.Admin;
-using Carbon.Application.Commands.Resolution;
 using Carbon.Application.Commands.Binding;
 using Carbon.Application.Commands.Moderation;
+using Carbon.Application.Commands.Resolution;
+using Carbon.Application.Data.Stores.Identity;
+using Carbon.Contracts.Social.Commands;
 
 namespace Carbon.Application.Commands.BuiltIn;
 
@@ -25,7 +25,7 @@ public sealed class RoleCommands
     private readonly IOnlinePlayerRoster _roster;
     private readonly IWorldAdminService _world;
     private readonly LostPrivileges _lostPrivileges;
-    private readonly IAccountStore _accounts;
+    private readonly AccountStore _accounts;
     private readonly ICommandTreeSynchronizer? _treeSynchronizer;
 
     /// <summary>Initializes a new instance of the <see cref="RoleCommands"/> class.</summary>
@@ -34,7 +34,7 @@ public sealed class RoleCommands
         IConnectionRoleTracker roleTracker,
         IOnlinePlayerRoster roster,
         IWorldAdminService world,
-        IAccountStore accounts,
+        AccountStore accounts,
         ICommandTreeSynchronizer? treeSynchronizer)
     {
         _authorization = authorization ?? throw new ArgumentNullException(nameof(authorization));

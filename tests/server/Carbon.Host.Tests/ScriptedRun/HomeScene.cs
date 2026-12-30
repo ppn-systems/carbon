@@ -1,19 +1,19 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Adventures.Bounties;
-using Carbon.Contracts.Entities.Growth;
-using Carbon.Contracts.Items.Smelting;
-using Carbon.Contracts.Maps.Building;
-using Carbon.Abstractions.World.Commerce;
-using Carbon.Abstractions.Persistence;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.Achievements;
 using Carbon.Application.Parties;
 using Carbon.Application.World;
+using Carbon.Contracts.Adventures.Bounties;
+using Carbon.Contracts.Entities.Growth;
+using Carbon.Contracts.Items.Smelting;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Creatures;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
@@ -47,16 +47,16 @@ internal sealed class HomeScene(TranscriptSink text, ManualClock clock, GameEcon
         PartyParts parties = new(new PartyRules(), _services, notices, static _ => "skyhaven", time: clock);
         AchievementBook book = new(AchievementCatalog.Embedded);
         AchievementAnnouncer announcer = new(_services, notices);
-        AchievementStorage storage = new(book, announcer, AchievementCatalog.Embedded, new InMemoryAchievementStore());
+        AchievementStorage storage = new(book, announcer, AchievementCatalog.Embedded, TestWorld.EphemeralDatabase.Achievements);
         AchievementLedger achievements = new(book, storage, announcer, static power => (int)(power / 100UL));
         AuthoritativeWorld world = TestWorld.Create(text, d => (d with
         {
             Economy = economy,
             Creatures = _creatures,
-            CodexStore = new InMemoryCodexStore(),
+            CodexStore = TestWorld.EphemeralDatabase.Codex,
             Entropy = TestGameplayEntropy.Create(162UL),
             Time = clock,
-        }).WithBounties(new InMemoryBountyStore()));
+        }).WithBounties(TestWorld.EphemeralDatabase.Bounties));
         world.Shared.Achievements.Set(achievements);
         world.Shared.Parties.Set(parties.Roster);
         world.Shared.Notices.Set(notices);

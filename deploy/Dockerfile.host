@@ -49,13 +49,15 @@ RUN set -eux; \
     rm -f /app/publish/*.dbg /app/publish/*.pdb /app/publish/*.xml
 
 FROM mcr.microsoft.com/dotnet/runtime-deps:10.0-noble AS runtime
-# The whole publish folder: the binary, config/ and the native SQLite library.
+# The whole publish folder: the Native AOT binary and config/.
 COPY --from=build /app/publish /app
-# Whatever the server writes relative to where it runs, the SQLite database first, lands on the volume.
-RUN mkdir -p /data
+# Whatever the server writes relative to where it runs, the Nalix.Database directory and backups first, lands on the volume.
+RUN mkdir -p /data/db /data/backups
 VOLUME /data
 WORKDIR /data
 
+ENV CARBON_DB_DIR=/data/db
+ENV CARBON_BACKUP_DIR=/data/backups
 ENV CARBON_TCP_PORT=57207
 ENV CARBON_UDP_PORT=57208
 ENV CARBON_WS_HOST=+

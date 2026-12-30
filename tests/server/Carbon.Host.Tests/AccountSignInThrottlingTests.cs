@@ -12,7 +12,6 @@ using Carbon.Contracts.Identity.Passwords;
 using Carbon.Contracts.Identity.SignIn;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -251,6 +250,8 @@ public sealed class AccountSignInThrottlingTests
 
     private sealed class Harness
     {
+        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
+
         public Harness()
         {
             AccountRecord account = new(
@@ -260,20 +261,17 @@ public sealed class AccountSignInThrottlingTests
                 new PasswordVerifier(string.Empty),
                 this.Time.GetUtcNow(),
                 IsBanned: false);
-            this.Accounts.FindByUsernameAsync(Username.ToUpperInvariant(), Arg.Any<CancellationToken>())
-                .Returns(Task.FromResult<AccountRecord?>(account));
-            this.Accounts.FindStoredByIdAsync(account.Id, Arg.Any<CancellationToken>()).Returns(Task.FromResult<AccountRecord?>(account));
-            this.Accounts.TryCreateAsync(Arg.Any<AccountRecord>(), Arg.Any<CancellationToken>()).ReturnsForAnyArgs(Task.FromResult(true));
+            _ = _db.Accounts.TryCreateAsync(account).GetAwaiter().GetResult();
         }
 
-        public IAccountStore Accounts { get; } = Substitute.For<IAccountStore>();
+        public AccountStore Accounts => _db.Accounts;
 
         public CountingHasher Hasher { get; } = new();
 
         public ManualClock Time { get; } = new(new DateTimeOffset(2026, 11, 26, 12, 0, 0, TimeSpan.Zero));
 
         public TestAccounts CreateService(int maxRegistrationsPerAddress = RegistrationLimits.DefaultPerAddress) =>
-            new(this.Accounts, Substitute.For<ICharacterStore>(), this.Hasher, this.Time, maxRegistrationsPerAddress: maxRegistrationsPerAddress);
+            new(this.Accounts, _db.Characters, this.Hasher, this.Time, maxRegistrationsPerAddress: maxRegistrationsPerAddress);
     }
 
     /// <summary>Accepts only <see cref="Password"/> and counts verifications.</summary>

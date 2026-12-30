@@ -4,9 +4,9 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Social;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Host.Tests.Fakes;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
@@ -23,7 +23,7 @@ public sealed class GuildStoreFailureTests
     [InlineData(GuildVerb.Disband)]
     public async Task EmptyingAGuild_WithAVaultThatCannotBeAsked_ChangesNothingAndAnswers(GuildVerb action)
     {
-        IGuildVaultStore vault = Substitute.For<IGuildVaultStore>();
+        GuildVaultStore vault = TestWorld.EphemeralDatabase.GuildVault;
         _ = vault.HasItemsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).ThrowsAsync(new IOException("the store is down"));
         SocialDesk desk = new SocialDesk(vault: vault).EnterAll();
         await desk.Social.Requests.GuildAsync(Ann, GuildVerb.Create, null, "Knights", "KN").ConfigureAwait(true);

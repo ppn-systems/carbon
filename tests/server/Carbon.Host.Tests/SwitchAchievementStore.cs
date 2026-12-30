@@ -2,16 +2,51 @@
 
 using System;
 using System.IO;
-using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
 
 namespace Carbon.Host.Tests;
 
 /// <summary>An in-memory achievement store that can be made to fail or to wait.</summary>
-internal sealed class SwitchAchievementStore : IAchievementStore
+internal sealed class SwitchAchievementStore : IDisposable
 {
-    public InMemoryAchievementStore Inner { get; } = new();
+    private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
+
+    public SwitchAchievementStore()
+    {
+        _db.BeforeReadHook = () =>
+        {
+            this.Loads++;
+            if (this.LoadFails)
+            {
+                throw new IOException("down");
+            }
+        };
+        _db.AsyncReadGate = async ct =>
+        {
+            if (this.LoadGate is { } gate)
+            {
+                await gate.Task.WaitAsync(ct).ConfigureAwait(false);
+            }
+        };
+        _db.BeforeWriteHook = (_, _) =>
+        {
+            if (this.SaveFails)
+            {
+                throw new IOException("down");
+            }
+        };
+        _db.AsyncWriteGate = async (_, _, ct) =>
+        {
+            if (this.SaveGate is { } gate)
+            {
+                await gate.Task.WaitAsync(ct).ConfigureAwait(false);
+            }
+        };
+    }
+
+    public AchievementStore Store => _db.Achievements;
+
+    public AchievementStore Inner => _db.Achievements;
 
     public bool LoadFails { get; set; }
 
@@ -23,29 +58,5 @@ internal sealed class SwitchAchievementStore : IAchievementStore
 
     public int Loads { get; private set; }
 
-    public async Task<CharacterAchievementRecord?> LoadAsync(Guid characterId, CancellationToken ct = default)
-    {
-        this.Loads++;
-        if (this.LoadGate is { } gate)
-        {
-            await gate.Task.ConfigureAwait(false);
-        }
-
-        return this.LoadFails ? throw new IOException("down") : await this.Inner.LoadAsync(characterId, ct).ConfigureAwait(false);
-    }
-
-    public async Task UpsertAsync(CharacterAchievementRecord record, CancellationToken ct = default)
-    {
-        if (this.SaveGate is { } gate)
-        {
-            await gate.Task.ConfigureAwait(false);
-        }
-
-        if (this.SaveFails)
-        {
-            throw new IOException("down");
-        }
-
-        await this.Inner.UpsertAsync(record, ct).ConfigureAwait(false);
-    }
+    public void Dispose() => _db.Dispose();
 }

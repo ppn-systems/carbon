@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
+using Carbon.Application.Data.Stores.Social;
 
 namespace Carbon.Application.Social.Friends;
 
@@ -15,9 +16,9 @@ namespace Carbon.Application.Social.Friends;
 /// </summary>
 /// <param name="store">Saved friendships, or <see langword="null"/> when nothing is saved.</param>
 /// <param name="saves">Orders and retries the writes.</param>
-internal sealed class FriendshipLedger(IFriendStore? store, SocialSaveQueue saves)
+internal sealed class FriendshipLedger(FriendStore? store, SocialSaveQueue saves)
 {
-    private readonly IFriendStore? _store = store;
+    private readonly FriendStore? _store = store;
     private readonly Lock _gate = new();
     private readonly List<Change> _unstored = [];
     private readonly List<Read> _reads = [];

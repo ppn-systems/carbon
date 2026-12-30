@@ -1,12 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Economy.Vault;
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
-using Carbon.Contracts.Social.GuildVault;
 using Carbon.Contracts.Social.Guilds;
+using Carbon.Contracts.Social.GuildVault;
+using Carbon.Economy.Vault;
 using Carbon.Items.Containers;
 using FluentAssertions;
 using Xunit;
@@ -21,16 +20,15 @@ public sealed class GuildVaultRightsTests
     private const ulong Cid = 3UL;
 
     [Theory]
-    [OnEachProvider(GuildRank.Member, 0, GuildVaultResult.JoinedTooRecently, 5)]
-    [OnEachProvider(GuildRank.Member, 24, GuildVaultResult.Ok, 4)]
-    [OnEachProvider(GuildRank.Officer, 0, GuildVaultResult.Ok, 255)]
-    [OnEachProvider(GuildRank.Officer, 24, GuildVaultResult.Ok, 255)]
-    [OnEachProvider(GuildRank.Leader, 0, GuildVaultResult.Ok, 255)]
-    [OnEachProvider(GuildRank.Leader, 24, GuildVaultResult.Ok, 255)]
-    public async Task Actions_ByRankAndMembershipAge_AreAnsweredAsRecorded(
-        DatabaseProvider provider, GuildRank rank, int hours, GuildVaultResult withdraw, int left)
+    [InlineData(GuildRank.Member, 0, GuildVaultResult.JoinedTooRecently, 5)]
+    [InlineData(GuildRank.Member, 24, GuildVaultResult.Ok, 4)]
+    [InlineData(GuildRank.Officer, 0, GuildVaultResult.Ok, 255)]
+    [InlineData(GuildRank.Officer, 24, GuildVaultResult.Ok, 255)]
+    [InlineData(GuildRank.Leader, 0, GuildVaultResult.Ok, 255)]
+    [InlineData(GuildRank.Leader, 24, GuildVaultResult.Ok, 255)]
+    public async Task Actions_ByRankAndMembershipAge_AreAnsweredAsRecorded(GuildRank rank, int hours, GuildVaultResult withdraw, int left)
     {
-        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(provider).ConfigureAwait(true);
+        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync().ConfigureAwait(true);
         await f.JoinWorldAsync(Ann, "Ann", 100L, (0, new ItemSlot(f.Sword, 1)), (1, new ItemSlot(f.Sword, 1))).ConfigureAwait(true);
         await f.JoinWorldAsync(Bob, "Bob", 100L, (0, new ItemSlot(f.Sword, 1))).ConfigureAwait(true);
         await f.FoundAsync(Ann, (Bob, "Bob")).ConfigureAwait(true);
@@ -56,11 +54,10 @@ public sealed class GuildVaultRightsTests
         }
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Actions_OfAPlayerWithoutAGuild_AreRefused(DatabaseProvider provider)
+    [Fact]
+    public async Task Actions_OfAPlayerWithoutAGuild_AreRefused()
     {
-        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(provider).ConfigureAwait(true);
+        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync().ConfigureAwait(true);
         await f.JoinWorldAsync(Ann, "Ann").ConfigureAwait(true);
         await f.JoinWorldAsync(Cid, "Cid", 100L).ConfigureAwait(true);
         await f.FoundAsync(Ann).ConfigureAwait(true);

@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
@@ -13,10 +12,9 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Worlds;
-using FluentAssertions;
-using NSubstitute;
-using Xunit;
 using Carbon.Testing;
+using FluentAssertions;
+using Xunit;
 
 namespace Carbon.Host.Tests;
 
@@ -66,7 +64,9 @@ public sealed class WorldJourneyTests
     public async Task Journeys_TwoOfOnePlayerAtTheSameTime_LeaveThemInTheLastTargetOnly()
     {
         TaskCompletionSource save = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        WorldDirectory directory = Create(save.Task);
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        db.AsyncWriteGate = (table, _, _) => table == "characters" ? save.Task : Task.CompletedTask;
+        WorldDirectory directory = Create(db);
         CharacterRecord traveller = Record(Guid.NewGuid(), "Traveller", "skyhaven");
         directory.TryEnterWorld(Conn, traveller).Status.Should().Be(OpStatus.Ok);
         long writes = directory.GetCharacterSaveStamp(traveller.Id);
@@ -87,7 +87,9 @@ public sealed class WorldJourneyTests
     public async Task Journey_WhenTheAccountIsExpelledDuringIt_LeavesNoPlayerBehind()
     {
         TaskCompletionSource save = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        WorldDirectory directory = Create(save.Task);
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        db.AsyncWriteGate = (table, _, _) => table == "characters" ? save.Task : Task.CompletedTask;
+        WorldDirectory directory = Create(db);
         Guid account = Guid.NewGuid();
         directory.TryEnterWorld(Conn, Record(account, "Traveller", "skyhaven")).Status.Should().Be(OpStatus.Ok);
 
@@ -138,20 +140,15 @@ public sealed class WorldJourneyTests
         InventoryBinaryCodec.Serialize(new InventoryContainer(PlayerInventoryLayout.TotalCapacity)), DateTimeOffset.UnixEpoch,
         WorldId: worldId);
 
-    private static WorldDirectory Create(Task? save = null, TimeProvider? overworldTime = null)
+    private static WorldDirectory Create(CarbonDatabase? db = null, TimeProvider? overworldTime = null)
     {
-        IChunkDeltaStore chunks = Substitute.For<IChunkDeltaStore>();
-        ICharacterStore characters = Substitute.For<ICharacterStore>();
-        if (save is not null)
-        {
-            characters.SaveBatchAsync(Arg.Any<IReadOnlyList<CharacterRecord>>(), Arg.Any<CancellationToken>()).Returns(save);
-        }
+        db ??= TestWorld.EphemeralDatabase;
 
         return new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new TestSinks()) with
         {
-            ChunkDeltaStore = chunks,
-            CharacterStore = characters,
-            WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
+            ChunkDeltaStore = db.ChunkDeltas,
+            CharacterStore = db.Characters,
+            WorldRows = db.WorldRows,
             Time = template.WorldId == "overworld" && overworldTime is not null ? overworldTime : new ManualClock(),
         });
     }

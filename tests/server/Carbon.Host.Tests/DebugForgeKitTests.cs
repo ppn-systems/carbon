@@ -6,15 +6,11 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
 using Carbon.Application.Identity;
 using Carbon.Contracts.Common.Wire;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
-using Carbon.Infrastructure.Security;
+using Carbon.Host.Security;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -30,9 +26,8 @@ public sealed class DebugForgeKitTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-forgekit-test-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
-            using TestAccounts auth = new(new SqlAccountStore(new SqliteDatabase(factory)), new SqlCharacterStore(new SqliteDatabase(factory)), new Pbkdf2PasswordHasher(),
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
+            using TestAccounts auth = new(factory.Accounts, factory.Characters, new Pbkdf2PasswordHasher(),
                 debugKit: new DebugStarterKit { ForgeKit = enabled });
             AuthOutcome account = await auth.Registration.RegisterAsync("smith", "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
 
@@ -59,7 +54,6 @@ public sealed class DebugForgeKitTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);

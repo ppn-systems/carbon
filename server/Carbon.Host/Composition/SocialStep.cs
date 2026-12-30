@@ -24,22 +24,22 @@ internal static class SocialStep
             new SocialOutboundSink(worlds.Wire.Sender),
             chat.Notices,
             worlds.NameMask,
-            stores.Stores.Social,
+            stores.Database.Social,
             () => world.DefaultWorld.Features.Tables.Guild.CreateGold,
             blocks: chat.BlockLists,
             gold: world.SendersChat,
             logger: logger,
-            vault: stores.Stores.GuildVault,
+            vault: stores.Database.GuildVault,
             vaultWorld: world.VaultSteps,
             vaultConfig: () => world.DefaultWorld.Features.Tables.Guild,
-            characters: stores.Stores.Characters);
+            characters: stores.Database.Characters);
         bool ready = false;
         try
         {
             social.Load(
-                await stores.Stores.Social.Guilds.LoadGuildsAsync().ConfigureAwait(false),
-                await stores.Stores.Social.Applications.LoadGuildApplicationsAsync().ConfigureAwait(false));
-            await world.OpenGuildWarsAsync(social.WarRoster, stores.Stores.GuildWar).ConfigureAwait(false);
+                await stores.Database.Social.Guilds.LoadGuildsAsync().ConfigureAwait(false),
+                await stores.Database.Social.Applications.LoadGuildApplicationsAsync().ConfigureAwait(false));
+            await world.OpenGuildWarsAsync(social.WarRoster, stores.Database.GuildWar).ConfigureAwait(false);
             ready = true;
             return social;
         }

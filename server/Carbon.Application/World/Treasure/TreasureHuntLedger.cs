@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.Data.Stores.Progression;
 
 namespace Carbon.Application.World.Treasure;
 
@@ -12,7 +13,7 @@ namespace Carbon.Application.World.Treasure;
 /// Unsaved hunt writes of one world. A write stays pending until the store took it, so a relog before the flush still sees
 /// it, and a payment is released only once its delete is saved. The <c>*Locked</c> members run under the world lock.
 /// </summary>
-internal sealed class TreasureHuntLedger(Lock gate, ITreasureHuntStore? store)
+internal sealed class TreasureHuntLedger(Lock gate, TreasureHuntStore? store)
 {
     private readonly Dictionary<Guid, Write> _pending = [];
     private readonly Queue<TreasurePayment> _payable = new();

@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.Identity;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading;
+using Carbon.Abstractions.Identity;
 
 namespace Carbon.Application.Identity;
 

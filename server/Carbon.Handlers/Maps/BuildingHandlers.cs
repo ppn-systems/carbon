@@ -3,6 +3,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
@@ -13,7 +14,6 @@ using Carbon.Handlers.Internal;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
-using Carbon.Abstractions.Session;
 
 namespace Carbon.Handlers.Maps;
 
@@ -98,32 +98,32 @@ public sealed class BuildingHandlers
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
     public ValueTask HandleDemolishStructureAsync(IPacketContext<DemolishStructure> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.DemolishStructure, (connId, req) =>
-            _building.Resolve(connId).SubmitDemolishStructureAsync(connId, req.TileX, req.TileY));
+        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.DemolishStructure, _building, static (building, connId, req) =>
+            building.Resolve(connId).SubmitDemolishStructureAsync(connId, req.TileX, req.TileY));
 
     /// <summary>Opcode <c>0x3040</c>. Toggles a constructed door open or closed within range.</summary>
     [PacketOpcode(MapOpCode.ToggleDoor)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
     public ValueTask HandleToggleDoorAsync(IPacketContext<ToggleDoor> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.ToggleDoor, (connId, req) =>
-            _building.Resolve(connId).SubmitToggleDoorAsync(connId, req.TileX, req.TileY));
+        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.ToggleDoor, _building, static (building, connId, req) =>
+            building.Resolve(connId).SubmitToggleDoorAsync(connId, req.TileX, req.TileY));
 
     /// <summary>Opcode <c>0x3026</c>. Starts or continues repair work on a damaged constructed structure within range.</summary>
     [PacketOpcode(MapOpCode.RepairStructure)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
     public ValueTask HandleRepairStructureAsync(IPacketContext<RepairStructure> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.RepairStructure, (connId, req) =>
-            _building.Resolve(connId).SubmitRepairStructureAsync(connId, req.TileX, req.TileY));
+        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.RepairStructure, _building, static (building, connId, req) =>
+            building.Resolve(connId).SubmitRepairStructureAsync(connId, req.TileX, req.TileY));
 
     /// <summary>Opcode <c>0x3028</c>. Uninstalls a minifiable constructed structure within range and refunds its kit.</summary>
     [PacketOpcode(MapOpCode.UninstallStructure)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
     public ValueTask HandleUninstallStructureAsync(IPacketContext<UninstallStructure> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.UninstallStructure, (connId, req) =>
-            _building.Resolve(connId).SubmitUninstallStructureAsync(connId, req.TileX, req.TileY));
+        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.UninstallStructure, _building, static (building, connId, req) =>
+            building.Resolve(connId).SubmitUninstallStructureAsync(connId, req.TileX, req.TileY));
 
     /// <summary>Opcode <c>0x302A</c>. Grants or revokes shared building and door access for a named character.</summary>
     [PacketOpcode(MapOpCode.SetBuildAccess)]
@@ -154,6 +154,6 @@ public sealed class BuildingHandlers
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
     public ValueTask HandleSetNoRoofZoneAsync(IPacketContext<SetNoRoofZone> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.SetNoRoofZone, (connId, req) =>
-            _building.Resolve(connId).SubmitToggleNoRoofAsync(connId, req.TileX, req.TileY, req.NoRoof));
+        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.SetNoRoofZone, _building, static (building, connId, req) =>
+            building.Resolve(connId).SubmitToggleNoRoofAsync(connId, req.TileX, req.TileY, req.NoRoof));
 }

@@ -8,12 +8,8 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -27,13 +23,12 @@ public sealed class NearbyChatWorldTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-nearby-chat-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             AuthoritativeWorld world = TestWorld.Create(new TestSinks(), d => d with
             {
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-                CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
-                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
+                ChunkDeltaStore = factory.ChunkDeltas,
+                CharacterStore = factory.Characters,
+                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -66,7 +61,6 @@ public sealed class NearbyChatWorldTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -80,13 +74,12 @@ public sealed class NearbyChatWorldTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-nearby-chat-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             AuthoritativeWorld world = TestWorld.Create(new TestSinks(), d => d with
             {
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-                CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
-                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
+                ChunkDeltaStore = factory.ChunkDeltas,
+                CharacterStore = factory.Characters,
+                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -100,7 +93,6 @@ public sealed class NearbyChatWorldTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -114,14 +106,13 @@ public sealed class NearbyChatWorldTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-chat-fee-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-                CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
-                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
+                ChunkDeltaStore = factory.ChunkDeltas,
+                CharacterStore = factory.Characters,
+                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -144,7 +135,6 @@ public sealed class NearbyChatWorldTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);

@@ -1,7 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.World;
 using System;
+using Carbon.Abstractions.World;
+using Carbon.Application.Data;
 using Carbon.Application.Identity;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
@@ -12,10 +13,9 @@ using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Common.Sidecar;
 using Carbon.Economy.Rules;
 using Carbon.Host.Configuration;
-using Carbon.Host.Networking;
+using Carbon.Host.Launch;
 using Carbon.Host.Lifecycle;
-using Carbon.Infrastructure.Configuration;
-using Carbon.Infrastructure.Persistence;
+using Carbon.Host.Networking;
 using Carbon.Simulation.Clock;
 using Microsoft.Extensions.Logging;
 
@@ -30,7 +30,7 @@ internal static class WorldStep
     {
         ServerLaunch launch = settings.Launch;
         SingleplayerSettings? singleplayer = launch.Singleplayer;
-        PersistenceStores database = stores.Stores;
+        CarbonDatabase database = stores.Database;
         ServerGameConfig game = content.Game;
 
         ChatProfanityMask nameMask = new(content.ChatRules.MaskedWords);
@@ -55,7 +55,6 @@ internal static class WorldStep
 
         OwnerEnd ownerEnd = new(
             database.Accounts, database.Characters, singleplayer?.EndFile, game.Progression.PowerRealms, logger);
-        MarkedLifeStore lives = new(database.Lives, ownerEnd);
 
         WorldDirectory directory = new(content.Worlds, template => new AuthoritativeWorldDependencies
         {
@@ -68,7 +67,8 @@ internal static class WorldStep
             TickRate = FixedTickClock.WorldTickRate,
             ChunkDeltaStore = database.ChunkDeltas,
             CharacterStore = database.Characters,
-            Lives = lives,
+            Lives = database.Characters,
+            AfterLifeEnded = ownerEnd.TakeAsync,
             Sinks = wire.Sinks,
             NeedsConfig = game.Needs,
             FoodCatalog = game.Food,

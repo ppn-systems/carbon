@@ -4,8 +4,9 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.World.Core;
+using Carbon.Application.Data.Stores.Progression;
 using Carbon.Application.Persistence;
+using Carbon.Application.World.Core;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World.Tower;
@@ -16,11 +17,11 @@ namespace Carbon.Application.World.Tower;
 /// </summary>
 internal sealed class TowerLedger
 {
-    private readonly ITowerStore _store;
+    private readonly TowerStore _store;
     private readonly Lock _gate = new();
     private readonly ChangedRows<int> _unsaved;
 
-    public TowerLedger(ITowerStore store)
+    public TowerLedger(TowerStore store)
     {
         ArgumentNullException.ThrowIfNull(store);
         _store = store;

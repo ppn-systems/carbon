@@ -33,5 +33,5 @@ public struct JumpComponent
     public float VisualHeight;
 
     /// <summary>Gets whether the entity is currently airborne in a jump.</summary>
-    public readonly bool IsAirborne => this.DurationSeconds > 0f && this.ElapsedSeconds < this.DurationSeconds;
+    public readonly bool IsAirborne => DurationSeconds > 0f && ElapsedSeconds < DurationSeconds;
 }

@@ -3,10 +3,10 @@
 using System;
 using System.Collections.Concurrent;
 using Carbon.Abstractions.Chat;
-using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Application.Achievements;
+using Carbon.Application.Data.Stores.Progression;
 using Carbon.Application.Parties;
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Caverns;
@@ -23,7 +23,7 @@ namespace Carbon.Application.World.Hosting;
 /// </summary>
 /// <param name="towerStore">Where the progress of the tower's climbers is kept.</param>
 /// <param name="bounties">The bounty board of the worlds; <see langword="null"/> where no contract store runs.</param>
-public sealed class SharedWorldState(ITowerStore towerStore, SharedBounties? bounties = null)
+public sealed class SharedWorldState(TowerStore towerStore, SharedBounties? bounties = null)
 {
     /// <summary>Gets the bounty board of the worlds.</summary>
     public SharedBounties? Bounties { get; } = bounties;

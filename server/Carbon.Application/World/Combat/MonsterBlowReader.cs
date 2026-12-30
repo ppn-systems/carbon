@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Progression;
+using Carbon.Combat.Attacks;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Creatures;
 using Carbon.Creatures.Components;
@@ -11,7 +12,6 @@ using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
-using Carbon.Combat.Attacks;
 
 namespace Carbon.Application.World.Combat;
 

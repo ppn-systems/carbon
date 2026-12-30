@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
+using Carbon.Application.Data.Stores.Social;
 using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Quests;
@@ -89,7 +90,7 @@ internal sealed class WorldArenas : IStoredBests
     public void Step() => _riftOfferSteps?.Step();
 
     /// <summary>Starts guild wars (boot, after the guilds are loaded). Without a battlefield world there are none.</summary>
-    public async Task OpenGuildWarsAsync(IGuildWarRoster roster, IGuildWarStore store)
+    public async Task OpenGuildWarsAsync(IGuildWarRoster roster, GuildWarStore store)
     {
         for (int i = 0; i < _worlds.All.Count; i++)
         {

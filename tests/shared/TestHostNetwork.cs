@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading;
-using Carbon.Application.Identity;
 using Carbon.Abstractions.Achievements;
 using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Chat;
@@ -10,13 +9,13 @@ using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Social;
+using Carbon.Application.Identity;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Host;
 using Carbon.Host.Composition;
+using Carbon.Host.Configuration;
 using Carbon.Host.Networking;
-using Carbon.Infrastructure.Config;
-using Carbon.Infrastructure.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Middleware;

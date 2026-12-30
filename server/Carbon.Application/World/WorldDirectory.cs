@@ -6,11 +6,12 @@ using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Auction;
-using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Configuration;
+using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
+using Carbon.Application.Data.Stores.Social;
 using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Hosting;
@@ -74,7 +75,7 @@ public sealed class WorldDirectory : IWorldSessionGateway, IWorldVisibilityServi
     }
 
     /// <summary>Starts guild wars (boot, after the guilds are loaded). Without a battlefield world there are none.</summary>
-    public Task OpenGuildWarsAsync(IGuildWarRoster roster, IGuildWarStore store)
+    public Task OpenGuildWarsAsync(IGuildWarRoster roster, GuildWarStore store)
     {
         ArgumentNullException.ThrowIfNull(roster);
         ArgumentNullException.ThrowIfNull(store);

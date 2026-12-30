@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Core;
-using Carbon.Progression.Characters;
 using System;
-using Carbon.Primitives.Random;
-using Carbon.Progression.Skills;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
+using Carbon.Primitives.Random;
+using Carbon.Progression.Characters;
+using Carbon.Progression.Skills;
 
 namespace Carbon.Application.World.Combat;
 

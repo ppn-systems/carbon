@@ -7,11 +7,11 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures;
+using Carbon.Creatures.Components;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Creatures.Components;
 using Carbon.Items.Enchanting;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
@@ -34,7 +34,7 @@ public sealed partial class WorldMessageStreamTests
             AuthoritativeWorld world = TestWorld.Create(this.Sink, d => d with
             {
                 CharacterStore = _characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: _characters),
+                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
                 Economy = s_economy.Value,
                 Creatures = creatures,
                 Entropy = TestGameplayEntropy.Create(131UL),

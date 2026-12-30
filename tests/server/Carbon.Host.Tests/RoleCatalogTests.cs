@@ -9,7 +9,6 @@ using Carbon.Abstractions.Permissions;
 using Carbon.Application.Identity;
 using Carbon.Application.Permissions;
 using Carbon.Host.Lifecycle;
-using Carbon.Infrastructure.Configuration;
 using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Security;

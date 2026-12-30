@@ -5,12 +5,13 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Mail;
 using Carbon.Application.Chat;
+using Carbon.Application.Data.Stores.Economy;
 using Carbon.Contracts.Items.Mail;
 
 namespace Carbon.Application.Mail;
 
 /// <summary>Who may be written to (D2): not oneself, not with words while muted, and a block fills the mailbox.</summary>
-internal sealed class MailRecipients(IMailStore store, ChatModerationReader moderation)
+internal sealed class MailRecipients(MailStore store, ChatModerationReader moderation)
 {
     /// <summary>Finds <paramref name="name"/> and says whether the sender may write to them.</summary>
     public async Task<MailAddressee> FindAsync(MailAsker sender, string name, bool hasText)

@@ -1,10 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Entities.Presence;
-using Carbon.Contracts.Social.GuildWars;
-using Carbon.Contracts.Social.Guilds;
-using Carbon.Progression.Actors;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -20,12 +15,16 @@ using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.War;
 using Carbon.Combat.War;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Social.Guilds;
+using Carbon.Contracts.Social.GuildWars;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Worlds;
+using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Testing;
 using FluentAssertions;
@@ -38,12 +37,12 @@ internal sealed class GuildWarFixture : IDisposable
     public const int TickRate = 30;
 
     private readonly TestDatabase _database;
-    private readonly PersistenceStores _stores;
+    private readonly CarbonDatabase _stores;
     private readonly TestSinks _sink;
     private readonly Dictionary<ulong, Guid> _characters = [];
     private ulong _nextConnection = 100UL;
 
-    private GuildWarFixture(TestDatabase database, PersistenceStores stores, TestSinks? sink)
+    private GuildWarFixture(TestDatabase database, CarbonDatabase stores, TestSinks? sink)
     {
         _sink = sink ?? this.Sink;
         _database = database;
@@ -57,9 +56,9 @@ internal sealed class GuildWarFixture : IDisposable
 
     public GameEconomy Economy { get; }
 
-    public ICharacterStore Characters { get; }
+    public CharacterStore Characters { get; }
 
-    public IGuildWarStore Results => _stores.GuildWar;
+    public GuildWarStore Results => _stores.GuildWar;
 
     public FakeRoster Roster { get; } = new();
 
@@ -75,10 +74,10 @@ internal sealed class GuildWarFixture : IDisposable
 
     public GuildWarService War => this.Field.War!;
 
-    public static async Task<GuildWarFixture> CreateAsync(DatabaseProvider provider = DatabaseProvider.Sqlite, TestSinks? sink = null)
+    public static async Task<GuildWarFixture> CreateAsync(TestSinks? sink = null)
     {
-        TestDatabase database = TestDatabase.Create(provider);
-        GuildWarFixture fixture = new(database, await database.OpenWithSchemaAsync().ConfigureAwait(true), sink);
+        TestDatabase database = TestDatabase.Create();
+        GuildWarFixture fixture = new(database, database.Open(), sink);
         await fixture.BootAsync().ConfigureAwait(true);
         return fixture;
     }
@@ -262,7 +261,7 @@ internal sealed class GuildWarFixture : IDisposable
         ChunkDeltaStore = _stores.ChunkDeltas,
         Shared = new SharedWorldState(_stores.Tower),
         CharacterStore = this.Characters,
-        WorldRows = new InMemoryWorldRowsStore(characters: this.Characters, chunks: _stores.ChunkDeltas),
+        WorldRows = TestWorld.EphemeralDatabase.WorldRows,
         Economy = this.Economy,
         Entropy = TestGameplayEntropy.Create(1337UL),
         Time = this.Time,

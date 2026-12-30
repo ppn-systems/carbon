@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Runtime.InteropServices;
 using System.Collections.Generic;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Actors;

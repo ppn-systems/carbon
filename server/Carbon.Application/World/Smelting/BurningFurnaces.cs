@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Application.World.Core;
-using Carbon.Maps.Data;
 using System.Collections.Generic;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Application.World.Smelting;

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.Data.Stores.Progression;
 using Carbon.Progression.Achievements;
 using Microsoft.Extensions.Logging;
 
@@ -21,7 +22,7 @@ public sealed class AchievementStorage
     private readonly AchievementBook _book;
     private readonly AchievementAnnouncer _announcer;
     private readonly AchievementCatalog _catalog;
-    private readonly IAchievementStore? _store;
+    private readonly AchievementStore? _store;
     private readonly IAchievementHistory? _history;
     private readonly ILogger? _logger;
 
@@ -36,7 +37,7 @@ public sealed class AchievementStorage
         AchievementBook book,
         AchievementAnnouncer announcer,
         AchievementCatalog catalog,
-        IAchievementStore? store,
+        AchievementStore? store,
         IAchievementHistory? history = null,
         ILogger? logger = null)
     {

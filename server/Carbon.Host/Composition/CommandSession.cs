@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading;
+using Carbon.Host.Launch;
 using Carbon.Host.Lifecycle;
-using Carbon.Infrastructure.Configuration;
 
 namespace Carbon.Host.Composition;
 

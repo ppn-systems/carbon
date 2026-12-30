@@ -52,7 +52,6 @@ RULES = (
     (("tools/load-bots/*", "tests/tools/Carbon.LoadBots.Tests/*"), {"desktop", "architecture"}),
     (("tools/benchmarks/*",), {"architecture"}),
     (("tools/audit/*", "tools/assets/*", "tools/audio/*"), {"architecture"}),
-    (("tools/ci/postgres_tests.py",), {"server", "architecture"}),
     (("tools/ci/*",), {"architecture"}),
     (("tests/contracts/*",), {"contracts", "architecture"}),
     (("tests/engine/*", "tests/tools/*"), {"engine", "architecture"}),
@@ -221,7 +220,6 @@ def self_test():
     check("tools/audit/art_entries.py", ["architecture"])
     check("tools/assets/gem_art.py", ["architecture"])
     check("tools/audio/master_audio.py", ["architecture"])
-    check("tools/ci/postgres_tests.py", ["server", "architecture"])
     check("tools/ci/verify.sh", ["architecture"])
     check("tests/contracts/A.cs", ["contracts", "architecture"])
     check("tests/engine/A.cs", ["engine", "architecture"])

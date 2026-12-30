@@ -12,17 +12,17 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.PlayerTrade;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.PlayerTrade;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Death;
 using Carbon.Contracts.Items.Exchange;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Travel;
-using Carbon.Items.Catalog;
-using Carbon.Items.Containers;
 using Carbon.Economy;
 using Carbon.Host.Lifecycle;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
@@ -48,12 +48,12 @@ internal sealed class KeepingScene(TranscriptSink text, ManualClock clock, GameE
 
     public async Task PlayAsync(ICollection<string> marks)
     {
-        ScriptCharacterStore characters = new(text);
+        using ScriptCharacterStore characters = new(text);
         WorldDirectory directory = TestWorld.CreateDirectory(text, d => d with
         {
-            RiftStore = new InMemoryRiftStore(),
+            RiftStore = TestWorld.EphemeralDatabase.Rift,
             CharacterStore = characters.Store,
-            WorldRows = new InMemoryWorldRowsStore(characters: characters.Store),
+            WorldRows = TestWorld.EphemeralDatabase.WorldRows,
             Economy = economy,
             NameMask = new ChatProfanityMask(["bad"]),
             Creatures = TestCreatures.WithoutWanderers(),

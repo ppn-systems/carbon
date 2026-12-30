@@ -5,8 +5,8 @@ using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
-using Microsoft.Extensions.Logging;
 using Carbon.Primitives.Time;
+using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Lifecycle;
 

@@ -1,18 +1,18 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System;
+using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication;
+using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.StatusEffects;
-using Carbon.Combat.Statuses.Config;
 using Carbon.Combat.Statuses;
+using Carbon.Combat.Statuses.Config;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
-using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Application.World.Water;
 
@@ -151,7 +151,7 @@ internal sealed class OxygenService : IAirSync
         bool active = buffer.TryGet(definition.Id, out _);
         if (drowning && !active)
         {
-            _ = _statusEffects.Apply(state.Entity, definition, Carbon.Simulation.ECS.Entity.Null, StatusSource.None, sourceId: 0);
+            _ = _statusEffects.Apply(state.Entity, definition, Simulation.ECS.Entity.Null, StatusSource.None, sourceId: 0);
         }
         else if (!drowning && active)
         {

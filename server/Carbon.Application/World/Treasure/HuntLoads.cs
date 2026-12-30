@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Adventures.Treasure;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Players;
+using Carbon.Contracts.Adventures.Treasure;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World.Treasure;

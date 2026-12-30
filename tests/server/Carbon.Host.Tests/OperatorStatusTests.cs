@@ -9,7 +9,6 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
-using Carbon.Host.Configuration;
 using Carbon.Host.Lifecycle;
 using Carbon.Testing;
 using FluentAssertions;

@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.Data.Stores.Progression;
 using Carbon.Application.World.Core;
 using Carbon.Contracts.Adventures.Rifts;
 
@@ -16,13 +17,13 @@ namespace Carbon.Application.World.Rift;
 /// </summary>
 internal sealed class RiftLedger
 {
-    private readonly IRiftStore _store;
+    private readonly RiftStore _store;
     private readonly System.Threading.Lock _gate = new();
     private readonly ChangedRows<RiftProgressRecord> _unsaved;
     private readonly Dictionary<Guid, RiftProgressRecord> _rows = [];
     private readonly Dictionary<Guid, HeldPair> _held = [];
 
-    public RiftLedger(IRiftStore store)
+    public RiftLedger(RiftStore store)
     {
         _store = store;
         _unsaved = new ChangedRows<RiftProgressRecord>(_gate);

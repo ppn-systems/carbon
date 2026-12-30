@@ -2,9 +2,9 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Application.Commands.Binding;
 using Carbon.Application.Commands.BuiltIn;
 using Carbon.Application.Commands.Moderation;
-using Carbon.Application.Commands.Binding;
 using Carbon.Application.Commands.Orders;
 
 namespace Carbon.Application.Commands;

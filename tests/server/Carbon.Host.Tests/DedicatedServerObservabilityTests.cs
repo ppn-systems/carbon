@@ -9,10 +9,8 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
-using Carbon.Abstractions.Persistence;
 using Carbon.Host.Composition;
 using Carbon.Host.Networking;
-using Carbon.Infrastructure.Configuration;
 using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Networking.Protocols;
@@ -40,7 +38,7 @@ public sealed class DedicatedServerObservabilityTests
     {
         ServerLaunch dedicated = new()
         {
-            Database = new DatabaseSettings { Provider = DatabaseProvider.Sqlite, ConnectionString = "Data Source=test.db" },
+            Database = new DatabaseSettings { Directory = "test_db" },
             WorldSeed = 1UL,
             Listeners = new ListenerSettings { UdpPort = 57208 },
             Content = new ContentSettings { ConfigDirectory = string.Empty, ModsDirectory = string.Empty, HotReload = false },

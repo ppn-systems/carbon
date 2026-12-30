@@ -215,20 +215,20 @@ public static class CharacterStatCalculator
 
         public void Add(StatBlock block, float scale)
         {
-            this.MaxHealth += block.MaxHealth * scale;
-            this.MaxMana += block.MaxMana * scale;
-            this.MaxStamina += block.MaxStamina * scale;
-            this.Defense += block.Defense * scale;
-            this.MagicResist += block.MagicResist * scale;
-            this.Attack += block.Attack * scale;
-            this.SpellPower += block.SpellPower * scale;
-            this.CritChance += block.CritChance * scale;
-            this.CritDamage += block.CritDamage * scale;
-            this.AttackSpeed += block.AttackSpeed * scale;
-            this.MoveSpeed += block.MoveSpeed * scale;
-            this.Evasion += block.Evasion * scale;
-            this.HealthRegen += block.HealthRegen * scale;
-            this.ManaRegen += block.ManaRegen * scale;
+            MaxHealth += block.MaxHealth * scale;
+            MaxMana += block.MaxMana * scale;
+            MaxStamina += block.MaxStamina * scale;
+            Defense += block.Defense * scale;
+            MagicResist += block.MagicResist * scale;
+            Attack += block.Attack * scale;
+            SpellPower += block.SpellPower * scale;
+            CritChance += block.CritChance * scale;
+            CritDamage += block.CritDamage * scale;
+            AttackSpeed += block.AttackSpeed * scale;
+            MoveSpeed += block.MoveSpeed * scale;
+            Evasion += block.Evasion * scale;
+            HealthRegen += block.HealthRegen * scale;
+            ManaRegen += block.ManaRegen * scale;
         }
     }
 }

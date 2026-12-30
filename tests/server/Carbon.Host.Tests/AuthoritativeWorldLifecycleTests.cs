@@ -20,7 +20,6 @@ using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -83,11 +82,11 @@ public sealed class AuthoritativeWorldLifecycleTests
     [Fact]
     public async Task FlushTransferredPlayerAsync_HoldsOwedCharacterBeforeFirstStoreAwait()
     {
-        ICharacterStore characterStore = Substitute.For<ICharacterStore>();
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
         AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
         {
-            CharacterStore = characterStore,
-            WorldRows = new InMemoryWorldRowsStore(characters: characterStore),
+            CharacterStore = db.Characters,
+            WorldRows = db.WorldRows,
         });
         CharacterRecord record = new(
             Guid.NewGuid(),
@@ -106,21 +105,24 @@ public sealed class AuthoritativeWorldLifecycleTests
         world.Features.Owed.OweUnsaved(stale, exchanged: true);
         bool failSave = true;
         List<string> savedNames = [];
-        characterStore.SaveBatchAsync(Arg.Any<IReadOnlyList<CharacterRecord>>(), Arg.Any<CancellationToken>())
-            .Returns(call =>
+        db.BeforeWriteHook = (_, _) =>
+        {
+            if (failSave)
             {
-                if (failSave)
-                {
-                    throw new InvalidOperationException("store down");
-                }
-
-                foreach (CharacterRecord saved in call.Arg<IReadOnlyList<CharacterRecord>>())
+                throw new InvalidOperationException("store down");
+            }
+        };
+        db.AfterWriteHook = (table, _) =>
+        {
+            if (table == "characters")
+            {
+                CharacterRecord? saved = db.Characters.FindByIdAsync(record.Id).GetAwaiter().GetResult();
+                if (saved is not null)
                 {
                     savedNames.Add(saved.Name);
                 }
-
-                return Task.CompletedTask;
-            });
+            }
+        };
 
         Func<Task> flush = () => world.FlushTransferredPlayerAsync(record);
 

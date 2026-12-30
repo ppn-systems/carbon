@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Common;
 using System.Threading.Tasks;
+using Carbon.Contracts.Common;
 
 namespace Carbon.Abstractions.World;
 
@@ -20,5 +20,5 @@ public interface IWorldSurvivalService
     /// <summary>
     /// Queues a dead player's respawn request (ADR-031) at either the sanctuary or in-place with a diamond.
     /// </summary>
-    ValueTask<WorldMutationOutcome> SubmitRespawnAsync(ulong connectionId, Carbon.Contracts.Entities.Death.RespawnMode mode = Carbon.Contracts.Entities.Death.RespawnMode.Sanctuary);
+    ValueTask<WorldMutationOutcome> SubmitRespawnAsync(ulong connectionId, Carbon.Contracts.Entities.Death.RespawnMode mode = Contracts.Entities.Death.RespawnMode.Sanctuary);
 }

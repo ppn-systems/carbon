@@ -1,12 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Core;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
+using Carbon.Application.Data.Stores.Social;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Deeds;
 using Carbon.Application.World.Players;
 using Microsoft.Extensions.Logging;
@@ -43,7 +44,7 @@ internal sealed class WarfieldService(
     }
 
     /// <summary>Starts the guild war in this world. Call once at boot, when the guilds are loaded.</summary>
-    public async Task OpenGuildWarsAsync(IGuildWarRoster roster, IGuildWarStore store, WarRecruits recruits, GuildWarMover mover)
+    public async Task OpenGuildWarsAsync(IGuildWarRoster roster, GuildWarStore store, WarRecruits recruits, GuildWarMover mover)
     {
         ArgumentNullException.ThrowIfNull(store);
         GuildWarResults results = new(store, roster, time, logger);

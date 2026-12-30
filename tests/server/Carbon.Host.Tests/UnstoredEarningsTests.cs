@@ -26,12 +26,12 @@ public sealed class UnstoredEarningsTests
     [Fact]
     public async Task Journey_WhenTheHuntIsNotStored_StoresTheBagInNoWorldUntilItIs()
     {
-        SavedBags bags = new();
-        DownTreasureStore treasure = new();
+        using SavedBags bags = new();
+        using DownTreasureStore treasure = new();
         JourneyWorlds worlds = await JourneyWorlds.StartAsync(configure: d => d with
         {
             CharacterStore = bags.Store,
-            TreasureStore = treasure,
+            TreasureStore = treasure.Store,
         }).ConfigureAwait(true);
         AuthoritativeWorld overworld = worlds.World;
         Guid hero = worlds.Hero.SourceCharacter.Id;
@@ -59,9 +59,9 @@ public sealed class UnstoredEarningsTests
     [Fact]
     public async Task Clear_WhenTheDaysCountIsNotStored_StoresNoBagUntilItIs()
     {
-        SavedBags bags = new();
-        DownRiftStore rift = new();
-        using RiftWorldFixture f = new(rift, characters: bags.Store);
+        using SavedBags bags = new();
+        using DownRiftStore rift = new();
+        using RiftWorldFixture f = new(rift.Store, characters: bags.Store);
         Hero[] party = f.Party("An", "Binh");
         await f.Directory.FlushDirtyPersistenceAsync().ConfigureAwait(true);
         await f.StartAsync(party).ConfigureAwait(true);
@@ -84,8 +84,8 @@ public sealed class UnstoredEarningsTests
     [Fact]
     public async Task OwedGold_WhenTheDaysCountIsNotStored_IsPaidOnceItIs()
     {
-        DownRiftStore rift = new();
-        using RiftWorldFixture f = new(rift);
+        using DownRiftStore rift = new();
+        using RiftWorldFixture f = new(rift.Store);
         Hero[] party = f.Party("An", "Binh");
         await f.StartAsync(party).ConfigureAwait(true);
         for (int room = 0; room < 3; room++)
@@ -111,9 +111,9 @@ public sealed class UnstoredEarningsTests
     [Fact]
     public async Task Leave_WithACountEarnedWhileASaveRuns_StoresNoBagInThatSave()
     {
-        SavedBags bags = new();
-        DownRiftStore rift = new();
-        using RiftWorldFixture f = new(rift, characters: bags.Store);
+        using SavedBags bags = new();
+        using DownRiftStore rift = new();
+        using RiftWorldFixture f = new(rift.Store, characters: bags.Store);
         Hero[] party = f.Party("An", "Binh");
         await f.StartAsync(party).ConfigureAwait(true);
         await f.Directory.FlushDirtyPersistenceAsync().ConfigureAwait(true);
@@ -157,23 +157,55 @@ public sealed class UnstoredEarningsTests
         }
     }
 
-    private sealed class DownTreasureStore : ITreasureHuntStore
+    private sealed class DownTreasureStore : IDisposable
     {
-        private readonly InMemoryTreasureHuntStore _inner = new();
+        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
+
+        public DownTreasureStore()
+        {
+            _db.BeforeWriteHook = (_, _) =>
+            {
+                if (this.Down)
+                {
+                    throw new IOException("disk gone");
+                }
+            };
+        }
+
+        public TreasureHuntStore Store => _db.TreasureHunts;
 
         public bool Down { get; set; }
 
-        public Task<TreasureHuntRecord?> LoadAsync(Guid characterId, CancellationToken ct = default) => _inner.LoadAsync(characterId, ct);
+        public Task<TreasureHuntRecord?> LoadAsync(Guid characterId, CancellationToken ct = default) => _db.TreasureHunts.LoadAsync(characterId, ct);
 
-        public Task UpsertAsync(TreasureHuntRecord record, CancellationToken ct = default) =>
-            this.Down ? Task.FromException(new IOException("disk gone")) : _inner.UpsertAsync(record, ct);
-
-        public Task DeleteAsync(Guid characterId, CancellationToken ct = default) => _inner.DeleteAsync(characterId, ct);
+        public void Dispose() => _db.Dispose();
     }
 
-    private sealed class DownRiftStore : IRiftStore
+    private sealed class DownRiftStore : IDisposable
     {
-        private readonly InMemoryRiftStore _inner = new();
+        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
+
+        public DownRiftStore()
+        {
+            _db.BeforeWriteHook = (_, _) =>
+            {
+                if (this.Down)
+                {
+                    throw new IOException("disk gone");
+                }
+            };
+            _db.AsyncWriteGate = async (_, _, ct) =>
+            {
+                if (this.Hold is { } hold)
+                {
+                    this.Hold = null;
+                    this.Entered.SetResult();
+                    await hold.Task.WaitAsync(ct).ConfigureAwait(false);
+                }
+            };
+        }
+
+        public RiftStore Store => _db.Rift;
 
         public bool Down { get; set; }
 
@@ -182,23 +214,6 @@ public sealed class UnstoredEarningsTests
 
         public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public Task<RiftProgressRecord> LoadAsync(Guid characterId, CancellationToken ct = default) => _inner.LoadAsync(characterId, ct);
-
-        public async Task SaveAsync(Guid characterId, RiftProgressRecord progress, CancellationToken ct = default)
-        {
-            if (this.Hold is { } hold)
-            {
-                this.Hold = null;
-                this.Entered.SetResult();
-                await hold.Task.ConfigureAwait(false);
-            }
-
-            if (this.Down)
-            {
-                throw new IOException("disk gone");
-            }
-
-            await _inner.SaveAsync(characterId, progress, ct).ConfigureAwait(false);
-        }
+        public void Dispose() => _db.Dispose();
     }
 }

@@ -2,9 +2,8 @@
 
 using System;
 using Carbon.Application.World.Core;
-using Carbon.Creatures;
-
 using Carbon.Application.World.Players;
+using Carbon.Creatures;
 
 namespace Carbon.Application.World.Weather;
 

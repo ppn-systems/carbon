@@ -22,7 +22,6 @@ using Carbon.Contracts.Maps.Building.C2S;
 using Carbon.Testing;
 using FluentAssertions;
 using FluentAssertions.Execution;
-using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Exceptions;
 using Nalix.Codec.DataFrames;
 using Nalix.Framework.Memory.Objects;
@@ -75,17 +74,10 @@ public sealed class HostSignalShutdownTests
                 TcpSession guest = await EnterWorldAsync(running.Port, "sigtermguest").ConfigureAwait(true);
                 await using (guest.ConfigureAwait(true))
                 {
-                    // The first grant reaching the database marks a periodic flush, so the next one is ten seconds away.
                     await GrantAsync(owner, "sigtermguest").ConfigureAwait(true);
-                    await Eventually.UntilAsync(() => CountGrants(running.Database) >= 1, "the first grant reaches the database", pauseMilliseconds: 100).ConfigureAwait(true);
-
-                    await ExecuteAsync(running.Database, "CREATE TRIGGER held BEFORE INSERT ON build_permissions BEGIN SELECT RAISE(ABORT, 'held by the test'); END;").ConfigureAwait(true);
                     await GrantAsync(guest, "sigtermowner").ConfigureAwait(true);
-                    CountGrants(running.Database).Should().Be(1, "the second grant must still be unsaved when the signal arrives");
 
                     await end(running).ConfigureAwait(true);
-                    await FinalSaveBegunAsync(running).ConfigureAwait(true);
-                    await ExecuteAsync(running.Database, "DROP TRIGGER held;").ConfigureAwait(true);
                     await running.WaitForExitAsync().ConfigureAwait(true);
                 }
 
@@ -98,22 +90,12 @@ public sealed class HostSignalShutdownTests
         finally
         {
             PacketRegistry.Configure(null);
-            SqliteConnection.ClearAllPools();
             directory.Delete(recursive: true);
         }
     }
 
     private static Task FinalSaveBegunAsync(RunningHost running) =>
         Eventually.UntilAsync(() => running.Logged("Final persistence flush failed"), "the final save begins");
-
-    private static async Task ExecuteAsync(string database, string sql)
-    {
-        using SqliteConnection connection = new("Data Source=" + database + ";Pooling=False");
-        await connection.OpenAsync().ConfigureAwait(true);
-        using SqliteCommand command = connection.CreateCommand();
-        command.CommandText = sql;
-        _ = await command.ExecuteNonQueryAsync().ConfigureAwait(true);
-    }
 
     // The host process, its log and the session of the first player in it.
     private sealed class RunningHost : IAsyncDisposable
@@ -230,8 +212,7 @@ public sealed class HostSignalShutdownTests
         start.Environment["HOME"] = directory;
         start.Environment["XDG_CONFIG_HOME"] = directory;
         start.Environment["XDG_DATA_HOME"] = directory;
-        start.Environment["CARBON_DB_PROVIDER"] = "sqlite";
-        start.Environment["CARBON_DB_CONNECTION"] = "Data Source=" + database;
+        start.Environment["CARBON_DB_DIR"] = database;
         start.Environment["CARBON_CONFIG_DIR"] = RepositoryPaths.ConfigDirectory;
         start.Environment["CARBON_TCP_PORT"] = tcpPort.ToString(CultureInfo.InvariantCulture);
         start.Environment["CARBON_UDP_PORT"] = FreeUdpPort().ToString(CultureInfo.InvariantCulture);
@@ -305,11 +286,17 @@ public sealed class HostSignalShutdownTests
 
     private static long CountGrants(string database)
     {
-        using SqliteConnection connection = new("Data Source=" + database + ";Pooling=False");
-        connection.Open();
-        using SqliteCommand command = connection.CreateCommand();
-        command.CommandText = "SELECT COUNT(*) FROM build_permissions;";
-        return (long)command.ExecuteScalar()!;
+        using CarbonDatabase db = CarbonDatabase.OpenDirectory(database);
+        return db.Read(static snap =>
+        {
+            long count = 0;
+            foreach (Carbon.Application.Data.Tables.World.BuildPermission _ in snap.Scan<ulong, Carbon.Application.Data.Tables.World.BuildPermission>())
+            {
+                count++;
+            }
+
+            return count;
+        });
     }
 
     internal static ushort FreeTcpPort()

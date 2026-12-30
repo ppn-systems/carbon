@@ -7,6 +7,7 @@ using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
+using Carbon.Application.Data.Stores.Identity;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Identity.Passwords;
 using Carbon.Contracts.Identity.SignIn;
@@ -20,7 +21,7 @@ namespace Carbon.Application.Identity;
 /// </summary>
 public sealed class AccountSignIn : IAccountSignIn
 {
-    private readonly IAccountStore _accounts;
+    private readonly AccountStore _accounts;
     private readonly PasswordChecker _passwords;
     private readonly LoginAttemptGate _attempts;
     private readonly RememberTokenIssuer _rememberTokens;
@@ -41,7 +42,7 @@ public sealed class AccountSignIn : IAccountSignIn
     /// <param name="kicked">The accounts <c>/kick</c> keeps out; neither a password nor a token signs them in.</param>
     /// <param name="time">The clock the failure windows run on.</param>
     public AccountSignIn(
-        IAccountStore accounts,
+        AccountStore accounts,
         PasswordChecker passwords,
         LoginAttemptGate attempts,
         RememberTokenIssuer rememberTokens,

@@ -2,18 +2,16 @@
 
 using System;
 using System.Collections.Generic;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
-using NSubstitute;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -32,19 +30,19 @@ public sealed class ChunkDeltaBootTests
         byte[] retired = Row(chunkX: 1);
         retired[0] = 2;
         byte[] corrupt = Row(chunkX: 2)[..20];
-        IChunkDeltaStore repo = Substitute.For<IChunkDeltaStore>();
-        repo.LoadAllAsync(Arg.Any<CancellationToken>()).Returns(
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        await db.ChunkDeltas.SaveBatchAsync(
         [
             Persisted(1, retired),
             Persisted(2, corrupt),
             Persisted(3, current),
-        ]);
+        ]).ConfigureAwait(true);
         CapturingLogger logger = new();
         AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
         {
             WorldSeed = Seed,
-            ChunkDeltaStore = repo,
-            WorldRows = new InMemoryWorldRowsStore(chunks: repo),
+            ChunkDeltaStore = db.ChunkDeltas,
+            WorldRows = db.WorldRows,
             Entropy = TestGameplayEntropy.Create(Seed),
             Logger = logger,
         });
@@ -67,14 +65,14 @@ public sealed class ChunkDeltaBootTests
             row[2] = 0;
         }
 
-        IChunkDeltaStore repo = Substitute.For<IChunkDeltaStore>();
-        repo.LoadAllAsync(Arg.Any<CancellationToken>()).Returns([Persisted(1, rows[0]), Persisted(2, rows[1])]);
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        await db.ChunkDeltas.SaveBatchAsync([Persisted(1, rows[0]), Persisted(2, rows[1])]).ConfigureAwait(true);
         CapturingLogger logger = new();
         AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
         {
             WorldSeed = Seed,
-            ChunkDeltaStore = repo,
-            WorldRows = new InMemoryWorldRowsStore(chunks: repo),
+            ChunkDeltaStore = db.ChunkDeltas,
+            WorldRows = db.WorldRows,
             Entropy = TestGameplayEntropy.Create(Seed),
             Logger = logger,
         });

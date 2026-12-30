@@ -6,14 +6,15 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.Data.Stores.Identity;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Progression.Characters;
-using Carbon.Progression.Races;
 using Carbon.Items.Serialization;
+using Carbon.Progression.Characters;
 using Carbon.Progression.Config;
+using Carbon.Progression.Races;
 
 namespace Carbon.Application.Identity;
 
@@ -28,13 +29,13 @@ internal sealed class CharacterCreator
 
     private const byte SelectedSlot = 2;
 
-    private readonly ICharacterStore _characters;
+    private readonly CharacterStore _characters;
     private readonly TimeProvider _time;
     private readonly Func<ItemRules> _itemRules;
     private readonly Func<ProgressionConfig> _progression;
     private readonly Func<RaceCatalog> _races;
 
-    public CharacterCreator(ICharacterStore characters, TimeProvider time, Func<ItemRules> itemRules, Func<ProgressionConfig> progression, Func<RaceCatalog> races)
+    public CharacterCreator(CharacterStore characters, TimeProvider time, Func<ItemRules> itemRules, Func<ProgressionConfig> progression, Func<RaceCatalog> races)
     {
         _characters = characters ?? throw new ArgumentNullException(nameof(characters));
         _time = time ?? throw new ArgumentNullException(nameof(time));

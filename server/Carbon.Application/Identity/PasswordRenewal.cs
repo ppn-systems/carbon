@@ -4,8 +4,8 @@ using System;
 using System.Collections.Concurrent;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
+using Carbon.Application.Data.Stores.Identity;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.Identity;
@@ -16,7 +16,7 @@ namespace Carbon.Application.Identity;
 /// </summary>
 public sealed class PasswordRenewal
 {
-    private readonly IAccountStore _accounts;
+    private readonly AccountStore _accounts;
     private readonly IPasswordHasher _hasher;
     private readonly PasswordHashGate _hashGate;
     private readonly ILogger _logger;
@@ -27,7 +27,7 @@ public sealed class PasswordRenewal
     /// <param name="hasher">The password hasher.</param>
     /// <param name="hashGate">The gate every password hash runs behind.</param>
     /// <param name="logger">Log of a password that could not be hashed again (ADR-131).</param>
-    public PasswordRenewal(IAccountStore accounts, IPasswordHasher hasher, PasswordHashGate hashGate, ILogger logger)
+    public PasswordRenewal(AccountStore accounts, IPasswordHasher hasher, PasswordHashGate hashGate, ILogger logger)
     {
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         _hasher = hasher ?? throw new ArgumentNullException(nameof(hasher));

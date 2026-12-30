@@ -1,20 +1,20 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Numerics;
 using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Replication;
-using Carbon.Physics.Obstacles;
-using Carbon.Physics.Raycast;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
+using Carbon.Application.World.Replication;
 using Carbon.Combat.Statuses;
+using Carbon.Physics.Obstacles;
+using Carbon.Physics.Raycast;
 using Carbon.Progression.Characters;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
-using System.Numerics;
 
 namespace Carbon.Application.World.Combat;
 

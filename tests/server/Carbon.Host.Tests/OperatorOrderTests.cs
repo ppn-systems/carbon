@@ -2,17 +2,15 @@
 
 using System;
 using System.IO;
-using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Security;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Security;
 using Carbon.Contracts.Social.Commands;
 using Carbon.Host.Tests.Fakes;
 using FluentAssertions;
 using NSubstitute;
-using NSubstitute.ExceptionExtensions;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -23,7 +21,7 @@ public sealed class OperatorOrderTests
     [Fact]
     public async Task Stop_WhenTheStoresFail_StillAsksForTheShutdownAfterTheAnswer()
     {
-        OrderDesk desk = new();
+        using OrderDesk desk = new();
         desk.World.FlushDirtyPersistenceAsync(default).ReturnsForAnyArgs(Task.FromException(new IOException("disk full")));
 
         CommandOutcome outcome = await desk.RunAsync(desk.Console, "/stop").ConfigureAwait(true);
@@ -37,7 +35,7 @@ public sealed class OperatorOrderTests
     [Fact]
     public async Task Command_ThatThrows_SaysItFailedNotThatItWasMistyped()
     {
-        OrderDesk desk = new();
+        using OrderDesk desk = new();
         desk.World.FlushDirtyPersistenceAsync(default).ReturnsForAnyArgs(Task.FromException(new IOException("disk full")));
 
         CommandOutcome outcome = await desk.RunAsync(desk.Console, "/save").ConfigureAwait(true);
@@ -50,9 +48,15 @@ public sealed class OperatorOrderTests
     [Fact]
     public async Task Ban_WhenTheSignInsCannotBeDeleted_StillExpelsAndNamesTheStep()
     {
-        IRememberTokenStore tokens = Substitute.For<IRememberTokenStore>();
-        tokens.RevokeAccountAsync(default, default).ThrowsAsyncForAnyArgs(new IOException("database is locked"));
-        OrderDesk desk = new(tokens: tokens);
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        db.BeforeWriteHook = (table, op) =>
+        {
+            if (table == "remember_tokens" && op == "DELETE")
+            {
+                throw new IOException("database is locked");
+            }
+        };
+        using OrderDesk desk = new(accounts: db.Accounts, tokens: db.RememberTokens);
         CommandCaller target = await desk.JoinAsync(11UL, "Mallory").ConfigureAwait(true);
 
         CommandOutcome outcome = await desk.RunAsync(desk.Console, "/ban Mallory grief").ConfigureAwait(true);
@@ -68,17 +72,30 @@ public sealed class OperatorOrderTests
     [Fact]
     public async Task Ban_WhenTheFlagCannotBeWritten_StillExpelsAndDoesNotCallItABan()
     {
-        IAccountStore accounts = Substitute.For<IAccountStore>();
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        int tokenDeletes = 0;
+        db.BeforeWriteHook = (table, _) =>
+        {
+            if (table == "accounts")
+            {
+                throw new IOException("disk full");
+            }
+        };
+        db.AfterWriteHook = (table, op) =>
+        {
+            if (table == "remember_tokens" && op == "DELETE")
+            {
+                tokenDeletes++;
+            }
+        };
         AccountRecord mallory = new(Guid.NewGuid(), "Mallory", "MALLORY", new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, false);
-        accounts.FindByUsernameAsync("MALLORY", Arg.Any<CancellationToken>()).Returns(mallory);
-        accounts.SetBannedAsync(default, default, default).ThrowsAsyncForAnyArgs(new IOException("disk full"));
-        IRememberTokenStore tokens = Substitute.For<IRememberTokenStore>();
-        OrderDesk desk = new(accounts, tokens);
+        (await db.Accounts.TryCreateAsync(mallory).ConfigureAwait(true)).Should().BeTrue();
+        using OrderDesk desk = new(db.Accounts, db.RememberTokens);
 
         CommandOutcome outcome = await desk.RunAsync(desk.Console, "/ban Mallory").ConfigureAwait(true);
 
         desk.Disconnect.Received(1).DisconnectAccount(mallory.Id, 0UL, string.Empty);
-        await tokens.Received(1).RevokeAccountAsync(mallory.Id, Arg.Any<CancellationToken>()).ConfigureAwait(true);
+        tokenDeletes.Should().Be(1);
         outcome.Code.Should().Be(CommandFeedbackCode.BanStepFailed);
         outcome.Args.Should().Equal("Mallory", CommandFeedbackTokens.BanFlag);
     }

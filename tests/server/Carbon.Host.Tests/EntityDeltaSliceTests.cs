@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Host.Networking.Sinks;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -9,6 +8,7 @@ using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Host.Networking;
 using Carbon.Host.Networking.Columns;
+using Carbon.Host.Networking.Sinks;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;

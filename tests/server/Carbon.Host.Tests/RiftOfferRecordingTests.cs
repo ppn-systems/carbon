@@ -6,7 +6,6 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Text;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
@@ -300,7 +299,8 @@ public sealed class RiftOfferRecordingTests
         {
             _text = text;
             _ = text.Append("== ").Append(title).Append('\n');
-            this.Fixture = new RiftWorldFixture(this.Store);
+            this.Store = new FailingStore();
+            this.Fixture = new RiftWorldFixture(this.Store.Store);
             this.Party = this.Fixture.Party(s_names[..size]);
             this.Extra = [.. Enumerable.Range(0, extra).Select(i => this.Fixture.Join($"Other{i}"))];
             foreach (Hero hero in this.Party.Concat(this.Extra))
@@ -314,7 +314,7 @@ public sealed class RiftOfferRecordingTests
 
         public RiftWorldFixture Fixture { get; }
 
-        public FailingStore Store { get; } = new();
+        public FailingStore Store { get; }
 
         public Hero[] Party { get; }
 
@@ -455,20 +455,27 @@ public sealed class RiftOfferRecordingTests
         }
     }
 
-    private sealed class FailingStore : IRiftStore
+    private sealed class FailingStore : IDisposable
     {
-        private readonly InMemoryRiftStore _inner = new();
+        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
+
+        public FailingStore()
+        {
+            _db.BeforeReadHook = () =>
+            {
+                if (this.Fails || this.FailsFor is not null)
+                {
+                    throw new IOException("the store is down");
+                }
+            };
+        }
+
+        public RiftStore Store => _db.Rift;
 
         public bool Fails { get; set; }
 
         public Guid? FailsFor { get; set; }
 
-        public Task<RiftProgressRecord> LoadAsync(Guid characterId, CancellationToken ct = default) =>
-            this.Fails || this.FailsFor == characterId
-                ? Task.FromException<RiftProgressRecord>(new IOException("the store is down"))
-                : _inner.LoadAsync(characterId, ct);
-
-        public Task SaveAsync(Guid characterId, RiftProgressRecord progress, CancellationToken ct = default) =>
-            _inner.SaveAsync(characterId, progress, ct);
+        public void Dispose() => _db.Dispose();
     }
 }

@@ -18,7 +18,6 @@ using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Commands;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Host.Configuration;
-using Carbon.Infrastructure.Config;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;

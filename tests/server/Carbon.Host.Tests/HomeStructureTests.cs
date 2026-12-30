@@ -8,7 +8,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Smelting;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -17,9 +16,9 @@ using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -107,11 +106,10 @@ public sealed class HomeStructureTests
         f.Door(f.X, f.Y + 1).Should().Be(DoorState.HoldOpen);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Restart_ClosesADoorThatOpenedByItself_AndKeepsAHeldDoorAndALitFurnace(DatabaseProvider provider)
+    [Fact]
+    public async Task Restart_ClosesADoorThatOpenedByItself_AndKeepsAHeldDoorAndALitFurnace()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
+        using TestDatabase database = TestDatabase.Create();
         int x;
         int y;
         using (Fixture f = await Fixture.CreateAsync(database).ConfigureAwait(true))
@@ -190,10 +188,10 @@ public sealed class HomeStructureTests
     private sealed class Fixture : IDisposable
     {
         private readonly TestDatabase _database;
-        private readonly PersistenceStores _stores;
+        private readonly CarbonDatabase _stores;
         private readonly bool _ownsDb;
 
-        private Fixture(TestDatabase database, bool ownsDb, PersistenceStores stores, GameEconomy economy)
+        private Fixture(TestDatabase database, bool ownsDb, CarbonDatabase stores, GameEconomy economy)
         {
             _database = database;
             _ownsDb = ownsDb;
@@ -203,7 +201,7 @@ public sealed class HomeStructureTests
             {
                 ChunkDeltaStore = stores.ChunkDeltas,
                 CharacterStore = database.Characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: database.Characters, chunks: stores.ChunkDeltas),
+                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
@@ -222,8 +220,8 @@ public sealed class HomeStructureTests
         public static async Task<Fixture> CreateAsync(TestDatabase? database = null)
         {
             bool owns = database is null;
-            database ??= TestDatabase.Create(DatabaseProvider.Sqlite);
-            PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+            database ??= TestDatabase.Create();
+            CarbonDatabase stores = database.Open();
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             Fixture fixture = new(database, owns, stores, economy);
             await fixture.World.InitializeFromStoreAsync().ConfigureAwait(true);

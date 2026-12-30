@@ -3,13 +3,12 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Application.World.Players;
 using Carbon.Combat.Statuses;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 using Carbon.Survival.Components;
 using Carbon.Survival.Config;
-
-using Carbon.Application.World.Players;
 
 namespace Carbon.Application.World.StatusEffects;
 

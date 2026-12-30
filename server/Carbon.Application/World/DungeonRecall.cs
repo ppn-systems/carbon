@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Numerics;
+using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Core;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Death;
-using System;
-using System.Numerics;
-using System.Threading.Tasks;
 
 namespace Carbon.Application.World;
 

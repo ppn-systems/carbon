@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Economy.Vault;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -26,7 +25,6 @@ using Carbon.Contracts.Adventures.Towers;
 using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Adventures.WorldBosses;
 using Carbon.Contracts.Common;
-using Carbon.Simulation.Fishing;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Common.Worlds;
@@ -50,11 +48,12 @@ using Carbon.Contracts.Maps.Travel;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Commands;
 using Carbon.Contracts.Social.Friends;
+using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.GuildVault;
 using Carbon.Contracts.Social.GuildWars;
-using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Contracts.Social.Parties;
+using Carbon.Economy.Vault;
 using Carbon.Host.Networking;
 using Carbon.Host.Networking.Sinks;
 using Carbon.Host.Tests.Fakes;
@@ -64,6 +63,7 @@ using Carbon.Items.Sockets;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Storage;
 using Carbon.Progression.Quests;
+using Carbon.Simulation.Fishing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;

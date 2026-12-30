@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Creatures.Pets;
 using System;
 using System.Linq;
 using System.Numerics;
@@ -18,14 +17,15 @@ using Carbon.Contracts.Entities.Pets;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Creatures;
+using Carbon.Creatures.Pets;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
 using Carbon.Items.Containers;
 using Carbon.Maps.Props;
 using Carbon.Maps.War;
 using Carbon.Simulation.ECS;
-using Carbon.Testing;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Testing;
 using static Carbon.Testing.TestWorld;
 
 namespace Carbon.Host.Tests;
@@ -46,7 +46,7 @@ public sealed partial class WorldMessageStreamTests
         {
             WorldKind = Carbon.Contracts.Common.Worlds.WorldKind.Overworld,
             CharacterStore = _characters,
-            WorldRows = new InMemoryWorldRowsStore(characters: _characters),
+            WorldRows = TestWorld.EphemeralDatabase.WorldRows,
             Economy = s_economy.Value,
             Creatures = creatures,
             PropRegrowth = regrowth ?? d.PropRegrowth,
@@ -380,7 +380,7 @@ public sealed partial class WorldMessageStreamTests
         {
             WorldDirectory directory = this.Directory(out _, out _);
             GuildWarFixture.FakeRoster roster = new();
-            await directory.OpenGuildWarsAsync(roster, new MemoryGuildWarStore()).ConfigureAwait(true);
+            await directory.OpenGuildWarsAsync(roster, TestWorld.EphemeralDatabase.GuildWar).ConfigureAwait(true);
             _ = directory.TryGetWorld("warfield", out AuthoritativeWorld? found);
             _ = directory.TryGetWorld("skyhaven", out AuthoritativeWorld? town);
             AuthoritativeWorld field = found!;

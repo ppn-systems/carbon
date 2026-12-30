@@ -1,18 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Application.World.Core;
-using Carbon.Progression.Achievements;
-using Carbon.Progression.Quests;
-using Carbon.Application.World.Players;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Application.World.Rift;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Application.World.Core;
+using Carbon.Application.World.Players;
+using Carbon.Application.World.Rift;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Pets;
@@ -22,6 +20,8 @@ using Carbon.Creatures.Components;
 using Carbon.Economy.Rift;
 using Carbon.Items.Rift;
 using Carbon.Maps.Rift;
+using Carbon.Progression.Achievements;
+using Carbon.Progression.Quests;
 using Carbon.Simulation.ECS;
 using Carbon.Testing;
 using FluentAssertions;
@@ -591,7 +591,8 @@ public sealed class RiftWorldTests
     [Fact]
     public async Task StoredBestTier_CountsAtOnceWhenTheQuestIsTaken()
     {
-        InMemoryRiftStore store = new();
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        RiftStore store = db.Rift;
         using RiftWorldFixture f = new(store);
         Hero hero = f.Join("An");
         await store.SaveAsync(hero.Record.Id, new RiftProgressRecord(7, 0, 0)).ConfigureAwait(true);

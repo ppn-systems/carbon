@@ -4,12 +4,12 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
+using Carbon.Abstractions.Session;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.Commands;
 using Carbon.Contracts.Social.Commands.C2S;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
-using Carbon.Abstractions.Session;
 
 namespace Carbon.Handlers.Commands;
 
@@ -60,16 +60,19 @@ public sealed class CommandHandlers
         string characterName = _roster.TryGetCharacterName(connectionId, out string name) ? name : string.Empty;
         if (!_roles.TryGetCaller(connectionId, characterName, out CommandCaller? caller) || caller is null)
         {
-            _ = _answers.AnswerAsync(
-                connectionId,
-                sequenceId,
-                CommandFeedbackCode.TargetUnavailable,
-                isError: true,
-                [characterName.Length > 0 ? characterName : "player"]).AsTask();
+            this.AnswerTargetUnavailable(connectionId, sequenceId, characterName);
             return ValueTask.CompletedTask;
         }
 
         _ = _orders.RunAsync(caller, sequenceId, rawCommand);
         return ValueTask.CompletedTask;
     }
+
+    private void AnswerTargetUnavailable(ulong connectionId, ushort sequenceId, string characterName) =>
+        _ = _answers.AnswerAsync(
+            connectionId,
+            sequenceId,
+            CommandFeedbackCode.TargetUnavailable,
+            isError: true,
+            [characterName.Length > 0 ? characterName : "player"]).AsTask();
 }

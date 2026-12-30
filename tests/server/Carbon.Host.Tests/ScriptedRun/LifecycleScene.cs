@@ -16,7 +16,6 @@ using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
 using Carbon.Host.Configuration;
 using Carbon.Host.Lifecycle;
-using Carbon.Infrastructure.Config;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Testing;
@@ -42,13 +41,13 @@ internal sealed class LifecycleScene(TranscriptSink text, ManualClock clock)
         GameConfigStore config = GameConfigStore.Load(folder.Folder);
         ServerGameConfig data = ServerGameConfig.Load(config.Catalog);
         ScriptCast cast = new(clock, data.Economy, scene: 4);
-        ScriptCharacterStore characters = new(text);
+        using ScriptCharacterStore characters = new(text);
         CreatureContent creatures = TestCreatures.WithoutWanderers();
         WorldDirectory directory = TestWorld.CreateDirectory(text, d => d with
         {
-            RiftStore = new InMemoryRiftStore(),
+            RiftStore = TestWorld.EphemeralDatabase.Rift,
             CharacterStore = characters.Store,
-            WorldRows = new InMemoryWorldRowsStore(characters: characters.Store),
+            WorldRows = TestWorld.EphemeralDatabase.WorldRows,
             Economy = data.Economy,
             NeedsConfig = data.Needs,
             FoodCatalog = data.Food,
@@ -133,7 +132,7 @@ internal sealed class LifecycleScene(TranscriptSink text, ManualClock clock)
         folder.Edit("props.json", "\"unseenWithinTiles\": 64", "\"unseenWithinTiles\": 80");
         folder.Edit("races.json", "\"race.human\"", "\"race.human_reloaded\"");
         folder.Edit("skills.json", "\"baseManaCost\": 12", "\"baseManaCost\": 13");
-        ConfigReloadOutcome outcome = config.Reload().Outcome;
+        ConfigManifestChange outcome = config.Reload().Change;
         text.Note($"reloaded {string.Join(',', outcome.Changed.Order(StringComparer.Ordinal))}", config.ManifestVersion);
         stage.Step(2 * TestWorld.TickRate);
     }

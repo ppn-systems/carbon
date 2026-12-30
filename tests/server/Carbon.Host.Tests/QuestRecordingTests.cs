@@ -1,25 +1,22 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Items.Catalog;
 using Carbon.Economy.Currency;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
 using Carbon.Progression.Quests;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -200,6 +197,7 @@ public sealed class QuestRecordingTests
         private static readonly string[] s_kept =
             ["SendQuestChangedEvent ", "SendSystemNoticeEvent ", "SendInventorySlotChangedEvent ", "SendWalletChangedEvent ", "SendCodexProgress ", "SendActionRefused "];
 
+        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
         private readonly StringBuilder _record;
         private QuestWorldFixture _fixture = null!;
         private CharacterRecord? _saved;
@@ -208,17 +206,12 @@ public sealed class QuestRecordingTests
         public Recorder(StringBuilder record)
         {
             _record = record;
-            this.Store = Substitute.For<ICharacterStore>();
-            _ = this.Store.SaveBatchAsync(Arg.Any<IReadOnlyList<CharacterRecord>>(), Arg.Any<CancellationToken>()).Returns(call =>
-            {
-                _saved = call.Arg<IReadOnlyList<CharacterRecord>>()[^1];
-                return Task.CompletedTask;
-            });
+            _db.Characters.AfterSaveBatchHook = batch => _saved = batch[^1];
         }
 
         public TranscriptSink Sink { get; } = new();
 
-        public ICharacterStore Store { get; }
+        public CharacterStore Store => _db.Characters;
 
         public QuestWorldFixture Start(QuestWorldFixture fixture) => _fixture = fixture;
 

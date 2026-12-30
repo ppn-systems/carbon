@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Maps.Biomes;
 using System.Numerics;
+using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 
 namespace Carbon.Maps.Props;

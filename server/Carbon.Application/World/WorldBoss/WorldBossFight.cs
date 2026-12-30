@@ -7,9 +7,9 @@ using System.Runtime.InteropServices;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Adventures.WorldBosses;
+using Carbon.Primitives.Time;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
-using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.WorldBoss;
 

@@ -16,7 +16,7 @@ internal static class ChatStep
         ChatParts chat = new(
             content.ChatRules,
             worlds.Wire.Sinks.Chat,
-            stores.Stores.ChatModeration,
+            stores.Database.ChatModeration,
             logger: logger,
             fees: worlds.Directory.SendersChat,
             evidence: evidence);

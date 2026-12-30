@@ -6,7 +6,6 @@ using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
-using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
 using Carbon.Application.Identity;
@@ -23,8 +22,8 @@ using Carbon.Contracts.Identity.SignIn.C2S;
 using Carbon.Contracts.Identity.SignIn.S2C;
 using Carbon.Contracts.Identity.Tokens.C2S;
 using Carbon.Contracts.Identity.Tokens.S2C;
-using Carbon.Infrastructure.Config;
-using Carbon.Infrastructure.Security;
+using Carbon.Host.Configuration;
+using Carbon.Host.Security;
 using FluentAssertions;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Packets;
@@ -187,8 +186,8 @@ public sealed class IdentityOpcodeReplyTests
         PacketRegistry.Configure(pool);
         try
         {
-            using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
-            using Carbon.Infrastructure.Persistence.PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+            using TestDatabase database = TestDatabase.Create();
+            using CarbonDatabase stores = database.Open();
             using Session session = new(stores, localWorld);
             await test(session).ConfigureAwait(true);
         }
@@ -205,7 +204,7 @@ public sealed class IdentityOpcodeReplyTests
         private readonly IPacketSender _sender = Substitute.For<IPacketSender>();
         private readonly TestAccounts _accounts;
 
-        public Session(Carbon.Infrastructure.Persistence.PersistenceStores stores, bool localWorld)
+        public Session(CarbonDatabase stores, bool localWorld)
         {
             Pbkdf2PasswordHasher hasher = new();
             _accounts = new TestAccounts(stores.Accounts, stores.Characters, hasher, rememberTokens: stores.RememberTokens);

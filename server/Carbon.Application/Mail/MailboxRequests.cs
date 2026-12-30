@@ -2,6 +2,7 @@
 
 using System.Threading.Tasks;
 using Carbon.Abstractions.Mail;
+using Carbon.Application.Data.Stores.Economy;
 using Carbon.Contracts.Items.Mail;
 using Carbon.Economy.Config;
 using Microsoft.Extensions.Logging;
@@ -9,7 +10,7 @@ using Microsoft.Extensions.Logging;
 namespace Carbon.Application.Mail;
 
 /// <summary>What a player does with their own mailbox: looks into it, and reads, deletes or empties a letter.</summary>
-internal sealed class MailboxRequests(MailRequestGate gate, MailStep step, IMailStore store, MailNews news, ILogger logger)
+internal sealed class MailboxRequests(MailRequestGate gate, MailStep step, MailStore store, MailNews news, ILogger logger)
 {
     public ValueTask QueryAsync(ulong connectionId, bool open, int page) =>
         gate.ServeAsync(connectionId, MailRequestKind.Query, atMailbox: open, async asker =>

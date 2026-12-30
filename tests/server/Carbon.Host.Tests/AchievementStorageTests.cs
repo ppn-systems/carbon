@@ -20,11 +20,11 @@ public sealed class AchievementStorageTests
     [Fact]
     public async Task FailedLoad_NeverOverwritesTheStoredProgress_AndALaterFlushRetries()
     {
-        SwitchAchievementStore store = new();
+        using SwitchAchievementStore store = new();
         Guid ann = Guid.NewGuid();
         await store.Inner.UpsertAsync(new CharacterAchievementRecord(ann, "Fished=40;", "fish_1", string.Empty));
         store.LoadFails = true;
-        AchievementProbe probe = new(store);
+        AchievementProbe probe = new(store.Store);
         probe.Ledger.Add(ann, AchievementCounter.Fished, 10U);
 
         await probe.Storage.FlushAsync();
@@ -37,11 +37,11 @@ public sealed class AchievementStorageTests
     [Fact]
     public async Task LoadThatFailsTwice_ThenWorks_LosesNoCount()
     {
-        SwitchAchievementStore store = new();
+        using SwitchAchievementStore store = new();
         Guid ann = Guid.NewGuid();
         await store.Inner.UpsertAsync(new CharacterAchievementRecord(ann, "Fished=40;", "fish_1", string.Empty));
         store.LoadFails = true;
-        AchievementProbe probe = new(store);
+        AchievementProbe probe = new(store.Store);
         probe.Ledger.Add(ann, AchievementCounter.Fished, 10U);
         await probe.Storage.FlushAsync();
         probe.Ledger.Add(ann, AchievementCounter.Fished, 5U);
@@ -57,8 +57,8 @@ public sealed class AchievementStorageTests
     [InlineData(true)]
     public async Task SaveThatFails_IsSavedByTheNextFlush(bool leftMeanwhile)
     {
-        SwitchAchievementStore store = new();
-        AchievementProbe probe = new(store);
+        using SwitchAchievementStore store = new();
+        AchievementProbe probe = new(store.Store);
         Guid ann = Guid.NewGuid();
         probe.Ledger.OnPlayerEntered(First, ann, "Ann", 101UL, power: 0UL);
         probe.Ledger.Add(ann, AchievementCounter.Fished, 3U);
@@ -80,8 +80,8 @@ public sealed class AchievementStorageTests
     [Fact]
     public async Task SavedCharacterWhoLeft_IsForgotten_AndLoadedAgainOnReturn()
     {
-        SwitchAchievementStore store = new();
-        AchievementProbe probe = new(store);
+        using SwitchAchievementStore store = new();
+        AchievementProbe probe = new(store.Store);
         Guid ann = Guid.NewGuid();
         probe.Ledger.OnPlayerEntered(First, ann, "Ann", 101UL, power: 0UL);
         probe.Ledger.Add(ann, AchievementCounter.Fished, 3U);
@@ -97,8 +97,8 @@ public sealed class AchievementStorageTests
     [Fact]
     public async Task HeroWhoReturns_WhileTheSaveOfTheLastVisitRuns_KeepsBothVisits()
     {
-        SwitchAchievementStore store = new();
-        AchievementProbe probe = new(store);
+        using SwitchAchievementStore store = new();
+        AchievementProbe probe = new(store.Store);
         Guid ann = Guid.NewGuid();
         probe.Ledger.OnPlayerEntered(First, ann, "Ann", 101UL, power: 0UL);
         probe.Ledger.Add(ann, AchievementCounter.Fished, 3U);
@@ -119,8 +119,8 @@ public sealed class AchievementStorageTests
     [Fact]
     public async Task FlushThatFinishesTheLastVisit_KeepsTheHeroWhoIsOnlineAgain()
     {
-        SwitchAchievementStore store = new();
-        AchievementProbe probe = new(store);
+        using SwitchAchievementStore store = new();
+        AchievementProbe probe = new(store.Store);
         Guid ann = Guid.NewGuid();
         probe.Ledger.OnPlayerEntered(First, ann, "Ann", 101UL, power: 0UL);
         probe.Ledger.Add(ann, AchievementCounter.Fished, 3U);
@@ -162,7 +162,8 @@ public sealed class AchievementStorageTests
     [Fact]
     public async Task RareAchievement_ReachesTheGuildOnce_AlsoAfterARestart()
     {
-        InMemoryAchievementStore store = new();
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        AchievementStore store = db.Achievements;
         AchievementProbe probe = new(store, guild: new OneGuildmate(Second));
         Guid ann = Guid.NewGuid();
         probe.Ledger.OnPlayerEntered(First, ann, "Ann", 101UL, power: 0UL);
@@ -186,10 +187,10 @@ public sealed class AchievementStorageTests
     [Fact]
     public async Task SlowLoad_SendsTheTitlesFirst_ThenTheTab_ThenTheTitleToEveryone()
     {
-        SwitchAchievementStore store = new();
+        using SwitchAchievementStore store = new();
         Guid ann = Guid.NewGuid();
         await store.Inner.UpsertAsync(new CharacterAchievementRecord(ann, "MonsterKills=1000;", "kill_1000", "slayer"));
-        AchievementProbe probe = new(store);
+        AchievementProbe probe = new(store.Store);
         store.LoadGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         probe.Ledger.OnPlayerEntered(First, ann, "Ann", 101UL, power: 0UL);
         probe.Ledger.SelectTitle(First, string.Empty);

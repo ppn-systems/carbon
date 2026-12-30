@@ -4,8 +4,8 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using Carbon.Application.World.Players;
-using Carbon.Economy.Currency;
 using Carbon.Application.World.WorldChat;
+using Carbon.Economy.Currency;
 
 namespace Carbon.Application.World.Rift;
 

@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.Data.Stores.Identity;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Items.Catalog;
 using Carbon.Progression.Config;
@@ -16,7 +17,7 @@ namespace Carbon.Application.Identity;
 /// <summary>Lists, makes and finds the characters of an account.</summary>
 public sealed class AccountCharacters : IAccountCharacters
 {
-    private readonly ICharacterStore _characters;
+    private readonly CharacterStore _characters;
     private readonly CharacterCreator _creator;
     private readonly DebugStarterKit _debugKit;
 
@@ -30,7 +31,7 @@ public sealed class AccountCharacters : IAccountCharacters
     /// The review items new characters are granted. Only Debug hosts hand in anything but <see cref="DebugStarterKit.None"/>.
     /// </param>
     public AccountCharacters(
-        ICharacterStore characters,
+        CharacterStore characters,
         TimeProvider time,
         Func<ItemRules> itemRules,
         Func<ProgressionConfig> progression,

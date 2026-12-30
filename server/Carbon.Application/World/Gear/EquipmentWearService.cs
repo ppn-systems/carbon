@@ -2,14 +2,14 @@
 
 using System;
 using Carbon.Application.World.Core;
-using Carbon.Contracts.Items.Inventory;
-using Carbon.Items.Catalog;
-using Carbon.Items.Containers;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
-using Carbon.Items.Enhancement;
+using Carbon.Contracts.Items.Inventory;
+using Carbon.Items.Catalog;
 using Carbon.Items.Catalog.Tools;
+using Carbon.Items.Containers;
+using Carbon.Items.Enhancement;
 
 namespace Carbon.Application.World.Gear;
 

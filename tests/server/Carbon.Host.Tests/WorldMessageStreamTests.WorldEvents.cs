@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Configuration;
@@ -21,15 +20,13 @@ using Carbon.Contracts.Maps.Farming.S2C;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Creatures;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Farming;
 using Carbon.Maps.Weather;
-using NSubstitute;
-
 using Carbon.Testing;
+using NSubstitute;
 using static Carbon.Testing.TestWorld;
 
 namespace Carbon.Host.Tests;
@@ -189,44 +186,32 @@ public sealed partial class WorldMessageStreamTests
 
         // ---- farming and base defence -----------------------------------------------------------------------------------
 
-        // One SQLite store across a restart, and a plot store that writes each commit and can refuse one.
-        private sealed class RecordingPlotStore(IFarmPlotStore inner, IWorldRowsStore rows, TranscriptSink sink) : IFarmPlotStore, IWorldRowsStore
+        private sealed class RecordingPlotStore(CarbonDatabase db, TranscriptSink sink)
         {
             public bool FailNext { get; set; }
 
-            public Task<IReadOnlyList<FarmPlotRecord>> LoadAsync(string worldId, CancellationToken ct = default) =>
-                inner.LoadAsync(worldId, ct);
+            public FarmPlotStore FarmPlots => db.FarmPlots;
 
-            public Task CommitAsync(WorldRowsCommit commit, CancellationToken ct = default)
+            public WorldRowsStore WorldRows => db.WorldRows;
+
+            public void Attach()
             {
-                foreach (FarmPlotRecord plot in commit.Plots.OrderBy(p => p.TileY).ThenBy(p => p.TileX))
+                db.BeforeWriteHook = (table, _) =>
                 {
-                    sink.Note("commit plot", plot);
-                }
-
-                foreach ((int x, int y) in commit.Removed.OrderBy(r => r))
+                    if (table == "world_rows" && this.FailNext)
+                    {
+                        this.FailNext = false;
+                        sink.Note("commit refused");
+                        throw new IOException("refused by the script");
+                    }
+                };
+                db.AfterWriteHook = (table, _) =>
                 {
-                    sink.Note("commit removal", x, y);
-                }
-
-                foreach (ChunkDeltaRecord chunk in commit.Chunks.OrderBy(c => c.ChunkY).ThenBy(c => c.ChunkX))
-                {
-                    sink.Note("commit chunk", chunk.ChunkX, chunk.ChunkY);
-                }
-
-                foreach (CharacterRecord record in commit.Characters.OrderBy(r => r.Id))
-                {
-                    sink.Note("commit character", record with { UpdatedAtUtc = default });
-                }
-
-                if (this.FailNext)
-                {
-                    this.FailNext = false;
-                    sink.Note("commit refused");
-                    return Task.FromException(new IOException("refused by the script"));
-                }
-
-                return rows.CommitAsync(commit, ct);
+                    if (table == "world_rows")
+                    {
+                        sink.Note("commit world_rows");
+                    }
+                };
             }
         }
 
@@ -235,9 +220,10 @@ public sealed partial class WorldMessageStreamTests
             const ulong Owner = 91UL;
             const ulong Guest = 92UL;
             string config = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
-            using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
-            using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
-            RecordingPlotStore plots = new(stores.FarmPlots, stores.WorldRows, this.Sink);
+            using TestDatabase database = TestDatabase.Create();
+            using CarbonDatabase stores = database.Open();
+            RecordingPlotStore plots = new(stores, this.Sink);
+            plots.Attach();
             CreatureContent creatures = TestCreatures.WithoutWanderers();
             WeatherRules weather = WeatherRules.LoadFromJson(await File.ReadAllTextAsync(Path.Combine(config, "weather.json")).ConfigureAwait(true));
             string farmingJson = await File.ReadAllTextAsync(Path.Combine(config, "farming.json")).ConfigureAwait(true);
@@ -253,8 +239,8 @@ public sealed partial class WorldMessageStreamTests
                     Economy = s_economy.Value,
                     Creatures = creatures,
                     Weather = weather,
-                    FarmPlots = plots,
-                    WorldRows = plots,
+                    FarmPlots = plots.FarmPlots,
+                    WorldRows = plots.WorldRows,
                     Farming = FarmingRules.LoadFromJson(farmingJson),
                     FarmingOdds = FarmingRules.LoadOdds(oddsJson),
                     Entropy = TestGameplayEntropy.Create(103UL),

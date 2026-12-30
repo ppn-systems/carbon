@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Combat.Duels;
 using System;
 using Carbon.Application.World.Duels;
+using Carbon.Combat.Duels;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Duels;
 using FluentAssertions;

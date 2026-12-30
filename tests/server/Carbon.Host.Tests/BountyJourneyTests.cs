@@ -1,11 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Commerce;
@@ -20,9 +18,9 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Worlds;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -192,7 +190,7 @@ public sealed class BountyJourneyTests
             WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => (TestWorld.Dependencies(template, new TestSinks()) with
             {
                 Entropy = TestGameplayEntropy.Create(1UL),
-            }).WithBounties(j.Store));
+            }).WithBounties(j.Store.Store));
             j.Home = directory.Worlds.Single(w => w.WorldId == "overworld");
             j.Away = directory.Worlds.Single(w => w.WorldId == "skyhaven");
 
@@ -263,7 +261,7 @@ public sealed class BountyJourneyTests
         }
 
         public async Task<BountyBoardState> SavedBoardAsync() =>
-            (await this.Store.LoadBoardAsync(_heroId).ConfigureAwait(true))!.Value;
+            (await this.Store.Store.LoadBoardAsync(_heroId).ConfigureAwait(true))!.Value;
 
         private static PlayerState Player(AuthoritativeWorld world)
         {
@@ -282,11 +280,45 @@ public sealed class BountyJourneyTests
     }
 
     /// <summary>A bounty store whose writes can be made to wait, and to fail.</summary>
-    private sealed class HeldBountyStore : IBountyStore
+    private sealed class HeldBountyStore : IDisposable
     {
-        private readonly InMemoryBountyStore _inner = new();
+        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
         private TaskCompletionSource? _held;
         private TaskCompletionSource? _heldLoads;
+
+        public HeldBountyStore()
+        {
+            _db.BeforeReadHook = () =>
+            {
+                if (this.LoadFailing)
+                {
+                    throw new IOException("the store is down");
+                }
+            };
+            _db.AsyncReadGate = async ct =>
+            {
+                if (_heldLoads is { } held)
+                {
+                    await Eventually.CompletesAsync(held.Task, "the test releases the held store", ct).ConfigureAwait(false);
+                }
+            };
+            _db.BeforeWriteHook = (_, _) =>
+            {
+                if (this.Failing)
+                {
+                    throw new IOException("the store is down");
+                }
+            };
+            _db.AsyncWriteGate = async (_, _, ct) =>
+            {
+                if (_held is { } held)
+                {
+                    await Eventually.CompletesAsync(held.Task, "the test releases the held store", ct).ConfigureAwait(false);
+                }
+            };
+        }
+
+        public BountyStore Store => _db.Bounties;
 
         public bool Failing { get; set; }
 
@@ -310,33 +342,6 @@ public sealed class BountyJourneyTests
             held?.SetResult();
         }
 
-        public async Task<BountyBoardState?> LoadBoardAsync(Guid characterId, CancellationToken ct = default)
-        {
-            if (_heldLoads is { } held)
-            {
-                await Eventually.CompletesAsync(held.Task, "the test releases the held store", ct).ConfigureAwait(true);
-            }
-
-            return this.LoadFailing
-                ? throw new IOException("the store is down")
-                : await _inner.LoadBoardAsync(characterId, ct).ConfigureAwait(true);
-        }
-
-        public async Task SaveBoardsAsync(IReadOnlyList<BountyBoardRecord> boards, CancellationToken ct = default)
-        {
-            if (_held is { } held)
-            {
-                await Eventually.CompletesAsync(held.Task, "the test releases the held store", ct).ConfigureAwait(true);
-            }
-
-            if (this.Failing)
-            {
-                throw new IOException("the store is down");
-            }
-
-            await _inner.SaveBoardsAsync(boards, ct).ConfigureAwait(true);
-        }
-
-        public Task ForgetBoardsWithoutContractAsync(CancellationToken ct = default) => _inner.ForgetBoardsWithoutContractAsync(ct);
+        public void Dispose() => _db.Dispose();
     }
 }

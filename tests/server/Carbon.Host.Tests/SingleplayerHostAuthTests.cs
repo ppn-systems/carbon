@@ -18,7 +18,6 @@ using Carbon.Contracts.Identity.SignIn.C2S;
 using Carbon.Contracts.Identity.SignIn.S2C;
 using Carbon.Host.Composition;
 using Carbon.Host.Lifecycle;
-using Carbon.Infrastructure.Configuration;
 using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Networking;
@@ -43,7 +42,7 @@ public sealed class SingleplayerHostAuthTests
     public async Task Singleplayer_AutoProvisionsLocalAccountOnFirstLoginAndReusesOnSecond()
     {
         AccountRecord? stored = null;
-        IAccountStore accounts = Substitute.For<IAccountStore>();
+        AccountStore accounts = TestWorld.EphemeralDatabase.Accounts;
         accounts.FindByUsernameAsync("LOCAL", Arg.Any<CancellationToken>())
             .Returns(_ => Task.FromResult(stored));
         accounts.FindStoredByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult(stored));
@@ -56,7 +55,7 @@ public sealed class SingleplayerHostAuthTests
 
         using TestAccounts auth = new(
             accounts,
-            Substitute.For<ICharacterStore>(),
+            TestWorld.EphemeralDatabase.Characters,
             Substitute.For<IPasswordHasher>(),
             door: new WorldDoor(localWorld: true),
             secret: EphemeralSecret);
@@ -78,10 +77,10 @@ public sealed class SingleplayerHostAuthTests
     [InlineData("", EphemeralSecret)]
     public async Task Singleplayer_RejectsWrongSecretOrUsername(string username, string secret)
     {
-        IAccountStore accounts = Substitute.For<IAccountStore>();
+        AccountStore accounts = TestWorld.EphemeralDatabase.Accounts;
         using TestAccounts auth = new(
             accounts,
-            Substitute.For<ICharacterStore>(),
+            TestWorld.EphemeralDatabase.Characters,
             Substitute.For<IPasswordHasher>(),
             door: new WorldDoor(localWorld: true),
             secret: EphemeralSecret);
@@ -96,8 +95,8 @@ public sealed class SingleplayerHostAuthTests
     public async Task Singleplayer_DisablesPublicRegisterAndTokenSignIn()
     {
         using TestAccounts auth = new(
-            Substitute.For<IAccountStore>(),
-            Substitute.For<ICharacterStore>(),
+            TestWorld.EphemeralDatabase.Accounts,
+            TestWorld.EphemeralDatabase.Characters,
             Substitute.For<IPasswordHasher>(),
             door: new WorldDoor(localWorld: true),
             secret: EphemeralSecret);
@@ -264,7 +263,7 @@ public sealed class SingleplayerHostAuthTests
     {
         string longSecret = new('K', 320);
         AccountRecord? stored = null;
-        IAccountStore accounts = Substitute.For<IAccountStore>();
+        AccountStore accounts = TestWorld.EphemeralDatabase.Accounts;
         accounts.FindByUsernameAsync("LOCAL", Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult(stored));
         accounts.FindStoredByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult(stored));
         accounts.TryCreateAsync(Arg.Any<AccountRecord>(), Arg.Any<CancellationToken>()).Returns(call =>
@@ -275,7 +274,7 @@ public sealed class SingleplayerHostAuthTests
 
         using TestAccounts auth = new(
             accounts,
-            Substitute.For<ICharacterStore>(),
+            TestWorld.EphemeralDatabase.Characters,
             Substitute.For<IPasswordHasher>(),
             door: new WorldDoor(localWorld: true),
             secret: longSecret);
@@ -290,18 +289,27 @@ public sealed class SingleplayerHostAuthTests
     [Fact]
     public async Task Singleplayer_DeniesRememberTokenIssueAndParentWatchdogDisposeIsIdempotent()
     {
-        InMemoryRememberTokenStore tokens = new();
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
         using TestAccounts auth = new(
-            Substitute.For<IAccountStore>(),
-            Substitute.For<ICharacterStore>(),
+            db.Accounts,
+            db.Characters,
             Substitute.For<IPasswordHasher>(),
-            rememberTokens: tokens,
+            rememberTokens: db.RememberTokens,
             door: new WorldDoor(localWorld: true),
             secret: EphemeralSecret);
 
         RememberTokenIssue issued = await auth.RememberTokens.IssueAsync(Guid.NewGuid()).ConfigureAwait(true);
         issued.Token.IsZero.Should().BeTrue();
-        tokens.Count.Should().Be(0, "a singleplayer host keeps no token");
+        db.Read(static snap =>
+        {
+            int count = 0;
+            foreach (Carbon.Application.Data.Tables.Identity.RememberToken _ in snap.Scan<ulong, Carbon.Application.Data.Tables.Identity.RememberToken>())
+            {
+                count++;
+            }
+
+            return count;
+        }).Should().Be(0, "a singleplayer host keeps no token");
 
         using CancellationTokenSource cts = new();
         using ParentProcessWatchdog watchdog = new(Environment.ProcessId, stdinReader: null, isProcessAlive: _ => true, cts);
@@ -318,7 +326,7 @@ public sealed class SingleplayerHostAuthTests
             name => name switch
             {
                 "CARBON_SINGLEPLAYER_SECRET" => EphemeralSecret,
-                "CARBON_DB_CONNECTION" => "Data Source=a.db;Password=hidden-word",
+                "CARBON_DB_DIR" => "a_db",
                 _ => null,
             },
             ["--singleplayer", "--parent-pid=4321"]);

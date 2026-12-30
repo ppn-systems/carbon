@@ -1,7 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Death;
+using System.Numerics;
 using Carbon.Application.World.Bouts;
+using Carbon.Application.World.Death;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Water;
@@ -9,7 +10,6 @@ using Carbon.Combat.Statuses;
 using Carbon.Contracts.Entities.Death;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
-using System.Numerics;
 
 namespace Carbon.Application.World.Combat;
 

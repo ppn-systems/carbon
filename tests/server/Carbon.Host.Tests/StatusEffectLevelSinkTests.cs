@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Host.Networking.Sinks;
+using System.Linq;
+using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Entities.Attacks.S2C;
 using Carbon.Contracts.Entities.Vitals.S2C;
+using Carbon.Host.Networking.Sinks;
 using FluentAssertions;
 using Xunit;
-using Carbon.Abstractions.World.Snapshots;
-using System.Linq;
 
 namespace Carbon.Host.Tests;
 

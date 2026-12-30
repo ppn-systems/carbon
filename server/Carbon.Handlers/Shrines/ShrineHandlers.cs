@@ -31,6 +31,6 @@ public sealed class ShrineHandlers
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
     public ValueTask HandlePrayAtShrineAsync(IPacketContext<PrayAtShrine> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.PrayAtShrine, (connId, req) =>
-            _shrines.Resolve(connId).SubmitShrinePrayAsync(connId, req.TileX, req.TileY));
+        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.PrayAtShrine, _shrines, static (shrines, connId, req) =>
+            shrines.Resolve(connId).SubmitShrinePrayAsync(connId, req.TileX, req.TileY));
 }

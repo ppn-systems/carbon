@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Threading.Tasks;
 using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Social;
@@ -8,8 +10,6 @@ using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Storage;
 using Carbon.Economy.Vault;
-using System;
-using System.Threading.Tasks;
 
 namespace Carbon.Application.World.Hosting.Composition;
 

@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.Permissions;
 using System;
 using System.IO;
 using System.Threading.Tasks;
+using Carbon.Application.Permissions;
 using Carbon.Host.Identity;
 using Microsoft.Extensions.Logging;
 using Nalix.Environment.Configuration;
@@ -23,7 +23,7 @@ internal static class OwnerStep
 
         // Before anybody can connect: until the account exists, any client could register an owner's name (ADR-137).
         string settingsDirectory = Path.GetDirectoryName(Path.GetFullPath(ConfigurationManager.Instance.ConfigFilePath))!;
-        await new OwnerAccountProvisioner(stores.Stores.Accounts, accounts.Hasher, new OwnerPasswordFile(settingsDirectory), TimeProvider.System, logger)
+        await new OwnerAccountProvisioner(stores.Database.Accounts, accounts.Hasher, new OwnerPasswordFile(settingsDirectory), TimeProvider.System, logger)
             .ProvisionAsync(OwnerAccountList.Parse(settings.Launch.Accounts.Owners))
             .ConfigureAwait(false);
     }

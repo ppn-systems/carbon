@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Numerics;
+using System.Threading;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Core;
 using Carbon.Contracts.Common;
-using System.Numerics;
-using System.Threading;
 
 namespace Carbon.Application.World.Players;
 

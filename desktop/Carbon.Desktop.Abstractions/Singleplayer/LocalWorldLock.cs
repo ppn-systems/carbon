@@ -4,15 +4,15 @@ using System.IO;
 
 namespace Carbon.Desktop.Abstractions.Singleplayer;
 
-/// <summary>Reads the lock a host holds on its world database (<c>Carbon.Host</c>, <c>WorldLock</c>).</summary>
+/// <summary>Reads the lock a host holds on its world (<c>Carbon.Host</c>, <c>WorldLock</c>).</summary>
 internal static class LocalWorldLock
 {
-    private const string FileSuffix = ".lock";
+    private const string FileName = "world.lock";
 
-    /// <summary>Gets whether a host has the world of <paramref name="databasePath"/> open right now.</summary>
-    public static bool IsHeld(string databasePath)
+    /// <summary>Gets whether a host has the world in <paramref name="worldDirectory"/> open right now.</summary>
+    public static bool IsHeld(string worldDirectory)
     {
-        string path = databasePath + FileSuffix;
+        string path = Path.Combine(worldDirectory, FileName);
         if (!File.Exists(path))
         {
             return false;

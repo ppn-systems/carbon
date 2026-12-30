@@ -5,6 +5,7 @@ using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
+using Carbon.Application.Data.Stores.Social;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -32,7 +33,7 @@ public sealed class ChatParts
     public ChatParts(
         ChatRules rules,
         IChatOutboundSink sink,
-        IChatModerationStore? store,
+        ChatModerationStore? store,
         TimeProvider? time = null,
         ILogger? logger = null,
         IDiamondFeeCollector? fees = null,

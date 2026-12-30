@@ -31,6 +31,6 @@ public sealed class SleepHandlers
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
     public ValueTask HandleSleepUntilDawnAsync(IPacketContext<SleepUntilDawn> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.SleepUntilDawn, (connId, _) =>
-            _sleep.Resolve(connId).SubmitSleepUntilDawnAsync(connId));
+        PacketReplies.ExecuteMutationAsync(context, _transports, MapOpCode.SleepUntilDawn, _sleep, static (sleep, connId, _) =>
+            sleep.Resolve(connId).SubmitSleepUntilDawnAsync(connId));
 }

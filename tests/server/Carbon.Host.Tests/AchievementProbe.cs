@@ -13,22 +13,23 @@ using Carbon.Application.Achievements;
 using Carbon.Contracts.Adventures.Achievements;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Progression.Achievements;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
 /// <summary>A real ledger and its parts over an in-memory store, recording what it sends, to attach to a test world (ADR-108).</summary>
 internal sealed class AchievementProbe : IAchievementOutboundSink, ISystemNoticeService
 {
-    public AchievementProbe(IAchievementStore? store = null, IAchievementHistory? history = null, IGuildChannel? guild = null)
+    public AchievementProbe(AchievementStore? store = null, IAchievementHistory? history = null, IGuildChannel? guild = null)
     {
-        this.Store = store ?? new InMemoryAchievementStore();
+        this.Store = store ?? TestWorld.EphemeralDatabase.Achievements;
         AchievementBook book = new(AchievementCatalog.Embedded);
         AchievementAnnouncer announcer = new(this, this, guild);
         this.Storage = new AchievementStorage(book, announcer, AchievementCatalog.Embedded, this.Store, history);
         this.Ledger = new AchievementLedger(book, this.Storage, announcer, static power => (int)(power / 100UL));
     }
 
-    public IAchievementStore Store { get; }
+    public AchievementStore Store { get; }
 
     public AchievementLedger Ledger { get; }
 

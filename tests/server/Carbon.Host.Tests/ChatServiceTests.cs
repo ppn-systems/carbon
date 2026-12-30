@@ -7,13 +7,13 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.Chat;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Abstractions.World.Commerce;
 
 namespace Carbon.Host.Tests;
 
@@ -467,7 +467,7 @@ public sealed class ChatServiceTests
 
         public FakeNearby Nearby { get; } = new();
 
-        public InMemoryChatModerationStore Store { get; } = new();
+        public ChatModerationStore Store { get; } = TestWorld.EphemeralDatabase.ChatModeration;
 
         public ManualClock Time { get; } = new(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
 

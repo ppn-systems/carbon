@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Host.Lifecycle;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -10,12 +9,11 @@ using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Host.Composition;
-using Carbon.Infrastructure.Persistence;
+using Carbon.Host.Lifecycle;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Worlds;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -26,12 +24,11 @@ public sealed class WorldSettingsTests
     private static readonly WorldSettingsRecord s_overworld = new("overworld", 1001UL, 0.0008f, 32f, "procedural", ProceduralWorldGenerator.GeneratorVersion);
     private static readonly WorldSettingsRecord s_skyhaven = new("skyhaven", 50501UL, 0.02f, 32f, "skyhaven", ProceduralWorldGenerator.GeneratorVersion);
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Add_KeepsTheRowOfTheFirstBoot_AndAddsTheNewWorld(DatabaseProvider provider)
+    [Fact]
+    public async Task Add_KeepsTheRowOfTheFirstBoot_AndAddsTheNewWorld()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         WorldSettingsRecord first = s_overworld with { Seed = ulong.MaxValue };
 
         await stores.WorldSettings.AddAsync([first]).ConfigureAwait(true);
@@ -56,12 +53,11 @@ public sealed class WorldSettingsTests
         compared.Unknown.Should().Equal(s_skyhaven);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Check_AWorldStoredByAnotherGeneratorVersion_IsRefused_AndNothingIsWritten(DatabaseProvider provider)
+    [Fact]
+    public async Task Check_AWorldStoredByAnotherGeneratorVersion_IsRefused_AndNothingIsWritten()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         WorldSettingsRecord older = s_overworld with { GeneratorVersion = ProceduralWorldGenerator.GeneratorVersion - 1 };
         await stores.WorldSettings.AddAsync([older]).ConfigureAwait(true);
 
@@ -73,12 +69,11 @@ public sealed class WorldSettingsTests
         (await stores.WorldSettings.LoadAllAsync().ConfigureAwait(true)).Should().Equal(older);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Check_ANewWorldInAnOldDatabase_GetsItsRow_AndAWorldWithoutChunksNone(DatabaseProvider provider)
+    [Fact]
+    public async Task Check_ANewWorldInAnOldDatabase_GetsItsRow_AndAWorldWithoutChunksNone()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         await stores.WorldSettings.AddAsync([s_overworld]).ConfigureAwait(true);
 
         await WorldSettingsStep.CheckAsync(stores.WorldSettings, WorldTemplateCatalog.LoadEmbedded(), 1001UL).ConfigureAwait(true);
@@ -88,12 +83,11 @@ public sealed class WorldSettingsTests
             [("overworld", 1001UL), ("skyhaven", 50501UL), ("caverns", 1001UL)]);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Check_AWorldGoneFromTheDocument_IsNotCompared_AndItsRowStays(DatabaseProvider provider)
+    [Fact]
+    public async Task Check_AWorldGoneFromTheDocument_IsNotCompared_AndItsRowStays()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         WorldSettingsRecord gone = new("moon", 1UL, 0.5f, 8f, "procedural", 1);
         await stores.WorldSettings.AddAsync([gone]).ConfigureAwait(true);
 
@@ -102,12 +96,11 @@ public sealed class WorldSettingsTests
         (await stores.WorldSettings.LoadAllAsync().ConfigureAwait(true)).Should().Contain(gone);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Check_OneWorldDiffersBesideOneThatIsNew_IsRefused_AndNothingIsWritten(DatabaseProvider provider)
+    [Fact]
+    public async Task Check_OneWorldDiffersBesideOneThatIsNew_IsRefused_AndNothingIsWritten()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         WorldSettingsRecord skyhaven = s_skyhaven with { Seed = 1UL };
         await stores.WorldSettings.AddAsync([skyhaven]).ConfigureAwait(true);
 
@@ -119,12 +112,11 @@ public sealed class WorldSettingsTests
         (await stores.WorldSettings.LoadAllAsync().ConfigureAwait(true)).Should().Equal(skyhaven);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Check_AStoredWorldTheDocumentNowBuildsAnew_IsStillCompared(DatabaseProvider provider)
+    [Fact]
+    public async Task Check_AStoredWorldTheDocumentNowBuildsAnew_IsStillCompared()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         await stores.WorldSettings.AddAsync([s_overworld]).ConfigureAwait(true);
         WorldTemplateCatalog worlds = WorldTemplateCatalog.LoadFromJson(
             """{ "journeys": { "waystoneSeconds": 5, "recallSeconds": 5, "balloonSeconds": 2, "breakDistance": 4 }, "worlds": [ { "worldId": "overworld", "worldKind": "Overworld", "generatorKind": "warfield", "tileSize": 32, "frequency": 0.0008 } ] }""");
@@ -142,10 +134,9 @@ public sealed class WorldSettingsTests
         DirectoryInfo directory = Directory.CreateTempSubdirectory("carbon-terrain-");
         try
         {
-            string database = Path.Combine(directory.FullName, "world.db");
+            string database = Path.Combine(directory.FullName, "db");
             (int first, string firstLog) = await VerifyBootAsync(directory.FullName, database, "1001").ConfigureAwait(true);
             first.Should().Be(0, "its log:\n{0}", firstLog);
-            SqliteConnection.ClearAllPools();
             byte[] before = await File.ReadAllBytesAsync(database).ConfigureAwait(true);
 
             (int second, string secondLog) = await VerifyBootAsync(directory.FullName, database, "2002").ConfigureAwait(true);
@@ -156,7 +147,6 @@ public sealed class WorldSettingsTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             directory.Delete(recursive: true);
         }
     }
@@ -167,10 +157,9 @@ public sealed class WorldSettingsTests
         DirectoryInfo directory = Directory.CreateTempSubdirectory("carbon-terrain-");
         try
         {
-            string database = Path.Combine(directory.FullName, "world.db");
+            string database = Path.Combine(directory.FullName, "db");
             (int first, string firstLog) = await VerifyBootAsync(directory.FullName, database, "1001").ConfigureAwait(true);
             first.Should().Be(0, "its log:\n{0}", firstLog);
-            SqliteConnection.ClearAllPools();
             byte[] before = await File.ReadAllBytesAsync(database).ConfigureAwait(true);
             string config = CopyOfTheConfig(directory.FullName, "\"frequency\": 0.0008", "\"frequency\": 0.0009");
 
@@ -182,7 +171,6 @@ public sealed class WorldSettingsTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             directory.Delete(recursive: true);
         }
     }
@@ -221,8 +209,7 @@ public sealed class WorldSettingsTests
         start.Environment["HOME"] = directory;
         start.Environment["XDG_CONFIG_HOME"] = directory;
         start.Environment["XDG_DATA_HOME"] = directory;
-        start.Environment["CARBON_DB_PROVIDER"] = "sqlite";
-        start.Environment["CARBON_DB_CONNECTION"] = "Data Source=" + database;
+        start.Environment["CARBON_DB_DIR"] = database;
         start.Environment["CARBON_CONFIG_DIR"] = config ?? RepositoryPaths.ConfigDirectory;
         start.Environment["CARBON_WORLD_SEED"] = seed;
         host.OutputDataReceived += (_, e) => Record(e.Data);

@@ -12,7 +12,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
@@ -34,7 +33,7 @@ internal sealed class RaidGround(TranscriptSink text, ManualClock clock, GameEco
     private const int Rate = TestWorld.TickRate;
 
     private readonly ScriptCast _cast = new(clock, economy, scene: 6);
-    private PersistenceStores _stores = null!;
+    private CarbonDatabase _stores = null!;
 
     public AuthoritativeWorld World { get; private set; } = null!;
 
@@ -42,7 +41,7 @@ internal sealed class RaidGround(TranscriptSink text, ManualClock clock, GameEco
 
     public uint Id(string code) => _cast.Id(code);
 
-    public async Task OpenAsync(PersistenceStores stores)
+    public async Task OpenAsync(CarbonDatabase stores)
     {
         _stores = stores;
         await this.RestartAsync().ConfigureAwait(false);
@@ -62,7 +61,7 @@ internal sealed class RaidGround(TranscriptSink text, ManualClock clock, GameEco
         Economy = economy,
         ChunkDeltaStore = _stores.ChunkDeltas,
         CharacterStore = _stores.Characters,
-        WorldRows = new InMemoryWorldRowsStore(characters: _stores.Characters, chunks: _stores.ChunkDeltas),
+        WorldRows = TestWorld.EphemeralDatabase.WorldRows,
         Creatures = TestCreatures.WithoutWanderers(),
         Entropy = TestGameplayEntropy.Create(286UL),
         Time = clock,

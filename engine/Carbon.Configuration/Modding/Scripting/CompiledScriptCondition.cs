@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Primitives.Random;
 using Carbon.Configuration.Modding.Scripting.Model;
+using Carbon.Primitives.Random;
 
 namespace Carbon.Configuration.Modding.Scripting;
 

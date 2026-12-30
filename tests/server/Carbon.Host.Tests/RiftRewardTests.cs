@@ -5,10 +5,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Application.World.Players;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
+using Carbon.Application.World.Players;
 using Carbon.Application.World.Rift;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Items.Containers;
@@ -197,8 +197,8 @@ public sealed class RiftRewardTests
     [Fact]
     public async Task Letter_WaitsUntilTheProgressIsStored()
     {
-        FailingStore store = new() { Fail = true };
-        using RiftWorldFixture f = new(store);
+        using FailingStore store = new() { Fail = true };
+        using RiftWorldFixture f = new(store.Store);
         Post post = Attach(f);
         Hero[] party = f.Party("An", "Binh");
         await WinWithOneAwayAsync(f, party);
@@ -304,15 +304,25 @@ public sealed class RiftRewardTests
         }
     }
 
-    private sealed class FailingStore : IRiftStore
+    private sealed class FailingStore : IDisposable
     {
-        private readonly InMemoryRiftStore _inner = new();
+        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
+
+        public FailingStore()
+        {
+            _db.BeforeWriteHook = (_, _) =>
+            {
+                if (this.Fail)
+                {
+                    throw new InvalidOperationException("the database is down");
+                }
+            };
+        }
+
+        public RiftStore Store => _db.Rift;
 
         public bool Fail { get; set; }
 
-        public Task<RiftProgressRecord> LoadAsync(Guid characterId, CancellationToken ct = default) => _inner.LoadAsync(characterId, ct);
-
-        public Task SaveAsync(Guid characterId, RiftProgressRecord progress, CancellationToken ct = default) =>
-            this.Fail ? Task.FromException(new InvalidOperationException("the database is down")) : _inner.SaveAsync(characterId, progress, ct);
+        public void Dispose() => _db.Dispose();
     }
 }

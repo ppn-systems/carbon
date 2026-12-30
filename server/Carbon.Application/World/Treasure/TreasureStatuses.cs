@@ -2,9 +2,9 @@
 
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
+using Carbon.Contracts.Adventures.Treasure;
 
 namespace Carbon.Application.World.Treasure;
 

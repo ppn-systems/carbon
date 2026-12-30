@@ -2,35 +2,33 @@
 
 using System;
 using System.Text.Json;
-using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.Bounties;
-using Carbon.Application.World.Bounties;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World;
+using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Entropy;
+using Carbon.Application.World.Hosting;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common.Sidecar;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Creatures;
 using Carbon.Items.Catalog;
-using Carbon.Maps.Travel;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Hydrology;
+using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
+using Carbon.Maps.Travel;
 using Carbon.Maps.Worlds;
 using Carbon.Progression.Actors;
 using Carbon.Progression.Config;
 using Carbon.Progression.Quests;
 using Carbon.Progression.Races;
-using Carbon.Maps.Hydrology;
-using Carbon.Maps.Props;
 using Carbon.Progression.Skills;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
 using Carbon.Survival.Stamina;
 using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
 
 namespace Carbon.Testing;
 
@@ -44,6 +42,9 @@ internal static class TestWorld
     public static readonly TimeSpan TickStep = TimeSpan.FromTicks(TimeSpan.TicksPerSecond / TickRate);
 
     private static readonly JourneyTimings s_journeys = WorldTemplateCatalog.LoadEmbedded().All[0].Journeys;
+    private static readonly CarbonDatabase s_ephemeralDatabase = CarbonDatabase.CreateInMemory();
+
+    internal static CarbonDatabase EphemeralDatabase => s_ephemeralDatabase;
 
     /// <summary>
     /// The overworld of the shipped catalog at 30 Hz, with the shipped rules, stores that keep nothing and no log.
@@ -63,8 +64,8 @@ internal static class TestWorld
             Frequency = 0.0008f,
             TickRate = TickRate,
             Journeys = s_journeys,
-            ChunkDeltaStore = Substitute.For<IChunkDeltaStore>(),
-            CharacterStore = Substitute.For<ICharacterStore>(),
+            ChunkDeltaStore = s_ephemeralDatabase.ChunkDeltas,
+            CharacterStore = s_ephemeralDatabase.Characters,
             Sinks = sinks,
             Time = new ManualClock(),
             NeedsConfig = needs,
@@ -77,7 +78,7 @@ internal static class TestWorld
             StructureCatalog = StructureCatalog.LoadEmbedded(),
             Creatures = CreatureContent.LoadDefault(),
             Progression = ProgressionConfig.LoadShippedDefaults(),
-            TraderStock = new InMemoryTraderStockStore(),
+            TraderStock = s_ephemeralDatabase.TraderStocks,
             Entropy = GameplayEntropy.CreateEphemeral(TickRate),
             StatusEffects = StatusEffectLoader.ShippedDefaults(),
             Stamina = StaminaConfig.LoadShippedDefaults(),
@@ -91,15 +92,15 @@ internal static class TestWorld
             Logger = NullLogger.Instance,
             NameMask = null,
             BuildPermissions = null,
-            Shared = new SharedWorldState(new InMemoryTowerStore()),
+            Shared = new SharedWorldState(s_ephemeralDatabase.Tower),
             CodexStore = null,
             TreasureStore = null,
             Farming = null,
             FarmingOdds = null,
             FarmPlots = null,
-            WorldRows = new InMemoryWorldRowsStore(),
-            WorldClocks = new InMemoryWorldClockStore(),
-            RiftStore = new InMemoryRiftStore(),
+            WorldRows = s_ephemeralDatabase.WorldRows,
+            WorldClocks = s_ephemeralDatabase.WorldClocks,
+            RiftStore = s_ephemeralDatabase.Rift,
             Weather = null,
             ClosedArrivalGround = () => false,
             Doors = new ShutdownDoors(),
@@ -120,7 +121,7 @@ internal static class TestWorld
 
     /// <summary>The same dependencies with a bounty board that keeps its contracts in <paramref name="store"/>.</summary>
     public static AuthoritativeWorldDependencies WithBounties(
-        this AuthoritativeWorldDependencies dependencies, IBountyStore store, GameplayEntropy? rolledWith = null, BountyBoardPolicy? policy = null)
+        this AuthoritativeWorldDependencies dependencies, BountyStore store, GameplayEntropy? rolledWith = null, BountyBoardPolicy? policy = null)
     {
         ItemRules rules = dependencies.Economy?.ItemRules ?? ItemRules.LoadShippedDefaults();
         SharedBounties bounties = new(store, rolledWith ?? dependencies.Entropy, dependencies.Creatures, rules.ItemCatalog);
@@ -131,8 +132,8 @@ internal static class TestWorld
 
         return dependencies with
         {
-            Shared = new SharedWorldState(new InMemoryTowerStore(), bounties),
-            WorldRows = new InMemoryWorldRowsStore(dependencies.CharacterStore, dependencies.ChunkDeltaStore, store),
+            Shared = new SharedWorldState(s_ephemeralDatabase.Tower, bounties),
+            WorldRows = store.Database.WorldRows,
         };
     }
 

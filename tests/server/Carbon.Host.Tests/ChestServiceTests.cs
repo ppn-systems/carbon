@@ -11,12 +11,10 @@ using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Maps.Building;
-using Carbon.Simulation.ECS.Components;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
@@ -26,6 +24,7 @@ using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
+using Carbon.Simulation.ECS.Components;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -203,11 +202,10 @@ public sealed class ChestServiceTests
         (await f.OpenAsync(GuestConn, villageChestX, villageChestY, open: true).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Chest_ContentsSurviveSaveAndRestart(DatabaseProvider provider)
+    [Fact]
+    public async Task Chest_ContentsSurviveSaveAndRestart()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
+        using TestDatabase database = TestDatabase.Create();
         int chestX;
         int chestY;
         uint woodLogId;
@@ -279,11 +277,10 @@ public sealed class ChestServiceTests
         drops.Should().Contain(d => d.ArchetypeId == f.WoodSword && d.LootCount == 1);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Chest_DoubleChest_PairsAdjacentTiles_SyncsBothHalves_AndPersistsAcrossRestart(DatabaseProvider provider)
+    [Fact]
+    public async Task Chest_DoubleChest_PairsAdjacentTiles_SyncsBothHalves_AndPersistsAcrossRestart()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
+        using TestDatabase database = TestDatabase.Create();
         int leftX;
         int rightX;
         int y;
@@ -630,13 +627,13 @@ public sealed class ChestServiceTests
     private sealed class Fixture : IDisposable
     {
         private readonly TestDatabase _database;
-        private readonly PersistenceStores _stores;
+        private readonly CarbonDatabase _stores;
         private readonly bool _ownsDb;
         private readonly Guid _accountId = Guid.NewGuid();
-        private readonly IAccountStore _accounts;
+        private readonly AccountStore _accounts;
         private bool _accountCreated;
 
-        private Fixture(TestDatabase database, bool ownsDb, PersistenceStores stores, GameEconomy economy)
+        private Fixture(TestDatabase database, bool ownsDb, CarbonDatabase stores, GameEconomy economy)
         {
             _database = database;
             _stores = stores;
@@ -648,7 +645,7 @@ public sealed class ChestServiceTests
             {
                 ChunkDeltaStore = stores.ChunkDeltas,
                 CharacterStore = this.Characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: this.Characters, chunks: stores.ChunkDeltas),
+                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
@@ -658,7 +655,7 @@ public sealed class ChestServiceTests
 
         public GameEconomy Economy { get; }
 
-        public ICharacterStore Characters { get; }
+        public CharacterStore Characters { get; }
 
         public AuthoritativeWorld World { get; }
 
@@ -687,8 +684,8 @@ public sealed class ChestServiceTests
         public static async Task<Fixture> CreateAsync(TestDatabase? database = null, bool placeChest = true)
         {
             bool owns = database is null;
-            database ??= TestDatabase.Create(DatabaseProvider.Sqlite);
-            PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+            database ??= TestDatabase.Create();
+            CarbonDatabase stores = database.Open();
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             Fixture fixture = new(database, owns, stores, economy);
             await fixture.World.InitializeFromStoreAsync().ConfigureAwait(true);

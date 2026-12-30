@@ -3,10 +3,10 @@
 using System.Text.Json.Serialization;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
+using Carbon.Items.Enchanting.Config;
 using Carbon.Items.Enhancement;
 using Carbon.Items.LuckyWheel;
 using Carbon.Items.Repair;
-using Carbon.Items.Enchanting.Config;
 using Carbon.Items.Sets.Config;
 using Carbon.Items.Sockets.Config;
 

@@ -8,9 +8,9 @@ using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World.Rift;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Common;
+using Carbon.Economy.Bounties;
 using FluentAssertions;
 using Xunit;
-using Carbon.Economy.Bounties;
 
 namespace Carbon.Host.Tests;
 

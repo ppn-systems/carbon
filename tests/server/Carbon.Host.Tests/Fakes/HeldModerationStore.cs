@@ -8,11 +8,49 @@ using Carbon.Abstractions.Chat;
 
 namespace Carbon.Host.Tests.Fakes;
 
-/// <summary>A moderation store whose next read or write can be made to wait, and whose writes can fail.</summary>
-internal sealed class HeldModerationStore(IChatModerationStore inner) : IChatModerationStore
+/// <summary>A real in-memory <see cref="CarbonDatabase"/> whose moderation reads/writes can be held and failed.</summary>
+internal sealed class HeldModerationStore : IDisposable
 {
+    private readonly CarbonDatabase _db;
     private TaskCompletionSource? _write;
     private TaskCompletionSource? _read;
+
+    public HeldModerationStore(CarbonDatabase? db = null)
+    {
+        _db = db ?? CarbonDatabase.CreateInMemory();
+        _db.BeforeReadHook = () =>
+        {
+            if (this.FailReads)
+            {
+                throw new IOException("the store is down");
+            }
+        };
+        _db.AsyncReadGate = async ct =>
+        {
+            if (_read is { } held)
+            {
+                _read = null;
+                await held.Task.WaitAsync(ct).ConfigureAwait(false);
+            }
+        };
+        _db.BeforeWriteHook = (_, _) =>
+        {
+            if (this.FailWrites)
+            {
+                throw new IOException("the store is down");
+            }
+        };
+        _db.AsyncWriteGate = async (_, _, ct) =>
+        {
+            if (_write is { } held)
+            {
+                _write = null;
+                await held.Task.WaitAsync(ct).ConfigureAwait(false);
+            }
+        };
+    }
+
+    public ChatModerationStore Store => _db.ChatModeration;
 
     public bool FailWrites { get; set; }
 
@@ -24,36 +62,11 @@ internal sealed class HeldModerationStore(IChatModerationStore inner) : IChatMod
     /// <summary>Holds the next read until the returned source is completed.</summary>
     public TaskCompletionSource HoldNextRead() => _read = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    public async Task<ChatModerationRecord?> LoadAsync(Guid characterId, CancellationToken ct = default)
-    {
-        if (this.FailReads)
-        {
-            throw new IOException("the store is down");
-        }
+    public Task<ChatModerationRecord?> LoadAsync(Guid characterId, CancellationToken ct = default) =>
+        _db.ChatModeration.LoadAsync(characterId, ct);
 
-        ChatModerationRecord? row = await inner.LoadAsync(characterId, ct).ConfigureAwait(false);
-        if (_read is { } held)
-        {
-            _read = null;
-            await held.Task.ConfigureAwait(false);
-        }
+    public Task SaveAsync(ChatModerationRecord record, CancellationToken ct = default) =>
+        _db.ChatModeration.SaveAsync(record, ct);
 
-        return row;
-    }
-
-    public async Task SaveAsync(ChatModerationRecord record, CancellationToken ct = default)
-    {
-        if (_write is { } held)
-        {
-            _write = null;
-            await held.Task.ConfigureAwait(false);
-        }
-
-        if (this.FailWrites)
-        {
-            throw new IOException("the store is down");
-        }
-
-        await inner.SaveAsync(record, ct).ConfigureAwait(false);
-    }
+    public void Dispose() => _db.Dispose();
 }

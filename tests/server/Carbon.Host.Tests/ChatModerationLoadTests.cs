@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Threading;
 using System.Threading.Channels;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
@@ -114,13 +113,13 @@ public sealed class ChatModerationLoadTests
     {
         public Harness()
         {
-            this.Chat = new ChatParts(new ChatRules(), this.Sink, this.Store, this.Time);
+            this.Chat = new ChatParts(new ChatRules(), this.Sink, this.Store.Store, this.Time);
             this.Router = this.Chat.Router(new NoNearby());
 
-            // Ann alone is read through the gate; the others have nothing stored.
-            this.Store.Gated = s_annId;
             this.Chat.Presence.OnPlayerEntered(Bob, Guid.NewGuid(), "Bob", 102UL);
             this.Chat.Presence.OnPlayerEntered(Cid, Guid.NewGuid(), "Cid", 103UL);
+            // Ann alone is read through the gate; the others have nothing stored.
+            this.Store.GateNextLoad = true;
             this.Chat.Presence.OnPlayerEntered(Ann, s_annId, "Ann", 101UL);
         }
 
@@ -147,41 +146,73 @@ public sealed class ChatModerationLoadTests
         public Task FailAsync() => System.Threading.Tasks.Task.Run(() => _result.SetException(new IOException("store down")));
     }
 
-    private sealed class GatedStore : IChatModerationStore
+    private sealed class GatedStore : IDisposable
     {
+        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
         private readonly Channel<PendingLoad> _loads = Channel.CreateUnbounded<PendingLoad>();
         private readonly Channel<ChatModerationRecord> _saves = Channel.CreateUnbounded<ChatModerationRecord>();
 
-        public Guid Gated { get; set; }
+        public GatedStore()
+        {
+            _db.AsyncReadGate = async ct =>
+            {
+                if (!this.GateNextLoad)
+                {
+                    return;
+                }
+
+                this.GateNextLoad = false;
+                PendingLoad load = new();
+                _ = _loads.Writer.TryWrite(load);
+                ChatModerationRecord? row = await load.Task.WaitAsync(ct).ConfigureAwait(false);
+                if (row is not null)
+                {
+                    await _db.ChatModeration.SaveAsync(row, ct).ConfigureAwait(false);
+                }
+            };
+            _db.AfterWriteHook = (table, _) =>
+            {
+                if (table != "chat_moderation" || this.GateNextLoad)
+                {
+                    return;
+                }
+
+                ChatModerationRecord? saved = _db.Read(s_annId, static (snap, id) =>
+                {
+                    if (!snap.TryFindByKey<Guid, Carbon.Application.Data.Tables.Social.ChatModeration>(id, out Carbon.Application.Data.Tables.Social.ChatModeration row))
+                    {
+                        return null;
+                    }
+
+                    string[] names = row.BlockedNames.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+                    DateTimeOffset muted = row.MutedUntilMs <= 0
+                        ? DateTimeOffset.MinValue
+                        : DateTimeOffset.FromUnixTimeMilliseconds(row.MutedUntilMs);
+                    return new ChatModerationRecord(id, names, muted, row.MuteLevel);
+                });
+                if (saved is not null)
+                {
+                    lock (this.Saved)
+                    {
+                        this.Saved.Add(saved);
+                    }
+
+                    _saves.Writer.TryWrite(saved);
+                }
+            };
+        }
+
+        public ChatModerationStore Store => _db.ChatModeration;
+
+        public bool GateNextLoad { get; set; }
 
         public List<ChatModerationRecord> Saved { get; } = [];
-
-        public Task<ChatModerationRecord?> LoadAsync(Guid characterId, CancellationToken ct = default)
-        {
-            if (characterId != this.Gated)
-            {
-                return Task.FromResult<ChatModerationRecord?>(null);
-            }
-
-            PendingLoad load = new();
-            _ = _loads.Writer.TryWrite(load);
-            return load.Task;
-        }
-
-        public Task SaveAsync(ChatModerationRecord record, CancellationToken ct = default)
-        {
-            lock (this.Saved)
-            {
-                this.Saved.Add(record);
-            }
-
-            _ = _saves.Writer.TryWrite(record);
-            return Task.CompletedTask;
-        }
 
         public Task<PendingLoad> NextLoadAsync() => Eventually.CompletesAsync(_loads.Reader.ReadAsync().AsTask(), "a moderation load is asked for");
 
         public Task<ChatModerationRecord> NextSaveAsync() => Eventually.CompletesAsync(_saves.Reader.ReadAsync().AsTask(), "a moderation record is saved");
+
+        public void Dispose() => _db.Dispose();
     }
 
     private sealed class CountingSink : IChatOutboundSink

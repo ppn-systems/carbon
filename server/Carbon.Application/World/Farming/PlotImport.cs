@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.Data.Stores.World;
 using Carbon.Contracts.Maps.Farming;
 using Carbon.Maps.Farming;
 using Carbon.Maps.Streaming;
@@ -13,7 +14,7 @@ namespace Carbon.Application.World.Farming;
 /// <summary>Reads the plots back when the world starts.</summary>
 internal sealed class PlotImport
 {
-    private readonly IFarmPlotStore? _store;
+    private readonly FarmPlotStore? _store;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly FarmPlotBook _book;
     private readonly SprinklerCoverage _sprinklers;
@@ -23,7 +24,7 @@ internal sealed class PlotImport
     private List<(int X, int Y)> _rebuiltAtBoot = [];
 
     public PlotImport(
-        IFarmPlotStore? store,
+        FarmPlotStore? store,
         ChunkWorld2D chunkWorld,
         FarmPlotBook book,
         SprinklerCoverage sprinklers,

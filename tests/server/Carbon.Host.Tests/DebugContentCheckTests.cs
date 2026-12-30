@@ -4,7 +4,6 @@ using System;
 using Carbon.Abstractions.Configuration;
 using Carbon.Host.Composition;
 using Carbon.Host.Configuration;
-using Carbon.Infrastructure.Config;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

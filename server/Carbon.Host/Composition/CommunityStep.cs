@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading.Tasks;
+using Carbon.Abstractions.Commands;
 using Carbon.Application.Achievements;
 using Carbon.Application.Auction;
 using Carbon.Application.Chat;
@@ -9,7 +10,6 @@ using Carbon.Application.Parties;
 using Carbon.Application.Social;
 using Carbon.Application.World;
 using Carbon.Host.Networking.Sinks;
-using Carbon.Abstractions.Commands;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Composition;
@@ -65,7 +65,7 @@ internal static class CommunityStep
     {
         WorldDirectory world = worlds.Directory;
         return new AuctionService(
-            stores.Stores.Auction,
+            stores.Database.Auction,
             world.AuctionSteps,
             new AuctionOutboundSink(worlds.Wire.Sender),
             () => world.DefaultWorld.Features.Tables.AuctionTerms,
@@ -77,7 +77,7 @@ internal static class CommunityStep
     {
         WorldDirectory world = worlds.Directory;
         MailService mail = new(
-            stores.Stores.Mail,
+            stores.Database.Mail,
             world.MailSteps,
             new MailPost(
                 new MailOutboundSink(worlds.Wire.Sender),

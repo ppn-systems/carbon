@@ -94,7 +94,7 @@ public sealed class CommandOrdersTests
         TimerClock clock = new(new DateTimeOffset(2026, 12, 24, 10, 0, 0, TimeSpan.Zero));
         ICommandOutboundSink sink = Substitute.For<ICommandOutboundSink>();
         TaskCompletionSource written = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        OrderDesk desk = new(time: clock, sink: sink, backup: written.Task);
+        using OrderDesk desk = new(time: clock, sink: sink, backup: written.Task);
         // A store that works synchronously, as Microsoft.Data.Sqlite does: the flush of /save blocks and comes back finished.
         using ManualResetEventSlim flushed = new();
         desk.World.FlushDirtyPersistenceAsync(default).ReturnsForAnyArgs(call =>

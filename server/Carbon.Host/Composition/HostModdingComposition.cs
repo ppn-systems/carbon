@@ -12,11 +12,11 @@ using Carbon.Application.Modding;
 using Carbon.Application.World;
 using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Scripting;
+using Carbon.Configuration.Modding.Scripting.Ports;
 using Carbon.Host.Configuration;
-using Carbon.Infrastructure.Config;
+using Carbon.Host.Configuration.Reload;
 using Carbon.Primitives.Random;
 using Microsoft.Extensions.Logging;
-using Carbon.Configuration.Modding.Scripting.Ports;
 
 namespace Carbon.Host.Composition;
 

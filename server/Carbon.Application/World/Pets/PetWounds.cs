@@ -7,9 +7,9 @@ using Carbon.Application.World.WorldBoss;
 using Carbon.Contracts.Entities.Pets;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Pets;
+using Carbon.Primitives.Time;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
-using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Pets;
 

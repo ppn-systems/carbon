@@ -14,7 +14,6 @@ using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Items.Smelting;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Furnaces;
@@ -42,8 +41,8 @@ internal sealed class FurnaceScene(TranscriptSink text, ManualClock clock, GameE
 
     public async Task PlayAsync(ICollection<string> marks)
     {
-        using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(false);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         CharacterRecord smith = await this.CreateAsync(stores, "Smith", new Vector2(0f, 0f),
             (0, _cast.Item("copper_ore", 12)), (1, _cast.Item("wood_plank", 2)), (2, _cast.Item("coal", 3)), (3, _cast.Item("iron_ore", 2))).ConfigureAwait(false);
         CharacterRecord mate = await this.CreateAsync(stores, "Mate", new Vector2(0f, 32f), (0, _cast.Item("copper_ore", 2))).ConfigureAwait(false);
@@ -97,23 +96,23 @@ internal sealed class FurnaceScene(TranscriptSink text, ManualClock clock, GameE
     private static void Grant(AuthoritativeWorld world, CharacterRecord owner, CharacterRecord guest) =>
         world.LoadBuildPermissions([(StructureOwners.OwnerIdOf(owner.Id), StructureOwners.OwnerIdOf(guest.Id))]);
 
-    private AuthoritativeWorld CreateWorld(PersistenceStores stores) => TestWorld.Create(text, d => d with
+    private AuthoritativeWorld CreateWorld(CarbonDatabase stores) => TestWorld.Create(text, d => d with
     {
         WorldKind = WorldKind.Overworld,
         Economy = economy,
         ChunkDeltaStore = stores.ChunkDeltas,
         CharacterStore = stores.Characters,
-        WorldRows = new InMemoryWorldRowsStore(characters: stores.Characters, chunks: stores.ChunkDeltas),
+        WorldRows = TestWorld.EphemeralDatabase.WorldRows,
         Creatures = TestCreatures.WithoutWanderers(),
         Entropy = TestGameplayEntropy.Create(286UL),
         Time = clock,
     });
 
-    private async Task<CharacterRecord> CreateAsync(PersistenceStores stores, string name, Vector2 offset, params (int Slot, ItemSlot Item)[] bag)
+    private async Task<CharacterRecord> CreateAsync(CarbonDatabase stores, string name, Vector2 offset, params (int Slot, ItemSlot Item)[] bag)
     {
         // The spawn point of the script's seed: the same for every world of this scene.
-        using TestDatabase scratch = TestDatabase.Create(DatabaseProvider.Sqlite);
-        using PersistenceStores idle = await scratch.OpenWithSchemaAsync().ConfigureAwait(false);
+        using TestDatabase scratch = TestDatabase.Create();
+        using CarbonDatabase idle = scratch.Open();
         Vector2 spawn = this.CreateWorld(idle).DefaultSpawnWorldPosition;
         CharacterRecord record = _cast.Character(name, "overworld", spawn + offset, 0L, bag);
         (await stores.Accounts.TryCreateAsync(new AccountRecord(record.AccountId, name, name, new PasswordVerifier(string.Empty), clock.Now, false))
@@ -232,7 +231,7 @@ internal sealed class FurnaceScene(TranscriptSink text, ManualClock clock, GameE
     }
 
     private async Task RestartAsync(
-        AuthoritativeWorld world, PersistenceStores stores, ScriptStage stage, int x, int y, CharacterRecord smith, CharacterRecord mate)
+        AuthoritativeWorld world, CarbonDatabase stores, ScriptStage stage, int x, int y, CharacterRecord smith, CharacterRecord mate)
     {
         await this.MoveAsync(world, stage, "restart", Smith, x, y, FurnaceSlot.Input, false, 3, 0, "iron_ore").ConfigureAwait(false);
         await this.MoveAsync(world, stage, "restart", Smith, x, y, FurnaceSlot.Fuel, false, 2, 0, "coal").ConfigureAwait(false);

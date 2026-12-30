@@ -3,7 +3,9 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.Forge;
@@ -12,8 +14,6 @@ using Carbon.Contracts.Items.Forge.S2C;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;
-using Carbon.Abstractions.Session;
-using Carbon.Abstractions.World.Commerce;
 
 namespace Carbon.Handlers.Items;
 

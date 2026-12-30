@@ -1,18 +1,18 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Core;
-using Carbon.Economy.Settlements;
 using System;
 using System.Collections.Generic;
 using Carbon.AI.Components;
+using Carbon.Application.World.Core;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Economy.Settlements;
 using Carbon.Economy.Trading;
 using Carbon.Maps.Data;
+using Carbon.Primitives.Time;
 using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
-using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Actors;
 

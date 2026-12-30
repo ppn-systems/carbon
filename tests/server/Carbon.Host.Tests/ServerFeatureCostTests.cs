@@ -6,8 +6,8 @@ using System.Linq;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.AI.Systems;
 using Carbon.Abstractions.Persistence;
+using Carbon.AI.Systems;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Core;
@@ -71,18 +71,19 @@ public sealed class ServerFeatureCostTests
     [Fact]
     public async Task InitializeAllFromStore_ReadsTheChunkRowsOnceForEveryWorld()
     {
-        IChunkDeltaStore chunks = Substitute.For<IChunkDeltaStore>();
-        chunks.LoadAllAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<ChunkDeltaRecord>>([]));
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        int reads = 0;
+        db.BeforeReadHook = () => reads++;
         WorldDirectory directory = new(Carbon.Maps.Worlds.WorldTemplateCatalog.LoadEmbedded(), _ => TestWorld.Dependencies(new RecordingOutboundSink()) with
         {
-            ChunkDeltaStore = chunks,
-            WorldRows = new InMemoryWorldRowsStore(chunks: chunks),
+            ChunkDeltaStore = db.ChunkDeltas,
+            WorldRows = db.WorldRows,
             Entropy = TestGameplayEntropy.Create(1337UL),
         });
 
         await directory.InitializeAllFromStoreAsync().ConfigureAwait(true);
 
-        _ = await chunks.Received(1).LoadAllAsync(Arg.Any<CancellationToken>()).ConfigureAwait(true);
+        reads.Should().Be(1);
     }
 
     [Fact]
@@ -90,7 +91,7 @@ public sealed class ServerFeatureCostTests
     {
         // The flush runs beside the tick, so a player can leave while their row is being written.
         TaskCompletionSource write = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        ICodexStore codex = Substitute.For<ICodexStore>();
+        CodexStore codex = TestWorld.EphemeralDatabase.Codex;
         codex.UpsertAsync(Arg.Any<CharacterCodexRecord>(), Arg.Any<CancellationToken>()).Returns(write.Task, Task.CompletedTask);
         AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
         {

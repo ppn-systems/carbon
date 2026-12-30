@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Progression.Actors;
 using Carbon.Economy.Settlements;
+using Carbon.Progression.Actors;
 
 namespace Carbon.Application.World.Actors;
 

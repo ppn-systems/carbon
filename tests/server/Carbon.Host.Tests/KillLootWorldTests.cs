@@ -6,26 +6,22 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
-using Carbon.AI.Components;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.AI.Components;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
-using Carbon.Testing;
-using FluentAssertions;
-using Microsoft.Data.Sqlite;
-using Xunit;
-using Carbon.Abstractions.World.Snapshots;
 using Carbon.Progression.Achievements;
 using Carbon.Simulation.ECS;
+using Carbon.Testing;
+using FluentAssertions;
+using Xunit;
 
 namespace Carbon.Host.Tests;
 
@@ -41,17 +37,16 @@ public sealed class KillLootWorldTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-kill-gold-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
-            SqlAccountStore accounts = new(new SqliteDatabase(factory));
-            SqlCharacterStore characters = new(new SqliteDatabase(factory));
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
+            AccountStore accounts = factory.Accounts;
+            CharacterStore characters = factory.Characters;
             RecordingOutboundSink sink = new();
             GameEconomy economy = KillLootPickupTests.AlwaysGoldEconomy;
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
+                ChunkDeltaStore = factory.ChunkDeltas,
                 CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
+                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
@@ -164,7 +159,6 @@ public sealed class KillLootWorldTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);

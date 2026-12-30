@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.Data.Stores.World;
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Farming;
 using Carbon.Application.World.Players;
@@ -15,7 +16,7 @@ namespace Carbon.Application.World.Persistence;
 /// (ADR-175 D7): the pay is never saved without its board, nor the board without the pay.
 /// </summary>
 internal sealed class WorldRowsSaver(
-    IWorldRowsStore store, CharacterWriteLedger writes, string worldId, BountyPaidBoards? paid, PlayerRegistry players)
+    WorldRowsStore store, CharacterWriteLedger writes, string worldId, BountyPaidBoards? paid, PlayerRegistry players)
 {
     /// <summary>
     /// Takes the paid boards of the characters from <paramref name="first"/> on. Call under the world lock that took their

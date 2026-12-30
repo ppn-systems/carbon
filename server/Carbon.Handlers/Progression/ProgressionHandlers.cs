@@ -2,6 +2,7 @@
 
 using System;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.Growth.C2S;
@@ -9,7 +10,6 @@ using Carbon.Contracts.Entities.Skills.C2S;
 using Carbon.Handlers.Internal;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
-using Carbon.Abstractions.Session;
 
 namespace Carbon.Handlers.Progression;
 
@@ -34,46 +34,46 @@ public sealed class ProgressionHandlers
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
     public ValueTask HandleAllocatePointAsync(IPacketContext<AllocatePoint> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.AllocatePoint, (connId, req) =>
-            _progression.Resolve(connId).SubmitAllocateCharacterPointAsync(connId, req.Kind, req.TargetId, req.Amount));
+        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.AllocatePoint, _progression, static (progression, connId, req) =>
+            progression.Resolve(connId).SubmitAllocateCharacterPointAsync(connId, req.Kind, req.TargetId, req.Amount));
 
     /// <summary>Opcode <c>0x4060</c>. Assigns or clears one of the 9 active HUD skill slots (ADR-048).</summary>
     [PacketOpcode(EntityOpCode.EquipSkill)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
     public ValueTask HandleEquipSkillAsync(IPacketContext<EquipSkill> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.EquipSkill, (connId, req) =>
-            _progression.Resolve(connId).SubmitEquipSkillAsync(connId, req.SlotIndex, req.SkillId));
+        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.EquipSkill, _progression, static (progression, connId, req) =>
+            progression.Resolve(connId).SubmitEquipSkillAsync(connId, req.SlotIndex, req.SkillId));
 
     /// <summary>Opcode <c>0x40A6</c>. Starts timed skill training at a Skill Master NPC (ADR-080).</summary>
     [PacketOpcode(EntityOpCode.StartSkillTraining)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5, PolicyId = TrainingBudget)]
     public ValueTask HandleStartSkillTrainingAsync(IPacketContext<StartSkillTraining> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.StartSkillTraining, (connId, req) =>
-            _progression.Resolve(connId).SubmitStartSkillTrainingAsync(connId, req.NpcNetworkId, req.SkillId));
+        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.StartSkillTraining, _progression, static (progression, connId, req) =>
+            progression.Resolve(connId).SubmitStartSkillTrainingAsync(connId, req.NpcNetworkId, req.SkillId));
 
     /// <summary>Opcode <c>0x40AA</c>. Finishes the running training for Diamonds (ADR-080).</summary>
     [PacketOpcode(EntityOpCode.SkipSkillTraining)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5, PolicyId = TrainingBudget)]
     public ValueTask HandleSkipSkillTrainingAsync(IPacketContext<SkipSkillTraining> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.SkipSkillTraining, (connId, req) =>
-            _progression.Resolve(connId).SubmitSkipSkillTrainingAsync(connId, req.NpcNetworkId));
+        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.SkipSkillTraining, _progression, static (progression, connId, req) =>
+            progression.Resolve(connId).SubmitSkipSkillTrainingAsync(connId, req.NpcNetworkId));
 
     /// <summary>Opcode <c>0x40AC</c>. Cancels the running training (ADR-080).</summary>
     [PacketOpcode(EntityOpCode.CancelSkillTraining)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5, PolicyId = TrainingBudget)]
     public ValueTask HandleCancelSkillTrainingAsync(IPacketContext<CancelSkillTraining> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.CancelSkillTraining, (connId, req) =>
-            _progression.Resolve(connId).SubmitCancelSkillTrainingAsync(connId, req.NpcNetworkId));
+        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.CancelSkillTraining, _progression, static (progression, connId, req) =>
+            progression.Resolve(connId).SubmitCancelSkillTrainingAsync(connId, req.NpcNetworkId));
 
     /// <summary>Opcode <c>0x40A4</c>. Consumes one attribute-reset elixir from the backpack and refunds 100% of spent Potential (ADR-081).</summary>
     [PacketOpcode(EntityOpCode.ResetAttributes)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(10, 5)]
     public ValueTask HandleResetAttributesAsync(IPacketContext<ResetAttributes> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.ResetAttributes, (connId, _) =>
-            _progression.Resolve(connId).SubmitCharacterRespecAsync(connId));
+        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.ResetAttributes, _progression, static (progression, connId, _) =>
+            progression.Resolve(connId).SubmitCharacterRespecAsync(connId));
 }

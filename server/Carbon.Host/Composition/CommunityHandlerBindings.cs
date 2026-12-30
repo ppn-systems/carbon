@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Handlers.Items;
 using Carbon.Handlers.Chat;
+using Carbon.Handlers.Items;
 using Carbon.Handlers.Social;
 using Carbon.Host.Networking;
 using Nalix.Hosting;

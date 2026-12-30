@@ -6,7 +6,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Containers;
 
 namespace Carbon.Host.Tests.ScriptedRun;
@@ -21,7 +20,7 @@ internal static class ScriptNotes
         text.Note("bag", who, found, slots.Where(s => !s.Slot.IsEmpty).ToArray());
     }
 
-    public static async Task RowsAsync(TranscriptSink text, PersistenceStores stores)
+    public static async Task RowsAsync(TranscriptSink text, CarbonDatabase stores)
     {
         foreach (ChunkDeltaRecord row in (await stores.ChunkDeltas.LoadAllAsync().ConfigureAwait(false)).OrderBy(r => r.ChunkY).ThenBy(r => r.ChunkX))
         {

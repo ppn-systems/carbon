@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Maps.Caverns;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -11,6 +10,7 @@ using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Economy;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
@@ -33,7 +33,7 @@ internal sealed class JourneyScene(TranscriptSink text, ManualClock clock, GameE
     {
         WorldDirectory directory = TestWorld.CreateDirectory(text, d => d with
         {
-            RiftStore = new InMemoryRiftStore(),
+            RiftStore = TestWorld.EphemeralDatabase.Rift,
             Economy = economy,
             Entropy = TestGameplayEntropy.Create(163UL),
             Time = clock,

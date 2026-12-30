@@ -5,10 +5,12 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Application.World.Core;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.Data.Stores.Identity;
+using Carbon.Application.Data.Stores.World;
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Construction;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Farming;
 using Carbon.Application.World.Players;
 using Carbon.Maps.Data;
@@ -27,19 +29,19 @@ internal sealed class WorldPersistenceFlusher
     private readonly HashSet<long> _dirtyChunks;
     private readonly BuildRights? _buildRights;
     private readonly ChunkWorld2D _chunkWorld;
-    private readonly IChunkDeltaStore _chunkDeltaStore;
-    private readonly ICharacterStore _characterStore;
+    private readonly Carbon.Application.Data.Stores.World.ChunkDeltaStore _chunkDeltaStore;
+    private readonly CharacterStore _characterStore;
     private readonly CharacterWriteLedger _writes;
-    private readonly IBuildPermissionStore? _buildPermissionStore;
+    private readonly BuildPermissionStore? _buildPermissionStore;
     private readonly string _worldId;
     private readonly FarmPlotBook? _farm;
     private readonly WorldRowsSaver _rows;
 
     public WorldPersistenceFlusher(
         ChunkWorld2D chunkWorld,
-        IChunkDeltaStore chunkDeltaStore,
-        ICharacterStore characterStore,
-        IBuildPermissionStore? buildPermissionStore,
+        Carbon.Application.Data.Stores.World.ChunkDeltaStore chunkDeltaStore,
+        CharacterStore characterStore,
+        BuildPermissionStore? buildPermissionStore,
         string worldId,
         WorldRowsSaver rows,
         DirtyChunks unsaved,
@@ -122,7 +124,7 @@ internal sealed class WorldPersistenceFlusher
     }
 
     /// <summary>
-    /// Saves a single transferred character record directly to <see cref="ICharacterStore"/> without flushing
+    /// Saves a single transferred character record directly to <see cref="CharacterStore"/> without flushing
     /// unrelated dirty chunks or other players (ADR-050).
     /// </summary>
     public Task SaveSingleCharacterAsync(CharacterRecord character, CancellationToken ct)

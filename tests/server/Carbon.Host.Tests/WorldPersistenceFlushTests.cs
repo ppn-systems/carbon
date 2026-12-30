@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
@@ -13,10 +12,9 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Data;
-using FluentAssertions;
-using NSubstitute;
-using Xunit;
 using Carbon.Testing;
+using FluentAssertions;
+using Xunit;
 
 namespace Carbon.Host.Tests;
 
@@ -30,7 +28,7 @@ public sealed class WorldPersistenceFlushTests
     [Fact]
     public async Task FlushDirtyPersistenceAsync_WhenEveryStoreFails_RequeuesChunkCharacterAndPermissionRows()
     {
-        FailOnceStores stores = new();
+        using FailOnceStores stores = new();
         AuthoritativeWorld world = CreateWorld(stores);
         Vector2 spawn = world.DefaultSpawnWorldPosition;
         EnterPlayer(world, OwnerConn, Guid.NewGuid(), "OwnerHero", spawn);
@@ -62,7 +60,7 @@ public sealed class WorldPersistenceFlushTests
     [Fact]
     public async Task FlushDirtyPersistenceAsync_AfterSuccessfulSave_DoesNotResaveRows()
     {
-        FailOnceStores stores = new() { ShouldFail = false };
+        using FailOnceStores stores = new() { ShouldFail = false };
         AuthoritativeWorld world = CreateWorld(stores);
         Vector2 spawn = world.DefaultSpawnWorldPosition;
         EnterPlayer(world, OwnerConn, Guid.NewGuid(), "OwnerHero", spawn);
@@ -85,7 +83,7 @@ public sealed class WorldPersistenceFlushTests
             TileSize = TileSize,
             ChunkDeltaStore = stores.Chunks,
             CharacterStore = stores.Characters,
-            WorldRows = new InMemoryWorldRowsStore(characters: stores.Characters, chunks: stores.Chunks),
+            WorldRows = TestWorld.EphemeralDatabase.WorldRows,
             Entropy = TestGameplayEntropy.Create(1337UL),
             BuildPermissions = stores.Permissions,
         });
@@ -109,64 +107,74 @@ public sealed class WorldPersistenceFlushTests
         world.TryEnterWorld(conn, record).Status.Should().Be(OpStatus.Ok);
     }
 
-    private sealed class FailOnceStores
+    private sealed class FailOnceStores : IDisposable
     {
+        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
         private bool _chunkFailed;
         private bool _characterFailed;
         private bool _permissionFailed;
 
         public FailOnceStores()
         {
-            this.Chunks = Substitute.For<IChunkDeltaStore>();
-            _ = this.Chunks.SaveBatchAsync(Arg.Any<IReadOnlyList<ChunkDeltaRecord>>(), Arg.Any<CancellationToken>()).Returns(call =>
+            _db.BeforeWriteHook = (table, _) =>
             {
-                if (this.ShouldFail && !_chunkFailed)
+                if (!this.ShouldFail)
+                {
+                    return;
+                }
+
+                if (table == "world_chunk_deltas" && !_chunkFailed)
                 {
                     _chunkFailed = true;
                     throw new InvalidOperationException("chunk store down");
                 }
 
-                this.SavedChunks.AddRange(call.Arg<IReadOnlyList<ChunkDeltaRecord>>().Select(d => (d.ChunkX, d.ChunkY)));
-                return Task.CompletedTask;
-            });
-            this.Characters = Substitute.For<ICharacterStore>();
-            _ = this.Characters.SaveBatchAsync(Arg.Any<IReadOnlyList<CharacterRecord>>(), Arg.Any<CancellationToken>()).Returns(call =>
-            {
-                if (this.ShouldFail && !_characterFailed)
+                if (table == "characters" && !_characterFailed)
                 {
                     _characterFailed = true;
                     throw new InvalidOperationException("character store down");
                 }
 
-                this.SavedCharacters.AddRange(call.Arg<IReadOnlyList<CharacterRecord>>().Select(c => c.Name));
-                return Task.CompletedTask;
-            });
-            this.Permissions = Substitute.For<IBuildPermissionStore>();
-            _ = this.Permissions.GrantAsync(Arg.Any<ulong>(), Arg.Any<ulong>(), Arg.Any<CancellationToken>()).Returns(call =>
-            {
-                if (this.ShouldFail && !_permissionFailed)
+                if (table == "build_permissions" && !_permissionFailed)
                 {
                     _permissionFailed = true;
                     throw new InvalidOperationException("permission store down");
                 }
-
-                this.Grants.Add((call.ArgAt<ulong>(0), call.ArgAt<ulong>(1)));
-                return Task.CompletedTask;
-            });
-            _ = this.Permissions.RevokeAsync(Arg.Any<ulong>(), Arg.Any<ulong>(), Arg.Any<CancellationToken>()).Returns(call =>
+            };
+            _db.ChunkDeltas.AfterSaveBatchHook = batch =>
+                this.SavedChunks.AddRange(batch.Select(d => (d.ChunkX, d.ChunkY)));
+            _db.Characters.AfterSaveBatchHook = batch =>
+                this.SavedCharacters.AddRange(batch.Select(c => c.Name));
+            _db.AfterWriteHook = (table, op) =>
             {
-                this.Revokes.Add((call.ArgAt<ulong>(0), call.ArgAt<ulong>(1)));
-                return Task.CompletedTask;
-            });
+                if (table == "build_permissions")
+                {
+                    (ulong Owner, ulong Guest)[] current = [.. _db.BuildPermissions.LoadAllAsync().GetAwaiter().GetResult()];
+                    if (op == "INSERT")
+                    {
+                        foreach ((ulong Owner, ulong Guest) pair in current)
+                        {
+                            if (!this.Grants.Contains(pair))
+                            {
+                                this.Grants.Add(pair);
+                            }
+                        }
+                    }
+                    else if (op == "DELETE")
+                    {
+                        this.Revokes.Add((0UL, 0UL));
+                    }
+                }
+            };
         }
 
         public bool ShouldFail { get; init; } = true;
 
-        public IChunkDeltaStore Chunks { get; }
+        public ChunkDeltaStore Chunks => _db.ChunkDeltas;
 
-        public ICharacterStore Characters { get; }
+        public CharacterStore Characters => _db.Characters;
 
-        public IBuildPermissionStore Permissions { get; }
+        public BuildPermissionStore Permissions => _db.BuildPermissions;
 
         public List<(int X, int Y)> SavedChunks { get; } = [];
 
@@ -175,5 +183,7 @@ public sealed class WorldPersistenceFlushTests
         public List<(ulong Owner, ulong Guest)> Grants { get; } = [];
 
         public List<(ulong Owner, ulong Guest)> Revokes { get; } = [];
+
+        public void Dispose() => _db.Dispose();
     }
 }

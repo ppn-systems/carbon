@@ -5,11 +5,12 @@ using System.Collections.Generic;
 using Carbon.Abstractions.Commands;
 using Carbon.Application.Chat;
 using Carbon.Application.Commands;
+using Carbon.Application.Data;
 using Carbon.Application.Social;
 using Carbon.Application.World;
 using Carbon.Host.Configuration;
+using Carbon.Host.Launch;
 using Carbon.Host.Lifecycle;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Simulation.Clock;
 using Microsoft.Extensions.Logging;
 
@@ -36,7 +37,7 @@ internal static class MonitoringStep
             Heartbeat = heartbeat,
             Status = Status(statistics, worlds, community, logger),
             Backups = Backups(settings.Operations, stores, worlds.Directory, community.Social, texts, stop, logger),
-            Sweep = new FinishedBusinessSweep(stores.Stores.Auction, stores.Stores.Mail, logger, TimeProvider.System, stop.Token),
+            Sweep = new FinishedBusinessSweep(stores.Database.Auction, logger, TimeProvider.System, stop.Token),
         };
     }
 
@@ -77,14 +78,9 @@ internal static class MonitoringStep
         StopRequest stop,
         ILogger logger)
     {
-        SqliteBackup? backup = stores.Stores.CreateSqliteBackup(operations.BackupDirectory, operations.BackupKeep, TimeProvider.System);
-        if (backup is null && operations.BackupInterval > TimeSpan.Zero)
-        {
-            logger.LogWarning("CARBON_BACKUP_INTERVAL_MINUTES does nothing with PostgreSQL; schedule pg_dump instead (docs/technical/persistence.md).");
-        }
-
+        DatabaseBackup backup = stores.Database.CreateBackup(operations.BackupDirectory, operations.BackupKeep, TimeProvider.System);
         return new DatabaseBackupService(
-            backup is null ? null : backup.WriteAsync,
+            backup.WriteAsync,
             async ct =>
             {
                 await world.FlushDirtyPersistenceAsync(ct).ConfigureAwait(false);

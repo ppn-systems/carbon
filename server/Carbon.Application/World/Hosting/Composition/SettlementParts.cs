@@ -9,8 +9,8 @@ using Carbon.Application.World.Pets;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Seasons;
 using Carbon.Contracts.Common.Worlds;
-using Carbon.Maps.Settlements.Buildings;
 using Carbon.Maps.Settlements;
+using Carbon.Maps.Settlements.Buildings;
 
 namespace Carbon.Application.World.Hosting.Composition;
 

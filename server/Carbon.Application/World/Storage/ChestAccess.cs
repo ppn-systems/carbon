@@ -6,12 +6,11 @@ using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Building;
+using Carbon.Economy.Vault;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
-
-using Carbon.Economy.Vault;
 
 namespace Carbon.Application.World.Storage;
 

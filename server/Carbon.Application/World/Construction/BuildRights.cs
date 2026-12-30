@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Application.Data.Stores.World;
 using Carbon.Application.World.Core;
 using Carbon.Maps.Building.Placement;
 
@@ -44,7 +44,7 @@ internal sealed class BuildRights
     }
 
     /// <summary>Stores every waiting change; a change that fails is added to <paramref name="failures"/> and waits on.</summary>
-    public Task SaveAsync(IBuildPermissionStore store, List<Exception> failures, CancellationToken ct)
+    public Task SaveAsync(BuildPermissionStore store, List<Exception> failures, CancellationToken ct)
     {
         lock (_gate)
         {
@@ -58,7 +58,7 @@ internal sealed class BuildRights
         return _saves.RunAsync(token => this.WriteAsync(store, failures, token), ct);
     }
 
-    private async Task WriteAsync(IBuildPermissionStore store, List<Exception> failures, CancellationToken ct)
+    private async Task WriteAsync(BuildPermissionStore store, List<Exception> failures, CancellationToken ct)
     {
         KeyValuePair<(ulong OwnerId, ulong GuestId), (bool Allow, ulong Change)>[] waiting;
         lock (_gate)

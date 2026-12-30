@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Mail;
+using Carbon.Application.Data.Stores.Economy;
 using Carbon.Application.World.Core;
 using Carbon.Contracts.Items.Mail;
 using Carbon.Economy.Config;
@@ -14,7 +15,7 @@ namespace Carbon.Application.Mail;
 
 /// <summary>Sending a letter: its form, whom it goes to, and the step that takes what it carries.</summary>
 internal sealed class MailSending(
-    MailRequestGate gate, MailRecipients recipients, MailStep step, IMailStore store, MailNews news, ChatProfanityMask mask, ILogger logger)
+    MailRequestGate gate, MailRecipients recipients, MailStep step, MailStore store, MailNews news, ChatProfanityMask mask, ILogger logger)
 {
     public async ValueTask SendAsync(
         ulong connectionId, string recipient, string text, long gold, IReadOnlyList<MailLine> lines, MailConfig config)

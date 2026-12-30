@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Common.Characters;
 using System;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
+using Carbon.Contracts.Common.Characters;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;

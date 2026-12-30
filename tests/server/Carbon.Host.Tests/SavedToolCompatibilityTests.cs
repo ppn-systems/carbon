@@ -9,17 +9,13 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
-using FluentAssertions;
-using Microsoft.Data.Sqlite;
-using Xunit;
 using Carbon.Testing;
+using FluentAssertions;
+using Xunit;
 
 namespace Carbon.Host.Tests;
 
@@ -32,11 +28,10 @@ public sealed class SavedToolCompatibilityTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-old-axe-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
-            SqlCharacterStore characters = new(new SqliteDatabase(factory));
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
+            CharacterStore characters = factory.Characters;
             Guid accountId = Guid.NewGuid();
-            (await new SqlAccountStore(new SqliteDatabase(factory)).TryCreateAsync(new AccountRecord(accountId, "veteran", "VETERAN", new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, false)).ConfigureAwait(true)).Should().BeTrue();
+            (await factory.Accounts.TryCreateAsync(new AccountRecord(accountId, "veteran", "VETERAN", new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, false)).ConfigureAwait(true)).Should().BeTrue();
 
             // Before this tier the wood axe had 120 durability; saves keep the raw id and durability.
             InventoryContainer oldBag = new(PlayerInventoryLayout.TotalCapacity);
@@ -48,9 +43,9 @@ public sealed class SavedToolCompatibilityTests
 
             AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
             {
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
+                ChunkDeltaStore = factory.ChunkDeltas,
                 CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
+                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -68,7 +63,6 @@ public sealed class SavedToolCompatibilityTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);

@@ -7,31 +7,31 @@ using System.Linq;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
-using Carbon.Abstractions.Configuration;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Config.Documents.C2S;
 using Carbon.Contracts.Config.Documents.S2C;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Host.Composition;
-using Carbon.Infrastructure.Config;
 using Carbon.Economy;
 using Carbon.Economy.Fishing;
+using Carbon.Host.Composition;
+using Carbon.Host.Configuration;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
+using Carbon.Progression.Achievements;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Progression.Achievements;
 
 namespace Carbon.Host.Tests;
 
@@ -357,7 +357,7 @@ public sealed partial class FishingWorldTests
 
     private sealed partial class Fixture
     {
-        public Fixture(bool partner = false, bool fillBag = false, string? fishingJson = null, int anglers = 1, TestSinks? sink = null, string? treasureJson = null, ICodexStore? codexStore = null)
+        public Fixture(bool partner = false, bool fillBag = false, string? fishingJson = null, int anglers = 1, TestSinks? sink = null, string? treasureJson = null, CodexStore? codexStore = null)
         {
             GameEconomy economy = fishingJson is null && treasureJson is null
                 ? s_economy

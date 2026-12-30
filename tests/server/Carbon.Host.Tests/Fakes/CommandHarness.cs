@@ -65,7 +65,8 @@ internal sealed class CommandHarness
 
         AnnouncementSink chatSink = new(this.Effects);
         ChatParts chat = new(new ChatRules(), chatSink, null);
-        InMemoryAccountStore accounts = new();
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        AccountStore accounts = db.Accounts;
 
         CommandCaller Join(ulong connection, string name, string role)
         {
@@ -101,7 +102,7 @@ internal sealed class CommandHarness
             Authorization = authorization,
             RoleTracker = tracker,
             Accounts = accounts,
-            RememberTokens = new InMemoryRememberTokenStore(),
+            RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,
             Logger = NullLogger.Instance,
             ServerLifecycle = lifecycle,
             ServerStatus = status,

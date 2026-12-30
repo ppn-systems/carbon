@@ -3,13 +3,11 @@
 using System;
 using System.Buffers.Binary;
 using System.Threading.Tasks;
-using Carbon.Infrastructure.Persistence;
-using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Identity;
 using Carbon.Application.Identity;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Identity.SignIn;
-using Carbon.Infrastructure.Security;
+using Carbon.Host.Security;
 using FluentAssertions;
 using Nalix.Codec.Security.Hashing;
 using Xunit;
@@ -24,11 +22,10 @@ public sealed class PasswordVerifierStorageTests
 {
     private const string Password = "correct horse";
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Login_RightAndWrongPassword_AreToldApart(DatabaseProvider provider)
+    [Fact]
+    public async Task Login_RightAndWrongPassword_AreToldApart()
     {
-        using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
+        using Server server = Server.Start();
         Guid id = await server.RegisterAsync("ana").ConfigureAwait(true);
 
         AuthOutcome wrong = await server.SignInAsync("ana", "correct horsf").ConfigureAwait(true);
@@ -39,11 +36,10 @@ public sealed class PasswordVerifierStorageTests
         right.AccountId.Should().Be(id);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Register_SamePasswordTwice_StoresDifferentValuesWithTheCount(DatabaseProvider provider)
+    [Fact]
+    public async Task Register_SamePasswordTwice_StoresDifferentValuesWithTheCount()
     {
-        using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
+        using Server server = Server.Start();
         _ = await server.RegisterAsync("dee").ConfigureAwait(true);
         _ = await server.RegisterAsync("eli").ConfigureAwait(true);
 
@@ -55,14 +51,14 @@ public sealed class PasswordVerifierStorageTests
     }
 
     [Theory]
-    [OnEachProvider("")]
-    [OnEachProvider("not base64 at all!")]
-    [OnEachProvider("$2a$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW")]
-    [OnEachProvider("shortened")]
-    [OnEachProvider("flipped")]
-    public async Task Login_DamagedStoredValue_IsRefusedNotThrown(DatabaseProvider provider, string damage)
+    [InlineData("")]
+    [InlineData("not base64 at all!")]
+    [InlineData("$2a$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW")]
+    [InlineData("shortened")]
+    [InlineData("flipped")]
+    public async Task Login_DamagedStoredValue_IsRefusedNotThrown(string damage)
     {
-        using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
+        using Server server = Server.Start();
         _ = await server.RegisterAsync("gus").ConfigureAwait(true);
         string stored = await server.ReadStoredAsync("gus").ConfigureAwait(true);
         byte[] bytes = Convert.FromBase64String(stored);
@@ -82,9 +78,9 @@ public sealed class PasswordVerifierStorageTests
     private sealed class Server : IDisposable
     {
         private readonly TestDatabase _database;
-        private readonly PersistenceStores _stores;
+        private readonly CarbonDatabase _stores;
 
-        private Server(TestDatabase database, PersistenceStores stores)
+        private Server(TestDatabase database, CarbonDatabase stores)
         {
             _database = database;
             _stores = stores;
@@ -93,10 +89,10 @@ public sealed class PasswordVerifierStorageTests
 
         public TestAccounts Auth { get; }
 
-        public static async Task<Server> StartAsync(DatabaseProvider provider)
+        public static Server Start()
         {
-            TestDatabase database = TestDatabase.Create(provider);
-            return new Server(database, await database.OpenWithSchemaAsync().ConfigureAwait(true));
+            TestDatabase database = TestDatabase.CreateInMemory();
+            return new Server(database, database.Open());
         }
 
         public async Task<Guid> RegisterAsync(string username)
@@ -110,10 +106,22 @@ public sealed class PasswordVerifierStorageTests
             this.Auth.SignIn.LoginAsync(username, password, WireProtocol.Version, clientAddress: null);
 
         public async Task<string> ReadStoredAsync(string username) =>
-            (string)(await _database.ValueAsync($"SELECT password_verifier FROM accounts WHERE username = '{username}'").ConfigureAwait(true))!;
+            (await _stores.Accounts.FindByUsernameAsync(username.ToUpperInvariant()).ConfigureAwait(true))!.PasswordVerifier.Stored;
 
         public Task WriteStoredAsync(string username, string value) =>
-            _database.ExecuteAsync($"UPDATE accounts SET password_verifier = '{value}' WHERE username = '{username}'");
+            _stores.WriteAsync("accounts", "UPDATE", (username.ToUpperInvariant(), value), static (tx, state) =>
+            {
+                Nalix.Database.TableSet<Guid, Carbon.Application.Data.Tables.Identity.Account> table =
+                    tx.Table<Guid, Carbon.Application.Data.Tables.Identity.Account>();
+                if (table.TryFindByUniqueIndex(
+                    Carbon.Application.Data.Tables.Identity.Account.IndexByNormalizedUsername,
+                    state.Item1,
+                    out Carbon.Application.Data.Tables.Identity.Account row))
+                {
+                    row.PasswordVerifier = state.value;
+                    _ = table.Update(row);
+                }
+            });
 
         public void Dispose()
         {

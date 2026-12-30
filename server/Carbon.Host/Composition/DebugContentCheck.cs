@@ -5,7 +5,7 @@ using System.Linq;
 using Carbon.Abstractions.Configuration;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
-using Carbon.Infrastructure.Configuration;
+using Carbon.Host.Launch;
 using Carbon.Items.Catalog;
 using Carbon.Simulation.Clock;
 

@@ -11,19 +11,19 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Application.Chat;
 using Carbon.Application.Commands;
+using Carbon.Application.Commands.Parsing;
 using Carbon.Application.Permissions;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Commands;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Host.Lifecycle;
+using Carbon.Host.Tests.Fakes;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Primitives;
 using NSubstitute;
 using Xunit;
-using Carbon.Application.Commands.Parsing;
-using Carbon.Host.Tests.Fakes;
 
 namespace Carbon.Host.Tests;
 
@@ -166,8 +166,8 @@ public sealed class CommandDispatcherTests
             CommandDispatcher dispatcher,
             RoleCommandAuthorization authorization,
             ConnectionRoleTracker roleTracker,
-            InMemoryAccountStore accounts,
-            InMemoryRememberTokenStore rememberTokens,
+            AccountStore accounts,
+            RememberTokenStore rememberTokens,
             RecordingCommandSink outboundSink,
             CommandCaller playerCaller,
             CommandCaller modCaller,
@@ -189,9 +189,9 @@ public sealed class CommandDispatcherTests
         public CommandDispatcher Dispatcher { get; }
         public RoleCommandAuthorization Authorization { get; }
         public ConnectionRoleTracker RoleTracker { get; }
-        public InMemoryAccountStore Accounts { get; }
+        public AccountStore Accounts { get; }
         public ICommandWorld World { get; private init; } = null!;
-        public InMemoryRememberTokenStore RememberTokens { get; }
+        public RememberTokenStore RememberTokens { get; }
         public RecordingCommandSink OutboundSink { get; }
         public CommandCaller PlayerCaller { get; }
         public CommandCaller ModCaller { get; }
@@ -207,8 +207,8 @@ public sealed class CommandDispatcherTests
             RoleCatalog catalog = RoleCatalog.CreateDefault();
             RoleCommandAuthorization auth = new(catalog);
             ConnectionRoleTracker tracker = new(auth);
-            InMemoryAccountStore accounts = new();
-            InMemoryRememberTokenStore tokens = new();
+            AccountStore accounts = TestWorld.EphemeralDatabase.Accounts;
+            RememberTokenStore tokens = TestWorld.EphemeralDatabase.RememberTokens;
             RecordingCommandSink sink = new();
 
             ICommandWorld world = Substitute.For<ICommandWorld>();

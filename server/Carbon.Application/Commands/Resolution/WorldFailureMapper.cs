@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.Commands;
+using Carbon.Abstractions.World.Admin;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social.Commands;
-using Carbon.Abstractions.World.Admin;
 
 namespace Carbon.Application.Commands.Resolution;
 

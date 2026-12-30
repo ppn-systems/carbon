@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Core;
 using System;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Application.World.Core;
 using Carbon.Economy.Config;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
@@ -134,7 +134,7 @@ internal sealed class PlayerEntryService
             Power = startPower,
             Potential = character.Potential,
             Stats = stats,
-            BlindnessWard = Players.StatusDurationWard.ResolveBlindnessReduction(inventory, selectedSlot, itemRules.Items),
+            BlindnessWard = StatusDurationWard.ResolveBlindnessReduction(inventory, selectedSlot, itemRules.Items),
             CurrentMana = startMana,
             CurrentStamina = startStamina,
             IsStatsDirty = true,

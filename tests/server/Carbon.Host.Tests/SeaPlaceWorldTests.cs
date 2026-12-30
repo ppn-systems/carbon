@@ -1,18 +1,15 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.SeaPlaces;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Creatures.Components;
-using Carbon.Contracts.Entities.Presence;
 using Carbon.Economy;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
@@ -38,7 +35,7 @@ public sealed class SeaPlaceWorldTests
     private static readonly GameEconomy s_economy =
         GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
 
-    private readonly MemoryDeltas _deltas = new();
+    private readonly Carbon.Application.Data.Stores.World.ChunkDeltaStore _deltas = TestWorld.EphemeralDatabase.ChunkDeltas;
     private readonly ManualClock _time = new();
 
     [Fact]
@@ -252,7 +249,7 @@ public sealed class SeaPlaceWorldTests
     private async Task<(JourneyWorlds Worlds, SeaSites Sites, PlaceSite Site)> ArriveAsync()
     {
         JourneyWorlds worlds = await JourneyWorlds.StartAsync(
-            configure: d => d with { Economy = s_economy, Time = _time, ChunkDeltaStore = _deltas, WorldRows = new InMemoryWorldRowsStore(chunks: _deltas) })
+            configure: d => d with { Economy = s_economy, Time = _time, ChunkDeltaStore = _deltas, WorldRows = TestWorld.EphemeralDatabase.WorldRows })
             .ConfigureAwait(true);
         SeaSites sites = ((IPlaceWorld)worlds.World.Chunks.Generator).Places.OfType<SeaSites>().First(kind => kind.Kind == PlaceKind.Shipwreck);
         sites.TryFindNearest(0, 0, 3, out PlaceSite site).Should().BeTrue();
@@ -267,23 +264,5 @@ public sealed class SeaPlaceWorldTests
         StandClear(worlds, site);
         Step(worlds, Second * 2);
         return (worlds, sites, site);
-    }
-
-    private sealed class MemoryDeltas : IChunkDeltaStore
-    {
-        private readonly ConcurrentDictionary<(string World, int X, int Y), ChunkDeltaRecord> _rows = new();
-
-        public Task<IReadOnlyList<ChunkDeltaRecord>> LoadAllAsync(CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<ChunkDeltaRecord>>([.. _rows.Values]);
-
-        public Task SaveBatchAsync(IReadOnlyList<ChunkDeltaRecord> deltas, CancellationToken ct = default)
-        {
-            foreach (ChunkDeltaRecord delta in deltas)
-            {
-                _rows[(delta.WorldId, delta.ChunkX, delta.ChunkY)] = delta;
-            }
-
-            return Task.CompletedTask;
-        }
     }
 }

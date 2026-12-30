@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Combat.War;
-using Carbon.Contracts.Common;
-using Carbon.Abstractions.World;
 using System;
 using System.Threading.Tasks;
+using Carbon.Abstractions.World;
+using Carbon.Combat.War;
+using Carbon.Contracts.Common;
 
 namespace Carbon.Application.World.War;
 

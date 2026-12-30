@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Combat.War;
 using System.Collections.Generic;
 using Carbon.Abstractions.Social;
+using Carbon.Combat.War;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Social.Guilds;
 

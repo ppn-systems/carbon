@@ -34,8 +34,8 @@ public sealed class TreasureHandlers
     [PacketRateLimit(10, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleDigTreasureAsync(IPacketContext<DigTreasure> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.DigTreasure, (connId, _) =>
-            _treasure.Resolve(connId).SubmitDigAsync(connId));
+        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.DigTreasure, _treasure, static (treasure, connId, _) =>
+            treasure.Resolve(connId).SubmitDigAsync(connId));
 
     /// <summary>Gives the hunt up.</summary>
     [PacketOpcode(AdventureOpCode.AbandonTreasureHunt)]
@@ -43,6 +43,6 @@ public sealed class TreasureHandlers
     [PacketRateLimit(10, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleAbandonTreasureHuntAsync(IPacketContext<AbandonTreasureHunt> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.AbandonTreasureHunt, (connId, _) =>
-            _treasure.Resolve(connId).SubmitGiveUpAsync(connId));
+        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.AbandonTreasureHunt, _treasure, static (treasure, connId, _) =>
+            treasure.Resolve(connId).SubmitGiveUpAsync(connId));
 }

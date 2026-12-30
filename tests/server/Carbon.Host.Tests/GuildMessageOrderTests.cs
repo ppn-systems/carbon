@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Social;
@@ -15,7 +14,6 @@ using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Friends;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Notices;
-using Carbon.Social.Guilds;
 using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
@@ -34,7 +32,7 @@ public sealed class GuildMessageOrderTests
     [Fact]
     public async Task Founding_SendsNoticeInfoTagsApplicationUpdates_ThenSaves()
     {
-        Script s = new();
+        using Script s = new();
         await s.DoAsync(Dee, GuildVerb.Create, guildName: "Rangers", tag: "RG").ConfigureAwait(true);
         await s.DoAsync(Ann, GuildVerb.Apply, tag: "RG").ConfigureAwait(true);
         s.Clear();
@@ -46,14 +44,14 @@ public sealed class GuildMessageOrderTests
             "info[1] Knights Leader: Ann=Leader",
             "tags[1,2,3,4] Ann=KN",
             "apps[4] -",
-            "store forget applications of Ann",
-            "store guild Knights: Ann=Leader | ''");
+            "store guild_applications:DELETE",
+            "store guilds:UPSERT");
     }
 
     [Fact]
     public async Task AcceptedInvitation_SendsNoticeInfoTagsApplicationUpdates_ThenSaves()
     {
-        Script s = new();
+        using Script s = new();
         await s.FoundAsync(Ann, "Knights", "KN").ConfigureAwait(true);
         await s.FoundAsync(Dee, "Rangers", "RG").ConfigureAwait(true);
         await s.DoAsync(Bob, GuildVerb.Apply, tag: "RG").ConfigureAwait(true);
@@ -69,14 +67,14 @@ public sealed class GuildMessageOrderTests
             "info[2] Knights Member: Ann=Leader,Bob=Member",
             "tags[1,2,3,4] Bob=KN",
             "apps[4] -",
-            "store forget applications of Bob",
-            "store guild Knights: Ann=Leader,Bob=Member | ''");
+            "store guild_applications:DELETE",
+            "store guilds:UPSERT");
     }
 
     [Fact]
     public async Task Leaving_SendsNoticeInfoEmptyApplicationsEmptyInfoTags_ThenSaves()
     {
-        Script s = new();
+        using Script s = new();
         await s.GuildOfThreeAsync().ConfigureAwait(true);
 
         await s.DoAsync(Cid, GuildVerb.Leave).ConfigureAwait(true);
@@ -90,13 +88,13 @@ public sealed class GuildMessageOrderTests
             "apps[3] -",
             "info[3] none",
             "tags[1,2,3,4] Cid=",
-            "store guild Knights: Ann=Leader,Bob=Member | ''");
+            "store guilds:UPSERT");
     }
 
     [Fact]
     public async Task LeavingAlone_SendsDisbandNoticeEmptyApplicationsEmptyInfoTags_ThenSaves()
     {
-        Script s = new();
+        using Script s = new();
         await s.FoundAsync(Ann, "Knights", "KN").ConfigureAwait(true);
         s.Clear();
 
@@ -107,13 +105,13 @@ public sealed class GuildMessageOrderTests
             "apps[1] -",
             "info[1] none",
             "tags[1,2,3,4] Ann=",
-            "store delete guild");
+            "store guilds:DELETE");
     }
 
     [Fact]
     public async Task Kick_SendsNoticeInfoEmptyInfoEmptyApplicationsTags_ThenSaves()
     {
-        Script s = new();
+        using Script s = new();
         await s.GuildOfThreeAsync().ConfigureAwait(true);
 
         await s.DoAsync(Ann, GuildVerb.Kick, "Cid").ConfigureAwait(true);
@@ -127,13 +125,13 @@ public sealed class GuildMessageOrderTests
             "info[3] none",
             "apps[3] -",
             "tags[1,2,3,4] Cid=",
-            "store guild Knights: Ann=Leader,Bob=Member | ''");
+            "store guilds:UPSERT");
     }
 
     [Fact]
     public async Task PromoteAndDemote_SendNoticeInfoApplicationViewToTheTarget_ThenSaves()
     {
-        Script s = new();
+        using Script s = new();
         await s.GuildOfThreeAsync().ConfigureAwait(true);
         await s.DoAsync(Dee, GuildVerb.Apply, tag: "KN").ConfigureAwait(true);
         s.Clear();
@@ -148,7 +146,7 @@ public sealed class GuildMessageOrderTests
             "info[2] Knights Officer: Ann=Leader,Bob=Officer,Cid=Member",
             "info[3] Knights Member: Ann=Leader,Bob=Officer,Cid=Member",
             "apps[2] Dee",
-            "store guild Knights: Ann=Leader,Bob=Officer,Cid=Member | ''");
+            "store guilds:UPSERT");
         s.Clear();
 
         await s.DoAsync(Ann, GuildVerb.Demote, "Bob").ConfigureAwait(true);
@@ -161,13 +159,13 @@ public sealed class GuildMessageOrderTests
             "info[2] Knights Member: Ann=Leader,Bob=Member,Cid=Member",
             "info[3] Knights Member: Ann=Leader,Bob=Member,Cid=Member",
             "apps[2] -",
-            "store guild Knights: Ann=Leader,Bob=Member,Cid=Member | ''");
+            "store guilds:UPSERT");
     }
 
     [Fact]
     public async Task NewLead_SendsNoticeInfoApplicationViewToTheTarget_ThenSaves()
     {
-        Script s = new();
+        using Script s = new();
         await s.GuildOfThreeAsync().ConfigureAwait(true);
         await s.DoAsync(Dee, GuildVerb.Apply, tag: "KN").ConfigureAwait(true);
         s.Clear();
@@ -182,13 +180,13 @@ public sealed class GuildMessageOrderTests
             "info[2] Knights Leader: Ann=Officer,Bob=Leader,Cid=Member",
             "info[3] Knights Member: Ann=Officer,Bob=Leader,Cid=Member",
             "apps[2] Dee",
-            "store guild Knights: Ann=Officer,Bob=Leader,Cid=Member | ''");
+            "store guilds:UPSERT");
     }
 
     [Fact]
     public async Task SetNotice_SendsNoticeInfo_ThenSaves()
     {
-        Script s = new();
+        using Script s = new();
         await s.GuildOfThreeAsync().ConfigureAwait(true);
 
         await s.Social.Requests.GuildAsync(Ann, GuildVerb.SetNotice, null, notice: "Raid at dusk").ConfigureAwait(true);
@@ -200,13 +198,13 @@ public sealed class GuildMessageOrderTests
             "info[1] Knights Leader: Ann=Leader,Bob=Member,Cid=Member",
             "info[2] Knights Member: Ann=Leader,Bob=Member,Cid=Member",
             "info[3] Knights Member: Ann=Leader,Bob=Member,Cid=Member",
-            "store guild Knights: Ann=Leader,Bob=Member,Cid=Member | 'Raid at dusk'");
+            "store guilds:UPSERT");
     }
 
     [Fact]
     public async Task Disband_SendsNoticeEmptyInfoAndApplicationsPerMemberTags_ThenSaves()
     {
-        Script s = new();
+        using Script s = new();
         await s.GuildOfThreeAsync().ConfigureAwait(true);
 
         await s.DoAsync(Ann, GuildVerb.Disband).ConfigureAwait(true);
@@ -222,7 +220,7 @@ public sealed class GuildMessageOrderTests
             "info[3] none",
             "apps[3] -",
             "tags[1,2,3,4] Ann=,Bob=,Cid=",
-            "store delete guild");
+            "store guilds:DELETE");
     }
 
     [Theory]
@@ -230,7 +228,7 @@ public sealed class GuildMessageOrderTests
     [InlineData(false)]
     public async Task AcceptedApplication_SendsNoticesInfoTagsApplications_ThenSaves(bool online)
     {
-        Script s = new();
+        using Script s = new();
         await s.FoundAsync(Ann, "Knights", "KN").ConfigureAwait(true);
         await s.FoundAsync(Dee, "Rangers", "RG").ConfigureAwait(true);
         await s.DoAsync(Bob, GuildVerb.Apply, tag: "KN").ConfigureAwait(true);
@@ -260,15 +258,16 @@ public sealed class GuildMessageOrderTests
         expected.Add(online ? "tags[1,2,3,4] Bob=KN" : "tags[1,3,4] Bob=KN");
         expected.Add("apps[1] -");
         expected.Add("apps[4] -");
-        expected.Add("store forget applications of Bob");
-        expected.Add("store guild Knights: Ann=Leader,Bob=Member | ''");
+        expected.Add("store guild_applications:DELETE");
+        expected.Add("store guilds:UPSERT");
         s.Log.Should().Equal(expected);
     }
 
     /// <summary>Four players and one log of every packet, notice and write, in the order they happen.</summary>
-    private sealed class Script
+    private sealed class Script : IDisposable
     {
         private static readonly string[] s_names = ["Ann", "Bob", "Cid", "Dee"];
+        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
         private readonly Dictionary<Guid, string> _ids = [];
         private readonly ChatParts _chat;
         private uint _offer;
@@ -276,10 +275,11 @@ public sealed class GuildMessageOrderTests
         public Script()
         {
             Recorder recorder = new(this);
+            _db.BeforeWriteHook = (table, op) => this.Log.Add($"store {table}:{op}");
             TimeProvider time = new ManualClock(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
             _chat = new ChatParts(new ChatRules(), recorder, null, time);
             this.Social = new SocialParts(
-                new SocialRules(), recorder, _chat.Notices, new ChatProfanityMask([]), recorder.AsStores(), () => 0L, _chat.BlockLists, Substitute.For<IGoldFeeCollector>(), time);
+                new SocialRules(), recorder, _chat.Notices, new ChatProfanityMask([]), _db.Social, () => 0L, _chat.BlockLists, Substitute.For<IGoldFeeCollector>(), time);
             for (int i = 0; i < s_names.Length; i++)
             {
                 Guid id = new(i + 1, 0, 0, new byte[8]);
@@ -294,6 +294,8 @@ public sealed class GuildMessageOrderTests
         public List<string> Log { get; } = [];
 
         public void Clear() => this.Log.Clear();
+
+        public void Dispose() => _db.Dispose();
 
         public async Task DoAsync(ulong who, GuildVerb action, string? target = null, string? guildName = null, string? tag = null) =>
             await this.Social.Requests.GuildAsync(who, action, target, guildName, tag).ConfigureAwait(true);
@@ -321,9 +323,7 @@ public sealed class GuildMessageOrderTests
 
         private static string List(ReadOnlySpan<ulong> ids) => string.Join(',', ids.ToArray());
 
-        private static string Members(IEnumerable<GuildMember> members) => string.Join(',', members.Select(m => $"{m.Name}={m.Rank}"));
-
-        private sealed class Recorder(Script script) : ISocialOutboundSink, IChatOutboundSink, ISocialStoreDouble
+        private sealed class Recorder(Script script) : ISocialOutboundSink, IChatOutboundSink
         {
             public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId)
             {
@@ -376,38 +376,6 @@ public sealed class GuildMessageOrderTests
 
             public void SendGuildApplications(ReadOnlySpan<ulong> recipientConnectionIds, GuildApplicationsView view) =>
                 script.Log.Add($"apps[{List(recipientConnectionIds)}] {(view.Applicants.Length == 0 ? "-" : string.Join(',', view.Applicants.Select(static a => a.Name)))}");
-
-            public Task<IReadOnlyList<FriendRecord>> LoadFriendsAsync(Guid characterId, CancellationToken ct = default) =>
-                Task.FromResult<IReadOnlyList<FriendRecord>>([]);
-
-            public Task AddFriendshipAsync(FriendRecord a, FriendRecord b, CancellationToken ct = default) => this.Write("friends");
-
-            public Task RemoveFriendshipAsync(Guid a, Guid b, CancellationToken ct = default) => this.Write("unfriend");
-
-            public Task<IReadOnlyList<GuildRecord>> LoadGuildsAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<GuildRecord>>([]);
-
-            public Task SaveGuildAsync(GuildRecord guild, CancellationToken ct = default) =>
-                this.Write($"guild {guild.Name}: {Members(guild.Members)} | '{guild.Notice}'");
-
-            public Task DeleteGuildAsync(Guid guildId, CancellationToken ct = default) => this.Write("delete guild");
-
-            public Task<IReadOnlyList<GuildApplicationRecord>> LoadGuildApplicationsAsync(CancellationToken ct = default) =>
-                Task.FromResult<IReadOnlyList<GuildApplicationRecord>>([]);
-
-            public Task UpsertGuildApplicationAsync(GuildApplicationRecord application, CancellationToken ct = default) =>
-                this.Write($"application of {application.CharacterName}");
-
-            public Task DeleteGuildApplicationAsync(Guid guildId, Guid characterId, CancellationToken ct = default) =>
-                this.Write($"delete application of {script._ids[characterId]}");
-
-            public Task DeleteGuildApplicationsForCharacterAsync(Guid characterId, CancellationToken ct = default) =>
-                this.Write($"forget applications of {script._ids[characterId]}");
-
-            private Task Write(string what)
-            {
-                script.Log.Add("store " + what);
-                return Task.CompletedTask;
-            }
         }
     }
 }

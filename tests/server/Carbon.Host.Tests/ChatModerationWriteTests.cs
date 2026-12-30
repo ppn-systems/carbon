@@ -15,17 +15,18 @@ using static Carbon.Host.Tests.Fakes.SocialDesk;
 namespace Carbon.Host.Tests;
 
 /// <summary>Block lists and mutes the store does not hold yet (ADR-058).</summary>
-public sealed class ChatModerationWriteTests
+public sealed class ChatModerationWriteTests : IDisposable
 {
-    private readonly InMemoryChatModerationStore _rows = new();
     private readonly HeldModerationStore _store;
     private readonly SocialDesk _desk;
 
     public ChatModerationWriteTests()
     {
-        _store = new HeldModerationStore(_rows);
-        _desk = new SocialDesk(moderation: _store).EnterAll();
+        _store = new HeldModerationStore();
+        _desk = new SocialDesk(moderation: _store.Store).EnterAll();
     }
+
+    public void Dispose() => _store.Dispose();
 
     [Fact]
     public async Task Block_WhoseWriteFails_SurvivesAReentry_AndIsStoredOnceTheStoreRecovers()
@@ -97,7 +98,7 @@ public sealed class ChatModerationWriteTests
     }
 
     private Task StoredAsync(ulong connection, Func<ChatModerationRecord?, bool> holds) => Eventually.UntilAsync(
-        () => holds(_rows.LoadAsync(_desk.Id(connection)).GetAwaiter().GetResult()),
+        () => holds(_store.Store.LoadAsync(_desk.Id(connection)).GetAwaiter().GetResult()),
         "the store holds the newest state");
 
     private sealed class NobodyNearby : INearbyPlayerQuery

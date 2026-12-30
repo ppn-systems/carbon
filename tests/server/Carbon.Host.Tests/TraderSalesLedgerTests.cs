@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Commerce;
@@ -31,8 +31,8 @@ public sealed class TraderSalesLedgerTests
     public async Task SaveAsync_AFailedSavePutBack_ComesAgainWithTheNextTake()
     {
         TraderBook book = new(TestGameplayEntropy.Key(1UL));
-        FailOnceStore store = new();
-        TraderSalesLedger ledger = new(book, store);
+        using FailOnceStore store = new();
+        TraderSalesLedger ledger = new(book, store.Store);
         ledger.ImportLocked([TraderSalesCodec.Encode(new TraderSalesRecord(5UL, 3L, [2]))]);
         ledger.TakeChangedLocked().Should().BeEmpty("what was read back is not changed");
         book.MarkDirty(5UL);
@@ -52,22 +52,32 @@ public sealed class TraderSalesLedgerTests
     [Fact]
     public async Task SaveAsync_NothingChanged_DoesNotCallTheStore()
     {
-        FailOnceStore store = new();
+        using FailOnceStore store = new();
 
-        await new TraderSalesLedger(new TraderBook(TestGameplayEntropy.Key(1UL)), store).SaveAsync([]);
+        await new TraderSalesLedger(new TraderBook(TestGameplayEntropy.Key(1UL)), store.Store).SaveAsync([]);
 
         store.Saves.Should().Be(0);
     }
 
-    private sealed class FailOnceStore : ITraderStockStore
+    private sealed class FailOnceStore : IDisposable
     {
-        private readonly InMemoryTraderStockStore _inner = new();
+        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
+
+        public FailOnceStore()
+        {
+            _db.BeforeWriteHook = (_, _) =>
+            {
+                if (this.Saves++ == 0)
+                {
+                    throw new IOException("unreachable");
+                }
+            };
+        }
+
+        public TraderStockStore Store => _db.TraderStocks;
 
         public int Saves { get; private set; }
 
-        public Task<IReadOnlyList<TraderStockRecord>> LoadAllAsync(CancellationToken ct = default) => _inner.LoadAllAsync(ct);
-
-        public Task SaveBatchAsync(IReadOnlyList<TraderStockRecord> sales, CancellationToken ct = default) =>
-            this.Saves++ == 0 ? Task.FromException(new IOException("unreachable")) : _inner.SaveBatchAsync(sales, ct);
+        public void Dispose() => _db.Dispose();
     }
 }

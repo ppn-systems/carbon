@@ -34,8 +34,8 @@ public sealed class QuestHandlers
     [PacketRateLimit(10, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleAcceptQuestAsync(IPacketContext<AcceptQuest> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.AcceptQuest, (connId, _) =>
-            _quests.Resolve(connId).SubmitQuestAcceptAsync(connId));
+        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.AcceptQuest, _quests, static (quests, connId, _) =>
+            quests.Resolve(connId).SubmitQuestAcceptAsync(connId));
 
     /// <summary>Turns the finished quest in.</summary>
     [PacketOpcode(AdventureOpCode.TurnInQuest)]
@@ -43,8 +43,8 @@ public sealed class QuestHandlers
     [PacketRateLimit(10, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleTurnInQuestAsync(IPacketContext<TurnInQuest> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.TurnInQuest, (connId, req) =>
-            _quests.Resolve(connId).SubmitQuestTurnInAsync(connId, req.NpcNetworkId));
+        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.TurnInQuest, _quests, static (quests, connId, req) =>
+            quests.Resolve(connId).SubmitQuestTurnInAsync(connId, req.NpcNetworkId));
 
     /// <summary>Shows or hides the quest on the tracker.</summary>
     [PacketOpcode(AdventureOpCode.TrackQuest)]
@@ -52,8 +52,8 @@ public sealed class QuestHandlers
     [PacketRateLimit(10, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleTrackQuestAsync(IPacketContext<TrackQuest> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.TrackQuest, (connId, req) =>
-            _quests.Resolve(connId).SubmitQuestTrackAsync(connId, req.Tracked));
+        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.TrackQuest, _quests, static (quests, connId, req) =>
+            quests.Resolve(connId).SubmitQuestTrackAsync(connId, req.Tracked));
 
     /// <summary>Skips the current quest (ADR-121).</summary>
     [PacketOpcode(AdventureOpCode.SkipQuest)]
@@ -61,6 +61,6 @@ public sealed class QuestHandlers
     [PacketRateLimit(10, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleSkipQuestAsync(IPacketContext<SkipQuest> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.SkipQuest, (connId, _) =>
-            _quests.Resolve(connId).SubmitQuestSkipAsync(connId));
+        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.SkipQuest, _quests, static (quests, connId, _) =>
+            quests.Resolve(connId).SubmitQuestSkipAsync(connId));
 }

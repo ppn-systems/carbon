@@ -2,11 +2,10 @@
 
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using Carbon.Application.World.Players;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Economy.Trading;
 using Carbon.Primitives.Time;
-
-using Carbon.Application.World.Players;
 
 namespace Carbon.Application.World.PlayerTrade;
 

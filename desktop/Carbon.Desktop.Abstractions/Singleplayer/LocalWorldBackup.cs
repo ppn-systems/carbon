@@ -9,16 +9,14 @@ using System.Text.RegularExpressions;
 namespace Carbon.Desktop.Abstractions.Singleplayer;
 
 /// <summary>
-/// Writes a zip backup of a local world (<c>world.ini</c>, <c>world.db</c>, and <c>world.db-wal</c> when present)
+/// Writes a zip backup of a local world (<c>world.ini</c> and <c>db/</c> files when present)
 /// into <c>world-backups/&lt;world id&gt;/</c> beside the worlds folder (D1–D6).
 /// </summary>
 public sealed partial class LocalWorldBackup
 {
     private const string BackupRootFolderName = "world-backups";
     private const string MetadataFileName = "world.ini";
-    private const string DatabaseFileName = "world.db";
-    private const string WalFileSuffix = "-wal";
-    private const string WalFileName = DatabaseFileName + WalFileSuffix;
+    private const string DatabaseDirectoryName = "db";
     private const string ManualPrefix = "manual-";
     private const string AutomaticPrefix = "auto-";
     private const string ArchiveExtension = ".zip";
@@ -66,7 +64,7 @@ public sealed partial class LocalWorldBackup
     {
         ArgumentNullException.ThrowIfNull(world);
 
-        if (LocalWorldLock.IsHeld(world.DatabasePath))
+        if (LocalWorldLock.IsHeld(world.WorldDirectory))
         {
             throw new LocalWorldInUseException();
         }
@@ -92,15 +90,19 @@ public sealed partial class LocalWorldBackup
             using (ZipArchive archive = new(stream, ZipArchiveMode.Create, leaveOpen: false))
             {
                 AddFile(archive, iniPath, $"{world.Id}/{MetadataFileName}");
-                if (File.Exists(world.DatabasePath))
+                if (Directory.Exists(world.DatabaseDirectory))
                 {
-                    AddFile(archive, world.DatabasePath, $"{world.Id}/{DatabaseFileName}");
-                }
+                    foreach (string file in Directory.EnumerateFiles(world.DatabaseDirectory, "*", SearchOption.AllDirectories))
+                    {
+                        if (file.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase) ||
+                            file.EndsWith(".lock", StringComparison.OrdinalIgnoreCase))
+                        {
+                            continue;
+                        }
 
-                string walPath = world.DatabasePath + WalFileSuffix;
-                if (File.Exists(walPath))
-                {
-                    AddFile(archive, walPath, $"{world.Id}/{WalFileName}");
+                        string relativePath = Path.GetRelativePath(world.DatabaseDirectory, file).Replace('\\', '/');
+                        AddFile(archive, file, $"{world.Id}/{DatabaseDirectoryName}/{relativePath}");
+                    }
                 }
             }
 

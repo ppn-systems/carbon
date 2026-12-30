@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Economy.Trading;
 using System;
 using Carbon.Economy.Auction;
+using Carbon.Economy.Trading;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Settlements.Buildings;
 using Carbon.Maps.Worlds;
@@ -101,7 +101,7 @@ public static class SettlementCast
     /// <summary>Gets the wandering trader, who stands beside the village well (ADR-089 D1).</summary>
     public static SettlementPost WanderingTrader { get; } = new()
     {
-        ArchetypeId = Carbon.Maps.Settlements.WanderingTraderNpc.ArchetypeId,
+        ArchetypeId = Maps.Settlements.WanderingTraderNpc.ArchetypeId,
         Place = PostPlace.BesideTile,
         Health = 200f,
         Speed = 40f,

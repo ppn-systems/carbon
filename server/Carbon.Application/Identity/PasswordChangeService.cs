@@ -7,6 +7,7 @@ using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
+using Carbon.Application.Data.Stores.Identity;
 using Carbon.Contracts.Identity.Passwords;
 using Microsoft.Extensions.Logging;
 
@@ -18,10 +19,10 @@ namespace Carbon.Application.Identity;
 /// </summary>
 public sealed class PasswordChangeService : IPasswordChangeService
 {
-    private readonly IAccountStore _accounts;
+    private readonly AccountStore _accounts;
     private readonly IPasswordHasher _hasher;
     private readonly PasswordChecker _passwords;
-    private readonly IRememberTokenStore _rememberTokens;
+    private readonly RememberTokenStore _rememberTokens;
     private readonly LoginAttemptGate _attempts;
     private readonly PasswordHashGate _hashGate;
     private readonly KickedAccounts _heldOut;
@@ -43,10 +44,10 @@ public sealed class PasswordChangeService : IPasswordChangeService
     /// <param name="logger">Log of the security event.</param>
     /// <param name="door">The owner of a local world has no password (ADR-203 D3).</param>
     public PasswordChangeService(
-        IAccountStore accounts,
+        AccountStore accounts,
         IPasswordHasher hasher,
         PasswordChecker passwords,
-        IRememberTokenStore rememberTokens,
+        RememberTokenStore rememberTokens,
         LoginAttemptGate attempts,
         PasswordHashGate hashGate,
         KickedAccounts heldOut,

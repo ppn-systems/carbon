@@ -10,16 +10,16 @@ using Carbon.Application.World;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Maps.Building;
-using Carbon.Items.Catalog;
-using Carbon.Primitives.Random;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
-using FluentAssertions;
+using Carbon.Primitives.Random;
 using Carbon.Testing;
+using FluentAssertions;
 
 namespace Carbon.Host.Tests;
 
@@ -44,7 +44,7 @@ internal sealed class BountyBoardFixture
         {
             Economy = economy,
             Entropy = TestGameplayEntropy.Create(1UL),
-        }).WithBounties(new InMemoryBountyStore(), entropy, BountyBoardPolicy.Default));
+        }).WithBounties(TestWorld.EphemeralDatabase.Bounties, entropy, BountyBoardPolicy.Default));
         this.Service = _world.Shared.Bounties!.Service;
 
         Vector2 spawn = _world.DefaultSpawnWorldPosition;

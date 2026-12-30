@@ -148,7 +148,7 @@ public static class Enchanter
             return EnchantAttempt.Refused(EnchantError.MissingScroll, action);
         }
 
-        long gold = Enchanter.GetEnchantGold(rules, in target);
+        long gold = GetEnchantGold(rules, in target);
         EnchantError payment = Pay(wallet, gold, tick);
         if (payment != EnchantError.None)
         {

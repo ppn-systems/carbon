@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Application.World.Core;
 using System.Collections.Generic;
+using Carbon.Application.World.Core;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Smelting;
 using Carbon.Maps.Building.Furnaces;

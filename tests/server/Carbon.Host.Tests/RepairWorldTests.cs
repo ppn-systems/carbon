@@ -19,9 +19,6 @@ using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
 using Carbon.Economy.Repair;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
@@ -30,7 +27,6 @@ using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -242,20 +238,20 @@ public sealed class RepairWorldTests
     private sealed class Fixture : IDisposable
     {
         private readonly string _dbPath;
-        private readonly SqliteConnectionFactory _factory;
+        private readonly CarbonDatabase _factory;
         private readonly Guid _accountId = Guid.NewGuid();
 
-        private Fixture(string dbPath, SqliteConnectionFactory factory, GameEconomy economy)
+        private Fixture(string dbPath, CarbonDatabase factory, GameEconomy economy)
         {
             _dbPath = dbPath;
             _factory = factory;
             this.Economy = economy;
-            this.Characters = new SqlCharacterStore(new SqliteDatabase(factory));
+            this.Characters = factory.Characters;
             this.World = TestWorld.Create(this.Sink, d => d with
             {
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
+                ChunkDeltaStore = factory.ChunkDeltas,
                 CharacterStore = this.Characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: this.Characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
+                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
@@ -265,7 +261,7 @@ public sealed class RepairWorldTests
 
         public GameEconomy Economy { get; }
 
-        public SqlCharacterStore Characters { get; }
+        public CharacterStore Characters { get; }
 
         public AuthoritativeWorld World { get; }
 
@@ -276,12 +272,11 @@ public sealed class RepairWorldTests
         public static async Task<Fixture> CreateAsync()
         {
             string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-repair-test-{Guid.NewGuid():N}.db");
-            SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             Fixture fixture = new(dbPath, factory, economy);
             await fixture.World.InitializeFromStoreAsync().ConfigureAwait(true);
-            (await new SqlAccountStore(new SqliteDatabase(factory)).TryCreateAsync(new AccountRecord(fixture._accountId, "smith", "SMITH", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false)).ConfigureAwait(true))
+            (await factory.Accounts.TryCreateAsync(new AccountRecord(fixture._accountId, "smith", "SMITH", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false)).ConfigureAwait(true))
                 .Should().BeTrue();
             return fixture;
         }
@@ -336,7 +331,6 @@ public sealed class RepairWorldTests
         public void Dispose()
         {
             _factory.Dispose();
-            SqliteConnection.ClearAllPools();
             if (File.Exists(_dbPath))
             {
                 File.Delete(_dbPath);

@@ -8,8 +8,8 @@ using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication.Sending;
-using Carbon.Contracts.Maps.Days;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps.Days;
 
 namespace Carbon.Application.World.Replication;
 

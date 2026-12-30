@@ -11,12 +11,12 @@ using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Economy;
+using Carbon.Economy.Bounties;
 using Carbon.Economy.Currency;
 using Carbon.Items.Containers;
 using FluentAssertions;
 using Xunit;
 using Hero = Carbon.Host.Tests.RiftWorldFixture.Hero;
-using Carbon.Economy.Bounties;
 
 namespace Carbon.Host.Tests;
 

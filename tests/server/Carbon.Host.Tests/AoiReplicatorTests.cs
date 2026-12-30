@@ -1,21 +1,21 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Linq;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Players;
+using Carbon.Application.World.Projectiles;
 using Carbon.Application.World.Replication;
-using Carbon.Combat.Statuses.Config;
+using Carbon.Application.World.Replication.Messages;
 using Carbon.Combat.Statuses;
+using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using FluentAssertions;
 using Xunit;
-using Carbon.Application.World.Projectiles;
-using Carbon.Application.World.Players;
 
 namespace Carbon.Host.Tests;
 

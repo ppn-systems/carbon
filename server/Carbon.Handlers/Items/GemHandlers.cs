@@ -59,8 +59,8 @@ public sealed class GemHandlers
     [PacketRateLimit(10, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleSetGemAsync(IPacketContext<SetGem> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.SetGem, (connId, req) =>
-            _forge.Resolve(connId).SubmitSetGemAsync(connId, req.SlotIndex, req.SocketIndex, req.GemSlotIndex));
+        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.SetGem, _forge, static (forge, connId, req) =>
+            forge.Resolve(connId).SubmitSetGemAsync(connId, req.SlotIndex, req.SocketIndex, req.GemSlotIndex));
 
     /// <summary>Takes a gem out.</summary>
     [PacketOpcode(ItemOpCode.RemoveGem)]
@@ -68,8 +68,8 @@ public sealed class GemHandlers
     [PacketRateLimit(10, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleRemoveGemAsync(IPacketContext<RemoveGem> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.RemoveGem, (connId, req) =>
-            _forge.Resolve(connId).SubmitRemoveGemAsync(connId, req.SlotIndex, req.SocketIndex));
+        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.RemoveGem, _forge, static (forge, connId, req) =>
+            forge.Resolve(connId).SubmitRemoveGemAsync(connId, req.SlotIndex, req.SocketIndex));
 
     /// <summary>Cuts a rough gem.</summary>
     [PacketOpcode(ItemOpCode.CutGem)]
@@ -77,8 +77,8 @@ public sealed class GemHandlers
     [PacketRateLimit(10, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleCutGemAsync(IPacketContext<CutGem> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.CutGem, (connId, req) =>
-            _forge.Resolve(connId).SubmitCutGemAsync(connId, req.SlotIndex));
+        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.CutGem, _forge, static (forge, connId, req) =>
+            forge.Resolve(connId).SubmitCutGemAsync(connId, req.SlotIndex));
 
     /// <summary>Combines gems.</summary>
     [PacketOpcode(ItemOpCode.CombineGems)]
@@ -86,6 +86,6 @@ public sealed class GemHandlers
     [PacketRateLimit(10, 5, PolicyId = Budget)]
     [PacketTimeout(5_000)]
     public ValueTask HandleCombineGemsAsync(IPacketContext<CombineGems> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.CombineGems, (connId, req) =>
-            _forge.Resolve(connId).SubmitCombineGemsAsync(connId, req.SlotIndex));
+        PacketReplies.ExecuteMutationAsync(context, _transports, ItemOpCode.CombineGems, _forge, static (forge, connId, req) =>
+            forge.Resolve(connId).SubmitCombineGemsAsync(connId, req.SlotIndex));
 }

@@ -2,13 +2,13 @@
 
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Application.Data.Stores.World;
 using Carbon.Maps.Days;
 
 namespace Carbon.Application.World.Persistence;
 
 /// <summary>Moves one world's clock between the world and its store (ADR-200 D2).</summary>
-internal sealed class KeptClock(Lock gate, IWorldClockStore store, string worldId, ClockedSky sky)
+internal sealed class KeptClock(Lock gate, WorldClockStore store, string worldId, ClockedSky sky)
 {
     /// <summary>Takes up the kept clock at boot; a new world keeps the one it begins with.</summary>
     public async Task RestoreAsync(CancellationToken ct)

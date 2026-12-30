@@ -4,9 +4,9 @@ using System.Numerics;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Creatures.Pets;
+using Carbon.Primitives.Time;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
-using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Pets;
 

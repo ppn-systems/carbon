@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Host.Tests.Fakes;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -8,7 +7,6 @@ using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Permissions;
-using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.Commands;
 using Carbon.Application.Permissions;
@@ -16,7 +14,8 @@ using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Identity.SignIn;
 using Carbon.Contracts.Social.Commands;
 using Carbon.Host.Configuration;
-using Carbon.Infrastructure.Security;
+using Carbon.Host.Security;
+using Carbon.Host.Tests.Fakes;
 using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
@@ -196,10 +195,9 @@ public sealed class OperatorShutdownTests
     [Fact]
     public async Task SignIn_WhileTheServerCloses_IsRefused_ByPasswordAndByRememberedToken()
     {
-        InMemoryRememberTokenStore tokens = new();
-        using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
-        using Carbon.Infrastructure.Persistence.PersistenceStores stores = await database.OpenWithSchemaAsync();
-        using TestAccounts auth = new(stores.Accounts, stores.Characters, new Pbkdf2PasswordHasher(), rememberTokens: tokens);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
+        using TestAccounts auth = new(stores.Accounts, stores.Characters, new Pbkdf2PasswordHasher(), rememberTokens: stores.RememberTokens);
         AuthOutcome registered = await auth.Registration.RegisterAsync("closer", "secret-pass-1", WireProtocol.Version, null);
         RememberTokenIssue issued = await auth.RememberTokens.IssueAsync(registered.AccountId);
 
@@ -235,8 +233,8 @@ public sealed class OperatorShutdownTests
             OutboundSink = Substitute.For<ICommandOutboundSink>(),
             Authorization = authorization,
             RoleTracker = new ConnectionRoleTracker(authorization),
-            Accounts = Substitute.For<IAccountStore>(),
-            RememberTokens = new InMemoryRememberTokenStore(),
+            Accounts = TestWorld.EphemeralDatabase.Accounts,
+            RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,
             ServerLifecycle = lifecycle,
             StopCountdown = countdown,
             ServerStatus = status,

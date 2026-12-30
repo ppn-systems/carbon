@@ -1,17 +1,15 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Core;
-using Carbon.Testing;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
-using Carbon.Abstractions.Persistence;
 using Carbon.Application.Chat;
 using Carbon.Application.Commands;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Maps.Environment;
@@ -20,6 +18,7 @@ using Carbon.Contracts.Social.Commands;
 using Carbon.Creatures.Spawning.Config;
 using Carbon.Maps.Generators;
 using Carbon.Primitives.Random;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -157,8 +156,8 @@ public sealed class LunarAndBloodMoonTests
             OutboundSink = world.Sinks.Commands,
             Authorization = auth,
             RoleTracker = tracker,
-            Accounts = NSubstitute.Substitute.For<IAccountStore>(),
-            RememberTokens = new InMemoryRememberTokenStore(),
+            Accounts = TestWorld.EphemeralDatabase.Accounts,
+            RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,
             Logger = NullLogger.Instance,
             Time = clock,
         });

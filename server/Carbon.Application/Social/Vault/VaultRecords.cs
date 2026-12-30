@@ -4,14 +4,14 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
-using Carbon.Application.Persistence;
+using Carbon.Application.Data.Stores.Social;
 using Carbon.Contracts.Social;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.Social.Vault;
 
-/// <summary>The saved side of the vault: what can be read for a member, and the commit whose answer may be lost.</summary>
-internal sealed partial class VaultRecords(IGuildVaultStore store, ILogger logger, TimeProvider time)
+/// <summary>The saved side of the vault: what can be read for a member, and atomic commits.</summary>
+internal sealed partial class VaultRecords(GuildVaultStore store, ILogger logger)
 {
     public Task<GuildVaultRecord> LoadAsync(Guid guildId) => store.LoadAsync(guildId);
 
@@ -47,19 +47,19 @@ internal sealed partial class VaultRecords(IGuildVaultStore store, ILogger logge
         }
     }
 
-    /// <summary>Commits, and finds out what happened when the answer is lost: the reply waits until it is known.</summary>
+    /// <summary>Commits the vault operation atomically.</summary>
     public async Task<bool> CommitAsync(GuildVaultCommit commit)
     {
-        return await LostAnswerCommit.CommitAsync(
-            async () =>
-            {
-                await store.CommitAsync(commit).ConfigureAwait(false);
-                return true;
-            },
-            () => store.IsCommittedAsync(commit.OperationId),
-            static found => found,
-            ex => this.Failed(commit.GuildId, ex),
-            time).ConfigureAwait(false);
+        try
+        {
+            await store.CommitAsync(commit).ConfigureAwait(false);
+            return true;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            this.Failed(commit.GuildId, ex);
+            return false;
+        }
     }
 
     public void Failed(Guid guildId, Exception exception) => LogFailure(logger, guildId, exception);

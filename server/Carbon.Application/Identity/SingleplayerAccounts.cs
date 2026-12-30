@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.Data.Stores.Identity;
 using Carbon.Contracts.Identity.SignIn;
 
 namespace Carbon.Application.Identity;
@@ -15,7 +16,7 @@ namespace Carbon.Application.Identity;
 /// </summary>
 public sealed class SingleplayerAccounts
 {
-    private readonly IAccountStore _accounts;
+    private readonly AccountStore _accounts;
     private readonly PasswordChecker _passwords;
     private readonly IWorldDoor _door;
     private readonly string? _secret;
@@ -27,7 +28,7 @@ public sealed class SingleplayerAccounts
     /// <param name="door">The door of this server.</param>
     /// <param name="secret">The secret of this launch of a local world; <see langword="null"/> on a public server.</param>
     /// <param name="time">The clock a new account is stamped with.</param>
-    public SingleplayerAccounts(IAccountStore accounts, PasswordChecker passwords, IWorldDoor door, string? secret, TimeProvider time)
+    public SingleplayerAccounts(AccountStore accounts, PasswordChecker passwords, IWorldDoor door, string? secret, TimeProvider time)
     {
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         _passwords = passwords ?? throw new ArgumentNullException(nameof(passwords));

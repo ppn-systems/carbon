@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Abstractions.Persistence;
+using Carbon.Application.Data.Stores.Identity;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Death;
@@ -33,7 +33,7 @@ internal sealed class ConflictParts
             new Death.LifeEnding(
                 LivesOf(built.Dependencies),
                 () => built.Ground.Environment.ComputeDayNumber(built.Ground.Clock.CurrentTick, built.Dependencies.TickRate),
-                built.Character.Changes, this.Spectators));
+                built.Character.Changes, this.Spectators, built.Dependencies.AfterLifeEnded));
 
         Bouts.BoutDefeat defeat = new(built.Defence.Duels, built.Arena.Warfield);
         this.BoutStrikes = new BoutStrike(
@@ -109,7 +109,7 @@ internal sealed class ConflictParts
     internal SurvivalEvents SurvivalEvents { get; }
 
     // A world of one life that cannot store an end must not start: the fallen would come back.
-    private static ILifeStore? LivesOf(AuthoritativeWorldDependencies dependencies) =>
+    private static CharacterStore? LivesOf(AuthoritativeWorldDependencies dependencies) =>
         !dependencies.Rules.IsOneLife
             ? null
             : dependencies.Lives ?? throw new InvalidOperationException("A world of one life needs a store that keeps a life's end.");

@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Core;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Application.World.Core;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Shapes;
 using Carbon.Simulation.ECS;

@@ -356,7 +356,7 @@ public sealed class TradingRecordingTests
             {
                 WorldSeed = worldSeed,
                 Economy = s_economy,
-                TraderStock = new InMemoryTraderStockStore(),
+                TraderStock = TestWorld.EphemeralDatabase.TraderStocks,
                 Time = _clock,
                 Entropy = TestGameplayEntropy.Create(Secret),
             });

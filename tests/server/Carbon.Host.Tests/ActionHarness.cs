@@ -1,35 +1,35 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Core;
+using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Gear;
-using Carbon.Items.Serialization;
-using Carbon.Maps.Data;
-using Carbon.Maps.Biomes;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Common.Characters;
-using Carbon.Contracts.Entities.Vitals;
-using Carbon.Testing;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Projectiles;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Stamina;
 using Carbon.Combat.Cooldowns;
 using Carbon.Combat.Statuses;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Entities.Vitals;
 using Carbon.Data.Registry;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Items.Serialization;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Data;
 using Carbon.Progression.Characters;
-using Carbon.Simulation.ECS.Components;
-using Carbon.Simulation.ECS;
-using Carbon.Simulation.World;
-using FluentAssertions;
 using Carbon.Progression.Skills;
+using Carbon.Simulation.ECS;
+using Carbon.Simulation.ECS.Components;
+using Carbon.Simulation.World;
+using Carbon.Testing;
+using FluentAssertions;
 
 namespace Carbon.Host.Tests;
 

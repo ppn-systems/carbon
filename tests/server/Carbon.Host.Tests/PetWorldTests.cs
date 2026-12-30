@@ -1,28 +1,28 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Combat.Duels;
 using System;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Progression.Quests;
-using Carbon.Progression.Achievements;
-using Carbon.Application.World.WorldBoss;
-using Carbon.Abstractions.Social;
-using Carbon.Creatures.Components;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.WorldBoss;
+using Carbon.Combat.Duels;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Entities.Pets;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures;
+using Carbon.Creatures.Components;
 using Carbon.Creatures.Pets;
-using Carbon.Items.Definitions;
 using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
+using Carbon.Progression.Achievements;
+using Carbon.Progression.Quests;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using FluentAssertions;

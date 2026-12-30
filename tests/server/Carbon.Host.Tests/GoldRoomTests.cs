@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Economy.Vault;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -11,6 +10,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Mail;
 using Carbon.Economy.Currency;
+using Carbon.Economy.Vault;
 using Carbon.Items.Containers;
 using FluentAssertions;
 using Xunit;
@@ -33,23 +33,23 @@ public sealed class GoldRoomTests
     }
 
     [Theory]
-    [OnEachProvider(false, Away.Online)]
-    [OnEachProvider(false, Away.Offline)]
-    [OnEachProvider(false, Away.EnteredAgain)]
-    [OnEachProvider(true, Away.Online)]
-    public async Task SendMail_WhoseWalletFillsWhileHeld_KeepsRoomForWhatAFailureGivesBack(DatabaseProvider provider, bool commit, Away away)
+    [InlineData(false, Away.Online)]
+    [InlineData(false, Away.Offline)]
+    [InlineData(false, Away.EnteredAgain)]
+    [InlineData(true, Away.Online)]
+    public async Task SendMail_WhoseWalletFillsWhileHeld_KeepsRoomForWhatAFailureGivesBack(bool commit, Away away)
     {
-        using MailFixture f = await MailFixture.CreateAsync(provider).ConfigureAwait(true);
+        using MailFixture f = await MailFixture.CreateAsync().ConfigureAwait(true);
         CharacterRecord ann = await f.JoinAsync(Ann, "Ann", Gold).ConfigureAwait(true);
         await f.JoinAsync(Bob, "Bob").ConfigureAwait(true);
         if (!commit)
         {
-            await f.BreakAsync("mails", "INSERT").ConfigureAwait(true);
+            f.Break("mails", "INSERT");
         }
 
         // 100 of gold and 22 of postage leave the wallet.
         const long taken = 122L;
-        (Task entered, TaskCompletionSource release) = f.Store.HoldNextCommit();
+        (Task entered, TaskCompletionSource release) = f.HoldNextCommit();
         Task pending = f.Mail.SendAsync(Ann, "Bob", string.Empty, 100L, []).AsTask();
         await f.UntilAsync(entered).ConfigureAwait(true);
 
@@ -62,18 +62,18 @@ public sealed class GoldRoomTests
     }
 
     [Theory]
-    [OnEachProvider(Away.Online)]
-    [OnEachProvider(Away.Offline)]
-    [OnEachProvider(Away.EnteredAgain)]
-    public async Task MailClaim_WhoseWalletFillsWhileHeld_KeepsRoomForTheLettersGold(DatabaseProvider provider, Away away)
+    [InlineData(Away.Online)]
+    [InlineData(Away.Offline)]
+    [InlineData(Away.EnteredAgain)]
+    public async Task MailClaim_WhoseWalletFillsWhileHeld_KeepsRoomForTheLettersGold(Away away)
     {
-        using MailFixture f = await MailFixture.CreateAsync(provider).ConfigureAwait(true);
+        using MailFixture f = await MailFixture.CreateAsync().ConfigureAwait(true);
         await f.JoinAsync(Ann, "Ann", Gold).ConfigureAwait(true);
         CharacterRecord bob = await f.JoinAsync(Bob, "Bob", 5L).ConfigureAwait(true);
         (await f.SendAsync(Ann, "Bob", 100L).ConfigureAwait(true)).Should().Be(MailResultCode.Ok);
         long id = (await f.InboxAsync(Bob).ConfigureAwait(true)).Mails.Single().MailId;
 
-        (Task entered, TaskCompletionSource release) = f.Store.HoldNextCommit();
+        (Task entered, TaskCompletionSource release) = f.HoldNextCommit();
         Task pending = f.Mail.CommandAsync(Bob, MailRequestKind.Claim, id).AsTask();
         await f.UntilAsync(entered).ConfigureAwait(true);
         long cap = FillWhileHeld(f.World, bob, away, 100L);
@@ -85,11 +85,11 @@ public sealed class GoldRoomTests
     }
 
     [Theory]
-    [OnEachProvider(AuctionRequestKind.Create)]
-    [OnEachProvider(AuctionRequestKind.Buy)]
-    public async Task Auction_WhoseWalletFillsBeforeAFailedCommit_GetsTheFeeOrThePriceBack(DatabaseProvider provider, AuctionRequestKind kind)
+    [InlineData(AuctionRequestKind.Create)]
+    [InlineData(AuctionRequestKind.Buy)]
+    public async Task Auction_WhoseWalletFillsBeforeAFailedCommit_GetsTheFeeOrThePriceBack(AuctionRequestKind kind)
     {
-        using AuctionFixture f = await AuctionFixture.CreateAsync(provider).ConfigureAwait(true);
+        using AuctionFixture f = await AuctionFixture.CreateAsync().ConfigureAwait(true);
         CharacterRecord ann = await f.JoinAsync(Ann, "Ann", Gold, (0, new ItemSlot(f.Sword, 1, 7UL, 5f))).ConfigureAwait(true);
         CharacterRecord bob = await f.JoinAsync(Bob, "Bob", Gold).ConfigureAwait(true);
         long id = 0L;
@@ -99,27 +99,26 @@ public sealed class GoldRoomTests
             id = f.Sink.Own(Ann).Listings.Single().ListingId;
         }
 
-        await f.Database.BreakAsync("characters", "UPDATE")
-            .ConfigureAwait(true);
+        f.Database.Break("characters", "UPDATE");
         (ulong actor, CharacterRecord record, long taken) = kind == AuctionRequestKind.Buy ? (Bob, bob, 100L) : (Ann, ann, 20L);
-        (Task entered, TaskCompletionSource release) = f.Store.HoldNextCommit();
+        (Task entered, TaskCompletionSource release) = f.HoldNextCommit();
         Task pending = kind == AuctionRequestKind.Buy ? f.Command(Bob, kind, id, 100L) : f.Create(Ann, 0, 1_000L);
         await f.UntilAsync(entered).ConfigureAwait(true);
         long cap = FillWhileHeld(f.World, record, Away.Online, taken);
         release.SetResult();
         await f.PumpAsync(pending).ConfigureAwait(true);
         f.Sink.Last(actor).Result.Should().Be(AuctionResultCode.StorageFailed);
-        await f.Database.RepairAsync("characters").ConfigureAwait(true);
+        f.Database.Repair();
 
         await AssertSettled(f.World, record.Id, Away.Online, cap, f.PumpAsync, f.SavedAsync).ConfigureAwait(true);
     }
 
     [Theory]
-    [OnEachProvider(Away.Online)]
-    [OnEachProvider(Away.Offline)]
-    public async Task AuctionClaim_WhoseWalletFillsWhileHeld_KeepsRoomForTheProceeds(DatabaseProvider provider, Away away)
+    [InlineData(Away.Online)]
+    [InlineData(Away.Offline)]
+    public async Task AuctionClaim_WhoseWalletFillsWhileHeld_KeepsRoomForTheProceeds(Away away)
     {
-        using AuctionFixture f = await AuctionFixture.CreateAsync(provider).ConfigureAwait(true);
+        using AuctionFixture f = await AuctionFixture.CreateAsync().ConfigureAwait(true);
         CharacterRecord ann = await f.JoinAsync(Ann, "Ann", Gold, (0, new ItemSlot(f.Sword, 1, 7UL, 5f))).ConfigureAwait(true);
         await f.JoinAsync(Bob, "Bob", Gold).ConfigureAwait(true);
         (await f.ListAsync(Ann, 0, 1_000L).ConfigureAwait(true)).Should().Be(AuctionResultCode.Ok);
@@ -127,7 +126,7 @@ public sealed class GoldRoomTests
         (await f.RunAsync(Bob, AuctionRequestKind.Buy, id, 1_000L).ConfigureAwait(true)).Should().Be(AuctionResultCode.Ok);
         long before = f.Gold(Ann);
 
-        (Task entered, TaskCompletionSource release) = f.Store.HoldNextCommit();
+        (Task entered, TaskCompletionSource release) = f.HoldNextCommit();
         Task pending = f.Command(Ann, AuctionRequestKind.Claim, id);
         await f.UntilAsync(entered).ConfigureAwait(true);
 
@@ -140,23 +139,22 @@ public sealed class GoldRoomTests
     }
 
     [Theory]
-    [OnEachProvider(false, Away.Online)]
-    [OnEachProvider(false, Away.Offline)]
-    [OnEachProvider(true, Away.Online)]
-    public async Task GuildDonation_WhoseWalletFillsWhileHeld_KeepsRoomForWhatAFailureGivesBack(DatabaseProvider provider, bool commit, Away away)
+    [InlineData(false, Away.Online)]
+    [InlineData(false, Away.Offline)]
+    [InlineData(true, Away.Online)]
+    public async Task GuildDonation_WhoseWalletFillsWhileHeld_KeepsRoomForWhatAFailureGivesBack(bool commit, Away away)
     {
-        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(provider).ConfigureAwait(true);
+        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync().ConfigureAwait(true);
         CharacterRecord ann = await f.JoinWorldAsync(Ann, "Ann", Gold).ConfigureAwait(true);
         await f.FoundAsync(Ann).ConfigureAwait(true);
         await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
         long before = f.Gold(Ann);
         if (!commit)
         {
-            await f.Database.BreakAsync("guilds", "UPDATE")
-                .ConfigureAwait(true);
+            f.Database.Break("guilds", "UPDATE");
         }
 
-        (Task entered, TaskCompletionSource release) = f.Vault.HoldNextCommit();
+        (Task entered, TaskCompletionSource release) = f.HoldNextCommit();
         Task pending = f.Start(Ann, GuildVaultAction.Donate, gold: 200L);
         await f.UntilAsync(entered).ConfigureAwait(true);
         long cap = FillWhileHeld(f.World, ann, away, 200L);
@@ -164,7 +162,7 @@ public sealed class GoldRoomTests
         await f.PumpAsync(pending).ConfigureAwait(true);
         if (!commit)
         {
-            await f.Database.RepairAsync("guilds").ConfigureAwait(true);
+            f.Database.Repair();
         }
 
         long expected = commit ? cap - 200L : away == Away.Offline ? before : cap;

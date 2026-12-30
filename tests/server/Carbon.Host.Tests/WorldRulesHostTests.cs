@@ -5,15 +5,12 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
-using Carbon.Contracts.Maps.Farming;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common.Seasons;
+using Carbon.Contracts.Maps.Farming;
 using Carbon.Host.Composition;
 using Carbon.Host.Configuration;
-using Carbon.Infrastructure.Config;
-using Carbon.Infrastructure.Configuration;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -27,11 +24,7 @@ public sealed class WorldRulesHostTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("carbon-world-rules").FullName;
 
-    public void Dispose()
-    {
-        SqliteConnection.ClearAllPools();
-        Directory.Delete(_root, recursive: true);
-    }
+    public void Dispose() => Directory.Delete(_root, recursive: true);
 
     [Fact]
     public void Load_StandardRules_ServesTheDocumentsAsTheyAre()
@@ -114,8 +107,7 @@ public sealed class WorldRulesHostTests : IDisposable
     private ServerLaunch Launch(params (string Rule, string Word)[] rules)
     {
         Dictionary<string, string> env = rules.ToDictionary(rule => "CARBON_SINGLEPLAYER_" + rule.Rule, rule => rule.Word);
-        env["CARBON_DB_PROVIDER"] = "sqlite";
-        env["CARBON_DB_CONNECTION"] = $"Data Source={Path.Combine(_root, "world.db")}";
+        env["CARBON_DB_DIR"] = Path.Combine(_root, "db");
         return LaunchReader.Read(new HostRuntimeOptions(), env.GetValueOrDefault, ["--singleplayer"]);
     }
 }

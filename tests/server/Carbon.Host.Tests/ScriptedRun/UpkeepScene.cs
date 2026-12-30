@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
@@ -34,8 +33,8 @@ internal sealed class UpkeepScene(TranscriptSink text, ManualClock clock, GameEc
 
     public async Task PlayAsync(ICollection<string> marks)
     {
-        using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(false);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         await _yard.OpenAsync(stores).ConfigureAwait(false);
         _owner = await _yard.CreateAsync(
             "Keeper", creative: false,

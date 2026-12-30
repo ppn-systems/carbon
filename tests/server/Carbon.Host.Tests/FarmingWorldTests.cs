@@ -7,12 +7,12 @@ using System.Linq;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Mail;
+using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
-using Carbon.Application.World.Sleep;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Sleep;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Items.Mail;
@@ -22,18 +22,17 @@ using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Farming.S2C;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
-using Carbon.Simulation.ECS;
-using Carbon.Simulation.ECS.Components;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Farming;
 using Carbon.Maps.Weather;
+using Carbon.Simulation.ECS;
+using Carbon.Simulation.ECS.Components;
 using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
@@ -139,12 +138,11 @@ public sealed partial class FarmingWorldTests
         f.Sync(Owner, x, y).Crop.Should().Be(CropKind.Wheat);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Store_SavesLoadsAndDeletesAPlotWithItsChunkAndCharacter(DatabaseProvider provider)
+    [Fact]
+    public async Task Store_SavesLoadsAndDeletesAPlotWithItsChunkAndCharacter()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         Fixture f = new(stores: stores);
         (int x, int y) = f.PlotWithWheat();
         await f.Flush().ConfigureAwait(true);
@@ -479,8 +477,8 @@ public sealed partial class FarmingWorldTests
     [Fact]
     public async Task HarvestAndCommit_AskingWhileTheSaveWaitsItsTurn_ShareOneSave()
     {
-        HeldHuntStore hunts = new();
-        Fixture f = new(hunts: hunts);
+        using HeldHuntStore hunts = new();
+        Fixture f = new(hunts: hunts.Store);
         (int x, int y) = f.RipeWheat();
         await f.Flush().ConfigureAwait(true);
         await f.StartHuntAsync().ConfigureAwait(true);
@@ -504,32 +502,37 @@ public sealed partial class FarmingWorldTests
         await commit!.ConfigureAwait(true);
     }
 
-    private sealed class HeldHuntStore : ITreasureHuntStore
+    private sealed class HeldHuntStore : IDisposable
     {
+        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
+
+        public HeldHuntStore()
+        {
+            _db.AsyncWriteGate = async (_, op, ct) =>
+            {
+                if (op == "UPSERT" && this.Hold is { } hold)
+                {
+                    this.Hold = null;
+                    this.Held.SetResult();
+                    await hold.Task.WaitAsync(ct).ConfigureAwait(false);
+                }
+            };
+        }
+
+        public TreasureHuntStore Store => _db.TreasureHunts;
+
         public TaskCompletionSource? Hold { get; set; }
 
         public TaskCompletionSource Held { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public Task<TreasureHuntRecord?> LoadAsync(Guid characterId, CancellationToken ct = default) => Task.FromResult<TreasureHuntRecord?>(null);
-
-        public async Task UpsertAsync(TreasureHuntRecord record, CancellationToken ct = default)
-        {
-            if (this.Hold is { } hold)
-            {
-                this.Hold = null;
-                this.Held.SetResult();
-                await hold.Task.ConfigureAwait(false);
-            }
-        }
-
-        public Task DeleteAsync(Guid characterId, CancellationToken ct = default) => Task.CompletedTask;
+        public void Dispose() => _db.Dispose();
     }
 
     [Fact]
     public async Task OwedTraveller_WhoseHuntIsNotSaved_KeepsTheChunksBackToo()
     {
-        BrokenHuntStore hunts = new();
-        Fixture f = new(hunts: hunts);
+        using BrokenHuntStore hunts = new();
+        Fixture f = new(hunts: hunts.Store);
         (int x, int y) = f.RipeWheat();
         await f.Flush().ConfigureAwait(true);
         hunts.Fails = true;
@@ -546,14 +549,16 @@ public sealed partial class FarmingWorldTests
         f.World.Chunks.Buildings.TryGetStructure(f.StandX + 3, f.StandY + 2, out _).Should().BeTrue("the plot is built and paid");
         Guid other = f.State(Other).SourceCharacter.Id;
         int before = f.Store.Commits.Count;
+        int beforeCharSaves = f.Store.CharacterSaves;
+        int beforeChunkSaves = f.Store.ChunkSaves;
 
         Func<Task> flush = f.Flush;
         await flush.Should().ThrowAsync<Exception>().ConfigureAwait(true);
 
         f.Store.Commits.Skip(before).SelectMany(c => c.Characters).Should().NotContain(
             c => c.Id == other, "what was exchanged is saved together, and the traveller waits for its hunt");
-        await f.Characters.DidNotReceiveWithAnyArgs().SaveBatchAsync(default!, default).ConfigureAwait(true);
-        await f.Chunks.DidNotReceiveWithAnyArgs().SaveBatchAsync(default!, default).ConfigureAwait(true);
+        f.Store.CharacterSaves.Should().Be(beforeCharSaves);
+        f.Store.ChunkSaves.Should().Be(beforeChunkSaves);
     }
 
     [Fact]
@@ -603,8 +608,8 @@ public sealed partial class FarmingWorldTests
     [Fact]
     public async Task Harvest_ByACharacterWhoseHuntIsNotSaved_KeepsThePlotBackWithTheBag()
     {
-        BrokenHuntStore hunts = new();
-        Fixture f = new(hunts: hunts);
+        using BrokenHuntStore hunts = new();
+        Fixture f = new(hunts: hunts.Store);
         (int x, int y) = f.RipeWheat();
         await f.Flush().ConfigureAwait(true);
         hunts.Fails = true;
@@ -705,16 +710,26 @@ public sealed partial class FarmingWorldTests
         window.BytesPerIteration.Should().BeLessThanOrEqualTo(ServerTickAllocationTests.MaxBytesPerTick, $"plots cost the tick nothing ({window})");
     }
 
-    private sealed class BrokenHuntStore : ITreasureHuntStore
+    private sealed class BrokenHuntStore : IDisposable
     {
+        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
+
+        public BrokenHuntStore()
+        {
+            _db.BeforeWriteHook = (_, op) =>
+            {
+                if (op == "UPSERT" && this.Fails)
+                {
+                    throw new IOException("disk gone");
+                }
+            };
+        }
+
+        public TreasureHuntStore Store => _db.TreasureHunts;
+
         public bool Fails { get; set; }
 
-        public Task<TreasureHuntRecord?> LoadAsync(Guid characterId, CancellationToken ct = default) => Task.FromResult<TreasureHuntRecord?>(null);
-
-        public Task UpsertAsync(TreasureHuntRecord record, CancellationToken ct = default) =>
-            this.Fails ? Task.FromException(new IOException("disk gone")) : Task.CompletedTask;
-
-        public Task DeleteAsync(Guid characterId, CancellationToken ct = default) => Task.CompletedTask;
+        public void Dispose() => _db.Dispose();
     }
 
     [Fact]
@@ -745,8 +760,8 @@ public sealed partial class FarmingWorldTests
         public const byte PumpkinSlot = 3;
         public const byte EmptySlot = 4;
 
-        private readonly PersistenceStores? _stores;
-        private readonly ITreasureHuntStore? _hunts;
+        private readonly CarbonDatabase? _stores;
+        private readonly TreasureHuntStore? _hunts;
         private readonly bool _weatherOn;
         private readonly bool _fields;
         private readonly int _plotLimit;
@@ -757,7 +772,7 @@ public sealed partial class FarmingWorldTests
 
         public RecordingOutboundSink Sink => _recording;
 
-        public Fixture(bool weather = false, bool creative = false, int plotLimit = 64, PersistenceStores? stores = null, TestSinks? sink = null, ITreasureHuntStore? hunts = null, bool fixedIds = false, bool fields = true)
+        public Fixture(bool weather = false, bool creative = false, int plotLimit = 64, CarbonDatabase? stores = null, TestSinks? sink = null, TreasureHuntStore? hunts = null, bool fixedIds = false, bool fields = true)
         {
             _ids = new()
             {
@@ -770,6 +785,7 @@ public sealed partial class FarmingWorldTests
             _plotLimit = plotLimit;
             _stores = stores;
             _sink = sink;
+            this.Store = new FarmPlotProbe(_db);
             this.Weather = WeatherRules.LoadFromJson(File.ReadAllText(Path.Combine(s_configDir, "weather.json")));
             this.World = this.Create();
             this.StandX = (int)MathF.Floor(this.World.DefaultSpawnWorldPosition.X / 32f);
@@ -780,15 +796,17 @@ public sealed partial class FarmingWorldTests
             this.World.StepFixedTick();
         }
 
+        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
+
         public AuthoritativeWorld World { get; private set; }
 
         public ManualClock Clock { get; } = new(new DateTimeOffset(2026, 6, 1, 12, 0, 0, TimeSpan.Zero));
 
-        public MemoryFarmPlotStore Store { get; } = new();
+        public FarmPlotProbe Store { get; }
 
-        public IChunkDeltaStore Chunks { get; } = Substitute.For<IChunkDeltaStore>();
+        public Carbon.Application.Data.Stores.World.ChunkDeltaStore Chunks => _db.ChunkDeltas;
 
-        public ICharacterStore Characters { get; } = Substitute.For<ICharacterStore>();
+        public CharacterStore Characters => _db.Characters;
 
         public WeatherRules Weather { get; }
 
@@ -1000,8 +1018,8 @@ public sealed partial class FarmingWorldTests
             {
                 ChunkDeltaStore = _stores?.ChunkDeltas ?? this.Chunks,
                 CharacterStore = _stores?.Characters ?? this.Characters,
-                FarmPlots = _stores?.FarmPlots ?? this.Store,
-                WorldRows = _stores?.WorldRows ?? this.Store,
+                FarmPlots = _stores?.FarmPlots ?? _db.FarmPlots,
+                WorldRows = _stores?.WorldRows ?? _db.WorldRows,
                 Farming = _fields ? rules : null,
                 FarmingOdds = FarmingRules.LoadOdds(File.ReadAllText(Path.Combine(s_configDir, "farming_odds.json"))),
                 Weather = _weatherOn ? this.Weather : null,
@@ -1012,5 +1030,62 @@ public sealed partial class FarmingWorldTests
                 Entropy = TestGameplayEntropy.Create(103UL),
             });
         }
+    }
+
+    private sealed class FarmPlotProbe
+    {
+        private readonly CarbonDatabase _db;
+
+        public FarmPlotProbe(CarbonDatabase db)
+        {
+            _db = db;
+            _db.WorldRows.AfterCommitHook = commit => this.Commits.Add(commit);
+            _db.BeforeWriteHook = (table, _) =>
+            {
+                if (table == "characters")
+                {
+                    this.CharacterSaves++;
+                }
+                else if (table == "world_chunk_deltas")
+                {
+                    this.ChunkSaves++;
+                }
+                else if (table == "world_rows" && this.Fails)
+                {
+                    throw new IOException("farm_plots store offline");
+                }
+            };
+            _db.AsyncWriteGate = async (table, _, ct) =>
+            {
+                if (table == "world_rows" && this.Hold is { } hold)
+                {
+                    this.Hold = null;
+                    this.Holding = true;
+                    try
+                    {
+                        await hold.WaitAsync(ct).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        this.Holding = false;
+                    }
+                }
+            };
+        }
+
+        public List<WorldRowsCommit> Commits { get; } = [];
+
+        public IReadOnlyDictionary<(int X, int Y), FarmPlotRecord> Rows =>
+            _db.FarmPlots.LoadAsync("overworld").GetAwaiter().GetResult().ToDictionary(p => (p.TileX, p.TileY));
+
+        public bool Fails { get; set; }
+
+        public Task? Hold { get; set; }
+
+        public bool Holding { get; private set; }
+
+        public int CharacterSaves { get; private set; }
+
+        public int ChunkSaves { get; private set; }
     }
 }

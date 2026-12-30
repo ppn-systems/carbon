@@ -4,7 +4,7 @@ using System;
 using System.Threading;
 using Carbon.Application.Commands;
 using Carbon.Application.Permissions;
-using Carbon.Host.Configuration;
+using Carbon.Host.Configuration.Reload;
 using Carbon.Host.Lifecycle;
 using Microsoft.Extensions.Logging;
 

@@ -3,8 +3,8 @@
 using System;
 using Carbon.Application.Identity;
 using Carbon.Application.World;
-using Carbon.Infrastructure.Configuration;
-using Carbon.Infrastructure.Security;
+using Carbon.Host.Launch;
+using Carbon.Host.Security;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Composition;
@@ -28,7 +28,7 @@ internal static class AccountStep
             worlds.Doors,
             new KickedAccounts(TimeProvider.System),
             TimeProvider.System);
-        AccountStores accounts = new(stores.Stores.Accounts, stores.Stores.Characters, stores.Stores.RememberTokens);
+        AccountStores accounts = new(stores.Database.Accounts, stores.Database.Characters, stores.Database.RememberTokens);
         NewCharacterContent content = new(
             () => world.DefaultWorld.ItemRules,
             () => world.DefaultWorld.Progression,

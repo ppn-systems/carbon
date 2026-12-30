@@ -1,17 +1,17 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Identity.Characters;
-using Carbon.Contracts.Social.Notices;
-using Carbon.Abstractions.Social;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Sessions;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Identity.Characters;
+using Carbon.Contracts.Social.Notices;
 
 namespace Carbon.Application.World;
 

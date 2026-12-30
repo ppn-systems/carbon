@@ -2,13 +2,12 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Application.World.Players;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World.Codex;
 using Carbon.Application.World;
 using Carbon.Application.World.Codex;
+using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Identity.Characters;
@@ -16,24 +15,22 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
+using Carbon.Progression.Achievements;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Progression.Achievements;
 
 namespace Carbon.Host.Tests;
 
 public sealed class CodexAndWardrobeServerTests
 {
-    [Theory]
-    [OnEachProvider]
-    public async Task CodexStore_RoundTripsKillsBiomesItemsAndWardrobe(DatabaseProvider provider)
+    [Fact]
+    public async Task CodexStore_RoundTripsKillsBiomesItemsAndWardrobe()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = database.Open();
-        await stores.Schema.EnsureAsync();
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
 
-        ICodexStore store = stores.Codex;
+        CodexStore store = stores.Codex;
         Guid charId = Guid.NewGuid();
         CharacterCodexRecord expected = new(
             charId,
@@ -52,18 +49,17 @@ public sealed class CodexAndWardrobeServerTests
         loaded.FishRecordsBlob.Should().Equal(expected.FishRecordsBlob);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task CodexCoordinator_KillBiomeItemAndWardrobe_EnforcesOwnershipAndPreservesStats(DatabaseProvider provider)
+    [Fact]
+    public async Task CodexCoordinator_KillBiomeItemAndWardrobe_EnforcesOwnershipAndPreservesStats()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = database.Open();
-        await stores.Schema.EnsureAsync();
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
 
-        IAccountStore accounts = database.Accounts;
-        ICharacterStore characters = database.Characters;
-        IChunkDeltaStore chunkDeltas = stores.ChunkDeltas;
-        InMemoryCodexStore codexStore = new();
+        AccountStore accounts = database.Accounts;
+        CharacterStore characters = database.Characters;
+        ChunkDeltaStore chunkDeltas = stores.ChunkDeltas;
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        CodexStore codexStore = db.Codex;
 
         Guid accountId = Guid.NewGuid();
         _ = await accounts.TryCreateAsync(new AccountRecord(
@@ -122,7 +118,7 @@ public sealed class CodexAndWardrobeServerTests
             GeneratorKind = "town_hub",
             ChunkDeltaStore = chunkDeltas,
             CharacterStore = characters,
-            WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunkDeltas),
+            WorldRows = TestWorld.EphemeralDatabase.WorldRows,
             CodexStore = codexStore,
         });
 

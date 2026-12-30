@@ -7,7 +7,6 @@ using System.Linq;
 using System.Numerics;
 using System.Text;
 using System.Text.RegularExpressions;
-using Carbon.Progression.Achievements;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
@@ -15,6 +14,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Creatures;
 using Carbon.Economy;
+using Carbon.Economy.Loot;
 using Carbon.Items.Catalog;
 using Carbon.Items.Components;
 using Carbon.Items.Containers;
@@ -24,11 +24,11 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
+using Carbon.Progression.Achievements;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.Networking;
 using Carbon.Testing;
 using FluentAssertions;
-using Carbon.Economy.Loot;
 
 namespace Carbon.Host.Tests;
 

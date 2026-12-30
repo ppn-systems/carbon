@@ -16,7 +16,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Mail;
 using Carbon.Economy;
 using Carbon.Host.Tests.Fakes;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
@@ -26,7 +25,6 @@ using Carbon.Survival.Food;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
-using Xunit;
 
 namespace Carbon.Host.Tests;
 
@@ -48,11 +46,25 @@ internal sealed class MailFixture : IDisposable
     {
     }
 
-    public static TheoryData<DatabaseProvider> Providers => TestDatabase.Providers;
+    private TaskCompletionSource? _commitEntered;
+    private TaskCompletionSource? _commitRelease;
 
-    public DatabaseProvider Provider => _database.Provider;
+    public int CallsUnderTheWorldLock { get; private set; }
 
-    public PersistenceStores Stores { get; private set; } = null!;
+    public List<long> Written { get; } = [];
+
+    public void Break(string table, string operation) => _database.Break(table, operation);
+
+    public void Repair() => _database.Repair();
+
+    public (Task Entered, TaskCompletionSource Release) HoldNextCommit()
+    {
+        _commitEntered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _commitRelease = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        return (_commitEntered.Task, _commitRelease);
+    }
+
+    public CarbonDatabase Stores { get; private set; } = null!;
 
     public WorldDirectory World { get; private set; } = null!;
 
@@ -66,7 +78,7 @@ internal sealed class MailFixture : IDisposable
 
     public ManualClock Time { get; private set; } = null!;
 
-    public GateMailStore Store { get; private set; } = null!;
+    public MailStore Store { get; private set; } = null!;
 
     public HeldModerationStore Moderation { get; private set; } = null!;
 
@@ -78,30 +90,64 @@ internal sealed class MailFixture : IDisposable
     public uint Wood => this.Economy.Items.ResolveId("wood_log");
 
     /// <summary>Starts a server; <paramref name="previous"/> gives it the database and clock of a stopped one.</summary>
-    public static async Task<MailFixture> CreateAsync(DatabaseProvider provider = DatabaseProvider.Sqlite, MailFixture? previous = null)
+    public static async Task<MailFixture> CreateAsync(MailFixture? previous = null)
     {
         MailFixture f = new()
         {
             Time = previous?.Time ?? new ManualClock(GuildVaultFixture.ClockStart),
             _ownsDatabase = previous is null,
-            _database = previous?._database ?? TestDatabase.Create(provider),
+            _database = previous?._database ?? TestDatabase.Create(),
         };
 
-        f.Stores = await f._database.OpenWithSchemaAsync().ConfigureAwait(true);
+        f.Stores = f._database.Open();
+        f.Stores.BeforeWriteHook = (table, _) =>
+        {
+            if (table == "mails" && f.World is not null && f.World.DefaultWorld.IsLockHeldByCurrentThread)
+            {
+                f.CallsUnderTheWorldLock++;
+            }
+        };
+        f.Stores.AsyncWriteGate = async (table, _, ct) =>
+        {
+            if (table == "mails" && f._commitRelease is { } commitRelease)
+            {
+                f._commitRelease = null;
+                f._commitEntered!.TrySetResult();
+                await commitRelease.Task.WaitAsync(ct).ConfigureAwait(false);
+            }
+        };
+        f.Stores.AfterWriteHook = (table, op) =>
+        {
+            if (table == "mails" && op == "INSERT")
+            {
+                f.Stores.Read(f.Written, static (snap, written) =>
+                {
+                    foreach (Carbon.Application.Data.Tables.Economy.MailMessage row in snap.Scan<long, Carbon.Application.Data.Tables.Economy.MailMessage>())
+                    {
+                        if (!written.Contains(row.MailId))
+                        {
+                            written.Add(row.MailId);
+                        }
+                    }
+
+                    return 0;
+                });
+            }
+        };
         f.World = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new RecordingOutboundSink()) with
         {
             ChunkDeltaStore = f.Stores.ChunkDeltas,
             CharacterStore = f.Stores.Characters,
-            WorldRows = new InMemoryWorldRowsStore(characters: f.Stores.Characters, chunks: f.Stores.ChunkDeltas),
+            WorldRows = f.Stores.WorldRows,
             Economy = f.Economy,
             FoodCatalog = LoadFood(),
             Logger = f.Log,
             Time = f.Time,
         });
         await f.World.InitializeAllFromStoreAsync().ConfigureAwait(true);
-        f.Store = new GateMailStore(f.Stores.Mail, () => f.World.DefaultWorld.IsLockHeldByCurrentThread);
-        f.Moderation = new HeldModerationStore(f.Stores.ChatModeration);
-        f.Chat = new ChatParts(new ChatRules(), new SocialDesk.Recorder(), f.Moderation, f.Time);
+        f.Store = f.Stores.Mail;
+        f.Moderation = new HeldModerationStore();
+        f.Chat = new ChatParts(new ChatRules(), new SocialDesk.Recorder(), f.Moderation.Store, f.Time);
         f.Mail = new MailService(
             f.Store, f.World.MailSteps, new MailPost(f.Sink, name => f._online.GetValueOrDefault(name)),
             new MailChatRules(f.Chat.Moderation, ["darn"]), () => f.Economy.Config.Mail, f.Log, f.Time);
@@ -210,8 +256,7 @@ internal sealed class MailFixture : IDisposable
     /// <summary>Reads the saved row past every cache.</summary>
     public async Task<(Dictionary<int, ItemSlot> Bag, long Gold)> SavedAsync(Guid characterId)
     {
-        using PersistenceStores fresh = _database.Open();
-        CharacterRecord record = (await fresh.Characters.FindByIdAsync(characterId).ConfigureAwait(true))!;
+        CharacterRecord record = (await _database.Characters.FindByIdAsync(characterId).ConfigureAwait(true))!;
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         InventoryBinaryCodec.TryDeserializeInto(record.InventoryBlob, bag).Should().BeTrue();
         Dictionary<int, ItemSlot> slots = [];
@@ -226,18 +271,9 @@ internal sealed class MailFixture : IDisposable
         return (slots, record.Gold);
     }
 
-    /// <summary>Makes the database refuse one kind of write to one table, until <see cref="RepairAsync"/>.</summary>
-    public Task BreakAsync(string table, string operation) => _database.BreakAsync(table, operation);
-
-    public Task RepairAsync(string table) => _database.RepairAsync(table);
-
-    public Task<long> ScalarAsync(string sql) => _database.ScalarAsync(sql);
-
-    public Task SqlAsync(string sql) => _database.ExecuteAsync(sql);
-
     public void Dispose()
     {
-        this.Stores.Dispose();
+        this.Moderation.Dispose();
         if (_ownsDatabase)
         {
             _database.Dispose();
@@ -324,95 +360,6 @@ internal sealed class MailFixture : IDisposable
             {
                 _lines.Add(formatter(state, exception) + exception);
             }
-        }
-    }
-
-    /// <summary>The mail store, able to hold a commit back or lose its answer; no call may hold the world lock.</summary>
-    internal sealed class GateMailStore(IMailStore inner, Func<bool> isWorldLocked) : IMailStore
-    {
-        private TaskCompletionSource? _release;
-        private TaskCompletionSource? _entered;
-
-        public bool LoseTheAnswer { get; set; }
-
-        public int CallsUnderTheWorldLock { get; private set; }
-
-        public (Task Entered, TaskCompletionSource Release) HoldNextCommit()
-        {
-            _entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
-            _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
-            return (_entered.Task, _release);
-        }
-
-        public Task ExpireAsync(long nowUnixMs, long keepMs, CancellationToken ct = default) => this.Seen().ExpireAsync(nowUnixMs, keepMs, ct);
-
-        public Task SweepAsync(long finishedBeforeUnixMs, CancellationToken ct = default) => this.Seen().SweepAsync(finishedBeforeUnixMs, ct);
-
-        public Task<MailRecipient?> FindRecipientAsync(string name, CancellationToken ct = default) => this.Seen().FindRecipientAsync(name, ct);
-
-        public Task<MailInbox> ListAsync(Guid characterId, int page, int pageSize, long nowUnixMs, CancellationToken ct = default) =>
-            this.Seen().ListAsync(characterId, page, pageSize, nowUnixMs, ct);
-
-        public Task<int> CountUnreadAsync(Guid characterId, long nowUnixMs, CancellationToken ct = default) =>
-            this.Seen().CountUnreadAsync(characterId, nowUnixMs, ct);
-
-        public Task<MailRecord?> FindAsync(Guid characterId, long mailId, long nowUnixMs, CancellationToken ct = default) =>
-            this.Seen().FindAsync(characterId, mailId, nowUnixMs, ct);
-
-        public Task<bool> MarkReadAsync(Guid characterId, long mailId, CancellationToken ct = default) =>
-            this.Seen().MarkReadAsync(characterId, mailId, ct);
-
-        public Task<MailResultCode> DeleteAsync(Guid characterId, long mailId, CancellationToken ct = default) =>
-            this.Seen().DeleteAsync(characterId, mailId, ct);
-
-        public Task<bool> IsCommittedAsync(Guid operationId, CancellationToken ct = default) => this.Seen().IsCommittedAsync(operationId, ct);
-
-        /// <summary>Gets the id of every letter written, in the order it was written.</summary>
-        public List<long> Written { get; } = [];
-
-        public async Task DeliverAsync(MailRecord mail, long nowUnixMs, CancellationToken ct = default)
-        {
-            await this.Seen().DeliverAsync(mail, nowUnixMs, ct).ConfigureAwait(false);
-            this.Written.Add(mail.MailId);
-        }
-
-        public Task<MailResultCode> SendAsync(MailSendCommit send, CancellationToken ct = default) =>
-            this.CommitAsync(async store =>
-            {
-                MailResultCode result = await store.SendAsync(send, ct).ConfigureAwait(false);
-                if (result == MailResultCode.Ok)
-                {
-                    this.Written.Add(send.Mail.MailId);
-                }
-
-                return result;
-            });
-
-        public Task<MailResultCode> ClaimAsync(MailClaimCommit claim, CancellationToken ct = default) =>
-            this.CommitAsync(store => store.ClaimAsync(claim, ct));
-
-        private async Task<MailResultCode> CommitAsync(Func<IMailStore, Task<MailResultCode>> commit)
-        {
-            IMailStore store = this.Seen();
-            if (_release is { } release)
-            {
-                _release = null;
-                _entered!.SetResult();
-                await release.Task.ConfigureAwait(false);
-            }
-
-            MailResultCode result = await commit(store).ConfigureAwait(false);
-            return this.LoseTheAnswer ? throw new IOException("The connection dropped after the commit.") : result;
-        }
-
-        private IMailStore Seen()
-        {
-            if (isWorldLocked())
-            {
-                this.CallsUnderTheWorldLock++;
-            }
-
-            return inner;
         }
     }
 }

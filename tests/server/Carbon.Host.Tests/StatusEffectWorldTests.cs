@@ -7,12 +7,12 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Abstractions.World.Snapshots;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 

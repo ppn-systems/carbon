@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Abstractions.Persistence;
 using Carbon.Application.Bounties;
+using Carbon.Application.Data.Stores.Progression;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Entropy;
 using Carbon.Creatures;
@@ -20,7 +20,7 @@ public sealed class SharedBounties
     /// <param name="entropy">What the daily boards are dealt with.</param>
     /// <param name="creatures">The monsters a contract can name, and where they spawn.</param>
     /// <param name="items">The items a contract can pay.</param>
-    public SharedBounties(IBountyStore store, GameplayEntropy entropy, CreatureContent creatures, ItemCatalog? items)
+    public SharedBounties(BountyStore store, GameplayEntropy entropy, CreatureContent creatures, ItemCatalog? items)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(entropy);

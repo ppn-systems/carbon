@@ -3,8 +3,8 @@
 using Carbon.Application.World;
 using Carbon.Handlers.Configuration;
 using Carbon.Handlers.Identity;
+using Carbon.Host.Configuration;
 using Carbon.Host.Networking;
-using Carbon.Infrastructure.Config;
 using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Networking;
 using Nalix.Framework.Injection;

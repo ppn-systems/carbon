@@ -1,33 +1,32 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Abstractions.World.Snapshots;
-using Carbon.Application.World.Core;
-using Carbon.Application.World.Smelting;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
+using Carbon.Application.World.Core;
+using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication;
+using Carbon.Application.World.Smelting;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Smelting;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Maps.Building.Placement;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Furnaces;
+using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
-using Carbon.Application.World.Hosting;
-using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication;
 using FluentAssertions;
 using Xunit;
 
@@ -128,11 +127,10 @@ public sealed class FurnaceWorldTests
         f.Structure().DoorState.Should().Be(DoorState.Closed);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Furnace_ContentsSurviveASaveAndRestart(DatabaseProvider provider)
+    [Fact]
+    public async Task Furnace_ContentsSurviveASaveAndRestart()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
+        using TestDatabase database = TestDatabase.Create();
         (int x, int y, uint ingot) = await RunFirstServerAsync(database).ConfigureAwait(true);
 
         using Fixture second = await Fixture.CreateAsync(database, placeFurnace: false).ConfigureAwait(true);
@@ -366,11 +364,11 @@ public sealed class FurnaceWorldTests
     private sealed class Fixture : IDisposable
     {
         private readonly TestDatabase _database;
-        private readonly PersistenceStores _stores;
+        private readonly CarbonDatabase _stores;
         private readonly bool _ownsDb;
         private readonly Guid _accountId = Guid.NewGuid();
 
-        private Fixture(TestDatabase database, bool ownsDb, PersistenceStores stores, GameEconomy economy)
+        private Fixture(TestDatabase database, bool ownsDb, CarbonDatabase stores, GameEconomy economy)
         {
             _database = database;
             _stores = stores;
@@ -381,7 +379,7 @@ public sealed class FurnaceWorldTests
             {
                 ChunkDeltaStore = stores.ChunkDeltas,
                 CharacterStore = this.Characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: this.Characters, chunks: stores.ChunkDeltas),
+                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
@@ -391,7 +389,7 @@ public sealed class FurnaceWorldTests
 
         public GameEconomy Economy { get; }
 
-        public ICharacterStore Characters { get; }
+        public CharacterStore Characters { get; }
 
         public AuthoritativeWorld World { get; }
 
@@ -412,8 +410,8 @@ public sealed class FurnaceWorldTests
         public static async Task<Fixture> CreateAsync(TestDatabase? database = null, bool placeFurnace = true)
         {
             bool owns = database is null;
-            database ??= TestDatabase.Create(DatabaseProvider.Sqlite);
-            PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+            database ??= TestDatabase.Create();
+            CarbonDatabase stores = database.Open();
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             Fixture fixture = new(database, owns, stores, economy);
             await fixture.World.InitializeFromStoreAsync().ConfigureAwait(true);

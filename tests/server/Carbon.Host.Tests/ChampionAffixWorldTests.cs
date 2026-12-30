@@ -6,6 +6,7 @@ using System.Linq;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
@@ -16,7 +17,6 @@ using Carbon.Creatures.Scaling;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Host.Tests;
 

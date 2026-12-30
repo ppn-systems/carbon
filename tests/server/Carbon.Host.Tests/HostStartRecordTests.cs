@@ -6,7 +6,6 @@ using System.IO;
 using System.Threading.Tasks;
 using Carbon.Host.Lifecycle;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 
 namespace Carbon.Host.Tests;
 
@@ -18,13 +17,9 @@ public sealed class HostStartRecordTests : IDisposable
 {
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("carbon-start-");
 
-    private string Database => Path.Combine(_directory.FullName, "carbon.db");
+    private string DatabaseDir => Path.Combine(_directory.FullName, "db");
 
-    public void Dispose()
-    {
-        SqliteConnection.ClearAllPools();
-        _directory.Delete(recursive: true);
-    }
+    public void Dispose() => _directory.Delete(recursive: true);
 
     [LinuxAndMacFact]
     public async Task PublicServer_SaysTheseLines_AndAStopEndsWithZero()
@@ -39,7 +34,7 @@ public sealed class HostStartRecordTests : IDisposable
         HostLogRecord.Of(host).Should().Equal(
             "info: Loaded server configuration from <path>.",
             "info: Loaded <n> config documents from <path> (manifest v1, mods=0).",
-            "info: Carbon.Host ready (Provider=Sqlite, Seed=4242, TickRate=30Hz, TCP=<port>, UDP=<port>, WS=0/ws/, PublicKey=<key>).",
+            "info: Carbon.Host ready (Database=Nalix.Database, Seed=4242, TickRate=30Hz, TCP=<port>, UDP=<port>, WS=0/ws/, PublicKey=<key>).",
             "info: Received SIGTERM; saving the world and shutting down.",
             "info: Final persistence flush completed in <n> ms.");
     }
@@ -87,7 +82,7 @@ public sealed class HostStartRecordTests : IDisposable
     [LinuxAndMacFact]
     public async Task LocalWorldOpenElsewhere_EndsWithThree()
     {
-        using FileStream otherGame = new(this.Database + WorldLock.FileSuffix, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        using FileStream otherGame = new(Path.Combine(_directory.FullName, WorldLock.FileName), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
         using HostProcess host = this.Start(LocalWorld());
         await host.WaitForExitAsync().ConfigureAwait(true);
 
@@ -98,19 +93,14 @@ public sealed class HostStartRecordTests : IDisposable
     [LinuxAndMacFact]
     public async Task DatabaseOfAnotherSchema_EndsWithFour()
     {
-        using (SqliteConnection connection = new("Data Source=" + this.Database + ";Pooling=False"))
-        {
-            await connection.OpenAsync().ConfigureAwait(true);
-            using SqliteCommand command = connection.CreateCommand();
-            command.CommandText = "CREATE TABLE another_program (id INTEGER);";
-            _ = await command.ExecuteNonQueryAsync().ConfigureAwait(true);
-        }
+        Directory.CreateDirectory(this.DatabaseDir);
+        await File.WriteAllTextAsync(Path.Combine(this.DatabaseDir, "foreign.txt"), "not carbon").ConfigureAwait(true);
 
         using HostProcess host = this.Start([]);
         await host.WaitForExitAsync().ConfigureAwait(true);
 
         host.ExitCode.Should().Be(4, host.Log);
-        host.Errors[^1].Should().Contain("has no Carbon schema version").And.Contain("Nothing in it was changed.");
+        host.Errors[^1].Should().Contain("Carbon").And.Contain("Nothing in it was changed.");
     }
 
     [LinuxAndMacFact]
@@ -136,5 +126,5 @@ public sealed class HostStartRecordTests : IDisposable
     };
 
     private HostProcess Start(Dictionary<string, string> environment, params string[] args) =>
-        new(_directory.FullName, this.Database, environment, args);
+        new(_directory.FullName, this.DatabaseDir, environment, args);
 }

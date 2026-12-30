@@ -7,13 +7,13 @@ SERVER_PID=""
 # Fails when the server ends or is not ready in time; either way it is still to be reported and stopped.
 server_start() { # $1 = scenario name, $2 = server env words
     local log="$WORK/$1.server.log" waited=0
-    rm -f "$WORK/world.db"*
+    rm -rf "$WORK/db"
     # A singleplayer server ends when its standard input does (its client's pipe): this one stays open.
     [[ -p "$WORK/stdin" ]] || mkfifo "$WORK/stdin"
     exec 9<>"$WORK/stdin"
     # The runtime writes its own crash report (every thread's stack) when the server dies of a signal or an exception.
     # shellcheck disable=SC2086 # env words are KEY=VALUE pairs from scenarios.txt
-    env CARBON_DB_PROVIDER=sqlite CARBON_DB_CONNECTION="Data Source=$WORK/world.db" \
+    env CARBON_DB_DIR="$WORK/db" \
         CARBON_WORLD_SEED="$SEED" CARBON_TCP_PORT="$BASE_PORT" CARBON_UDP_PORT="$((BASE_PORT + 1))" \
         CARBON_WS_PORT=0 DOTNET_DbgEnableMiniDump=1 DOTNET_DbgMiniDumpType=1 DOTNET_EnableCrashReport=1 \
         DOTNET_DbgMiniDumpName="$WORK/$1.dmp" $2 \

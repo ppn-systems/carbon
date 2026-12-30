@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
@@ -13,14 +12,13 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
-using Carbon.Maps.Data;
-using FluentAssertions;
-using NSubstitute;
-using Xunit;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Worlds;
 using Carbon.Testing;
+using FluentAssertions;
+using Xunit;
 
 namespace Carbon.Host.Tests;
 
@@ -56,11 +54,11 @@ public sealed class RightsAcrossWorldsTests
     [InlineData(false)]
     public async Task Flush_AfterAFailedWrite_LeavesTheOwnersLastWordInTheStore(bool grantFails)
     {
-        FlakyRights store = new();
+        using FlakyRights store = new();
         AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
         {
             Entropy = TestGameplayEntropy.Create(1UL),
-            BuildPermissions = store,
+            BuildPermissions = store.Store,
         });
         Vector2 spawn = world.DefaultSpawnWorldPosition;
         world.TryEnterWorld(Owner, Record(Guid.NewGuid(), "Owner", spawn, "overworld")).Status.Should().Be(OpStatus.Ok);
@@ -69,7 +67,7 @@ public sealed class RightsAcrossWorldsTests
         if (!grantFails)
         {
             await world.FlushDirtyPersistenceAsync();
-            store.Rows.Should().ContainSingle();
+            (await store.Store.LoadAllAsync()).Should().ContainSingle();
         }
 
         store.FailGrant = grantFails;
@@ -108,17 +106,13 @@ public sealed class RightsAcrossWorldsTests
         directory.ResolveForConnection(Friend).WorldId.Should().Be("caverns", "a living one stays where they logged out");
     }
 
-    private static WorldDirectory CreateDirectory()
-    {
-        IChunkDeltaStore chunks = Substitute.For<IChunkDeltaStore>();
-        ICharacterStore characters = Substitute.For<ICharacterStore>();
-        return new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new RecordingOutboundSink()) with
+    private static WorldDirectory CreateDirectory() =>
+        new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new RecordingOutboundSink()) with
         {
-            ChunkDeltaStore = chunks,
-            CharacterStore = characters,
-            WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
+            ChunkDeltaStore = TestWorld.EphemeralDatabase.ChunkDeltas,
+            CharacterStore = TestWorld.EphemeralDatabase.Characters,
+            WorldRows = TestWorld.EphemeralDatabase.WorldRows,
         });
-    }
 
     private static CharacterRecord Record(Guid id, string name, Vector2 at, string worldId) => new(
         id, Guid.NewGuid(), name, 1, default, at.X, at.Y, 100f, 100f, 0,
@@ -156,39 +150,36 @@ public sealed class RightsAcrossWorldsTests
     private static Task<OpStatus> OpenAsync(WorldDirectory directory, int tileX, int tileY) =>
         RunAsync(directory, directory.ResolveForConnection(Friend).Storage.SubmitChestOpenAsync(Friend, tileX, tileY, true));
 
-    private sealed class FlakyRights : IBuildPermissionStore
+    private sealed class FlakyRights : IDisposable
     {
-        public HashSet<(ulong Owner, ulong Guest)> Rows { get; } = [];
+        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
+
+        public FlakyRights()
+        {
+            _db.BeforeWriteHook = (_, op) =>
+            {
+                if (op == "GRANT" && this.FailGrant)
+                {
+                    this.FailGrant = false;
+                    throw new InvalidOperationException("permission store down");
+                }
+
+                if (op == "REVOKE" && this.FailRevoke)
+                {
+                    this.FailRevoke = false;
+                    throw new InvalidOperationException("permission store down");
+                }
+            };
+        }
+
+        public BuildPermissionStore Store => _db.BuildPermissions;
+
+        public IReadOnlyList<(ulong Owner, ulong Guest)> Rows => _db.BuildPermissions.LoadAllAsync().GetAwaiter().GetResult();
 
         public bool FailGrant { get; set; }
 
         public bool FailRevoke { get; set; }
 
-        public Task GrantAsync(ulong ownerId, ulong guestId, CancellationToken ct = default)
-        {
-            if (this.FailGrant)
-            {
-                this.FailGrant = false;
-                throw new InvalidOperationException("permission store down");
-            }
-
-            _ = this.Rows.Add((ownerId, guestId));
-            return Task.CompletedTask;
-        }
-
-        public Task RevokeAsync(ulong ownerId, ulong guestId, CancellationToken ct = default)
-        {
-            if (this.FailRevoke)
-            {
-                this.FailRevoke = false;
-                throw new InvalidOperationException("permission store down");
-            }
-
-            _ = this.Rows.Remove((ownerId, guestId));
-            return Task.CompletedTask;
-        }
-
-        public Task<IReadOnlyList<(ulong OwnerId, ulong GuestId)>> LoadAllAsync(CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<(ulong OwnerId, ulong GuestId)>>([.. this.Rows]);
+        public void Dispose() => _db.Dispose();
     }
 }

@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Pets;
 using System;
 using System.Numerics;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Core;
+using Carbon.Application.World.Pets;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Combat.Damage;

@@ -15,11 +15,9 @@ using Carbon.Contracts.Common;
 #if DEBUG
 using Carbon.Economy;
 using Carbon.Host.Configuration;
-using Carbon.Infrastructure.Config;
 #endif
 using Carbon.Host.Composition;
 using Carbon.Host.Lifecycle;
-using Carbon.Infrastructure.Configuration;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Worlds;

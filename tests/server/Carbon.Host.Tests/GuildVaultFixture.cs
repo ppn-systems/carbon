@@ -21,7 +21,6 @@ using Carbon.Contracts.Social.Notices;
 using Carbon.Economy;
 using Carbon.Economy.Config;
 using Carbon.Economy.Vault;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
@@ -47,7 +46,7 @@ internal sealed class GuildVaultFixture : IDisposable
 
     public Dictionary<ulong, ulong> NetworkIds { get; } = [];
 
-    public PersistenceStores Stores { get; private set; } = null!;
+    public CarbonDatabase Stores { get; private set; } = null!;
 
     public WorldDirectory World { get; private set; } = null!;
 
@@ -66,9 +65,28 @@ internal sealed class GuildVaultFixture : IDisposable
 
     public GuildConfig Config => this.Economy.Config.Guild;
 
-    public GateCharacterStore Characters { get; private set; } = null!;
+    private TaskCompletionSource? _commitEntered;
+    private TaskCompletionSource? _commitRelease;
+    private TaskCompletionSource? _saveEntered;
+    private TaskCompletionSource? _saveRelease;
 
-    public GateVaultStore Vault { get; private set; } = null!;
+    public Guid FailCountOf { get; set; }
+
+    public bool FailLogReads { get; set; }
+
+    public (Task Entered, TaskCompletionSource Release) HoldNextCommit()
+    {
+        _commitEntered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _commitRelease = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        return (_commitEntered.Task, _commitRelease);
+    }
+
+    public (Task Entered, TaskCompletionSource Release) HoldNextSave()
+    {
+        _saveEntered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _saveRelease = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        return (_saveEntered.Task, _saveRelease);
+    }
 
     /// <summary>The database, for a second server or the next one.</summary>
     public TestDatabase Database => _database;
@@ -77,17 +95,47 @@ internal sealed class GuildVaultFixture : IDisposable
 
     public uint Sword => this.Economy.Items.ResolveId("wood_sword");
 
-    public static async Task<GuildVaultFixture> CreateAsync(DatabaseProvider provider, TestDatabase? database = null, ManualClock? time = null, Func<GuildVaultFixture, IPreparedStepWorld<GuildVaultTicket>>? vaultWorld = null,
+    public static async Task<GuildVaultFixture> CreateAsync(TestDatabase? database = null, ManualClock? time = null, Func<GuildVaultFixture, IPreparedStepWorld<GuildVaultTicket>>? vaultWorld = null,
         bool duelsAtTheVault = false)
     {
-        GuildVaultFixture f = new(database ?? TestDatabase.Create(provider), database is null)
+        GuildVaultFixture f = new(database ?? TestDatabase.Create(), database is null)
         {
             Time = time ?? new ManualClock(ClockStart),
             _duelsAtTheVault = duelsAtTheVault,
         };
-        f.Stores = await f._database.OpenWithSchemaAsync().ConfigureAwait(true);
-        f.Characters = new GateCharacterStore(f.Stores.Characters);
-        f.Vault = new GateVaultStore(f.Stores.GuildVault);
+        f.Stores = f._database.Open();
+        f.Stores.BeforeTaggedReadHook = (table, tag) =>
+        {
+            if (table != "guild_vault_log")
+            {
+                return;
+            }
+
+            if (tag == "log" && f.FailLogReads)
+            {
+                throw new IOException("The log cannot be read.");
+            }
+
+            if (f.FailCountOf != Guid.Empty && tag == f.FailCountOf.ToString("N"))
+            {
+                throw new IOException("The count cannot be read.");
+            }
+        };
+        f.Stores.AsyncWriteGate = async (table, _, ct) =>
+        {
+            if ((table is "guild_vault_slots" or "guilds" or "guild_vault_log") && f._commitRelease is { } commitRelease)
+            {
+                f._commitRelease = null;
+                f._commitEntered!.TrySetResult();
+                await commitRelease.Task.WaitAsync(ct).ConfigureAwait(false);
+            }
+            else if ((table is "characters" or "world_rows") && f._saveRelease is { } saveRelease)
+            {
+                f._saveRelease = null;
+                f._saveEntered!.TrySetResult();
+                await saveRelease.Task.WaitAsync(ct).ConfigureAwait(false);
+            }
+        };
         f.World = f.NewDirectory();
         await f.World.InitializeAllFromStoreAsync().ConfigureAwait(true);
         f.Social = new SocialParts(
@@ -98,7 +146,7 @@ internal sealed class GuildVaultFixture : IDisposable
             f.Stores.Social,
             () => 0L,
             time: f.Time,
-            vault: f.Vault,
+            vault: f.Stores.GuildVault,
             vaultWorld: vaultWorld?.Invoke(f) ?? f.World.VaultSteps,
             vaultConfig: () => f.Config);
         f.Social.Load(await f.Stores.Social.Guilds.LoadGuildsAsync().ConfigureAwait(true));
@@ -108,8 +156,8 @@ internal sealed class GuildVaultFixture : IDisposable
     public WorldDirectory NewDirectory() => new(this.Catalog(), template => TestWorld.Dependencies(template, new TestSinks()) with
     {
         ChunkDeltaStore = this.Stores.ChunkDeltas,
-        CharacterStore = this.Characters,
-        WorldRows = new InMemoryWorldRowsStore(characters: this.Characters, chunks: this.Stores.ChunkDeltas),
+        CharacterStore = this.Stores.Characters,
+        WorldRows = TestWorld.EphemeralDatabase.WorldRows,
         Economy = this.Economy,
         Time = this.Time,
     });
@@ -243,8 +291,7 @@ internal sealed class GuildVaultFixture : IDisposable
     /// <summary>Reads the saved row past every cache.</summary>
     public async Task<(Dictionary<int, ItemSlot> Bag, long Gold)> SavedAsync(Guid characterId)
     {
-        using PersistenceStores fresh = _database.Open();
-        CharacterRecord record = (await fresh.Characters.FindByIdAsync(characterId).ConfigureAwait(true))!;
+        CharacterRecord record = (await _database.Characters.FindByIdAsync(characterId).ConfigureAwait(true))!;
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         InventoryBinaryCodec.TryDeserializeInto(record.InventoryBlob, bag).Should().BeTrue();
         Dictionary<int, ItemSlot> slots = [];
@@ -265,12 +312,9 @@ internal sealed class GuildVaultFixture : IDisposable
         return await this.Stores.GuildVault.LoadAsync(guild).ConfigureAwait(true);
     }
 
-    public Task ExecuteSqlAsync(string sql) => _database.ExecuteAsync(sql);
-
     public void Dispose()
     {
         this.Social.Dispose();
-        this.Stores.Dispose();
         if (_ownsDatabase)
         {
             _database.Dispose();
@@ -352,91 +396,6 @@ internal sealed class GuildVaultFixture : IDisposable
 
         public void SendGuildApplications(ReadOnlySpan<ulong> recipientConnectionIds, GuildApplicationsView view)
         {
-        }
-    }
-
-    /// <summary>The character store, able to hold one batch save back.</summary>
-    internal sealed class GateCharacterStore(ICharacterStore inner) : ICharacterStore
-    {
-        private TaskCompletionSource? _release;
-        private TaskCompletionSource? _entered;
-
-        public (Task Entered, TaskCompletionSource Release) HoldNextSave()
-        {
-            _entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
-            _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
-            return (_entered.Task, _release);
-        }
-
-        public Task<IReadOnlyList<CharacterRecord>> ListByAccountAsync(Guid accountId, CancellationToken ct = default) => inner.ListByAccountAsync(accountId, ct);
-
-        public Task<CharacterRecord?> FindByIdAsync(Guid characterId, CancellationToken ct = default) => inner.FindByIdAsync(characterId, ct);
-
-        public Task<bool> ExistsByNameAsync(string name, CancellationToken ct = default) => inner.ExistsByNameAsync(name, ct);
-
-        public Task<bool> TryCreateAsync(CharacterRecord character, CancellationToken ct = default) => inner.TryCreateAsync(character, ct);
-
-        public async Task SaveBatchAsync(IReadOnlyList<CharacterRecord> characters, CancellationToken ct = default)
-        {
-            if (_release is { } release)
-            {
-                _release = null;
-                _entered!.SetResult();
-                await release.Task.ConfigureAwait(false);
-            }
-
-            await inner.SaveBatchAsync(characters, ct).ConfigureAwait(false);
-        }
-    }
-
-    /// <summary>The vault store, able to hold a commit back or to lose its answer.</summary>
-    internal sealed class GateVaultStore(IGuildVaultStore inner) : IGuildVaultStore
-    {
-        private TaskCompletionSource? _release;
-        private TaskCompletionSource? _entered;
-
-        public bool LoseTheAnswer { get; set; }
-
-        /// <summary>The character whose withdrawal count cannot be read.</summary>
-        public Guid FailCountOf { get; set; }
-
-        public bool FailLogReads { get; set; }
-
-        public (Task Entered, TaskCompletionSource Release) HoldNextCommit()
-        {
-            _entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
-            _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
-            return (_entered.Task, _release);
-        }
-
-        public Task<GuildVaultRecord> LoadAsync(Guid guildId, CancellationToken ct = default) => inner.LoadAsync(guildId, ct);
-
-        public Task<IReadOnlyList<GuildVaultLogEntry>> LoadLogAsync(Guid guildId, int limit, CancellationToken ct = default) =>
-            this.FailLogReads ? throw new IOException("The log cannot be read.") : inner.LoadLogAsync(guildId, limit, ct);
-
-        public Task<int> CountWithdrawalsAsync(Guid guildId, Guid characterId, long sinceUnixMs, CancellationToken ct = default) =>
-            characterId == this.FailCountOf
-                ? throw new IOException("The count cannot be read.")
-                : inner.CountWithdrawalsAsync(guildId, characterId, sinceUnixMs, ct);
-
-        public Task<bool> HasItemsAsync(Guid guildId, CancellationToken ct = default) => inner.HasItemsAsync(guildId, ct);
-
-        public Task<bool> IsCommittedAsync(Guid operationId, CancellationToken ct = default) => inner.IsCommittedAsync(operationId, ct);
-
-        public async Task CommitAsync(GuildVaultCommit commit, CancellationToken ct = default)
-        {
-            if (_release is { } release)
-            {
-                _release = null;
-                _entered!.SetResult();
-                await release.Task.ConfigureAwait(false);
-            }
-
-            await inner.CommitAsync(commit, ct).ConfigureAwait(false);
-            if (this.LoseTheAnswer)
-            {
-                throw new IOException("The connection dropped after the commit.");
-            }
         }
     }
 }

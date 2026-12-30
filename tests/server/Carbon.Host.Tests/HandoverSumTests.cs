@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
 using Carbon.Economy;
 using Carbon.Host.Tests.ScriptedRun;
 using Carbon.Testing;
@@ -27,7 +26,7 @@ public sealed class HandoverSumTests
         GameEconomy economy = GameEconomy.LoadFromDirectory(config.Folder);
         TranscriptSink text = new();
         ScriptCast cast = new(clock, economy, scene: 21);
-        using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
+        using TestDatabase database = TestDatabase.Create();
 
         // Each pair is a request with one thing that stops it or goes wrong; every step of it is added up.
         (HandoverKind Kind, HandoverRefusal? Refusal, HandoverFailure Failure)[] cases =

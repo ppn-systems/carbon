@@ -1,9 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Core;
 using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World.Snapshots;
+using Carbon.Application.World.Core;
+using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Vitals;
 using Carbon.Items.Catalog;
@@ -16,9 +18,6 @@ using Carbon.Survival.Components;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
 using Carbon.Survival.Systems;
-using Carbon.Abstractions.World.Snapshots;
-
-using Carbon.Application.World.Players;
 
 namespace Carbon.Application.World.Needs;
 

@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
@@ -15,8 +14,8 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Economy.Currency;
 using Carbon.Economy;
+using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
@@ -44,7 +43,7 @@ public sealed class WorldDirectoryLeftoverTests
     [InlineData("caverns")]
     public void BossClaim_OfAPlayerInAnotherWorld_IsPaidOnce(string worldId)
     {
-        Fixture f = new();
+        using Fixture f = new();
         f.DefeatBossWithFighterAway();
 
         f.Enter(Fighter, worldId);
@@ -64,7 +63,7 @@ public sealed class WorldDirectoryLeftoverTests
     [InlineData("warfield")]
     public void BossClaim_OfAPlayerInAnArena_WaitsUntilTheyLeaveHoweverLong(string worldId)
     {
-        Fixture f = new();
+        using Fixture f = new();
         f.DefeatBossWithFighterAway();
         f.Enter(Fighter, worldId);
 
@@ -86,7 +85,7 @@ public sealed class WorldDirectoryLeftoverTests
     [Fact]
     public void BossClaim_RunsOutOnlyWhileOffline()
     {
-        Fixture f = new();
+        using Fixture f = new();
         f.DefeatBossWithFighterAway();
 
         f.Clock.Now = f.Clock.Now.AddSeconds(301);
@@ -102,7 +101,7 @@ public sealed class WorldDirectoryLeftoverTests
     [InlineData(false)]
     public async Task TransferSave_ThatFails_NeverSavesTheCharacterAheadOfItsPlots(bool retried)
     {
-        Fixture f = new();
+        using Fixture f = new();
         AuthoritativeWorld town = f.World("skyhaven");
         Guid id = f.Records[Killer].Id;
         (int x, int y) = f.PlantWheat(Killer);
@@ -137,7 +136,7 @@ public sealed class WorldDirectoryLeftoverTests
     [InlineData(true)]
     public async Task OneDirectoryFlush_AfterAFailedTransferSave_StoresTheOtherWorldsRecordLast(bool loggedOut)
     {
-        Fixture f = new();
+        using Fixture f = new();
         AuthoritativeWorld town = f.World("skyhaven");
         Guid id = f.Records[Killer].Id;
         _ = f.PlantWheat(Killer);
@@ -162,7 +161,7 @@ public sealed class WorldDirectoryLeftoverTests
     [Fact]
     public async Task EverySave_TellsTheObserverHowItEnded()
     {
-        Fixture f = new();
+        using Fixture f = new();
         List<bool> endings = [];
         IFlushObserver observer = Substitute.For<IFlushObserver>();
         observer.When(o => o.FlushCompleted(Arg.Any<TimeSpan>(), Arg.Any<bool>())).Do(call => endings.Add(call.ArgAt<bool>(1)));
@@ -181,7 +180,7 @@ public sealed class WorldDirectoryLeftoverTests
     [Fact]
     public async Task Death_OfACharacterAnotherWorldStillOwes_DropsNoGold()
     {
-        Fixture f = new();
+        using Fixture f = new();
         _ = f.PlantWheat(Killer);
         f.Plots.Fails = true;
         await f.TravelToTownAsync(Killer).ConfigureAwait(true); // The journey answers Ok (ADR-138).
@@ -197,28 +196,28 @@ public sealed class WorldDirectoryLeftoverTests
         state.Wallet.Gold.Should().Be(500L);
     }
 
-    private sealed class Fixture
+    private sealed class Fixture : IDisposable
     {
+        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
         private readonly RecordingOutboundSink _sink = new();
         private readonly WorldDirectory _directory;
 
         public Fixture()
         {
+            this.Plots = new FarmPlotProbe(_db);
             string config = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
             string Read(string file) => File.ReadAllText(Path.Combine(config, file));
             GameEconomy economy = GameEconomy.Load(ShippedDocuments.With(("world_boss.json", Read("world_boss.json"))));
-            ICharacterStore characters = Substitute.For<ICharacterStore>();
-            characters.When(s => s.SaveBatchAsync(Arg.Any<IReadOnlyList<CharacterRecord>>(), Arg.Any<CancellationToken>()))
-                .Do(call =>
-                {
-                    this.Saved.AddRange(call.Arg<IReadOnlyList<CharacterRecord>>());
-                    this.CommitsWhenSaved.Add(this.Plots.Commits.Count);
-                });
+            _db.Characters.AfterSaveBatchHook = batch =>
+            {
+                this.Saved.AddRange(batch);
+                this.CommitsWhenSaved.Add(this.Plots.Commits.Count);
+            };
             _directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, _sink) with
             {
-                CharacterStore = characters,
-                FarmPlots = this.Plots,
-                WorldRows = this.Plots,
+                CharacterStore = _db.Characters,
+                FarmPlots = _db.FarmPlots,
+                WorldRows = _db.WorldRows,
                 Farming = FarmingRules.LoadFromJson(Read("farming.json")),
                 FarmingOdds = FarmingRules.LoadOdds(Read("farming_odds.json")),
                 Economy = economy,
@@ -250,7 +249,9 @@ public sealed class WorldDirectoryLeftoverTests
 
         public ManualClock Clock { get; } = new(DateTimeOffset.UnixEpoch.AddSeconds((1000L * Period) - 660));
 
-        public MemoryFarmPlotStore Plots { get; } = new();
+        public FarmPlotProbe Plots { get; }
+
+        public void Dispose() => _db.Dispose();
 
         public List<CharacterRecord> Saved { get; } = [];
 
@@ -355,5 +356,30 @@ public sealed class WorldDirectoryLeftoverTests
 
         private static (int X, int Y) SpawnTile(AuthoritativeWorld world) =>
             ((int)MathF.Floor(world.DefaultSpawnWorldPosition.X / 32f), (int)MathF.Floor(world.DefaultSpawnWorldPosition.Y / 32f));
+    }
+
+    private sealed class FarmPlotProbe
+    {
+        private readonly CarbonDatabase _db;
+
+        public FarmPlotProbe(CarbonDatabase db)
+        {
+            _db = db;
+            _db.WorldRows.AfterCommitHook = commit => this.Commits.Add(commit);
+            _db.BeforeWriteHook = (table, _) =>
+            {
+                if (table == "world_rows" && this.Fails)
+                {
+                    throw new IOException("farm_plots store offline");
+                }
+            };
+        }
+
+        public List<WorldRowsCommit> Commits { get; } = [];
+
+        public IReadOnlyDictionary<(int X, int Y), FarmPlotRecord> Rows =>
+            _db.FarmPlots.LoadAsync("overworld").GetAwaiter().GetResult().ToDictionary(p => (p.TileX, p.TileY));
+
+        public bool Fails { get; set; }
     }
 }

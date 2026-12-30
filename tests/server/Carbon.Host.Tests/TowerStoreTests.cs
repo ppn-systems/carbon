@@ -3,7 +3,6 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Abstractions.Persistence;
 using FluentAssertions;
 using Xunit;
@@ -13,14 +12,12 @@ namespace Carbon.Host.Tests;
 /// <summary>The tower progress table and store (ADR-095 D8).</summary>
 public sealed class TowerStoreTests
 {
-    [Theory]
-    [OnEachProvider]
-    public async Task Progress_KeepsTheHighestFloor_AndAClaimIsTakenOncePerWeek(DatabaseProvider provider)
+    [Fact]
+    public async Task Progress_KeepsTheHighestFloor_AndAClaimIsTakenOncePerWeek()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = database.Open();
-        await stores.Schema.EnsureAsync().ConfigureAwait(true);
-        ITowerStore store = stores.Tower;
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
+        TowerStore store = stores.Tower;
         Guid character = Guid.NewGuid();
 
         (await store.LoadAsync(character).ConfigureAwait(true)).Should().Be(default(TowerProgressRecord));

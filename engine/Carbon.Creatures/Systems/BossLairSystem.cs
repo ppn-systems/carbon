@@ -9,11 +9,11 @@ using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
+using Carbon.Creatures.Spawning.Config;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Systems;
 using Carbon.Simulation.World;
-using Carbon.Creatures.Spawning.Config;
 
 namespace Carbon.Creatures.Systems;
 

@@ -1,20 +1,21 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Threading.Tasks;
 using System.Threading;
-using System;
-using Carbon.Application.World.Core;
+using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Application.Data.Stores.World;
+using Carbon.Application.World.Commerce;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Hosting.Composition;
-using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Monsters;
-using Carbon.Application.World.PlayerTrade;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.PlayerTrade;
 using Carbon.Application.World.Projectiles;
 using Carbon.Application.World.Smelting;
 using Carbon.Application.World.StatusEffects;
@@ -313,10 +314,10 @@ public sealed class AuthoritativeWorld
     public Vector2 DefaultSpawnWorldPosition => _parts.ChunkWorld.SpawnWorldPosition;
 
     /// <summary>The store this world's chunk rows come from.</summary>
-    internal IChunkDeltaStore ChunkDeltaStore => _parts.ChunkDeltaStore;
+    internal Carbon.Application.Data.Stores.World.ChunkDeltaStore ChunkDeltaStore => _parts.ChunkDeltaStore;
 
     /// <summary>Gets where the build and door rights are kept, where they are kept at all.</summary>
-    internal IBuildPermissionStore? BuildPermissionStore => _parts.BuildPermissionStore;
+    internal BuildPermissionStore? BuildPermissionStore => _parts.BuildPermissionStore;
 
     /// <summary>Gets the finished parts, for the ports of this world.</summary>
     internal Hosting.WorldFeatures Features => _parts;

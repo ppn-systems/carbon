@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Core;
-using Carbon.Economy.Vault;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -18,11 +16,12 @@ using Carbon.Application.Chat;
 using Carbon.Application.Mail;
 using Carbon.Application.Social;
 using Carbon.Application.World;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Economy;
 using Carbon.Economy.Auction;
+using Carbon.Economy.Vault;
 using Carbon.Host.Tests.Fakes;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Containers;
 using Carbon.Testing;
 using FluentAssertions;
@@ -49,7 +48,7 @@ internal sealed class HandoverWorld : IDisposable
     private List<string> _held = [];
     private ulong _connections = 1500UL;
 
-    private HandoverWorld(TranscriptSink text, ManualClock clock, GameEconomy economy, TestDatabase database, PersistenceStores stores, ScriptCast cast)
+    private HandoverWorld(TranscriptSink text, ManualClock clock, GameEconomy economy, TestDatabase database, CarbonDatabase stores, ScriptCast cast)
     {
         _text = text;
         _services = new ServiceTranscriptSink(text);
@@ -68,7 +67,7 @@ internal sealed class HandoverWorld : IDisposable
 
     public TestDatabase Database { get; }
 
-    public PersistenceStores Stores { get; }
+    public CarbonDatabase Stores { get; }
 
     public GoodsCount Goods { get; }
 
@@ -82,11 +81,15 @@ internal sealed class HandoverWorld : IDisposable
 
     public SocialParts Social => _social!;
 
-    public AuctionFixture.GateAuctionStore AuctionStore { get; private set; } = null!;
+    private TaskCompletionSource? _commitEntered;
+    private TaskCompletionSource? _commitRelease;
 
-    public MailFixture.GateMailStore MailStore { get; private set; } = null!;
-
-    public GuildVaultFixture.GateVaultStore VaultStore { get; private set; } = null!;
+    public (Task Entered, TaskCompletionSource Release) HoldNextCommit()
+    {
+        _commitEntered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _commitRelease = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        return (_commitEntered.Task, _commitRelease);
+    }
 
     public AuthoritativeWorld Town
     {
@@ -101,7 +104,7 @@ internal sealed class HandoverWorld : IDisposable
     public static async Task<HandoverWorld> CreateAsync(
         TranscriptSink text, ManualClock clock, GameEconomy economy, TestDatabase database, ScriptCast cast, HandoverWorld? previous = null)
     {
-        PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(false);
+        CarbonDatabase stores = database.Open();
         HandoverWorld world = new(text, clock, economy, database, stores, cast);
         if (previous is not null)
         {
@@ -257,7 +260,7 @@ internal sealed class HandoverWorld : IDisposable
     {
         this.Directory = TestWorld.CreateDirectory(_text, d => d with
         {
-            RiftStore = new InMemoryRiftStore(),
+            RiftStore = TestWorld.EphemeralDatabase.Rift,
             ChunkDeltaStore = this.Stores.ChunkDeltas,
             CharacterStore = this.Stores.Characters,
             FarmPlots = this.Stores.FarmPlots,
@@ -270,19 +273,25 @@ internal sealed class HandoverWorld : IDisposable
         await this.Directory.InitializeAllFromStoreAsync().ConfigureAwait(false);
         this.Directory.Shared.Notices.Set(_notices);
         this.Stage = new ScriptStage(this.Clock, this.Directory.StepFixedTick, this.HasWaitingWork, _services.Flush);
-        this.AuctionStore = new AuctionFixture.GateAuctionStore(this.Stores.Auction, static () => false);
-        this.MailStore = new MailFixture.GateMailStore(this.Stores.Mail, static () => false);
-        this.VaultStore = new GuildVaultFixture.GateVaultStore(this.Stores.GuildVault);
+        this.Stores.AsyncWriteGate = async (table, _, ct) =>
+        {
+            if ((table is "auctions" or "mails" or "guild_vault_slots" or "guilds" or "guild_vault_log") && _commitRelease is { } commitRelease)
+            {
+                _commitRelease = null;
+                _commitEntered!.TrySetResult();
+                await commitRelease.Task.WaitAsync(ct).ConfigureAwait(false);
+            }
+        };
         this.Auction = new AuctionService(
-            this.AuctionStore, this.Directory.AuctionSteps, _services, () => this.Economy.Config.Auction, NullLogger.Instance, this.Clock);
+            this.Stores.Auction, this.Directory.AuctionSteps, _services, () => this.Economy.Config.Auction, NullLogger.Instance, this.Clock);
         this.Mail = new MailService(
-            this.MailStore, this.Directory.MailSteps, new MailPost(_services, name => _online.GetValueOrDefault(name)),
+            this.Stores.Mail, this.Directory.MailSteps, new MailPost(_services, name => _online.GetValueOrDefault(name)),
             new MailChatRules(
                 new ChatParts(new ChatRules(), new SocialDesk.Recorder(), this.Stores.ChatModeration, this.Clock).Moderation, []),
             () => this.Economy.Config.Mail, NullLogger.Instance, this.Clock);
         _social = new SocialParts(
             new SocialRules(), _services, _notices, new ChatProfanityMask([]), this.Stores.Social, () => 100L, time: this.Clock,
-            vault: this.VaultStore, vaultWorld: this.Directory.VaultSteps, vaultConfig: () => this.Economy.Config.Guild,
+            vault: this.Stores.GuildVault, vaultWorld: this.Directory.VaultSteps, vaultConfig: () => this.Economy.Config.Guild,
             gold: this.Directory.SendersChat);
         _social.Load(await this.Stores.Social.Guilds.LoadGuildsAsync().ConfigureAwait(false));
     }

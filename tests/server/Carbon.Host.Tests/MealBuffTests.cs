@@ -14,9 +14,8 @@ using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence;
-using Carbon.Items.Containers;
 using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
 using Carbon.Survival.Config;
@@ -159,9 +158,9 @@ public sealed class MealBuffTests
     private sealed class Fixture : IDisposable
     {
         private readonly TestDatabase _database;
-        private readonly PersistenceStores _stores;
+        private readonly CarbonDatabase _stores;
 
-        private Fixture(TestDatabase database, PersistenceStores stores, AuthoritativeWorld world)
+        private Fixture(TestDatabase database, CarbonDatabase stores, AuthoritativeWorld world)
         {
             _database = database;
             _stores = stores;
@@ -172,13 +171,13 @@ public sealed class MealBuffTests
 
         public static async Task<Fixture> StartAsync(string statuses, string food)
         {
-            TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
-            PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(false);
+            TestDatabase database = TestDatabase.Create();
+            CarbonDatabase stores = database.Open();
             AuthoritativeWorld world = TestWorld.Create(new StatusRecordingSink(), d => d with
             {
                 ChunkDeltaStore = stores.ChunkDeltas,
                 CharacterStore = database.Characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: database.Characters, chunks: stores.ChunkDeltas),
+                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
                 Economy = s_economy,
                 NeedsConfig = s_needs,
                 FoodCatalog = s_foods,

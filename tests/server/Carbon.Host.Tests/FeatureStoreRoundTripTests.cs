@@ -11,9 +11,8 @@ using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Items.Mail;
-using Carbon.Contracts.Social.GuildVault;
 using Carbon.Contracts.Social.Guilds;
-using Carbon.Infrastructure.Persistence;
+using Carbon.Contracts.Social.GuildVault;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Sockets;
@@ -37,12 +36,11 @@ public sealed class FeatureStoreRoundTripTests
     private static readonly ItemSlot s_item = new(
         501U, 7, ulong.MaxValue, 12.5f, 9, 33.25f, new ItemEnchantments(0x0102030405UL, 2), new ItemSockets(0xFF01));
 
-    [Theory]
-    [OnEachProvider]
-    public async Task MailStore_EveryColumn_IsReadBack(DatabaseProvider provider)
+    [Fact]
+    public async Task MailStore_EveryColumn_IsReadBack()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         CharacterRecord recipient = await CharacterAsync(stores, "Bob").ConfigureAwait(true);
         MailRecord mail = new(
             long.MaxValue, Guid.NewGuid(), "Ann", recipient.Id, "Bob", "Chào – 'bạn'", long.MaxValue, [s_item], Now + 5L, IsRead: false);
@@ -73,12 +71,11 @@ public sealed class FeatureStoreRoundTripTests
             o => o.ComparingByMembers<MailRecord>());
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task AuctionStore_EveryColumn_IsReadBack(DatabaseProvider provider)
+    [Fact]
+    public async Task AuctionStore_EveryColumn_IsReadBack()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         AuctionListingRecord listing = new(long.MaxValue, Guid.NewGuid(), Guid.NewGuid(), "Ann", s_item, 3, 4, 1_000L, Now + 10L);
         Guid buyer = Guid.NewGuid();
 
@@ -110,12 +107,11 @@ public sealed class FeatureStoreRoundTripTests
             new(Guid.NewGuid(), kind, null, listing, actor, Guid.NewGuid(), 900L, 5, Now);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task GuildVaultStore_EveryColumn_IsReadBack(DatabaseProvider provider)
+    [Fact]
+    public async Task GuildVaultStore_EveryColumn_IsReadBack()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         CharacterRecord actor = await CharacterAsync(stores, "Ann").ConfigureAwait(true);
         Guid guild = await GuildAsync(stores, "Vault", "VT", actor.Id).ConfigureAwait(true);
         GuildVaultLogEntry entry = new(actor.Id, "Ann", GuildVaultLogKind.Withdraw, ushort.MaxValue, long.MaxValue, Now);
@@ -131,15 +127,13 @@ public sealed class FeatureStoreRoundTripTests
         (await stores.GuildVault.LoadLogAsync(guild, 10).ConfigureAwait(true)).Should().Equal(entry);
         (await stores.GuildVault.CountWithdrawalsAsync(guild, actor.Id, Now).ConfigureAwait(true)).Should().Be(1);
         (await stores.GuildVault.HasItemsAsync(guild).ConfigureAwait(true)).Should().BeTrue();
-        (await stores.GuildVault.IsCommittedAsync(commit.OperationId).ConfigureAwait(true)).Should().BeTrue();
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task FarmPlotStore_EveryColumn_IsReadBack(DatabaseProvider provider)
+    [Fact]
+    public async Task FarmPlotStore_EveryColumn_IsReadBack()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         FarmPlotRecord plot = new("skyhaven", int.MinValue, int.MaxValue, ulong.MaxValue, byte.MaxValue, 1L, 2L, 3L, long.MaxValue);
         FarmPlotRecord other = plot with { TileX = 1, TileY = 2 };
         ChunkDeltaRecord chunk = new(int.MinValue, int.MaxValue, uint.MaxValue, ushort.MaxValue, [9, 0, 9], "skyhaven");
@@ -152,12 +146,11 @@ public sealed class FeatureStoreRoundTripTests
             .Should().BeEquivalentTo([chunk], o => o.ComparingByMembers<ChunkDeltaRecord>());
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task SocialStore_EveryColumn_IsReadBack(DatabaseProvider provider)
+    [Fact]
+    public async Task SocialStore_EveryColumn_IsReadBack()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         CharacterRecord ann = await CharacterAsync(stores, "Ann").ConfigureAwait(true);
         CharacterRecord bob = await CharacterAsync(stores, "Bob").ConfigureAwait(true);
         await stores.Characters.SaveBatchAsync(
@@ -179,12 +172,11 @@ public sealed class FeatureStoreRoundTripTests
             .Should().Equal(application with { Power = 900UL, ClassId = (byte)HeroArchetypeClass.Ranger });
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task GuildWarStore_EveryColumn_IsReadBack(DatabaseProvider provider)
+    [Fact]
+    public async Task GuildWarStore_EveryColumn_IsReadBack()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         Guid first = await GuildAsync(stores, "First", "F1", Guid.NewGuid()).ConfigureAwait(true);
         Guid second = await GuildAsync(stores, "Second", "S2", Guid.NewGuid()).ConfigureAwait(true);
         GuildWarResultRecord result = new(Guid.NewGuid(), first, second, Now, 3, 2, 25, 10);
@@ -197,12 +189,11 @@ public sealed class FeatureStoreRoundTripTests
             .Should().Contain(g => g.GuildId == first && g.Renown == 25).And.Contain(g => g.GuildId == second && g.Renown == 10);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task AchievementStore_EveryColumn_IsReadBack(DatabaseProvider provider)
+    [Fact]
+    public async Task AchievementStore_EveryColumn_IsReadBack()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         CharacterAchievementRecord latest = new(Guid.NewGuid(), "kills:5", "first_blood", "slayer");
 
         await stores.Achievements.UpsertAsync(latest with { Counters = "kills:1", Earned = "", TitleId = "" }).ConfigureAwait(true);
@@ -213,22 +204,20 @@ public sealed class FeatureStoreRoundTripTests
     }
 
     [Theory]
-    [OnEachProvider("mail", "characters", "UPDATE")]
-    [OnEachProvider("auction", "characters", "UPDATE")]
-    [OnEachProvider("vault", "guild_vault_log", "INSERT")]
-    [OnEachProvider("farm", "characters", "UPDATE")]
-    public async Task Commit_FailingHalfWay_LeavesNoChangedCharacterInTheCache(
-        DatabaseProvider provider, string feature, string table, string operation)
+    [InlineData("mail", "characters", "UPDATE")]
+    [InlineData("auction", "characters", "UPDATE")]
+    [InlineData("vault", "guild_vault_log", "INSERT")]
+    [InlineData("farm", "characters", "UPDATE")]
+    public async Task Commit_FailingHalfWay_LeavesNoChangedCharacterInTheCache(string feature, string table, string operation)
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         CharacterRecord character = await CharacterAsync(stores, "Ann").ConfigureAwait(true);
         Guid guild = await GuildAsync(stores, "Vault", "VT", character.Id).ConfigureAwait(true);
         _ = await stores.Characters.FindByIdAsync(character.Id).ConfigureAwait(true);
 
-        // Behind the cache's back, so an entry that was not dropped still answers the old gold.
-        await database.ExecuteAsync("UPDATE characters SET gold = 11;").ConfigureAwait(true);
-        await database.BreakAsync(table, operation).ConfigureAwait(true);
+        await stores.Characters.SaveBatchAsync([character with { Gold = 11L }]).ConfigureAwait(true);
+        database.Break(table, operation);
 
         await FluentActions.Awaiting(() => CommitAsync(stores, feature, character with { Gold = 999L }, guild))
             .Should().ThrowAsync<Exception>();
@@ -237,14 +226,14 @@ public sealed class FeatureStoreRoundTripTests
     }
 
     [Theory]
-    [OnEachProvider("mail")]
-    [OnEachProvider("auction")]
-    [OnEachProvider("vault")]
-    [OnEachProvider("farm")]
-    public async Task Commit_Succeeding_AnswersTheNewCharacter(DatabaseProvider provider, string feature)
+    [InlineData("mail")]
+    [InlineData("auction")]
+    [InlineData("vault")]
+    [InlineData("farm")]
+    public async Task Commit_Succeeding_AnswersTheNewCharacter(string feature)
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         CharacterRecord character = await CharacterAsync(stores, "Ann").ConfigureAwait(true);
         Guid guild = await GuildAsync(stores, "Vault", "VT", character.Id).ConfigureAwait(true);
         _ = await stores.Characters.FindByIdAsync(character.Id).ConfigureAwait(true);
@@ -252,19 +241,19 @@ public sealed class FeatureStoreRoundTripTests
         await CommitAsync(stores, feature, character with { Gold = 999L }, guild).ConfigureAwait(true);
 
         (await stores.Characters.FindByIdAsync(character.Id).ConfigureAwait(true))!.Gold.Should().Be(999L);
-        using PersistenceStores restarted = database.Open();
+        using CarbonDatabase restarted = database.Open();
         (await restarted.Characters.FindByIdAsync(character.Id).ConfigureAwait(true))!.Gold.Should().Be(999L);
     }
 
     [Theory]
-    [OnEachProvider("mail", false)]
-    [OnEachProvider("auction", false)]
-    [OnEachProvider("vault", false)]
-    [OnEachProvider("farm", true)]
-    public async Task Commit_OfACharacterWithoutARow_FailsUnlessItIsAFarmSave(DatabaseProvider provider, string feature, bool commits)
+    [InlineData("mail", false)]
+    [InlineData("auction", false)]
+    [InlineData("vault", false)]
+    [InlineData("farm", true)]
+    public async Task Commit_OfACharacterWithoutARow_FailsUnlessItIsAFarmSave(string feature, bool commits)
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         CharacterRecord character = await CharacterAsync(stores, "Ann").ConfigureAwait(true);
         Guid guild = await GuildAsync(stores, "Vault", "VT", character.Id).ConfigureAwait(true);
 
@@ -280,7 +269,7 @@ public sealed class FeatureStoreRoundTripTests
         }
     }
 
-    private static async Task CommitAsync(PersistenceStores stores, string feature, CharacterRecord character, Guid guild)
+    private static async Task CommitAsync(CarbonDatabase stores, string feature, CharacterRecord character, Guid guild)
     {
         switch (feature)
         {
@@ -309,7 +298,7 @@ public sealed class FeatureStoreRoundTripTests
         }
     }
 
-    private static async Task<Guid> GuildAsync(PersistenceStores stores, string name, string tag, Guid leader)
+    private static async Task<Guid> GuildAsync(CarbonDatabase stores, string name, string tag, Guid leader)
     {
         Guid id = Guid.NewGuid();
         await stores.Social.Guilds.SaveGuildAsync(new GuildRecord(id, name, tag, s_time, [new GuildMember(leader, name, GuildRank.Leader)]))
@@ -317,7 +306,7 @@ public sealed class FeatureStoreRoundTripTests
         return id;
     }
 
-    private static async Task<CharacterRecord> CharacterAsync(PersistenceStores stores, string name)
+    private static async Task<CharacterRecord> CharacterAsync(CarbonDatabase stores, string name)
     {
         AccountRecord account = new(
             Guid.NewGuid(), name, name.ToUpperInvariant(), new PasswordVerifier(string.Empty), s_time, IsBanned: false);

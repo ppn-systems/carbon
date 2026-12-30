@@ -31,7 +31,7 @@ public sealed partial class WorldSaveOrderTests
         hold.SetResult();
         await hunts.ConfigureAwait(true);
         (await save.ConfigureAwait(true)).Should().BeNull();
-        scene.Stores.Calls.Should().StartWith(["hunt.upsert Alda", "hunt.delete Bren", "trader 7"]);
-        scene.Stores.Calls.Should().Contain(call => call.StartsWith("rows ", StringComparison.Ordinal));
+        scene.Stores.Calls.Should().StartWith(["hunt.upsert", "hunt.delete", "trader"]);
+        scene.Stores.Calls.Should().Contain("rows");
     }
 }

@@ -12,9 +12,9 @@ using Carbon.Items.Catalog.Tools;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
+using Carbon.Primitives.Time;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Skills;
-using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Combat;
 

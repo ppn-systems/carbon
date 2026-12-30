@@ -3,13 +3,14 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Mail;
+using Carbon.Application.Data.Stores.Economy;
 using Carbon.Contracts.Items.Mail;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.Mail;
 
 /// <summary>What players are told: the outcome of a request, how many letters are unopened, and that one arrived.</summary>
-internal sealed class MailNews(IMailStore store, MailPost post, ILogger logger, TimeProvider time)
+internal sealed class MailNews(MailStore store, MailPost post, ILogger logger, TimeProvider time)
 {
     public void Notice(ulong connectionId, MailRequestKind request, MailResultCode result, int unread = 0) =>
         post.Sink.SendMailNoticeEvent(connectionId, request, result, unread);

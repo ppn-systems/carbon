@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Numerics;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.StatusEffects;
@@ -7,7 +8,6 @@ using Carbon.Creatures;
 using Carbon.Progression.Characters;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
-using System.Numerics;
 
 namespace Carbon.Application.World.Combat;
 

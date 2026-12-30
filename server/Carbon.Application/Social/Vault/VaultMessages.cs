@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Economy.Vault;
 using System.Collections.Generic;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Social.GuildVault;
+using Carbon.Economy.Vault;
 
 namespace Carbon.Application.Social.Vault;
 

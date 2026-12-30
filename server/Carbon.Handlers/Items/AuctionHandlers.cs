@@ -38,11 +38,12 @@ public sealed class AuctionHandlers
 
         // Copied before the first await: the pooled context may be recycled while suspended (audit TS-4).
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
-        ListAuctions p = context.Packet;
-        ushort[] ids = [.. p.ItemIds];
-        AuctionFilter filter = new(p.Page, p.Category, p.Tier, p.Sort, ids);
+        AuctionFilter filter = CreateFilter(context.Packet);
         await _auction.QueryAsync(connectionId, filter).ConfigureAwait(false);
     }
+
+    private static AuctionFilter CreateFilter(ListAuctions p) =>
+        new(p.Page, p.Category, p.Tier, p.Sort, p.ItemIds is { Length: > 0 } ? [.. p.ItemIds] : []);
 
     /// <summary>Opcode <c>0x5102</c>. Puts a bag stack up for sale; the reply follows once it is saved.</summary>
     [PacketOpcode(ItemOpCode.CreateAuction)]

@@ -7,7 +7,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
@@ -38,8 +37,8 @@ internal sealed class BuildScene(TranscriptSink text, ManualClock clock, GameEco
 
     public async Task PlayAsync(ICollection<string> marks)
     {
-        using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(false);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         await _yard.OpenAsync(stores).ConfigureAwait(false);
         _mason = await _yard.CreateAsync(
             "Mason", creative: false,

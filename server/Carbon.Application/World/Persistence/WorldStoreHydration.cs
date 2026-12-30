@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.Data.Stores.World;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Defence;
 using Carbon.Application.World.Farming;
@@ -14,7 +15,7 @@ namespace Carbon.Application.World.Persistence;
 
 /// <summary>Hydrates persisted chunk deltas, trader sales, and farm plots into a world at boot.</summary>
 internal sealed class WorldStoreHydration(
-    IChunkDeltaStore chunkDeltaStore,
+    ChunkDeltaStore chunkDeltaStore,
     Lock gate,
     TraderSalesLedger traderSales,
     FarmFields? fields,

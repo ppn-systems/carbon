@@ -11,9 +11,9 @@ using Carbon.Contracts.Common.Worlds;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 

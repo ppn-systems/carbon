@@ -32,6 +32,6 @@ public sealed class SeasonHandlers
     [PacketRateLimit(10, 5)]
     [PacketTimeout(5_000)]
     public ValueTask HandleExchangeSeasonTokensAsync(IPacketContext<ExchangeSeasonTokens> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.ExchangeSeasonTokens, (connId, req) =>
-            _seasons.Resolve(connId).SubmitSeasonExchangeAsync(connId, req.KeeperNetworkId, req.ItemId, req.Quantity));
+        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.ExchangeSeasonTokens, _seasons, static (seasons, connId, req) =>
+            seasons.Resolve(connId).SubmitSeasonExchangeAsync(connId, req.KeeperNetworkId, req.ItemId, req.Quantity));
 }

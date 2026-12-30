@@ -3,10 +3,10 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Net.Sockets;
+using Carbon.Host.Launch;
 using Carbon.Host.Lifecycle;
 using Carbon.Host.Networking;
 using Carbon.Host.Networking.Sinks;
-using Carbon.Infrastructure.Configuration;
 using Microsoft.Extensions.Logging;
 using Nalix.Environment.Configuration;
 using Nalix.Environment.IO;

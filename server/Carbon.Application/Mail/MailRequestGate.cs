@@ -4,6 +4,7 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.World;
+using Carbon.Application.Data.Stores.Economy;
 using Carbon.Contracts.Items.Mail;
 using Carbon.Economy.Config;
 using Carbon.Economy.Mail;
@@ -16,7 +17,7 @@ namespace Carbon.Application.Mail;
 /// that fails still gets its one answer.
 /// </summary>
 internal sealed class MailRequestGate(
-    IMailStore store, IPreparedStepWorld<MailTicket> world, MailNews news, Func<MailConfig> config, ILogger logger, TimeProvider time)
+    MailStore store, IPreparedStepWorld<MailTicket> world, MailNews news, Func<MailConfig> config, ILogger logger, TimeProvider time)
 {
     public async ValueTask ServeAsync(
         ulong connectionId, MailRequestKind request, bool atMailbox, Func<MailAsker, Task> serve)

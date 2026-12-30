@@ -1,32 +1,32 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Combat.Duels;
-using Carbon.Contracts.Maps.Building;
-using Carbon.Simulation.ECS.Components;
-using Carbon.Maps.Biomes;
-using Carbon.Application.World.Players;
-using System.Numerics;
-using Carbon.Economy.Vault;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World;
+using Carbon.Application.World.Players;
+using Carbon.Application.World.PlayerTrade;
+using Carbon.Combat.Duels;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Duels;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Social.GuildVault;
 using Carbon.Contracts.Social.Notices;
+using Carbon.Economy.Vault;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Sockets;
-using Carbon.Abstractions.World.Commerce;
-using Carbon.Application.World.PlayerTrade;
+using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
+using Carbon.Simulation.ECS.Components;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -40,14 +40,13 @@ public sealed class GuildVaultTests
     private const ulong Bob = 2UL;
     private const ulong Cid = 3UL;
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Withdraw_AMember_WaitsADay_ThenTakesFiveStacksPerDay_AcrossARestart(DatabaseProvider provider)
+    [Fact]
+    public async Task Withdraw_AMember_WaitsADay_ThenTakesFiveStacksPerDay_AcrossARestart()
     {
         TestDatabase database;
         ManualClock clock = new(GuildVaultFixture.ClockStart);
         Guid bobId;
-        using GuildVaultFixture first = await GuildVaultFixture.CreateAsync(provider, time: clock).ConfigureAwait(true);
+        using GuildVaultFixture first = await GuildVaultFixture.CreateAsync(time: clock).ConfigureAwait(true);
         {
             database = first.Database;
             await first.JoinWorldAsync(Ann, "Ann", 0L, Stacks(first, 7)).ConfigureAwait(true);
@@ -76,7 +75,7 @@ public sealed class GuildVaultTests
             await first.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
         }
 
-        using GuildVaultFixture second = await GuildVaultFixture.CreateAsync(provider, database, clock).ConfigureAwait(true);
+        using GuildVaultFixture second = await GuildVaultFixture.CreateAsync(database, clock).ConfigureAwait(true);
         second.Enter(Bob, (await second.Stores.Characters.FindByIdAsync(bobId).ConfigureAwait(true))!);
         second.Step(4);
         second.Bag(Bob).Values.Sum(s => s.Quantity).Should().Be(5);
@@ -86,11 +85,10 @@ public sealed class GuildVaultTests
         (await second.SendAsync(Bob, GuildVaultAction.Withdraw, vaultSlot: 5).ConfigureAwait(true)).Result.Should().Be(GuildVaultResult.Ok);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Withdraw_AfterLeavingAndRejoiningTheSameDay_KeepsTheDailyCount(DatabaseProvider provider)
+    [Fact]
+    public async Task Withdraw_AfterLeavingAndRejoiningTheSameDay_KeepsTheDailyCount()
     {
-        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(provider).ConfigureAwait(true);
+        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync().ConfigureAwait(true);
         f.Config.MemberWithdrawWaitHours = 1;
         await f.JoinWorldAsync(Ann, "Ann", 0L, Stacks(f, 6)).ConfigureAwait(true);
         await f.JoinWorldAsync(Bob, "Bob").ConfigureAwait(true);
@@ -114,11 +112,10 @@ public sealed class GuildVaultTests
         (await f.SendAsync(Bob, GuildVaultAction.Withdraw, vaultSlot: 5).ConfigureAwait(true)).Result.Should().Be(GuildVaultResult.DailyLimit);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Kick_WithTheWindowOpen_EndsTheRightToUseItAtOnce_AndStopsThePushes(DatabaseProvider provider)
+    [Fact]
+    public async Task Kick_WithTheWindowOpen_EndsTheRightToUseItAtOnce_AndStopsThePushes()
     {
-        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(provider).ConfigureAwait(true);
+        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync().ConfigureAwait(true);
         await f.JoinWorldAsync(Ann, "Ann", 0L, Stacks(f, 2)).ConfigureAwait(true);
         await f.JoinWorldAsync(Bob, "Bob", 500L, Stacks(f, 1)).ConfigureAwait(true);
         await f.FoundAsync(Ann, (Bob, "Bob")).ConfigureAwait(true);
@@ -141,18 +138,17 @@ public sealed class GuildVaultTests
         f.Bag(Bob).Should().ContainSingle();
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Deposit_WhenOneViewersCountCannotBeRead_StillTellsTheOthers_AndNeverRefusesTheActor(DatabaseProvider provider)
+    [Fact]
+    public async Task Deposit_WhenOneViewersCountCannotBeRead_StillTellsTheOthers_AndNeverRefusesTheActor()
     {
-        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(provider).ConfigureAwait(true);
+        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync().ConfigureAwait(true);
         await f.JoinWorldAsync(Ann, "Ann", 0L, Stacks(f, 1)).ConfigureAwait(true);
         CharacterRecord bob = await f.JoinWorldAsync(Bob, "Bob").ConfigureAwait(true);
         await f.JoinWorldAsync(Cid, "Cid").ConfigureAwait(true);
         await f.FoundAsync(Ann, (Bob, "Bob"), (Cid, "Cid")).ConfigureAwait(true);
         await f.SendAsync(Bob, GuildVaultAction.Open).ConfigureAwait(true);
         await f.SendAsync(Cid, GuildVaultAction.Open).ConfigureAwait(true);
-        f.Vault.FailCountOf = bob.Id;
+        f.FailCountOf = bob.Id;
         int answered = f.Sink.Statuses.Count(s => s.Connection == Ann);
 
         await f.SendAsync(Ann, GuildVaultAction.Deposit, bagSlot: 0).ConfigureAwait(true);
@@ -162,14 +158,13 @@ public sealed class GuildVaultTests
         f.Sink.Last(Cid).Slots.Should().ContainSingle();
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Open_WhenTheLogCannotBeRead_IsStillAnsweredOk(DatabaseProvider provider)
+    [Fact]
+    public async Task Open_WhenTheLogCannotBeRead_IsStillAnsweredOk()
     {
-        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(provider).ConfigureAwait(true);
+        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync().ConfigureAwait(true);
         await f.JoinWorldAsync(Ann, "Ann").ConfigureAwait(true);
         await f.FoundAsync(Ann).ConfigureAwait(true);
-        f.Vault.FailLogReads = true;
+        f.FailLogReads = true;
 
         GuildVaultView view = await f.SendAsync(Ann, GuildVaultAction.Open).ConfigureAwait(true);
 
@@ -177,11 +172,10 @@ public sealed class GuildVaultTests
         f.Sink.Statuses.Should().ContainSingle(s => s.Connection == Ann);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task DisbandAndLastLeave_WithItemsInTheVault_AreRefused_UntilItIsEmpty(DatabaseProvider provider)
+    [Fact]
+    public async Task DisbandAndLastLeave_WithItemsInTheVault_AreRefused_UntilItIsEmpty()
     {
-        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(provider).ConfigureAwait(true);
+        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync().ConfigureAwait(true);
         await f.JoinWorldAsync(Ann, "Ann", 0L, Stacks(f, 1)).ConfigureAwait(true);
         await f.FoundAsync(Ann).ConfigureAwait(true);
         await f.SendAsync(Ann, GuildVaultAction.Deposit, bagSlot: 0).ConfigureAwait(true);
@@ -199,7 +193,7 @@ public sealed class GuildVaultTests
         f.Social.GuildCount.Should().Be(0);
     }
 
-    public static TheoryData<DatabaseProvider, GuildVaultAction, string, string> CommitSteps()
+    public static TheoryData<GuildVaultAction, string, string> CommitSteps()
     {
         (GuildVaultAction Action, string Write, string Table)[] steps =
         [
@@ -216,13 +210,10 @@ public sealed class GuildVaultTests
             (GuildVaultAction.Donate, "UPDATE", "guilds"),
             (GuildVaultAction.Donate, "INSERT", "guild_vault_log"),
         ];
-        TheoryData<DatabaseProvider, GuildVaultAction, string, string> data = new();
-        foreach (DatabaseProvider provider in TestDatabase.Enabled)
+        TheoryData<GuildVaultAction, string, string> data = new();
+        foreach ((GuildVaultAction action, string write, string table) in steps)
         {
-            foreach ((GuildVaultAction action, string write, string table) in steps)
-            {
-                data.Add(provider, action, write, table);
-            }
+            data.Add(action, write, table);
         }
 
         return data;
@@ -230,25 +221,29 @@ public sealed class GuildVaultTests
 
     [Theory]
     [MemberData(nameof(CommitSteps))]
-    public async Task Commit_FailingAtAnyStep_LeavesBagWalletAndVaultAsBefore(
-        DatabaseProvider provider, GuildVaultAction action, string write, string table)
+    public async Task Commit_FailingAtAnyStep_LeavesBagWalletAndVaultAsBefore(GuildVaultAction action, string write, string table)
     {
-        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(provider).ConfigureAwait(true);
+        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync().ConfigureAwait(true);
         Guid ann = (await f.JoinWorldAsync(Ann, "Ann", 500L, Stacks(f, 2)).ConfigureAwait(true)).Id;
         await f.FoundAsync(Ann).ConfigureAwait(true);
         await f.SendAsync(Ann, GuildVaultAction.Deposit, vaultSlot: 0, bagSlot: 0).ConfigureAwait(true);
         // A full log, so the next commit also trims it.
-        string operationId = provider == DatabaseProvider.Sqlite ? "'op' || i" : "gen_random_uuid()";
-        await f.ExecuteSqlAsync($"""
-            WITH RECURSIVE n(i) AS (SELECT 2 UNION ALL SELECT i + 1 FROM n WHERE i < 101)
-            INSERT INTO guild_vault_log SELECT {operationId}, guild_id, i, character_id, 'x', 1, 1, 1, 0 FROM n, guild_vault_log WHERE seq = 1;
-            """).ConfigureAwait(true);
+        Guid guildId = (await f.Stores.Social.Guilds.LoadGuildsAsync().ConfigureAwait(true)).Single().GuildId;
+        CharacterRecord annRecord = (await f.Stores.Characters.FindByIdAsync(ann).ConfigureAwait(true))!;
+        GuildVaultRecord existing = await f.SavedVaultAsync().ConfigureAwait(true);
+        for (int i = 2; i <= 101; i++)
+        {
+            await f.Stores.GuildVault.CommitAsync(new GuildVaultCommit(
+                Guid.NewGuid(), guildId, annRecord, existing.Slots, existing.Level, existing.Donated,
+                new GuildVaultLogEntry(ann, "x", GuildVaultLogKind.Deposit, 1, 1L, i), 0L)).ConfigureAwait(true);
+            existing = await f.SavedVaultAsync().ConfigureAwait(true);
+        }
         await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
-        await f.Database.BreakAsync(table, write).ConfigureAwait(true);
+        f.Database.Break(table, write);
 
         GuildVaultView reply = await f.SendAsync(Ann, action, vaultSlot: action == GuildVaultAction.Deposit ? 1 : 0, bagSlot: action == GuildVaultAction.Deposit ? 1 : ushort.MaxValue, gold: 200L)
             .ConfigureAwait(true);
-        await f.Database.RepairAsync(table).ConfigureAwait(true);
+        f.Database.Repair();
         f.Step(2);
 
         reply.Result.Should().Be(GuildVaultResult.StorageFailed);
@@ -271,31 +266,14 @@ public sealed class GuildVaultTests
         }
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Commit_WhoseAnswerIsLost_IsFoundInTheDatabase_AndCounts(DatabaseProvider provider)
+    [Fact]
+    public async Task OlderSaveInFlight_IsWaitedFor_SoItCannotBringBackTheOldBag()
     {
-        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(provider).ConfigureAwait(true);
-        Guid ann = (await f.JoinWorldAsync(Ann, "Ann", 0L, Stacks(f, 1)).ConfigureAwait(true)).Id;
-        await f.FoundAsync(Ann).ConfigureAwait(true);
-        f.Vault.LoseTheAnswer = true;
-
-        (await f.SendAsync(Ann, GuildVaultAction.Deposit, bagSlot: 0).ConfigureAwait(true)).Result.Should().Be(GuildVaultResult.Ok);
-
-        f.Bag(Ann).Should().BeEmpty();
-        (await f.SavedAsync(ann).ConfigureAwait(true)).Bag.Should().BeEmpty();
-        (await f.SavedVaultAsync().ConfigureAwait(true)).Slots.Should().ContainSingle();
-    }
-
-    [Theory]
-    [OnEachProvider]
-    public async Task OlderSaveInFlight_IsWaitedFor_SoItCannotBringBackTheOldBag(DatabaseProvider provider)
-    {
-        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(provider).ConfigureAwait(true);
+        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync().ConfigureAwait(true);
         Guid ann = (await f.JoinWorldAsync(Ann, "Ann", 0L, Stacks(f, 2)).ConfigureAwait(true)).Id;
         await f.FoundAsync(Ann).ConfigureAwait(true);
         f.World.DefaultWorld.MarkPlayerDirtyForTransfer(Ann);
-        (Task entered, TaskCompletionSource release) = f.Characters.HoldNextSave();
+        (Task entered, TaskCompletionSource release) = f.HoldNextSave();
         Task flush = f.World.FlushDirtyPersistenceAsync();
         await entered.ConfigureAwait(true);
 
@@ -314,15 +292,14 @@ public sealed class GuildVaultTests
         (await f.SavedAsync(ann).ConfigureAwait(true)).Bag.Keys.Should().Equal(1);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task FlushAndLogout_WhileAWithdrawCommits_NeverSaveTheBagWithoutTheStack(DatabaseProvider provider)
+    [Fact]
+    public async Task FlushAndLogout_WhileAWithdrawCommits_NeverSaveTheBagWithoutTheStack()
     {
-        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(provider).ConfigureAwait(true);
+        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync().ConfigureAwait(true);
         Guid ann = (await f.JoinWorldAsync(Ann, "Ann", 0L, Stacks(f, 1)).ConfigureAwait(true)).Id;
         await f.FoundAsync(Ann).ConfigureAwait(true);
         await f.SendAsync(Ann, GuildVaultAction.Deposit, bagSlot: 0).ConfigureAwait(true);
-        (Task entered, TaskCompletionSource release) = f.Vault.HoldNextCommit();
+        (Task entered, TaskCompletionSource release) = f.HoldNextCommit();
 
         Task withdraw = f.Start(Ann, GuildVaultAction.Withdraw, vaultSlot: 0);
         await f.UntilAsync(entered).ConfigureAwait(true);
@@ -337,15 +314,14 @@ public sealed class GuildVaultTests
         (await f.SavedVaultAsync().ConfigureAwait(true)).Slots.Should().BeEmpty();
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task FlushAndLogout_WhileADepositFails_GiveTheStackBackToTheLeaver(DatabaseProvider provider)
+    [Fact]
+    public async Task FlushAndLogout_WhileADepositFails_GiveTheStackBackToTheLeaver()
     {
-        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(provider).ConfigureAwait(true);
+        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync().ConfigureAwait(true);
         Guid ann = (await f.JoinWorldAsync(Ann, "Ann", 0L, Stacks(f, 1)).ConfigureAwait(true)).Id;
         await f.FoundAsync(Ann).ConfigureAwait(true);
-        await f.Database.BreakAsync("guild_vault_log", "INSERT").ConfigureAwait(true);
-        (Task entered, TaskCompletionSource release) = f.Vault.HoldNextCommit();
+        f.Database.Break("guild_vault_log", "INSERT");
+        (Task entered, TaskCompletionSource release) = f.HoldNextCommit();
 
         Task deposit = f.Start(Ann, GuildVaultAction.Deposit, bagSlot: 0);
         await f.UntilAsync(entered).ConfigureAwait(true);
@@ -358,13 +334,11 @@ public sealed class GuildVaultTests
         (await f.SavedAsync(ann).ConfigureAwait(true)).Bag.Should().ContainSingle();
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task TwoMembers_TakingTheSameSlotFromTwoWorlds_GetItOnce(DatabaseProvider provider)
+    [Fact]
+    public async Task TwoMembers_TakingTheSameSlotFromTwoWorlds_GetItOnce()
     {
         WorldDirectory? second = null;
         using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(
-            provider,
             vaultWorld: fixture =>
             {
                 second = fixture.NewDirectory();
@@ -388,15 +362,14 @@ public sealed class GuildVaultTests
         (f.Bag(Ann).Values.Sum(s => s.Quantity) + other.Where(s => !s.Slot.IsEmpty).Sum(s => s.Slot.Quantity)).Should().Be(1);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task DepositRestartWithdraw_KeepsEveryFieldOfTheItem_AndFreshnessDoesNotRun(DatabaseProvider provider)
+    [Fact]
+    public async Task DepositRestartWithdraw_KeepsEveryFieldOfTheItem_AndFreshnessDoesNotRun()
     {
         ManualClock clock = new(GuildVaultFixture.ClockStart);
         Guid ann;
         ItemSlot sword;
         ItemSlot food;
-        using GuildVaultFixture first = await GuildVaultFixture.CreateAsync(provider, time: clock).ConfigureAwait(true);
+        using GuildVaultFixture first = await GuildVaultFixture.CreateAsync(time: clock).ConfigureAwait(true);
         {
             sword = new ItemSlot(first.Sword, 1, 444555UL, 12.5f, 6, 0f, new ItemEnchantments(0x8301_0204_0301_0204UL, 2), new ItemSockets(0xFF02));
             food = new ItemSlot(first.Log, 3, FreshnessSeconds: 45.5f);
@@ -412,7 +385,7 @@ public sealed class GuildVaultTests
         }
 
         clock.Now = clock.Now.AddDays(30);
-        using GuildVaultFixture second = await GuildVaultFixture.CreateAsync(provider, first.Database, clock).ConfigureAwait(true);
+        using GuildVaultFixture second = await GuildVaultFixture.CreateAsync(first.Database, clock).ConfigureAwait(true);
         second.Enter(Ann, (await second.Stores.Characters.FindByIdAsync(ann).ConfigureAwait(true))!);
         second.Step(2);
         (await second.SendAsync(Ann, GuildVaultAction.Open).ConfigureAwait(true)).Slots.Select(s => s.Item).Should().Equal(sword, food);
@@ -422,11 +395,10 @@ public sealed class GuildVaultTests
         (await second.SavedAsync(ann).ConfigureAwait(true)).Bag.Should().Equal(new Dictionary<int, ItemSlot> { [0] = sword, [1] = food });
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Donate_DestroysTheGold_LogsIt_AndLevelsUpAtTheExactThresholds(DatabaseProvider provider)
+    [Fact]
+    public async Task Donate_DestroysTheGold_LogsIt_AndLevelsUpAtTheExactThresholds()
     {
-        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(provider).ConfigureAwait(true);
+        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync().ConfigureAwait(true);
         Guid ann = (await f.JoinWorldAsync(Ann, "Ann", 250_000L).ConfigureAwait(true)).Id;
         await f.FoundAsync(Ann).ConfigureAwait(true);
 
@@ -455,11 +427,10 @@ public sealed class GuildVaultTests
         log[0].Amount.Should().Be(1L);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Donate_MoreThanTheWallet_OrAwayFromTheChest_ChangesNothing(DatabaseProvider provider)
+    [Fact]
+    public async Task Donate_MoreThanTheWallet_OrAwayFromTheChest_ChangesNothing()
     {
-        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(provider).ConfigureAwait(true);
+        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync().ConfigureAwait(true);
         await f.JoinWorldAsync(Ann, "Ann", 100L).ConfigureAwait(true);
         CharacterRecord far = await f.CreateCharacterAsync(Guid.NewGuid(), "Bob", 100L).ConfigureAwait(true);
         f.Enter(Bob, far with { PositionX = far.PositionX + 1000f });
@@ -474,15 +445,14 @@ public sealed class GuildVaultTests
     }
 
     [Theory]
-    [OnEachProvider(HandReachWorldTests.Between.Nothing)]
-    [OnEachProvider(HandReachWorldTests.Between.Table)]
-    [OnEachProvider(HandReachWorldTests.Between.Wall)]
-    [OnEachProvider(HandReachWorldTests.Between.Rock)]
-    [OnEachProvider(HandReachWorldTests.Between.Step)]
-    public async Task Open_TwoTilesFromTheChest_IsGrantedUnlessRockAWallOrAStepStandsBetween(
-        DatabaseProvider provider, HandReachWorldTests.Between between)
+    [InlineData(HandReachWorldTests.Between.Nothing)]
+    [InlineData(HandReachWorldTests.Between.Table)]
+    [InlineData(HandReachWorldTests.Between.Wall)]
+    [InlineData(HandReachWorldTests.Between.Rock)]
+    [InlineData(HandReachWorldTests.Between.Step)]
+    public async Task Open_TwoTilesFromTheChest_IsGrantedUnlessRockAWallOrAStepStandsBetween(HandReachWorldTests.Between between)
     {
-        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(provider).ConfigureAwait(true);
+        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync().ConfigureAwait(true);
         await f.JoinWorldAsync(Ann, "Ann").ConfigureAwait(true);
         await f.FoundAsync(Ann).ConfigureAwait(true);
 
@@ -514,17 +484,16 @@ public sealed class GuildVaultTests
         (await f.SendAsync(Ann, GuildVaultAction.Open).ConfigureAwait(true)).Result.Should().Be(expected);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Duel_AndVault_ExcludeEachOther(DatabaseProvider provider)
+    [Fact]
+    public async Task Duel_AndVault_ExcludeEachOther()
     {
-        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(provider, duelsAtTheVault: true).ConfigureAwait(true);
+        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(duelsAtTheVault: true).ConfigureAwait(true);
         await f.JoinWorldAsync(Ann, "Ann", 0L, Stacks(f, 2)).ConfigureAwait(true);
         await f.JoinWorldAsync(Bob, "Bob").ConfigureAwait(true);
         await f.FoundAsync(Ann, (Bob, "Bob")).ConfigureAwait(true);
         (ulong ann, ulong bob) = (f.NetworkIds[Ann], f.NetworkIds[Bob]);
 
-        (Task entered, TaskCompletionSource release) = f.Vault.HoldNextCommit();
+        (Task entered, TaskCompletionSource release) = f.HoldNextCommit();
         Task deposit = f.Start(Ann, GuildVaultAction.Deposit, bagSlot: 0);
         await f.UntilAsync(entered).ConfigureAwait(true);
         (await DuelAsync(f, Bob, DuelAction.Invite, ann).ConfigureAwait(true)).Should().Be(DuelResult.Busy);
@@ -545,11 +514,11 @@ public sealed class GuildVaultTests
     }
 
     [Theory]
-    [OnEachProvider(false)]
-    [OnEachProvider(true)]
-    public async Task HeldCommit_RefusesTradeAndChest_SoNothingIsSavedTwice(DatabaseProvider provider, bool tradeAskedBeforeTheHold)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task HeldCommit_RefusesTradeAndChest_SoNothingIsSavedTwice(bool tradeAskedBeforeTheHold)
     {
-        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(provider).ConfigureAwait(true);
+        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync().ConfigureAwait(true);
         Guid ann = (await f.JoinWorldAsync(Ann, "Ann", 5L, (0, new ItemSlot(f.Sword, 1)), (1, new ItemSlot(f.Log, 3))).ConfigureAwait(true)).Id;
         Guid bob = (await f.JoinWorldAsync(Bob, "Bob").ConfigureAwait(true)).Id;
         await f.FoundAsync(Ann).ConfigureAwait(true);
@@ -560,7 +529,7 @@ public sealed class GuildVaultTests
             await RequestTradeAsync(f).ConfigureAwait(true);
         }
 
-        (Task entered, TaskCompletionSource release) = f.Vault.HoldNextCommit();
+        (Task entered, TaskCompletionSource release) = f.HoldNextCommit();
         Task donate = f.Start(Ann, GuildVaultAction.Donate, gold: 1L);
         await f.UntilAsync(entered).ConfigureAwait(true);
         await TradeSwordAndGoldAsync(f, request: !tradeAskedBeforeTheHold).ConfigureAwait(true);
@@ -579,11 +548,11 @@ public sealed class GuildVaultTests
     }
 
     [Theory]
-    [OnEachProvider(false)]
-    [OnEachProvider(true)]
-    public async Task Shutdown_WithACommitUnfinishedOrFailed_LeavesOneOfEverything(DatabaseProvider provider, bool commitFails)
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Shutdown_WithACommitUnfinishedOrFailed_LeavesOneOfEverything(bool commitFails)
     {
-        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(provider).ConfigureAwait(true);
+        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync().ConfigureAwait(true);
         Guid ann = (await f.JoinWorldAsync(Ann, "Ann", 5L, (0, new ItemSlot(f.Sword, 1)), (1, new ItemSlot(f.Log, 3))).ConfigureAwait(true)).Id;
         Guid bob = (await f.JoinWorldAsync(Bob, "Bob").ConfigureAwait(true)).Id;
         await f.FoundAsync(Ann).ConfigureAwait(true);
@@ -591,10 +560,10 @@ public sealed class GuildVaultTests
         (int x, int y) = PlaceStorageChest(f);
         if (commitFails)
         {
-            await f.Database.BreakAsync("guild_vault_log", "INSERT").ConfigureAwait(true);
+            f.Database.Break("guild_vault_log", "INSERT");
         }
 
-        (Task entered, TaskCompletionSource release) = f.Vault.HoldNextCommit();
+        (Task entered, TaskCompletionSource release) = f.HoldNextCommit();
         Task donate = f.Start(Ann, GuildVaultAction.Donate, gold: 1L);
         await f.UntilAsync(entered).ConfigureAwait(true);
         await TradeSwordAndGoldAsync(f, request: true).ConfigureAwait(true);
@@ -620,11 +589,10 @@ public sealed class GuildVaultTests
         release.TrySetResult();
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task UnsavedTrade_KeepsTheVaultShutUntilBothSidesAreSaved(DatabaseProvider provider)
+    [Fact]
+    public async Task UnsavedTrade_KeepsTheVaultShutUntilBothSidesAreSaved()
     {
-        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(provider).ConfigureAwait(true);
+        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync().ConfigureAwait(true);
         await f.JoinWorldAsync(Ann, "Ann", 5L, (0, new ItemSlot(f.Sword, 1))).ConfigureAwait(true);
         await f.JoinWorldAsync(Bob, "Bob").ConfigureAwait(true);
         await f.FoundAsync(Ann).ConfigureAwait(true);
@@ -700,11 +668,10 @@ public sealed class GuildVaultTests
         return logs;
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task GuildChest_IsNotAnOrdinaryStorageChest(DatabaseProvider provider)
+    [Fact]
+    public async Task GuildChest_IsNotAnOrdinaryStorageChest()
     {
-        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync(provider).ConfigureAwait(true);
+        using GuildVaultFixture f = await GuildVaultFixture.CreateAsync().ConfigureAwait(true);
         await f.JoinWorldAsync(Ann, "Ann").ConfigureAwait(true);
         (int x, int y) = Carbon.Economy.Vault.GuildVaultSite.Tile;
 

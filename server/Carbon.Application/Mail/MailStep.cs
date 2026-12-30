@@ -4,7 +4,6 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.World;
-using Carbon.Application.Persistence;
 using Carbon.Contracts.Items.Mail;
 using Microsoft.Extensions.Logging;
 
@@ -14,9 +13,9 @@ namespace Carbon.Application.Mail;
 /// A step that moves goods (ADR-110 D6): the world takes the player's side on its tick, their older saves finish, letter
 /// and character are committed together, and the world finishes the step however the commit went.
 /// </summary>
-internal sealed class MailStep(IMailStore store, IPreparedStepWorld<MailTicket> world, ILogger logger, TimeProvider time)
+internal sealed class MailStep(IPreparedStepWorld<MailTicket> world, ILogger logger, TimeProvider time)
 {
-    /// <summary>Runs the step; <paramref name="commit"/> writes it under an operation id at a time.</summary>
+    /// <summary>Runs the step; <paramref name="commit"/> writes it atomically.</summary>
     public async Task<MailResultCode> RunAsync(MailTicket ticket, Func<Guid, long, Task<MailResultCode>> commit)
     {
         await world.PrepareAsync(ticket).ConfigureAwait(false);
@@ -29,14 +28,12 @@ internal sealed class MailStep(IMailStore store, IPreparedStepWorld<MailTicket> 
         try
         {
             await ticket.Held!.PriorWrites.ConfigureAwait(false);
-            Guid operationId = Guid.NewGuid();
             long now = time.GetUtcNow().ToUnixTimeMilliseconds();
-            result = await LostAnswerCommit.CommitAsync(
-                () => commit(operationId, now),
-                () => store.IsCommittedAsync(operationId),
-                static found => found ? MailResultCode.Ok : MailResultCode.StorageFailed,
-                ex => MailLog.Failure(logger, ticket.Kind, ex),
-                time).ConfigureAwait(false);
+            result = await commit(Guid.NewGuid(), now).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            MailLog.Failure(logger, ticket.Kind, ex);
         }
         finally
         {

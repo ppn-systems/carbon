@@ -66,7 +66,7 @@ public sealed partial class WorldMessageStreamTests
             AuthoritativeWorld world = TestWorld.Create(this.Sink, d => d with
             {
                 CharacterStore = _characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: _characters),
+                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
                 Economy = s_economy.Value,
                 Creatures = creatures,
                 NeedsConfig = needsConfig,

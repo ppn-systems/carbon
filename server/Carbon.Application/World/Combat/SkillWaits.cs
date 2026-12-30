@@ -3,8 +3,8 @@
 using System;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
-using Carbon.Progression.Skills;
 using Carbon.Primitives.Time;
+using Carbon.Progression.Skills;
 
 namespace Carbon.Application.World.Combat;
 

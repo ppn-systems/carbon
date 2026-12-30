@@ -1,23 +1,23 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Core;
-using Carbon.Testing;
-using System.Text.Json.Nodes;
-using System.Text.Json;
-using System.IO;
 using System;
-using Carbon.Economy;
 using System.Collections.Generic;
+using System.IO;
 using System.Numerics;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Loot;
+using Carbon.Economy;
+using Carbon.Economy.Loot;
 using Carbon.Items.Catalog;
 using Carbon.Items.Components;
 using Carbon.Items.Containers;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Economy.Loot;
 
 namespace Carbon.Host.Tests;
 

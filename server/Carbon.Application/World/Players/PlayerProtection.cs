@@ -3,9 +3,9 @@
 using Carbon.Application.World.Core;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
+using Carbon.Primitives.Time;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
-using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Players;
 

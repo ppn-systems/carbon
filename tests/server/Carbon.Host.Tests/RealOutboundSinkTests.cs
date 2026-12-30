@@ -2,9 +2,9 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Host.Tests.Fakes;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Host.Networking;
+using Carbon.Host.Tests.Fakes;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;

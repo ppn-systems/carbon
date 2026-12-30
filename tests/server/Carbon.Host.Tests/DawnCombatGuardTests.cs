@@ -6,14 +6,12 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Growth;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
@@ -21,9 +19,7 @@ using Carbon.Progression.Characters;
 using Carbon.Progression.Serialization;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Xunit;
-using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Host.Tests;
 
@@ -46,16 +42,15 @@ public sealed class DawnCombatGuardTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-dawn-combat-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             RecordingOutboundSink sink = new();
             CreatureContent creatures = CreatureContent.LoadDefault();
             // This test pins the dawn despawn guard, not stamina pacing: free swings keep the fight continuous (ADR-033).
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-                CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
-                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
+                ChunkDeltaStore = factory.ChunkDeltas,
+                CharacterStore = factory.Characters,
+                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
                 Creatures = creatures,
                 Entropy = TestGameplayEntropy.Create(DawnFightSecret),
                 Stamina = StaminaTestConfig.CreateWithFreeSwings(),
@@ -126,7 +121,6 @@ public sealed class DawnCombatGuardTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             File.Delete(dbPath);
         }
     }

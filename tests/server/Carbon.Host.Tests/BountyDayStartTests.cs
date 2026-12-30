@@ -2,8 +2,8 @@
 
 using System;
 using System.Globalization;
-using System.Numerics;
 using System.IO;
+using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Commerce;
@@ -51,7 +51,16 @@ public sealed class BountyDayStartTests
     [InlineData(Start.Entry, true, "2,0;2,0,-")]
     public async Task NewDay(Start start, bool unsaved, string recorded)
     {
-        InMemoryBountyStore store = new();
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        bool down = false;
+        db.BeforeWriteHook = (_, _) =>
+        {
+            if (down)
+            {
+                throw new IOException("down");
+            }
+        };
+        BountyStore store = db.Bounties;
         Hero hero = new(store);
         byte slot = 0;
         WorldBountyOutcome accepted = await hero.ActAsync(WorldAsks.Bounty.Accept, slot).ConfigureAwait(true);
@@ -59,7 +68,7 @@ public sealed class BountyDayStartTests
         ushort target = accepted.Entries[slot].TargetId;
         ushort required = accepted.Entries[slot].RequiredCount;
 
-        store.Down = unsaved;
+        down = unsaved;
         if (start == Start.ContractEnded)
         {
             for (int i = 0; i < required; i++)
@@ -93,7 +102,7 @@ public sealed class BountyDayStartTests
 
         // The board is looked at before the store can be written again: a day that began has handed over its rows by now.
         WorldBountyOutcome board = await hero.ActAsync(WorldAsks.Bounty.Query).ConfigureAwait(true);
-        store.Down = false;
+        down = false;
         await hero.FlushAsync().ConfigureAwait(true);
 
         BountyBoardState stored = (await store.LoadBoardAsync(hero.Id).ConfigureAwait(true))!.Value;
@@ -109,7 +118,7 @@ public sealed class BountyDayStartTests
         private readonly int _tileX;
         private readonly int _tileY;
 
-        public Hero(IBountyStore store)
+        public Hero(BountyStore store)
         {
             this.World = TestWorld.Create(new RecordingOutboundSink(), d => (d with
             {

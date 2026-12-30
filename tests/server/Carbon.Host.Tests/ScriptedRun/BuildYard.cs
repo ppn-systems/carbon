@@ -12,7 +12,6 @@ using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
@@ -33,7 +32,7 @@ internal sealed class BuildYard(TranscriptSink text, ManualClock clock, GameEcon
 {
     private readonly ScriptCast _cast = new(clock, economy, scene);
     private readonly HashSet<(int X, int Y)> _chunks = [];
-    private PersistenceStores _stores = null!;
+    private CarbonDatabase _stores = null!;
 
     public AuthoritativeWorld World { get; private set; } = null!;
 
@@ -41,7 +40,7 @@ internal sealed class BuildYard(TranscriptSink text, ManualClock clock, GameEcon
 
     public StructureCatalog Catalog { get; set; } = StructureCatalog.LoadEmbedded();
 
-    public async Task OpenAsync(PersistenceStores stores)
+    public async Task OpenAsync(CarbonDatabase stores)
     {
         _stores = stores;
         await this.RestartAsync().ConfigureAwait(false);

@@ -1,14 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World.Commands;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Economy.Enchanting;
+using Carbon.Economy.Enhancement;
 using Carbon.Economy.Gems;
 using Carbon.Economy.Gems.Drilling;
-using Carbon.Economy.Enhancement;
-using System.Threading.Tasks;
 
 namespace Carbon.Application.World.Inventory;
 

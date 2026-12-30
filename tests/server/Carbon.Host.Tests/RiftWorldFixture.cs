@@ -52,22 +52,29 @@ internal sealed class RiftWorldFixture : IDisposable
 
     private readonly TimeProvider? _riftTime;
 
-    private readonly ICharacterStore? _characters;
+    private readonly CharacterStore? _characters;
+
+    private readonly CarbonDatabase? _ownedDatabase;
 
     /// <param name="store">Where rift progress is kept.</param>
     /// <param name="riftTime">The clock of the rift world alone, to make that world fail.</param>
     /// <param name="characters">Where characters are saved, when the test looks at it.</param>
-    public RiftWorldFixture(IRiftStore? store = null, TimeProvider? riftTime = null, ICharacterStore? characters = null)
+    public RiftWorldFixture(RiftStore? store = null, TimeProvider? riftTime = null, CharacterStore? characters = null)
     {
         _characters = characters;
         _riftTime = riftTime;
-        this.Store = store ?? new InMemoryRiftStore();
+        if (store is null || characters is not null)
+        {
+            _ownedDatabase = CarbonDatabase.CreateInMemory();
+        }
+
+        this.Store = store ?? _ownedDatabase!.Rift;
         this.Build();
     }
 
     public static GameEconomy Economy => s_economy.Value;
 
-    public IRiftStore Store { get; }
+    public RiftStore Store { get; }
 
     public ManualClock Time { get; } = new(new DateTimeOffset(2026, 12, 23, 12, 0, 0, TimeSpan.Zero));
 
@@ -273,10 +280,7 @@ internal sealed class RiftWorldFixture : IDisposable
         return record;
     }
 
-    public void Dispose()
-    {
-        // Worlds hold no unmanaged state; the fixture is disposable so tests can scope it.
-    }
+    public void Dispose() => _ownedDatabase?.Dispose();
 
     private static Entity Entity(AuthoritativeWorld world, ulong networkId)
     {
@@ -327,7 +331,7 @@ internal sealed class RiftWorldFixture : IDisposable
             };
             return _characters is null
                 ? dependencies
-                : dependencies with { CharacterStore = _characters, WorldRows = new InMemoryWorldRowsStore(characters: _characters) };
+                : dependencies with { CharacterStore = _characters, WorldRows = _ownedDatabase!.WorldRows };
         });
         this.Directory.Shared.JoinParties(this.Parties.Roster, this.Parties.Heartbeat);
         _ = this.Directory.TryGetWorld("rift", out AuthoritativeWorld? rift);

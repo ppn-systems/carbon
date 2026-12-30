@@ -9,7 +9,6 @@ using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Sinks;
-using Carbon.Testing;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Entities.Movement.C2S;
@@ -18,13 +17,9 @@ using Carbon.Contracts.Identity.SignIn;
 using Carbon.Contracts.Identity.SignIn.C2S;
 using Carbon.Contracts.Identity.SignIn.S2C;
 using Carbon.Host.Networking;
-using Carbon.Infrastructure.Security;
-using Carbon.Infrastructure.Configuration;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Host.Security;
+using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Datagrams;
@@ -65,9 +60,8 @@ public sealed class EntityDeltaDatagramTests
         PacketRegistry.Configure(pool);
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={database}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
-            using TestAccounts auth = new(new SqlAccountStore(new SqliteDatabase(factory)), new SqlCharacterStore(new SqliteDatabase(factory)), new Pbkdf2PasswordHasher());
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
+            using TestAccounts auth = new(factory.Accounts, factory.Characters, new Pbkdf2PasswordHasher());
 
             SessionTransportRegistry registry = new();
             ListenerSettings listeners = new() { TcpPort = FreeTcpPort(), UdpPort = FreeUdpPort(), WebSocketPort = 0 };
@@ -92,7 +86,6 @@ public sealed class EntityDeltaDatagramTests
         finally
         {
             PacketRegistry.Configure(null);
-            SqliteConnection.ClearAllPools();
             File.Delete(database);
         }
     }

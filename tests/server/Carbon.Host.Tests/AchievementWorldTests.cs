@@ -5,22 +5,22 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.Bounties;
 using Carbon.Application.World;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Hosting;
-using Carbon.Contracts.Maps.Building;
-using Carbon.Creatures.Definitions;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
-using Carbon.Abstractions.World.Commerce;
+using Carbon.Contracts.Maps.Building;
+using Carbon.Creatures.Definitions;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Progression.Achievements;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -113,7 +113,7 @@ public sealed class AchievementWorldTests
         {
             AuthoritativeWorldDependencies configured = d with { Entropy = TestGameplayEntropy.Create(1UL) };
             return bounties
-                ? configured.WithBounties(new InMemoryBountyStore(), TestGameplayEntropy.Create(7UL), BountyBoardPolicy.Default)
+                ? configured.WithBounties(TestWorld.EphemeralDatabase.Bounties, TestGameplayEntropy.Create(7UL), BountyBoardPolicy.Default)
                 : configured;
         });
 

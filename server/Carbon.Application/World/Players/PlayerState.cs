@@ -2,17 +2,17 @@
 
 using System;
 using System.Numerics;
-using Carbon.Creatures.Pets;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
-using Carbon.Contracts.Maps.Days;
 using Carbon.Contracts.Entities.Vitals;
+using Carbon.Contracts.Maps.Days;
+using Carbon.Creatures.Pets;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
-using Carbon.Progression.Characters;
 using Carbon.Maps.Hydrology;
+using Carbon.Progression.Characters;
 using Carbon.Progression.Quests;
 using Carbon.Simulation.ECS;
 using Carbon.Survival.Stamina;
@@ -219,12 +219,12 @@ internal sealed class PlayerState
     public bool IsGodMode { get; set; }
 
     /// <summary>Gets whether this player is currently in Creative Mode (ADR-078).</summary>
-    public bool IsCreative => (this.SourceCharacter.Flags & Carbon.Contracts.Common.Characters.CharacterTraits.CreativeMode) != 0;
+    public bool IsCreative => (this.SourceCharacter.Flags & Contracts.Common.Characters.CharacterTraits.CreativeMode) != 0;
 
     /// <summary>Gets whether this player is currently flying with no-clip in Creative Mode (ADR-078).</summary>
     public bool IsCreativeFlying =>
-        (this.SourceCharacter.Flags & (Carbon.Contracts.Common.Characters.CharacterTraits.CreativeMode | Carbon.Contracts.Common.Characters.CharacterTraits.CreativeFlying)) ==
-        (Carbon.Contracts.Common.Characters.CharacterTraits.CreativeMode | Carbon.Contracts.Common.Characters.CharacterTraits.CreativeFlying);
+        (this.SourceCharacter.Flags & (Contracts.Common.Characters.CharacterTraits.CreativeMode | Contracts.Common.Characters.CharacterTraits.CreativeFlying)) ==
+        (Contracts.Common.Characters.CharacterTraits.CreativeMode | Contracts.Common.Characters.CharacterTraits.CreativeFlying);
     public bool HasLeveledUpPending { get; set; }
     public bool IsPersistenceDirty { get; set; }
 

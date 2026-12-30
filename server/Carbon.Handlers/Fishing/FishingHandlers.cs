@@ -32,8 +32,8 @@ public sealed class FishingHandlers
     [PacketRateLimit(10, 5)]
     [PacketTimeout(5_000)]
     public ValueTask HandleCastFishingRodAsync(IPacketContext<CastFishingRod> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.CastFishingRod, (connId, req) =>
-            _fishing.Resolve(connId).SubmitFishingCastAsync(connId, req.TileX, req.TileY));
+        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.CastFishingRod, _fishing, static (fishing, connId, req) =>
+            fishing.Resolve(connId).SubmitFishingCastAsync(connId, req.TileX, req.TileY));
 
     /// <summary>Opcode <c>0x6082</c>. Reels in the running cast (ADR-083).</summary>
     [PacketOpcode(AdventureOpCode.ReelFishingLine)]
@@ -41,8 +41,8 @@ public sealed class FishingHandlers
     [PacketRateLimit(20, 5)]
     [PacketTimeout(5_000)]
     public ValueTask HandleReelFishingLineAsync(IPacketContext<ReelFishingLine> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.ReelFishingLine, (connId, _) =>
-            _fishing.Resolve(connId).SubmitFishingReelAsync(connId));
+        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.ReelFishingLine, _fishing, static (fishing, connId, _) =>
+            fishing.Resolve(connId).SubmitFishingReelAsync(connId));
 
     /// <summary>Opcode <c>0x6084</c>. The next steps of the contest on the line (ADR-208).</summary>
     [PacketOpcode(AdventureOpCode.PlayFishFight)]
@@ -50,6 +50,6 @@ public sealed class FishingHandlers
     [PacketRateLimit(20, 20)]
     [PacketTimeout(5_000)]
     public ValueTask HandlePlayFishFightAsync(IPacketContext<PlayFishFight> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.PlayFishFight, (connId, req) =>
-            _fishing.Resolve(connId).SubmitFishFightAsync(connId, req.FirstStep, req.Count, req.Held));
+        PacketReplies.ExecuteMutationAsync(context, _transports, AdventureOpCode.PlayFishFight, _fishing, static (fishing, connId, req) =>
+            fishing.Resolve(connId).SubmitFishFightAsync(connId, req.FirstStep, req.Count, req.Held));
 }

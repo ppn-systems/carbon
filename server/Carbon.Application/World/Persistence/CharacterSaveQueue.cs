@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.Data.Stores.Identity;
 using Carbon.Application.World.Players;
 using Carbon.Simulation.World;
 
@@ -24,7 +25,7 @@ internal sealed class CharacterSaveQueue(
     private readonly Dictionary<Guid, CharacterRecord> _dirty = new();
 
     /// <summary>
-    /// Records handed to <see cref="ICharacterStore.SaveBatchAsync"/> whose save has not committed yet. They stay visible
+    /// Records handed to <see cref="CharacterStore.SaveBatchAsync"/> whose save has not committed yet. They stay visible
     /// to <see cref="TryGetPending"/> so a re-select during the save never loads the stale row.
     /// </summary>
     private readonly Dictionary<Guid, CharacterRecord> _inFlight = new();

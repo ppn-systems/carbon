@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.Persistence;
 using System;
 using System.IO;
 using System.Linq;
@@ -14,9 +13,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Traders;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Economy.Trading;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Containers;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
@@ -24,7 +20,6 @@ using Carbon.Maps.Settlements;
 using Carbon.Primitives.Random;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -44,12 +39,11 @@ public sealed partial class TraderWorldTests
     // Long enough for the once-a-second update to resolve every village site in notice range, four at a time.
     private const int SettleTicks = 30 * 12;
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Wanderer_Visit_TellsEachPlayerOnce_SellsOnly_KeepsSalesAndLeaves(DatabaseProvider provider)
+    [Fact]
+    public async Task Wanderer_Visit_TellsEachPlayerOnce_SellsOnly_KeepsSalesAndLeaves()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         await SeedGameplaySecretAsync(stores.GameplaySecrets).ConfigureAwait(true);
         (int fx, int fy) = MerchantFrontTile();
         PointOfInterest village = VillageNear(fx, fy);
@@ -58,7 +52,7 @@ public sealed partial class TraderWorldTests
 
         // A first boot finds where the trader stands, so the buyers below start within reach.
         RecordingOutboundSink scoutSink = new();
-        AuthoritativeWorld scout = await CreateWorldAsync(stores.GameplaySecrets, stores.ChunkDeltas, database.Characters, stores.TraderStocks, scoutSink, time).ConfigureAwait(true);
+        AuthoritativeWorld scout = await CreateWorldAsync(stores, scoutSink, time).ConfigureAwait(true);
         scout.TryEnterWorld(Conn, Character("Scout", fx, fy, gold: 0)).Status.Should().Be(OpStatus.Ok);
         Step(scout, SettleTicks);
         EntitySpawnSnapshot stands = scoutSink.Spawns.First(s => s.Snapshot.ArchetypeId == WanderingTraderNpc.ArchetypeId).Snapshot;
@@ -66,7 +60,7 @@ public sealed partial class TraderWorldTests
         uint ore = scout.Features.Tables.Items!.ResolveId("iron_ore");
 
         RecordingOutboundSink sink = new();
-        AuthoritativeWorld world = await CreateWorldAsync(stores.GameplaySecrets, stores.ChunkDeltas, database.Characters, stores.TraderStocks, sink, time).ConfigureAwait(true);
+        AuthoritativeWorld world = await CreateWorldAsync(stores, sink, time).ConfigureAwait(true);
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
         world.TryEnterWorld(Conn, Character("Buyer", bx, by, gold: 50_000, new ItemSlot(ore, 5))).Status.Should().Be(OpStatus.Ok);
         world.TryEnterWorld(Conn + 1, Character("Far", village.TileX + 450, village.TileY, gold: 0)).Status.Should().Be(OpStatus.Ok);
@@ -98,7 +92,7 @@ public sealed partial class TraderWorldTests
         await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);
 
         RecordingOutboundSink sink2 = new();
-        AuthoritativeWorld restarted = await CreateWorldAsync(stores.GameplaySecrets, stores.ChunkDeltas, database.Characters, stores.TraderStocks, sink2, time).ConfigureAwait(true);
+        AuthoritativeWorld restarted = await CreateWorldAsync(stores, sink2, time).ConfigureAwait(true);
         await restarted.InitializeFromStoreAsync().ConfigureAwait(true);
         restarted.TryEnterWorld(Conn, Character("Buyer2", bx, by, gold: 50_000)).Status.Should().Be(OpStatus.Ok);
         Step(restarted, SettleTicks);
@@ -139,8 +133,7 @@ public sealed partial class TraderWorldTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-wanderer-leaving-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
             (int fx, int fy) = MerchantFrontTile();
             PointOfInterest village = VillageNear(fx, fy);
@@ -168,7 +161,6 @@ public sealed partial class TraderWorldTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             File.Delete(dbPath);
         }
     }
@@ -179,8 +171,7 @@ public sealed partial class TraderWorldTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-wanderer-gone-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
             (int fx, int fy) = MerchantFrontTile();
             PointOfInterest village = VillageNear(fx, fy);
@@ -207,7 +198,6 @@ public sealed partial class TraderWorldTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             File.Delete(dbPath);
         }
     }

@@ -2,7 +2,7 @@
 
 using System.Threading.Tasks;
 using Carbon.Application.World.Entropy;
-using Carbon.Infrastructure.Configuration;
+using Carbon.Host.Launch;
 using Carbon.Simulation.Clock;
 
 namespace Carbon.Host.Composition;
@@ -16,7 +16,7 @@ internal static class EntropyStep
     /// </summary>
     public static Task<GameplayEntropy> LoadAsync(HostStores stores, ServerLaunch launch) =>
         GameplayEntropy.LoadAsync(
-            stores.Stores.GameplaySecrets,
+            stores.Database.GameplaySecrets,
             launch.Entropy.Secret,
             launch.Entropy.BootSalt,
             FixedTickClock.WorldTickRate,

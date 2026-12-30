@@ -9,8 +9,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Application.Permissions;
 using Carbon.Host.Identity;
-using Carbon.Host.Tests.Fakes;
-using Carbon.Infrastructure.Security;
+using Carbon.Host.Security;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
@@ -22,7 +21,7 @@ namespace Carbon.Host.Tests;
 public sealed class OwnerAccountProvisionerTests : IDisposable
 {
     private readonly string _directory = Directory.CreateTempSubdirectory("carbon-owner-").FullName;
-    private readonly InMemoryAccountStore _accounts = new();
+    private readonly AccountStore _accounts = TestWorld.EphemeralDatabase.Accounts;
     private readonly Pbkdf2PasswordHasher _hasher = new();
     private readonly LineLogger _log = new();
 

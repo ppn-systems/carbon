@@ -16,7 +16,6 @@ using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Economy;
 using Carbon.Economy.Auction;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
@@ -43,7 +42,7 @@ internal sealed class AuctionFixture : IDisposable
     /// <summary>The database, for the next server.</summary>
     public TestDatabase Database { get; }
 
-    public PersistenceStores Stores { get; private set; } = null!;
+    public CarbonDatabase Stores { get; private set; } = null!;
 
     public WorldDirectory World { get; private set; } = null!;
 
@@ -58,27 +57,68 @@ internal sealed class AuctionFixture : IDisposable
 
     public ManualClock Time { get; private set; } = null!;
 
-    public GuildVaultFixture.GateCharacterStore Characters { get; private set; } = null!;
+    public CharacterStore Characters => this.Stores.Characters;
 
-    public GateAuctionStore Store { get; private set; } = null!;
+    public AuctionStore Store => this.Stores.Auction;
+
+    public int CallsUnderTheWorldLock { get; private set; }
+
+    public (Task Entered, TaskCompletionSource Release) HoldNextCommit()
+    {
+        _commitEntered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _commitRelease = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        return (_commitEntered.Task, _commitRelease);
+    }
+
+    public (Task Entered, TaskCompletionSource Release) HoldNextSave()
+    {
+        _saveEntered = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        _saveRelease = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        return (_saveEntered.Task, _saveRelease);
+    }
+
+    private TaskCompletionSource? _commitEntered;
+    private TaskCompletionSource? _commitRelease;
+    private TaskCompletionSource? _saveEntered;
+    private TaskCompletionSource? _saveRelease;
 
     public uint Sword => this.Economy.Items.ResolveId("wood_sword");
 
     public uint Log => this.Economy.Items.ResolveId("wood_log");
 
-    public static async Task<AuctionFixture> CreateAsync(
-        DatabaseProvider provider, TestDatabase? database = null, ManualClock? time = null)
+    public static async Task<AuctionFixture> CreateAsync(TestDatabase? database = null, ManualClock? time = null)
     {
-        AuctionFixture f = new(database ?? TestDatabase.Create(provider), database is null)
+        AuctionFixture f = new(database ?? TestDatabase.Create(), database is null)
         {
             Time = time ?? new ManualClock(GuildVaultFixture.ClockStart),
         };
-        f.Stores = await f.Database.OpenWithSchemaAsync().ConfigureAwait(true);
-        f.Characters = new GuildVaultFixture.GateCharacterStore(f.Stores.Characters);
+        f.Stores = f.Database.Open();
+        f.Stores.BeforeWriteHook = (table, _) =>
+        {
+            if (table is "auction_listings" or "auction_claims" && f.World is not null && f.World.DefaultWorld.IsLockHeldByCurrentThread)
+            {
+                f.CallsUnderTheWorldLock++;
+            }
+        };
+        f.Stores.AsyncWriteGate = async (table, _, ct) =>
+        {
+            if (table is "auction_listings" or "auction_claims" && f._commitRelease is { } commitRelease)
+            {
+                f._commitRelease = null;
+                f._commitEntered!.TrySetResult();
+                await commitRelease.Task.WaitAsync(ct).ConfigureAwait(false);
+            }
+            else if ((table is "characters" or "world_rows") && f._saveRelease is { } saveRelease)
+            {
+                f._saveRelease = null;
+                f._saveEntered!.TrySetResult();
+                await saveRelease.Task.WaitAsync(ct).ConfigureAwait(false);
+            }
+        };
         f.World = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, f.Outbound) with
         {
             ChunkDeltaStore = f.Stores.ChunkDeltas,
-            CharacterStore = f.Characters,
+            CharacterStore = f.Stores.Characters,
             FarmPlots = f.Stores.FarmPlots,
             WorldRows = f.Stores.WorldRows,
             Economy = f.Economy,
@@ -86,8 +126,7 @@ internal sealed class AuctionFixture : IDisposable
             Time = f.Time,
         });
         await f.World.InitializeAllFromStoreAsync().ConfigureAwait(true);
-        f.Store = new GateAuctionStore(f.Stores.Auction, () => f.World.DefaultWorld.IsLockHeldByCurrentThread);
-        f.Auction = new AuctionService(f.Store, f.World.AuctionSteps, f.Sink, () => f.Economy.Config.Auction, NullLogger.Instance, f.Time);
+        f.Auction = new AuctionService(f.Stores.Auction, f.World.AuctionSteps, f.Sink, () => f.Economy.Config.Auction, NullLogger.Instance, f.Time);
         return f;
     }
 
@@ -199,8 +238,7 @@ internal sealed class AuctionFixture : IDisposable
     /// <summary>Reads the saved row past every cache.</summary>
     public async Task<(Dictionary<int, ItemSlot> Bag, long Gold)> SavedAsync(Guid characterId)
     {
-        using PersistenceStores fresh = this.Database.Open();
-        CharacterRecord record = (await fresh.Characters.FindByIdAsync(characterId).ConfigureAwait(true))!;
+        CharacterRecord record = (await this.Database.Characters.FindByIdAsync(characterId).ConfigureAwait(true))!;
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         InventoryBinaryCodec.TryDeserializeInto(record.InventoryBlob, bag).Should().BeTrue();
         Dictionary<int, ItemSlot> slots = [];
@@ -215,13 +253,8 @@ internal sealed class AuctionFixture : IDisposable
         return (slots, record.Gold);
     }
 
-    public Task<long> ScalarAsync(string sql) => this.Database.ScalarAsync(sql);
-
-    public Task ExecuteSqlAsync(string sql) => this.Database.ExecuteAsync(sql);
-
     public void Dispose()
     {
-        this.Stores.Dispose();
         if (_ownsDatabase)
         {
             this.Database.Dispose();
@@ -281,68 +314,6 @@ internal sealed class AuctionFixture : IDisposable
             {
                 _results.Add((connectionId, request, result));
             }
-        }
-    }
-
-    /// <summary>The auction store, able to hold a commit back or lose its answer; no call may hold the world lock.</summary>
-    internal sealed class GateAuctionStore(IAuctionStore inner, Func<bool> isWorldLocked) : IAuctionStore
-    {
-        private TaskCompletionSource? _release;
-        private TaskCompletionSource? _entered;
-
-        public bool LoseTheAnswer { get; set; }
-
-        public int CallsUnderTheWorldLock { get; private set; }
-
-        public (Task Entered, TaskCompletionSource Release) HoldNextCommit()
-        {
-            _entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
-            _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
-            return (_entered.Task, _release);
-        }
-
-        public Task ExpireAsync(long nowUnixMs, CancellationToken ct = default) => this.Seen(inner).ExpireAsync(nowUnixMs, ct);
-
-        public Task SweepAsync(long finishedBeforeUnixMs, CancellationToken ct = default) => this.Seen(inner).SweepAsync(finishedBeforeUnixMs, ct);
-
-        public Task<AuctionSearchResult> SearchAsync(AuctionFilter filter, long nowUnixMs, CancellationToken ct = default) =>
-            this.Seen(inner).SearchAsync(filter, nowUnixMs, ct);
-
-        public Task<AuctionListingRecord?> FindAsync(long listingId, CancellationToken ct = default) => this.Seen(inner).FindAsync(listingId, ct);
-
-        public Task<AuctionClaimRecord?> FindClaimAsync(Guid characterId, long listingId, CancellationToken ct = default) =>
-            this.Seen(inner).FindClaimAsync(characterId, listingId, ct);
-
-        public Task<IReadOnlyList<AuctionListingRecord>> ListBySellerAsync(Guid characterId, CancellationToken ct = default) =>
-            this.Seen(inner).ListBySellerAsync(characterId, ct);
-
-        public Task<IReadOnlyList<AuctionClaimRecord>> ListClaimsAsync(Guid characterId, int limit, CancellationToken ct = default) =>
-            this.Seen(inner).ListClaimsAsync(characterId, limit, ct);
-
-        public Task<bool> IsCommittedAsync(Guid operationId, CancellationToken ct = default) => this.Seen(inner).IsCommittedAsync(operationId, ct);
-
-        public async Task<AuctionResultCode> CommitAsync(AuctionCommit commit, CancellationToken ct = default)
-        {
-            IAuctionStore store = this.Seen(inner);
-            if (_release is { } release)
-            {
-                _release = null;
-                _entered!.SetResult();
-                await release.Task.ConfigureAwait(false);
-            }
-
-            AuctionResultCode result = await store.CommitAsync(commit, ct).ConfigureAwait(false);
-            return this.LoseTheAnswer ? throw new IOException("The connection dropped after the commit.") : result;
-        }
-
-        private IAuctionStore Seen(IAuctionStore store)
-        {
-            if (isWorldLocked())
-            {
-                this.CallsUnderTheWorldLock++;
-            }
-
-            return store;
         }
     }
 }

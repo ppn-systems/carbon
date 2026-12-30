@@ -4,9 +4,9 @@ using System;
 using System.Numerics;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Projectiles;
+using Carbon.Primitives.Time;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Skills;
-using Carbon.Primitives.Time;
 
 namespace Carbon.Application.World.Combat;
 

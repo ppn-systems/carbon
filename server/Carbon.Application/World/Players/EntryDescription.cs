@@ -4,10 +4,9 @@ using System.Numerics;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Core;
 using Carbon.Contracts.Common;
+using Carbon.Maps.Generators;
 using Carbon.Progression.Serialization;
 using Carbon.Simulation.World;
-
-using Carbon.Maps.Generators;
 
 namespace Carbon.Application.World.Players;
 

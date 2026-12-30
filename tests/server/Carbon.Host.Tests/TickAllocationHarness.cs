@@ -2,23 +2,18 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Numerics;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
-using Carbon.Application.World;
-using Carbon.Creatures;
-using Carbon.Contracts.Common;
-using Carbon.Economy;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Maps.Weather;
-using Carbon.Infrastructure.Persistence.Sqlite;
-using Carbon.Testing;
-using Microsoft.Data.Sqlite;
-using Microsoft.Extensions.Logging;
 using Carbon.Abstractions.World.Sinks;
+using Carbon.Application.World;
+using Carbon.Contracts.Common;
+using Carbon.Creatures;
+using Carbon.Economy;
+using Carbon.Maps.Weather;
+using Carbon.Testing;
+using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Tests;
 
@@ -38,16 +33,14 @@ internal sealed class TickAllocationHarness : IDisposable
     /// <summary>What the default clock reads at tick 0: a day without a festival, between two boss turns.</summary>
     internal static readonly DateTimeOffset DefaultClockStart = new(2026, 11, 3, 12, 30, 0, TimeSpan.Zero);
 
-    private readonly string _dbPath;
-    private readonly SqliteConnectionFactory _factory;
+    private readonly CarbonDatabase _db;
     private readonly ulong[] _connections;
     private uint _clientTick;
 
-    private TickAllocationHarness(string dbPath, SqliteConnectionFactory factory, WorldDirectory directory, TimeProvider time, SqlCharacterStore characters, ulong[] connections)
+    private TickAllocationHarness(CarbonDatabase db, WorldDirectory directory, TimeProvider time, CharacterStore characters, ulong[] connections)
     {
         this.Time = time;
-        _dbPath = dbPath;
-        _factory = factory;
+        _db = db;
         this.Directory = directory;
         this.World = directory.DefaultWorld;
         this.Characters = characters;
@@ -63,7 +56,7 @@ internal sealed class TickAllocationHarness : IDisposable
     public TimeProvider Time { get; }
 
     /// <summary>Gets the character store the world saves to.</summary>
-    public SqlCharacterStore Characters { get; }
+    public CharacterStore Characters { get; }
 
     /// <summary>Gets the connection ids of the entered characters, in entry order.</summary>
     public IReadOnlyList<ulong> Connections => _connections;
@@ -84,25 +77,23 @@ internal sealed class TickAllocationHarness : IDisposable
     /// <param name="creatures">Creature content; the shipped content when <see langword="null"/>.</param>
     public static TickAllocationHarness Create(int players, WorldSinks? sink = null, WorldDebugOverrides? overrides = null, GameEconomy? economy = null, byte[]? inventoryBlob = null, ILogger? logger = null, Func<int, Vector2>? offset = null, WeatherRules? weather = null, TimeProvider? time = null, CreatureContent? creatures = null)
     {
-        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-tick-alloc-{Guid.NewGuid():N}.db");
-        SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-        new DatabaseSchema(factory).EnsureAsync().GetAwaiter().GetResult();
-        SqlCharacterStore characters = new(new SqliteDatabase(factory));
-        SqlAccountStore accounts = new(new SqliteDatabase(factory));
+        CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        CharacterStore characters = db.Characters;
+        AccountStore accounts = db.Accounts;
         AuthoritativeWorld? built = null;
         TimeProvider clock = time ?? new TickClock(DefaultClockStart, 30, () => built?.CurrentTick ?? 0UL, DefaultClockTicks);
         WorldDirectory directory = TestWorld.CreateDirectoryOfOne(sink ?? new TestSinks().ToWorldSinks(), d => (d with
         {
-            ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
+            ChunkDeltaStore = db.ChunkDeltas,
             CharacterStore = characters,
-            WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
+            WorldRows = db.WorldRows,
             Economy = economy,
             Entropy = TestGameplayEntropy.Create(1337UL),
             Logger = logger ?? d.Logger,
             Weather = weather,
             Time = clock,
             Creatures = creatures ?? d.Creatures,
-        }).WithBounties(new SqlBountyStore(new SqliteDatabase(factory))));
+        }).WithBounties(db.Bounties));
         AuthoritativeWorld world = directory.DefaultWorld;
         built = world;
         world.InitializeFromStoreAsync().GetAwaiter().GetResult();
@@ -111,7 +102,7 @@ internal sealed class TickAllocationHarness : IDisposable
             _ = world.ApplyDebugOverrides(overrides);
         }
 
-        TickAllocationHarness harness = new(dbPath, factory, directory, clock, characters, new ulong[players]);
+        TickAllocationHarness harness = new(db, directory, clock, characters, new ulong[players]);
 
         ulong[] connections = harness._connections;
         DateTimeOffset createdAt = new(2026, 11, 1, 0, 0, 0, TimeSpan.Zero);
@@ -160,10 +151,5 @@ internal sealed class TickAllocationHarness : IDisposable
     /// </summary>
     public AllocationResult Measure(int ticks) => AllocationProbe.Measure(ticks, warmupIterations: 0, i => this.Step());
 
-    public void Dispose()
-    {
-        _factory.Dispose();
-        SqliteConnection.ClearAllPools();
-        File.Delete(_dbPath);
-    }
+    public void Dispose() => _db.Dispose();
 }

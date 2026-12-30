@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using Carbon.Maps.Landmarks.Villages;
 using Carbon.Maps.Settlements;
 using Carbon.Maps.Settlements.Buildings;
-using Carbon.Maps.Landmarks.Villages;
 
 namespace Carbon.Maps.Landmarks.Planners;
 

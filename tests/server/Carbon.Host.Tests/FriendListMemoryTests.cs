@@ -23,7 +23,7 @@ public sealed class FriendListMemoryTests
     [InlineData(true)]
     public async Task SignIn_AfterARemovalTheStoreDoesNotHold_DoesNotBringTheFriendBack(bool held)
     {
-        HeldSocialStore store = new();
+        using HeldSocialStore store = new();
         SocialDesk desk = new SocialDesk(store).EnterAll();
         desk.Befriend(Ann, Bob);
         await desk.Social.Flushing.FlushAsync().ConfigureAwait(true);
@@ -42,7 +42,7 @@ public sealed class FriendListMemoryTests
     [InlineData(true)]
     public async Task SignIn_AfterAFriendshipTheStoreDoesNotHold_KeepsTheFriend(bool held)
     {
-        HeldSocialStore store = new();
+        using HeldSocialStore store = new();
         SocialDesk desk = new SocialDesk(store).EnterAll();
         IAchievementRecorder achievements = Substitute.For<IAchievementRecorder>();
         desk.Social.Achievements = achievements;
@@ -61,7 +61,7 @@ public sealed class FriendListMemoryTests
     [Fact]
     public async Task Read_OvertakenByTheOtherSideRemoving_DoesNotBringTheFriendBack()
     {
-        HeldSocialStore store = new();
+        using HeldSocialStore store = new();
         SocialDesk desk = new SocialDesk(store).EnterAll();
         desk.Befriend(Ann, Bob);
         await desk.Social.Flushing.FlushAsync().ConfigureAwait(true);
@@ -80,7 +80,7 @@ public sealed class FriendListMemoryTests
     [Fact]
     public async Task Read_ThatFailed_IsNotAnEmptyList_AndIsTriedAgainAfterThePause()
     {
-        HeldSocialStore store = new();
+        using HeldSocialStore store = new();
         SocialDesk desk = new SocialDesk(store).EnterAll();
         desk.Befriend(Ann, Bob);
         await desk.Social.Flushing.FlushAsync().ConfigureAwait(true);
@@ -101,7 +101,7 @@ public sealed class FriendListMemoryTests
     [Fact]
     public async Task Read_ThatFailed_IsTriedAgainAtTheNextRequest()
     {
-        HeldSocialStore store = new();
+        using HeldSocialStore store = new();
         SocialDesk desk = new SocialDesk(store).EnterAll();
         desk.Befriend(Ann, Bob);
         await desk.Social.Flushing.FlushAsync().ConfigureAwait(true);
@@ -126,7 +126,7 @@ public sealed class FriendListMemoryTests
     [InlineData(FriendVerb.Remove)]
     public async Task Command_WhileTheListIsBeingRead_SaysSoInsteadOfNothing(FriendVerb action)
     {
-        HeldSocialStore store = new();
+        using HeldSocialStore store = new();
         SocialDesk desk = new SocialDesk(store).EnterAll();
         desk.Leave(Ann);
         TaskCompletionSource read = store.HoldNextRead();
@@ -141,7 +141,7 @@ public sealed class FriendListMemoryTests
     [Fact]
     public async Task Request_ToAPlayerWhoseListIsUnread_SaysSo_AndOnlyAnUnknownNameIsNotFound()
     {
-        HeldSocialStore store = new();
+        using HeldSocialStore store = new();
         SocialDesk desk = new SocialDesk(store).EnterAll();
         desk.Leave(Bob);
         store.FailReads = true;
@@ -156,7 +156,7 @@ public sealed class FriendListMemoryTests
     [Fact]
     public async Task Accept_WhileTheRequestersListIsUnread_SaysSo_AndTheOfferStays()
     {
-        HeldSocialStore store = new();
+        using HeldSocialStore store = new();
         SocialDesk desk = new SocialDesk(store).EnterAll();
         await desk.Social.Requests.FriendAsync(Ann, FriendVerb.Request, "Bob").ConfigureAwait(true);
         desk.Leave(Ann);

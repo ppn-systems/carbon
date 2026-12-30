@@ -6,6 +6,7 @@ using System.Globalization;
 using System.IO;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.Data.Stores.Identity;
 using Carbon.Progression.Config;
 using Microsoft.Extensions.Logging;
 
@@ -22,7 +23,7 @@ namespace Carbon.Host.Lifecycle;
 /// <param name="realms">What a character's sức mạnh is called.</param>
 /// <param name="logger">Logger.</param>
 internal sealed class OwnerEnd(
-    IAccountStore accounts, ICharacterStore characters, string? path, PowerRealmConfig realms, ILogger logger)
+    AccountStore accounts, CharacterStore characters, string? path, PowerRealmConfig realms, ILogger logger)
 {
     private const string OwnerUsername = "LOCAL";
 

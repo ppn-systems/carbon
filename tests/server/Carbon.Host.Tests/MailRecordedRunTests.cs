@@ -127,19 +127,17 @@ public sealed class MailRecordedRunTests
     {
         MailFixture f = s.Fixture;
         s.Scene("a database that fails, and an answer that is lost");
-        await f.BreakAsync("mails", "INSERT").ConfigureAwait(true);
+        f.Break("mails", "INSERT");
         await s.SendAsync(Ann, "Bob", 10L).ConfigureAwait(true);
-        await f.RepairAsync("mails").ConfigureAwait(true);
-        f.Store.LoseTheAnswer = true;
+        f.Repair();
         await s.SendAsync(Ann, "Bob", 10L).ConfigureAwait(true);
         await s.CommandAsync(Bob, MailRequestKind.Claim, s.Letter(4)).ConfigureAwait(true);
-        f.Store.LoseTheAnswer = false;
-        await f.SqlAsync("ALTER TABLE mails RENAME TO mails_away").ConfigureAwait(true);
+        f.Break("mails", "SELECT");
         await s.QueryAsync(Bob, open: true).ConfigureAwait(true);
         await s.CommandAsync(Bob, MailRequestKind.Read, s.Letter(4)).ConfigureAwait(true);
         await s.CommandAsync(Bob, MailRequestKind.Delete, s.Letter(4)).ConfigureAwait(true);
         await s.SendAsync(Ann, "Bob", 1L).ConfigureAwait(true);
-        await f.SqlAsync("ALTER TABLE mails_away RENAME TO mails").ConfigureAwait(true);
+        f.Repair();
     }
 
     private static async Task LimitsAsync(Script s)
@@ -280,7 +278,7 @@ public sealed class MailRecordedRunTests
         public void Notice(ulong connectionId, MailRequestKind request, MailResultCode result, int unread)
         {
             // A notice carries no id, so a new letter is named from what the store wrote.
-            foreach (long mailId in this.Fixture.Store.Written)
+            foreach (long mailId in this.Fixture.Written)
             {
                 _ = this.Name(mailId);
             }

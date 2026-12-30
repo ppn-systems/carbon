@@ -4,7 +4,6 @@ using Carbon.Application.Chat;
 using Carbon.Application.Permissions;
 using Carbon.Configuration.Modding.Scripting;
 using Carbon.Host.Configuration;
-using Carbon.Infrastructure.Config;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Worlds;
 using Carbon.Progression.Achievements;

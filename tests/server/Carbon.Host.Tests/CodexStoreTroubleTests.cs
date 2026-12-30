@@ -2,7 +2,6 @@
 
 using System;
 using System.IO;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
@@ -34,8 +33,8 @@ public sealed class CodexStoreTroubleTests
         PlayerCodexState before = new();
         _ = before.RecordMonsterKill(134);
         _ = before.TryDiscoverItem(999);
-        TroubledStore store = new(CodexBinaryCodec.Serialize(hero.Id, before)) { FailingLoads = 2, FailingSaves = 1 };
-        AuthoritativeWorld world = TestWorld.Create(new TestSinks(), d => d with { CodexStore = store });
+        using TroubledStore store = new(CodexBinaryCodec.Serialize(hero.Id, before)) { FailingLoads = 2, FailingSaves = 1 };
+        AuthoritativeWorld world = TestWorld.Create(new TestSinks(), d => d with { CodexStore = store.Store });
 
         world.TryEnterWorld(Hero, hero).Status.Should().Be(OpStatus.Ok);
         await world.WaitForCodexHydrationAsync().ConfigureAwait(true);
@@ -57,14 +56,39 @@ public sealed class CodexStoreTroubleTests
         await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);
 
         PlayerCodexState saved = new();
-        CodexBinaryCodec.DeserializeInto(store.Row, saved);
+        CodexBinaryCodec.DeserializeInto((await store.Store.LoadAsync(hero.Id).ConfigureAwait(true))!, saved);
         saved.GetKillCount(134).Should().Be(2U);
         saved.HasDiscoveredItem(999).Should().BeTrue();
         saved.HasDiscoveredItem(201).Should().BeTrue();
     }
 
-    private sealed class TroubledStore(CharacterCodexRecord row) : ICodexStore
+    private sealed class TroubledStore : IDisposable
     {
+        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
+
+        public TroubledStore(CharacterCodexRecord row)
+        {
+            _db.Codex.UpsertAsync(row).GetAwaiter().GetResult();
+            _db.BeforeReadHook = () =>
+            {
+                this.Loads++;
+                if (this.FailingLoads-- > 0)
+                {
+                    throw new IOException("the store is down");
+                }
+            };
+            _db.BeforeWriteHook = (_, _) =>
+            {
+                this.Saves++;
+                if (this.FailingSaves-- > 0)
+                {
+                    throw new IOException("the store is down");
+                }
+            };
+        }
+
+        public CodexStore Store => _db.Codex;
+
         public int FailingLoads { get; set; }
 
         public int FailingSaves { get; set; }
@@ -73,24 +97,6 @@ public sealed class CodexStoreTroubleTests
 
         public int Saves { get; private set; }
 
-        public CharacterCodexRecord Row { get; private set; } = row;
-
-        public Task<CharacterCodexRecord?> LoadAsync(Guid characterId, CancellationToken ct = default)
-        {
-            this.Loads++;
-            return this.FailingLoads-- > 0 ? throw new IOException("the store is down") : Task.FromResult<CharacterCodexRecord?>(this.Row);
-        }
-
-        public Task UpsertAsync(CharacterCodexRecord record, CancellationToken ct = default)
-        {
-            this.Saves++;
-            if (this.FailingSaves-- > 0)
-            {
-                throw new IOException("the store is down");
-            }
-
-            this.Row = record;
-            return Task.CompletedTask;
-        }
+        public void Dispose() => _db.Dispose();
     }
 }

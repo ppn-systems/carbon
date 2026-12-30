@@ -1,7 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.Data.Stores.Identity;
 using Carbon.Application.World.Players;
 
 namespace Carbon.Application.World.Death;
@@ -14,7 +16,13 @@ namespace Carbon.Application.World.Death;
 /// <param name="today">The day of the world, from 1.</param>
 /// <param name="characters">What queues the character for the next save.</param>
 /// <param name="spectators">Who only looks on from now on.</param>
-internal sealed class LifeEnding(ILifeStore? oneLife, Func<int> today, ICharacterChanges characters, Spectators spectators)
+/// <param name="afterLifeEnded">Optional callback invoked after a one-life death is stored.</param>
+internal sealed class LifeEnding(
+    CharacterStore? oneLife,
+    Func<int> today,
+    ICharacterChanges characters,
+    Spectators spectators,
+    Func<LifeEnd, Task>? afterLifeEnded = null)
 {
     /// <summary>
     /// Stores the end of the victim's life, and returns only once it is stored. The tick waits: nothing of the death has
@@ -30,6 +38,11 @@ internal sealed class LifeEnding(ILifeStore? oneLife, Func<int> today, ICharacte
         CharacterRecord character = victim.SourceCharacter;
         LifeEnd life = new(character.Id, character.AccountId, today(), victim.Power);
         oneLife.EndLifeAsync(life).GetAwaiter().GetResult();
+        if (afterLifeEnded is not null)
+        {
+            afterLifeEnded(life).GetAwaiter().GetResult();
+        }
+
         victim.SourceCharacter = character with { LifeEndedOnDay = life.Day, CurrentHealth = 0f };
     }
 

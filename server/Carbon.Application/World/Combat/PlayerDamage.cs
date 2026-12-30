@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Numerics;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Death;
 using Carbon.Application.World.Players;
@@ -11,8 +13,6 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
-using System;
-using System.Numerics;
 
 namespace Carbon.Application.World.Combat;
 

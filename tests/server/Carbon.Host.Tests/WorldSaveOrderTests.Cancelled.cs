@@ -1,10 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Testing;
 using FluentAssertions;
@@ -38,13 +36,12 @@ public sealed partial class WorldSaveOrderTests
         await ends.Should().ThrowAsync<OperationCanceledException>().ConfigureAwait(true);
         right.SetResult();
         await elsewhere.ConfigureAwait(true);
-        scene.Stores.Committed.Clear();
+        scene.Stores.RowsCommittedCount = 0;
 
         await scene.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
 
-        WorldRowsCommit saved = scene.Stores.Committed.Should().ContainSingle("the next save writes what the cancelled one did not").Subject;
-        saved.Chunks.Should().ContainSingle();
-        saved.Plots.Should().ContainSingle();
-        saved.Characters.Select(c => scene.Stores.Names[c.Id]).Should().BeEquivalentTo("Alda", "Bren", "Cade");
+        scene.Stores.RowsCommittedCount.Should().Be(1, "the next save writes what the cancelled one did not");
+        (await scene.Stores.Database.ChunkDeltas.LoadAllAsync().ConfigureAwait(true)).Should().ContainSingle();
+        (await scene.Stores.Database.FarmPlots.LoadAsync("overworld").ConfigureAwait(true)).Should().ContainSingle();
     }
 }

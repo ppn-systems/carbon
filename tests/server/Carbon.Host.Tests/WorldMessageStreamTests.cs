@@ -10,8 +10,8 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.Parties;
 using Carbon.Application.World;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Actors;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Adventures.Rifts;
@@ -34,8 +34,8 @@ using Carbon.Maps.Hydrology;
 using Carbon.Maps.Weather;
 using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
-using Carbon.Testing;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -160,7 +160,7 @@ public sealed partial class WorldMessageStreamTests
     private sealed partial class Run(ManualClock clock)
     {
         private readonly ManualClock _clock = clock;
-        private readonly ICharacterStore _characters = Substitute.For<ICharacterStore>();
+        private readonly CharacterStore _characters = TestWorld.EphemeralDatabase.Characters;
         private int _guid;
         private int _savedCalls;
 
@@ -292,11 +292,11 @@ public sealed partial class WorldMessageStreamTests
             AuthoritativeWorld world = TestWorld.Create(this.Sink, d => d with
             {
                 CharacterStore = _characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: _characters),
+                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
                 Economy = s_economy.Value,
                 Creatures = creatures,
                 Weather = weather,
-                TreasureStore = new InMemoryTreasureHuntStore(),
+                TreasureStore = TestWorld.EphemeralDatabase.TreasureHunts,
                 Entropy = TestGameplayEntropy.Create(77UL),
                 Time = _clock,
             });
@@ -534,12 +534,13 @@ public sealed partial class WorldMessageStreamTests
         {
             PartyFixture.FakeNotices said = new();
             PartyParts service = new(new PartyRules(), new PartyFixture.FakeSink(), said, static _ => "skyhaven", time: _clock);
-            InMemoryRiftStore rifts = new();
-            InMemoryTowerStore towers = new();
+            using CarbonDatabase socialDb = CarbonDatabase.CreateInMemory();
+            RiftStore rifts = socialDb.Rift;
+            TowerStore towers = socialDb.Tower;
             WorldDirectory directory = TestWorld.CreateDirectory(this.Sink, d => d with
             {
                 CharacterStore = _characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: _characters),
+                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
                 Economy = s_economy.Value,
                 Entropy = TestGameplayEntropy.Create(111UL),
                 RiftStore = rifts,

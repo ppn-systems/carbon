@@ -124,7 +124,7 @@ public sealed class WaystoneTravelWorldTests
             {
                 NameMask = new ChatProfanityMask(["bad"]),
                 Creatures = TestCreatures.WithoutWanderers(),
-            }).WithBounties(new InMemoryBountyStore()));
+            }).WithBounties(TestWorld.EphemeralDatabase.Bounties));
 
         public AuthoritativeWorld World { get; private set; } = null!;
 

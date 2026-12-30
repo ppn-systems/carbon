@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Maps.Environment;
 using System;
 using Carbon.Application.World.Entropy;
+using Carbon.Contracts.Maps.Environment;
 using Carbon.Maps.Farming;
 using Carbon.Maps.Weather;
 

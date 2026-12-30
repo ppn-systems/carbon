@@ -70,8 +70,8 @@ public sealed partial class WorldSaveOrderTests
         {
             RecordingStores stores = new();
             SharedBounties bounties = new(
-                stores, TestGameplayEntropy.Create(343UL), TestWorld.Dependencies(new RecordingOutboundSink()).Creatures, items: null);
-            SharedWorldState shared = new(stores, bounties);
+                stores.Database.Bounties, TestGameplayEntropy.Create(343UL), TestWorld.Dependencies(new RecordingOutboundSink()).Creatures, items: null);
+            SharedWorldState shared = new(stores.Database.Tower, bounties);
             AuthoritativeWorld world = NewWorld(worldId, stores, shared);
             Scene scene = new(stores, shared, world);
             scene.Enter(ConnA, "Alda");
@@ -85,7 +85,7 @@ public sealed partial class WorldSaveOrderTests
             await Eventually.UntilAsync(scene.BoardsLoaded, "the boards of who entered are read").ConfigureAwait(true);
             await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);
             stores.Calls.Clear();
-            stores.Committed.Clear();
+            stores.RowsCommittedCount = 0;
             return scene;
         }
 
@@ -95,15 +95,15 @@ public sealed partial class WorldSaveOrderTests
             AuthoritativeWorldDependencies dependencies = TestWorld.Dependencies(template, new RecordingOutboundSink()) with
             {
                 Entropy = TestGameplayEntropy.Create(343UL),
-                ChunkDeltaStore = stores,
-                CharacterStore = stores,
-                TraderStock = stores,
-                TreasureStore = stores,
-                RiftStore = stores,
-                CodexStore = stores,
-                BuildPermissions = stores,
-                FarmPlots = stores,
-                WorldRows = stores,
+                ChunkDeltaStore = stores.Database.ChunkDeltas,
+                CharacterStore = stores.Database.Characters,
+                TraderStock = stores.Database.TraderStocks,
+                TreasureStore = stores.Database.TreasureHunts,
+                RiftStore = stores.Database.Rift,
+                CodexStore = stores.Database.Codex,
+                BuildPermissions = stores.Database.BuildPermissions,
+                FarmPlots = stores.Database.FarmPlots,
+                WorldRows = stores.Database.WorldRows,
                 Shared = shared,
             };
             return new AuthoritativeWorld(dependencies);

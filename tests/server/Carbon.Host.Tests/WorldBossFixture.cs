@@ -14,8 +14,8 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Common.Worlds;
-using Carbon.Items.Catalog;
 using Carbon.Economy;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Simulation.ECS.Components;
@@ -59,7 +59,7 @@ internal sealed class WorldBossFixture
             Entropy = TestGameplayEntropy.Create(secret),
             Time = this.Clock,
             SingleplayerMode = singleplayer,
-        }).WithBounties(new InMemoryBountyStore()));
+        }).WithBounties(TestWorld.EphemeralDatabase.Bounties));
         this.World.Shared.Notices.Set(this.Notices);
 
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);

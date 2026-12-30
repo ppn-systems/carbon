@@ -31,7 +31,6 @@ using Carbon.Contracts.Social.Commands.S2C;
 using Carbon.Contracts.Social.Guilds.C2S;
 using Carbon.Contracts.Social.Guilds.S2C;
 using Carbon.Creatures.Pets;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Exceptions;
@@ -61,12 +60,11 @@ public sealed class HostRestartStateTests
     private static readonly RequestOptions s_request =
         RequestOptions.Default.WithTimeout(15_000).WithEncrypt(true).WithFailOnDirective(true);
 
-    [LinuxAndMacTheory]
-    [OnEachProvider]
-    public async Task Host_Restart_KeepsGoldBagPetQuestAndGuild(DatabaseProvider provider)
+    [LinuxAndMacFact]
+    public async Task Host_Restart_KeepsGoldBagPetQuestAndGuild()
     {
         DirectoryInfo directory = Directory.CreateTempSubdirectory("carbon-restart-");
-        using TestDatabase database = TestDatabase.Create(provider);
+        using TestDatabase database = TestDatabase.Create();
         using ObjectPoolManager pool = new();
         PacketRegistry.Configure(pool);
         try
@@ -108,14 +106,13 @@ public sealed class HostRestartStateTests
 
             // Taming needs a wild monster and luck, so the stable is filled in the database while no server runs. The
             // server still reads it, and the choice of the pet that follows is made and saved over the wire.
-            using (PersistenceStores stores = database.Open())
-            {
-                CharacterRecord saved = (await database.Characters.FindByIdAsync(characterId).ConfigureAwait(true))!;
-                PetRoster stable = new();
-                stable.TryAdd(PetSpecies).Should().BeTrue();
-                stable.TryAdd(PetSpecies).Should().BeTrue();
-                await stores.Characters.SaveBatchAsync([saved with { Pets = stable.Serialize() }]).ConfigureAwait(true);
-            }
+            CarbonDatabase stores = database.Reopen();
+            CharacterRecord saved = (await stores.Characters.FindByIdAsync(characterId).ConfigureAwait(true))!;
+            PetRoster stable = new();
+            stable.TryAdd(PetSpecies).Should().BeTrue();
+            stable.TryAdd(PetSpecies).Should().BeTrue();
+            await stores.Characters.SaveBatchAsync([saved with { Pets = stable.Serialize() }]).ConfigureAwait(true);
+            database.Close();
 
             await RunHostAsync(database, directory.FullName, async port =>
             {
@@ -160,6 +157,7 @@ public sealed class HostRestartStateTests
     /// <summary>Starts the host, runs <paramref name="play"/> against it, and stops it with SIGTERM.</summary>
     private static async Task RunHostAsync(TestDatabase database, string directory, Func<ushort, Task> play)
     {
+        database.Close();
         ConcurrentQueue<string> log = new();
         TaskCompletionSource ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
         using Process host = new();
@@ -220,8 +218,7 @@ public sealed class HostRestartStateTests
         start.Environment["HOME"] = directory;
         start.Environment["XDG_CONFIG_HOME"] = directory;
         start.Environment["XDG_DATA_HOME"] = directory;
-        start.Environment["CARBON_DB_PROVIDER"] = database.Provider == DatabaseProvider.Sqlite ? "sqlite" : "postgres";
-        start.Environment["CARBON_DB_CONNECTION"] = database.ConnectionString;
+        start.Environment["CARBON_DB_DIR"] = database.Directory;
         start.Environment["CARBON_CONFIG_DIR"] = RepositoryPaths.ConfigDirectory;
         start.Environment["CARBON_TCP_PORT"] = tcpPort.ToString(CultureInfo.InvariantCulture);
         start.Environment["CARBON_UDP_PORT"] = FreeUdpPort().ToString(CultureInfo.InvariantCulture);

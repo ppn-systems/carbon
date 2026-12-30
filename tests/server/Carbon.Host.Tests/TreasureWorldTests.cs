@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.AI.Components;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -9,7 +8,12 @@ using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Admin;
+using Carbon.AI.Components;
+using Carbon.Application.World;
+using Carbon.Application.World.Players;
+using Carbon.Combat.Statuses;
 using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
@@ -17,29 +21,24 @@ using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Environment;
-using Carbon.Maps.Weather;
-using Carbon.Application.World;
-using Carbon.Abstractions.World;
-using Carbon.Application.World.Players;
-using Carbon.Combat.Statuses;
 using Carbon.Creatures;
-using Carbon.Economy;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
+using Carbon.Economy;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
-using Carbon.Items.Catalog;
-using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
+using Carbon.Maps.Weather;
+using Carbon.Progression.Achievements;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
-using Carbon.Progression.Achievements;
 
 namespace Carbon.Host.Tests;
 
@@ -290,8 +289,8 @@ public sealed class TreasureWorldTests
     [Fact]
     public async Task WaitForTreasureWork_AfterAWin_EndsOnlyWhenTheHuntIsDeleted()
     {
-        FlakyStore store = new();
-        Fixture f = new(store: store);
+        using FlakyStore store = new();
+        Fixture f = new(store: store.Store);
         await f.RaiseGuardsAsync().ConfigureAwait(true);
         await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
         TaskCompletionSource delete = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -366,8 +365,8 @@ public sealed class TreasureWorldTests
     [Fact]
     public async Task Leaving_WithAWonHuntAndAStoreThatFailsFirst_PaysOnceWhenItWorks()
     {
-        FlakyStore store = new();
-        Fixture f = new(store: store);
+        using FlakyStore store = new();
+        Fixture f = new(store: store.Store);
         _ = f.EnterPartner();
         await f.RaiseGuardsAsync().ConfigureAwait(true);
         await f.OpenTradeAsync().ConfigureAwait(true);
@@ -435,8 +434,8 @@ public sealed class TreasureWorldTests
     [Fact]
     public async Task Win_WhenTheServerStopsBeforeTheHuntIsDeleted_PaysOnceAfterTheRestart()
     {
-        FlakyStore store = new();
-        Fixture f = new(store: store);
+        using FlakyStore store = new();
+        Fixture f = new(store: store.Store);
         await f.RaiseGuardsAsync().ConfigureAwait(true);
         await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
         CharacterRecord saved = f.Saved();
@@ -448,7 +447,7 @@ public sealed class TreasureWorldTests
         f.GroundLootCount.Should().Be(0, "nothing drops while the row still exists");
 
         // The disk as the stopped server left it. A copy, because the first world's flush may still run in this process.
-        InMemoryTreasureHuntStore disk = new();
+        TreasureHuntStore disk = TestWorld.EphemeralDatabase.TreasureHunts;
         await disk.UpsertAsync((await store.LoadAsync(f.CharacterId).ConfigureAwait(true))!).ConfigureAwait(true);
         Fixture restarted = new(store: disk, character: saved);
         await restarted.World.WaitForTreasureWorkAsync().ConfigureAwait(true);
@@ -652,16 +651,11 @@ public sealed class TreasureWorldTests
     [InlineData(true)]
     public async Task Flush_WhenTheHuntIsNotSaved_HoldsBackTheBagUntilItIs(bool traded)
     {
-        FlakyStore store = new();
-        ICharacterStore characters = Substitute.For<ICharacterStore>();
+        using FlakyStore store = new();
         List<Guid> saved = [];
-        _ = characters.SaveBatchAsync(Arg.Any<IReadOnlyList<CharacterRecord>>(), Arg.Any<CancellationToken>())
-            .Returns(call =>
-            {
-                saved.AddRange(call.Arg<IReadOnlyList<CharacterRecord>>().Select(c => c.Id));
-                return Task.CompletedTask;
-            });
-        Fixture f = new(store: store, characters: characters);
+        store.Database.Characters.AfterSaveBatchHook = batch =>
+            saved.AddRange(batch.Select(c => c.Id));
+        Fixture f = new(store: store.Store, characters: store.Database.Characters);
         Guid partner = f.EnterPartner();
         await f.StartHuntAsync().ConfigureAwait(true);
         if (traded)
@@ -689,8 +683,8 @@ public sealed class TreasureWorldTests
     [Fact]
     public async Task UseMap_WhileTheLoadOfThisVisitIsStillRunning_WaitsThoughTheLoadOfTheLastVisitEnded()
     {
-        GatedStore store = new();
-        Fixture f = new(store: store);
+        using GatedStore store = new();
+        Fixture f = new(store: store.Store);
         CharacterRecord entered = f.Saved();
         TaskCompletionSource<TreasureHuntRecord?> lastVisit = store.Loads[^1];
         f.World.LeaveWorld(Conn).Should().BeTrue();
@@ -729,52 +723,74 @@ public sealed class TreasureWorldTests
         f.Statuses.Should().ContainSingle().Which.Event.Should().Be(TreasureEvent.Circle);
     }
 
-    private sealed class GatedStore : ITreasureHuntStore
+    private sealed class GatedStore : IDisposable
     {
-        public List<TaskCompletionSource<TreasureHuntRecord?>> Loads { get; } = [];
+        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
 
-        public Task<TreasureHuntRecord?> LoadAsync(Guid characterId, CancellationToken ct = default)
+        public GatedStore()
         {
-            TaskCompletionSource<TreasureHuntRecord?> load = new();
-            this.Loads.Add(load);
-            return load.Task;
+            _db.AsyncReadGate = async ct =>
+            {
+                TaskCompletionSource<TreasureHuntRecord?> load = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                this.Loads.Add(load);
+                _ = await load.Task.WaitAsync(ct).ConfigureAwait(false);
+            };
         }
 
-        public Task UpsertAsync(TreasureHuntRecord record, CancellationToken ct = default) => Task.CompletedTask;
+        public CarbonDatabase Database => _db;
 
-        public Task DeleteAsync(Guid characterId, CancellationToken ct = default) => Task.CompletedTask;
+        public TreasureHuntStore Store => _db.TreasureHunts;
+
+        public List<TaskCompletionSource<TreasureHuntRecord?>> Loads { get; } = [];
+
+        public void Dispose() => _db.Dispose();
     }
 
-    private sealed class FlakyStore : ITreasureHuntStore
+    private sealed class FlakyStore : IDisposable
     {
-        private readonly InMemoryTreasureHuntStore _inner = new();
+        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
+
+        public FlakyStore()
+        {
+            _db.BeforeWriteHook = (_, op) =>
+            {
+                if (this.FailDeletes && op == "DELETE")
+                {
+                    throw new IOException("disk gone");
+                }
+
+                if (this.FailUpserts && op == "UPSERT")
+                {
+                    throw new IOException("disk gone");
+                }
+            };
+            _db.AsyncWriteGate = async (_, op, ct) =>
+            {
+                if (op == "DELETE")
+                {
+                    await this.HoldDeletes.WaitAsync(ct).ConfigureAwait(false);
+                }
+            };
+        }
+
+        public CarbonDatabase Database => _db;
+
+        public TreasureHuntStore Store => _db.TreasureHunts;
 
         public bool FailDeletes { get; set; }
 
-        public Task<TreasureHuntRecord?> LoadAsync(Guid characterId, CancellationToken ct = default) => _inner.LoadAsync(characterId, ct);
-
         public bool FailUpserts { get; set; }
-
-        public Task UpsertAsync(TreasureHuntRecord record, CancellationToken ct = default) =>
-            this.FailUpserts ? Task.FromException(new IOException("disk gone")) : _inner.UpsertAsync(record, ct);
 
         public Task HoldDeletes { get; set; } = Task.CompletedTask;
 
-        public async Task DeleteAsync(Guid characterId, CancellationToken ct = default)
-        {
-            await this.HoldDeletes.ConfigureAwait(false);
-            if (this.FailDeletes)
-            {
-                throw new IOException("disk gone");
-            }
+        public Task<TreasureHuntRecord?> LoadAsync(Guid characterId, CancellationToken ct = default) => _db.TreasureHunts.LoadAsync(characterId, ct);
 
-            await _inner.DeleteAsync(characterId, ct).ConfigureAwait(false);
-        }
+        public void Dispose() => _db.Dispose();
     }
 
     private sealed class Fixture
     {
-        public Fixture(ITreasureHuntStore? store = null, CharacterRecord? character = null, int guardAwaySeconds = 300, bool certainMaps = false, ICharacterStore? characters = null, WeatherRules? weather = null, WorldKind worldKind = WorldKind.Overworld)
+        public Fixture(TreasureHuntStore? store = null, CharacterRecord? character = null, int guardAwaySeconds = 300, bool certainMaps = false, CharacterStore? characters = null, WeatherRules? weather = null, WorldKind worldKind = WorldKind.Overworld)
         {
             static string Read(string file) => File.ReadAllText(Path.Combine(s_configDir, file));
 
@@ -794,7 +810,7 @@ public sealed class TreasureWorldTests
             GameEconomy economy = GameEconomy.Load(ShippedDocuments.With(("treasure.json", treasure)));
             CreatureContent creatures = TestCreatures.WithoutWanderers(); // only guards: a wandering monster must not break a dig
             _creatures = creatures;
-            this.Store = store ?? new InMemoryTreasureHuntStore();
+            this.Store = store ?? TestWorld.EphemeralDatabase.TreasureHunts;
             this.MapId = economy.ItemRules.ItemCatalog.ResolveId("old_treasure_map");
             this.PotionId = (ushort)economy.ItemRules.ItemCatalog.ResolveId("small_health_potion");
             this.Sink = new RecordingOutboundSink();
@@ -802,8 +818,8 @@ public sealed class TreasureWorldTests
             {
                 WorldKind = worldKind,
                 TickRate = TickRate,
-                CharacterStore = characters ?? Substitute.For<ICharacterStore>(),
-                WorldRows = new InMemoryWorldRowsStore(characters: characters ?? Substitute.For<ICharacterStore>()),
+                CharacterStore = characters ?? TestWorld.EphemeralDatabase.Characters,
+                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
                 Economy = economy,
                 Creatures = creatures,
                 TreasureStore = this.Store,
@@ -876,7 +892,7 @@ public sealed class TreasureWorldTests
 
         public RecordingOutboundSink Sink { get; }
 
-        public ITreasureHuntStore Store { get; }
+        public TreasureHuntStore Store { get; }
 
         public uint MapId { get; }
 

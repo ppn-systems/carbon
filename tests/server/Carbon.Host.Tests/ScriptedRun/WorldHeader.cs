@@ -23,7 +23,7 @@ internal sealed class WorldHeader(TranscriptSink text, ManualClock clock, GameEc
     {
         WorldDirectory directory = TestWorld.CreateDirectory(text, d => d with
         {
-            RiftStore = new InMemoryRiftStore(),
+            RiftStore = TestWorld.EphemeralDatabase.Rift,
             Economy = economy,
             Creatures = TestCreatures.WithoutWanderers(),
             Entropy = TestGameplayEntropy.Create(159UL),

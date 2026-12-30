@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Economy.Vault;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Carbon.Contracts.Social.GuildVault;
-using Carbon.Items.Containers;
 using Carbon.Abstractions.World;
+using Carbon.Contracts.Social.GuildVault;
+using Carbon.Economy.Vault;
+using Carbon.Items.Containers;
 
 namespace Carbon.Abstractions.Social;
 

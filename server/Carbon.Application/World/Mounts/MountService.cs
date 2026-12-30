@@ -5,6 +5,7 @@ using Carbon.Application.World.Gear;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.StatusEffects;
+using Carbon.Application.World.WorldChat;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Social.Notices;
@@ -12,7 +13,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
-using Carbon.Application.World.WorldChat;
 
 namespace Carbon.Application.World.Mounts;
 

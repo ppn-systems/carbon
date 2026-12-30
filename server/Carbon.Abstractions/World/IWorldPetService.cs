@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Creatures.Pets;
 using System.Threading.Tasks;
+using Carbon.Creatures.Pets;
 
 namespace Carbon.Abstractions.World;
 

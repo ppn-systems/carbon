@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using Carbon.Abstractions.World.Snapshots;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Maps.Hydrology;
@@ -9,7 +10,6 @@ using Carbon.Simulation.Networking;
 using Carbon.Survival.Components;
 using FluentAssertions;
 using Xunit;
-using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Host.Tests;
 

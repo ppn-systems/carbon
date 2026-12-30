@@ -14,7 +14,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Travel;
 using Carbon.Contracts.Social.Notices;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
@@ -23,9 +22,9 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Worlds;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -45,12 +44,11 @@ public sealed class HomeBedTests
     private static readonly (int X, int Y) s_second = (10, 4);
     private static readonly (int X, int Y) s_stone = (0, -2);
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Recall_AfterSleepingInTheSecondBedAndARestart_GoesToThatBed(DatabaseProvider provider)
+    [Fact]
+    public async Task Recall_AfterSleepingInTheSecondBedAndARestart_GoesToThatBed()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         CharacterRecord record;
         using (Home before = new(stores))
         {
@@ -189,14 +187,14 @@ public sealed class HomeBedTests
     /// <summary>A server whose overworld has a waystone of the sleeper to travel home from. Tiles count from the spawn.</summary>
     private sealed class Home : IDisposable
     {
-        public Home(PersistenceStores? stores)
+        public Home(CarbonDatabase? stores)
         {
             this.Directory = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(
                 template, template.WorldId == "overworld" ? _sink : new RecordingOutboundSink()) with
             {
-                ChunkDeltaStore = stores?.ChunkDeltas ?? NSubstitute.Substitute.For<IChunkDeltaStore>(),
-                CharacterStore = stores?.Characters ?? NSubstitute.Substitute.For<ICharacterStore>(),
-                WorldRows = new InMemoryWorldRowsStore(characters: stores?.Characters ?? NSubstitute.Substitute.For<ICharacterStore>(), chunks: stores?.ChunkDeltas ?? NSubstitute.Substitute.For<IChunkDeltaStore>()),
+                ChunkDeltaStore = stores?.ChunkDeltas ?? TestWorld.EphemeralDatabase.ChunkDeltas,
+                CharacterStore = stores?.Characters ?? TestWorld.EphemeralDatabase.Characters,
+                WorldRows = stores?.WorldRows ?? TestWorld.EphemeralDatabase.WorldRows,
             });
             this.World = this.Directory.Worlds.Single(w => w.WorldId == "overworld");
             this.SpawnX = (int)MathF.Floor(this.World.DefaultSpawnWorldPosition.X / Tile);

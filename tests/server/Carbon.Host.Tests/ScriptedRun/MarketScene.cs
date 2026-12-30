@@ -29,7 +29,6 @@ using Carbon.Economy.Auction;
 using Carbon.Economy.Trading;
 using Carbon.Economy.Vault;
 using Carbon.Host.Tests.Fakes;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Generators;
@@ -55,11 +54,11 @@ internal sealed partial class MarketScene(TranscriptSink text, ManualClock clock
 
     public async Task PlayAsync(ICollection<string> marks)
     {
-        using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(false);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         WorldDirectory directory = TestWorld.CreateDirectory(text, d => d with
         {
-            RiftStore = new InMemoryRiftStore(),
+            RiftStore = TestWorld.EphemeralDatabase.Rift,
             ChunkDeltaStore = stores.ChunkDeltas,
             CharacterStore = stores.Characters,
             FarmPlots = stores.FarmPlots,
@@ -134,7 +133,7 @@ internal sealed partial class MarketScene(TranscriptSink text, ManualClock clock
 
     // Accounts and characters are rows of their own: the auction house and the mail keep them apart.
     private async Task<CharacterRecord> JoinAsync(
-        WorldDirectory directory, PersistenceStores stores, ScriptStage stage, ulong connection, string name, string worldId, Vector2 at,
+        WorldDirectory directory, CarbonDatabase stores, ScriptStage stage, ulong connection, string name, string worldId, Vector2 at,
         long gold, params (int Slot, ItemSlot Item)[] bag)
     {
         CharacterRecord record = _cast.Character(name, worldId, at, gold, bag);
@@ -152,7 +151,7 @@ internal sealed partial class MarketScene(TranscriptSink text, ManualClock clock
         text.Note("bag", connection, directory.TryGetInventorySnapshot(connection, slots), slots.Where(s => !s.Slot.IsEmpty).ToArray());
     }
 
-    private async Task VisitTraderAsync(WorldDirectory directory, PersistenceStores stores, ScriptStage stage)
+    private async Task VisitTraderAsync(WorldDirectory directory, CarbonDatabase stores, ScriptStage stage)
     {
         const ulong Shopper = 1001UL;
         _ = directory.TryGetWorld("overworld", out AuthoritativeWorld? found);
@@ -190,7 +189,7 @@ internal sealed partial class MarketScene(TranscriptSink text, ManualClock clock
         stage.Step(2);
     }
 
-    private async Task AuctionAsync(WorldDirectory directory, PersistenceStores stores, ScriptStage stage)
+    private async Task AuctionAsync(WorldDirectory directory, CarbonDatabase stores, ScriptStage stage)
     {
         const ulong Seller = 1101UL;
         const ulong Buyer = 1102UL;
@@ -225,7 +224,7 @@ internal sealed partial class MarketScene(TranscriptSink text, ManualClock clock
         stage.Step(2);
     }
 
-    private async Task MailAsync(WorldDirectory directory, PersistenceStores stores, ScriptStage stage)
+    private async Task MailAsync(WorldDirectory directory, CarbonDatabase stores, ScriptStage stage)
     {
         const ulong Sender = 1201UL;
         const ulong Reader = 1202UL;
@@ -256,7 +255,7 @@ internal sealed partial class MarketScene(TranscriptSink text, ManualClock clock
         stage.Step(2);
     }
 
-    private async Task VaultAsync(WorldDirectory directory, PersistenceStores stores, ScriptStage stage)
+    private async Task VaultAsync(WorldDirectory directory, CarbonDatabase stores, ScriptStage stage)
     {
         const ulong Leader = 1301UL;
         const ulong Member = 1302UL;
@@ -303,7 +302,7 @@ internal sealed partial class MarketScene(TranscriptSink text, ManualClock clock
         stage.Step(2);
     }
 
-    private async Task TradeAsync(WorldDirectory directory, PersistenceStores stores, ScriptStage stage)
+    private async Task TradeAsync(WorldDirectory directory, CarbonDatabase stores, ScriptStage stage)
     {
         const ulong Ann = 1401UL;
         const ulong Bo = 1402UL;

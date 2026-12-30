@@ -31,7 +31,7 @@ flowchart LR
 | `contracts/` | `contracts/Carbon.Contracts.slnx` | `Carbon.Contracts.Adventures`, `Carbon.Contracts.Common`, `Carbon.Contracts.Config`, `Carbon.Contracts.Entities`, `Carbon.Contracts.Identity`, `Carbon.Contracts.Items`, `Carbon.Contracts.Maps`, `Carbon.Contracts.Social` |
 | `engine/` | `engine/Carbon.Engine.slnx` | `Carbon.Primitives`, `Carbon.Physics`, `Carbon.Simulation`, `Carbon.Maps`, `Carbon.Combat`, `Carbon.AI`, `Carbon.Creatures`, `Carbon.Items`, `Carbon.Progression`, `Carbon.Economy`, `Carbon.Survival`, `Carbon.Prediction`, `Carbon.Data`, `Carbon.Configuration`, `Carbon.Social` |
 | `graphics/` | `graphics/Carbon.Graphics.slnx` | `Carbon.Graphics.Animation`, `Carbon.Graphics.Assets`, `Carbon.Graphics.Audio`, `Carbon.Graphics.Batching`, `Carbon.Graphics.Fonts`, `Carbon.Graphics.OpenGL`, `Carbon.Graphics.Scenes`, `Carbon.Graphics.Ui`, `Carbon.Graphics.Windowing` |
-| `server/` | `server/Carbon.Host.slnx`, `server/Carbon.Server.slnx` | `Carbon.Abstractions`, `Carbon.Application`, `Carbon.Infrastructure`, `Carbon.Infrastructure.Config`, `Carbon.Handlers`, `Carbon.Host` |
+| `server/` | `server/Carbon.Host.slnx` | `Carbon.Abstractions`, `Carbon.Application`, `Carbon.Handlers`, `Carbon.Host` |
 | `desktop/` | `desktop/Carbon.Desktop.slnx` | `Carbon.Desktop.Abstractions`, `Carbon.Desktop.Audio`, `Carbon.Desktop.Hud`, `Carbon.Desktop.Networking`, `Carbon.Desktop.Rendering`, `Carbon.Desktop.Ui`, `Carbon.Desktop.VectorArt`, `Carbon.Desktop` |
 
 - `contracts/` depends on no other layer; inside it, only `Carbon.Contracts.Common` is referenced by other contracts.
@@ -109,26 +109,20 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    host["Carbon.Host (Composition Root & Tick Host)"]
+    host["Carbon.Host (Composition, Launch, Config, Modding & Tick Host)"]
     handlers["Carbon.Handlers (Stateless Packet Handlers)"]
-    app["Carbon.Application (WorldDirectory, AuthoritativeWorld, WorldFeatures)"]
-    abs["Carbon.Abstractions (Stores, Repositories & Session Gateways)"]
-    infra["Carbon.Infrastructure (SQLite + PostgreSQL ADO.NET)"]
-    infracfg["Carbon.Infrastructure.Config (JSON & .cpack Loader)"]
+    app["Carbon.Application (WorldDirectory, AuthoritativeWorld, CarbonDatabase)"]
+    abs["Carbon.Abstractions (Records, Ports & Session Gateways)"]
 
     host --> handlers
     host --> app
-    host --> infra
-    host --> infracfg
     host --> abs
     handlers --> abs
     app --> abs
-    infra --> abs
-    infracfg --> abs
 ```
 
 - Native AOT (`PublishAot=true`, zero reflection, zero EF Core); `WorldDirectory` hosts multi-world instances (`AuthoritativeWorld` composed via `WorldFeatures` — see [`docs/technical/architecture.md`](docs/technical/architecture.md)).
-- One `DatabaseSchema` serves both SQLite (WAL) and PostgreSQL (`NpgsqlSlimDataSourceBuilder`) via pure ADO.NET — see [`docs/technical/persistence.md`](docs/technical/persistence.md).
+- `CarbonDatabase` uses `Nalix.Database` (`[Table]` structs + `DatabasePartition` WAL + LZ4 snapshots) — see [`docs/technical/persistence.md`](docs/technical/persistence.md).
 - Authoritative JSON config (`resources/config/*.json`) and `.cpack` mod packs support signed client sync and atomic hot-reload — see [`docs/technical/server-operations.md`](docs/technical/server-operations.md), [`docs/technical/server-settings.md`](docs/technical/server-settings.md), and [`docs/modding/README.md`](docs/modding/README.md).
 
 ---
@@ -157,11 +151,11 @@ flowchart LR
 ```mermaid
 flowchart LR
     subgraph Multiplayer["Dedicated Multiplayer"]
-        dc1["Carbon.Desktop"] <-->|"TCP 57207 + UDP 57208"| host1["Carbon.Host (SQLite / PostgreSQL)"]
+        dc1["Carbon.Desktop"] <-->|"TCP 57207 + UDP 57208"| host1["Carbon.Host (Nalix.Database)"]
     end
 
     subgraph Singleplayer["Offline Singleplayer Sidecar"]
-        dc2["Carbon.Desktop"] -->|"LocalHostRun"| host2["Local Carbon.Host (127.0.0.1 + SQLite)"]
+        dc2["Carbon.Desktop"] -->|"LocalHostRun"| host2["Local Carbon.Host (127.0.0.1 + Nalix.Database)"]
     end
 ```
 

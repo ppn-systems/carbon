@@ -5,17 +5,18 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.Data.Stores.World;
 using Carbon.Economy.Trading;
 
 namespace Carbon.Application.World.Commerce;
 
-/// <summary>The sales of a world's traders on their way to and from the <see cref="ITraderStockStore"/>.</summary>
+/// <summary>The sales of a world's traders on their way to and from the <see cref="TraderStockStore"/>.</summary>
 internal sealed class TraderSalesLedger
 {
     private readonly TraderBook _book;
-    private readonly ITraderStockStore _store;
+    private readonly TraderStockStore _store;
 
-    public TraderSalesLedger(TraderBook book, ITraderStockStore store)
+    public TraderSalesLedger(TraderBook book, TraderStockStore store)
     {
         _book = book ?? throw new ArgumentNullException(nameof(book));
         _store = store ?? throw new ArgumentNullException(nameof(store));

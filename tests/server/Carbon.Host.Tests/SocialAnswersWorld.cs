@@ -11,8 +11,8 @@ using Carbon.Application.Chat;
 using Carbon.Application.Social;
 using Carbon.Application.World.Core;
 using Carbon.Contracts.Social.Guilds;
-using Carbon.Testing;
 using Carbon.Social.Guilds;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -133,10 +133,10 @@ internal sealed class SocialAnswersWorld : IDisposable
     private async Task Build()
     {
         SocialParts social = new(
-            this.Rules, this.Log, _chat.Notices, new ChatProfanityMask(["fuck"]), this.Log.AsStores(), () => this.Cost, _chat.BlockLists, new EmptyWallet(), this.Time);
+            this.Rules, this.Log, _chat.Notices, new ChatProfanityMask(["fuck"]), this.Log.Stores, () => this.Cost, _chat.BlockLists, new EmptyWallet(), this.Time);
         social.Load(
-            await this.Log.LoadGuildsAsync().ConfigureAwait(false),
-            await this.Log.LoadGuildApplicationsAsync().ConfigureAwait(false));
+            await this.Log.Stores.Guilds.LoadGuildsAsync().ConfigureAwait(false),
+            await this.Log.Stores.Applications.LoadGuildApplicationsAsync().ConfigureAwait(false));
         this.Social = social.Requests;
         this.Presence = social.Presence;
         _social = social;

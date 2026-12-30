@@ -30,7 +30,7 @@ internal static class StructureCatalogReader
             PlacementReachTiles = ReadInt(root, "placementReachTiles", BuildingRules.Default.PlacementReachTiles),
             BuilderWorkPerSecond = ReadFloat(root, "builderWorkPerSecond", BuildingRules.Default.BuilderWorkPerSecond),
             Cosiness = CosinessRules.Read(root),
-            Defence = Carbon.Maps.Building.Defence.DefenceRules.Read(root)
+            Defence = Defence.DefenceRules.Read(root)
         };
 
         if (!(rules.BuilderWorkPerSecond > 0f))

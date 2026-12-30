@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 using System.Threading;
-using Carbon.Infrastructure.Configuration;
+using Carbon.Host.Launch;
 using Nalix.Abstractions.Middleware;
 using Nalix.Abstractions.Networking.Packets;
 

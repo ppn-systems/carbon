@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Creatures.Bounties;
 using System;
 using System.IO;
 using System.Linq;
@@ -16,6 +15,7 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Maps.Building;
+using Carbon.Creatures.Bounties;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
@@ -64,7 +64,8 @@ public sealed class BountyBoardRecordedRunTests
 
     private static async Task ContractsAsync(StringBuilder text)
     {
-        Run s = await Run.StartAsync(text, "accept, kills, give up, claim", new InMemoryBountyStore()).ConfigureAwait(true);
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        Run s = await Run.StartAsync(text, "accept, kills, give up, claim", db.Bounties).ConfigureAwait(true);
         s.Enter(s.Home);
         await s.ActAsync(s.Home, WorldAsks.Bounty.Query).ConfigureAwait(true);
         await s.ActAsync(s.Home, WorldAsks.Bounty.Claim, 0).ConfigureAwait(true);
@@ -90,7 +91,8 @@ public sealed class BountyBoardRecordedRunTests
 
     private static async Task NewDaysAsync(StringBuilder text)
     {
-        Run s = await Run.StartAsync(text, "a new day without and with a contract", new InMemoryBountyStore()).ConfigureAwait(true);
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        Run s = await Run.StartAsync(text, "a new day without and with a contract", db.Bounties).ConfigureAwait(true);
         s.Enter(s.Home);
         (byte slot, _) = await s.AcceptHuntAsync(s.Home, kills: 1).ConfigureAwait(true);
         await s.ActAsync(s.Home, WorldAsks.Bounty.Abandon, slot).ConfigureAwait(true);
@@ -110,7 +112,8 @@ public sealed class BountyBoardRecordedRunTests
 
     private static async Task RestartsAsync(StringBuilder text)
     {
-        InMemoryBountyStore store = new();
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        BountyStore store = db.Bounties;
         Run first = await Run.StartAsync(text, "a restart without a contract", store).ConfigureAwait(true);
         first.Enter(first.Home);
         (byte slot, _) = await first.AcceptHuntAsync(first.Home, kills: 1).ConfigureAwait(true);
@@ -138,7 +141,8 @@ public sealed class BountyBoardRecordedRunTests
 
     private static async Task DayNumberAgainAsync(StringBuilder text)
     {
-        InMemoryBountyStore store = new();
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        BountyStore store = db.Bounties;
         Run first = await Run.StartAsync(text, "day 5, with turns used", store).ConfigureAwait(true);
         first.WindToDay(5);
         first.Enter(first.Home);
@@ -157,7 +161,8 @@ public sealed class BountyBoardRecordedRunTests
 
     private static async Task ChangedPoolAsync(StringBuilder text)
     {
-        InMemoryBountyStore store = new();
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        BountyStore store = db.Bounties;
         Run first = await Run.StartAsync(text, "a held contract", store).ConfigureAwait(true);
         first.Enter(first.Home);
         (_, BountyContractEntry entry) = await first.AcceptHuntAsync(first.Home, kills: 2).ConfigureAwait(true);
@@ -172,16 +177,25 @@ public sealed class BountyBoardRecordedRunTests
 
     private static async Task FailedWriteAsync(StringBuilder text)
     {
-        InMemoryBountyStore store = new();
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        bool down = false;
+        db.BeforeWriteHook = (_, _) =>
+        {
+            if (down)
+            {
+                throw new IOException("store down");
+            }
+        };
+        BountyStore store = db.Bounties;
         Run first = await Run.StartAsync(text, "a claim while the store is down", store).ConfigureAwait(true);
         first.Enter(first.Home);
         (byte slot, BountyContractEntry entry) = await first.AcceptHuntAsync(first.Home, kills: 1).ConfigureAwait(true);
         first.Kill(first.Home, entry.TargetId, entry.RequiredCount);
         await first.FlushAsync(first.Home).ConfigureAwait(true);
-        store.Down = true;
+        down = true;
         await first.ActAsync(first.Home, WorldAsks.Bounty.Claim, slot).ConfigureAwait(true);
         await first.ActAsync(first.Home, WorldAsks.Bounty.Claim, slot).ConfigureAwait(true);
-        store.Down = false;
+        down = false;
         await first.SignOutAsync(first.Home).ConfigureAwait(true);
 
         Run second = await Run.StartAsync(text, "once it is up again, after a restart", store).ConfigureAwait(true);
@@ -191,7 +205,8 @@ public sealed class BountyBoardRecordedRunTests
 
     private static async Task JourneyAsync(StringBuilder text)
     {
-        Run s = await Run.StartAsync(text, "a journey between worlds", new InMemoryBountyStore()).ConfigureAwait(true);
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        Run s = await Run.StartAsync(text, "a journey between worlds", db.Bounties).ConfigureAwait(true);
         s.Enter(s.Home);
         (byte slot, BountyContractEntry entry) = await s.AcceptHuntAsync(s.Home, kills: 2).ConfigureAwait(true);
         s.Kill(s.Home, entry.TargetId, 1);
@@ -227,7 +242,7 @@ public sealed class BountyBoardRecordedRunTests
 
         public AuthoritativeWorld Away { get; }
 
-        public static async Task<Run> StartAsync(StringBuilder text, string scene, IBountyStore store, ulong bootSalt = 1UL)
+        public static async Task<Run> StartAsync(StringBuilder text, string scene, BountyStore store, ulong bootSalt = 1UL)
         {
             WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => (TestWorld.Dependencies(template, new TestSinks()) with
             {

@@ -1,18 +1,18 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.Modding;
 using System;
+using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Modding;
 using Carbon.Abstractions.Permissions;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World.Admin;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Admin;
+using Carbon.Application.Data.Stores.Identity;
 using Carbon.Application.Identity;
+using Carbon.Application.Modding;
 using Carbon.Configuration.Modding.Scripting;
-using Microsoft.Extensions.Logging;
-using Carbon.Abstractions.Chat;
 using Carbon.Configuration.Modding.Scripting.Ports;
+using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.Commands;
 
@@ -49,10 +49,10 @@ public sealed class BuiltInCommandDependencies
     public required IConnectionRoleTracker RoleTracker { get; init; }
 
     /// <summary>Gets the account store for persistence updates (<c>/ban</c>, <c>/role</c>).</summary>
-    public required IAccountStore Accounts { get; init; }
+    public required AccountStore Accounts { get; init; }
 
     /// <summary>Gets the remember-token store revoked on account bans.</summary>
-    public required IRememberTokenStore RememberTokens { get; init; }
+    public required RememberTokenStore RememberTokens { get; init; }
 
     /// <summary>Gets the recent chat lines <c>/report</c> writes; without them or <see cref="Notices"/> there is no <c>/report</c>.</summary>
     public IChatEvidence? ChatEvidence { get; init; }

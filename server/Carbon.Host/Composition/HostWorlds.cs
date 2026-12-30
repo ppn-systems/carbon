@@ -7,7 +7,7 @@ using Carbon.Application.World;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
-using Carbon.Infrastructure.Config;
+using Carbon.Host.Configuration;
 
 namespace Carbon.Host.Composition;
 

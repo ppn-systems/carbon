@@ -1,8 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World.Sinks;
+using System;
+using System.Collections.Generic;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Sinks;
+using Carbon.Application.Data.Stores.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Commands;
@@ -21,8 +23,6 @@ using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 using Microsoft.Extensions.Logging;
-using System.Collections.Generic;
-using System;
 
 namespace Carbon.Application.World.Hosting.Composition;
 
@@ -98,13 +98,13 @@ internal sealed class GroundParts
 
     internal AreaOfInterest Area { get; }
 
-    internal IBuildPermissionStore? BuildPermissionStore { get; }
+    internal BuildPermissionStore? BuildPermissionStore { get; }
 
     internal Construction.BuildRights BuildRights { get; }
 
     internal CharacterWriteLedger CharacterWrites { get; }
 
-    internal IChunkDeltaStore ChunkDeltaStore { get; }
+    internal Carbon.Application.Data.Stores.World.ChunkDeltaStore ChunkDeltaStore { get; }
 
     internal ChunkReach ChunkReach { get; }
 

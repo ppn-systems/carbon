@@ -2,11 +2,10 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.AI.Threat;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
-using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.AI.Threat;
 using Carbon.Application.Chat;
 using Carbon.Application.Commands;
 using Carbon.Application.Permissions;
@@ -24,7 +23,6 @@ using Carbon.Simulation.World;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -92,8 +90,8 @@ public sealed class CreativeModeServerTests
             OutboundSink = world.Sinks.Commands,
             Authorization = auth,
             RoleTracker = tracker,
-            Accounts = Substitute.For<IAccountStore>(),
-            RememberTokens = new InMemoryRememberTokenStore(),
+            Accounts = TestWorld.EphemeralDatabase.Accounts,
+            RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,
             Logger = NullLogger.Instance,
             Time = clock,
         });

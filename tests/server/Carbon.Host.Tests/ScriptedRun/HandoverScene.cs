@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
 using Carbon.Economy;
 using Carbon.Testing;
 
@@ -20,7 +19,7 @@ internal sealed class HandoverScene(TranscriptSink text, ManualClock clock, Game
 
     public async Task PlayAsync(ICollection<string> marks)
     {
-        using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
+        using TestDatabase database = TestDatabase.Create();
         using HandoverWorld first = await HandoverWorld.CreateAsync(text, clock, economy, database, _cast).ConfigureAwait(false);
         HandoverRequests requests = await HandoverRequests.CreateAsync(first).ConfigureAwait(false);
 

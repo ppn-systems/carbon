@@ -1,11 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Commerce;
+using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
 using Carbon.Application.World.Entropy;
 using Carbon.Contracts.Common;
@@ -15,10 +18,6 @@ using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Items.Traders;
 using Carbon.Economy;
 using Carbon.Economy.Trading;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -27,15 +26,12 @@ using Carbon.Items.Serialization;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Settlements;
+using Carbon.Maps.Settlements.Buildings;
 using Carbon.Primitives.Random;
+using Carbon.Progression.Actors;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Xunit;
-using Carbon.Abstractions.World.Snapshots;
-using Carbon.Abstractions.World.Commerce;
-using Carbon.Maps.Settlements.Buildings;
-using Carbon.Progression.Actors;
 
 namespace Carbon.Host.Tests;
 
@@ -48,18 +44,17 @@ public sealed partial class TraderWorldTests
     private const ulong TraderWorldSecret = 2026UL;
     private const ulong Conn = 501UL;
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Merchant_OpenBuySell_ValidatesStockEpochWalletAndRange_AndSalesPersist(DatabaseProvider provider)
+    [Fact]
+    public async Task Merchant_OpenBuySell_ValidatesStockEpochWalletAndRange_AndSalesPersist()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         await SeedGameplaySecretAsync(stores.GameplaySecrets).ConfigureAwait(true);
         ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
         (int fx, int fy) = MerchantFrontTile();
 
         RecordingOutboundSink sink = new();
-        AuthoritativeWorld world = await CreateWorldAsync(stores.GameplaySecrets, stores.ChunkDeltas, database.Characters, stores.TraderStocks, sink, time).ConfigureAwait(true);
+        AuthoritativeWorld world = await CreateWorldAsync(stores, sink, time).ConfigureAwait(true);
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
         world.TryEnterWorld(Conn, Character("Buyer", fx, fy, gold: 5_000)).Status.Should().Be(OpStatus.Ok);
         Step(world, 12);
@@ -110,7 +105,7 @@ public sealed partial class TraderWorldTests
 
         // A restarted server (same clock) remembers the sale: the slot is not refilled mid-epoch.
         RecordingOutboundSink sink2 = new();
-        AuthoritativeWorld restarted = await CreateWorldAsync(stores.GameplaySecrets, stores.ChunkDeltas, database.Characters, stores.TraderStocks, sink2, time).ConfigureAwait(true);
+        AuthoritativeWorld restarted = await CreateWorldAsync(stores, sink2, time).ConfigureAwait(true);
         await restarted.InitializeFromStoreAsync().ConfigureAwait(true);
         restarted.TryEnterWorld(Conn, Character("Buyer2", fx, fy, gold: 10)).Status.Should().Be(OpStatus.Ok);
         Step(restarted, 12);
@@ -137,8 +132,7 @@ public sealed partial class TraderWorldTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-bands-test-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
             ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             (int fx, int fy) = MerchantFrontTile();
@@ -169,7 +163,6 @@ public sealed partial class TraderWorldTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             File.Delete(dbPath);
         }
     }
@@ -180,8 +173,7 @@ public sealed partial class TraderWorldTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-smith-test-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             (int fx, int fy) = FrontTileOf(VillageBuildingRole.Smithy);
 
@@ -229,7 +221,6 @@ public sealed partial class TraderWorldTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -243,8 +234,7 @@ public sealed partial class TraderWorldTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-basket-test-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
             ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             (int fx, int fy) = MerchantFrontTile();
@@ -283,7 +273,6 @@ public sealed partial class TraderWorldTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -297,8 +286,7 @@ public sealed partial class TraderWorldTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-cart-test-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
             ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             (int fx, int fy) = MerchantFrontTile();
@@ -339,7 +327,6 @@ public sealed partial class TraderWorldTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -353,8 +340,7 @@ public sealed partial class TraderWorldTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-ore-broker-test-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
             ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             (int fx, int fy) = FrontTileOf(VillageBuildingRole.OreExchange);
@@ -397,7 +383,6 @@ public sealed partial class TraderWorldTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -411,8 +396,7 @@ public sealed partial class TraderWorldTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-provisioner-test-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
             ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             (int fx, int fy) = FrontTileOf(VillageBuildingRole.FoodMarket);
@@ -457,7 +441,6 @@ public sealed partial class TraderWorldTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -471,8 +454,7 @@ public sealed partial class TraderWorldTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-held-sale-test-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
             ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
             (int fx, int fy) = FrontTileOf(VillageBuildingRole.Smithy);
@@ -495,7 +477,6 @@ public sealed partial class TraderWorldTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -562,10 +543,10 @@ public sealed partial class TraderWorldTests
     /// Stores a fixed gameplay secret as this world's persisted secret (ADR-026), so the rolled stock is known to the
     /// assertions; every boot below still loads it through the store like the host does.
     /// </summary>
-    private static Task SeedGameplaySecretAsync(SqliteConnectionFactory factory) =>
-        SeedGameplaySecretAsync(new SqlGameplaySecretStore(new SqliteDatabase(factory)));
+    private static Task SeedGameplaySecretAsync(CarbonDatabase factory) =>
+        SeedGameplaySecretAsync(factory.GameplaySecrets);
 
-    private static async Task SeedGameplaySecretAsync(IGameplaySecretStore secrets)
+    private static async Task SeedGameplaySecretAsync(GameplaySecretStore secrets)
     {
         byte[] secret = new byte[GameplayKey.SizeInBytes];
         TestGameplayEntropy.Key(TraderWorldSecret).WriteBytes(secret);
@@ -579,15 +560,22 @@ public sealed partial class TraderWorldTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-trader-retry-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
             ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
-            FailFirstSaveTraderStockStore repository = new();
+            bool failedOnce = false;
+            factory.BeforeWriteHook = (table, _) =>
+            {
+                if (!failedOnce && table == "trader_stock")
+                {
+                    failedOnce = true;
+                    throw new IOException("trader store unreachable");
+                }
+            };
             (int fx, int fy) = MerchantFrontTile();
 
             RecordingOutboundSink sink = new();
-            AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time, repository).ConfigureAwait(true);
+            AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time).ConfigureAwait(true);
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             world.TryEnterWorld(Conn, Character("Buyer", fx, fy, gold: 5_000)).Status.Should().Be(OpStatus.Ok);
             Step(world, 12);
@@ -603,7 +591,7 @@ public sealed partial class TraderWorldTests
             await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);
 
             RecordingOutboundSink sink2 = new();
-            AuthoritativeWorld restarted = await CreateWorldAsync(factory, sink2, time, repository).ConfigureAwait(true);
+            AuthoritativeWorld restarted = await CreateWorldAsync(factory, sink2, time).ConfigureAwait(true);
             await restarted.InitializeFromStoreAsync().ConfigureAwait(true);
             restarted.TryEnterWorld(Conn, Character("Buyer2", fx, fy, gold: 10)).Status.Should().Be(OpStatus.Ok);
             Step(restarted, 12);
@@ -615,7 +603,6 @@ public sealed partial class TraderWorldTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -642,17 +629,40 @@ public sealed partial class TraderWorldTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-flush-isolation-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
             ManualClock time = new(DateTimeOffset.FromUnixTimeSeconds(1_800_000_000L));
-            FailFirstSaveTraderStockStore traders = new(failing == FailingStore.Trader);
-            FailFirstSaveStore characters = new(failing == FailingStore.Characters);
-            FailFirstSaveStore chunks = new(failing == FailingStore.Chunks);
+            int traderSaves = 0;
+            int rowsSaves = 0;
+            bool failedTrader = failing != FailingStore.Trader;
+            bool failedRows = failing == FailingStore.Trader;
+            factory.BeforeWriteHook = (table, _) =>
+            {
+                if (table == "trader_stock")
+                {
+                    if (!failedTrader)
+                    {
+                        failedTrader = true;
+                        throw new IOException("trader store unreachable");
+                    }
+
+                    traderSaves++;
+                }
+                else if (table == "world_rows")
+                {
+                    if (!failedRows)
+                    {
+                        failedRows = true;
+                        throw new IOException("store unreachable");
+                    }
+
+                    rowsSaves++;
+                }
+            };
             (int fx, int fy) = MerchantFrontTile();
 
             RecordingOutboundSink sink = new();
-            AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time, traders, characters, chunks).ConfigureAwait(true);
+            AuthoritativeWorld world = await CreateWorldAsync(factory, sink, time).ConfigureAwait(true);
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             CharacterRecord buyer = Character("Builder", fx, fy, gold: 5_000, firstBagItem: new ItemSlot(StarterGameCatalog.WoodLog, 30));
             world.TryEnterWorld(Conn, buyer).Status.Should().Be(OpStatus.Ok);
@@ -669,21 +679,16 @@ public sealed partial class TraderWorldTests
             Func<Task> flush = () => world.FlushDirtyPersistenceAsync();
             await flush.Should().ThrowAsync<IOException>("the failure is still surfaced for the host to log");
 
-            (traders.Saves > 0).Should().Be(failing != FailingStore.Trader, "trader sales save unless their own store failed");
-            characters.SavedIds.Contains(buyer.Id).Should().Be(failing == FailingStore.Trader, "characters save with the chunks");
-
-            // The store in memory writes the chunks first and is no transaction: only a database takes them back.
-            (chunks.Saves > 0).Should().Be(failing != FailingStore.Chunks, "chunk deltas save unless their own store failed");
+            (traderSaves > 0).Should().Be(failing != FailingStore.Trader, "trader sales save unless their own store failed");
+            (rowsSaves > 0).Should().Be(failing == FailingStore.Trader, "characters and chunk deltas save atomically unless world_rows failed");
 
             await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);
 
-            traders.Saves.Should().BePositive("trader sales are retried");
-            characters.SavedIds.Should().Contain(buyer.Id, "characters are retried");
-            chunks.Saves.Should().BePositive("chunk deltas are retried");
+            traderSaves.Should().BePositive("trader sales are retried");
+            rowsSaves.Should().BePositive("characters and chunk deltas are retried");
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -697,26 +702,33 @@ public sealed partial class TraderWorldTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-farm-transfer-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
+            List<WorldRowsCommit> commits = [];
+            int traderSaves = 0;
+            factory.WorldRows.AfterCommitHook = c => commits.Add(c);
+            factory.AfterWriteHook = (t, _) =>
+            {
+                if (t == "trader_stock")
+                {
+                    traderSaves++;
+                }
+            };
             await SeedGameplaySecretAsync(factory).ConfigureAwait(true);
             string configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
-            FailFirstSaveTraderStockStore traders = new(failFirstSave: false);
-            MemoryFarmPlotStore plots = new();
             (int fx, int fy) = MerchantFrontTile();
             RecordingOutboundSink sink = new();
             Carbon.Maps.Farming.FarmingRules farming = Carbon.Maps.Farming.FarmingRules.LoadFromJson(await File.ReadAllTextAsync(Path.Combine(configDir, "farming.json")).ConfigureAwait(true));
             Carbon.Maps.Farming.FarmingOddsDocument odds = Carbon.Maps.Farming.FarmingRules.LoadOdds(await File.ReadAllTextAsync(Path.Combine(configDir, "farming_odds.json")).ConfigureAwait(true));
-            GameplayEntropy entropy = await GameplayEntropy.LoadAsync(new SqlGameplaySecretStore(new SqliteDatabase(factory)), null, null, 30).ConfigureAwait(true);
+            GameplayEntropy entropy = await GameplayEntropy.LoadAsync(factory.GameplaySecrets, null, null, 30).ConfigureAwait(true);
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 WorldSeed = Seed,
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-                CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
+                ChunkDeltaStore = factory.ChunkDeltas,
+                CharacterStore = factory.Characters,
                 Economy = GameEconomy.LoadFromDirectory(configDir),
-                TraderStock = traders,
-                FarmPlots = plots,
-                WorldRows = plots,
+                TraderStock = factory.TraderStocks,
+                FarmPlots = factory.FarmPlots,
+                WorldRows = factory.WorldRows,
                 Farming = farming,
                 FarmingOdds = odds,
                 Entropy = entropy,
@@ -734,12 +746,11 @@ public sealed partial class TraderWorldTests
 
             await world.FlushTransferredPlayerAsync(buyer).ConfigureAwait(true);
 
-            plots.Commits.Should().ContainSingle().Which.Characters.Should().Contain(c => c.Id == buyer.Id);
-            traders.Saves.Should().Be(1, "the bag bought from the trader, so the sale is saved with it");
+            commits.Should().ContainSingle().Which.Characters.Should().Contain(c => c.Id == buyer.Id);
+            traderSaves.Should().Be(1, "the bag bought from the trader, so the sale is saved with it");
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -774,101 +785,29 @@ public sealed partial class TraderWorldTests
         return false;
     }
 
-    /// <summary>A character and chunk-delta store whose first save fails when asked to, then records what it saved.</summary>
-    private sealed class FailFirstSaveStore(bool failFirstSave) : ICharacterStore, IChunkDeltaStore
-    {
-        private bool _failed = !failFirstSave;
-
-        public int Saves { get; private set; }
-
-        public System.Collections.Generic.HashSet<Guid> SavedIds { get; } = [];
-
-        public Task SaveBatchAsync(System.Collections.Generic.IReadOnlyList<CharacterRecord> characters, System.Threading.CancellationToken ct = default)
-        {
-            this.FailOnce();
-            this.Saves++;
-            foreach (CharacterRecord character in characters)
-            {
-                _ = this.SavedIds.Add(character.Id);
-            }
-
-            return Task.CompletedTask;
-        }
-
-        public Task SaveBatchAsync(System.Collections.Generic.IReadOnlyList<ChunkDeltaRecord> deltas, System.Threading.CancellationToken ct = default)
-        {
-            this.FailOnce();
-            this.Saves++;
-            return Task.CompletedTask;
-        }
-
-        public Task<System.Collections.Generic.IReadOnlyList<ChunkDeltaRecord>> LoadAllAsync(System.Threading.CancellationToken ct = default) =>
-            Task.FromResult<System.Collections.Generic.IReadOnlyList<ChunkDeltaRecord>>([]);
-
-        public Task<System.Collections.Generic.IReadOnlyList<CharacterRecord>> ListByAccountAsync(Guid accountId, System.Threading.CancellationToken ct = default) =>
-            Task.FromResult<System.Collections.Generic.IReadOnlyList<CharacterRecord>>([]);
-
-        public Task<CharacterRecord?> FindByIdAsync(Guid characterId, System.Threading.CancellationToken ct = default) => Task.FromResult<CharacterRecord?>(null);
-
-        public Task<bool> ExistsByNameAsync(string name, System.Threading.CancellationToken ct = default) => Task.FromResult(false);
-
-        public Task<bool> TryCreateAsync(CharacterRecord character, System.Threading.CancellationToken ct = default) => Task.FromResult(true);
-
-        private void FailOnce()
-        {
-            if (!_failed)
-            {
-                _failed = true;
-                throw new IOException("store unreachable");
-            }
-        }
-    }
-
-    /// <summary>An in-memory trader store whose first save fails, like a database that is briefly unreachable.</summary>
-    private sealed class FailFirstSaveTraderStockStore(bool failFirstSave = true) : ITraderStockStore
-    {
-        private readonly InMemoryTraderStockStore _inner = new();
-        private bool _failed = !failFirstSave;
-
-        public int Saves { get; private set; }
-
-        public Task<System.Collections.Generic.IReadOnlyList<TraderStockRecord>> LoadAllAsync(System.Threading.CancellationToken ct = default) =>
-            _inner.LoadAllAsync(ct);
-
-        public Task SaveBatchAsync(System.Collections.Generic.IReadOnlyList<TraderStockRecord> sales, System.Threading.CancellationToken ct = default)
-        {
-            if (!_failed)
-            {
-                _failed = true;
-                throw new IOException("trader store unreachable");
-            }
-
-            this.Saves++;
-            return _inner.SaveBatchAsync(sales, ct);
-        }
-    }
-
     /// <summary>Boots a world like the host does: the gameplay secret comes from the database, the boot salt is fresh.</summary>
     private static Task<AuthoritativeWorld> CreateWorldAsync(
-        SqliteConnectionFactory factory,
+        CarbonDatabase factory,
         RecordingOutboundSink sink,
         TimeProvider time,
-        ITraderStockStore? traderStock = null,
-        ICharacterStore? characters = null,
-        IChunkDeltaStore? chunks = null) =>
+        TraderStockStore? traderStock = null,
+        CharacterStore? characters = null,
+        Carbon.Application.Data.Stores.World.ChunkDeltaStore? chunks = null) =>
         CreateWorldAsync(
-            new SqlGameplaySecretStore(new SqliteDatabase(factory)),
-            chunks ?? new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-            characters ?? new SqlCharacterStore(new SqliteDatabase(factory)),
-            traderStock ?? new SqlTraderStockStore(new SqliteDatabase(factory)),
+            factory.GameplaySecrets,
+            chunks ?? factory.ChunkDeltas,
+            characters ?? factory.Characters,
+            traderStock ?? factory.TraderStocks,
+            factory.WorldRows,
             sink,
             time);
 
     private static async Task<AuthoritativeWorld> CreateWorldAsync(
-        IGameplaySecretStore secrets,
-        IChunkDeltaStore chunks,
-        ICharacterStore characters,
-        ITraderStockStore traderStock,
+        GameplaySecretStore secrets,
+        Carbon.Application.Data.Stores.World.ChunkDeltaStore chunks,
+        CharacterStore characters,
+        TraderStockStore traderStock,
+        WorldRowsStore worldRows,
         RecordingOutboundSink sink,
         TimeProvider time)
     {
@@ -881,7 +820,7 @@ public sealed partial class TraderWorldTests
             WorldSeed = Seed,
             ChunkDeltaStore = chunks,
             CharacterStore = characters,
-            WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
+            WorldRows = worldRows,
             Time = time,
             Economy = economy,
             TraderStock = traderStock,

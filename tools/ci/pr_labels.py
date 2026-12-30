@@ -98,13 +98,13 @@ BENCHMARK_PATTERNS = ("tools/benchmarks/*",)
 TEST_PATTERNS = ("tests/*",)
 
 SCHEMA_PATTERNS = (
-    "server/*/Persistence/Schema/*",
+    "server/Carbon.Application/Data/Tables/*",
+    "server/Carbon.Application/Data/DatabaseGuard.cs",
     "server/Carbon.Abstractions/Persistence/SchemaVersionException.cs",
-    "tests/server/Carbon.Host.Tests/Schema/*",
 )
 SECURITY_PATTERNS = (
     ".github/workflows/security-*",
-    "server/Carbon.Infrastructure/Security/*",
+    "server/Carbon.Host/Security/*",
     "server/Carbon.Host/Identity/*",
 )
 OWNER_REVIEW_PATTERNS = (
@@ -667,7 +667,7 @@ def self_test():
             "current_labels": ["chore", "layer:desktop", "blocked"],
             "files": [
                 {
-                    "filename": "server/Carbon.Infrastructure/Persistence/Schema/DatabaseSchema.cs",
+                    "filename": "server/Carbon.Application/Data/CarbonDatabase.cs",
                     "additions": 5,
                     "deletions": 5,
                 },

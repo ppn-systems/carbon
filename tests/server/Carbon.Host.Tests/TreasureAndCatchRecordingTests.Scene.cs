@@ -22,6 +22,7 @@ using Carbon.Creatures;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
 using Carbon.Economy;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
@@ -32,7 +33,6 @@ using Carbon.Maps.Weather;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Testing;
-using Carbon.Items.Catalog;
 using FluentAssertions;
 using static Carbon.Testing.TestWorld;
 
@@ -73,7 +73,7 @@ public sealed partial class TreasureAndCatchRecordingTests
                 Time = _clock,
                 Economy = _economy,
                 Creatures = _creatures,
-                TreasureStore = this.Store,
+                TreasureStore = this.Store.Store,
                 Weather = weather,
                 Entropy = TestGameplayEntropy.Create(292UL),
             });
@@ -342,7 +342,7 @@ public sealed partial class TreasureAndCatchRecordingTests
         {
             this.Drain();
             _text.Append("= ").Append(label).Append('\n');
-            TreasureHuntRecord? row = await this.Store.LoadAsync(_record.Id).ConfigureAwait(true);
+            TreasureHuntRecord? row = await this.Store.Store.LoadAsync(_record.Id).ConfigureAwait(true);
             _text.Append("  row ").Append(row is null
                 ? "none"
                 : string.Create(CultureInfo.InvariantCulture, $"{row.Tier} {row.WorldId} {row.TileX},{row.TileY} circle {row.CentreX},{row.CentreY}"));
@@ -412,29 +412,30 @@ public sealed partial class TreasureAndCatchRecordingTests
     }
 
     /// <summary>The in-memory rows, which can refuse one delete.</summary>
-    private sealed class HuntStore : ITreasureHuntStore
+    private sealed class HuntStore : IDisposable
     {
-        private readonly InMemoryTreasureHuntStore _inner = new();
+        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
         private int _failures;
+
+        public HuntStore()
+        {
+            _db.BeforeWriteHook = (_, op) =>
+            {
+                if (op == "DELETE" && this.FailNextDelete)
+                {
+                    this.FailNextDelete = false;
+                    Interlocked.Increment(ref _failures);
+                    throw new IOException("disk gone");
+                }
+            };
+        }
+
+        public TreasureHuntStore Store => _db.TreasureHunts;
 
         public bool FailNextDelete { get; set; }
 
         public int Failures => Volatile.Read(ref _failures);
 
-        public Task<TreasureHuntRecord?> LoadAsync(Guid characterId, CancellationToken ct = default) => _inner.LoadAsync(characterId, ct);
-
-        public Task UpsertAsync(TreasureHuntRecord record, CancellationToken ct = default) => _inner.UpsertAsync(record, ct);
-
-        public Task DeleteAsync(Guid characterId, CancellationToken ct = default)
-        {
-            if (!this.FailNextDelete)
-            {
-                return _inner.DeleteAsync(characterId, ct);
-            }
-
-            this.FailNextDelete = false;
-            _ = Interlocked.Increment(ref _failures);
-            return Task.FromException(new IOException("disk gone"));
-        }
+        public void Dispose() => _db.Dispose();
     }
 }

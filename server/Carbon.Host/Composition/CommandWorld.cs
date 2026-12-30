@@ -4,7 +4,7 @@ using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
 using Carbon.Application.Chat;
 using Carbon.Application.World;
-using Carbon.Infrastructure.Config;
+using Carbon.Host.Configuration;
 
 namespace Carbon.Host.Composition;
 

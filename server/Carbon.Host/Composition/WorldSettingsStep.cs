@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.Data.Stores.World;
 using Carbon.Host.Lifecycle;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Worlds;
@@ -19,7 +20,7 @@ internal static class WorldSettingsStep
 {
     /// <summary>Checks the worlds and stores the rows of those the database does not know yet.</summary>
     /// <exception cref="RefusedStartException">A world grows from other values than the database keeps.</exception>
-    public static async Task CheckAsync(IWorldSettingsStore store, WorldTemplateCatalog worlds, ulong serverSeed)
+    public static async Task CheckAsync(WorldSettingsStore store, WorldTemplateCatalog worlds, ulong serverSeed)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(worlds);
@@ -37,7 +38,7 @@ internal static class WorldSettingsStep
 
     // Every world with a row is compared, whatever its generator says now: the loader hands a world its rows by id.
     private static async Task<WorldSettingsComparison> CompareAsync(
-        IWorldSettingsStore store, List<WorldSettingsRecord> built, HashSet<string> ownSeeds)
+        WorldSettingsStore store, List<WorldSettingsRecord> built, HashSet<string> ownSeeds)
     {
         WorldSettingsComparison compared = WorldSettingsComparison.Of(await store.LoadAllAsync().ConfigureAwait(false), built, ownSeeds);
         return compared.Differing.Count == 0

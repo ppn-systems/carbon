@@ -11,7 +11,7 @@ using Carbon.Application.World;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Persistence;
 using Carbon.Handlers.Identity;
-using Carbon.Infrastructure.Security;
+using Carbon.Host.Security;
 using FluentAssertions;
 using Xunit;
 

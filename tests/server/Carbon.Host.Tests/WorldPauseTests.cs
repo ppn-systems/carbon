@@ -184,7 +184,7 @@ public sealed class WorldPauseTests
         };
         try
         {
-            using HostProcess host = new(directory.FullName, Path.Combine(directory.FullName, "world.db"), environment, "--singleplayer");
+            using HostProcess host = new(directory.FullName, Path.Combine(directory.FullName, "db"), environment, "--singleplayer");
             await host.TypeAsync("PAUSE 1").ConfigureAwait(true);
             await host.WaitForAsync("asked for the world to pause").ConfigureAwait(true);
 

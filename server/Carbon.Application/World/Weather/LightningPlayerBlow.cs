@@ -24,7 +24,7 @@ internal sealed class LightningPlayerBlow(WorldSimulation simulation, IWorldCloc
 
         float left = MathF.Max(1f, hp.Current - damage);
         simulation.Entities.SetHealth(state.Entity, new HealthComponent(left, hp.Max));
-        simulation.MarkDirty(state.Entity, Carbon.Simulation.Networking.EntityDirtyMask.Health);
+        simulation.MarkDirty(state.Entity, Simulation.Networking.EntityDirtyMask.Health);
         state.LastCombatDamageTick = clock.CurrentTick;
         state.IsStatsDirty = true;
         state.IsPersistenceDirty = true;

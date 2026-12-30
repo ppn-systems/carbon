@@ -8,9 +8,8 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence;
-using Carbon.Items.Containers;
 using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Structures;
 using Carbon.Testing;
@@ -36,8 +35,8 @@ internal sealed class RaidScene(TranscriptSink text, ManualClock clock, GameEcon
 
     public async Task PlayAsync(ICollection<string> marks)
     {
-        using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(false);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         await _ground.OpenAsync(stores).ConfigureAwait(false);
         CharacterRecord keeper = await _ground.CreateAsync("Holder", 12).ConfigureAwait(false);
         CharacterRecord guard = await _ground.CreateAsync("Warden", 2).ConfigureAwait(false);
@@ -218,7 +217,7 @@ internal sealed class RaidScene(TranscriptSink text, ManualClock clock, GameEcon
     }
 
     // A restart in the middle of a raid: the base comes back, the horn waits for a bag that has room and is not held.
-    private async Task RestartAsync(PersistenceStores stores, CharacterRecord keeper, CharacterRecord passer)
+    private async Task RestartAsync(CarbonDatabase stores, CharacterRecord keeper, CharacterRecord passer)
     {
         (int x, int y) = _ground.Open(Keeper, _ground.Post(5));
         _ground.Place(keeper, x, y, StructureKind.GuardPost);
@@ -275,7 +274,7 @@ internal sealed class RaidScene(TranscriptSink text, ManualClock clock, GameEcon
         stage.Step(1);
     }
 
-    private async Task WriteStateAsync(PersistenceStores stores, string label, int x, int y)
+    private async Task WriteStateAsync(CarbonDatabase stores, string label, int x, int y)
     {
         _ground.NoteTiles(label, x, y);
         await _ground.World.FlushDirtyPersistenceAsync().ConfigureAwait(false);

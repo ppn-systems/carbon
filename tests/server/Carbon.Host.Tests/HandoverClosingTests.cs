@@ -20,7 +20,7 @@ public sealed class HandoverClosingTests
     [Fact]
     public async Task AStepAskedAfterTheWorldClosed_IsRefused_AndTakesNothing()
     {
-        using AuctionFixture f = await AuctionFixture.CreateAsync(DatabaseProvider.Sqlite).ConfigureAwait(true);
+        using AuctionFixture f = await AuctionFixture.CreateAsync().ConfigureAwait(true);
         _ = await f.JoinAsync(Seller, "Seller", 1_000L, (0, new ItemSlot(f.Sword, 1))).ConfigureAwait(true);
         f.World.FailPendingCommands();
 
@@ -34,14 +34,14 @@ public sealed class HandoverClosingTests
     [Fact]
     public async Task ARequestWaitingForItsSave_WhenTheWorldCloses_IsRefused_AndTakesNothing()
     {
-        using AuctionFixture f = await AuctionFixture.CreateAsync(DatabaseProvider.Sqlite).ConfigureAwait(true);
+        using AuctionFixture f = await AuctionFixture.CreateAsync().ConfigureAwait(true);
         CharacterRecord seller = await f.JoinAsync(Seller, "Seller", 1_000L, (0, new ItemSlot(f.Sword, 1))).ConfigureAwait(true);
         lock (WorldProbe.Gate(f.World.DefaultWorld))
         {
             f.World.DefaultWorld.Exchanges.MarkExchanged(seller.Id);
         }
 
-        (Task entered, TaskCompletionSource release) = f.Characters.HoldNextSave();
+        (Task entered, TaskCompletionSource release) = f.HoldNextSave();
         Task request = f.Create(Seller, 0, 100L);
         await f.UntilAsync(entered).ConfigureAwait(true);
 
@@ -57,7 +57,7 @@ public sealed class HandoverClosingTests
     [Fact]
     public async Task AFaultAfterAStackWasListed_GivesItBack_AndHoldsNothing()
     {
-        using AuctionFixture f = await AuctionFixture.CreateAsync(DatabaseProvider.Sqlite).ConfigureAwait(true);
+        using AuctionFixture f = await AuctionFixture.CreateAsync().ConfigureAwait(true);
         _ = await f.JoinAsync(Seller, "Seller", 1_000L, (0, new ItemSlot(f.Sword, 1))).ConfigureAwait(true);
         WorldProbe.BreakHarvestSave(f.World.DefaultWorld);
 

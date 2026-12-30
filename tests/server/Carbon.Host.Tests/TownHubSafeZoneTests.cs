@@ -10,16 +10,12 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Entities.Attacks;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Progression.Skills;
 using Carbon.Testing;
 using FluentAssertions;
-using Carbon.Contracts.Entities.Attacks;
-using Carbon.Progression.Skills;
-using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -85,9 +81,9 @@ public sealed class TownHubSafeZoneTests
     private sealed class Fixture : IDisposable
     {
         private readonly string _dbPath;
-        private readonly SqliteConnectionFactory _factory;
+        private readonly CarbonDatabase _factory;
 
-        private Fixture(string dbPath, SqliteConnectionFactory factory, AuthoritativeWorld world)
+        private Fixture(string dbPath, CarbonDatabase factory, AuthoritativeWorld world)
         {
             _dbPath = dbPath;
             _factory = factory;
@@ -99,12 +95,11 @@ public sealed class TownHubSafeZoneTests
         public static async Task<Fixture> CreateAsync(WorldKind kind)
         {
             string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-townhub-safezone-{Guid.NewGuid():N}.db");
-            SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            CarbonDatabase factory = CarbonDatabase.CreateInMemory();
 
             bool isHub = kind == WorldKind.TownHub;
             string worldId = isHub ? "skyhaven" : "overworld";
-            SqlCharacterStore characters = new(new SqliteDatabase(factory));
+            CharacterStore characters = factory.Characters;
             AuthoritativeWorld world = TestWorld.Create(new TestSinks(), d => d with
             {
                 WorldId = worldId,
@@ -112,14 +107,14 @@ public sealed class TownHubSafeZoneTests
                 GeneratorKind = isHub ? "skyhaven" : "procedural",
                 WorldSeed = isHub ? 50501UL : 1337UL,
                 Frequency = isHub ? 0.02f : 0.0008f,
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
+                ChunkDeltaStore = factory.ChunkDeltas,
                 CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
+                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
             Guid accountId = Guid.NewGuid();
-            _ = await new SqlAccountStore(new SqliteDatabase(factory)).TryCreateAsync(new AccountRecord(
+            _ = await factory.Accounts.TryCreateAsync(new AccountRecord(
                 accountId,
                 "safezone",
                 "SAFEZONE",
@@ -150,7 +145,6 @@ public sealed class TownHubSafeZoneTests
         public void Dispose()
         {
             _factory.Dispose();
-            SqliteConnection.ClearAllPools();
             if (File.Exists(_dbPath))
             {
                 File.Delete(_dbPath);

@@ -3,7 +3,7 @@
 using System;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
-using Carbon.Infrastructure.Security;
+using Carbon.Host.Security;
 using FluentAssertions;
 using Xunit;
 

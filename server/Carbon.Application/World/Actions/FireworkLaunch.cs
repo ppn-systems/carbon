@@ -8,8 +8,8 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Items.Definitions;
-using Carbon.Simulation.World;
 using Carbon.Primitives.Time;
+using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Actions;
 

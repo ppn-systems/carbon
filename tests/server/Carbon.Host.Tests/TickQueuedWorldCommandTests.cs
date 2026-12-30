@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.IO;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
@@ -10,21 +9,17 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Entities.Growth;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Progression.Characters;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
-using FluentAssertions;
-using Microsoft.Data.Sqlite;
-using Xunit;
+using Carbon.Progression.Characters;
 using Carbon.Progression.Serialization;
 using Carbon.Testing;
+using FluentAssertions;
+using Xunit;
 
 namespace Carbon.Host.Tests;
 
@@ -255,13 +250,11 @@ public sealed class TickQueuedWorldCommandTests
 
     private sealed class WorldFixture : IDisposable
     {
-        private readonly string _dbPath;
-        private readonly SqliteConnectionFactory _factory;
+        private readonly CarbonDatabase _db;
 
-        private WorldFixture(string dbPath, SqliteConnectionFactory factory, AuthoritativeWorld world, Guid heroId, int propTileX, int propTileY)
+        private WorldFixture(CarbonDatabase db, AuthoritativeWorld world, Guid heroId, int propTileX, int propTileY)
         {
-            _dbPath = dbPath;
-            _factory = factory;
+            _db = db;
             this.World = world;
             this.HeroId = heroId;
             this.PropTileX = propTileX;
@@ -278,12 +271,9 @@ public sealed class TickQueuedWorldCommandTests
 
         public static async Task<WorldFixture> CreateAsync(ulong power = 100UL, ulong potential = 0UL, byte[]? progressionBlob = null)
         {
-            string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-tick-commands-{Guid.NewGuid():N}.db");
-            SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(false);
-
-            SqlAccountStore accounts = new(new SqliteDatabase(factory));
-            SqlCharacterStore characters = new(new SqliteDatabase(factory));
+            CarbonDatabase db = CarbonDatabase.CreateInMemory();
+            AccountStore accounts = db.Accounts;
+            CharacterStore characters = db.Characters;
             DateTimeOffset now = new(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
             Guid accountId = Guid.NewGuid();
             _ = await accounts.TryCreateAsync(new AccountRecord(accountId, "queuer", "QUEUER", new PasswordVerifier(string.Empty), now, false)).ConfigureAwait(false);
@@ -291,9 +281,9 @@ public sealed class TickQueuedWorldCommandTests
             AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
             {
                 WorldSeed = Seed,
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
+                ChunkDeltaStore = db.ChunkDeltas,
                 CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
+                WorldRows = db.WorldRows,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(false);
@@ -320,18 +310,10 @@ public sealed class TickQueuedWorldCommandTests
             _ = await characters.TryCreateAsync(hero).ConfigureAwait(false);
             world.TryEnterWorld(ConnectionId, hero).Status.Should().Be(OpStatus.Ok);
 
-            return new WorldFixture(dbPath, factory, world, hero.Id, tx, ty);
+            return new WorldFixture(db, world, hero.Id, tx, ty);
         }
 
-        public void Dispose()
-        {
-            _factory.Dispose();
-            SqliteConnection.ClearAllPools();
-            if (File.Exists(_dbPath))
-            {
-                File.Delete(_dbPath);
-            }
-        }
+        public void Dispose() => _db.Dispose();
 
         private static (int X, int Y) FindDestructibleProp(AuthoritativeWorld world)
         {

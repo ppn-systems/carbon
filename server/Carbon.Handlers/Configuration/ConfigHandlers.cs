@@ -3,13 +3,13 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Configuration;
+using Carbon.Abstractions.Modding;
 using Carbon.Contracts.Config;
 using Carbon.Contracts.Config.Documents.C2S;
 using Carbon.Contracts.Config.Documents.S2C;
 using Carbon.Contracts.Config.ModAssets.C2S;
 using Carbon.Contracts.Config.ModAssets.S2C;
-using Carbon.Abstractions.Configuration;
-using Carbon.Abstractions.Modding;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;
@@ -50,9 +50,7 @@ public sealed partial class ConfigHandlers
         // Captured before the first await: the pooled context may be recycled while it is suspended (audit TS-4).
         IPacketSender sender = context.Sender;
         CancellationToken ct = context.CancellationToken;
-        ConfigRequestStatus status = await _config
-            .HandleFetchConfigDocumentsAsync(context.Packet, sender.ReplyAsync, ct)
-            .ConfigureAwait(false);
+        ConfigRequestStatus status = await this.StreamConfigDocumentsAsync(context.Packet, sender, ct).ConfigureAwait(false);
         if (status == ConfigRequestStatus.Ok)
         {
             return;
@@ -76,6 +74,18 @@ public sealed partial class ConfigHandlers
         await sender.ReplyAsync(terminator, ct).ConfigureAwait(false);
     }
 
+    private ValueTask<ConfigRequestStatus> StreamConfigDocumentsAsync(
+        FetchConfigDocuments request,
+        IPacketSender sender,
+        CancellationToken ct) =>
+        _config.HandleFetchConfigDocumentsAsync(request, sender.ReplyAsync, ct);
+
+    private ValueTask<ConfigRequestStatus> StreamModAssetsAsync(
+        FetchModAssets request,
+        IPacketSender sender,
+        CancellationToken ct) =>
+        _modAssets!.HandleFetchModAssetsAsync(request, sender.ReplyAsync, ct);
+
     /// <summary>
     /// Opcode <c>0x1020</c>. Streams requested server mod asset files (ADR-071). Rejected or empty requests always
     /// terminate the stream cleanly; stale requests resend the current <see cref="ModAssetManifestChangedEvent"/> first.
@@ -93,9 +103,7 @@ public sealed partial class ConfigHandlers
         FetchModAssets request = context.Packet;
         if (_modAssets is not null)
         {
-            ConfigRequestStatus status = await _modAssets
-                .HandleFetchModAssetsAsync(request, sender.ReplyAsync, ct)
-                .ConfigureAwait(false);
+            ConfigRequestStatus status = await this.StreamModAssetsAsync(request, sender, ct).ConfigureAwait(false);
             if (status == ConfigRequestStatus.Ok)
             {
                 return;

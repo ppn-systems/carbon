@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using Carbon.Creatures.Components;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
@@ -16,6 +15,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures;
+using Carbon.Creatures.Components;
 using Carbon.Creatures.Pets;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
@@ -26,8 +26,8 @@ using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
-using FluentAssertions;
 using Carbon.Testing;
+using FluentAssertions;
 
 namespace Carbon.Host.Tests;
 

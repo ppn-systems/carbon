@@ -7,7 +7,6 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Economy.Bounties;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Progression.Quests;
 using FluentAssertions;
 using Nalix.Abstractions.Primitives;
@@ -24,12 +23,11 @@ public sealed class StoreRoundTripTests
 {
     private static readonly DateTimeOffset s_time = new(2026, 3, 4, 5, 6, 7, 891, TimeSpan.Zero);
 
-    [Theory]
-    [OnEachProvider]
-    public async Task AccountStore_EveryColumn_IsReadBackAsItWasCreated(DatabaseProvider provider)
+    [Fact]
+    public async Task AccountStore_EveryColumn_IsReadBackAsItWasCreated()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         AccountRecord account = Account("Full") with
         {
             PasswordVerifier = new PasswordVerifier("verifier – Việt"),
@@ -47,12 +45,11 @@ public sealed class StoreRoundTripTests
             .Should().BeEquivalentTo(account, o => o.ComparingByMembers<AccountRecord>());
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task RememberTokenStore_EveryColumn_IsReadBack(DatabaseProvider provider)
+    [Fact]
+    public async Task RememberTokenStore_EveryColumn_IsReadBack()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         AccountRecord account = Account("tokens");
         _ = await stores.Accounts.TryCreateAsync(account).ConfigureAwait(true);
         Bytes32 hash = Keccak256.HashDataToFixed([1, 2, 3]);
@@ -74,12 +71,11 @@ public sealed class StoreRoundTripTests
         (await database.RememberTokens.RevokeAccountAsync(account.Id).ConfigureAwait(true)).Should().Be(1);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task AccountStore_BanAndRole_AreReadBack(DatabaseProvider provider)
+    [Fact]
+    public async Task AccountStore_BanAndRole_AreReadBack()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         AccountRecord account = Account("Mixed");
 
         (await stores.Accounts.TryCreateAsync(account).ConfigureAwait(true)).Should().BeTrue();
@@ -92,12 +88,11 @@ public sealed class StoreRoundTripTests
         read.Should().BeEquivalentTo(account with { IsBanned = true, RoleId = "moderator" }, o => o.ComparingByMembers<AccountRecord>());
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task CharacterStore_EveryField_IsReadBack(DatabaseProvider provider)
+    [Fact]
+    public async Task CharacterStore_EveryField_IsReadBack()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         AccountRecord account = Account("owner");
         _ = await stores.Accounts.TryCreateAsync(account).ConfigureAwait(true);
         CharacterRecord created = new(
@@ -155,12 +150,11 @@ public sealed class StoreRoundTripTests
         (await database.Characters.ListByAccountAsync(account.Id).ConfigureAwait(true)).Select(c => c.Name).Should().Equal("Aria", "Bryn");
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task ChunkDeltaStore_SavedTwice_KeepsTheLatestOfEachWorld(DatabaseProvider provider)
+    [Fact]
+    public async Task ChunkDeltaStore_SavedTwice_KeepsTheLatestOfEachWorld()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         ChunkDeltaRecord first = new(int.MinValue, int.MaxValue, 1U, 1, [1]);
         ChunkDeltaRecord second = first with { Revision = uint.MaxValue, GeneratorVersion = ushort.MaxValue, Payload = [] };
         ChunkDeltaRecord elsewhere = first with { WorldId = "skyhaven" };
@@ -168,34 +162,32 @@ public sealed class StoreRoundTripTests
         await stores.ChunkDeltas.SaveBatchAsync([first, elsewhere]).ConfigureAwait(true);
         await stores.ChunkDeltas.SaveBatchAsync([second]).ConfigureAwait(true);
 
-        using PersistenceStores restarted = database.Open();
+        using CarbonDatabase restarted = database.Open();
         (await restarted.ChunkDeltas.LoadAllAsync().ConfigureAwait(true))
             .Should().BeEquivalentTo([second, elsewhere], o => o.ComparingByMembers<ChunkDeltaRecord>());
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task TraderStockStore_SavedTwice_KeepsTheLatest(DatabaseProvider provider)
+    [Fact]
+    public async Task TraderStockStore_SavedTwice_KeepsTheLatest()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         TraderStockRecord latest = new(long.MinValue, long.MaxValue, [9, 0]);
 
         await stores.TraderStocks.SaveBatchAsync([new TraderStockRecord(long.MinValue, 1L, [1]), new TraderStockRecord(2L, 2L, [])])
             .ConfigureAwait(true);
         await stores.TraderStocks.SaveBatchAsync([latest]).ConfigureAwait(true);
 
-        using PersistenceStores restarted = database.Open();
+        using CarbonDatabase restarted = database.Open();
         (await restarted.TraderStocks.LoadAllAsync().ConfigureAwait(true))
             .Should().BeEquivalentTo([latest, new TraderStockRecord(2L, 2L, [])], o => o.ComparingByMembers<TraderStockRecord>());
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task BuildPermissionStore_GrantAndRevoke_AreReadBack(DatabaseProvider provider)
+    [Fact]
+    public async Task BuildPermissionStore_GrantAndRevoke_AreReadBack()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
 
         await stores.BuildPermissions.GrantAsync(ulong.MaxValue, 2UL).ConfigureAwait(true);
         await stores.BuildPermissions.GrantAsync(ulong.MaxValue, 2UL).ConfigureAwait(true);
@@ -203,16 +195,15 @@ public sealed class StoreRoundTripTests
         await stores.BuildPermissions.RevokeAsync(3UL, 4UL).ConfigureAwait(true);
         await stores.BuildPermissions.RevokeAsync(5UL, 6UL).ConfigureAwait(true);
 
-        using PersistenceStores restarted = database.Open();
+        using CarbonDatabase restarted = database.Open();
         (await restarted.BuildPermissions.LoadAllAsync().ConfigureAwait(true)).Should().Equal((ulong.MaxValue, 2UL));
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task BountyStore_ABoard_IsOneRow_AndReadBackAsSaved(DatabaseProvider provider)
+    [Fact]
+    public async Task BountyStore_ABoard_IsOneRow_AndReadBackAsSaved()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         Guid character = await CharacterAsync(stores).ConfigureAwait(true);
         BountyBoardState held = new(int.MaxValue, ushort.MaxValue, byte.MaxValue, new(7, ushort.MaxValue, ushort.MaxValue, ushort.MaxValue));
 
@@ -220,17 +211,25 @@ public sealed class StoreRoundTripTests
         await stores.Bounties.SaveBoardsAsync([new(character, new BountyBoardState(19, 3, 1, null))]).ConfigureAwait(true);
         await stores.Bounties.SaveBoardsAsync([new(character, held)]).ConfigureAwait(true);
 
-        using PersistenceStores restarted = database.Open();
+        using CarbonDatabase restarted = database.Open();
         (await restarted.Bounties.LoadBoardAsync(character).ConfigureAwait(true)).Should().Be(held);
-        (await database.ScalarAsync("SELECT COUNT(*) FROM bounty_boards;").ConfigureAwait(true)).Should().Be(1);
+        restarted.Read(static snap =>
+        {
+            int count = 0;
+            foreach (Carbon.Application.Data.Tables.Progression.BountyBoard _ in snap.Scan<Guid, Carbon.Application.Data.Tables.Progression.BountyBoard>())
+            {
+                count++;
+            }
+
+            return count;
+        }).Should().Be(1);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task BountyStore_SavesManyBoards_AndForgetsThoseWithoutAContract(DatabaseProvider provider)
+    [Fact]
+    public async Task BountyStore_SavesManyBoards_AndForgetsThoseWithoutAContract()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         Guid hunter = await CharacterAsync(stores).ConfigureAwait(true);
         Guid idler = Guid.NewGuid();
         BountyBoardState held = new(5, 9, 2, new(0, 101, 8, 0));
@@ -244,38 +243,36 @@ public sealed class StoreRoundTripTests
         (await stores.Bounties.LoadBoardAsync(hunter).ConfigureAwait(true)).Should().Be(held with { Held = null });
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task TreasureHuntStore_UpsertAndDelete_AreReadBack(DatabaseProvider provider)
+    [Fact]
+    public async Task TreasureHuntStore_UpsertAndDelete_AreReadBack()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         Guid character = await CharacterAsync(stores).ConfigureAwait(true);
         TreasureHuntRecord latest = new(character, byte.MaxValue, "skyhaven", int.MinValue, int.MaxValue, -1, 1);
 
         await stores.TreasureHunts.UpsertAsync(latest with { Tier = 1, WorldId = "overworld" }).ConfigureAwait(true);
         await stores.TreasureHunts.UpsertAsync(latest).ConfigureAwait(true);
 
-        using PersistenceStores restarted = database.Open();
+        using CarbonDatabase restarted = database.Open();
         (await restarted.TreasureHunts.LoadAsync(character).ConfigureAwait(true)).Should().Be(latest);
         await restarted.TreasureHunts.DeleteAsync(character).ConfigureAwait(true);
-        using PersistenceStores again = database.Open();
+        using CarbonDatabase again = database.Open();
         (await again.TreasureHunts.LoadAsync(character).ConfigureAwait(true)).Should().BeNull();
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task CodexStore_SavedTwice_KeepsEveryColumnOfTheLatest(DatabaseProvider provider)
+    [Fact]
+    public async Task CodexStore_SavedTwice_KeepsEveryColumnOfTheLatest()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         Guid character = await CharacterAsync(stores).ConfigureAwait(true);
         CharacterCodexRecord latest = new(character, [7, 0, 255], uint.MaxValue, [1, 0], [8, 0, 132, 3, 0, 0]);
 
         await stores.Codex.UpsertAsync(new CharacterCodexRecord(character, [], 1U, [9], [7])).ConfigureAwait(true);
         await stores.Codex.UpsertAsync(latest).ConfigureAwait(true);
 
-        using PersistenceStores restarted = database.Open();
+        using CarbonDatabase restarted = database.Open();
         (await restarted.Codex.LoadAsync(character).ConfigureAwait(true))
             .Should().BeEquivalentTo(latest, o => o.ComparingByMembers<CharacterCodexRecord>());
     }
@@ -283,7 +280,7 @@ public sealed class StoreRoundTripTests
     private static AccountRecord Account(string username) =>
         new(Guid.NewGuid(), username, username.ToUpperInvariant(), new PasswordVerifier(string.Empty), s_time, IsBanned: false);
 
-    private static async Task<Guid> CharacterAsync(PersistenceStores stores)
+    private static async Task<Guid> CharacterAsync(CarbonDatabase stores)
     {
         AccountRecord account = Account("owner");
         _ = await stores.Accounts.TryCreateAsync(account).ConfigureAwait(true);

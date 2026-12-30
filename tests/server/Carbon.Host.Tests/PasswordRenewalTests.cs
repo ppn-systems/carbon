@@ -9,8 +9,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Identity.SignIn;
-using Carbon.Infrastructure.Persistence;
-using Carbon.Infrastructure.Security;
+using Carbon.Host.Security;
 using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Primitives;
@@ -30,12 +29,11 @@ public sealed class PasswordRenewalTests
     private static readonly TimeSpan s_patience = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan s_quiet = TimeSpan.FromMilliseconds(500);
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Login_AfterTheCostWentUp_StoresTheNewCostAndKeepsTheRememberToken(DatabaseProvider provider)
+    [Fact]
+    public async Task Login_AfterTheCostWentUp_StoresTheNewCostAndKeepsTheRememberToken()
     {
         using PasswordCost cost = new(Old);
-        using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
+        using Server server = await Server.StartAsync().ConfigureAwait(true);
         Bytes32 token = (await server.Auth.RememberTokens.IssueAsync(server.Account).ConfigureAwait(true)).Token;
         cost.Set(Raised);
 
@@ -48,12 +46,11 @@ public sealed class PasswordRenewalTests
         server.Hasher.Hashes.Should().Be(2, "the registration and one renewal");
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Login_AfterTheCostWentDown_SignsInAndLeavesTheStoredValue(DatabaseProvider provider)
+    [Fact]
+    public async Task Login_AfterTheCostWentDown_SignsInAndLeavesTheStoredValue()
     {
         using PasswordCost cost = new(Raised);
-        using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
+        using Server server = await Server.StartAsync().ConfigureAwait(true);
         cost.Set(Old);
 
         (await server.SignInAsync().ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
@@ -66,7 +63,7 @@ public sealed class PasswordRenewalTests
     public async Task Login_RenewalStillHashing_HasItsAnswer()
     {
         using PasswordCost cost = new(Old);
-        using Server server = await Server.StartAsync(DatabaseProvider.Sqlite).ConfigureAwait(true);
+        using Server server = await Server.StartAsync().ConfigureAwait(true);
         cost.Set(Raised);
         using ManualResetEventSlim release = new();
         server.Hasher.HoldHash = release;
@@ -83,7 +80,7 @@ public sealed class PasswordRenewalTests
     public async Task Login_TwiceAtOnce_RenewsOnce()
     {
         using PasswordCost cost = new(Old);
-        using Server server = await Server.StartAsync(DatabaseProvider.Sqlite).ConfigureAwait(true);
+        using Server server = await Server.StartAsync().ConfigureAwait(true);
         cost.Set(Raised);
         server.Store.Hold();
 
@@ -98,19 +95,20 @@ public sealed class PasswordRenewalTests
         server.Hasher.Hashes.Should().Be(2, "the registration and one renewal");
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Renewal_PasswordChangedBetweenTheCheckAndTheWrite_DoesNotOverwriteIt(DatabaseProvider provider)
+    [Fact]
+    public async Task Renewal_PasswordChangedBetweenTheCheckAndTheWrite_DoesNotOverwriteIt()
     {
         using PasswordCost cost = new(Old);
-        using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
+        using Server server = await Server.StartAsync().ConfigureAwait(true);
         cost.Set(Raised);
         server.Store.Hold();
         (await server.SignInAsync().ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
         PasswordVerifier checkedAgainst = await Eventually.CompletesAsync(server.Store.Asked(0), "the store is asked to renew").ConfigureAwait(true);
 
         PasswordVerifier changed = server.Hasher.Hash("another password");
+        server.Store.SuppressHook = true;
         (await server.Database.Accounts.TryChangePasswordAsync(server.Account, checkedAgainst, changed).ConfigureAwait(true)).Should().BeTrue();
+        server.Store.SuppressHook = false;
         server.Store.Release();
 
         (await Eventually.CompletesAsync(server.Store.Renewed(0), "the renewal of the verifier ends").ConfigureAwait(true)).Should().BeFalse();
@@ -122,7 +120,7 @@ public sealed class PasswordRenewalTests
     public async Task Renewal_WriteFails_LogsTheAccountAndTheNextSignInTriesAgain()
     {
         using PasswordCost cost = new(Old);
-        using Server server = await Server.StartAsync(DatabaseProvider.Sqlite).ConfigureAwait(true);
+        using Server server = await Server.StartAsync().ConfigureAwait(true);
         cost.Set(Raised);
         server.Store.FailOnce();
 
@@ -142,15 +140,15 @@ public sealed class PasswordRenewalTests
 
     private sealed class Server : IDisposable
     {
-        private readonly PersistenceStores _stores;
+        private readonly CarbonDatabase _stores;
 
-        private Server(TestDatabase database, PersistenceStores stores)
+        private Server(TestDatabase database, CarbonDatabase stores)
         {
             this.Database = database;
             _stores = stores;
-            this.Store = new RenewalStore(database.Accounts);
+            this.Store = new RenewalStore(stores, () => this.Account);
             this.Auth = new TestAccounts(
-                this.Store,
+                database.Accounts,
                 database.Characters,
                 this.Hasher,
                 rememberTokens: database.RememberTokens,
@@ -169,10 +167,10 @@ public sealed class PasswordRenewalTests
 
         public Guid Account { get; private set; }
 
-        public static async Task<Server> StartAsync(DatabaseProvider provider)
+        public static async Task<Server> StartAsync()
         {
-            TestDatabase database = TestDatabase.Create(provider);
-            Server server = new(database, await database.OpenWithSchemaAsync().ConfigureAwait(true));
+            TestDatabase database = TestDatabase.Create();
+            Server server = new(database, database.Open());
             AuthOutcome registered = await server.Auth.Registration.RegisterAsync(Username, Password, WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
             registered.Status.Should().Be(AuthStatus.Ok);
             server.Account = registered.AccountId;
@@ -219,14 +217,73 @@ public sealed class PasswordRenewalTests
         public PasswordCheck Verify(string password, PasswordVerifier verifier) => _inner.Verify(password, verifier);
     }
 
-    /// <summary>The real store, telling when a renewal asked to write and what came of it.</summary>
-    private sealed class RenewalStore(IAccountStore inner) : IAccountStore
+    /// <summary>Hooks into <see cref="CarbonDatabase"/> to observe and gate password renewal writes.</summary>
+    private sealed class RenewalStore
     {
         private readonly TaskCompletionSource<PasswordVerifier>[] _asked = [Signal<PasswordVerifier>(), Signal<PasswordVerifier>()];
         private readonly TaskCompletionSource<bool>[] _renewed = [Signal<bool>(), Signal<bool>()];
+        private readonly CarbonDatabase _db;
+        private readonly Func<Guid> _accountId;
         private TaskCompletionSource? _held;
         private bool _fail;
         private int _calls;
+
+        public RenewalStore(CarbonDatabase db, Func<Guid> accountId)
+        {
+            _db = db;
+            _accountId = accountId;
+            _db.BeforeWriteHook = (table, op) =>
+            {
+                if (this.SuppressHook || table != "accounts" || op != "UPDATE")
+                {
+                    return;
+                }
+
+                int call = Math.Min(Interlocked.Increment(ref _calls) - 1, _asked.Length - 1);
+                PasswordVerifier current = _db.Accounts.FindStoredByIdAsync(_accountId()).GetAwaiter().GetResult()!.PasswordVerifier;
+                _ = _asked[call].TrySetResult(current);
+                if (_fail && _held is null)
+                {
+                    _fail = false;
+                    _ = _renewed[call].TrySetResult(false);
+                    throw new InvalidOperationException("the database is away");
+                }
+            };
+            _db.AsyncWriteGate = async (table, op, ct) =>
+            {
+                if (this.SuppressHook || table != "accounts" || op != "UPDATE")
+                {
+                    return;
+                }
+
+                if (Interlocked.Exchange(ref _held, null) is { } held)
+                {
+                    await Eventually.CompletesAsync(held.Task, "the test releases the held store", ct).ConfigureAwait(false);
+                }
+
+                if (_fail)
+                {
+                    _fail = false;
+                    int call = Math.Min(Volatile.Read(ref _calls) - 1, _renewed.Length - 1);
+                    _ = _renewed[call].TrySetResult(false);
+                    throw new InvalidOperationException("the database is away");
+                }
+            };
+            _db.AfterWriteHook = (table, op) =>
+            {
+                if (this.SuppressHook || table != "accounts" || op != "UPDATE")
+                {
+                    return;
+                }
+
+                int call = Math.Min(Volatile.Read(ref _calls) - 1, _renewed.Length - 1);
+                AccountRecord stored = _db.Accounts.FindStoredByIdAsync(_accountId()).GetAwaiter().GetResult()!;
+                int rounds = BinaryPrimitives.ReadInt32LittleEndian(Convert.FromBase64String(stored.PasswordVerifier.Stored).AsSpan(1));
+                _ = _renewed[call].TrySetResult(rounds == Raised);
+            };
+        }
+
+        public bool SuppressHook { get; set; }
 
         public Task<PasswordVerifier> Asked(int call) => _asked[call].Task;
 
@@ -234,47 +291,9 @@ public sealed class PasswordRenewalTests
 
         public void Hold() => _held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public void Release() => _held!.SetResult();
+        public void Release() => _held?.TrySetResult();
 
         public void FailOnce() => _fail = true;
-
-        public async Task<bool> TryRenewPasswordAsync(Guid accountId, PasswordVerifier expected, PasswordVerifier renewed, CancellationToken ct = default)
-        {
-            int call = Math.Min(Interlocked.Increment(ref _calls) - 1, _asked.Length - 1);
-            _ = _asked[call].TrySetResult(expected);
-            if (_held is not null)
-            {
-                await Eventually.CompletesAsync(_held.Task, "the test releases the held store", ct).ConfigureAwait(false);
-            }
-
-            if (_fail)
-            {
-                _fail = false;
-                _ = _renewed[call].TrySetResult(false);
-                throw new InvalidOperationException("the database is away");
-            }
-
-            bool written = await inner.TryRenewPasswordAsync(accountId, expected, renewed, ct).ConfigureAwait(false);
-            _ = _renewed[call].TrySetResult(written);
-            return written;
-        }
-
-        public Task<AccountRecord?> FindByUsernameAsync(string normalizedUsername, CancellationToken ct = default) =>
-            inner.FindByUsernameAsync(normalizedUsername, ct);
-
-        public Task<AccountRecord?> FindByIdAsync(Guid accountId, CancellationToken ct = default) => inner.FindByIdAsync(accountId, ct);
-
-        public Task<AccountRecord?> FindStoredByIdAsync(Guid accountId, CancellationToken ct = default) => inner.FindStoredByIdAsync(accountId, ct);
-
-        public Task<bool> TryCreateAsync(AccountRecord account, CancellationToken ct = default) => inner.TryCreateAsync(account, ct);
-
-        public Task<bool> SetBannedAsync(Guid accountId, bool isBanned, CancellationToken ct = default) =>
-            inner.SetBannedAsync(accountId, isBanned, ct);
-
-        public Task<bool> SetRoleAsync(Guid accountId, string roleId, CancellationToken ct = default) => inner.SetRoleAsync(accountId, roleId, ct);
-
-        public Task<bool> TryChangePasswordAsync(Guid accountId, PasswordVerifier expected, PasswordVerifier verifier, CancellationToken ct = default) =>
-            inner.TryChangePasswordAsync(accountId, expected, verifier, ct);
 
         private static TaskCompletionSource<T> Signal<T>() => new(TaskCreationOptions.RunContinuationsAsynchronously);
     }

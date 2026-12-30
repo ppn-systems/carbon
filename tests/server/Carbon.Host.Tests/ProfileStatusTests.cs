@@ -9,13 +9,9 @@ using Carbon.Application.Identity;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Identity.Profiles;
 using Carbon.Contracts.Identity.SignIn;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
-using Carbon.Infrastructure.Security;
+using Carbon.Host.Security;
 using Carbon.Progression.Races;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -26,22 +22,20 @@ namespace Carbon.Host.Tests;
 public sealed class ProfileStatusTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"carbon-profile-status-{Guid.NewGuid():N}.db");
-    private readonly SqliteConnectionFactory _factory;
-    private readonly SqlAccountStore _accounts;
-    private readonly SqlCharacterStore _characters;
+    private readonly CarbonDatabase _factory;
+    private readonly AccountStore _accounts;
+    private readonly CharacterStore _characters;
 
     public ProfileStatusTests()
     {
-        _factory = new SqliteConnectionFactory($"Data Source={_dbPath}");
-        new DatabaseSchema(_factory).EnsureAsync().GetAwaiter().GetResult();
-        _accounts = new SqlAccountStore(new SqliteDatabase(_factory));
-        _characters = new SqlCharacterStore(new SqliteDatabase(_factory));
+        _factory = CarbonDatabase.CreateInMemory();
+        _accounts = _factory.Accounts;
+        _characters = _factory.Characters;
     }
 
     public void Dispose()
     {
         _factory.Dispose();
-        SqliteConnection.ClearAllPools();
         if (File.Exists(_dbPath))
         {
             File.Delete(_dbPath);

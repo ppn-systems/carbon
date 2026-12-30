@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Collections.Generic;
+using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Loot;
 using Carbon.Contracts.Common;
 using Carbon.Items.Containers;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 
 namespace Carbon.Application.World.Inventory;
 

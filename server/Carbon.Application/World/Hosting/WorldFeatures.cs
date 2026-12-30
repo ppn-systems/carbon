@@ -1,20 +1,17 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Collections.Generic;
 using System;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World.Sinks;
+using System.Collections.Generic;
+using Carbon.Abstractions.Auction;
+using Carbon.Abstractions.Mail;
+using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Sinks;
+using Carbon.Application.Data.Stores.World;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Admin;
 using Carbon.Application.World.Arenas;
-using Carbon.Abstractions.Auction;
-using Carbon.Abstractions.Mail;
-using Carbon.Abstractions.Social;
-using Carbon.Application.World.Core;
-using Carbon.Application.World.Grounds;
-using Carbon.Application.World.Hosting.Composition;
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Caverns;
 using Carbon.Application.World.Codex;
@@ -22,8 +19,7 @@ using Carbon.Application.World.Combat;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Construction;
-using Carbon.Application.World.Siege;
-using Carbon.Maps.Building;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Creative;
 using Carbon.Application.World.Death;
 using Carbon.Application.World.Deeds;
@@ -32,18 +28,19 @@ using Carbon.Application.World.Duels;
 using Carbon.Application.World.Farming;
 using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.Fishing;
+using Carbon.Application.World.Grounds;
+using Carbon.Application.World.Hosting.Composition;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.LuckyWheel;
-using Carbon.Application.World.Mounts;
-using Carbon.Creatures.Definitions;
 using Carbon.Application.World.Monsters;
+using Carbon.Application.World.Mounts;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Pairs;
 using Carbon.Application.World.Parties;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Pets;
-using Carbon.Application.World.PlayerTrade;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.PlayerTrade;
 using Carbon.Application.World.Progression;
 using Carbon.Application.World.Projectiles;
 using Carbon.Application.World.Props;
@@ -52,6 +49,7 @@ using Carbon.Application.World.Replication;
 using Carbon.Application.World.Rift;
 using Carbon.Application.World.Seasons;
 using Carbon.Application.World.Shrines;
+using Carbon.Application.World.Siege;
 using Carbon.Application.World.Smelting;
 using Carbon.Application.World.Stamina;
 using Carbon.Application.World.StatusEffects;
@@ -64,6 +62,8 @@ using Carbon.Application.World.Weather;
 using Carbon.Application.World.WorldBoss;
 using Carbon.Application.World.WorldChat;
 using Carbon.Creatures;
+using Carbon.Creatures.Definitions;
+using Carbon.Maps.Building;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
@@ -225,7 +225,7 @@ internal sealed class WorldFeatures
     public required HandoverParts Handovers { get; init; }
     public required MonsterAggro Aggro { get; init; }
     public required BagLocks BagLocks { get; init; }
-    public IBuildPermissionStore? BuildPermissionStore { get; init; }
+    public BuildPermissionStore? BuildPermissionStore { get; init; }
     public required BurningFurnaces BurningFurnaces { get; init; }
     public required SeasonRequests SeasonRequests { get; init; }
 
@@ -267,7 +267,7 @@ internal sealed class WorldFeatures
     public required FastTravel.WaystoneRequests WaystoneRequests { get; init; }
     public required Persistence.CharacterChanges Changes { get; init; }
     public required CharacterWriteLedger CharacterWrites { get; init; }
-    public required IChunkDeltaStore ChunkDeltaStore { get; init; }
+    public required Carbon.Application.Data.Stores.World.ChunkDeltaStore ChunkDeltaStore { get; init; }
     public required Replication.ChunkDeltaServer ChunkDeltas { get; init; }
     public required ChunkWorld2D ChunkWorld { get; init; }
     public required CodexDiscoveries Codex { get; init; }

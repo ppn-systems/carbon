@@ -5,9 +5,9 @@ using System.Numerics;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Loot;
 using Carbon.Economy.Currency;
+using Carbon.Economy.Loot;
 using Carbon.Economy.Treasure;
 using Carbon.Items.Containers;
-using Carbon.Economy.Loot;
 
 namespace Carbon.Application.World.Treasure;
 

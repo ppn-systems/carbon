@@ -18,18 +18,17 @@ using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Creatures.Components;
+using Carbon.Economy;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
+using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Furnaces;
+using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Farming;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
-using Carbon.Economy;
-using Carbon.Infrastructure.Persistence;
-using Carbon.Items.Catalog;
-using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
-using Carbon.Maps.Building.Placement;
-using Carbon.Maps.Building.Structures;
 using Carbon.Testing;
 using FluentAssertions;
 
@@ -47,11 +46,11 @@ internal sealed class DefenceWorldFixture : IDisposable
 
     private readonly TestSinks? _quietSink;
     private readonly TestDatabase _database;
-    private readonly PersistenceStores _stores;
+    private readonly CarbonDatabase _stores;
     private readonly bool _ownsDatabase;
     private readonly Dictionary<ulong, CharacterRecord> _records = [];
 
-    private DefenceWorldFixture(TestDatabase database, bool ownsDatabase, PersistenceStores stores, GameEconomy economy, WorldKind kind, TestSinks? sink)
+    private DefenceWorldFixture(TestDatabase database, bool ownsDatabase, CarbonDatabase stores, GameEconomy economy, WorldKind kind, TestSinks? sink)
     {
         _database = database;
         _ownsDatabase = ownsDatabase;
@@ -63,7 +62,7 @@ internal sealed class DefenceWorldFixture : IDisposable
 
     public AuthoritativeWorld World { get; private set; }
 
-    public IFarmPlotStore FarmPlots => _stores.FarmPlots;
+    public FarmPlotStore FarmPlots => _stores.FarmPlots;
 
     public RecordingOutboundSink Sink { get; private set; } = new();
 
@@ -86,8 +85,8 @@ internal sealed class DefenceWorldFixture : IDisposable
     public static async Task<DefenceWorldFixture> CreateAsync(WorldKind kind = WorldKind.Overworld, TestSinks? sink = null, TestDatabase? database = null)
     {
         bool ownsDatabase = database is null;
-        database ??= TestDatabase.Create(DatabaseProvider.Sqlite);
-        PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(false);
+        database ??= TestDatabase.Create();
+        CarbonDatabase stores = database.Open();
         DefenceWorldFixture fixture = new(database, ownsDatabase, stores, GameEconomy.LoadFromDirectory(s_configDir), kind, sink);
         await fixture.World.InitializeFromStoreAsync().ConfigureAwait(false);
         return fixture;
@@ -97,7 +96,7 @@ internal sealed class DefenceWorldFixture : IDisposable
     public async Task<Guid> EnterAsync(ulong connectionId, Vector2? position = null, int horns = 3, ulong power = 100UL)
     {
         Guid accountId = Guid.NewGuid();
-        IAccountStore accounts = _database.Accounts;
+        AccountStore accounts = _database.Accounts;
         _ = await accounts.TryCreateAsync(new AccountRecord(accountId, $"d{connectionId}", $"D{connectionId}", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false)).ConfigureAwait(false);
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         if (horns > 0)

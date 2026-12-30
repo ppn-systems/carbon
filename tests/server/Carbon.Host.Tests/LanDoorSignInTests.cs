@@ -12,9 +12,8 @@ using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Identity.SignIn;
 using Carbon.Contracts.Identity.SignIn.C2S;
 using Carbon.Contracts.Identity.SignIn.S2C;
-using Carbon.Host.Tests.Fakes;
-using Carbon.Infrastructure.Config;
-using Carbon.Infrastructure.Security;
+using Carbon.Host.Configuration;
+using Carbon.Host.Security;
 using FluentAssertions;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Packets;
@@ -190,7 +189,7 @@ public sealed class LanDoorSignInTests
             this.Roles = new ConnectionRoleTracker(
                 new RoleCommandAuthorization(RoleCatalog.CreateDefault()), singleplayerAllowCheats: true, door: door);
             this.Hasher = new LineClosingHasher(() => _transports.IsStreamClosed(Arg.Any<ulong>()).Returns(true));
-            _accounts = new TestAccounts(new InMemoryAccountStore(), hasher: this.Hasher, door: door, secret: Secret);
+            _accounts = new TestAccounts(hasher: this.Hasher, door: door, secret: Secret);
             _handlers = new TestIdentityHandlers(
                 _accounts.Services,
                 Substitute.For<IWorldSessionGateway>(),

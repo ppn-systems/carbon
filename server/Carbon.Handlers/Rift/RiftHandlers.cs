@@ -3,16 +3,16 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
-using Carbon.Handlers.Items;
+using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Adventures;
 using Carbon.Contracts.Adventures.Rifts.C2S;
 using Carbon.Contracts.Adventures.Rifts.S2C;
+using Carbon.Handlers.Items;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;
-using Carbon.Abstractions.Session;
-using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Handlers.Rift;
 

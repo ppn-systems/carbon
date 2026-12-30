@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Rift;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Projectiles;
+using Carbon.Application.World.Rift;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 

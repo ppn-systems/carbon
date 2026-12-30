@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Economy.Vault;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -13,9 +12,10 @@ using Carbon.Application.World.Duels;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Mail;
-using Carbon.Items.Catalog;
 using Carbon.Economy.Auction;
 using Carbon.Economy.Mail;
+using Carbon.Economy.Vault;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Testing;
 using FluentAssertions;
@@ -54,7 +54,6 @@ internal enum HandoverFailure
 {
     None,
     StoreFails,
-    AnswerLost,
     LeftCommitted,
     LeftRefused,
     BackCommitted,
@@ -183,10 +182,9 @@ internal sealed class HandoverRequests
         bool refused = failure is HandoverFailure.StoreFails or HandoverFailure.LeftRefused or HandoverFailure.BackRefused;
         if (refused)
         {
-            await _world.Database.BreakAsync(request.Table, request.Operation).ConfigureAwait(false);
+            _world.Database.Break(request.Table, request.Operation);
         }
 
-        request.LoseAnswer(failure == HandoverFailure.AnswerLost);
         if (failure is HandoverFailure.LeftCommitted or HandoverFailure.LeftRefused or HandoverFailure.BackCommitted or HandoverFailure.BackRefused)
         {
             (Task entered, TaskCompletionSource release) = request.Hold();
@@ -210,10 +208,9 @@ internal sealed class HandoverRequests
             await _world.ServeAsync(request.Start()).ConfigureAwait(false);
         }
 
-        request.LoseAnswer(false);
         if (refused)
         {
-            await _world.Database.RepairAsync(request.Table).ConfigureAwait(false);
+            _world.Database.Repair();
         }
 
         _world.Stage.Step(2);
@@ -228,7 +225,7 @@ internal sealed class HandoverRequests
     public async Task<SortedDictionary<uint, long>> CloseBeforeTheCommitsAsync()
     {
         (Request[] requests, SortedDictionary<uint, long> before) = await this.ThreeAsync("handover closing before").ConfigureAwait(false);
-        await _world.Database.BreakAsync(requests[1].Table, requests[1].Operation).ConfigureAwait(false);
+        _world.Database.Break(requests[1].Table, requests[1].Operation);
         int from = _world.TextLength;
         (Task Running, TaskCompletionSource Release)[] held = this.HoldAll(requests);
         _world.Directory.FailPendingCommands();
@@ -238,7 +235,7 @@ internal sealed class HandoverRequests
             await _world.ServeAsync(running).ConfigureAwait(false);
         }
 
-        await _world.Database.RepairAsync(requests[1].Table).ConfigureAwait(false);
+        _world.Database.Repair();
         return await this.ClosedAsync(requests, from, "handover closing before", before).ConfigureAwait(false);
     }
 
@@ -385,7 +382,7 @@ internal sealed class HandoverRequests
         ulong connection, CharacterRecord who, Func<Task> start, string table, string operation, AuctionRequestKind kind, long sunk = 0L,
         Action<PlayerState>? change = null) =>
         new(
-            connection, who, start, _world.AuctionStore.HoldNextCommit, lose => _world.AuctionStore.LoseTheAnswer = lose,
+            connection, who, start, _world.HoldNextCommit,
             table, operation, sunk, $"SendAuctionOutcomeReply {connection} {kind} ", "\n", change);
 
     private Task<(ulong Connection, CharacterRecord Record)> AtHouseAsync(long gold, params (int Slot, ItemSlot Item)[] bag) =>
@@ -451,7 +448,7 @@ internal sealed class HandoverRequests
         ulong connection, CharacterRecord who, Func<Task> start, string operation, MailRequestKind kind, long sunk = 0L,
         Action<PlayerState>? change = null) =>
         new(
-            connection, who, start, _world.MailStore.HoldNextCommit, lose => _world.MailStore.LoseTheAnswer = lose,
+            connection, who, start, _world.HoldNextCommit,
             "mails", operation, sunk, $"SendMailNoticeEvent {connection} {kind} ", " ", change);
 
     private async Task<Request> SendRequestAsync()
@@ -515,7 +512,7 @@ internal sealed class HandoverRequests
         };
 
         return new Request(
-            who, _wardenRecord, start, _world.VaultStore.HoldNextCommit, lose => _world.VaultStore.LoseTheAnswer = lose,
+            who, _wardenRecord, start, _world.HoldNextCommit,
             "guild_vault_log", "INSERT", 0L, $"SendGuildVaultChangedEvent {who} GuildVaultView{{Result=", ";", _ => expected = _world.Id("wood_sword"));
     }
 
@@ -524,7 +521,6 @@ internal sealed class HandoverRequests
         CharacterRecord Who,
         Func<Task> Start,
         Func<(Task Entered, TaskCompletionSource Release)> Hold,
-        Action<bool> LoseAnswer,
         string Table,
         string Operation,
         long Sunk,

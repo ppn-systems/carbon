@@ -11,8 +11,7 @@ variable, the argument or the config file when:
 - a variable holds something it may not (the table below); a variable that is empty or blank is not set, except the
   gameplay secret and boot salt, where blank text is refused;
 - an argument is unknown, has no value where it needs one, has a value where it takes none, or has a wrong value;
-- the whole cannot run: PostgreSQL without a connection string, or a singleplayer world without a secret of at least 16
-  characters;
+- the whole cannot run: a singleplayer world without a secret of at least 16 characters;
 - a config file is refused, or the config folder is missing.
 
 A switch takes `1`, `0`, `true` or `false`, and words are read in any case. A secret's value is never shown.
@@ -27,8 +26,7 @@ ends when that process does) and `--mods-dir <folder>`; `--name=value` is read t
 
 | Variable | Values |
 | :--- | :--- |
-| `CARBON_DB_PROVIDER` | `sqlite` or `postgres`. |
-| `CARBON_DB_CONNECTION` | The connection string. `postgres` needs one. |
+| `CARBON_DB_DIR` | Directory where `Nalix.Database` stores its data (defaults to `carbon_db`). |
 | `CARBON_WORLD_SEED` | A whole number from 0 to 18446744073709551615. |
 | `CARBON_TICK_RATE` | Not a setting any more: only `30` passes. |
 | `CARBON_TCP_PORT` | 1 to 65535. |

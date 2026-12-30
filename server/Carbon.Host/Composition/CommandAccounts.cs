@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.Persistence;
+using Carbon.Application.Data.Stores.Identity;
 using Carbon.Application.Identity;
 using Carbon.Application.Permissions;
 using Carbon.Host.Networking;
@@ -11,7 +11,7 @@ namespace Carbon.Host.Composition;
 internal sealed record CommandAccounts(
     RoleCommandAuthorization Authorization,
     ConnectionRoleTracker Roles,
-    IAccountStore Accounts,
-    IRememberTokenStore RememberTokens,
+    AccountStore Accounts,
+    RememberTokenStore RememberTokens,
     SessionTransportRegistry Transports,
     KickedAccounts Kicked);

@@ -1,21 +1,18 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
-using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Application.Identity;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Items.Enhancement;
 using Carbon.Items.Serialization;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using Carbon.Items.Enhancement;
 
 namespace Carbon.Host.Tests;
 
@@ -86,11 +83,6 @@ public sealed class DebugStarterKitTests
         return bag.GetSlot(slot);
     }
 
-    private static TestAccounts NewAuth(DebugStarterKit kit)
-    {
-        ICharacterStore characters = Substitute.For<ICharacterStore>();
-        characters.ListByAccountAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<CharacterRecord>>([]));
-        characters.TryCreateAsync(Arg.Any<CharacterRecord>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(true));
-        return new TestAccounts(Substitute.For<IAccountStore>(), characters, Substitute.For<IPasswordHasher>(), debugKit: kit);
-    }
+    private static TestAccounts NewAuth(DebugStarterKit kit) =>
+        new(hasher: Substitute.For<IPasswordHasher>(), debugKit: kit);
 }

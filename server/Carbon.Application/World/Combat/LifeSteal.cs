@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Collections.Generic;
 using Carbon.Creatures;
+using Carbon.Creatures.Scaling;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
-using System;
-using System.Collections.Generic;
-using Carbon.Creatures.Scaling;
 
 namespace Carbon.Application.World.Combat;
 

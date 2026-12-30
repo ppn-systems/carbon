@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Core;
-using Carbon.Combat.Duels;
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Pairs;
 using Carbon.Application.World.Players;
+using Carbon.Combat.Duels;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Social.Notices;

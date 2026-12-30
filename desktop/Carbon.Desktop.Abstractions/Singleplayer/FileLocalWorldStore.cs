@@ -15,13 +15,13 @@ using Carbon.Configuration.Ini;
 namespace Carbon.Desktop.Abstractions.Singleplayer;
 
 /// <summary>
-/// Stores each singleplayer world in <c>&lt;root&gt;/&lt;slug&gt;/world.ini</c> alongside its SQLite <c>world.db</c> (ADR-064).
+/// Stores each singleplayer world in <c>&lt;root&gt;/&lt;slug&gt;/world.ini</c> alongside its <c>db/</c> directory (ADR-064).
 /// Uses INI serialization for Native-AOT safety without reflection.
 /// </summary>
 public sealed class FileLocalWorldStore : ILocalWorldStore
 {
     private const string MetadataFileName = "world.ini";
-    private const string DatabaseFileName = "world.db";
+    private const string DatabaseDirectoryName = "db";
 
     private static readonly UTF8Encoding s_utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
     private static readonly SearchValues<char> s_invalidFileNameChars = SearchValues.Create(Path.GetInvalidFileNameChars());
@@ -105,7 +105,7 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
             now,
             now,
             worldDir,
-            Path.Combine(worldDir, DatabaseFileName),
+            Path.Combine(worldDir, DatabaseDirectoryName),
             allowCheats,
             CheatsUsed: allowCheats,
             DefaultGameMode: defaultGameMode)
@@ -185,7 +185,7 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
         }
 
         // Before anything is removed: a delete that fails half way would leave a world without some of its files.
-        if (LocalWorldLock.IsHeld(Path.Combine(worldDir, DatabaseFileName)))
+        if (LocalWorldLock.IsHeld(worldDir))
         {
             throw new LocalWorldInUseException();
         }
@@ -278,7 +278,7 @@ public sealed class FileLocalWorldStore : ILocalWorldStore
                 DateTimeOffset.FromUnixTimeSeconds(createdUnix),
                 DateTimeOffset.FromUnixTimeSeconds(playedUnix),
                 worldDir,
-                Path.Combine(worldDir, DatabaseFileName),
+                Path.Combine(worldDir, DatabaseDirectoryName),
                 allowCheats,
                 cheatsUsed,
                 defaultGameMode)

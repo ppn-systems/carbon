@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
@@ -10,19 +9,15 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Items.Inventory;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
-using FluentAssertions;
-using Microsoft.Data.Sqlite;
-using Xunit;
 using Carbon.Testing;
+using FluentAssertions;
+using Xunit;
 
 namespace Carbon.Host.Tests;
 
@@ -77,14 +72,12 @@ public sealed class ItemBreakWorldTests
 
     private sealed class Fixture : IDisposable
     {
-        private readonly string _dbPath;
-        private readonly SqliteConnectionFactory _factory;
+        private readonly CarbonDatabase _db;
 
-        private Fixture(string dbPath, SqliteConnectionFactory factory, AuthoritativeWorld world, RecordingOutboundSink sink, SqlCharacterStore characters, Guid heroId, int propTileX, int propTileY)
+        private Fixture(CarbonDatabase db, AuthoritativeWorld world, RecordingOutboundSink sink, CharacterStore characters, Guid heroId, int propTileX, int propTileY)
         {
             this.Characters = characters;
-            _dbPath = dbPath;
-            _factory = factory;
+            _db = db;
             this.World = world;
             this.Sink = sink;
             this.HeroId = heroId;
@@ -96,7 +89,7 @@ public sealed class ItemBreakWorldTests
 
         public RecordingOutboundSink Sink { get; }
 
-        public SqlCharacterStore Characters { get; }
+        public CharacterStore Characters { get; }
 
         public Guid HeroId { get; }
 
@@ -106,12 +99,9 @@ public sealed class ItemBreakWorldTests
 
         public static async Task<Fixture> CreateAsync(ItemSlot slot0, ItemSlot slot1 = default)
         {
-            string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-item-break-{Guid.NewGuid():N}.db");
-            SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(false);
-
-            SqlAccountStore accounts = new(new SqliteDatabase(factory));
-            SqlCharacterStore characters = new(new SqliteDatabase(factory));
+            CarbonDatabase db = CarbonDatabase.CreateInMemory();
+            AccountStore accounts = db.Accounts;
+            CharacterStore characters = db.Characters;
             DateTimeOffset now = new(2026, 11, 27, 12, 0, 0, TimeSpan.Zero);
             Guid accountId = Guid.NewGuid();
             _ = await accounts.TryCreateAsync(new AccountRecord(accountId, "breaker", "BREAKER", new PasswordVerifier(string.Empty), now, false)).ConfigureAwait(false);
@@ -120,9 +110,9 @@ public sealed class ItemBreakWorldTests
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 WorldSeed = Seed,
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
+                ChunkDeltaStore = db.ChunkDeltas,
                 CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
+                WorldRows = db.WorldRows,
                 Entropy = TestGameplayEntropy.Create(Seed),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(false);
@@ -152,7 +142,7 @@ public sealed class ItemBreakWorldTests
             _ = await characters.TryCreateAsync(hero).ConfigureAwait(false);
             world.TryEnterWorld(Conn, hero).Status.Should().Be(OpStatus.Ok);
 
-            return new Fixture(dbPath, factory, world, sink, characters, hero.Id, tx, ty);
+            return new Fixture(db, world, sink, characters, hero.Id, tx, ty);
         }
 
         public List<(ushort SlotIndex, ItemSlot Slot)> Snapshot()
@@ -170,15 +160,7 @@ public sealed class ItemBreakWorldTests
             return inventory;
         }
 
-        public void Dispose()
-        {
-            _factory.Dispose();
-            SqliteConnection.ClearAllPools();
-            if (File.Exists(_dbPath))
-            {
-                File.Delete(_dbPath);
-            }
-        }
+        public void Dispose() => _db.Dispose();
 
         private static (int X, int Y) FindDestructibleProp(AuthoritativeWorld world)
         {

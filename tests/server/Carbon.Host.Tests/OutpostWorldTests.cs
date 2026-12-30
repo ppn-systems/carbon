@@ -1,33 +1,30 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Maps.Streaming;
-using Carbon.Maps.Building.Storage;
-using Carbon.Economy.Loot;
-using Carbon.Economy.Currency;
-using Carbon.Contracts.Identity.Characters;
-using Carbon.Contracts.Common;
-using Carbon.Abstractions.World;
 using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World;
 using Carbon.Application.World.Outposts;
 using Carbon.Application.World.Players;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Creatures.Spawning;
-using Carbon.Testing;
 using Carbon.Economy;
+using Carbon.Economy.Currency;
+using Carbon.Economy.Loot;
+using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks.Outposts;
+using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -47,7 +44,7 @@ public sealed class OutpostWorldTests
     private static readonly GameEconomy s_economy =
         GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
 
-    private readonly MemoryDeltas _deltas = new();
+    private readonly Carbon.Application.Data.Stores.World.ChunkDeltaStore _deltas = TestWorld.EphemeralDatabase.ChunkDeltas;
 
     [Fact]
     public async Task PlayerComingNear_RaisesTheGarrisonAndItsNamedLeader_AndLeavingTakesThemAway()
@@ -355,7 +352,7 @@ public sealed class OutpostWorldTests
     {
         JourneyWorlds worlds = await JourneyWorlds.StartAsync(
             enters: (hero, _) => looksOn ? hero with { LifeEndedOnDay = 1 } : hero,
-            configure: d => d with { Economy = s_economy, Outposts = settings ?? s_settings, ChunkDeltaStore = _deltas, WorldRows = new InMemoryWorldRowsStore(chunks: _deltas) })
+            configure: d => d with { Economy = s_economy, Outposts = settings ?? s_settings, ChunkDeltaStore = _deltas, WorldRows = TestWorld.EphemeralDatabase.WorldRows })
             .ConfigureAwait(true);
         IOutpostSites sites = (IOutpostSites)worlds.World.Chunks.Generator;
         OutpostSite site = Enumerable.Range(0, 8).Select(cell => sites.Outposts.GetCell(cell, 1)).First(found => found.Exists);
@@ -370,23 +367,5 @@ public sealed class OutpostWorldTests
         StandClear(worlds, site);
         Step(worlds, Second * 2);
         return (worlds, site);
-    }
-
-    private sealed class MemoryDeltas : IChunkDeltaStore
-    {
-        private readonly ConcurrentDictionary<(string World, int X, int Y), ChunkDeltaRecord> _rows = new();
-
-        public Task<IReadOnlyList<ChunkDeltaRecord>> LoadAllAsync(CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<ChunkDeltaRecord>>([.. _rows.Values]);
-
-        public Task SaveBatchAsync(IReadOnlyList<ChunkDeltaRecord> deltas, CancellationToken ct = default)
-        {
-            foreach (ChunkDeltaRecord delta in deltas)
-            {
-                _rows[(delta.WorldId, delta.ChunkX, delta.ChunkY)] = delta;
-            }
-
-            return Task.CompletedTask;
-        }
     }
 }

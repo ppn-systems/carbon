@@ -4,27 +4,25 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Persistence;
-using Carbon.Contracts.Maps.Building;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Mail;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Maps.Building.Placement;
 using Carbon.Items.Serialization;
+using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Props;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Maps.Props;
 using F = Carbon.Host.Tests.SaveAtomicityFixture;
 
 namespace Carbon.Host.Tests;
@@ -94,7 +92,16 @@ public sealed class SaveAtomicityTests
 
         int chest = await f.SavedChestLogsAsync().ConfigureAwait(true);
         (chest + await f.SavedCountAsync(alda.Id, f.Log).ConfigureAwait(true)).Should().Be(15);
-        long listed = await f.ScalarAsync("SELECT COUNT(*) FROM auction_listings").ConfigureAwait(true);
+        long listed = f.Stores.Read(static snap =>
+        {
+            long count = 0;
+            foreach (Carbon.Application.Data.Tables.Economy.AuctionListing _ in snap.Scan<long, Carbon.Application.Data.Tables.Economy.AuctionListing>())
+            {
+                count++;
+            }
+
+            return count;
+        });
         (listed + await f.SavedCountAsync(alda.Id, f.Sword).ConfigureAwait(true)).Should().Be(1);
         if (writes == 2)
         {
@@ -448,12 +455,12 @@ public sealed class SaveAtomicityTests
     public async Task PropHarvest_IsStoredBeforeACommitWritesTheBag()
     {
         (int x, int y) = RegrowthWorldFixture.FindProp(p => p.Type == MapPropKind.Bush, outsideClearing: true);
-        using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
+        using TestDatabase database = TestDatabase.Create();
         using RegrowthWorldFixture f = await RegrowthWorldFixture
             .CreateAsync(RegrowthWorldFixture.Rules(), x, y, ItemSlot.Empty, standOnTile: true, database: database)
             .ConfigureAwait(true);
         _ = f.StrikeUntil(x, y, probe => probe.Destroyed);
-        using PersistenceStores stores = database.Open();
+        using CarbonDatabase stores = database.Open();
         (await stores.ChunkDeltas.LoadAllAsync().ConfigureAwait(true)).Should().BeEmpty("nothing was flushed yet");
 
         f.World.Players.TryGetByConnection(RegrowthWorldFixture.Conn, out PlayerState? player).Should().BeTrue();
@@ -506,14 +513,15 @@ public sealed class SaveAtomicityTests
         PlayerCodexState stored = new();
         _ = stored.RecordMonsterKill(134);
         _ = stored.TryDiscoverItem(999);
-        FlakyCodexStore codex = new(CodexBinaryCodec.Serialize(characterId, stored)) { Fails = true };
+        using FlakyCodexStore codex = new(CodexBinaryCodec.Serialize(characterId, stored)) { Fails = true };
         using F f = await F.CreateAsync().ConfigureAwait(true);
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
         AuthoritativeWorld world = TestWorld.Create(new TestSinks(), d => d with
         {
-            ChunkDeltaStore = NSubstitute.Substitute.For<IChunkDeltaStore>(),
-            CharacterStore = NSubstitute.Substitute.For<ICharacterStore>(),
-            WorldRows = new InMemoryWorldRowsStore(characters: NSubstitute.Substitute.For<ICharacterStore>(), chunks: NSubstitute.Substitute.For<IChunkDeltaStore>()),
-            CodexStore = codex,
+            ChunkDeltaStore = db.ChunkDeltas,
+            CharacterStore = db.Characters,
+            WorldRows = db.WorldRows,
+            CodexStore = codex.Store,
         });
         CharacterRecord record = await f.CreateCharacterAsync("Alda", (0, f.Log, 3)).ConfigureAwait(true) with { Id = characterId };
         world.TryEnterWorld(ConnA, record).Status.Should().Be(OpStatus.Ok);
@@ -532,7 +540,7 @@ public sealed class SaveAtomicityTests
         await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);
 
         PlayerCodexState saved = new();
-        CodexBinaryCodec.DeserializeInto(codex.Row, saved);
+        CodexBinaryCodec.DeserializeInto((await codex.Store.LoadAsync(characterId).ConfigureAwait(true))!, saved);
         saved.GetKillCount(134).Should().Be(2U);
         saved.HasDiscoveredItem(999).Should().BeTrue();
         saved.HasDiscoveredItem(f.Log).Should().BeTrue();
@@ -541,14 +549,15 @@ public sealed class SaveAtomicityTests
     [Fact]
     public async Task Codex_WhoseStoreIsDown_IsAskedOncePerFlush()
     {
-        FlakyCodexStore codex = new(CodexBinaryCodec.Serialize(Guid.NewGuid(), new PlayerCodexState())) { Fails = true };
+        using FlakyCodexStore codex = new(CodexBinaryCodec.Serialize(Guid.NewGuid(), new PlayerCodexState())) { Fails = true };
         using F f = await F.CreateAsync().ConfigureAwait(true);
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
         AuthoritativeWorld world = TestWorld.Create(new TestSinks(), d => d with
         {
-            ChunkDeltaStore = NSubstitute.Substitute.For<IChunkDeltaStore>(),
-            CharacterStore = NSubstitute.Substitute.For<ICharacterStore>(),
-            WorldRows = new InMemoryWorldRowsStore(characters: NSubstitute.Substitute.For<ICharacterStore>(), chunks: NSubstitute.Substitute.For<IChunkDeltaStore>()),
-            CodexStore = codex,
+            ChunkDeltaStore = db.ChunkDeltas,
+            CharacterStore = db.Characters,
+            WorldRows = db.WorldRows,
+            CodexStore = codex.Store,
         });
         world.TryEnterWorld(ConnA, await f.CreateCharacterAsync("Alda").ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
         world.TryEnterWorld(ConnB, await f.CreateCharacterAsync("Bren").ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
@@ -560,28 +569,33 @@ public sealed class SaveAtomicityTests
         (codex.Loads - before).Should().Be(1);
     }
 
-    private sealed class FlakyCodexStore(CharacterCodexRecord row) : ICodexStore
+    private sealed class FlakyCodexStore : IDisposable
     {
-        public int Loads { get; private set; }
+        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
 
-        public CharacterCodexRecord Row { get; private set; } = row;
+        public FlakyCodexStore(CharacterCodexRecord row)
+        {
+            _db.Codex.UpsertAsync(row).GetAwaiter().GetResult();
+            _db.BeforeReadHook = () =>
+            {
+                this.Loads++;
+                if (this.Fails)
+                {
+                    throw new IOException("the store is down");
+                }
+            };
+            _db.BeforeWriteHook = (_, _) => this.Writes++;
+        }
+
+        public CodexStore Store => _db.Codex;
+
+        public int Loads { get; private set; }
 
         public bool Fails { get; set; }
 
         public int Writes { get; private set; }
 
-        public Task<CharacterCodexRecord?> LoadAsync(Guid characterId, CancellationToken ct = default)
-        {
-            this.Loads++;
-            return this.Fails ? throw new IOException("the store is down") : Task.FromResult<CharacterCodexRecord?>(this.Row);
-        }
-
-        public Task UpsertAsync(CharacterCodexRecord record, CancellationToken ct = default)
-        {
-            this.Writes++;
-            this.Row = record;
-            return Task.CompletedTask;
-        }
+        public void Dispose() => _db.Dispose();
     }
 }
 

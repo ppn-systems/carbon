@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Maps.Building.Structures;
 using System;
 using System.Collections.Generic;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
+using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Application.World.Construction;
 

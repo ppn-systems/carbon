@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Maps.Data;
 using System;
 using System.Collections.Concurrent;
 using System.Threading;
+using Carbon.Maps.Data;
 
 namespace Carbon.Maps.Landmarks;
 

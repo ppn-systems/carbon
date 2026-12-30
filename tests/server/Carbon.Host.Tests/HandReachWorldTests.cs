@@ -128,11 +128,11 @@ public sealed class HandReachWorldTests
             _world = TestWorld.Create(_sink, d => (d with
             {
                 Economy = _economy,
-                FarmPlots = new MemoryFarmPlotStore(),
+                FarmPlots = TestWorld.EphemeralDatabase.FarmPlots,
                 Farming = FarmingRules.LoadFromJson(File.ReadAllText(Path.Combine(config, "farming.json"))),
                 FarmingOdds = FarmingRules.LoadOdds(File.ReadAllText(Path.Combine(config, "farming_odds.json"))),
                 Entropy = TestGameplayEntropy.Create(1337UL),
-            }).WithBounties(new InMemoryBountyStore(), entropy, BountyBoardPolicy.Default));
+            }).WithBounties(TestWorld.EphemeralDatabase.Bounties, entropy, BountyBoardPolicy.Default));
 
             Vector2 spawn = _world.DefaultSpawnWorldPosition;
             CharacterRecord hero = new(

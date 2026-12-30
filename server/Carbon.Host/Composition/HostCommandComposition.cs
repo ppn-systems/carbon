@@ -5,8 +5,8 @@ using System.Threading;
 using Carbon.Abstractions.Commands;
 using Carbon.Application.Commands;
 using Carbon.Host.Configuration;
+using Carbon.Host.Configuration.Reload;
 using Carbon.Host.Lifecycle;
-using Carbon.Infrastructure.Config;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Composition;
@@ -81,14 +81,14 @@ internal static class HostCommandComposition
 
         public (bool Ok, uint ManifestVersion, string Refused) ReloadConfig()
         {
-            ConfigReloadResult result = reloader.Reload();
+            ConfigReloadOutcome result = reloader.Reload();
             if (result.Refusal is not { } refusal)
             {
-                return (true, result.Outcome.ManifestVersion, string.Empty);
+                return (true, result.Change.ManifestVersion, string.Empty);
             }
 
             string refused = $"{refusal.File}: {refusal.Reason}";
-            return (false, result.Outcome.ManifestVersion, refused.Length > MaxRefusedLength ? refused[..MaxRefusedLength] : refused);
+            return (false, result.Change.ManifestVersion, refused.Length > MaxRefusedLength ? refused[..MaxRefusedLength] : refused);
         }
 
         public void RequestShutdown()

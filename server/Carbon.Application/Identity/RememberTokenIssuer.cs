@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.Data.Stores.Identity;
 using Carbon.Contracts.Identity.SignIn;
 using Nalix.Abstractions.Primitives;
 using Nalix.Codec.Security.Hashing;
@@ -25,8 +26,8 @@ public sealed class RememberTokenIssuer : IRememberTokens
     /// <summary>How long a remember-me token signs in before the player must type the password again (ADR-037).</summary>
     public static readonly TimeSpan RememberTokenLifetime = TimeSpan.FromDays(30);
 
-    private readonly IRememberTokenStore _tokens;
-    private readonly IAccountStore _accounts;
+    private readonly RememberTokenStore _tokens;
+    private readonly AccountStore _accounts;
     private readonly TimeProvider _time;
     private readonly IWorldDoor _door;
 
@@ -35,7 +36,7 @@ public sealed class RememberTokenIssuer : IRememberTokens
     /// <param name="accounts">The account a token signs in, read fresh.</param>
     /// <param name="time">The clock a token expires on.</param>
     /// <param name="door">The owner of a local world has no token (ADR-203 D3).</param>
-    public RememberTokenIssuer(IRememberTokenStore tokens, IAccountStore accounts, TimeProvider time, IWorldDoor door)
+    public RememberTokenIssuer(RememberTokenStore tokens, AccountStore accounts, TimeProvider time, IWorldDoor door)
     {
         _tokens = tokens ?? throw new ArgumentNullException(nameof(tokens));
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));

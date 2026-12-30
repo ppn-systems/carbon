@@ -4,13 +4,13 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Building;
+using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Farming.S2C;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
@@ -22,11 +22,9 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Farming;
 using Carbon.Maps.Worlds;
 using Carbon.Progression.Achievements;
-using FluentAssertions;
-using NSubstitute;
-using Xunit;
 using Carbon.Testing;
-using Carbon.Contracts.Maps.Farming;
+using FluentAssertions;
+using Xunit;
 
 namespace Carbon.Host.Tests;
 
@@ -40,10 +38,15 @@ public sealed class WorldDirectoryFaultTests
     [Fact]
     public async Task Flush_WhenAWorldFailsToSave_SavesTheAchievementsAndReportsTheFailure()
     {
-        ICharacterStore characters = Substitute.For<ICharacterStore>();
-        characters.SaveBatchAsync(Arg.Any<IReadOnlyList<CharacterRecord>>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromException(new InvalidOperationException("characters down")));
-        WorldDirectory directory = Create(characters);
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        db.BeforeWriteHook = (table, _) =>
+        {
+            if (table == "characters")
+            {
+                throw new InvalidOperationException("characters down");
+            }
+        };
+        WorldDirectory directory = Create(db);
         AchievementProbe achievements = new();
         directory.Shared.Achievements.Set(achievements.Ledger);
         directory.Shared.AchievementStorage.Set(achievements.Storage);
@@ -63,30 +66,19 @@ public sealed class WorldDirectoryFaultTests
     {
         List<string> saved = [];
         bool down = true;
-        ICharacterStore characters = Substitute.For<ICharacterStore>();
-        IWorldRowsStore rows = Substitute.For<IWorldRowsStore>();
-        // A world with unsaved plots commits its characters with them: both kinds of write go into one list.
-        rows.CommitAsync(Arg.Any<WorldRowsCommit>(), Arg.Any<CancellationToken>()).Returns(call =>
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        db.BeforeWriteHook = (table, _) =>
         {
-            if (down)
+            if (down && table is "world_rows" or "characters")
             {
-                return Task.FromException(new InvalidOperationException("plots down"));
+                throw new InvalidOperationException("store down");
             }
-
-            saved.AddRange(call.Arg<WorldRowsCommit>().Characters.Select(record => "owing:" + record.Name));
-            return Task.CompletedTask;
-        });
-        characters.SaveBatchAsync(Arg.Any<IReadOnlyList<CharacterRecord>>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            if (down)
-            {
-                return Task.FromException(new InvalidOperationException("characters down"));
-            }
-
-            saved.AddRange(call.Arg<IReadOnlyList<CharacterRecord>>().Select(record => "holding:" + record.Name));
-            return Task.CompletedTask;
-        });
-        WorldDirectory directory = Create(characters, farming: true, rows);
+        };
+        db.WorldRows.AfterCommitHook = commit =>
+            saved.AddRange(commit.Characters.Select(record => "owing:" + record.Name));
+        db.Characters.AfterSaveBatchHook = batch =>
+            saved.AddRange(batch.Select(record => "holding:" + record.Name));
+        WorldDirectory directory = Create(db, farming: true);
         directory.Worlds[0].WorldId.Should().Be("skyhaven", "the world that owes must not be first of its own accord");
         CharacterRecord borin = Record("Borin", "overworld");
         directory.TryEnterWorld(Friend, borin).Status.Should().Be(OpStatus.Ok);
@@ -108,19 +100,19 @@ public sealed class WorldDirectoryFaultTests
     public async Task Flush_WhenTheFirstWorldFails_StillSavesTheOthers()
     {
         List<string> saved = [];
-        ICharacterStore characters = Substitute.For<ICharacterStore>();
-        characters.SaveBatchAsync(Arg.Any<IReadOnlyList<CharacterRecord>>(), Arg.Any<CancellationToken>()).Returns(call =>
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        bool firstCall = true;
+        db.BeforeWriteHook = (table, _) =>
         {
-            IReadOnlyList<CharacterRecord> batch = call.Arg<IReadOnlyList<CharacterRecord>>();
-            if (batch.Any(record => record.Name == "Alda"))
+            if (table == "characters" && firstCall)
             {
-                return Task.FromException(new InvalidOperationException("characters down"));
+                firstCall = false;
+                throw new InvalidOperationException("characters down");
             }
-
+        };
+        db.Characters.AfterSaveBatchHook = batch =>
             saved.AddRange(batch.Select(record => record.Name));
-            return Task.CompletedTask;
-        });
-        WorldDirectory directory = Create(characters);
+        WorldDirectory directory = Create(db);
         directory.TryEnterWorld(Conn, Record("Alda", "skyhaven")).Status.Should().Be(OpStatus.Ok);
         directory.TryEnterWorld(Friend, Record("Borin", "overworld")).Status.Should().Be(OpStatus.Ok);
         directory.Worlds[0].MarkPlayerDirtyForTransfer(Conn);
@@ -134,7 +126,7 @@ public sealed class WorldDirectoryFaultTests
     [Fact]
     public async Task BuildPermission_ForAFriendInAnotherWorld_ChangesOnlyOnATick()
     {
-        WorldDirectory directory = Create(Substitute.For<ICharacterStore>());
+        WorldDirectory directory = Create(TestWorld.EphemeralDatabase);
         directory.TryEnterWorld(Conn, Record("Owner", "skyhaven")).Status.Should().Be(OpStatus.Ok);
         directory.TryEnterWorld(Friend, Record("Friend", "overworld")).Status.Should().Be(OpStatus.Ok);
 
@@ -150,7 +142,7 @@ public sealed class WorldDirectoryFaultTests
     [Fact]
     public async Task BuildPermission_WithAPlotInAnotherWorld_MovesItsSprinklersOnTheTickOfTheDirectory()
     {
-        WorldDirectory directory = Create(Substitute.For<ICharacterStore>(), farming: true);
+        WorldDirectory directory = Create(TestWorld.EphemeralDatabase, farming: true);
         CharacterRecord owner = Record("Owner", "skyhaven");
         CharacterRecord friend = Record("Friend", "skyhaven");
         directory.TryEnterWorld(Conn, owner).Status.Should().Be(OpStatus.Ok);
@@ -190,19 +182,18 @@ public sealed class WorldDirectoryFaultTests
         InventoryBinaryCodec.Serialize(new InventoryContainer(PlayerInventoryLayout.TotalCapacity)), DateTimeOffset.UnixEpoch,
         WorldId: worldId);
 
-    private static WorldDirectory Create(ICharacterStore characters, bool farming = false, IWorldRowsStore? rows = null)
+    private static WorldDirectory Create(CarbonDatabase db, bool farming = false)
     {
         string config = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
-        IChunkDeltaStore chunks = Substitute.For<IChunkDeltaStore>();
         return new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new TestSinks()) with
         {
-            ChunkDeltaStore = chunks,
-            CharacterStore = characters,
+            ChunkDeltaStore = db.ChunkDeltas,
+            CharacterStore = db.Characters,
             Economy = farming ? GameEconomy.LoadFromDirectory(config) : null,
             Farming = farming ? FarmingRules.LoadFromJson(File.ReadAllText(Path.Combine(config, "farming.json"))) : null,
             FarmingOdds = farming ? FarmingRules.LoadOdds(File.ReadAllText(Path.Combine(config, "farming_odds.json"))) : null,
-            FarmPlots = farming ? new MemoryFarmPlotStore() : null,
-            WorldRows = farming ? rows ?? new MemoryFarmPlotStore() : new InMemoryWorldRowsStore(characters, chunks),
+            FarmPlots = farming ? db.FarmPlots : null,
+            WorldRows = db.WorldRows,
         });
     }
 }

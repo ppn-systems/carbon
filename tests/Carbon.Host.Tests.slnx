@@ -8,7 +8,6 @@
   <Project Path="../contracts/Carbon.Contracts.Social/Carbon.Contracts.Social.csproj" />
   <Project Path="../server/Carbon.Abstractions/Carbon.Abstractions.csproj" />
   <Project Path="../server/Carbon.Application/Carbon.Application.csproj" />
-  <Project Path="../server/Carbon.Infrastructure/Carbon.Infrastructure.csproj" />
   <Project Path="../server/Carbon.Handlers/Carbon.Handlers.csproj" />
   <Project Path="../server/Carbon.Host/Carbon.Host.csproj" />
   <Project Path="server/Carbon.Host.Tests/Carbon.Host.Tests.csproj" />

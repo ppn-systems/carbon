@@ -3,6 +3,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.Chunks.C2S;
@@ -14,7 +15,6 @@ using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Objects;
 using Nalix.Framework.Memory.Pools;
-using Carbon.Abstractions.Session;
 
 namespace Carbon.Handlers.Maps;
 

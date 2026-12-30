@@ -6,8 +6,8 @@ using Carbon.Application.World.Players;
 using Carbon.Creatures.Pets;
 using Carbon.Items.Catalog.Tools;
 using Carbon.Items.Containers;
-using Carbon.Simulation.ECS;
 using Carbon.Primitives.Time;
+using Carbon.Simulation.ECS;
 
 namespace Carbon.Application.World.Pets;
 

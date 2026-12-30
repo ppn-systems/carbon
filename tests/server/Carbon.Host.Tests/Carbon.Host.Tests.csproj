@@ -2,13 +2,8 @@
     <ItemGroup>
         <ProjectReference Include="..\..\..\server\Carbon.Abstractions\Carbon.Abstractions.csproj" />
         <ProjectReference Include="..\..\..\server\Carbon.Application\Carbon.Application.csproj" />
-        <ProjectReference Include="..\..\..\server\Carbon.Infrastructure\Carbon.Infrastructure.csproj" />
         <ProjectReference Include="..\..\..\server\Carbon.Handlers\Carbon.Handlers.csproj" />
         <ProjectReference Include="..\..\..\server\Carbon.Host\Carbon.Host.csproj" />
-    </ItemGroup>
-    <ItemGroup>
-        <!-- SchemaTests compares each provider's schema with these. -->
-        <None Include="Schema\*.txt" CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>
     <ItemGroup>
         <!-- CommandArgumentTableTests: what every command answers to its arguments. -->
@@ -53,5 +48,6 @@
         <Compile Include="..\..\shared\TestEnchantments.cs" Link="shared\TestEnchantments.cs" />
         <Compile Include="..\..\shared\TestGameplayKeys.cs" Link="shared\TestGameplayKeys.cs" />
         <Compile Include="..\..\shared\TestGround.cs" Link="shared\TestGround.cs" />
+        <Compile Include="..\..\shared\MemoryConfigCacheStore.cs" Link="shared\MemoryConfigCacheStore.cs" />
     </ItemGroup>
 </Project>

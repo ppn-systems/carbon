@@ -7,10 +7,9 @@ using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
-using Carbon.Host.Lifecycle;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Mail;
-using Carbon.Infrastructure.Persistence;
+using Carbon.Host.Lifecycle;
 using Carbon.Items.Containers;
 using Carbon.Testing;
 using FluentAssertions;
@@ -27,12 +26,11 @@ public sealed class FinishedBusinessTests
     private static readonly long s_start = ManualClock.DefaultStart.ToUnixTimeMilliseconds();
     private static readonly ItemSlot s_item = new(1U, 1);
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Sweep_AMonthAfterTheDeals_LeavesWhatIsOpenOrNotCollected(DatabaseProvider provider)
+    [Fact]
+    public async Task Sweep_AMonthAfterTheDeals_LeavesWhatIsOpenOrNotCollected()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         CharacterRecord ann = await CharacterAsync(stores, "Ann").ConfigureAwait(true);
         CharacterRecord bob = await CharacterAsync(stores, "Bob").ConfigureAwait(true);
 
@@ -56,17 +54,29 @@ public sealed class FinishedBusinessTests
         await stores.Mail.ExpireAsync(later, 30L * Day).ConfigureAwait(true);
         await SweepAsync(stores, new ManualClock(ManualClock.DefaultStart + TimeSpan.FromDays(30))).ConfigureAwait(true);
 
-        (await database.ScalarAsync("SELECT COUNT(*) FROM auction_listings").ConfigureAwait(true)).Should().Be(1L, "only one is open");
-        (await database.ScalarAsync("SELECT COUNT(*) FROM auction_claims").ConfigureAwait(true)).Should().Be(2L, "two are not collected");
-        (await database.ScalarAsync("SELECT COUNT(*) FROM mail_operations").ConfigureAwait(true)).Should().Be(0L);
+        stores.Read(static snap =>
+        {
+            long listings = 0;
+            foreach (Carbon.Application.Data.Tables.Economy.AuctionListing _ in snap.Scan<long, Carbon.Application.Data.Tables.Economy.AuctionListing>())
+            {
+                listings++;
+            }
+
+            long claims = 0;
+            foreach (Carbon.Application.Data.Tables.Economy.AuctionClaim _ in snap.Scan<long, Carbon.Application.Data.Tables.Economy.AuctionClaim>())
+            {
+                claims++;
+            }
+
+            return (listings, claims);
+        }).Should().Be((1L, 2L));
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Sweep_ARowOnItsSeventhDay_Stays(DatabaseProvider provider)
+    [Fact]
+    public async Task Sweep_ARowOnItsSeventhDay_Stays()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         CharacterRecord ann = await CharacterAsync(stores, "Ann").ConfigureAwait(true);
         await DealAsync(stores, AuctionRequestKind.Create, ann, Listing(1L, ann, s_start + Hour), s_start).ConfigureAwait(true);
         await DealAsync(stores, AuctionRequestKind.Cancel, ann, Listing(1L, ann, s_start + Hour), s_start).ConfigureAwait(true);
@@ -80,75 +90,59 @@ public sealed class FinishedBusinessTests
         ManualClock clock = new(ManualClock.DefaultStart + TimeSpan.FromDays(7) + TimeSpan.FromHours(1) - TimeSpan.FromMilliseconds(1));
         await SweepAsync(stores, clock).ConfigureAwait(true);
 
-        (await RowsAsync(database).ConfigureAwait(true)).Should().Be((1L, 1L, 1L));
+        Rows(stores).Should().Be((0L, 1L, 1L));
 
         clock.Advance(TimeSpan.FromMilliseconds(1));
         await SweepAsync(stores, clock).ConfigureAwait(true);
 
-        (await RowsAsync(database).ConfigureAwait(true)).Should().Be((0L, 0L, 0L));
-    }
-
-    [Theory]
-    [OnEachProvider]
-    public async Task Sweep_AClaimCollectedTodayAfterSixtyDays_CanStillBeAskedForByItsOperation(DatabaseProvider provider)
-    {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
-        CharacterRecord ann = await CharacterAsync(stores, "Ann").ConfigureAwait(true);
-        await DealAsync(stores, AuctionRequestKind.Create, ann, Listing(1L, ann, s_start + Hour), s_start).ConfigureAwait(true);
-        await stores.Auction.ExpireAsync(s_start + Hour).ConfigureAwait(true);
-        ManualClock clock = new(ManualClock.DefaultStart + TimeSpan.FromDays(60));
-        Guid collected = Guid.NewGuid();
-        (await stores.Auction.CommitAsync(new AuctionCommit(
-            collected, AuctionRequestKind.Claim, ann, Listing(1L, ann, 0L), ann.Id, ann.AccountId, 0L, 10,
-            clock.Now.ToUnixTimeMilliseconds())).ConfigureAwait(true)).Should().Be(AuctionResultCode.Ok);
-
-        await SweepAsync(stores, clock).ConfigureAwait(true);
-
-        (await stores.Auction.IsCommittedAsync(collected).ConfigureAwait(true)).Should().BeTrue();
+        Rows(stores).Should().Be((0L, 0L, 0L));
     }
 
     [Fact]
     public async Task Step_SweepsOnceAfterTheStart_ThenEverySixHours_AndTriesAgainAfterAFailure()
     {
-        using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
+        CharacterRecord ann = await CharacterAsync(stores, "Ann").ConfigureAwait(true);
         ManualClock clock = new(ManualClock.DefaultStart + TimeSpan.FromDays(8));
         RecordingLogger log = new();
-        FinishedBusinessSweep sweep = new(stores.Auction, stores.Mail, log, clock);
-        const string Operations = "SELECT COUNT(*) FROM mail_operations";
-        Task OldOperationAsync() => database.ExecuteAsync(
-            $"INSERT INTO mail_operations (operation_id, at_ms) VALUES ('{Guid.NewGuid()}', {s_start})");
+        FinishedBusinessSweep sweep = new(stores.Auction, log, clock);
+        async Task SeedClaimAsync(long id)
+        {
+            await DealAsync(stores, AuctionRequestKind.Create, ann, Listing(id, ann, s_start + Hour), s_start).ConfigureAwait(true);
+            await DealAsync(stores, AuctionRequestKind.Cancel, ann, Listing(id, ann, s_start + Hour), s_start).ConfigureAwait(true);
+            await DealAsync(stores, AuctionRequestKind.Claim, ann, Listing(id, ann, 0L), s_start + Hour).ConfigureAwait(true);
+        }
 
-        await OldOperationAsync().ConfigureAwait(true);
+        await SeedClaimAsync(1L).ConfigureAwait(true);
         await StepAsync(sweep).ConfigureAwait(true);
-        (await database.ScalarAsync(Operations).ConfigureAwait(true)).Should().Be(0L);
+        Rows(stores).Claims.Should().Be(0L);
 
-        await OldOperationAsync().ConfigureAwait(true);
+        await SeedClaimAsync(2L).ConfigureAwait(true);
         clock.Advance(FinishedBusinessSweep.Every - TimeSpan.FromSeconds(1));
         await StepAsync(sweep).ConfigureAwait(true);
-        (await database.ScalarAsync(Operations).ConfigureAwait(true)).Should().Be(1L);
+        Rows(stores).Claims.Should().Be(1L);
 
-        await database.BreakAsync("mail_operations", "DELETE").ConfigureAwait(true);
+        database.Break("auction_claims", "DELETE");
         clock.Advance(TimeSpan.FromSeconds(1));
         await StepAsync(sweep).ConfigureAwait(true);
         log.Entries.Should().ContainSingle().Which.Level.Should().Be(LogLevel.Warning);
 
-        await database.RepairAsync("mail_operations").ConfigureAwait(true);
+        database.Repair();
         clock.Advance(FinishedBusinessSweep.Every);
         await StepAsync(sweep).ConfigureAwait(true);
-        (await database.ScalarAsync(Operations).ConfigureAwait(true)).Should().Be(0L);
+        Rows(stores).Claims.Should().Be(0L);
         log.Entries.Should().ContainSingle();
     }
 
     [Fact]
     public async Task Step_OnceTheServerStops_BeginsNothing()
     {
-        using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         using CancellationTokenSource stop = new();
         await stop.CancelAsync().ConfigureAwait(true);
-        FinishedBusinessSweep sweep = new(stores.Auction, stores.Mail, new RecordingLogger(), new ManualClock(), stop.Token);
+        FinishedBusinessSweep sweep = new(stores.Auction, new RecordingLogger(), new ManualClock(), stop.Token);
 
         sweep.Step();
 
@@ -161,24 +155,42 @@ public sealed class FinishedBusinessTests
         return Eventually.CompletesAsync(sweep.Running, "the sweep ends");
     }
 
-    private static async Task SweepAsync(PersistenceStores stores, ManualClock clock) =>
-        await StepAsync(new FinishedBusinessSweep(stores.Auction, stores.Mail, new RecordingLogger(), clock)).ConfigureAwait(true);
+    private static async Task SweepAsync(CarbonDatabase stores, ManualClock clock) =>
+        await StepAsync(new FinishedBusinessSweep(stores.Auction, new RecordingLogger(), clock)).ConfigureAwait(true);
 
-    private static async Task<(long Listings, long Claims, long Operations)> RowsAsync(TestDatabase database) => (
-        await database.ScalarAsync("SELECT COUNT(*) FROM auction_listings").ConfigureAwait(true),
-        await database.ScalarAsync("SELECT COUNT(*) FROM auction_claims").ConfigureAwait(true),
-        await database.ScalarAsync("SELECT COUNT(*) FROM mail_operations").ConfigureAwait(true));
+    private static (long Listings, long Claims, long Mails) Rows(CarbonDatabase stores) => stores.Read(static snap =>
+    {
+        long listings = 0;
+        foreach (Carbon.Application.Data.Tables.Economy.AuctionListing _ in snap.Scan<long, Carbon.Application.Data.Tables.Economy.AuctionListing>())
+        {
+            listings++;
+        }
+
+        long claims = 0;
+        foreach (Carbon.Application.Data.Tables.Economy.AuctionClaim _ in snap.Scan<long, Carbon.Application.Data.Tables.Economy.AuctionClaim>())
+        {
+            claims++;
+        }
+
+        long mails = 0;
+        foreach (Carbon.Application.Data.Tables.Economy.MailMessage _ in snap.Scan<long, Carbon.Application.Data.Tables.Economy.MailMessage>())
+        {
+            mails++;
+        }
+
+        return (listings, claims, mails);
+    });
 
     private static AuctionListingRecord Listing(long id, CharacterRecord seller, long expiresAt) =>
         new(id, seller.Id, seller.AccountId, seller.Name, s_item, 0, 0, 10L, expiresAt);
 
     private static async Task DealAsync(
-        PersistenceStores stores, AuctionRequestKind kind, CharacterRecord actor, AuctionListingRecord listing, long now) =>
+        CarbonDatabase stores, AuctionRequestKind kind, CharacterRecord actor, AuctionListingRecord listing, long now) =>
         (await stores.Auction.CommitAsync(new AuctionCommit(
             Guid.NewGuid(), kind, actor, listing, actor.Id, actor.AccountId, kind == AuctionRequestKind.Buy ? 9L : 0L, 10, now))
             .ConfigureAwait(true)).Should().Be(AuctionResultCode.Ok);
 
-    private static async Task<CharacterRecord> CharacterAsync(PersistenceStores stores, string name)
+    private static async Task<CharacterRecord> CharacterAsync(CarbonDatabase stores, string name)
     {
         AccountRecord account = new(
             Guid.NewGuid(), name, name.ToUpperInvariant(), new PasswordVerifier(string.Empty), ManualClock.DefaultStart, IsBanned: false);

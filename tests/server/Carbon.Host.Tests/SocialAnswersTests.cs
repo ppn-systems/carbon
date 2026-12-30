@@ -10,9 +10,9 @@ using Carbon.Abstractions.Social;
 using Carbon.Application.Social;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.Guilds;
+using Carbon.Social.Guilds;
 using FluentAssertions;
 using Xunit;
-using Carbon.Social.Guilds;
 
 namespace Carbon.Host.Tests;
 
@@ -185,7 +185,7 @@ public sealed class SocialAnswersTests
     {
         static async Task FullKnights(SocialAnswersWorld w)
         {
-            GuildRecord knights = (await w.Log.LoadGuildsAsync().ConfigureAwait(false)).Single(g => g.Tag == "KN");
+            GuildRecord knights = (await w.Log.Stores.Guilds.LoadGuildsAsync().ConfigureAwait(false)).Single(g => g.Tag == "KN");
             List<GuildMember> members = [.. knights.Members];
             while (members.Count < SocialLimits.MaxGuildMembers)
             {
@@ -205,7 +205,7 @@ public sealed class SocialAnswersTests
 
         static async Task FullFriends(SocialAnswersWorld w, string owner)
         {
-            for (int i = 0; (await w.Log.LoadFriendsAsync(w.Id(owner)).ConfigureAwait(false)).Count < SocialLimits.MaxFriends; i++)
+            for (int i = 0; (await w.Log.Stores.Friends.LoadFriendsAsync(w.Id(owner)).ConfigureAwait(false)).Count < SocialLimits.MaxFriends; i++)
             {
                 await w.Log.SeedAsync(new FriendRecord(w.Id(owner), owner), new FriendRecord(w.Id($"F{i}"), $"F{i}")).ConfigureAwait(false);
             }
@@ -389,7 +389,7 @@ public sealed class SocialAnswersTests
 
     private static async Task OneSeatLeftAsync(SocialAnswersWorld w)
     {
-        GuildRecord knights = (await w.Log.LoadGuildsAsync().ConfigureAwait(false)).Single(g => g.Tag == "KN");
+        GuildRecord knights = (await w.Log.Stores.Guilds.LoadGuildsAsync().ConfigureAwait(false)).Single(g => g.Tag == "KN");
         List<GuildMember> members = [.. knights.Members];
         while (members.Count < SocialLimits.MaxGuildMembers - 1)
         {
@@ -401,7 +401,7 @@ public sealed class SocialAnswersTests
 
     private static async Task OneFriendLeftAsync(SocialAnswersWorld w, string owner)
     {
-        for (int i = 0; (await w.Log.LoadFriendsAsync(w.Id(owner)).ConfigureAwait(false)).Count < SocialLimits.MaxFriends - 1; i++)
+        for (int i = 0; (await w.Log.Stores.Friends.LoadFriendsAsync(w.Id(owner)).ConfigureAwait(false)).Count < SocialLimits.MaxFriends - 1; i++)
         {
             await w.Log.SeedAsync(new FriendRecord(w.Id(owner), owner), new FriendRecord(w.Id($"F{i}"), $"F{i}")).ConfigureAwait(false);
         }

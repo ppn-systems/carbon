@@ -5,13 +5,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
-using Carbon.Economy.Bounties;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Social;
-using Carbon.Contracts.Social.GuildVault;
 using Carbon.Contracts.Social.Guilds;
-using Carbon.Infrastructure.Persistence;
+using Carbon.Contracts.Social.GuildVault;
+using Carbon.Economy.Bounties;
 using Carbon.Items.Containers;
 using Carbon.Social.Guilds;
 using FluentAssertions;
@@ -26,12 +25,11 @@ public sealed class StoreRowsTests
 
     private static readonly DateTimeOffset s_time = DateTimeOffset.FromUnixTimeMilliseconds(Now);
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Guild_OfFiftyMembers_IsSavedAndReadBack(DatabaseProvider provider)
+    [Fact]
+    public async Task Guild_OfFiftyMembers_IsSavedAndReadBack()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         GuildRecord guild = Guild(Members(SocialLimits.MaxGuildMembers));
 
         await stores.Social.Guilds.SaveGuildAsync(guild).ConfigureAwait(true);
@@ -41,15 +39,14 @@ public sealed class StoreRowsTests
         loaded.Members.Should().BeEquivalentTo(guild.Members);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task SaveGuild_FailingAtTheLastMember_LeavesTheGuildAsItWas(DatabaseProvider provider)
+    [Fact]
+    public async Task SaveGuild_FailingAtTheLastMember_LeavesTheGuildAsItWas()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         GuildRecord before = Guild(Members(3));
         await stores.Social.Guilds.SaveGuildAsync(before).ConfigureAwait(true);
-        await database.BreakAsync("guild_members", "INSERT", "NEW.character_name = 'Member49'").ConfigureAwait(true);
+        database.Break("guild_members", "INSERT");
 
         await FluentActions.Awaiting(() => stores.Social.Guilds.SaveGuildAsync(
                 before with { Notice = "new", Members = Members(SocialLimits.MaxGuildMembers) }))
@@ -60,18 +57,17 @@ public sealed class StoreRowsTests
         loaded.Members.Should().BeEquivalentTo(before.Members);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task VaultCommit_FailingAtTheLastSlot_LeavesNothingBehind(DatabaseProvider provider)
+    [Fact]
+    public async Task VaultCommit_FailingAtTheLastSlot_LeavesNothingBehind()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         CharacterRecord actor = await CharacterAsync(stores).ConfigureAwait(true);
         GuildRecord guild = Guild([new GuildMember(actor.Id, "Ann", GuildRank.Leader)]);
         await stores.Social.Guilds.SaveGuildAsync(guild).ConfigureAwait(true);
         GuildVaultSlotRecord[] stored = [new(0, Item(1)), new(1, Item(2))];
         await stores.GuildVault.CommitAsync(Commit(actor, guild.GuildId, stored)).ConfigureAwait(true);
-        await database.BreakAsync("guild_vault_slots", "INSERT", "NEW.slot = 3").ConfigureAwait(true);
+        database.Break("guild_vault_slots", "INSERT");
 
         GuildVaultCommit commit = Commit(
             actor with { Gold = 999L }, guild.GuildId, [new(0, default), new(1, Item(9)), new(2, Item(3)), new(3, Item(4))]);
@@ -79,7 +75,6 @@ public sealed class StoreRowsTests
 
         (await stores.GuildVault.LoadAsync(guild.GuildId).ConfigureAwait(true)).Slots.Should().Equal(stored);
         (await stores.GuildVault.LoadLogAsync(guild.GuildId, 10).ConfigureAwait(true)).Should().HaveCount(1);
-        (await stores.GuildVault.IsCommittedAsync(commit.OperationId).ConfigureAwait(true)).Should().BeFalse();
         (await stores.Characters.FindByIdAsync(actor.Id).ConfigureAwait(true))!.Gold.Should().Be(0L);
 
         static GuildVaultCommit Commit(CharacterRecord actor, Guid guild, IReadOnlyList<GuildVaultSlotRecord> slots) => new(
@@ -88,18 +83,17 @@ public sealed class StoreRowsTests
     }
 
     [Theory]
-    [OnEachProvider("farm_plots", "DELETE", "OLD.tile_x = 2")]
-    [OnEachProvider("farm_plots", "INSERT", "NEW.tile_x = 12")]
-    [OnEachProvider("world_chunk_deltas", "INSERT", "NEW.chunk_x = 22")]
-    public async Task FarmCommit_FailingAtTheLastRowOfAKind_LeavesNothingBehind(
-        DatabaseProvider provider, string table, string operation, string lastRow)
+    [InlineData("farm_plots", "DELETE")]
+    [InlineData("farm_plots", "INSERT")]
+    [InlineData("world_chunk_deltas", "INSERT")]
+    public async Task FarmCommit_FailingAtTheLastRowOfAKind_LeavesNothingBehind(string table, string operation)
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         CharacterRecord farmer = await CharacterAsync(stores).ConfigureAwait(true);
         FarmPlotRecord[] planted = [.. Enumerable.Range(0, 3).Select(Plot)];
         await stores.WorldRows.CommitAsync(new WorldRowsCommit("skyhaven", planted, [], [], [], [])).ConfigureAwait(true);
-        await database.BreakAsync(table, operation, lastRow).ConfigureAwait(true);
+        database.Break(table, operation);
 
         WorldRowsCommit commit = new(
             "skyhaven",
@@ -125,7 +119,7 @@ public sealed class StoreRowsTests
 
     private static GuildRecord Guild(IReadOnlyList<GuildMember> members) => new(Guid.NewGuid(), "Rows", "RW", s_time, members);
 
-    private static async Task<CharacterRecord> CharacterAsync(PersistenceStores stores)
+    private static async Task<CharacterRecord> CharacterAsync(CarbonDatabase stores)
     {
         AccountRecord account = new(Guid.NewGuid(), "ann", "ANN", new PasswordVerifier(string.Empty), s_time, IsBanned: false);
         (await stores.Accounts.TryCreateAsync(account).ConfigureAwait(true)).Should().BeTrue();

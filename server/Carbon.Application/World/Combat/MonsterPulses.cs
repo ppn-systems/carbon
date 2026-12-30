@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Numerics;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Combat.Statuses;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
-using System;
-using System.Numerics;
 
 namespace Carbon.Application.World.Combat;
 

@@ -40,5 +40,5 @@ internal struct FishingLine
     public FishFight? Fight;
 
     /// <summary>Gets whether a cast runs.</summary>
-    public readonly bool IsActive => this.Phase != FishingPhase.None;
+    public readonly bool IsActive => Phase != FishingPhase.None;
 }

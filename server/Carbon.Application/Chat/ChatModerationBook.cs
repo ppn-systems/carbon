@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
+using Carbon.Application.Data.Stores.Social;
 using Carbon.Application.Persistence;
 using Microsoft.Extensions.Logging;
 
@@ -20,7 +21,7 @@ namespace Carbon.Application.Chat;
 /// <param name="time">Clock of the pause between two tries.</param>
 /// <param name="logger">Store failures.</param>
 /// <param name="loaded">Told when a character's saved row was applied.</param>
-internal sealed class ChatModerationBook(IChatModerationStore? store, TimeProvider time, ILogger logger, Action<ChatModeration> loaded)
+internal sealed class ChatModerationBook(ChatModerationStore? store, TimeProvider time, ILogger logger, Action<ChatModeration> loaded)
 {
     private readonly Lock _gate = new();
     private readonly Dictionary<Guid, Entry> _entries = [];
@@ -138,7 +139,7 @@ internal sealed class ChatModerationBook(IChatModerationStore? store, TimeProvid
         return attempt.Task;
     }
 
-    private async Task WriteAsync(IChatModerationStore to, Entry entry)
+    private async Task WriteAsync(ChatModerationStore to, Entry entry)
     {
         ChatModeration moderation = entry.Moderation;
         bool done = false;
@@ -195,7 +196,7 @@ internal sealed class ChatModerationBook(IChatModerationStore? store, TimeProvid
         }
     }
 
-    private async Task LoadAsync(IChatModerationStore from, Entry entry)
+    private async Task LoadAsync(ChatModerationStore from, Entry entry)
     {
         ChatModeration moderation = entry.Moderation;
         bool write;

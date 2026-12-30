@@ -21,8 +21,8 @@ internal static class AchievementStep
             book,
             announcer,
             content.Achievements,
-            stores.Stores.Achievements,
-            new StoredAchievementHistory(stores.Stores.Codex, stores.Stores.Tower, content.Game.Creatures.Catalog),
+            stores.Database.Achievements,
+            new StoredAchievementHistory(stores.Database.Codex, stores.Database.Tower, content.Game.Creatures.Catalog),
             logger);
         AchievementLedger ledger = new(book, storage, announcer, worlds.Directory.DefaultWorld.Progression.StagePower.GetEquivalentStage);
         worlds.Shared.Achievements.Set(ledger);

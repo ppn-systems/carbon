@@ -2,6 +2,7 @@
 
 using System;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.Death.C2S;
@@ -9,7 +10,6 @@ using Carbon.Contracts.Entities.Vitals.C2S;
 using Carbon.Handlers.Internal;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
-using Carbon.Abstractions.Session;
 
 namespace Carbon.Handlers.Survival;
 
@@ -32,14 +32,14 @@ public sealed class SurvivalHandlers
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
     public ValueTask HandleSetRestingAsync(IPacketContext<SetResting> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.SetResting, (connId, req) =>
-            _survival.SubmitSetRestingAsync(connId, req.Rest));
+        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.SetResting, _survival, static (survival, connId, req) =>
+            survival.SubmitSetRestingAsync(connId, req.Rest));
 
     /// <summary>Opcode <c>0x40C0</c>. A dead player asks to respawn at the sanctuary (ADR-031).</summary>
     [PacketOpcode(EntityOpCode.RespawnCharacter)]
     [PacketPermission(PermissionLevel.USER)]
     [PacketRateLimit(20, 5)]
     public ValueTask HandleRespawnCharacterAsync(IPacketContext<RespawnCharacter> context) =>
-        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.RespawnCharacter, (connId, req) =>
-            _survival.SubmitRespawnAsync(connId, req.Mode));
+        PacketReplies.ExecuteMutationAsync(context, _transports, EntityOpCode.RespawnCharacter, _survival, static (survival, connId, req) =>
+            survival.SubmitRespawnAsync(connId, req.Mode));
 }

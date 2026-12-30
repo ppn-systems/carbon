@@ -9,10 +9,9 @@ using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Application.World;
-using Carbon.Items.Catalog;
 using Carbon.Application.World.Players;
 using Carbon.Economy.Loot;
-using Carbon.Infrastructure.Persistence;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Serialization;
 
@@ -23,7 +22,7 @@ namespace Carbon.Host.Tests.ScriptedRun;
 /// ground, listings, claim boxes, letters, the guild vault with its donations, and the fees, tax and postage the script
 /// knows it paid. No step may change the sum.
 /// </summary>
-internal sealed class GoodsCount(TestDatabase database, PersistenceStores stores, TimeProvider time)
+internal sealed class GoodsCount(TestDatabase database, CarbonDatabase stores, TimeProvider time)
 {
     private const int Every = 1_000;
 
@@ -144,7 +143,7 @@ internal sealed class GoodsCount(TestDatabase database, PersistenceStores stores
                 $"here seq={player!.Wallet.Sequence} locked={world.IsBagLocked(connection)}");
         }
 
-        using PersistenceStores fresh = database.Open();
+        using CarbonDatabase fresh = database.Open();
         CharacterRecord record = (await fresh.Characters.FindByIdAsync(id).ConfigureAwait(false))!;
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         if (!InventoryBinaryCodec.TryDeserializeInto(record.InventoryBlob, bag))

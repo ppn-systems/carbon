@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities;
@@ -12,7 +13,6 @@ using Carbon.Handlers.Internal;
 using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
-using Carbon.Abstractions.Session;
 
 namespace Carbon.Handlers.Entities;
 

@@ -13,6 +13,7 @@ using Carbon.Application.World.Loot;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
+using Carbon.Application.World.SeaPlaces;
 using Carbon.Application.World.Smelting;
 using Carbon.Application.World.Storage;
 using Carbon.Items.Catalog;
@@ -21,10 +22,8 @@ using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
-using Carbon.Application.World.SeaPlaces;
 using Carbon.Simulation.World;
 using Carbon.Testing;
-using NSubstitute;
 
 namespace Carbon.Host.Tests;
 
@@ -62,8 +61,8 @@ internal sealed class BuildingRig
         ChestSpill chests = new(contents, windows, halves, loot.Drops, tileSize);
         DirtyChunks unsaved = new();
         WorldPersistenceFlusher flusher = new(
-            chunks, Substitute.For<IChunkDeltaStore>(), Substitute.For<ICharacterStore>(), null, "test",
-            new WorldRowsSaver(new InMemoryWorldRowsStore(), new CharacterWriteLedger(), "test", null, players), unsaved);
+            chunks, TestWorld.EphemeralDatabase.ChunkDeltas, TestWorld.EphemeralDatabase.Characters, null, "test",
+            new WorldRowsSaver(TestWorld.EphemeralDatabase.WorldRows, new CharacterWriteLedger(), "test", null, players), unsaved);
         FurnaceSpill furnaces = new(new FurnaceTiles(chunks), chunks, loot.Drops, tileSize, unsaved);
 
         // Nobody is in the registry, so no deed and no quest goal is ever told.

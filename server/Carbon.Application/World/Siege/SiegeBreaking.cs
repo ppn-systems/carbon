@@ -2,11 +2,11 @@
 
 using System;
 using System.Numerics;
-using Carbon.Application.World.Construction;
-using Carbon.Maps.Building.Defence;
 using Carbon.AI.Components;
 using Carbon.Application.World.Actors;
+using Carbon.Application.World.Construction;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Defence;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Simulation.ECS;
