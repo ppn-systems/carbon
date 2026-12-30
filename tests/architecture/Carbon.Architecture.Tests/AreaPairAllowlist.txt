@@ -25,7 +25,6 @@ World.Acts <> World.Replication
 World.Arenas <> World.Rift
 World.Arenas <> World.Tower
 World.Bounties <> World.Persistence
-World.Bounties <> World.Players
 World.Bouts <> World.Combat
 World.Bouts <> World.Duels
 World.Bouts <> World.Needs
