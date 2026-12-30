@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Identity.Characters.S2C;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;

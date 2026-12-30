@@ -6,7 +6,7 @@ using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.World;
 using FluentAssertions;
 using Nalix.SDK.Options;

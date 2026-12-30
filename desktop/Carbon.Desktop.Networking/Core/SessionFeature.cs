@@ -4,11 +4,11 @@ using Carbon.Configuration.Catalog;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>
 /// One part of the client session: the packets it takes, and what it takes over when the config changes.
-/// A feature overrides what concerns it and is named once, in <see cref="SessionFeatures"/>; when it forgets is
+/// A feature overrides what concerns it and is named once, in <c>SessionFeatures</c>; when it forgets is
 /// listed in <see cref="SessionPartings"/>.
 /// </summary>
 internal abstract class SessionFeature

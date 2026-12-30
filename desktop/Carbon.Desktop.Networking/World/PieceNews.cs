@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Events;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Props;

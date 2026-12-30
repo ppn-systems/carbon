@@ -7,6 +7,7 @@ using Carbon.Contracts.Adventures.Quests.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Quests;
 using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Maps.Biomes;

@@ -8,7 +8,6 @@ using Carbon.Contracts.Social.GuildWars.C2S;
 using Carbon.Contracts.Social.GuildWars.S2C;
 using Carbon.Desktop.Abstractions.World.GuildWars;
 using Carbon.Desktop.Networking.Core;
-using Carbon.Desktop.Networking.Session;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 

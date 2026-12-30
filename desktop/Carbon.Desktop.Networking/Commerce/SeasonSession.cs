@@ -14,7 +14,6 @@ using Carbon.Contracts.Maps.Environment.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Seasons;
 using Carbon.Desktop.Networking.Core;
-using Carbon.Desktop.Networking.Session;
 using Carbon.Economy.Seasons;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;

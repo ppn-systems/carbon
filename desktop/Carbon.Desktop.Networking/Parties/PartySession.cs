@@ -10,7 +10,6 @@ using Carbon.Contracts.Social.Parties.C2S;
 using Carbon.Contracts.Social.Parties.S2C;
 using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Networking.Core;
-using Carbon.Desktop.Networking.Session;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;

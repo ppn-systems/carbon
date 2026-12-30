@@ -11,7 +11,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World.Treasure;
 using Carbon.Desktop.Networking.Core;
-using Carbon.Desktop.Networking.Session;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;
 using Nalix.Codec.Pooling;

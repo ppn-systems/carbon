@@ -7,7 +7,7 @@ using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 
 namespace Carbon.Desktop.Networking.Player;
 

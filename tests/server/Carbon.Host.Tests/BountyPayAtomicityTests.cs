@@ -12,6 +12,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Mail;
 using Carbon.Contracts.Maps.Building;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Economy.Bounties;
 using FluentAssertions;
 using Xunit;
