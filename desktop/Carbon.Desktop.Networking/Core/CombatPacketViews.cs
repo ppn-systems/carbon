@@ -7,7 +7,7 @@ using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.StatusEffects;
 
-namespace Carbon.Desktop.Networking.Replication;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>Turns combat packets into the client-side events and entries the session hands to the presentation.</summary>
 internal static class CombatPacketViews

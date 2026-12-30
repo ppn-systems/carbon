@@ -5,7 +5,6 @@ using System.Threading;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Desktop.Networking.Core;
-using Carbon.Desktop.Networking.Replication;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 
