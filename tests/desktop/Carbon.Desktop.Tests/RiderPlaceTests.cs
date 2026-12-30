@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Actors.Mounts;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Graphics.Animation.Directions;

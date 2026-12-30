@@ -8,7 +8,7 @@ using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Crafting.Forge;
 using Carbon.Desktop.Rendering.Effects;
-using Carbon.Desktop.Rendering.Effects.Forge;
+using Carbon.Desktop.Rendering.Effects.Forge.Outcomes;
 using Carbon.Desktop.Ui.Controls.Layout;
 using Carbon.Desktop.Ui.Controls.Text;
 using Carbon.Desktop.Ui.Skin;

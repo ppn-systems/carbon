@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.States;
 using GlShader = Carbon.Graphics.OpenGL.Shaders.Shader;

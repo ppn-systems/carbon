@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Cells;
 using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Desktop.Rendering.World.Structures;

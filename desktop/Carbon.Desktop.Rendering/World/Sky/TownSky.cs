@@ -4,7 +4,10 @@ using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.World.Travel;
 using Carbon.Desktop.Rendering.Cells;
-using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Common.LightingAndWeather;
+using Carbon.Desktop.Rendering.World.Sky.Clouds;
+using Carbon.Desktop.Rendering.World.Sky.Islands;
+using Carbon.Desktop.Rendering.World.Sky.Motes;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Streaming;
 

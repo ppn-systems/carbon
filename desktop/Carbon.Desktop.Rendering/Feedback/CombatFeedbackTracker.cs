@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts;
 using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;

@@ -3,8 +3,9 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Desktop.Rendering.World.Structures.Bakers;
 using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Desktop.Rendering.World.Terrain.Baking;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Graphics.Batching.Common;

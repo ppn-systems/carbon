@@ -4,7 +4,8 @@ using System;
 using System.IO;
 using System.Numerics;
 using System.Text.Json;
-using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Actors.Badges;
+using Carbon.Desktop.Rendering.World.Actors.Poses;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Animation.Poses.Arrivals;
@@ -174,8 +175,8 @@ internal sealed class ArrivalFilmSheet : IShowcaseSheet
     }
 
     private static ColorRgba ImpactColour(CompiledVectorRig rig, bool glint) => glint
-        ? Carbon.Desktop.Rendering.Feedback.ImpactMaterialColors.Glint(rig.ImpactMaterial)
-        : Carbon.Desktop.Rendering.Feedback.ImpactMaterialColors.Body(rig.ImpactMaterial);
+        ? Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts.ImpactMaterialColors.Glint(rig.ImpactMaterial)
+        : Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts.ImpactMaterialColors.Body(rig.ImpactMaterial);
 
     private static void Squares(GeometryBatch geom, ReadOnlySpan<ArrivalCell> cells, Vector2 foot, ArrivalLayer layer)
     {

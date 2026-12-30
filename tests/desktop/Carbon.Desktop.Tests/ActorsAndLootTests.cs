@@ -15,6 +15,7 @@ using Carbon.Desktop.Networking.Core.Entities;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Actors.Badges;
 using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;

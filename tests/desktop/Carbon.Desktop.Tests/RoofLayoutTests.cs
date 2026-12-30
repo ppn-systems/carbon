@@ -6,6 +6,8 @@ using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs.Geometry;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs.Painters;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;

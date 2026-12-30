@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.World.Flight.Backdrop;
+using Carbon.Desktop.Rendering.World.Flight.Moments;
+
 namespace Carbon.Desktop.Rendering.World.Flight;
 
 /// <summary>Where everything of a flight stands at one moment (<see cref="FlightTimeline"/>).</summary>

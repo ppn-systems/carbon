@@ -13,7 +13,7 @@ using Carbon.Desktop.Audio.Voices.World;
 using Carbon.Desktop.Networking.Core.Entities;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Rendering.Effects.Sheets;
 using Carbon.Desktop.Tests.Voices;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Simulation.World;

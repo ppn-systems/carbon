@@ -7,7 +7,7 @@ using Carbon.Contracts.Social.Commands;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Chat.Autocomplete;
-using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Rendering.Effects.Sheets;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Graphics.Audio.Decoding;

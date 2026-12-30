@@ -4,7 +4,7 @@ using System;
 using System.IO;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Capture;
-using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Rendering.Effects.Sheets;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;

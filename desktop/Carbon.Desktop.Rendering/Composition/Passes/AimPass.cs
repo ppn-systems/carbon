@@ -8,7 +8,7 @@ using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Desktop.Rendering.World.Structures;
-using Carbon.Desktop.Rendering.World.Terrain.Roofs;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs.Geometry;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;

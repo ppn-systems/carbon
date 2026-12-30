@@ -3,6 +3,7 @@
 using System;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Terrain.Shores;
+using Carbon.Desktop.Rendering.World.Terrain.Shores.Edges;
 
 namespace Carbon.Desktop.Rendering.World.Terrain.Seams;
 

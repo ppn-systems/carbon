@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Fishing;
+using Carbon.Desktop.Rendering.World.Fishing.Painters;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Compiled;

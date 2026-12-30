@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Networking.Core.Entities;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt.Animation.Poses;

@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.World.Actors.Badges;
 using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Rendering.World.Actors;

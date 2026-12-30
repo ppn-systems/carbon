@@ -7,7 +7,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Camera;
-using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.Composition;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;

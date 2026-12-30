@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Fishing;
+using Carbon.Desktop.Rendering.World.Fishing.Painters;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Vertices;

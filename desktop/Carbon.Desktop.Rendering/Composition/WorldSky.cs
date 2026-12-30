@@ -3,9 +3,11 @@
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Atmospherics.Weather;
 using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.Common.Mines;
-using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Desktop.Rendering.World.Structures.Lighting;
 using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Desktop.Rendering.World.Weathering;
 

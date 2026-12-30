@@ -12,6 +12,8 @@ using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Overlays;
+using Carbon.Desktop.Rendering.Overlays.LootAndFishing;
+using Carbon.Desktop.Rendering.Overlays.Nameplates;
 using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Fonts;

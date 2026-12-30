@@ -3,8 +3,8 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Identity.Characters;
-using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Desktop.Rendering.Common.LightingAndWeather;
+using Carbon.Desktop.Rendering.World.Structures.Lighting;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Animation.Compiled;

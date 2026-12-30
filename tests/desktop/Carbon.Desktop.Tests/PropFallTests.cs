@@ -15,6 +15,7 @@ using Carbon.Desktop.Audio;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Effects.Skills;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts;
 using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.Rendering.World.Props;
 using Carbon.Desktop.Tests.Fakes;

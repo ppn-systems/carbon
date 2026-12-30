@@ -6,7 +6,7 @@ using Carbon.Data.Registry;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Actors.Badges;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;

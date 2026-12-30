@@ -9,7 +9,7 @@ using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Atmospherics.Biomes;
 using Carbon.Desktop.Rendering.Composition;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;

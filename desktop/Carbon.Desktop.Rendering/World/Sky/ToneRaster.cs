@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Rendering.Cells;
+using Carbon.Desktop.Rendering.World.Sky.Islands;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.World.Sky;

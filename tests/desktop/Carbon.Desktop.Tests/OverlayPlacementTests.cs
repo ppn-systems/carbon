@@ -8,6 +8,8 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Overlays;
+using Carbon.Desktop.Rendering.Overlays.Nameplates;
+using Carbon.Desktop.Rendering.Overlays.Plates;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Graphics.Batching.Common;

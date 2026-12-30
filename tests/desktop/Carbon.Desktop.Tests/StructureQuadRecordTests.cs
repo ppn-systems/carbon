@@ -6,7 +6,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Security.Cryptography;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Desktop.Rendering.World.Structures.Bakers;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Compiled;

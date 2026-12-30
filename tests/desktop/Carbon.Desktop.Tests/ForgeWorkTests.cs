@@ -13,7 +13,7 @@ using Carbon.Desktop.Hud.Crafting.Forge;
 using Carbon.Desktop.Hud.Crafting.Gems;
 using Carbon.Desktop.Hud.ItemCells.Cards;
 using Carbon.Desktop.Hud.ItemCells.Stage;
-using Carbon.Desktop.Rendering.Effects.Forge;
+using Carbon.Desktop.Rendering.Effects.Forge.Sculpting;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Economy.Gems;
 using Carbon.Graphics.Batching.Common;

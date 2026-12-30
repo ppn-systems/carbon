@@ -5,6 +5,7 @@ using System.IO;
 using System.Numerics;
 using System.Text.Json.Nodes;
 using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation.Compiled;

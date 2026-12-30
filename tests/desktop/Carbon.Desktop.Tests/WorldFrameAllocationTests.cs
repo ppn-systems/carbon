@@ -11,7 +11,7 @@ using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Rendering.Camera;
-using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.Composition;
 using Carbon.Desktop.Rendering.Composition.Passes;
 using Carbon.Desktop.Rendering.World.Arenas;

@@ -2,7 +2,7 @@
 
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Actors.Mounts;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Animation.Compiled;

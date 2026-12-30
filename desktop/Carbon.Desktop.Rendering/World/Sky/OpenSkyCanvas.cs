@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Rendering.Cells;
+using Carbon.Desktop.Rendering.World.Sky.Islands;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Streaming;

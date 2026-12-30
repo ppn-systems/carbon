@@ -3,8 +3,9 @@
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.Common.LightingAndWeather;
+using Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts;
+using Carbon.Desktop.Rendering.World.Actors.Poses;
 using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Graphics.Batching.Geometry;
 

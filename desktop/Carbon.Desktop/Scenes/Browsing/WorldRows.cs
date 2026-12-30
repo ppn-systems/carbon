@@ -5,7 +5,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu.Browsing;
 using Carbon.Desktop.Rendering.Cells;
-using Carbon.Desktop.Rendering.World.Flight;
+using Carbon.Desktop.Rendering.World.Flight.Balloon;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;

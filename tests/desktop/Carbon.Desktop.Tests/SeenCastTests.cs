@@ -14,6 +14,7 @@ using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Fishing;
+using Carbon.Desktop.Rendering.World.Fishing.Painters;
 using Carbon.Simulation.World;
 using FluentAssertions;
 using Xunit;

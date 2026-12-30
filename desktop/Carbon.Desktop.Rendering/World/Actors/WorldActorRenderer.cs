@@ -11,14 +11,18 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.Effects;
-using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts;
+using Carbon.Desktop.Rendering.World.Actors.Badges;
 using Carbon.Desktop.Rendering.World.Actors.Motion;
+using Carbon.Desktop.Rendering.World.Actors.Mounts;
+using Carbon.Desktop.Rendering.World.Actors.Poses;
 using Carbon.Desktop.Rendering.World.Boats;
-using Carbon.Desktop.Rendering.World.Fishing;
+using Carbon.Desktop.Rendering.World.Fishing.Painters;
 using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.Rendering.World.Shots;
-using Carbon.Desktop.Rendering.World.Terrain.Roofs;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs.Geometry;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Graphics.Batching.Geometry;
@@ -54,7 +58,6 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
     private LocalActorPresenter Local => _local ??= new LocalActorPresenter(art, _motion, _jumpMotion, _jumpDust, this.Mounts, _boats, _acts);
 
     private RemoteActorPresenter Remote => _remote ??= new RemoteActorPresenter(art, _motion, _jumpMotion, _jumpDust, loot, this.Mounts, _boats, _acts, this.Spectacle);
-
 
     /// <summary>The arrivals and phases of the monsters in view.</summary>
     public MonsterSpectacle Spectacle => _spectacle ??= new MonsterSpectacle(art);

@@ -30,7 +30,7 @@ using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.World.Chunks;
 using Carbon.Desktop.Networking.World.Lifecycle;
-using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Desktop.Rendering.World.Terrain.Baking;
 using Carbon.Desktop.VectorArt;
 using Carbon.Economy;
 using Carbon.Graphics.Batching.Procedural;

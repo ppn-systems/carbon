@@ -7,7 +7,7 @@ using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.ItemCells;
-using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Actors.Badges;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Controls.Layout;
 using Carbon.Desktop.Ui.Skin.Elements;

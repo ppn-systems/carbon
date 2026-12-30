@@ -6,7 +6,7 @@ using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts;
 using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Graphics.Batching.Geometry;

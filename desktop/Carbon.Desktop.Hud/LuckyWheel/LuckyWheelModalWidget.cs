@@ -10,7 +10,7 @@ using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.ItemCells.Cards;
-using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Actors.Badges;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Controls.Text;
 using Carbon.Desktop.Ui.Skin;

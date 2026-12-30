@@ -4,8 +4,10 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Atmospherics.Biomes;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World.Frame;

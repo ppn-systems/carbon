@@ -9,7 +9,7 @@ using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Rendering.Effects.Sheets;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Simulation.World;
 using Carbon.Testing;

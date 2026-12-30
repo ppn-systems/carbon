@@ -10,6 +10,7 @@ using Carbon.Desktop.Abstractions.World.Fishing;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Rendering.World.Fishing;
+using Carbon.Desktop.Rendering.World.Fishing.Painters;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.Fishing;
 

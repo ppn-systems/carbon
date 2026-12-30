@@ -1,7 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Actors.Badges;
+using Carbon.Desktop.Rendering.World.Actors.Poses;
 using FluentAssertions;
 using Xunit;
 

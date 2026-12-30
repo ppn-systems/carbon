@@ -12,7 +12,7 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures.Definitions;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Rendering.Effects.Sheets;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Assets.Decoders;
 using Carbon.Graphics.Batching.Common;

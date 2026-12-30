@@ -2,6 +2,8 @@
 
 using System;
 using Carbon.Desktop.Rendering.Effects.Forge;
+using Carbon.Desktop.Rendering.Effects.Forge.Outcomes;
+using Carbon.Desktop.Rendering.Effects.Forge.Sculpting;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 

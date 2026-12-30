@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Rendering.Effects.Forge;
+using Carbon.Desktop.Rendering.Effects.Forge.Outcomes;
+using Carbon.Desktop.Rendering.Effects.Forge.Sculpting;
 using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;

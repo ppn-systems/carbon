@@ -9,6 +9,7 @@ using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Crafting.Forge;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Effects.Forge;
+using Carbon.Desktop.Rendering.Effects.Forge.Sculpting;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Graphics.Batching.Common;

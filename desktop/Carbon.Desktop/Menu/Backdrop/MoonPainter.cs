@@ -3,7 +3,7 @@
 using System;
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Desktop.Rendering.Cells;
-using Carbon.Desktop.Rendering.World.Sky;
+using Carbon.Desktop.Rendering.World.Sky.Clouds;
 
 namespace Carbon.Desktop.Menu.Backdrop;
 

@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Text.Json.Nodes;
-using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Actors.Mounts;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt.Compiled;

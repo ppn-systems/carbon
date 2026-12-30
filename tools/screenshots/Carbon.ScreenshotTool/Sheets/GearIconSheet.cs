@@ -5,7 +5,7 @@ using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Hud.ItemCells;
-using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Actors.Badges;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Desktop.VectorArt.Items;

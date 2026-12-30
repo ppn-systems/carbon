@@ -3,7 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using Carbon.Desktop.Rendering.World.Terrain.Marks;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs.Geometry;
 using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;

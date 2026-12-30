@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Rendering.World.Shots.Shapes;
 
 namespace Carbon.Desktop.Rendering.World.Shots;
 

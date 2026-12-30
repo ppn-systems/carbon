@@ -3,10 +3,11 @@
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Atmospherics.Biomes;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts;
+using Carbon.Desktop.Rendering.World.Actors.Badges;
 using Carbon.Desktop.Rendering.World.Actors.Motion;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;

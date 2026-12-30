@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Rendering.Cells;
 using Carbon.Desktop.Rendering.World.Flight;
+using Carbon.Desktop.Rendering.World.Flight.Moments;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Tests.Fakes;

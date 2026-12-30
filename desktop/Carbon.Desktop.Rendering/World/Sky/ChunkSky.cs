@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using Carbon.Desktop.Rendering.World.Sky.Islands;
+using Carbon.Desktop.Rendering.World.Sky.Motes;
 using Carbon.Maps.Data;
 
 namespace Carbon.Desktop.Rendering.World.Sky;

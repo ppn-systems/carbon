@@ -3,6 +3,7 @@
 using System;
 using System.Linq;
 using Carbon.Desktop.Rendering.World.Flight;
+using Carbon.Desktop.Rendering.World.Flight.Balloon;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Characters;

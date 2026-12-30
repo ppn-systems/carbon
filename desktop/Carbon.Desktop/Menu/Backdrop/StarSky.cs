@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.Rendering.Cells;
-using Carbon.Desktop.Rendering.World.Sky;
+using Carbon.Desktop.Rendering.World.Sky.Clouds;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Menu.Backdrop;

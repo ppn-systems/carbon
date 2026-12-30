@@ -3,7 +3,7 @@
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Loot;
-using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Desktop.Rendering.World.Structures.Lighting;
 using Carbon.Desktop.VectorArt;
 
 namespace Carbon.Desktop.Rendering.Composition.Passes;

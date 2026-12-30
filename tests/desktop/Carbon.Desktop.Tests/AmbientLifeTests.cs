@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Atmospherics.Particles;
 using Carbon.Desktop.Rendering.Composition;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
