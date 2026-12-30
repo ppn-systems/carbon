@@ -4,7 +4,7 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Repair;
 
-namespace Carbon.Desktop.Hud.Inventory;
+namespace Carbon.Desktop.Hud.ItemCells;
 
 /// <summary>
 /// The colour of a durability bar or line (ADR-035): green while healthy, yellow at or below the low share and red at

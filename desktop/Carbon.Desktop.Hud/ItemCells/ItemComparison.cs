@@ -6,7 +6,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 
-namespace Carbon.Desktop.Hud.Inventory;
+namespace Carbon.Desktop.Hud.ItemCells;
 
 /// <summary>
 /// Which worn piece the hovered one would replace; the card shows the difference beside each stat.

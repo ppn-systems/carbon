@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Ui.Skin;
@@ -9,7 +10,6 @@ using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Gameplay.Input;
-using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Hud.Stations;

@@ -23,7 +23,6 @@ using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Gameplay.Input;

@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Common;
 using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Trade;
 using Carbon.Graphics.Batching.Common;

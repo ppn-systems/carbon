@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Character.Skills;
-using Carbon.Desktop.Hud.Crafting;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;

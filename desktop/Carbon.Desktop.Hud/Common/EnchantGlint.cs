@@ -2,7 +2,7 @@
 
 using Carbon.Graphics.Batching.Common;
 
-namespace Carbon.Desktop.Hud.Crafting;
+namespace Carbon.Desktop.Hud.Common;
 
 /// <summary>
 /// The Enchant tab's arcane palette and its pixel four-point star (ADR-052). Enchanted items themselves are drawn with

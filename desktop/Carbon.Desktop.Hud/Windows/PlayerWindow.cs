@@ -7,7 +7,6 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.Character;
 using Carbon.Progression.Skills;
 using Carbon.Items.Crafting;
 

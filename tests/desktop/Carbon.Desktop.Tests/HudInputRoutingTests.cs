@@ -14,7 +14,6 @@ using FluentAssertions;
 using NSubstitute;
 using Xunit;
 using Carbon.Items.Containers;
-using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 

@@ -5,7 +5,7 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Definitions;
 
-namespace Carbon.Desktop.Hud.Inventory;
+namespace Carbon.Desktop.Hud.ItemCells;
 
 /// <summary>Rarity colours for slot borders and tooltip titles (common keeps the neutral UI border).</summary>
 internal static class ItemRarityColors

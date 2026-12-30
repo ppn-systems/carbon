@@ -15,7 +15,6 @@ using System.Threading.Tasks;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Desktop.Hud.Repair;

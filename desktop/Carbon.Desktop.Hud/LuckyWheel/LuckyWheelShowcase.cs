@@ -3,7 +3,6 @@
 using System;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching;

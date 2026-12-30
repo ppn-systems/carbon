@@ -6,7 +6,6 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Tests.Fakes;

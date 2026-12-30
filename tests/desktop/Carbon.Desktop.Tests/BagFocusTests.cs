@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Ui.Skin;

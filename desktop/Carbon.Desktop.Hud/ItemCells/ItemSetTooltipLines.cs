@@ -2,14 +2,13 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Sets;
 
-namespace Carbon.Desktop.Hud.Inventory;
+namespace Carbon.Desktop.Hud.ItemCells;
 
 /// <summary>
 /// The set part of an item tooltip (ADR-087 D7): the set's name, how many pieces are worn and its thresholds, the reached

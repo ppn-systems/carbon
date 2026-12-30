@@ -3,7 +3,7 @@
 using System;
 using Carbon.Desktop.VectorArt.Animation;
 
-namespace Carbon.Desktop.Hud.PlayerFrame;
+namespace Carbon.Desktop.Hud.Common;
 
 /// <summary>
 /// The bust of a body rig, without its legs, so a portrait box frames head and shoulders without clipping anything. Built once for

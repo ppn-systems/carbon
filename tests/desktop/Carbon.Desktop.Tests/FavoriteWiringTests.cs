@@ -21,7 +21,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
-using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Inventory;
 using FluentAssertions;
 using NSubstitute;

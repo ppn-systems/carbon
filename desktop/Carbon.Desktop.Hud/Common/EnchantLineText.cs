@@ -6,7 +6,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 
-namespace Carbon.Desktop.Hud.Crafting;
+namespace Carbon.Desktop.Hud.Common;
 
 /// <summary>
 /// Player-facing text of one enchant line (ADR-052), shared by the Enchanting panel and the item tooltip:

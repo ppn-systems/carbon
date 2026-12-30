@@ -14,7 +14,6 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Gameplay.Input;
-using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Composition;

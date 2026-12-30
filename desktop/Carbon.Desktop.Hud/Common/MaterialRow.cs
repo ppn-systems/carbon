@@ -9,7 +9,7 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 
-namespace Carbon.Desktop.Hud.Crafting;
+namespace Carbon.Desktop.Hud.Common;
 
 /// <summary>
 /// The words of a material's compact item row, for crafting and the forge alike: the name, and have and need at the right.

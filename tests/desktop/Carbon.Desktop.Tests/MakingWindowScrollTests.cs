@@ -10,7 +10,6 @@ using Carbon.Desktop.VectorArt;
 using System.Numerics;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Input;

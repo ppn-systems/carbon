@@ -16,7 +16,6 @@ using Carbon.Graphics.Batching.Vertices;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Hud.Crafting;
-using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.Trade;

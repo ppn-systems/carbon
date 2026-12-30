@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Progression.Skills;
 
 namespace Carbon.Desktop.Hud.Character.Skills;

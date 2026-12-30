@@ -6,7 +6,6 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Stations;

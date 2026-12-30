@@ -22,7 +22,6 @@ using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Items.Containers;
-using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Hud.Trade;
 using Carbon.Desktop.Ui.Skin;

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 
-namespace Carbon.Desktop.Hud.Character;
+namespace Carbon.Desktop.Hud.Common;
 
 /// <summary>
 /// Resolution-scaled immutable frame, tab, and inner-workspace metrics shared identically across every

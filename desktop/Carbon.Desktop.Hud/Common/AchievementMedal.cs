@@ -4,7 +4,7 @@ using System.Numerics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
-namespace Carbon.Desktop.Hud.Banners;
+namespace Carbon.Desktop.Hud.Common;
 
 /// <summary>The medal of an achievement, 24 units of square pixels lit from the upper left.</summary>
 internal static class AchievementMedal

@@ -11,7 +11,7 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Progression.Skills;
 
-namespace Carbon.Desktop.Hud.Character;
+namespace Carbon.Desktop.Hud.Common;
 
 /// <summary>Shared fixed frame chrome and responsive layout across standalone player modals (Inventory, Character, Crafting, Skills).</summary>
 internal static class PlayerModalTabs

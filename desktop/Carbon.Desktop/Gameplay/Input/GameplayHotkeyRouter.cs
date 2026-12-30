@@ -6,7 +6,6 @@ using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Input;
-using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Settings;
 
 namespace Carbon.Desktop.Gameplay.Input;

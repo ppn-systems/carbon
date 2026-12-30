@@ -6,7 +6,6 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.PlayerFrame;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;

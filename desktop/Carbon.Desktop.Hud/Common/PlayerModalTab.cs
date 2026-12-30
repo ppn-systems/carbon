@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 
-namespace Carbon.Desktop.Hud.Character;
+namespace Carbon.Desktop.Hud.Common;
 
 /// <summary>Primary player menu tabs hosted on the top of the unified fixed-size player window.</summary>
 public enum PlayerModalTab : byte

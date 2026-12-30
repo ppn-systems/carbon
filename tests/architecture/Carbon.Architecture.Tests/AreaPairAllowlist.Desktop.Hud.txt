@@ -1,15 +1,10 @@
 # ADR-216: the pairs of areas of Carbon.Desktop.Hud that still name each other. The list only shrinks.
-Banners <> Codex
-Character <> Crafting
 Character <> Elements
-Character <> PlayerFrame
 Clock <> Minimap
-Crafting <> ItemCells
 Elements <> Inventory
 Elements <> Invitations
 Elements <> Pets
 Elements <> Windows
-Inventory <> ItemCells
 Inventory <> Windows
 Minimap <> Party
 Minimap <> Travel

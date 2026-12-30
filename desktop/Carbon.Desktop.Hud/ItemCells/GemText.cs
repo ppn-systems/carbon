@@ -7,7 +7,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Items.Sockets;
 
-namespace Carbon.Desktop.Hud.Inventory;
+namespace Carbon.Desktop.Hud.ItemCells;
 
 /// <summary>Localized names and effects of gems (ADR-093), for the forge socket tab, tooltips and notices.</summary>
 internal static class GemText
