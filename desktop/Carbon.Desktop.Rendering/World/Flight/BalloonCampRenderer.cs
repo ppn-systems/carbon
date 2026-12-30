@@ -11,7 +11,7 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Landmarks.Balloons;
 using Carbon.Maps.Streaming;
 
-namespace Carbon.Desktop.Rendering.World.Structures;
+namespace Carbon.Desktop.Rendering.World.Flight;
 
 /// <summary>
 /// Draws the camps of the balloons moored out in the country, on the ground under everything that stands, with the light

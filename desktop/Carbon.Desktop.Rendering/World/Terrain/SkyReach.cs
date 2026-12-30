@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Desktop.Rendering.World.Weathering;
+namespace Carbon.Desktop.Rendering.World.Terrain;
 
 /// <summary>What the sky does to a place of the baked ground; the band of a vertex's mark.</summary>
 internal enum SkyReach

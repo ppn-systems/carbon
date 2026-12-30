@@ -7,7 +7,6 @@ using Carbon.Contracts.Maps.Environment;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Cells;
 using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Flight;
 using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Desktop.Tests.Fakes;

@@ -7,6 +7,7 @@ using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Common.Mines;
+using Carbon.Desktop.Rendering.World.Flight;
 using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;

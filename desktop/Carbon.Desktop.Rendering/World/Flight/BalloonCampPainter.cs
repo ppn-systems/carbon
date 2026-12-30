@@ -2,10 +2,9 @@
 
 using System;
 using Carbon.Desktop.Rendering.Cells;
-using Carbon.Desktop.Rendering.World.Flight;
 using Carbon.Graphics.Batching.Common;
 
-namespace Carbon.Desktop.Rendering.World.Structures;
+namespace Carbon.Desktop.Rendering.World.Flight;
 
 /// <summary>
 /// Paints the camp of a balloon moored out in the country (ADR-187 D12), in the balloon's own cells and colours: trodden

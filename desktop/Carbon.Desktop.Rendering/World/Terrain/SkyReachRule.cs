@@ -8,7 +8,7 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 
-namespace Carbon.Desktop.Rendering.World.Weathering;
+namespace Carbon.Desktop.Rendering.World.Terrain;
 
 /// <summary>What the sky does to one tile, asked when a chunk is baked.</summary>
 internal static class SkyReachRule

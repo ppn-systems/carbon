@@ -2,13 +2,13 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Maps.Streaming;
 
-namespace Carbon.Desktop.Rendering.Atmospherics;
+namespace Carbon.Desktop.Rendering.World.Weathering;
 
 /// <summary>
 /// Where the drops land: three cells that jump off the ground, or a broken ring that widens on water. A roof catches the

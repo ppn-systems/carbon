@@ -12,7 +12,6 @@ using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Effects.Skills;
-using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Shots;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;

@@ -2,7 +2,7 @@
 
 using Carbon.Desktop.Rendering.Common;
 
-namespace Carbon.Desktop.Rendering.World;
+namespace Carbon.Desktop.Rendering.World.Flight;
 
 /// <summary>What the sky and the player's settings ask of a moored balloon.</summary>
 /// <param name="Time">The animation time in seconds.</param>

@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Hydrology;

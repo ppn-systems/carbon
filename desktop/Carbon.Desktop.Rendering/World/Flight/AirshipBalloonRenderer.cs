@@ -6,11 +6,10 @@ using System.Numerics;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Cells;
 using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.World.Flight;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
-namespace Carbon.Desktop.Rendering.World;
+namespace Carbon.Desktop.Rendering.World.Flight;
 
 /// <summary>
 /// Draws the moored <see cref="Carbon.Contracts.Maps.Building.StructureKind.AirshipBalloon"/> landmarks on the top

@@ -2,6 +2,7 @@
 
 using System;
 using System.Runtime.CompilerServices;
+using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Rooms;
 using Carbon.Maps.Building.Structures;
@@ -9,7 +10,7 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 
-namespace Carbon.Desktop.Rendering.World.Weathering;
+namespace Carbon.Desktop.Rendering.World.Terrain;
 
 /// <summary>
 /// What the sky does to every tile of one chunk, asked when it is baked. Whether a tile is under a roof costs a search of

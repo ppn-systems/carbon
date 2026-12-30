@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Maps.Biomes;

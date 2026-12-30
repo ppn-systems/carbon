@@ -16,6 +16,7 @@ using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+using ChunkSky = Carbon.Desktop.Rendering.World.Sky.ChunkSky;
 
 namespace Carbon.Desktop.Tests;
 

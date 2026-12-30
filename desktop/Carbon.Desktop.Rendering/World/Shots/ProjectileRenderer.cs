@@ -5,10 +5,9 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Effects.Skills;
-using Carbon.Desktop.Rendering.World.Shots;
 using Carbon.Graphics.Batching.Geometry;
 
-namespace Carbon.Desktop.Rendering.World;
+namespace Carbon.Desktop.Rendering.World.Shots;
 
 /// <summary>
 /// Draws one replicated shot: the picture its row of the <see cref="ShotTable"/> names, and its light. Where it ends is

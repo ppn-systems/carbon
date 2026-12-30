@@ -4,12 +4,9 @@ Atmospherics <> World.Structures
 Atmospherics <> World.Underground
 Atmospherics <> World.Weathering
 Overlays <> World.Passes
-World <> World.Actors
 World <> World.Festivals
 World <> World.Passes
-World <> World.Structures
 World.Actors <> World.Passes
-World.Flight <> World.Structures
 World.Passes <> World.Props
 World.Passes <> World.SeaPlaces
 World.Passes <> World.Structures
