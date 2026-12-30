@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Application.World.Combat;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using FluentAssertions;

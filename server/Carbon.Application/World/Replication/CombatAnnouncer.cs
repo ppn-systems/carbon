@@ -4,10 +4,9 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
-using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 
-namespace Carbon.Application.World.Combat;
+namespace Carbon.Application.World.Replication;
 
 /// <summary>Tells the players around of a hit and of a cast. Called only under the world lock.</summary>
 internal sealed class CombatAnnouncer(OutboundTickBuffer outbound, Action<Vector2, List<ulong>> collectNearbyConnections)

@@ -3,13 +3,13 @@
 using Carbon.Application.World.Death;
 using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication;
 using Carbon.Application.World.Water;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Entities.Death;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using System.Numerics;
-using Carbon.Application.World.Combat;
 
 namespace Carbon.Application.World.StatusEffects;
 

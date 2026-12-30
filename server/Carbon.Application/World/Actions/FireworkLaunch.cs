@@ -2,9 +2,9 @@
 
 using System;
 using System.Numerics;
-using Carbon.Application.World.Combat;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Items.Definitions;
 using Carbon.Simulation.World;

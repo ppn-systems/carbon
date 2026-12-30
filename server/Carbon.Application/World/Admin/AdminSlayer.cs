@@ -3,9 +3,9 @@
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Actors;
-using Carbon.Application.World.Combat;
 using Carbon.Application.World.Death;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication;
 using Carbon.Contracts.Entities.Death;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;

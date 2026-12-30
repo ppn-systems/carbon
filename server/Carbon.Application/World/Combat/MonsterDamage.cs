@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication;
 using Carbon.Combat.Damage;
 using Carbon.Combat.Statuses;
 using Carbon.Creatures.Components;

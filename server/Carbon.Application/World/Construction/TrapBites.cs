@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Defence;
+using Carbon.Application.World.Replication;
 using Carbon.Application.World.WorldBoss;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
