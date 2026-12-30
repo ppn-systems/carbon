@@ -25,9 +25,6 @@ public sealed class LighthouseSites : PlaceSites
     /// <summary>The least distance from the first spawn in tiles.</summary>
     public const int SpawnClearance = 150;
 
-    /// <summary>The least distance from a shrine, a balloon, a cave's mouth, an outpost and an inn in tiles.</summary>
-    public const int SiteClearance = 48;
-
     private const int Margin = 60;
     private const int FarthestPiece = 16;
     private const float RiverClearance = 24f;

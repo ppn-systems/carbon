@@ -9,6 +9,7 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks.Balloons;
 using Carbon.Maps.Landmarks.Outposts;
+using Carbon.Maps.Landmarks.Places;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -52,8 +53,8 @@ public sealed class OutpostSiteTests
         foreach (OutpostSite site in s_sites.Value)
         {
             if (Squared(site.TileX - spawnX, site.TileY - spawnY) < Square(OutpostResolver.SpawnClearance) ||
-                s_generator.Landmarks.IsNearAny(site.TileX, site.TileY, OutpostResolver.SiteClearance) ||
-                s_generator.Caves.TryGetNearTile(site.TileX, site.TileY, OutpostResolver.SiteClearance, out _) ||
+                s_generator.Landmarks.IsNearAny(site.TileX, site.TileY, PlaceSites.SiteClearance) ||
+                s_generator.Caves.TryGetNearTile(site.TileX, site.TileY, PlaceSites.SiteClearance, out _) ||
                 IsNearBalloon(site) ||
                 !OutpostBiomes.TryGetKind(s_generator.SampleTile(site.TileX, site.TileY).Biome, out OutpostKind kind) ||
                 kind != site.Kind ||
@@ -129,12 +130,12 @@ public sealed class OutpostSiteTests
 
     private static bool IsNearBalloon(OutpostSite site)
     {
-        (int cellX, int cellY) = WildBalloonResolver.CellOfTile(site.TileX, site.TileY);
+        (int cellX, int cellY) = WildBalloonResolver.Grid.CellOfTile(site.TileX, site.TileY);
         return (from dy in Enumerable.Range(-1, 3)
                 from dx in Enumerable.Range(-1, 3)
                 let balloon = s_generator.Balloons.GetCell(cellX + dx, cellY + dy)
                 where balloon.Exists &&
-                    Squared(balloon.TileX - site.TileX, balloon.TileY - site.TileY) < Square(OutpostResolver.SiteClearance)
+                    Squared(balloon.TileX - site.TileX, balloon.TileY - site.TileY) < Square(PlaceSites.SiteClearance)
                 select balloon).Any();
     }
 

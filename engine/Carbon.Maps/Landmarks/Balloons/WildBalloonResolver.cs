@@ -5,7 +5,6 @@ using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology.Rivers;
 using Carbon.Primitives.Hashing;
-using Carbon.Primitives.Math;
 using Carbon.Primitives.Random;
 
 namespace Carbon.Maps.Landmarks.Balloons;
@@ -39,7 +38,6 @@ public sealed class WildBalloonResolver
     internal const int PadReach = 3;
 
     private const int Candidates = 32;
-    private const int Span = CellTiles - (2 * CellMargin);
 
     // The spawn's balloon is moored up to 12 tiles from the spawn, on each axis.
     private const int SpawnSpacing = MinSpacing + 18;
@@ -70,21 +68,8 @@ public sealed class WildBalloonResolver
         _spawn = spawn;
     }
 
-    /// <summary>Gets the cell of a world tile.</summary>
-    public static (int CellX, int CellY) CellOfTile(int tileX, int tileY) =>
-        (DeterministicMath.FloorDiv(tileX, CellTiles), DeterministicMath.FloorDiv(tileY, CellTiles));
-
-    /// <summary>
-    /// Gets whether a balloon of the cell could stand within <paramref name="reach"/> tiles of the rectangle. Asked
-    /// before a cell is resolved, so ground far from where a balloon may be costs nothing.
-    /// </summary>
-    public static bool CouldStandNear(int cellX, int cellY, int minX, int minY, int maxX, int maxY, int reach)
-    {
-        long lowX = ((long)cellX * CellTiles) + CellMargin;
-        long lowY = ((long)cellY * CellTiles) + CellMargin;
-        return maxX >= lowX - reach && minX <= lowX + Span - 1 + reach &&
-            maxY >= lowY - reach && minY <= lowY + Span - 1 + reach;
-    }
+    /// <summary>Gets the cells the balloons stand by.</summary>
+    public static SiteGrid Grid => new(CellTiles, CellMargin);
 
     /// <summary>Gets the balloon of a cell.</summary>
     public WildBalloonSite GetCell(int cellX, int cellY) =>
@@ -97,18 +82,14 @@ public sealed class WildBalloonResolver
     /// </summary>
     public bool TryPeekSiteIn(int minX, int minY, int maxX, int maxY, out WildBalloonSite site)
     {
-        (int firstX, int firstY) = CellOfTile(minX, minY);
-        (int lastX, int lastY) = CellOfTile(maxX, maxY);
-        for (int cellY = firstY; cellY <= lastY; cellY++)
+        GridRect tiles = new(minX, minY, maxX, maxY);
+        foreach ((int cellX, int cellY) in Grid.CellsOver(tiles))
         {
-            for (int cellX = firstX; cellX <= lastX; cellX++)
+            if (Grid.CouldStandNear(cellX, cellY, tiles, reach: 0) &&
+                _cells.TryGetFinished(cellX, cellY, out site) &&
+                site.Exists && tiles.Contains(site.TileX, site.TileY))
             {
-                if (CouldStandNear(cellX, cellY, minX, minY, maxX, maxY, reach: 0) &&
-                    _cells.TryGetFinished(cellX, cellY, out site) &&
-                    site.Exists && site.TileX >= minX && site.TileX <= maxX && site.TileY >= minY && site.TileY <= maxY)
-                {
-                    return true;
-                }
+                return true;
             }
         }
 
@@ -122,8 +103,8 @@ public sealed class WildBalloonResolver
     /// <summary>Gets whether the tile is part of a balloon's camp. Allocation-free once the cell is known.</summary>
     public bool IsCampGround(int tileX, int tileY)
     {
-        (int cellX, int cellY) = CellOfTile(tileX, tileY);
-        if (!CouldStandNear(cellX, cellY, tileX, tileY, tileX, tileY, CampReach))
+        (int cellX, int cellY) = Grid.CellOfTile(tileX, tileY);
+        if (!Grid.CouldStandNear(cellX, cellY, GridRect.At(tileX, tileY), CampReach))
         {
             return false;
         }
@@ -144,8 +125,7 @@ public sealed class WildBalloonResolver
         DeterministicRandom rng = new(SpatialHash.MixCell(_seed ^ CandidateSalt, cellX, cellY));
         for (int candidate = 0; candidate < Candidates; candidate++)
         {
-            int x = (cellX * CellTiles) + CellMargin + rng.NextInt(0, Span);
-            int y = (cellY * CellTiles) + CellMargin + rng.NextInt(0, Span);
+            (int x, int y) = Grid.Draw(cellX, cellY, ref rng);
             if (this.Fits(x, y))
             {
                 return new WildBalloonSite(true, x, y);
@@ -171,24 +151,20 @@ public sealed class WildBalloonResolver
     /// <summary>Gets whether a balloon is moored nearer than <paramref name="distance"/> tiles to the tile.</summary>
     internal bool IsWithin(int tileX, int tileY, int distance)
     {
-        (int firstX, int firstY) = CellOfTile(tileX - distance, tileY - distance);
-        (int lastX, int lastY) = CellOfTile(tileX + distance, tileY + distance);
-        for (int cellY = firstY; cellY <= lastY; cellY++)
+        GridRect tile = GridRect.At(tileX, tileY);
+        foreach ((int cellX, int cellY) in Grid.CellsOver(tile.Grown(distance)))
         {
-            for (int cellX = firstX; cellX <= lastX; cellX++)
+            if (!Grid.CouldStandNear(cellX, cellY, tile, distance))
             {
-                if (!CouldStandNear(cellX, cellY, tileX, tileY, tileX, tileY, distance))
-                {
-                    continue;
-                }
+                continue;
+            }
 
-                WildBalloonSite balloon = this.GetCell(cellX, cellY);
-                long dx = balloon.TileX - (long)tileX;
-                long dy = balloon.TileY - (long)tileY;
-                if (balloon.Exists && (dx * dx) + (dy * dy) < (long)distance * distance)
-                {
-                    return true;
-                }
+            WildBalloonSite balloon = this.GetCell(cellX, cellY);
+            long dx = balloon.TileX - (long)tileX;
+            long dy = balloon.TileY - (long)tileY;
+            if (balloon.Exists && (dx * dx) + (dy * dy) < (long)distance * distance)
+            {
+                return true;
             }
         }
 

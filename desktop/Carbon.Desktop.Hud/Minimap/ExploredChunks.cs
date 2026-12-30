@@ -242,7 +242,7 @@ internal sealed class ExploredChunks
             return;
         }
 
-        (int cellX, int cellY) = OutpostResolver.CellOfTile(chunk.ChunkX * Chunk2D.Size, chunk.ChunkY * Chunk2D.Size);
+        (int cellX, int cellY) = OutpostResolver.Grid.CellOfTile(chunk.ChunkX * Chunk2D.Size, chunk.ChunkY * Chunk2D.Size);
         if (!outposts.TryPeekCell(cellX, cellY, out OutpostSite site) ||
             Chunk2D.ToChunkCoord(site.TileX) != chunk.ChunkX || Chunk2D.ToChunkCoord(site.TileY) != chunk.ChunkY)
         {
@@ -274,7 +274,7 @@ internal sealed class ExploredChunks
         for (int i = 0; i < places.Count; i++)
         {
             PlaceSites sites = places[i];
-            (int cellX, int cellY) = sites.CellOfTile(chunk.ChunkX * Chunk2D.Size, chunk.ChunkY * Chunk2D.Size);
+            (int cellX, int cellY) = sites.Grid.CellOfTile(chunk.ChunkX * Chunk2D.Size, chunk.ChunkY * Chunk2D.Size);
             if (sites.TryPeekCell(cellX, cellY, out PlaceSite site) &&
                 Chunk2D.ToChunkCoord(site.TileX) == chunk.ChunkX && Chunk2D.ToChunkCoord(site.TileY) == chunk.ChunkY)
             {

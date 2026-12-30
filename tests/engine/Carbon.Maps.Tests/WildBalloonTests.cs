@@ -84,7 +84,7 @@ public sealed class WildBalloonTests
     {
         WildBalloonResolver balloons = new ProceduralWorldGenerator(Seed, structures: TestStructures.Shipped).Balloons;
         (int x, int y) = Sites()[0];
-        (int cellX, int cellY) = WildBalloonResolver.CellOfTile(x, y);
+        (int cellX, int cellY) = WildBalloonResolver.Grid.CellOfTile(x, y);
 
         balloons.TryPeekSiteIn(x, y, x, y, out _).Should().BeFalse();
         balloons.HasCell(cellX, cellY).Should().BeFalse();
@@ -100,7 +100,7 @@ public sealed class WildBalloonTests
     {
         ProceduralWorldGenerator generator = new(Seed, structures: TestStructures.Shipped);
         (int x, int y) = Sites()[0];
-        (int cellX, int cellY) = WildBalloonResolver.CellOfTile(x, y);
+        (int cellX, int cellY) = WildBalloonResolver.Grid.CellOfTile(x, y);
         // West of where the cell's balloon may stand: farther than the chunks reach, within the look ahead.
         int west = (cellX * WildBalloonResolver.CellTiles) + WildBalloonResolver.CellMargin - 250;
         int middle = (cellY * WildBalloonResolver.CellTiles) + (WildBalloonResolver.CellTiles / 2);
