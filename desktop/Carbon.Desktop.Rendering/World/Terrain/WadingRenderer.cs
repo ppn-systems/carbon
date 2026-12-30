@@ -2,8 +2,8 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Water;
-using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;

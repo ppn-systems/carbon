@@ -6,7 +6,7 @@ using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Underground;

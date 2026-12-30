@@ -2,7 +2,7 @@
 
 using System;
 
-namespace Carbon.Desktop.Rendering.World.Terrain.Shores;
+namespace Carbon.Desktop.Rendering.Common;
 
 /// <summary>
 /// The grid of art pixels fixed to the world that shores and seams are drawn on: 1.5 world units a pixel, whatever the

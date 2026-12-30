@@ -5,7 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Social.GuildWars;
-using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Arenas;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Tests.Fakes;

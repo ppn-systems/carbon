@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Desktop.Rendering.Water;
+namespace Carbon.Desktop.Rendering.Common;
 
 /// <summary>What the settings leave of the water's motion and marks.</summary>
 /// <param name="Still">Reduced motion: rings, bubbles and glints stand still at half strength.</param>

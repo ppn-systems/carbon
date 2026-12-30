@@ -8,7 +8,7 @@ using System.Numerics;
 using System.Text.Json;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;

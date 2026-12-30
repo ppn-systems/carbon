@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Graphics.Batching.Geometry;
 

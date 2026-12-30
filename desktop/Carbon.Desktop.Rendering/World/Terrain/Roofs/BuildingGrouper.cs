@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Desktop.Rendering.World.Weathering;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Maps.Data;
 
 namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;

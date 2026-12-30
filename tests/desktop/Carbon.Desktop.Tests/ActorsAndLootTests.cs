@@ -2,6 +2,7 @@
 
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Networking.Core;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Building;
 using System;
@@ -15,7 +16,6 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Effects;
-using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Tests.Fakes;

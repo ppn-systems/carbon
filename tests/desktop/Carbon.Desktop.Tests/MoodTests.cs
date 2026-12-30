@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Actors.Motion;
 using Carbon.Desktop.VectorArt.Animation;
 using FluentAssertions;

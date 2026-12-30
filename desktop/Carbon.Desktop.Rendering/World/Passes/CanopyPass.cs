@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Props;
 using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Desktop.VectorArt.Rendering;

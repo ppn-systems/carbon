@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;

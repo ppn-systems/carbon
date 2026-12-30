@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.VectorArt.Animation.Poses.Arrivals;
 using Carbon.Graphics.Batching.Geometry;
 

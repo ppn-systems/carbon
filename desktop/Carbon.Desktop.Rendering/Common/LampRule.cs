@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Desktop.Rendering.World.Flight;
+namespace Carbon.Desktop.Rendering.Common;
 
 /// <summary>When lamps burn: the balloon's lanterns, moored and in flight, and the windows below.</summary>
 internal static class LampRule

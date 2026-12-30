@@ -5,7 +5,7 @@ using System.Numerics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
-namespace Carbon.Desktop.Rendering.Atmospherics;
+namespace Carbon.Desktop.Rendering.Common;
 
 /// <summary>
 /// Sun (and faint moon) shadows by time of day (docs/art/graphics-quality.md, shadows): the sun rises in the east, so

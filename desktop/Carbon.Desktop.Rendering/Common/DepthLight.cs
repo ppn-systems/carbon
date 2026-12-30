@@ -5,7 +5,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Maps.Hydrology;
 
-namespace Carbon.Desktop.Rendering.Water;
+namespace Carbon.Desktop.Rendering.Common;
 
 /// <summary>
 /// What the water above the diver does to the light of the scene (ADR-032 D13): the ambient light is multiplied down,

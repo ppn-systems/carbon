@@ -3,7 +3,7 @@
 using System;
 using Carbon.Graphics.Batching.Common;
 
-namespace Carbon.Desktop.Rendering.World.Structures;
+namespace Carbon.Desktop.Rendering.Common;
 
 /// <summary>Deterministic per-tile variety: the same coordinate always gives the same hash and tint.</summary>
 internal static class TileVariation

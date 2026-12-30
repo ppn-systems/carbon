@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Effects.Skills;
 using Carbon.Graphics.Batching.Geometry;

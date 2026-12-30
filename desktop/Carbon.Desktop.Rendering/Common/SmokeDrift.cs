@@ -2,7 +2,7 @@
 
 using System.Numerics;
 
-namespace Carbon.Desktop.Rendering.Atmospherics;
+namespace Carbon.Desktop.Rendering.Common;
 
 /// <summary>
 /// How far a puff of smoke stands from where it left: carried by the wind for as long as it has been in the air, and

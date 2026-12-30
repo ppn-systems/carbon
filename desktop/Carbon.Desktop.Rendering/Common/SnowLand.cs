@@ -2,7 +2,7 @@
 
 using Carbon.Maps.Biomes;
 
-namespace Carbon.Desktop.Rendering.World.Weathering;
+namespace Carbon.Desktop.Rendering.Common;
 
 /// <summary>Which land takes snow: what falls there, what lies on its roofs and what its ground keeps.</summary>
 internal static class SnowLand

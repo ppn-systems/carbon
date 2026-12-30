@@ -3,7 +3,7 @@
 using System.Numerics;
 using Carbon.Graphics.Batching.Common;
 
-namespace Carbon.Desktop.Rendering.Atmospherics;
+namespace Carbon.Desktop.Rendering.Common;
 
 /// <summary>A point light: drawn additively after the ambient darkening, so lights glow at night.</summary>
 /// <param name="Position">World position.</param>

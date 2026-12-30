@@ -10,6 +10,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Hud.Targeting;
 using Carbon.Desktop.Rendering.Camera;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.World;

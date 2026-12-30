@@ -20,6 +20,7 @@ using Carbon.Desktop.Hud.Vitals;
 using Carbon.Desktop.Hud.Water;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Terrain;

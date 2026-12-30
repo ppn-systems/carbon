@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Rendering.World.Weathering;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;

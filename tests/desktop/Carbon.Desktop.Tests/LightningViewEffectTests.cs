@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Configuration.Launch;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Tests.Fakes;
 using System.Numerics;
 using Carbon.Contracts.Maps.Environment;

@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Rendering.World.Weathering;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Desktop.Rendering.Atmospherics;

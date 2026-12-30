@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Props;
 using Carbon.Desktop.VectorArt.Rendering;

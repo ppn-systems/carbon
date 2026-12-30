@@ -2,7 +2,7 @@
 
 using Carbon.Graphics.Batching.Common;
 
-namespace Carbon.Desktop.Rendering.World.Weathering;
+namespace Carbon.Desktop.Rendering.Common;
 
 /// <summary>The colours of snow that has just fallen, on the ground and on top of what stands.</summary>
 internal static class FreshSnow

@@ -3,7 +3,7 @@
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Effects.Skills;
 using Carbon.Desktop.Rendering.World.Shots;
 using Carbon.Graphics.Batching.Geometry;

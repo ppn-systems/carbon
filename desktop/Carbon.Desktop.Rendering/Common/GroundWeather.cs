@@ -2,7 +2,7 @@
 
 using System;
 
-namespace Carbon.Desktop.Rendering.World.Weathering;
+namespace Carbon.Desktop.Rendering.Common;
 
 /// <summary>
 /// What the weather has left on the land of one world: how wet the ground and the sand are, how full the puddles and how

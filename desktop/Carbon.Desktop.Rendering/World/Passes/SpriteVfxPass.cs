@@ -6,7 +6,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.OpenGL.Abstractions;

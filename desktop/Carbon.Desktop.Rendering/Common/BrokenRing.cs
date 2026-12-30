@@ -5,7 +5,7 @@ using System.Numerics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
-namespace Carbon.Desktop.Rendering.World.Actors;
+namespace Carbon.Desktop.Rendering.Common;
 
 /// <summary>A ring on the water broken into runs of light, one art pixel thick.</summary>
 internal static class BrokenRing

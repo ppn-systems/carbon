@@ -5,7 +5,7 @@ using System.Numerics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
-namespace Carbon.Desktop.Rendering.Atmospherics;
+namespace Carbon.Desktop.Rendering.Common;
 
 /// <summary>The art pixel grid the wild things are drawn on: every mark is a rectangle snapped to it.</summary>
 internal static class WildPixels

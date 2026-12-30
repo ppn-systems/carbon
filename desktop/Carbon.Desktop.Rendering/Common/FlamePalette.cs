@@ -3,7 +3,7 @@
 using System;
 using Carbon.Graphics.Batching.Common;
 
-namespace Carbon.Desktop.Rendering.Atmospherics;
+namespace Carbon.Desktop.Rendering.Common;
 
 /// <summary>
 /// The four colours of every flame. The composite pass knows a flame by them and leaves such a pixel ungraded, so no other

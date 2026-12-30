@@ -2,7 +2,7 @@
 
 using System;
 
-namespace Carbon.Desktop.Rendering.Atmospherics;
+namespace Carbon.Desktop.Rendering.Common;
 
 /// <summary>
 /// The clock of the wind: it runs on frame time and follows the server's time, so that clients which started apart see

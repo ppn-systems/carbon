@@ -7,7 +7,7 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Biomes;
 using Carbon.Graphics.Batching.Common;
 
-namespace Carbon.Desktop.Rendering.World;
+namespace Carbon.Desktop.Rendering.Common;
 
 /// <summary>The colour of the ground under a point, for what is made of it: heaps, clods, dust, cracks.</summary>
 internal static class GroundColour

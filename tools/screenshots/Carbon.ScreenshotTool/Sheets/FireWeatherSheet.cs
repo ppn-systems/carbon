@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Maps.Environment.S2C;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Graphics.Batching;

@@ -7,7 +7,7 @@ using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Geometry;
 
-namespace Carbon.Desktop.Rendering.World.Actors;
+namespace Carbon.Desktop.Rendering.Common;
 
 /// <summary>Paints one rig of a ride, an animal or a boat, in a pose that is already decided.</summary>
 internal static class RidePainter

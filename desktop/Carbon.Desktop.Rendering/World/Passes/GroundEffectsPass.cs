@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Desktop.Rendering.World.Arenas;
 using Carbon.Graphics.Batching.Geometry;

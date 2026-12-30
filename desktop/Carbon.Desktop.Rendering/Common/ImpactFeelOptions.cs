@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Desktop.Rendering.Feedback;
+namespace Carbon.Desktop.Rendering.Common;
 
 /// <summary>
 /// Player settings for impact feedback and motion in the world (<c>display.screen_shake</c>, <c>reduce_flashes</c>,

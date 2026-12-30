@@ -3,7 +3,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;

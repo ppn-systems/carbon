@@ -2,7 +2,7 @@
 
 using Carbon.Graphics.Batching.Common;
 
-namespace Carbon.Desktop.Rendering.Atmospherics;
+namespace Carbon.Desktop.Rendering.Common;
 
 /// <summary>
 /// Resolved per-frame lighting profile for the local player from held hotbar item, accessory slots, and night-vision status.

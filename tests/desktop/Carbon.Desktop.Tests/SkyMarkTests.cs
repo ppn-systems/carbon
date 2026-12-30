@@ -4,6 +4,7 @@ using System;
 using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Desktop.VectorArt;

@@ -2,6 +2,7 @@
 
 using System;
 using System.Runtime.CompilerServices;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;

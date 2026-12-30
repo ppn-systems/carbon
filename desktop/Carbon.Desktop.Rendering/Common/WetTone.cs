@@ -2,7 +2,7 @@
 
 using Carbon.Graphics.Batching.Common;
 
-namespace Carbon.Desktop.Rendering.World.Weathering;
+namespace Carbon.Desktop.Rendering.Common;
 
 /// <summary>The tone of anything wet: toward a blue-violet about a quarter darker. The terrain shader takes it from here too.</summary>
 internal static class WetTone

@@ -3,6 +3,7 @@
 using System;
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Desktop.Rendering.Cells;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Sky;
 
 namespace Carbon.Desktop.Rendering.World.Flight;

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Desktop.Rendering.Atmospherics;
 using System.Numerics;

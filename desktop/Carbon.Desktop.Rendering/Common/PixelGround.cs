@@ -5,7 +5,7 @@ using System.Numerics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
-namespace Carbon.Desktop.Rendering.World.Actors;
+namespace Carbon.Desktop.Rendering.Common;
 
 /// <summary>
 /// Shapes that lie on the ground, built from whole art pixels on the world grid, so their edges are hard and no stroke

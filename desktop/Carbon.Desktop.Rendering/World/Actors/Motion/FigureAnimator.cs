@@ -5,8 +5,8 @@ using System;
 using Carbon.Desktop.Abstractions.World;
 using System.Numerics;
 using Carbon.Creatures.Definitions;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Graphics.Animation.Directions;
-using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.VectorArt.Animation;
 
 namespace Carbon.Desktop.Rendering.World.Actors.Motion;

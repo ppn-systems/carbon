@@ -3,7 +3,7 @@
 using System;
 using Carbon.Graphics.Batching.Common;
 
-namespace Carbon.Desktop.Rendering.World;
+namespace Carbon.Desktop.Rendering.Common;
 
 /// <summary>
 /// How opaque a thing drawn over the hero is: a crown, a trunk or a balloon whose drawn box meets the hero's, from the

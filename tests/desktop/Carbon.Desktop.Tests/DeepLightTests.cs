@@ -11,6 +11,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
