@@ -1,26 +1,7 @@
 # ADR-216: the pairs of areas of Carbon.Desktop.Networking that still name each other. The list only shrinks.
-Achievements <> Session
-Auction <> Session
-Bosses <> Session
-Bounties <> Session
-Chat <> Session
-Codex <> Session
 Commerce <> Session
-Configuration <> Session
-Connection <> Session
-Crafting <> Session
-Duels <> Session
-GuildWars <> Session
-Identity <> Session
-Mail <> Session
-Parties <> Session
-Pets <> Session
 Player <> Replication
 Player <> Session
-PlayerTrade <> Session
 Replication <> Session
 Replication <> World
-Session <> Smelting
-Session <> Social
-Session <> Storage
 Session <> World

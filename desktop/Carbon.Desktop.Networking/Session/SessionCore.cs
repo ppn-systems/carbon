@@ -89,7 +89,7 @@ internal sealed class SessionCore
     public bool IsInWorld() => this.Avatar.IsReady && this.Connection.IsConnected;
 
     /// <summary>The character is left: everything a sign-out forgets.</summary>
-    public void ClearWorldState() => this.Partings.Part(new Departure(Session.Partings.SignOut));
+    public void ClearWorldState() => this.Partings.Part(new Departure(Core.Partings.SignOut));
 
     /// <summary>The name key of a monster kind, when the config knows it.</summary>
     public string? MonsterNameKey(ushort archetypeId) =>

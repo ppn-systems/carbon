@@ -12,7 +12,6 @@ using Carbon.Contracts.Identity;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Social;
-using Carbon.Desktop.Networking.Core;
 using Carbon.Handlers.Maps;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
