@@ -8,7 +8,6 @@ Carbon.Application.Identity.PasswordChangeService
 Carbon.Application.Social.SocialParts
 Carbon.Application.World.Outposts.OutpostGarrisons
 Carbon.Application.World.Outposts.OutpostSpoils
-Carbon.Application.World.Persistence.WorldPersistenceFlusher
 Carbon.Configuration.Modding.ModPack
 Carbon.Creatures.Spawning.MonsterPlacer
 Carbon.Handlers.Identity.SignInHandlers

@@ -5,70 +5,45 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Application.World.Core;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Farming;
 using Carbon.Application.World.Players;
-using Carbon.Maps.Data;
-using Carbon.Maps.Streaming;
 
 namespace Carbon.Application.World.Persistence;
 
 /// <summary>
-/// Owns the world's dirty persistence rows (chunk deltas and characters): collects them under the
+/// One flush of the world's dirty persistence rows (chunk deltas, characters, plots, boards): collects them under the
 /// world lock, saves them outside it, and puts the rows of a failed store back for the next flush. Never takes a lock;
 /// the world calls the <c>*Locked</c> members inside its <c>_gate</c>.
 /// </summary>
 internal sealed class WorldPersistenceFlusher
 {
-    private readonly HashSet<long> _savingChunks = new();
-    private readonly HashSet<long> _dirtyChunks;
-    private readonly BuildRights? _buildRights;
-    private readonly ChunkWorld2D _chunkWorld;
-    private readonly IChunkDeltaStore _chunkDeltaStore;
-    private readonly ICharacterStore _characterStore;
-    private readonly CharacterWriteLedger _writes;
-    private readonly IBuildPermissionStore? _buildPermissionStore;
+    private readonly ChunkRows _chunks;
+    private readonly CharacterRows _characters;
+    private readonly WorldRowsSaver _rows;
     private readonly string _worldId;
     private readonly FarmPlotBook? _farm;
-    private readonly WorldRowsSaver _rows;
+    private readonly IBuildPermissionStore? _buildPermissionStore;
+    private readonly BuildRights? _buildRights;
 
     public WorldPersistenceFlusher(
-        ChunkWorld2D chunkWorld,
-        IChunkDeltaStore chunkDeltaStore,
-        ICharacterStore characterStore,
-        IBuildPermissionStore? buildPermissionStore,
-        string worldId,
+        ChunkRows chunks,
+        CharacterRows characters,
         WorldRowsSaver rows,
-        DirtyChunks unsaved,
+        string worldId,
+        IBuildPermissionStore? buildPermissionStore,
         FarmPlotBook? farm = null,
-        BuildRights? buildRights = null,
-        CharacterWriteLedger? writes = null)
+        BuildRights? buildRights = null)
     {
-        _writes = writes ?? new CharacterWriteLedger();
-        _buildRights = buildRights;
-        _farm = farm;
-        _dirtyChunks = (unsaved ?? throw new ArgumentNullException(nameof(unsaved))).Keys;
+        _chunks = chunks ?? throw new ArgumentNullException(nameof(chunks));
+        _characters = characters ?? throw new ArgumentNullException(nameof(characters));
         _rows = rows ?? throw new ArgumentNullException(nameof(rows));
-        _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
-        _chunkDeltaStore = chunkDeltaStore ?? throw new ArgumentNullException(nameof(chunkDeltaStore));
-        _characterStore = characterStore ?? throw new ArgumentNullException(nameof(characterStore));
-        _buildPermissionStore = buildPermissionStore;
         _worldId = worldId ?? throw new ArgumentNullException(nameof(worldId));
-    }
-
-    /// <summary>Counts the changed chunks the store does not hold yet, those being saved included. Call under the world lock.</summary>
-    public int CountUnsavedChunksLocked()
-    {
-        int count = _dirtyChunks.Count;
-        foreach (long key in _savingChunks)
-        {
-            count += _dirtyChunks.Contains(key) ? 0 : 1;
-        }
-
-        return count;
+        _buildPermissionStore = buildPermissionStore;
+        _farm = farm;
+        _buildRights = buildRights;
     }
 
     /// <summary>Moves every dirty row (with the characters <paramref name="characters"/> snapshots) into a new batch. Call under the world lock.</summary>
@@ -84,28 +59,7 @@ internal sealed class WorldPersistenceFlusher
             batch.Farm = _farm.Collect(_worldId);
         }
 
-        if (_dirtyChunks.Count > 0)
-        {
-            foreach (long key in _dirtyChunks)
-            {
-                int cx = (int)(key >> 32);
-                int cy = (int)(uint)key;
-                if (_chunkWorld.TryGetDelta(cx, cy, out ChunkDelta? delta) && delta is not null)
-                {
-                    _ = _savingChunks.Add(key);
-                    batch.Chunks.Add(new ChunkDeltaRecord(
-                        cx,
-                        cy,
-                        delta.Revision,
-                        delta.GeneratorVersion,
-                        delta.Serialize(currentTick),
-                        _worldId));
-                }
-            }
-
-            _dirtyChunks.Clear();
-        }
-
+        _chunks.CollectLocked(batch.Chunks, currentTick);
         characters.CollectBatch(players, batch.Characters);
         this.TakeBoardsLocked(batch, 0);
         return batch;
@@ -119,17 +73,6 @@ internal sealed class WorldPersistenceFlusher
     {
         ArgumentNullException.ThrowIfNull(batch);
         _rows.TakeBoardsLocked(batch.Characters, first, batch.Boards);
-    }
-
-    /// <summary>
-    /// Saves a single transferred character record directly to <see cref="ICharacterStore"/> without flushing
-    /// unrelated dirty chunks or other players (ADR-050).
-    /// </summary>
-    public Task SaveSingleCharacterAsync(CharacterRecord character, CancellationToken ct)
-    {
-        ArgumentNullException.ThrowIfNull(character);
-        return _writes.WriteAsync(
-            [character], current => current.Count > 0 ? _characterStore.SaveBatchAsync(current, ct) : Task.CompletedTask, ct);
     }
 
     /// <summary>
@@ -151,7 +94,7 @@ internal sealed class WorldPersistenceFlusher
         {
             try
             {
-                await _chunkDeltaStore.SaveBatchAsync(batch.Chunks, ct).ConfigureAwait(false);
+                await _chunks.SaveAsync(batch.Chunks, ct).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
@@ -164,8 +107,7 @@ internal sealed class WorldPersistenceFlusher
         {
             try
             {
-                await _writes.WriteAsync(
-                    batch.Characters, current => current.Count > 0 ? _characterStore.SaveBatchAsync(current, ct) : Task.CompletedTask, ct).ConfigureAwait(false);
+                await _characters.SaveAsync(batch.Characters, ct).ConfigureAwait(false);
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
@@ -234,18 +176,6 @@ internal sealed class WorldPersistenceFlusher
         }
     }
 
-    /// <summary>Keeps the chunk rows out of the batch, for the next flush. Call under the world lock.</summary>
-    public void HoldBackChunksLocked(FlushBatch batch)
-    {
-        ArgumentNullException.ThrowIfNull(batch);
-        foreach (ChunkDeltaRecord chunk in batch.Chunks)
-        {
-            _ = _dirtyChunks.Add(Chunk2D.PackKey(chunk.ChunkX, chunk.ChunkY));
-        }
-
-        batch.Chunks.Clear();
-    }
-
     /// <summary>
     /// Releases the saved characters and puts back the rows of every failed store, or all of them if the save ended before
     /// their stores had answered. Call under the world lock, once for every collected batch.
@@ -255,15 +185,7 @@ internal sealed class WorldPersistenceFlusher
         ArgumentNullException.ThrowIfNull(characters);
         ArgumentNullException.ThrowIfNull(batch);
 
-        // One save of a world runs at a time, so what was being saved is this batch.
-        _savingChunks.Clear();
-        if (batch.ChunksUnsaved)
-        {
-            for (int i = 0; i < batch.Chunks.Count; i++)
-            {
-                _ = _dirtyChunks.Add(Chunk2D.PackKey(batch.Chunks[i].ChunkX, batch.Chunks[i].ChunkY));
-            }
-        }
+        _chunks.CompleteLocked(batch);
 
         if (batch.Characters.Count > 0)
         {

@@ -326,6 +326,8 @@ internal sealed class WorldFeatures
     public required Sockets.DrillWork DrillWork { get; init; }
     public required WorldEnvironmentState Environment { get; init; }
     public FarmFields? Fields { get; init; }
+    public required ChunkRows ChunkRows { get; init; }
+
     public required WorldPersistenceFlusher Flusher { get; init; }
 
     /// <summary>Gets the chunks changed since the last save took them.</summary>

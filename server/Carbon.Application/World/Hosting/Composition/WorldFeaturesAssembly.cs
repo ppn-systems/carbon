@@ -198,6 +198,7 @@ internal static class WorldFeaturesAssembly
         DirtyChunks = built.Ground.DirtyChunks,
         Environment = built.Ground.Environment,
         Fields = built.Field.Fields,
+        ChunkRows = built.Ground.ChunkRows,
         Flusher = built.Ground.Flusher,
         FurnaceHand = built.Station.FurnaceHand,
         FurnaceRebuild = built.Station.FurnaceRebuild,

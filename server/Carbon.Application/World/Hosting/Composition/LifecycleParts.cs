@@ -111,9 +111,11 @@ internal sealed class LifecycleParts
         Persistence.WorldSaveOrder order = new(
             built.Gate, built.Station.TraderSales,
             new(built.Station.TraderSales, built.Character.Earnings, bags, built.Character.Exchanges, built.Character.Owed),
-            new(built.Gate, built.Character.TreasureLedger, built.Arena.Rift.Saves, built.Character.SaveQueue, built.Character.Exchanges, built.Ground.Flusher),
+            new(
+                built.Gate, built.Character.TreasureLedger, built.Arena.Rift.Saves, built.Character.SaveQueue, built.Character.Exchanges, built.Ground.Flusher,
+                built.Ground.ChunkRows),
             bags);
         soon = new(built.Gate, built.Station.SaveTurns, order.SaveAsync, built.Ground.Logger);
-        return new(built.Gate, built.Station.SaveTurns, order, built.Character.Owed, built.Ground.Flusher);
+        return new(built.Gate, built.Station.SaveTurns, order, built.Character.Owed, built.Ground.CharacterRows);
     }
 }

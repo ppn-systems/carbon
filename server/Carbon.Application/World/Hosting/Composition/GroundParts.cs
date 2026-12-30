@@ -74,12 +74,14 @@ internal sealed class GroundParts
         this.BuildRights = this.Shared.BuildRights;
         this.CharacterWrites = this.Shared.CharacterWrites;
         this.DirtyChunks = new();
-        this.Flusher = new WorldPersistenceFlusher(this.ChunkWorld, this.ChunkDeltaStore, built.Dependencies.CharacterStore, built.Dependencies.BuildPermissions,
-            built.Dependencies.WorldId,
+        this.ChunkRows = new(this.ChunkWorld, this.ChunkDeltaStore, this.DirtyChunks, built.Dependencies.WorldId);
+        this.CharacterRows = new(built.Dependencies.CharacterStore, this.CharacterWrites);
+        this.Flusher = new WorldPersistenceFlusher(
+            this.ChunkRows, this.CharacterRows,
             new Persistence.WorldRowsSaver(
                 built.Dependencies.WorldRows, this.CharacterWrites, built.Dependencies.WorldId, this.Shared.Bounties?.Progress.Paid,
                 this.Players),
-            this.DirtyChunks, this.FarmBook, this.BuildRights, this.CharacterWrites);
+            built.Dependencies.WorldId, built.Dependencies.BuildPermissions, this.FarmBook, this.BuildRights);
 
         this.Simulation = new WorldSimulation(built.Dependencies.TickRate, built.Dependencies.TileSize)
         {
@@ -103,7 +105,11 @@ internal sealed class GroundParts
 
     internal Construction.BuildRights BuildRights { get; }
 
+    internal CharacterRows CharacterRows { get; }
+
     internal CharacterWriteLedger CharacterWrites { get; }
+
+    internal ChunkRows ChunkRows { get; }
 
     internal IChunkDeltaStore ChunkDeltaStore { get; }
 

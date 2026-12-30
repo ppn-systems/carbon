@@ -11,7 +11,7 @@ namespace Carbon.Application.World.Persistence;
 
 /// <summary>Saves a world's rows, or one record of a character that left it, in the world's save turn.</summary>
 internal sealed class WorldSaveService(
-    Lock gate, FlushTurns turns, WorldSaveOrder order, OwedCharacters owed, WorldPersistenceFlusher flusher)
+    Lock gate, FlushTurns turns, WorldSaveOrder order, OwedCharacters owed, CharacterRows characters)
 {
     /// <summary>Saves trader sales, hunts, characters, chunks and plots.</summary>
     /// <returns>The failures of the stores that failed, or null.</returns>
@@ -43,7 +43,7 @@ internal sealed class WorldSaveService(
 
         if (!isOwed)
         {
-            await flusher.SaveSingleCharacterAsync(character, ct).ConfigureAwait(false);
+            await characters.SaveOneAsync(character, ct).ConfigureAwait(false);
             return;
         }
 
