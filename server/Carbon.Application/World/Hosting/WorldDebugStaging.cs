@@ -4,22 +4,8 @@ using System;
 using System.Globalization;
 using System.Threading;
 using Carbon.Abstractions.Configuration;
-using Carbon.Application.World.Actors;
-using Carbon.Application.World.Admin;
-using Carbon.Application.World.Core;
-using Carbon.Application.World.Farming;
-using Carbon.Application.World.Players;
-using Carbon.Application.World.Props;
-using Carbon.Application.World.Smelting;
 using Carbon.Contracts.Common.Seasons;
-using Carbon.Contracts.Maps.Building;
 using Carbon.Economy.Seasons;
-using Carbon.Items.Catalog;
-using Carbon.Items.Definitions;
-using Carbon.Maps.Building.Furnaces;
-using Carbon.Maps.Data;
-using Carbon.Maps.Generators;
-using Carbon.Maps.Streaming;
 
 namespace Carbon.Application.World.Hosting;
 
@@ -27,33 +13,8 @@ namespace Carbon.Application.World.Hosting;
 /// Applies developer-only debug overrides and stages debug props, fields, and furnaces at boot (ADR-050, ADR-053), after
 /// the stored state is loaded, so a debug start hour is put on the day that was kept (ADR-200 D4).
 /// </summary>
-internal sealed class WorldDebugStaging(
-    Lock gate,
-    float tileSize,
-    ChunkWorld2D chunkWorld,
-    IWorldGenerator generator,
-    DebugArrival debugArrival,
-    Action<float> setHour,
-    PropDebugScenes propScenes,
-    WorldTables tables,
-    FurnaceRebuild furnaceRebuild,
-    FarmFields? fields,
-    VillagerSpawner villagerSpawner,
-    SharedWorldState shared)
+internal sealed class WorldDebugStaging(Lock gate, DebugStart start, DebugScenery scenery, SharedWorldState shared)
 {
-    private readonly Lock _gate = gate;
-    private readonly float _tileSize = tileSize;
-    private readonly ChunkWorld2D _chunkWorld = chunkWorld;
-    private readonly IWorldGenerator _generator = generator;
-    private readonly DebugArrival _debugArrival = debugArrival;
-    private readonly Action<float> _setHour = setHour;
-    private readonly PropDebugScenes _propScenes = propScenes;
-    private readonly WorldTables _tables = tables;
-    private readonly FurnaceRebuild _furnaceRebuild = furnaceRebuild;
-    private readonly FarmFields? _fields = fields;
-    private readonly VillagerSpawner _villagerSpawner = villagerSpawner;
-    private readonly SharedWorldState _shared = shared;
-
     /// <summary>Applies developer-only overrides and returns a one-line summary for the boot log.</summary>
     public string Apply(WorldDebugOverrides overrides)
     {
@@ -63,94 +24,18 @@ internal sealed class WorldDebugStaging(
             return "none";
         }
 
-        lock (_gate)
+        lock (gate)
         {
-            (int spawnX, int spawnY) = _chunkWorld.SpawnTile;
-            bool movesSpawn = false;
-            if (_generator is ProceduralWorldGenerator procGen)
-            {
-                (spawnX, spawnY) = DebugSpawnResolver.Resolve(procGen, _chunkWorld.SpawnTile, overrides, out movesSpawn);
-                if (movesSpawn)
-                {
-                    _debugArrival.SpawnPosition = TileSpace.Middle(spawnX, spawnY, _tileSize);
-                }
-            }
-            else if (overrides.SpawnTile is (int tileX, int tileY))
-            {
-                // A hand-crafted hub (Skyhaven, ADR-050) has no biomes or villages to search, but an exact tile still works.
-                (spawnX, spawnY) = (tileX, tileY);
-                movesSpawn = true;
-                _debugArrival.SpawnPosition = TileSpace.Middle(spawnX, spawnY, _tileSize);
-            }
-
-            _debugArrival.StartLevel = overrides.StartLevel ?? 0;
-            _debugArrival.StatusEffects = overrides.StatusEffects;
-            if (overrides.StartHour is float hour)
-            {
-                _setHour(hour);
-            }
-
-            int staged = (overrides.UseTreeStages ? _propScenes.StageTreesAroundLocked(spawnX, spawnY) : 0) +
-                (overrides.UsePlantedGrove ? _propScenes.PlantGroveLocked(spawnX, spawnY) : 0);
-            if (overrides.LodeStage > 0)
-            {
-                _ = _propScenes.BreakLodeLocked(spawnX, spawnY, overrides.LodeStage);
-            }
-
-            if (overrides.UseFurnace)
-            {
-                this.PlaceDebugFurnaceLocked(spawnX, spawnY);
-            }
-
-            DebugBeds.Place(_chunkWorld, spawnX, spawnY, overrides.Beds);
-
-            if (overrides.UseFarmField)
-            {
-                _fields?.Debug.Plant(spawnX, spawnY);
-            }
-
-            if (overrides.UseMeeting)
-            {
-                DebugMeeting.Stage(_villagerSpawner, spawnX, spawnY);
-            }
-
+            (int spawnX, int spawnY, bool movesSpawn) = start.ApplyLocked(overrides);
+            int staged = scenery.StageLocked(overrides, spawnX, spawnY);
             if (SeasonCodes.TryParse(overrides.Season, out SeasonKind forced))
             {
-                _shared.SeasonSwitch.Force(forced);
+                shared.SeasonSwitch.Force(forced);
             }
 
             string spawnText = movesSpawn ? $"{spawnX},{spawnY}" : "default";
             string hourText = overrides.StartHour?.ToString("0.##", CultureInfo.InvariantCulture) ?? "default";
             return $"spawn={spawnText}, startHour={hourText}, startLevel={overrides.StartLevel?.ToString(CultureInfo.InvariantCulture) ?? "default"}, treeStages={staged}";
         }
-    }
-
-    // Debug screenshots (CARBON_DEBUG_FURNACE, ADR-053): a furnace two tiles east of the spawn with copper ore, coal
-    // and two finished ingots, burning from the first tick.
-    private void PlaceDebugFurnaceLocked(int spawnX, int spawnY)
-    {
-        int x = spawnX + 2;
-        int y = spawnY;
-        _chunkWorld.Buildings.ForcePlaceStructure(x, y, StructureKind.Furnace);
-        ItemCatalog items = _tables.ItemRules.ItemCatalog;
-        if (!_chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y), out ChunkDelta? delta) || delta is null ||
-            !items.TryGetByCode("copper_ore", out ItemCatalogEntry? ore) ||
-            !items.TryGetByCode("coal", out ItemCatalogEntry? coal) ||
-            !items.TryGetByCode("copper_ingot", out ItemCatalogEntry? ingot))
-        {
-            return;
-        }
-
-        FurnaceState loaded = new()
-        {
-            InputItemId = (ushort)ore.Id,
-            InputCount = 12,
-            FuelItemId = (ushort)coal.Id,
-            FuelCount = 3,
-            OutputItemId = (ushort)ingot.Id,
-            OutputCount = 2,
-        };
-        delta.Contents.SetFurnace(Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), in loaded);
-        _furnaceRebuild.RebuildLocked();
     }
 }

@@ -38,6 +38,9 @@ internal sealed class PlayerTradeRequestRule(PlayerTradeTable trades, DuelTable 
         : _cooldowns.Holds(requester.Session.CharacterId, target.Session.CharacterId, now) ? PlayerTradeResult.Cooldown
         : pair.Check(requester, target, now);
 
+    /// <summary>Gets why the two may not open the window now that <paramref name="target"/> accepts.</summary>
+    public PlayerTradeResult CheckAnswer(PlayerState requester, PlayerState target, ulong now) => pair.Check(requester, target, now);
+
     private bool IsAsked(ulong connectionId) =>
         trades.IsTaken(connectionId) || (duels.TryGet(connectionId, out ActiveDuel? duel) && duel.Phase == DuelPhase.Invited);
 

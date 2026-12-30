@@ -30,7 +30,10 @@ internal sealed class CommandParts
         Admin.AdminLandmarkSearch landmarks = new(
             built.Gate, built.Ground.Generator, adminTargets, built.Dependencies.TileSize);
         Admin.AdminActionTable acts = new(
-            new Admin.WorldAdminNavigationService(built.Dependencies.WorldId, built.Dependencies.TileSize, built.Ground.Simulation, built.Ground.ChunkWorld, adminTargets, selectors, built.Settlement.Population, built.Character.Changes, built.Defence.Duels),
+            new Admin.WorldAdminNavigationService(built.Dependencies.WorldId, built.Dependencies.TileSize, built.Ground.Simulation, built.Ground.ChunkWorld, adminTargets, selectors,
+                new Admin.AdminTeleport(
+                    built.Dependencies.TileSize, built.Ground.Simulation, built.Ground.ChunkWorld, built.Settlement.Population,
+                    built.Character.Changes, built.Defence.Duels)),
             new Admin.AdminGear(adminTargets, built.Ground.Tables, bagChanges, built.Hand.Gear, built.Character.Updates),
             new Admin.AdminGrants(
                 adminTargets, built.Ground.Clock, built.Ground.BagReplicator, built.Character.Power, built.Character.Changes, built.Hand.Gear, built.Ground.Simulation),
@@ -69,8 +72,11 @@ internal sealed class CommandParts
         this.SocketWork = new Sockets.SocketWork(
             works, built.Character.Venues, built.Ground.Tables, built.Ground.Clock, built.Ground.Entropy, built.Character.PlayerDeeds, built.Character.Chat);
         this.DrillWork = new Sockets.DrillWork(works, built.Character.Venues, built.Ground.Tables, built.Ground.Clock, built.Ground.Entropy);
+        Shrines.ShrineRules shrineRules = new(built.Ground.ChunkWorld, built.Character.StatusEffects, built.Character.Changes, built.Ground.Time);
+        this.ShrineNews = new Shrines.ShrineNews(shrineRules, built.Ground.Outbound);
         this.Shrines = new Shrines.ShrineService(
-            built.Ground.Players, built.Ground.ChunkWorld, built.Hand.Reach, built.Character.StatusEffects, built.Ground.Outbound, built.Ground.Clock, built.Character.Changes, built.Ground.Time, built.Field.Stillness, built.Dependencies.TickRate);
+            built.Ground.Players, built.Hand.Reach, built.Field.Stillness, shrineRules, this.ShrineNews,
+            new Shrines.ShrineBlessing(shrineRules, this.ShrineNews, built.Ground.ChunkWorld, built.Character.StatusEffects), built.Ground.Ticks);
         this.Harvest = new Props.HarvestRequests(
             built.Gate,
             built.Ground.Traits.IsBuildingForbidden,
@@ -116,6 +122,8 @@ internal sealed class CommandParts
     internal Sockets.DrillWork DrillWork { get; }
 
     internal Props.HarvestRequests Harvest { get; }
+
+    internal Shrines.ShrineNews ShrineNews { get; }
 
     internal Shrines.ShrineService Shrines { get; }
 }

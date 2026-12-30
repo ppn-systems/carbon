@@ -528,11 +528,11 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
         f.World.Simulation.Entities.HasHealth(f.Player(ConnA).Entity).Should().BeTrue();
         for (int i = 0; i < 4 * TickRate; i++)
         {
-            f.World.DuelRules.TickLocked();
+            f.World.DuelRounds.TickLocked();
         }
 
         f.Sink.DuelStatuses.Clear();
-        AllocationResult window = AllocationProbe.Measure(1_000, warmupIterations: 200, _ => f.World.DuelRules.TickLocked());
+        AllocationResult window = AllocationProbe.Measure(1_000, warmupIterations: 200, _ => f.World.DuelRounds.TickLocked());
         output.WriteLine(window.ToString());
 
         window.Bytes.Should().Be(0);

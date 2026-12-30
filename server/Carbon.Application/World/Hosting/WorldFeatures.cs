@@ -113,6 +113,10 @@ internal sealed class WorldFeatures
     public required HandoverSteps<MailTicket> Mail { get; init; }
     public required PlayerTradeService PlayerTrade { get; init; }
     public required DuelService Duels { get; init; }
+
+    public required DuelRounds DuelRounds { get; init; }
+
+    public required PlayerTradeWatch TradeWatch { get; init; }
     public required WarfieldService Warfield { get; init; }
     public required WorldChatService Chat { get; init; }
     public required WorldAdminService Admin { get; init; }
@@ -291,6 +295,8 @@ internal sealed class WorldFeatures
 
     public Outposts.OutpostGarrisons? Outposts { get; init; }
 
+    public Outposts.OutpostPlaces? OutpostPlaces { get; init; }
+
     public SeaPlaces.SeaWatches? SeaWatches { get; init; }
 
     /// <summary>Gets the packs the motherlodes call.</summary>
@@ -322,6 +328,8 @@ internal sealed class WorldFeatures
     public required Sockets.DrillWork DrillWork { get; init; }
     public required WorldEnvironmentState Environment { get; init; }
     public FarmFields? Fields { get; init; }
+    public required ChunkRows ChunkRows { get; init; }
+
     public required WorldPersistenceFlusher Flusher { get; init; }
 
     /// <summary>Gets the chunks changed since the last save took them.</summary>
@@ -349,6 +357,8 @@ internal sealed class WorldFeatures
     public required SkillTrainingService SkillTraining { get; init; }
     public required QuestStoredBest QuestBest { get; init; }
     public required QuestGoals QuestGoals { get; init; }
+    public required QuestChoices QuestChoices { get; init; }
+
     public required QuestRequests QuestRequests { get; init; }
     public required RaidRecovery RaidRecovery { get; init; }
     public required DepartureRecord Record { get; init; }

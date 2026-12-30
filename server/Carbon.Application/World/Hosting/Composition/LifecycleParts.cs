@@ -13,8 +13,10 @@ internal sealed class LifecycleParts
         this.Saves = SavesOf(built, out SaveSoon soon);
         built.Character.LateSaves.Set(soon);
         this.Reload = new WorldReload(
-            built.Ground.Tables, built.Character.EnchantHooks, built.Character.ArchetypeByMonsterId, built.Character.Needs, built.Ground.Players, built.Character.DerivedStats, built.Character.StatusEffects, built.Character.MonsterHits,
-            built.Hand.Stamina, built.Ground.ChunkWorld, built.Ground.CodexMetadata, built.Creature.CreatureCatalog);
+            new RulesReload(built.Ground.Tables, built.Character.EnchantHooks, built.Character.ArchetypeByMonsterId),
+            new CharacterReload(built.Character.Needs, built.Ground.Tables, built.Ground.Players, built.Character.DerivedStats),
+            new ConditionReload(built.Character.StatusEffects, built.Character.MonsterHits, built.Hand.Stamina),
+            new LandReload(built.Ground.ChunkWorld, built.Ground.Tables, built.Ground.CodexMetadata, built.Creature.CreatureCatalog));
         built.Environment.WorldBossSearch?.PrepareSites();
         this.MoveInputs = new PlayerMoveInputs(built.Ground.Players);
         this.Night = new Weather.NightState(
@@ -32,7 +34,7 @@ internal sealed class LifecycleParts
         ConnectionRelease release = new(built.Building.Orders, built.Station.FurnaceWatchers, built.Station.ChestWindows, built.Station.StorageWatchers, built.Settlement.Replication, built.Ground.ChunkWorld);
         this.Departure = new PlayerDepartureService(
             built.Ground.Players, built.Character.PlayerTrade, built.Defence.Duels, this.Record,
-            new DepartureCleanup(built.Arena.Warfield, built.Treasure.MapStudy, built.Treasure.Hunts, built.Treasure.Prize, built.Settlement.BountyArrivals, built.Character.CodexSaver, built.Pet.PetSpawner, built.Conflict.Spectators), release, built.Ground.Simulation);
+            new DepartureCleanup(built.Arena.Warfield, built.Treasure.MapStudy, new DepartingHunt(built.Treasure.Hunts, built.Treasure.Prize), built.Settlement.BountyArrivals, built.Character.CodexSaver, built.Pet.PetSpawner, built.Conflict.Spectators), release, built.Ground.Simulation);
         this.Linger = new LingerService(
             built.Ground.Players, new LingerDetach(built.Character.PlayerTrade, built.Defence.Duels, built.Environment.Rest, built.Environment.Meals, built.Ground.Simulation, release, built.Ground.ChunkWorld), this.Departure,
             !built.Ground.Traits.IsArena && !built.Ground.Traits.IsWar, built.Dependencies.TickRate, built.Ground.Clock);
@@ -60,10 +62,14 @@ internal sealed class LifecycleParts
                 built.Environment.LuckyWheel, built.Arena.Tower.Keeper, built.Character.Chat, built.Command.Admin,
             ]);
         this.DebugStaging = new WorldDebugStaging(
-            built.Gate, built.Dependencies.TileSize, built.Ground.ChunkWorld,
-            built.Ground.Generator, built.Ground.DebugArrival,
-            hour => built.Ground.Environment.SetTimeOfDayHours(hour, built.Ground.Clock.CurrentTick, built.Dependencies.TickRate), built.Hand.PropScenes,
-            built.Ground.Tables, built.Station.FurnaceRebuild, built.Field.Fields, built.Settlement.VillagerSpawner,
+            built.Gate,
+            new DebugStart(
+                built.Dependencies.TileSize, built.Ground.ChunkWorld, built.Ground.Generator, built.Ground.DebugArrival,
+                hour => built.Ground.Environment.SetTimeOfDayHours(hour, built.Ground.Clock.CurrentTick, built.Dependencies.TickRate)),
+            new DebugScenery(
+                built.Ground.ChunkWorld, built.Hand.PropScenes,
+                new DebugFurnace(built.Ground.ChunkWorld, built.Ground.Tables, built.Station.FurnaceRebuild), built.Field.Fields,
+                built.Settlement.VillagerSpawner),
             built.Ground.Shared);
     }
 
@@ -105,9 +111,11 @@ internal sealed class LifecycleParts
         Persistence.WorldSaveOrder order = new(
             built.Gate, built.Station.TraderSales,
             new(built.Station.TraderSales, built.Character.Earnings, bags, built.Character.Exchanges, built.Character.Owed),
-            new(built.Gate, built.Character.TreasureLedger, built.Arena.Rift.Saves, built.Character.SaveQueue, built.Character.Exchanges, built.Ground.Flusher),
+            new(
+                built.Gate, built.Character.TreasureLedger, built.Arena.Rift.Saves, built.Character.SaveQueue, built.Character.Exchanges, built.Ground.Flusher,
+                built.Ground.ChunkRows),
             bags);
         soon = new(built.Gate, built.Station.SaveTurns, order.SaveAsync, built.Ground.Logger);
-        return new(built.Gate, built.Station.SaveTurns, order, built.Character.Owed, built.Ground.Flusher);
+        return new(built.Gate, built.Station.SaveTurns, order, built.Character.Owed, built.Ground.CharacterRows);
     }
 }

@@ -46,6 +46,9 @@ internal sealed class PartyMessages(IPartyOutboundSink sink, ISystemNoticeServic
         }
     }
 
+    /// <summary>Tells an inviter that the other player said no.</summary>
+    public void Declined(ulong connectionId, string name) => notices.Notify(connectionId, SystemNoticeKind.PartyDeclined, name);
+
     public void Refuse(ulong connectionId, string name, string reason) =>
         notices.Notify(connectionId, SystemNoticeKind.PartyRefused, name, reason);
 }

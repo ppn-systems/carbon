@@ -16,6 +16,7 @@ using Carbon.Application.World.Creative;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
+using Carbon.Application.World.PlayerTrade;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
 using Carbon.Application.World.Rift;
@@ -149,6 +150,12 @@ internal static class WorldSeams
         internal GuildWarService? War => world.Features.Warfield.War;
 
         internal DuelService DuelRules => world.Features.Duels;
+
+        internal Application.World.Outposts.OutpostPlaces? OutpostPlaces => world.Features.OutpostPlaces;
+
+        internal DuelRounds DuelRounds => world.Features.DuelRounds;
+
+        internal PlayerTradeWatch TradeWatch => world.Features.TradeWatch;
 
         internal Carbon.Abstractions.World.Sinks.WorldSinks Sinks => world.Features.Sinks;
 

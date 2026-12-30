@@ -10,7 +10,7 @@ using Carbon.Simulation.Fishing;
 namespace Carbon.Application.World.Fishing;
 
 /// <summary>The contest (ADR-208): the angler's steps are played with the shared rule, and this alone decides.</summary>
-internal sealed class FishingPlay(Lock gate, PlayerRegistry players, FishingLines lines, FishLanding landing, IWorldClock clock, ushort tickRate)
+internal sealed class FishingPlay(Lock gate, PlayerRegistry players, FishingLines lines, FishLanding landing, WorldTicks ticks)
 {
     /// <summary>
     /// Plays the next steps of the contest. Synchronous form used by the tick and tests; handlers queue it for the tick.
@@ -37,7 +37,7 @@ internal sealed class FishingPlay(Lock gate, PlayerRegistry players, FishingLine
             }
 
             FishFight fight = state.Fishing.Fight!;
-            long elapsed = fight.Elapsed(clock.CurrentTick, tickRate);
+            long elapsed = fight.Elapsed(ticks.Now, ticks.Rate);
             if (FishFightReferee.IsBehind(in fight.State, elapsed))
             {
                 lines.EndLocked(state, FishingPhase.Lost);

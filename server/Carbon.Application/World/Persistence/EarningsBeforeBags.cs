@@ -17,7 +17,7 @@ namespace Carbon.Application.World.Persistence;
 /// </summary>
 internal sealed class EarningsBeforeBags(
     Lock gate, TreasureHuntLedger treasureLedger, RiftProgressSaves? rift, CharacterSaveQueue queue, CharacterExchanges exchanges,
-    WorldPersistenceFlusher flusher)
+    WorldPersistenceFlusher flusher, ChunkRows chunks)
 {
     /// <returns>Why the hunts were not stored, or null. A day count that is not stored is logged where it fails.</returns>
     public async Task<Exception?> SaveAsync(CollectedSave collected, CancellationToken ct)
@@ -63,7 +63,7 @@ internal sealed class EarningsBeforeBags(
         flusher.HoldBackPlotsLocked(collected.Batch, held);
         if (collected.HoldsAll)
         {
-            flusher.HoldBackChunksLocked(collected.Batch);
+            chunks.HoldBackLocked(collected.Batch);
         }
     }
 }
