@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Defence;
+using Carbon.Application.World.Duels;
 using Carbon.Maps.Building.Defence;
 
 namespace Carbon.Application.World.Hosting.Composition;
@@ -15,7 +16,7 @@ internal sealed class DefenceParts
             built.Character.BagLocks.TradesOrIsHeld, built.Character.Blocks);
         Duels.DuelRing ring = new(built.Ground.Simulation, built.Character.Proximity, built.Dependencies.TileSize);
         Duels.DuelHold hold = new(
-            built.Ground.Simulation, built.Character.StatusEffects, new Bouts.DuelReadying(built.Environment.Interruption, built.Hand.Mounts));
+            built.Ground.Simulation, built.Character.StatusEffects, new DuelReadying(built.Environment.Interruption, built.Hand.Mounts));
         Duels.DuelAnnouncer duelAnnouncer = new(built.Ground.Players, built.Ground.Outbound, built.Ground.Clock, built.Dependencies.TileSize, built.Dependencies.TickRate);
         Duels.DuelEnding ending = new(duels, hold, duelAnnouncer, built.Character.AchievementRecorder);
         this.Duels = new Duels.DuelService(built.Ground.Players, built.Ground.Clock, duels, new Duels.DuelRequests(duels, duelPair, ring, hold, ending, duelAnnouncer, built.Dependencies.TickRate),

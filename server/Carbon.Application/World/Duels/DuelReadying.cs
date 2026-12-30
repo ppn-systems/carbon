@@ -4,7 +4,7 @@ using Carbon.Application.World.Mounts;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Players;
 
-namespace Carbon.Application.World.Bouts;
+namespace Carbon.Application.World.Duels;
 
 /// <summary>Readies a player who just became a duelist. Call under the world lock.</summary>
 internal sealed class DuelReadying(BlowInterruption interruption, MountService riders)
