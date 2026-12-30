@@ -4,7 +4,7 @@ using System;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
 
-namespace Carbon.Desktop.Rendering.World.Weathering;
+namespace Carbon.Desktop.Rendering.Common;
 
 /// <summary>
 /// A post or pillar that holds no roof up: the tile it stands on counts as roofed for who walks there, yet the sky reaches

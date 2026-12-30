@@ -3,7 +3,6 @@
 using System;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Desktop.Abstractions.World.Construction;

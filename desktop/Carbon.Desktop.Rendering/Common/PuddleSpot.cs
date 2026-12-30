@@ -2,7 +2,7 @@
 
 using System.Numerics;
 
-namespace Carbon.Desktop.Rendering.World.Weathering;
+namespace Carbon.Desktop.Rendering.Common;
 
 /// <summary>Where the one puddle of a square of the world lies.</summary>
 /// <param name="Corner">The upper left corner of its box, on the art grid.</param>

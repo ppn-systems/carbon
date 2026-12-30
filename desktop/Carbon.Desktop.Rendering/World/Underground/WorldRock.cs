@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Rendering.World.Terrain.Underground;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
@@ -13,6 +12,6 @@ internal readonly struct WorldRock(ChunkWorld2D world) : IRockMap
     public bool IsRock(int tileX, int tileY)
     {
         MapTile tile = world.Ground.PeekTile(tileX, tileY);
-        return RockNeighbourhood.IsRock(in tile);
+        return CavernRock.IsRock(in tile);
     }
 }

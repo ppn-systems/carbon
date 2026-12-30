@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Rendering.Cells;
 using Carbon.Desktop.Rendering.Common.Mines;
 using Carbon.Graphics.Batching.Common;
 

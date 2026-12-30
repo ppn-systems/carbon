@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 
-namespace Carbon.Desktop.Rendering.World.Weathering;
+namespace Carbon.Desktop.Rendering.World.Terrain;
 
 /// <summary>The light tint of the sky that wet paving gives back: pale blue, turned toward the hue of the hour.</summary>
 internal static class SkyShine

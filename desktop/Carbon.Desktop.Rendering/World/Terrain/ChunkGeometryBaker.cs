@@ -321,7 +321,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
                 // 2.5D cliff faces and drop shadows, the contact shade at the foot of a cliff to the north, waterfall foam.
                 // Under the ground a wall paints its own foot and shade; only the ledges of a terrace are left to draw.
                 bool isRock = painted && tile.IsSolid;
-                bool underWall = painted && RockNeighbourhood.IsRock(in _ground.Tile(lx, ly - 1));
+                bool underWall = painted && CavernRock.IsRock(in _ground.Tile(lx, ly - 1));
                 if (!isRock && !underWall)
                 {
                     _cliffs.BakeFoot(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize, art);

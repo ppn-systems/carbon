@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Common.Mines;
-using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World.Underground;

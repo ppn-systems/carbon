@@ -142,7 +142,7 @@ internal sealed class UndergroundBaker(ChunkGroundSampler tiles)
 
         ChunkWorld2D world = _world!;
         MapTile here = world.Ground.PeekTile(tileX, tileY);
-        if (!RockNeighbourhood.IsRock(in here))
+        if (!CavernRock.IsRock(in here))
         {
             return false;
         }
@@ -153,7 +153,7 @@ internal sealed class UndergroundBaker(ChunkGroundSampler tiles)
         for (int y = tileY + 1; y < chest.TileY; y++)
         {
             MapTile between = world.Ground.PeekTile(tileX, y);
-            if (RockNeighbourhood.IsRock(in between))
+            if (CavernRock.IsRock(in between))
             {
                 return false;
             }
