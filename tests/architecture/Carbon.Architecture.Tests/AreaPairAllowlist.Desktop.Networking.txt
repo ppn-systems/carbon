@@ -3,5 +3,4 @@ Commerce <> Session
 Player <> Replication
 Player <> Session
 Replication <> Session
-Replication <> World
 Session <> World

@@ -3,7 +3,7 @@
 using System;
 using System.Threading;
 
-namespace Carbon.Desktop.Networking.Replication;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>The server's simulation time as the client last heard it; written on network threads, read by the frame.</summary>
 internal sealed class ServerClock
