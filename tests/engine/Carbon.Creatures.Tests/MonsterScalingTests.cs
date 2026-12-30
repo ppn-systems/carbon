@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
+using Carbon.Creatures.Spawning;
 using FluentAssertions;
 using Xunit;
 using Carbon.Creatures.Spawning.Config;

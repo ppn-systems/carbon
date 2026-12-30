@@ -2,7 +2,6 @@
 
 using System;
 using System.IO;
-using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Serialization;
 using Carbon.Primitives.Validation;
 

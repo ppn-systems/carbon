@@ -3,9 +3,10 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Creatures.Definitions;
+using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning.Config;
 
-namespace Carbon.Creatures.Scaling;
+namespace Carbon.Creatures.Spawning;
 
 /// <summary>
 /// Deterministic difficulty scaling: level from distance to the world origin (first player spawn point), stats from

@@ -3,9 +3,9 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Creatures.Spawning.Config;
+using Carbon.Creatures.Scaling;
 
-namespace Carbon.Creatures.Scaling;
+namespace Carbon.Creatures.Spawning.Config;
 
 /// <summary>Judges the <c>ranks</c> block: one tier per rank, the two rolls and the affixes.</summary>
 internal static class MonsterRankRules

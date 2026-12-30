@@ -135,7 +135,7 @@ public sealed class MonsterDefinition : IDataDefinition<string>
     public bool IsEnragedAt(float healthFraction) => this.IsBoss && healthFraction <= BossEnrage.HealthFraction;
 
     /// <summary>Determines whether this monster may spawn at <paramref name="level"/>.</summary>
-    /// <param name="level">Spawn-point level from <see cref="Scaling.MonsterScaling.EvaluateLevel"/>.</param>
+    /// <param name="level">Spawn-point level from <c>MonsterScaling.EvaluateLevel</c>.</param>
     /// <returns><see langword="true"/> from <see cref="MinLevel"/> up to where the species ends.</returns>
     public bool IsSpawnableAt(int level) => level >= this.MinLevel && this.ReachesLevel(level);
 

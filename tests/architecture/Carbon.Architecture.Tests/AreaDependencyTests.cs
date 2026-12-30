@@ -73,7 +73,7 @@ public sealed class AreaDependencyTests
         ["Carbon.AI"] = Engine("Carbon.AI", pairs: true),
         ["Carbon.Combat"] = Engine("Carbon.Combat"),
         ["Carbon.Configuration"] = Engine("Carbon.Configuration"),
-        ["Carbon.Creatures"] = Engine("Carbon.Creatures", pairs: true, generated: Serialization),
+        ["Carbon.Creatures"] = Engine("Carbon.Creatures", generated: Serialization),
         ["Carbon.Data"] = Engine("Carbon.Data"),
         ["Carbon.Economy"] = Engine("Carbon.Economy", generated: Serialization),
         ["Carbon.Items"] = Engine("Carbon.Items", generated: Serialization),

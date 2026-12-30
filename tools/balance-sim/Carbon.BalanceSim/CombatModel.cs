@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Creatures.Spawning;
 using Carbon.Simulation.Clock;
 using System;
 using System.Linq;

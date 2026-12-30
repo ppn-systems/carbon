@@ -3,7 +3,7 @@
 namespace Carbon.Creatures.Definitions;
 
 /// <summary>
-/// Level-1 daytime base stats of a monster before <see cref="Scaling.MonsterScaling"/> curves are applied.
+/// Level-1 daytime base stats of a monster before <c>MonsterScaling</c> curves are applied.
 /// </summary>
 public sealed class MonsterBaseStats
 {

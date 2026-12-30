@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Creatures.Spawning.Config;
+using Carbon.Creatures.Scaling;
 
-namespace Carbon.Creatures.Scaling;
+namespace Carbon.Creatures.Spawning.Config;
 
 /// <summary>Judges how levels rise with distance, and how stats rise with levels.</summary>
 internal static class LevelCurveRules
