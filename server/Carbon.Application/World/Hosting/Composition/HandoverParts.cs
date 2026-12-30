@@ -39,7 +39,7 @@ internal sealed class HandoverParts
         GuildVaultHandovers vault = new(
             built.Dependencies.WorldId, built.Ground.LivingPlayers, built.Ground.ChunkWorld, built.Ground.Tables)
         {
-            Opened = connectionId => built.Hand.Acts.TellOpening(
+            Opened = connectionId => built.Hand.CommandActs.TellOpening(
                 WorldCommandKind.GuildVaultOpen, connectionId, GuildVaultSite.Tile.X, GuildVaultSite.Tile.Y),
         };
         this.GuildVault = new(vault, this.Admission, this.Hold, this.GoldRoom, this.Delivery, news, built.Ground.Clock);

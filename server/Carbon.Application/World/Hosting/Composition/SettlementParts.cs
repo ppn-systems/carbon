@@ -4,7 +4,7 @@ using Carbon.Application.World.Actors;
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Defence;
+using Carbon.Application.World.Grounds;
 using Carbon.Application.World.Pets;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Seasons;
@@ -19,10 +19,10 @@ internal sealed class SettlementParts
 {
     public SettlementParts(WorldBlueprint built)
     {
-        this.Defence = new DefenceGrounds(built.Ground.ChunkWorld, built.Ground.BuildRights.Table, built.Ground.Flusher.MarkTileDirty, built.Dependencies.StructureCatalog.Rules.Defence);
+        this.Defence = new DefenceGrounds(built.Ground.ChunkWorld, built.Ground.BuildRights.Table, built.Ground.DirtyChunks.MarkTileDirty, built.Dependencies.StructureCatalog.Rules.Defence);
         VillageMaterializer villages = new(built.Ground.ChunkWorld, VillageBuildingCatalog.LoadEmbedded(built.Dependencies.StructureCatalog), built.Dependencies.StructureCatalog);
         this.VillageSites = new VillageSiteBuilder(
-            built.Ground.ChunkWorld, villages, built.Ground.Flusher.DirtyChunks, (tx, ty, role, sx, sy, seeded) => built.Station.VillageChests.SeedLocked(tx, ty, role, sx, sy, seeded));
+            built.Ground.ChunkWorld, villages, built.Ground.DirtyChunks.Keys, (tx, ty, role, sx, sy, seeded) => built.Station.VillageChests.SeedLocked(tx, ty, role, sx, sy, seeded));
         this.VillagerRest = new VillagerRest(built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.TileSize);
         this.VillagerSpawner = new VillagerSpawner(
             built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.Ids, built.Ground.Npcs, this.VillagerRest, built.Dependencies.TileSize, new VillagerBody(WorldDefaults.DefaultEntityRadius, WorldLayers.Npc, built.Dependencies.TickRate));
@@ -53,7 +53,7 @@ internal sealed class SettlementParts
                 lighthouses.OnPlaceRaised(kind, site);
             });
         this.Population = new WorldPopulation(
-            villagePopulation, this.Sites, built.Ground.Flusher, built.Dependencies.TileSize);
+            villagePopulation, this.Sites, built.Ground.DirtyChunks, built.Dependencies.TileSize);
         BountyProgressBook? bountyBook = built.Ground.Shared.Bounties?.Progress;
         BountyToday bountyToday = new(built.Ground.Clock, built.Dependencies.TickRate);
         BountyGoldCap bountyGoldCap = new(built.Ground.Tables, built.Character.DerivedStats);

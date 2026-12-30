@@ -17,6 +17,7 @@ using Carbon.Application.Chat;
 using Carbon.Application.Mail;
 using Carbon.Application.Social;
 using Carbon.Application.World;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.PlayerTrade;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Auctions;

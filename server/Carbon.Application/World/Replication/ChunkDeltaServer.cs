@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Core;
 using Carbon.Abstractions.World;
 using System;
 using System.Threading;
 using Carbon.Application.World.Actors;
-using Carbon.Application.World.Persistence;
 using Carbon.Contracts.Maps.Chunks.S2C;
 using Carbon.Maps.Networking;
 using Carbon.Maps.Streaming;
@@ -18,7 +18,7 @@ internal sealed class ChunkDeltaServer : IWorldChunkService
     private readonly ChunkWorld2D _chunkWorld;
     private readonly VillageSiteBuilder _villages;
     private readonly Carbon.Maps.Landmarks.GeneratedSiteStreamer _sites;
-    private readonly WorldPersistenceFlusher _flusher;
+    private readonly DirtyChunks _unsaved;
     private readonly ChunkReach _reach;
     private readonly ChunkRefusalLog _refusals;
 
@@ -28,7 +28,7 @@ internal sealed class ChunkDeltaServer : IWorldChunkService
         ChunkWorld2D chunkWorld,
         VillageSiteBuilder villages,
         Carbon.Maps.Landmarks.GeneratedSiteStreamer sites,
-        WorldPersistenceFlusher flusher,
+        DirtyChunks unsaved,
         ChunkReach reach,
         ChunkRefusalLog refusals)
     {
@@ -36,7 +36,7 @@ internal sealed class ChunkDeltaServer : IWorldChunkService
         _chunkWorld = chunkWorld;
         _villages = villages;
         _sites = sites;
-        _flusher = flusher;
+        _unsaved = unsaved;
         _reach = reach;
         _refusals = refusals;
     }
@@ -77,7 +77,7 @@ internal sealed class ChunkDeltaServer : IWorldChunkService
     {
         // A village chunk is never served before its buildings and cave portals exist (ADR-025, ADR-076).
         _villages.EnsureBuilt(chunkX, chunkY);
-        _ = _sites.EnsureForChunk(chunkX, chunkY, _flusher.DirtyChunks);
+        _ = _sites.EnsureForChunk(chunkX, chunkY, _unsaved.Keys);
         if (_chunkWorld.TryGetDelta(chunkX, chunkY, out ChunkDelta? found) &&
             found is not null &&
             found.Revision > knownRevision)

@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Adventures.Codex;
 using Carbon.Creatures;

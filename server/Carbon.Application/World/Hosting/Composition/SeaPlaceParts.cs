@@ -22,7 +22,7 @@ internal sealed class SeaPlaceParts
         SeaChestFill fill = new(
             new SeaChestRoll(built.Ground.Entropy, built.Ground.Tables, built.Creature.Creatures),
             new SeaGoldBurst(built.Character.Throws, built.Ground.Players, built.Ground.Simulation, tileSize),
-            built.Station.ChestContents, built.Ground.Flusher, built.Ground.Clock, built.Ground.Time, tileSize);
+            built.Station.ChestContents, built.Ground.DirtyChunks, built.Ground.Clock, built.Ground.Time, tileSize);
         SeaKnownPlaces known = new(
             built.Ground.ChunkWorld, built.Ground.Players, built.Ground.Simulation, built.Station.SeaLock, tileSize);
         this.Watches = new SeaWatches(

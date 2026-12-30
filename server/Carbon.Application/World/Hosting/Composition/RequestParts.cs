@@ -57,6 +57,7 @@ internal sealed class RequestParts
         this.CommandExecutor = new(
             new PlayerCommandGates(this.SurvivalRequests, built.Character.BagLocks, built.Ground.Players),
             built.Hand.Acts,
+            built.Hand.CommandActs,
             this.BuildingRequests,
             this.BuildRightsRequests,
             this.WaystoneRequests,

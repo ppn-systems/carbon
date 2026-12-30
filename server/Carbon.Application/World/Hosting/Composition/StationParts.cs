@@ -17,7 +17,7 @@ internal sealed class StationParts
     {
         // Read at each call: a reload of the game data swaps the configuration.
         int StageOf(ulong power) => built.Character.DerivedStats.Config.StagePower.GetEquivalentStage(power);
-        this.SaveTurns = new Persistence.FlushTurns();
+        this.SaveTurns = new FlushTurns();
         TraderBook traderBook = new(built.Ground.Entropy.TraderStockKey);
         TraderStockMessage traderStockMessage = new(traderBook, built.Ground.Outbound, built.Ground.Time);
         TraderCounter traderCounter = new(
@@ -27,28 +27,27 @@ internal sealed class StationParts
         this.TraderSales = new TraderSalesLedger(traderBook, built.Dependencies.TraderStock);
         FurnaceTiles furnaceTiles = new(built.Ground.ChunkWorld);
         FurnaceReach furnaceReach = new(built.Ground.LivingPlayers, built.Ground.ChunkWorld, built.Ground.BuildRights.Table, furnaceTiles);
-        this.BurningFurnaces = new BurningFurnaces(built.Ground.ChunkWorld, built.Ground.Area, built.Ground.Outbound, built.Ground.Flusher);
+        this.BurningFurnaces = new BurningFurnaces(built.Ground.ChunkWorld, built.Ground.Area, built.Ground.Outbound, built.Ground.DirtyChunks);
         this.FurnaceWatchers = new FurnaceWatchers(furnaceReach, furnaceTiles, built.Ground.Players, this.BurningFurnaces, built.Ground.Tables, built.Ground.Outbound, built.Dependencies.TickRate);
-        FurnaceChanges furnaceChanges = new(this.FurnaceWatchers, built.Ground.Flusher);
-        this.FurnaceSpill = new(furnaceTiles, built.Ground.ChunkWorld, built.Creature.GroundLoot, built.Dependencies.TileSize, built.Ground.Flusher);
-        this.FurnaceRebuild = new FurnaceRebuild(built.Ground.ChunkWorld, this.BurningFurnaces, this.FurnaceSpill, built.Ground.Tables, built.Ground.Flusher);
+        FurnaceChanges furnaceChanges = new(this.FurnaceWatchers, built.Ground.DirtyChunks);
+        this.FurnaceSpill = new(furnaceTiles, built.Ground.ChunkWorld, built.Creature.GroundLoot, built.Dependencies.TileSize, built.Ground.DirtyChunks);
+        this.FurnaceRebuild = new FurnaceRebuild(built.Ground.ChunkWorld, this.BurningFurnaces, this.FurnaceSpill, built.Ground.Tables, built.Ground.DirtyChunks);
         this.FurnaceHand = new FurnaceHand(
             furnaceReach, this.FurnaceSpill, this.BurningFurnaces, furnaceChanges, built.Ground.Tables, built.Ground.BagReplicator, built.Character.BagExchanges.WithChunkLocked);
         this.FurnaceRound = new FurnaceRound(
             furnaceTiles, this.BurningFurnaces, furnaceChanges, this.FurnaceSpill, this.FurnaceWatchers, built.Ground.Tables, built.Dependencies.TickRate);
         this.Furnaces = new FurnaceService(this.FurnaceHand, this.FurnaceWatchers, built.Character.BagLocks)
         {
-            Succeeded = command => built.Hand.Acts.TellCommand(in command),
+            Succeeded = command => built.Hand.CommandActs.TellCommand(in command),
         };
         ChestHalvesReader chestHalves = new(built.Ground.ChunkWorld);
         this.SeaLock = new SeaChestLock(chestHalves, built.Ground.Tables, built.Ground.Time);
         ChestAccess chestAccess = new(
             built.Ground.LivingPlayers, built.Ground.ChunkWorld, built.Ground.BuildRights.Table, chestHalves,
-            new CryptBossLock(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Dependencies.TileSize, WorldLayers.Monster),
-            this.SeaLock,
+            [new CryptBossLock(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Dependencies.TileSize, WorldLayers.Monster), this.SeaLock],
             built.Dependencies.WorldId);
         this.ChestWindows = new ChestWindows(built.Ground.Players, chestAccess, chestHalves, built.Ground.Outbound);
-        this.ChestContents = new ChestContents(built.Ground.ChunkWorld, chestHalves, this.ChestWindows, built.Ground.Flusher.MarkTileDirty);
+        this.ChestContents = new ChestContents(built.Ground.ChunkWorld, chestHalves, this.ChestWindows, built.Ground.DirtyChunks.MarkTileDirty);
         this.ChestSpill = new ChestSpill(this.ChestContents, this.ChestWindows, chestHalves, built.Creature.GroundLoot, built.Dependencies.TileSize);
         this.VillageChests = new VillageChestStock(this.ChestContents, built.Ground.Tables, built.Ground.Entropy, built.Ground.Clock);
         NearbyChests nearby = new(
@@ -64,7 +63,7 @@ internal sealed class StationParts
         this.Chests = new ChestService(
             this.ChestWindows, chestHand, this.ChestQuickStack, this.StorageWatchers, built.Character.BagLocks, built.Ground.Outbound)
         {
-            Succeeded = command => built.Hand.Acts.TellCommand(in command),
+            Succeeded = command => built.Hand.CommandActs.TellCommand(in command),
         };
     }
 
@@ -107,5 +106,5 @@ internal sealed class StationParts
     internal TraderSalesLedger TraderSales { get; }
 
     /// <summary>Gets the turns every save of this world runs in.</summary>
-    internal Persistence.FlushTurns SaveTurns { get; }
+    internal FlushTurns SaveTurns { get; }
 }

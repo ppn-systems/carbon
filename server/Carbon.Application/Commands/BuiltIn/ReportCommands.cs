@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
-using Carbon.Application.Chat;
+using Carbon.Application.World.Core;
 using Carbon.Contracts.Social.Commands;
 using Carbon.Contracts.Social.Notices;
 using Microsoft.Extensions.Logging;

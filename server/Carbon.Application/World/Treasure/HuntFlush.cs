@@ -3,7 +3,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Application.World.Persistence;
+using Carbon.Application.World.Core;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World.Treasure;

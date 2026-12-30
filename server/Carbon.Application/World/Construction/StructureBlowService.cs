@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Outposts;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
@@ -24,7 +23,7 @@ internal sealed class StructureBlowService(
     BuildingGrid buildings,
     WorldTables tables,
     OutboundTickBuffer outbound,
-    OutpostBanners? banners)
+    IBannerStrikes? banners)
 {
     private const float CreativeDamage = 999999f;
 

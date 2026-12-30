@@ -64,7 +64,7 @@ internal sealed class FieldParts
         this.Travel = new FastTravel.TravelRules(built.Character.SaveHolds, built.Ground.Clock, built.Dependencies.TickRate, built.Ground.Traits.IsWar, this.TravelWeariness);
         this.StationAccess = new FastTravel.StationAccess(built.Gate, built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld);
         this.WaystoneNames = new FastTravel.WaystoneNames(
-            built.Gate, built.Ground.Players, built.Ground.ChunkWorld, this.StationAccess, built.Dependencies.NameMask, built.Ground.Flusher.MarkTileDirty);
+            built.Gate, built.Ground.Players, built.Ground.ChunkWorld, this.StationAccess, built.Dependencies.NameMask, built.Ground.DirtyChunks.MarkTileDirty);
         this.TravelPlaces = new FastTravel.TravelPlaces(
             built.Gate, built.Dependencies.WorldId, built.Ground.Players, built.Ground.ChunkWorld, built.Environment.HomeBeds, this.WaystoneNames,
             built.Dependencies.Frequency);

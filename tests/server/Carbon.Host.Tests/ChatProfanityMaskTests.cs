@@ -2,6 +2,7 @@
 
 using System.IO;
 using Carbon.Application.Chat;
+using Carbon.Application.World.Core;
 using Carbon.Economy;
 using FluentAssertions;
 using Xunit;

@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Text.Json;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Quests;
 using Carbon.Application.World;
 using Carbon.Combat.Statuses.Config;

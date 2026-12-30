@@ -7,6 +7,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
+using Carbon.Application.World.Grounds;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Maps.Building;
@@ -175,7 +176,7 @@ internal sealed class RaidGround(TranscriptSink text, ManualClock clock, GameEco
     {
         for (int tick = 0; tick < seconds * Rate; tick++)
         {
-            foreach (Carbon.Application.World.Defence.DefenceBattle battle in this.World.Defence.Battles)
+            foreach (DefenceBattle battle in this.World.Defence.Battles)
             {
                 foreach (Entity monster in battle.Monsters)
                 {

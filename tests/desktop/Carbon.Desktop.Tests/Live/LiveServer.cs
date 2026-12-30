@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.World.Sinks;
+using Carbon.Application.World.Core;
 using Carbon.Simulation.Clock;
 using System;
 using System.IO;

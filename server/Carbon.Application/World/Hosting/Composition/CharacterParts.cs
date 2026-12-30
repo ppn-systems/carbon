@@ -3,6 +3,7 @@
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Commerce;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Deeds;
 using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Needs;
@@ -85,7 +86,7 @@ internal sealed class CharacterParts
             (attacker, monster, damage, killed) => this.LateDeaths.Value.OnHurt(attacker, monster, damage, killed));
         PlayerStatsSnapshotBuilder statsSnapshots = new(built.Ground.Simulation, this.Needs, built.Ground.Cooldowns, built.Dependencies.TickRate, built.Ground.Tables);
         this.Chat = new WorldChat.WorldChatService(built.Ground.Players, built.Ground.Simulation, built.Ground.Outbound, built.Ground.BagReplicator, this.DerivedStats, built.Ground.Clock, this.BagLocks);
-        this.Updates = new PlayerUpdateReplicator(built.Ground.Outbound, built.Ground.Area, statsSnapshots, this.Chat, built.Ground.Tables);
+        this.Updates = new PlayerUpdateReplicator(built.Ground.Outbound, built.Ground.Area, statsSnapshots, this.Chat.QueueLevelUpNoticeLocked, built.Ground.Tables);
         this.Power = new Progression.PowerAwardService(
             built.Ground.Simulation, this.DerivedStats, this.Updates, built.Dependencies.Rules.PowerRate);
         QuestRules quests = QuestRules.Compile(
@@ -151,7 +152,7 @@ internal sealed class CharacterParts
 
     internal Core.Late<Combat.MonsterDeath> LateDeaths { get; }
 
-    internal Core.Late<Persistence.SaveSoon> LateSaves { get; }
+    internal Core.Late<SaveSoon> LateSaves { get; }
 
     internal MonsterHitStatuses MonsterHits { get; }
 

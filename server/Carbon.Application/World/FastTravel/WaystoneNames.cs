@@ -2,7 +2,7 @@
 
 using System;
 using System.Threading;
-using Carbon.Application.Chat;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity.Characters;

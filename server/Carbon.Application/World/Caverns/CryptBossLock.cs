@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps.Building;
+using Carbon.Application.World.Storage;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Actors;
@@ -16,18 +18,21 @@ internal sealed class CryptBossLock(
     WorldSimulation simulation,
     Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
     float tileSize,
-    uint monsterLayer)
+    uint monsterLayer) : IChestLock
 {
     /// <summary>How far from the chest, in tiles, a boss still holds it.</summary>
     public const float RadiusTiles = 22f;
 
     private readonly Entity[] _overlapScratch = new Entity[32];
 
+    /// <inheritdoc />
+    public StructureKind Seals => StructureKind.CryptChest;
+
     /// <summary>
     /// Returns <see langword="true"/> if an alive boss monster is within <c>22</c> tiles of
     /// (<paramref name="tileX"/>, <paramref name="tileY"/>), locking nearby <c>CryptChest</c>s.
     /// </summary>
-    public bool IsLocked(int tileX, int tileY)
+    public bool IsShut(int tileX, int tileY)
     {
         Vector2 center = TileSpace.Middle(tileX, tileY, tileSize);
         float radius = RadiusTiles * tileSize;

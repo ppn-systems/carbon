@@ -37,7 +37,6 @@ public sealed class AreaDependencyTests
             NameTheComposition: new Dictionary<string, string>(StringComparer.Ordinal)
             {
                 ["World/AuthoritativeWorld.cs"] = TheWorld,
-                ["World/AuthoritativeWorldDependencies.cs"] = TheWorld,
                 ["World/ConnectionPort.cs"] = TheWorld,
                 ["World/WorldDirectory.cs"] = TheWorld,
                 ["World/WorldSaveRounds.cs"] = TheWorld,

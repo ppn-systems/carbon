@@ -13,7 +13,7 @@
 > - Caller edits only: `server/Carbon.Application/{Auction,Mail,Social/Vault}/**`, `server/Carbon.Application/World/{War/WarReadiness,Storage/ChestAccess,Players/PlayerRegistration}.cs`, `desktop/Carbon.Desktop.Hud/Storage/GuildVaultChest.cs`
 >
 > **Declared paths, pull request 2 (what a player does with the bag):**
-> - `server/Carbon.Application/World/{Inventory,Enchanting,Sockets}/**`, `server/Carbon.Application/World/Commerce/PlayerWalletService.cs`, `server/Carbon.Application/World/Actions/HandSlot.cs`
+> - `server/Carbon.Application/World/{Inventory,Enchanting,Sockets}/**`, `server/Carbon.Application/World/Commerce/PlayerWalletService.cs`, `server/Carbon.Application/World/Gear/HandSlot.cs`
 > - `engine/Carbon.Items/Catalog/InventorySlotRules.cs`
 > - Caller edits only: `server/Carbon.Application/World/Players/{PlayerRecovery,PlayerEntryService}.cs`, `server/Carbon.Application/World/Progression/CharacterProgressionService.cs`, `server/Carbon.Application/World/Loot/**` (one method, D9)
 >

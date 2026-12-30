@@ -7,8 +7,8 @@ using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Hosting;
-using Carbon.Application.World.Persistence;
 
 namespace Carbon.Application.World;
 
