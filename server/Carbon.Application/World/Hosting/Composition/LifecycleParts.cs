@@ -60,10 +60,14 @@ internal sealed class LifecycleParts
                 built.Environment.LuckyWheel, built.Arena.Tower.Keeper, built.Character.Chat, built.Command.Admin,
             ]);
         this.DebugStaging = new WorldDebugStaging(
-            built.Gate, built.Dependencies.TileSize, built.Ground.ChunkWorld,
-            built.Ground.Generator, built.Ground.DebugArrival,
-            hour => built.Ground.Environment.SetTimeOfDayHours(hour, built.Ground.Clock.CurrentTick, built.Dependencies.TickRate), built.Hand.PropScenes,
-            built.Ground.Tables, built.Station.FurnaceRebuild, built.Field.Fields, built.Settlement.VillagerSpawner,
+            built.Gate,
+            new DebugStart(
+                built.Dependencies.TileSize, built.Ground.ChunkWorld, built.Ground.Generator, built.Ground.DebugArrival,
+                hour => built.Ground.Environment.SetTimeOfDayHours(hour, built.Ground.Clock.CurrentTick, built.Dependencies.TickRate)),
+            new DebugScenery(
+                built.Ground.ChunkWorld, built.Hand.PropScenes,
+                new DebugFurnace(built.Ground.ChunkWorld, built.Ground.Tables, built.Station.FurnaceRebuild), built.Field.Fields,
+                built.Settlement.VillagerSpawner),
             built.Ground.Shared);
     }
 
