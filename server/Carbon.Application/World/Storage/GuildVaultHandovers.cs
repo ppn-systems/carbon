@@ -6,7 +6,6 @@ using System;
 using System.Numerics;
 using Carbon.Abstractions.Social;
 using Carbon.Application.World.Commands;
-using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Social.GuildVault;
 using Carbon.Economy.Currency;

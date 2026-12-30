@@ -1,10 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Commands;
 using Carbon.Application.World.Players;
 using Carbon.Economy.Handover;
 
-namespace Carbon.Application.World.Persistence;
+namespace Carbon.Application.World.Commands;
 
 /// <summary>
 /// What a feature says about its own handovers (ADR-182 D2): who asks, its checks, and what changes hands. Holding,

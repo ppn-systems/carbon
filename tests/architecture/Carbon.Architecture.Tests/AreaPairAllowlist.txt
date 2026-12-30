@@ -33,7 +33,6 @@ World.Defence <> World.Farming
 World.Loot <> World.Replication
 World.Needs <> World.Springs
 World.Needs <> World.StatusEffects
-World.Persistence <> World.Storage
 World.Replication <> World.WorldChat
 World.SeaPlaces <> World.Storage
 World.StatusEffects <> World.Water

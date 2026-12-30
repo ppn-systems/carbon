@@ -6,7 +6,6 @@ using Carbon.Abstractions.Auction;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Needs;
-using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Economy.Currency;
