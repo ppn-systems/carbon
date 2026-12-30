@@ -2,7 +2,6 @@
 
 using System;
 using System.Globalization;
-using System.Linq;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Cells;
@@ -68,7 +67,7 @@ internal static class TerrainShader
     private const int FinePeriod = 5;
 
     private static readonly string s_cellOffset = Number(CellOffset);
-    private static readonly string s_bayer = string.Join(", ", CellCanvasShapes.DitherOrder.ToArray().Select(step => Number(step)));
+    private static readonly string s_bayer = string.Join(", ", Array.ConvertAll(CellCanvasShapes.DitherOrder.ToArray(), step => Number(step)));
     private static readonly string s_gustRate = Number(WindField.GustRate);
     private static readonly string s_gustEast = Number(WindField.GustEast);
     private static readonly string s_gustSouth = Number(WindField.GustSouth);
