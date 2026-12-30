@@ -2,8 +2,8 @@
 
 using System.Numerics;
 using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.ItemCells;
-using Carbon.Desktop.Hud.Windows;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Crafting;

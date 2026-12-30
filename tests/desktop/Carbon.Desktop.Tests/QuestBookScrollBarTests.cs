@@ -4,6 +4,7 @@ using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Adventures.Quests.S2C;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Quests;

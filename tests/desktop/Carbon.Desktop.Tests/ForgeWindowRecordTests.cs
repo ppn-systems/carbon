@@ -6,6 +6,7 @@ using System.Numerics;
 using System.Text;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Elements;

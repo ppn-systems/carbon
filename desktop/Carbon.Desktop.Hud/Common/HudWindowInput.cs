@@ -3,7 +3,7 @@
 using System.Numerics;
 using Carbon.Contracts.Social.Parties;
 
-namespace Carbon.Desktop.Hud.Windows;
+namespace Carbon.Desktop.Hud.Common;
 
 /// <summary>
 /// One frame's input for the open window: where the pointer is, the canvas it is on, what its buttons do and the keys a

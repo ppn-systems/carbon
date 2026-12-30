@@ -11,7 +11,6 @@ using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;

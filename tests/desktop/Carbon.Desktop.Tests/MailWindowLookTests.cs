@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Mail;

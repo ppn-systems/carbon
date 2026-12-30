@@ -4,12 +4,12 @@ using Carbon.Desktop.Abstractions.Session;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Banners;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Graphics.Batching.Sprites;
 
 using System;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Windows;
 namespace Carbon.Desktop.Hud.Elements;
 
 /// <summary>The death screen panel: title, killer, gold lost and the Respawn button (ADR-031).</summary>

@@ -7,7 +7,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Maps.Building;
 
-namespace Carbon.Desktop.Hud.Windows;
+namespace Carbon.Desktop.Hud.Common;
 
 /// <summary>How far the player may walk from an NPC before the window it opened closes.</summary>
 internal static class StationNpcReach

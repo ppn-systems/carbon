@@ -6,7 +6,7 @@ using System;
 using System.Numerics;
 using Carbon.Graphics.Windowing.Input;
 
-namespace Carbon.Desktop.Hud.Windows;
+namespace Carbon.Desktop.Hud.Common;
 
 /// <summary>
 /// One window of the HUD: what it draws, where its close button and its surface are, which controls take the keyboard focus

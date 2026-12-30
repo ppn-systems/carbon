@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Common;
+
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>A window over a view the server sends: it opens with the view, closes without one and draws the last one while it fades.</summary>

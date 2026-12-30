@@ -3,7 +3,7 @@
 using System;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.Common;
 
 namespace Carbon.Desktop.Hud.Trade;
 

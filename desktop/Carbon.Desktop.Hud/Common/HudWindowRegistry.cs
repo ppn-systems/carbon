@@ -3,9 +3,8 @@
 using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Collections.Generic;
-using Carbon.Desktop.Hud.Common;
 
-namespace Carbon.Desktop.Hud.Windows;
+namespace Carbon.Desktop.Hud.Common;
 
 /// <summary>
 /// The HUD's windows, in the order they are drawn in, and the only writer of which one is open. At most one window is open;

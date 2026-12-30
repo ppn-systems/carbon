@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.ItemCells;
-using Carbon.Desktop.Hud.Windows;
 using Carbon.Items.Containers;
 using Carbon.Graphics.Batching.Common;
 

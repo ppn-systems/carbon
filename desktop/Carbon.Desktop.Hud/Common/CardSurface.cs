@@ -3,7 +3,7 @@
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 
-namespace Carbon.Desktop.Hud.ItemCells;
+namespace Carbon.Desktop.Hud.Common;
 
 /// <summary>The frame an item card is drawn on: a window's or a page's, as each of them hands it out.</summary>
 internal readonly record struct CardSurface(

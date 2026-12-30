@@ -3,8 +3,6 @@
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
@@ -13,7 +11,7 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 
-namespace Carbon.Desktop.Hud.Windows;
+namespace Carbon.Desktop.Hud.Common;
 
 /// <summary>Per-frame inputs of <see cref="HudWindow.Render"/>.</summary>
 /// <param name="World">The world read model the windows draw from.</param>

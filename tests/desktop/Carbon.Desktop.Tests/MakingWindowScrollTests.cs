@@ -2,6 +2,7 @@
 
 using Carbon.Desktop.Gameplay.Input;
 using System;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Graphics.OpenGL.Abstractions;
@@ -12,7 +13,6 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Repair;
-using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Controls;

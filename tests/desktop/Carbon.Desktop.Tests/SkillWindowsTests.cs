@@ -10,6 +10,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Character.Skills;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;

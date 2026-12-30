@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Items.Inventory;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
@@ -69,7 +70,6 @@ using Carbon.Desktop.Hud.Social.Tabs;
 using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Hud.Trade;
 using Carbon.Desktop.Hud.Travel;
-using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Networking.Codex;
 using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Configuration;

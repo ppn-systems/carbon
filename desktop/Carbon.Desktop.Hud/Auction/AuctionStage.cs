@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Elements;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Hud.ItemCells;
-using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;

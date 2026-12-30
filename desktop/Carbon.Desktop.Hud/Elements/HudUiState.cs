@@ -3,7 +3,6 @@
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Windows;
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.Configuration;

@@ -7,7 +7,7 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 
-namespace Carbon.Desktop.Hud.ItemCells;
+namespace Carbon.Desktop.Hud.Common;
 
 /// <summary>What an item card is painted with, in screen space.</summary>
 internal readonly record struct CardCanvas(

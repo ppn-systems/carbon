@@ -7,7 +7,6 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Rendering.World.Flight;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;

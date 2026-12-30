@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Travel;
 using Carbon.Desktop.Hud.Villages;

@@ -2,8 +2,8 @@
 
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Windows;
 using Carbon.Graphics.Windowing.Input;
 
 namespace Carbon.Desktop.Hud.Composition;
