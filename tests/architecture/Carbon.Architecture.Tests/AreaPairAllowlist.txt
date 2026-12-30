@@ -9,7 +9,6 @@ World.Bouts <> World.Combat
 World.Bouts <> World.Duels
 World.Caverns <> World.Storage
 World.Combat <> World.Commerce
-World.Combat <> World.Death
 World.Combat <> World.Pets
 World.Combat <> World.Projectiles
 World.Combat <> World.Props

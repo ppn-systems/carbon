@@ -5,7 +5,7 @@ using Carbon.AI.Threat;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 
-namespace Carbon.Application.World.Combat;
+namespace Carbon.Application.World.Monsters;
 
 /// <summary>Who monsters are after, as far as a player who falls goes. Call under the world lock.</summary>
 internal sealed class MonsterAggro(WorldSimulation simulation, uint monsterLayer)
