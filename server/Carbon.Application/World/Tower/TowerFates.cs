@@ -7,7 +7,7 @@ using Carbon.Contracts.Adventures.Towers;
 namespace Carbon.Application.World.Tower;
 
 /// <summary>What the rest of the tower world does to a climber's run. Call under the world lock.</summary>
-internal sealed class TowerFates(TowerRuns runs, TowerRunEnds ends, TowerClimbers climbers)
+internal sealed class TowerFates(TowerRuns runs, TowerRunEnds ends, TowerClimbers climbers) : ITowerAbandon
 {
     /// <summary>ADR-095 D4: a climber never stays dead and loses nothing; the run is lost.</summary>
     public void DieInTowerLocked(PlayerState victim)

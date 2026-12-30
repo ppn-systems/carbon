@@ -2,12 +2,11 @@
 
 using System;
 using Carbon.Application.World.Arenas;
-using Carbon.Application.World.Tower;
 
 namespace Carbon.Application.World.Players;
 
 /// <summary>Moving out of the tower or a rift ends the run; only a disconnect keeps it for a while. Under the world lock.</summary>
-internal sealed class ArenaAbandon(ArenaWayHome wayHome, TowerFates? tower, IRiftAbandon? rift)
+internal sealed class ArenaAbandon(ArenaWayHome wayHome, ITowerAbandon? tower, IRiftAbandon? rift)
 {
     /// <summary>Ends the run of a character who was moved out.</summary>
     public void LeaveRunLocked(ulong connectionId, Guid characterId)
