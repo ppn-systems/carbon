@@ -3,7 +3,7 @@
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Presence.S2C;
-using Carbon.Desktop.Networking.Replication;
+using Carbon.Desktop.Networking.Core;
 
 namespace Carbon.Desktop.Tests;
 

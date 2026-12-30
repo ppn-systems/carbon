@@ -7,7 +7,7 @@ using Carbon.Contracts.Entities.Attacks;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Progression.Skills;
 
 namespace Carbon.Desktop.Networking.Player;

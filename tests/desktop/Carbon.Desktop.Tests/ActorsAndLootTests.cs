@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Maps.Building;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Building;
 using System;
@@ -13,7 +14,6 @@ using Carbon.Contracts.Entities.Attacks.S2C;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World;

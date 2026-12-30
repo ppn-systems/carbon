@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Events;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;

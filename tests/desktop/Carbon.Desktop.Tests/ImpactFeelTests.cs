@@ -6,7 +6,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Networking.Replication;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Tests.Fakes;

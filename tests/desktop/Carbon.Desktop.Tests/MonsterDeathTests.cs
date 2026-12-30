@@ -3,7 +3,7 @@
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Networking.Replication;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Testing;

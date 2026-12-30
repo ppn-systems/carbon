@@ -17,6 +17,7 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Contracts.Entities.Skills.S2C;
 using Carbon.Desktop.Networking.Configuration;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
