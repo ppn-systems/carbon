@@ -16,33 +16,37 @@ internal static class WorldMapLegend
 {
     private const float LegendHeroSize = 12f;
 
-    private static readonly string[] s_keys =
+    // Top to bottom, then the second column: the one list of what the card explains, and in what order.
+    private static readonly Row[] s_rows =
     [
-        "world_map.legend_hero",
-        "world_map.legend_quest",
-        "world_map.legend_village",
-        "world_map.legend_shrine",
-        "world_map.legend_cave_entrance",
-        "world_map.legend_cave_exit",
-        "world_map.legend_trader",
-        "world_map.legend_smith",
-        "world_map.legend_player",
-        "world_map.legend_party",
-        "world_map.legend_monster",
-        "world_map.legend_elite",
-        "world_map.legend_boss",
-        "world_map.death_marker",
-        "world_map.legend_airship",
-        "world_map.legend_waystone",
-        "world_map.legend_home",
-        "world_map.legend_outpost_held",
-        "world_map.legend_outpost_freed",
-        "world_map.legend_inn",
-        "world_map.legend_lighthouse",
-        "world_map.legend_hotspring",
-        "world_map.legend_shipwreck",
-        "world_map.legend_sunken_temple",
+        new("world_map.legend_hero", MapMarkKind.Hero),
+        new("world_map.legend_quest", MapMarkKind.Quest),
+        Place("world_map.legend_village", MapLandmarkKind.RiverVillage),
+        Place("world_map.legend_shrine", MapLandmarkKind.MountainShrine),
+        Place("world_map.legend_cave_entrance", MapLandmarkKind.CaveEntrance),
+        Place("world_map.legend_cave_exit", MapLandmarkKind.CaveExit),
+        Figure("world_map.legend_trader", MinimapIconKind.Trader),
+        Figure("world_map.legend_smith", MinimapIconKind.Blacksmith),
+        Figure("world_map.legend_player", MinimapIconKind.Player),
+        new("world_map.legend_party", MapMarkKind.Party),
+        Figure("world_map.legend_monster", MinimapIconKind.Monster),
+        Figure("world_map.legend_elite", MinimapIconKind.MonsterElite),
+        Figure("world_map.legend_boss", MinimapIconKind.MonsterBoss),
+        new("world_map.death_marker", MapMarkKind.Death),
+        Place("world_map.legend_airship", MapLandmarkKind.Balloon),
+        new("world_map.legend_waystone", MapMarkKind.Waystone),
+        new("world_map.legend_home", MapMarkKind.HomeBed),
+        Place("world_map.legend_outpost_held", MapLandmarkKind.OutpostHeld),
+        Place("world_map.legend_outpost_freed", MapLandmarkKind.OutpostFreed),
+        Place("world_map.legend_inn", MapLandmarkKind.Inn),
+        Place("world_map.legend_lighthouse", MapLandmarkKind.Lighthouse),
+        Place("world_map.legend_hotspring", MapLandmarkKind.HotSpring),
+        Place("world_map.legend_shipwreck", MapLandmarkKind.Shipwreck),
+        Place("world_map.legend_sunken_temple", MapLandmarkKind.SunkenTemple),
     ];
+
+    /// <summary>Gets how many rows the card has.</summary>
+    public static int RowCount => s_rows.Length;
 
     public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in WorldMapLayout layout)
     {
@@ -52,38 +56,62 @@ internal static class WorldMapLegend
 
     public static void DrawGlyphs(GeometryBatch batch, in WorldMapLayout layout)
     {
-        HeroMark.Draw(batch, layout.GetLegendGlyphCenter(0), new Vector2(0f, -1f), LegendHeroSize);
-        QuestGoalGlyph.Draw(batch, layout.GetLegendGlyphCenter(1), 6f);
-        LandmarkGlyphs.Draw(batch, layout.GetLegendGlyphCenter(2), MapLandmarkKind.RiverVillage, 1f);
-        LandmarkGlyphs.Draw(batch, layout.GetLegendGlyphCenter(3), MapLandmarkKind.MountainShrine, 1f);
-        LandmarkGlyphs.Draw(batch, layout.GetLegendGlyphCenter(4), MapLandmarkKind.CaveEntrance, 1f);
-        LandmarkGlyphs.Draw(batch, layout.GetLegendGlyphCenter(5), MapLandmarkKind.CaveExit, 1f);
-        ActorGlyphs.DrawActorMarker(batch, MinimapIconKind.Trader, layout.GetLegendGlyphCenter(6), 1.32f);
-        ActorGlyphs.DrawActorMarker(batch, MinimapIconKind.Blacksmith, layout.GetLegendGlyphCenter(7), 1.32f);
-        ActorGlyphs.DrawActorMarker(batch, MinimapIconKind.Player, layout.GetLegendGlyphCenter(8), 1.32f);
-        PartyMapMarkers.Draw(batch, layout.GetLegendGlyphCenter(9), 1f);
-        ActorGlyphs.DrawActorMarker(batch, MinimapIconKind.Monster, layout.GetLegendGlyphCenter(10), 1.32f);
-        ActorGlyphs.DrawActorMarker(batch, MinimapIconKind.MonsterElite, layout.GetLegendGlyphCenter(11), 1.32f);
-        ActorGlyphs.DrawActorMarker(batch, MinimapIconKind.MonsterBoss, layout.GetLegendGlyphCenter(12), 1.0f);
-        MapPinGlyphs.DrawDeathMarker(batch, layout.GetLegendGlyphCenter(13), 4.5f);
-        LandmarkGlyphs.Draw(batch, layout.GetLegendGlyphCenter(14), MapLandmarkKind.Balloon, 1f);
-        LandmarkGlyphs.DrawWaystone(batch, layout.GetLegendGlyphCenter(15), 1f);
-        LandmarkGlyphs.DrawHomeBed(batch, layout.GetLegendGlyphCenter(16), 1f);
-        LandmarkGlyphs.Draw(batch, layout.GetLegendGlyphCenter(17), MapLandmarkKind.OutpostHeld, 1f);
-        LandmarkGlyphs.Draw(batch, layout.GetLegendGlyphCenter(18), MapLandmarkKind.OutpostFreed, 1f);
-        LandmarkGlyphs.Draw(batch, layout.GetLegendGlyphCenter(19), MapLandmarkKind.Inn, 1f);
-        LandmarkGlyphs.Draw(batch, layout.GetLegendGlyphCenter(20), MapLandmarkKind.Lighthouse, 1f);
-        LandmarkGlyphs.Draw(batch, layout.GetLegendGlyphCenter(21), MapLandmarkKind.HotSpring, 1f);
-        LandmarkGlyphs.Draw(batch, layout.GetLegendGlyphCenter(22), MapLandmarkKind.Shipwreck, 1f);
-        LandmarkGlyphs.Draw(batch, layout.GetLegendGlyphCenter(23), MapLandmarkKind.SunkenTemple, 1f);
+        for (int row = 0; row < s_rows.Length; row++)
+        {
+            DrawGlyph(batch, s_rows[row], layout.GetLegendGlyphCenter(row));
+        }
     }
 
     public static void DrawText(SpriteBatch spriteBatch, BitmapFont font, in WorldMapLayout layout)
     {
-        for (int row = 0; row < WorldMapLayout.LegendRowCount; row++)
+        for (int row = 0; row < s_rows.Length; row++)
         {
             Vector2 glyph = layout.GetLegendGlyphCenter(row);
-            spriteBatch.DrawOutlinedString(font, GameText.Get(s_keys[row]), new Vector2(glyph.X + 14f, glyph.Y - 7f), UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.CaptionScale);
+            spriteBatch.DrawOutlinedString(font, GameText.Get(s_rows[row].Key), new Vector2(glyph.X + 14f, glyph.Y - 7f), UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.CaptionScale);
         }
     }
+
+    // As the map draws the same mark, at the card's smaller size.
+    private static void DrawGlyph(GeometryBatch batch, Row row, Vector2 at)
+    {
+        if (row.Mark == MapMarkKind.Hero)
+        {
+            HeroMark.Draw(batch, at, new Vector2(0f, -1f), LegendHeroSize);
+        }
+        else if (row.Mark == MapMarkKind.Quest)
+        {
+            QuestGoalGlyph.Draw(batch, at, 6f);
+        }
+        else if (row.Mark == MapMarkKind.Actor)
+        {
+            MinimapIconKind figure = (MinimapIconKind)row.Variant;
+            ActorGlyphs.DrawActorMarker(batch, figure, at, figure == MinimapIconKind.MonsterBoss ? 1f : 1.32f);
+        }
+        else if (row.Mark == MapMarkKind.Party)
+        {
+            PartyMapMarkers.Draw(batch, at, 1f);
+        }
+        else if (row.Mark == MapMarkKind.Death)
+        {
+            MapPinGlyphs.DrawDeathMarker(batch, at, 4.5f);
+        }
+        else if (row.Mark == MapMarkKind.Waystone)
+        {
+            LandmarkGlyphs.DrawWaystone(batch, at, 1f);
+        }
+        else if (row.Mark == MapMarkKind.HomeBed)
+        {
+            LandmarkGlyphs.DrawHomeBed(batch, at, 1f);
+        }
+        else
+        {
+            LandmarkGlyphs.Draw(batch, at, (MapLandmarkKind)row.Variant, 1f);
+        }
+    }
+
+    private static Row Place(string key, MapLandmarkKind place) => new(key, MapSigns.Of(place).Mark, (byte)place);
+
+    private static Row Figure(string key, MinimapIconKind figure) => new(key, MapMarkKind.Actor, (byte)figure);
+
+    private readonly record struct Row(string Key, MapMarkKind Mark, byte Variant = 0);
 }
