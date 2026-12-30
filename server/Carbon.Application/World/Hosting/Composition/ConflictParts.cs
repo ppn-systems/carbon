@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.World.Actions;
 using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Death;
 using Carbon.Application.World.StatusEffects;
@@ -37,7 +38,7 @@ internal sealed class ConflictParts
         this.BoutStrikes = new Bouts.BoutStrike(
             built.Ground.Simulation, built.Ground.ChunkWorld.Physics, built.Character.CombatAnnouncer, built.Character.EnchantHooks,
             built.Character.IncomingDamage, built.Ground.Clock, defeat);
-        Needs.EatenMeal eaten = new(
+        EatenMeal eaten = new(
             built.Ground.Tables, built.Character.Codex, built.Hand.Consumables,
             new Needs.KitchenBonus(built.Ground.ChunkWorld, built.Ground.Simulation, built.Dependencies.TileSize),
             built.Ground.BagReplicator, built.Character.Changes);

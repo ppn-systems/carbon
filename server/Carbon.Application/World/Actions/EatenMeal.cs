@@ -1,14 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Actions;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Core;
+using Carbon.Application.World.Needs;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 
-namespace Carbon.Application.World.Needs;
+namespace Carbon.Application.World.Actions;
 
 /// <summary>What a finished meal gives, and the food it takes from the bag. Call under the world lock.</summary>
 internal sealed class EatenMeal(
