@@ -8,7 +8,6 @@ using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Auction;
 using Carbon.Desktop.Hud.Composition;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Progression.Actors;
 

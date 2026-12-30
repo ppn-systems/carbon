@@ -28,7 +28,6 @@ using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Maps.Generators;
 using Carbon.Progression.Characters;
-using Carbon.Progression.Serialization;
 using Carbon.Testing;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.Pooling;

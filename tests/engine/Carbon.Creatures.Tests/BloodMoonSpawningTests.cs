@@ -5,6 +5,7 @@ using System;
 using System.Numerics;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
+using Carbon.Creatures.Spawning;
 using Carbon.Creatures.Systems;
 using Carbon.Maps.Biomes;
 using Carbon.Testing;

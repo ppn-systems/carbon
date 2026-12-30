@@ -289,14 +289,14 @@ public sealed class ForgeSeriesTests
         Kit kit = new(level: 9);
         kit.Leave(scarce, attempts: 7);
         ItemSlot target = kit.Bag.GetSlot(TargetSlot);
-        _ = ItemEnhancementPolicy.TryGetStep(Rules, in target, out EnhancementStep? step);
+        _ = ItemEnhancementRules.TryGetStep(Rules, in target, out EnhancementStep? step);
 
         ForgeSeries.CountPayable(kit.Bag.Slots, step!, Blessed, kit.Wallet.Gold).Should().Be(7);
     }
 
     private static bool Applies(uint scroll, in ItemSlot target) =>
         scroll != 0U &&
-        ItemEnhancementPolicy.TryGetStep(Rules, in target, out EnhancementStep? row) &&
+        ItemEnhancementRules.TryGetStep(Rules, in target, out EnhancementStep? row) &&
         Rules.Enhancement.TryGetProtection(scroll, out EnhancementProtection protection) &&
         protection.AppliesTo(row);
 
@@ -343,7 +343,7 @@ public sealed class ForgeSeriesTests
         public void Leave(SeriesStop cost, int attempts)
         {
             ItemSlot target = this.Bag.GetSlot(TargetSlot);
-            _ = ItemEnhancementPolicy.TryGetStep(_economy.ItemRules, in target, out EnhancementStep? step);
+            _ = ItemEnhancementRules.TryGetStep(_economy.ItemRules, in target, out EnhancementStep? step);
             if (cost == SeriesStop.ShortOfGold)
             {
                 _ = this.Wallet.TrySpend(CurrencyKind.Gold, this.Wallet.Gold - (step!.Gold * attempts), CurrencyReason.Quest, 0UL);

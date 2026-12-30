@@ -8,7 +8,6 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Structures;
@@ -29,7 +28,6 @@ internal sealed class RaidScene(TranscriptSink text, ManualClock clock, GameEcon
     private const ulong Crowd = 6010UL;
     private const ulong Relief = 6004UL;
     private const int Rate = TestWorld.TickRate;
-
 
     private readonly RaidGround _ground = new(text, clock, economy);
 

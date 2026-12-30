@@ -2,9 +2,9 @@
 
 using System;
 using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
-using Carbon.Items.Enhancement;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Data;
 using Carbon.Maps.Settlements.Buildings;
@@ -136,7 +136,7 @@ public static class VillageChestLootRoller
             : (byte)0;
         ItemEnchantments enchants = RollEnchantments(building, item, rules, ref random);
         float durability = rules.Items.TryGet(item.Id, out ItemArchetype? archetype) && archetype is not null
-            ? ItemEnhancementPolicy.GetEffectiveMaxDurability(rules, archetype, upgradeLevel)
+            ? ItemEnhancementRules.GetEffectiveMaxDurability(rules, archetype, upgradeLevel)
             : item.MaxDurability;
 
         return stack with

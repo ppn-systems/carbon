@@ -6,10 +6,10 @@ using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Core;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Data.Registry;
-using Carbon.Progression.Serialization;
 using Carbon.Progression.Skills;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
+using Carbon.Progression.Characters;
 
 namespace Carbon.Application.World.Players;
 

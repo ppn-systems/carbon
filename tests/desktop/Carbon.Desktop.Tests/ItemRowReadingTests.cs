@@ -19,8 +19,6 @@ using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Networking.Storage;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;

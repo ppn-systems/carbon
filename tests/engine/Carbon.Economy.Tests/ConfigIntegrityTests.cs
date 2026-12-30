@@ -10,7 +10,6 @@ using Carbon.Economy.Config;
 using Carbon.Economy.Loot;
 using Carbon.Economy.Serialization;
 using Carbon.Economy.Trading;
-using Carbon.Economy.Vendor;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;

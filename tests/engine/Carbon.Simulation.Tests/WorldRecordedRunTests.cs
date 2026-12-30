@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Physics.Obstacles;
-using Carbon.Physics.Raycast;
 using Carbon.Physics.Shapes;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;

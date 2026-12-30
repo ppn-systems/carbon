@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Combat.Components;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Configuration.Catalog;

@@ -15,7 +15,6 @@ using Carbon.Creatures.Components;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Physics.Shapes;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;

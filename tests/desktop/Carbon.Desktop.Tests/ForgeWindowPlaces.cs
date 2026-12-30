@@ -2,7 +2,7 @@
 
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Sockets;
+using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Tests;
 

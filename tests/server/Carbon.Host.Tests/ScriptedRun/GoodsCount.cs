@@ -11,9 +11,7 @@ using Carbon.Abstractions.Social;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Economy.Loot;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 
 namespace Carbon.Host.Tests.ScriptedRun;
 

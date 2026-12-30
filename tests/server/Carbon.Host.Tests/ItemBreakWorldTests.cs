@@ -11,7 +11,6 @@ using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;

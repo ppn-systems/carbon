@@ -11,7 +11,6 @@ using Carbon.Application.Data.Tables.Economy;
 using Carbon.Application.Data.Tables.Identity;
 using Carbon.Contracts.Items.Mail;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Nalix.Database;
 
 namespace Carbon.Application.Data.Stores.Economy;

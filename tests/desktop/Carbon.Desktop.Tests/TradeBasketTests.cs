@@ -17,8 +17,6 @@ using Carbon.Desktop.Hud.Trade;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
 
 namespace Carbon.Desktop.Tests;
 

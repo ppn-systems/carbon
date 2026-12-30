@@ -2,7 +2,6 @@
 
 using System.Numerics;
 using Carbon.AI.Steering;
-using Carbon.AI.Systems;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;

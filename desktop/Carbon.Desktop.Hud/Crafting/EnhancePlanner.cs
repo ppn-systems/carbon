@@ -28,7 +28,7 @@ internal static class EnhancePlanner
     {
         ArgumentNullException.ThrowIfNull(rules);
         byte level = item.IsEmpty ? (byte)0 : ItemEnhancementPolicy.GetUpgradeLevel(in item);
-        if (!ItemEnhancementPolicy.TryGetStep(rules, in item, out EnhancementStep? step))
+        if (!ItemEnhancementRules.TryGetStep(rules, in item, out EnhancementStep? step))
         {
             return new EnhancePlan(null, level, default, 0, null, false, 0, 0, false, 0);
         }
@@ -41,13 +41,13 @@ internal static class EnhancePlanner
         uint scrollId = picked?.ItemId ?? 0U;
         ForgeOdds odds = ForgeOdds.Of(step.GetOdds(carried ? picked : null));
 
-        bool wearOnly = ItemEnhancementPolicy.TryGetWearOnly(rules, item.ItemId, out ItemArchetype? gear) && gear is not null;
+        bool wearOnly = ItemEnhancementRules.TryGetWearOnly(rules, item.ItemId, out ItemArchetype? gear) && gear is not null;
         long now = wearOnly
-            ? (long)MathF.Round(ItemEnhancementPolicy.GetEffectiveMaxDurability(rules, gear!, level))
-            : (long)(ItemEnhancementPolicy.GetStatMultiplier(rules, level) * 100);
+            ? (long)MathF.Round(ItemEnhancementRules.GetEffectiveMaxDurability(rules, gear!, level))
+            : (long)(ItemEnhancementRules.GetStatMultiplier(rules, level) * 100);
         long next = wearOnly
-            ? (long)MathF.Round(ItemEnhancementPolicy.GetEffectiveMaxDurability(rules, gear!, (byte)(level + 1)))
-            : (long)(ItemEnhancementPolicy.GetStatMultiplier(rules, (byte)(level + 1)) * 100);
+            ? (long)MathF.Round(ItemEnhancementRules.GetEffectiveMaxDurability(rules, gear!, (byte)(level + 1)))
+            : (long)(ItemEnhancementRules.GetStatMultiplier(rules, (byte)(level + 1)) * 100);
 
         string? reason = !nearForge ? "forge.station_missing"
             : picked is not null && !carried ? "forge.no_scroll"

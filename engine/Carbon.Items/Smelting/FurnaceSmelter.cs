@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Items.Crafting;
 using Carbon.Maps.Building.Furnaces;
 
 namespace Carbon.Items.Smelting;

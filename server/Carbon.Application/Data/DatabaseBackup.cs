@@ -12,7 +12,7 @@ namespace Carbon.Application.Data;
 
 /// <summary>
 /// Writes an online LZ4-compressed checkpoint snapshot of the running <see cref="CarbonDatabase"/> into a UTC-stamped
-/// <c>.snap</c> file and prunes older backups beyond the configured retention count (ADR-217 D4).
+/// <c>.snap</c> file and prunes older backups beyond the configured retention count (ADR-218 D4).
 /// </summary>
 public sealed partial class DatabaseBackup
 {

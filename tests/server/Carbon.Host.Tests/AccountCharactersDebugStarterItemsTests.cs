@@ -9,8 +9,6 @@ using Carbon.Contracts.Identity.SignIn;
 using Carbon.Host.Security;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Enhancement;
-using Carbon.Items.Serialization;
 using FluentAssertions;
 using Xunit;
 
@@ -39,7 +37,7 @@ public sealed class AccountCharactersDebugStarterItemsTests
             if (slot.ItemId == StarterGameCatalog.IronSword && slot.UpgradeLevel == 9)
             {
                 found = true;
-                slot.Durability.Should().Be(ItemEnhancementPolicy.GetEffectiveMaxDurability(rules, sword!, 9));
+                slot.Durability.Should().Be(ItemEnhancementRules.GetEffectiveMaxDurability(rules, sword!, 9));
             }
         }
 

@@ -21,7 +21,6 @@ using Carbon.Contracts.Maps.Travel;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Quests;
-using Carbon.Progression.Serialization;
 using Carbon.Progression.Skills;
 using Carbon.Simulation.Fishing;
 using Carbon.Testing;

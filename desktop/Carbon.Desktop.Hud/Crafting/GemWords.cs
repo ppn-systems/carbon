@@ -7,8 +7,8 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Economy.Gems;
 using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Items.Sockets;
 
 namespace Carbon.Desktop.Hud.Crafting;
 

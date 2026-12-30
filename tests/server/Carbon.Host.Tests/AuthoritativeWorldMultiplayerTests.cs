@@ -30,7 +30,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Enhancement;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
@@ -40,7 +39,6 @@ using Carbon.Maps.Settlements.Buildings;
 using Carbon.Maps.Streaming;
 using Carbon.Progression.Actors;
 using Carbon.Progression.Characters;
-using Carbon.Progression.Serialization;
 using Carbon.Progression.Skills;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
@@ -949,9 +947,9 @@ public sealed class AuthoritativeWorldMultiplayerTests
 
         TaskCompletionSource saveStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
         TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        db.AsyncWriteGate = async (table, op, ct) =>
+        db.AsyncWriteGate = async (table, _op, ct) =>
         {
-            if (table == "characters" && op == "UPDATE")
+            if (table == "characters" || table == "world_rows")
             {
                 _ = saveStarted.TrySetResult();
                 await release.Task.WaitAsync(ct).ConfigureAwait(false);

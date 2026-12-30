@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 
 namespace Carbon.Desktop.Hud.Inventory;

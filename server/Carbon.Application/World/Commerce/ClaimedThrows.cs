@@ -5,8 +5,8 @@ using System.Numerics;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Loot;
-using Carbon.Economy.Config;
 using Carbon.Economy.Currency;
+using Carbon.Economy.Death;
 using Carbon.Economy.Loot;
 using Carbon.Items.Containers;
 

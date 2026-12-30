@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using Carbon.Economy.Chests;
-using Carbon.Items.Catalog;
+using Carbon.Items.Definitions;
 
 namespace Carbon.Economy.Treasure;
 

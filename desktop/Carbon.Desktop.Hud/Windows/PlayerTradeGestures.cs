@@ -8,7 +8,6 @@ using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Economy.Trading;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Windows;

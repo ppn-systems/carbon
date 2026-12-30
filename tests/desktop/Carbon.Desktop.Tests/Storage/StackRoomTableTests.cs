@@ -145,7 +145,7 @@ public sealed class StackRoomTableTests
         two.SetSlot(0, Of(Wood, 10));
         two.SetSlot(1, Of(held, heldCount));
 
-        PlayerInventoryLayout.TrySplitStack(s_rules, two, 0, 1, quantity).Should().Be(split, name);
+        InventorySlotRules.TrySplitStack(s_rules, two, 0, 1, quantity).Should().Be(split, name);
 
         two.GetSlot(0).Quantity.Should().Be(split ? 10 - quantity : 10, name);
         two.GetSlot(1).Quantity.Should().Be(split ? heldCount + quantity : heldCount, name);

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Hud.ItemCells;
-using Carbon.Items.Sockets;
+using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Crafting;
 

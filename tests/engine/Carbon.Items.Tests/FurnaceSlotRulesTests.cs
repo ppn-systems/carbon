@@ -3,6 +3,7 @@
 using Carbon.Contracts.Items.Smelting;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Crafting;
 using Carbon.Items.Smelting;
 using Carbon.Maps.Building.Furnaces;
 using FluentAssertions;

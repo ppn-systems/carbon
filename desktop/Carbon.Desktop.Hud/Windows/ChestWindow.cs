@@ -11,7 +11,6 @@ using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Storage;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Windows;

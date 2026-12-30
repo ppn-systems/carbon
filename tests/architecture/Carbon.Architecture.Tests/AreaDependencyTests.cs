@@ -13,8 +13,8 @@ using Xunit;
 namespace Carbon.Architecture.Tests;
 
 /// <summary>
-/// ADR-215 and ADR-216: the feature areas of a project stop hanging on each other. An area is a namespace directly under
-/// the project's root namespace (for the application and the rendering also under <c>World</c>);
+/// ADR-215, ADR-216 and ADR-217: the feature areas of a project stop hanging on each other. An area is a namespace
+/// directly under the project's root namespace (for the application and the rendering also under <c>World</c>);
 /// two areas that name each other's types are a pair, and the pairs in the project's list only get fewer.
 /// </summary>
 public sealed class AreaDependencyTests
@@ -24,6 +24,7 @@ public sealed class AreaDependencyTests
     private const string Networking = "Carbon.Desktop.Networking";
     private const string Hud = "Carbon.Desktop.Hud";
     private const string Rendering = "Carbon.Desktop.Rendering";
+    private const string Serialization = "Serialization";
     private const string TheWorld = "it is the composed world or holds it: it builds the composition and drives it";
 
     private static readonly Dictionary<string, AreaRules> s_projects = new(StringComparer.Ordinal)
@@ -69,6 +70,21 @@ public sealed class AreaDependencyTests
             Composition: "Composition",
             PairList: Lists + "AreaPairAllowlist.Desktop.Rendering.txt",
             NameTheComposition: new Dictionary<string, string>(StringComparer.Ordinal)),
+        ["Carbon.AI"] = Engine("Carbon.AI"),
+        ["Carbon.Combat"] = Engine("Carbon.Combat"),
+        ["Carbon.Configuration"] = Engine("Carbon.Configuration"),
+        ["Carbon.Creatures"] = Engine("Carbon.Creatures", generated: Serialization),
+        ["Carbon.Data"] = Engine("Carbon.Data"),
+        ["Carbon.Economy"] = Engine("Carbon.Economy", generated: Serialization),
+        ["Carbon.Items"] = Engine("Carbon.Items", generated: Serialization),
+        ["Carbon.Maps"] = Engine("Carbon.Maps", pairs: true),
+        ["Carbon.Physics"] = Engine("Carbon.Physics"),
+        ["Carbon.Prediction"] = Engine("Carbon.Prediction"),
+        ["Carbon.Primitives"] = Engine("Carbon.Primitives"),
+        ["Carbon.Progression"] = Engine("Carbon.Progression", generated: Serialization),
+        ["Carbon.Simulation"] = Engine("Carbon.Simulation"),
+        ["Carbon.Social"] = Engine("Carbon.Social"),
+        ["Carbon.Survival"] = Engine("Carbon.Survival", generated: Serialization),
     };
 
     private static readonly ConcurrentDictionary<string, IReadOnlySet<Use>> s_uses = new(StringComparer.Ordinal);
@@ -78,28 +94,39 @@ public sealed class AreaDependencyTests
         string Source,
         string Root,
         string? Nest,
-        string Shared,
-        string Composition,
-        string PairList,
-        IReadOnlyDictionary<string, string> NameTheComposition);
+        string? Shared,
+        string? Composition,
+        string? PairList,
+        IReadOnlyDictionary<string, string> NameTheComposition,
+        string? Generated = null);
 
     // One file's naming of a type that stands in another area.
-    private sealed record Use(string From, string To, string File);
+    private sealed record Use(string From, string To, string File, string Type);
 
     public static TheoryData<string> Projects => [.. s_projects.Keys];
+
+    [Fact]
+    public void EveryProjectOfTheEngine_IsInTheGuard() =>
+        Violations.ShouldBeEmpty(
+            ProjectsLeftOut(RepositoryLayout.Projects.Where(project => project.Layer == "engine").Select(project => project.RootNamespace)),
+            "a project of the engine joins the guard of its areas (ADR-217 D2)");
+
+    [Fact]
+    public void Rule_WhenAProjectOfTheEngineIsNotInTheGuard_NamesIt() =>
+        Assert.Equal(["Carbon.Weather"], ProjectsLeftOut(["Carbon.Items", "Carbon.Weather"]));
 
     [Theory]
     [MemberData(nameof(Projects))]
     public void Areas_DoNotStartToNameEachOther(string project) =>
         Violations.ShouldBeEmpty(
-            NewPairs(UsesOf(project), ListedPairs(project)),
+            NewPairs(s_projects[project], UsesOf(project), ListedPairs(project)),
             "a new pair of areas that name each other (ADR-215 D4): move the piece that stands in the wrong area, or put a narrow interface where its user stands");
 
     [Theory]
     [MemberData(nameof(Projects))]
     public void PairList_NamesOnlyPairsThatStillNameEachOther(string project) =>
         Violations.ShouldBeEmpty(
-            StalePairs(UsesOf(project), ListedPairs(project)),
+            StalePairs(s_projects[project], UsesOf(project), ListedPairs(project)),
             $"a pair that is broken leaves {s_projects[project].PairList}");
 
     [Theory]
@@ -108,6 +135,20 @@ public sealed class AreaDependencyTests
         Violations.ShouldBeEmpty(
             UsesOf(project).Where(use => use.From == s_projects[project].Shared).Select(use => $"{use.File} names {use.To}"),
             "the shared area stands below the features (ADR-215 D2): give the type a narrower interface, or leave it with its area");
+
+    [Theory]
+    [MemberData(nameof(Projects))]
+    public void GeneratedArea_IsNamedOnlyForItsContext(string project) =>
+        Violations.ShouldBeEmpty(
+            UsesOf(project).Where(use => IsMoreThanTheContext(s_projects[project], use)).Select(use => $"{use.File} names {use.Type}"),
+            "from another area only the generated context is named (ADR-217 D3): give the type the area of its feature");
+
+    [Theory]
+    [MemberData(nameof(Projects))]
+    public void GeneratedArea_HoldsOnlyTheContextAndWhatItUses(string project) =>
+        Violations.ShouldBeEmpty(
+            StrangersInTheGeneratedArea(s_projects[project], Sources(s_projects[project])),
+            "the area of the generated context holds the context and what only it uses (ADR-217 D3): give the type the area of its feature");
 
     [Theory]
     [MemberData(nameof(Projects))]
@@ -129,7 +170,7 @@ public sealed class AreaDependencyTests
     {
         AreaRules rules = s_projects[project];
 
-        Assert.Equal([$"{Sample(rules, "A")} <> {Sample(rules, "B")}"], NewPairs(Uses(rules, Cycle(rules)), []));
+        Assert.Equal([$"{Sample(rules, "A")} <> {Sample(rules, "B")}"], NewPairs(rules, Uses(rules, Cycle(rules)), []));
     }
 
     [Theory]
@@ -139,8 +180,29 @@ public sealed class AreaDependencyTests
         AreaRules rules = s_projects[project];
         string pair = $"{Sample(rules, "A")} <> {Sample(rules, "B")}";
 
-        Assert.Equal([pair], StalePairs(Uses(rules, Cycle(rules).Take(1)), [pair]));
-        Assert.Empty(StalePairs(Uses(rules, Cycle(rules)), [pair]));
+        Assert.Equal([pair], StalePairs(rules, Uses(rules, Cycle(rules).Take(1)), [pair]));
+        Assert.Empty(StalePairs(rules, Uses(rules, Cycle(rules)), [pair]));
+    }
+
+    [Fact]
+    public void Rule_WhenTheGeneratedAreaAndALoaderNameEachOther_ReportsNoPair()
+    {
+        AreaRules rules = Engine("Carbon.Items", generated: Serialization);
+        IReadOnlySet<Use> uses = Uses(rules, Named(
+        [
+            "namespace Carbon.Items.Serialization; using Carbon.Items.Sets; class SetsJsonContext { Set? Document; }",
+            "namespace Carbon.Items.Sets; using Carbon.Items.Serialization; class Set { SetsJsonContext? Context; Codec? Other; }",
+            "namespace Carbon.Items.Serialization; class Codec { }",
+        ]));
+
+        Assert.Empty(NewPairs(rules, uses, []));
+        Assert.Equal(["Codec"], StrangersInTheGeneratedArea(rules, Named(
+        [
+            "namespace Carbon.Items.Serialization; class SetsJsonContext { Converter? Used; }",
+            "namespace Carbon.Items.Serialization; class Converter { }",
+            "namespace Carbon.Items.Serialization; class Codec { }",
+        ])));
+        Assert.Equal(["Codec"], uses.Where(use => IsMoreThanTheContext(rules, use)).Select(use => use.Type));
     }
 
     [Theory]
@@ -155,6 +217,39 @@ public sealed class AreaDependencyTests
             $"namespace {rules.Root}.{Sample(rules, "B")}; class Two {{ int One {{ get; set; }} int Get() => this.One; }}",
         ])));
     }
+
+    private static AreaRules Engine(string project, bool pairs = false, string? shared = null, string? composition = null, string? generated = null) =>
+        new(
+            $"engine/{project}",
+            project,
+            Nest: null,
+            Shared: shared,
+            Composition: composition,
+            PairList: pairs ? $"{Lists}AreaPairAllowlist.{project["Carbon.".Length..]}.txt" : null,
+            NameTheComposition: new Dictionary<string, string>(StringComparer.Ordinal),
+            Generated: generated);
+
+    private static IEnumerable<string> ProjectsLeftOut(IEnumerable<string> projects) => projects.Except(s_projects.Keys).Order(StringComparer.Ordinal);
+
+    // The types declared in the generated area that are neither a context nor named by another file of the area.
+    private static List<string> StrangersInTheGeneratedArea(AreaRules rules, IEnumerable<(string File, string Text)> sources)
+    {
+        if (rules.Generated is null)
+        {
+            return [];
+        }
+
+        List<SyntaxNode> area = [.. sources.Select(source => CSharpSyntaxTree.ParseText(source.Text, path: source.File).GetRoot())
+            .Where(root => Area(rules, root.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault()?.Name.ToString()) == rules.Generated)];
+        return [.. area.SelectMany(root => root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>()
+                .Where(type => type.Parent is BaseNamespaceDeclarationSyntax && !type.Identifier.ValueText.EndsWith("JsonContext", StringComparison.Ordinal))
+                .Where(type => !area.Any(other => other != root && other.DescendantNodes().OfType<SimpleNameSyntax>().Any(name => name.Identifier.ValueText == type.Identifier.ValueText)))
+                .Select(type => type.Identifier.ValueText))
+            .Order(StringComparer.Ordinal)];
+    }
+
+    private static bool IsMoreThanTheContext(AreaRules rules, Use use) =>
+        use.To == rules.Generated && !use.Type.EndsWith("JsonContext", StringComparison.Ordinal);
 
     private static string Sample(AreaRules rules, string name) => rules.Nest is null ? name : $"{rules.Nest}.{name}";
 
@@ -176,18 +271,20 @@ public sealed class AreaDependencyTests
         sources.Select((source, index) => ($"{index}.cs", source));
 
     private static List<string> ListedPairs(string project) =>
-    [
-        .. File.ReadAllLines(Path.Combine(RepositoryLayout.Root, s_projects[project].PairList))
-            .Where(line => line.Length > 0 && !line.StartsWith('#')),
-    ];
+        s_projects[project].PairList is not { } list
+            ? []
+            : [.. File.ReadAllLines(Path.Combine(RepositoryLayout.Root, list)).Where(line => line.Length > 0 && !line.StartsWith('#'))];
 
-    private static IEnumerable<string> NewPairs(IReadOnlySet<Use> uses, IEnumerable<string> listed) => Pairs(uses).Except(listed);
+    private static IEnumerable<string> NewPairs(AreaRules rules, IReadOnlySet<Use> uses, IEnumerable<string> listed) =>
+        Pairs(rules, uses).Except(listed);
 
-    private static IEnumerable<string> StalePairs(IReadOnlySet<Use> uses, IEnumerable<string> listed) => listed.Except(Pairs(uses));
+    private static IEnumerable<string> StalePairs(AreaRules rules, IReadOnlySet<Use> uses, IEnumerable<string> listed) =>
+        listed.Except(Pairs(rules, uses));
 
-    private static List<string> Pairs(IReadOnlySet<Use> uses)
+    // The area of the generated context is no partner: it has to name every document, and each loader has to name it.
+    private static List<string> Pairs(AreaRules rules, IReadOnlySet<Use> uses)
     {
-        HashSet<(string From, string To)> edges = [.. uses.Select(use => (use.From, use.To))];
+        HashSet<(string From, string To)> edges = [.. uses.Where(use => use.From != rules.Generated && use.To != rules.Generated).Select(use => (use.From, use.To))];
         return [.. edges.Where(edge => string.CompareOrdinal(edge.From, edge.To) < 0 && edges.Contains((edge.To, edge.From)))
             .Select(edge => $"{edge.From} <> {edge.To}")
             .Order(StringComparer.Ordinal)];
@@ -244,7 +341,7 @@ public sealed class AreaDependencyTests
                     string to = Area(rules, type.ContainingNamespace.ToDisplayString());
                     if (from.Length > 0 && to.Length > 0 && from != to)
                     {
-                        _ = uses.Add(new Use(from, to, tree.FilePath));
+                        _ = uses.Add(new Use(from, to, tree.FilePath, type.Name));
                     }
                 }
             }

@@ -11,7 +11,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity.Characters.S2C;
 using Carbon.Economy;
 using Carbon.Economy.Trading;
-using Carbon.Economy.Vendor;
 using Carbon.Primitives.Random;
 using Carbon.Testing;
 using FluentAssertions;

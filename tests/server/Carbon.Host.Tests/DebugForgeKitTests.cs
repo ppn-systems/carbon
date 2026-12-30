@@ -9,7 +9,6 @@ using Carbon.Contracts.Common.Wire;
 using Carbon.Host.Security;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using FluentAssertions;
 using Xunit;
 

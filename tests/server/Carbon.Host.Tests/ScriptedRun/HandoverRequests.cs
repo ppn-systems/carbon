@@ -15,7 +15,6 @@ using Carbon.Contracts.Items.Mail;
 using Carbon.Economy.Auction;
 using Carbon.Economy.Mail;
 using Carbon.Economy.Vault;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Testing;
 using FluentAssertions;

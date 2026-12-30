@@ -21,7 +21,7 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>
-/// End-to-end persistence tests for <see cref="CarbonDatabase"/> over <c>Nalix.Database</c> (ADR-217):
+/// End-to-end persistence tests for <see cref="CarbonDatabase"/> over <c>Nalix.Database</c> (ADR-218):
 /// WAL replay across reopen, online LZ4 <see cref="DatabaseBackup"/> snapshots and pruning,
 /// <see cref="DatabaseGuard"/> refusal on foreign directories, and atomic multi-table rollback.
 /// </summary>

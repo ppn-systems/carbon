@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Creatures.Spawning;
 using Carbon.Simulation.Clock;
 using System;
 using System.Linq;
@@ -19,7 +20,6 @@ using Carbon.Progression.Characters;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 using Carbon.Items.Catalog.Tools;
-using Carbon.Progression.Config;
 using Carbon.Progression.Skills;
 
 namespace Carbon.BalanceSim;
@@ -29,7 +29,7 @@ namespace Carbon.BalanceSim;
 /// <see cref="ToolUsagePolicy.EvaluateCombatStrike"/>, character stats from <see cref="CharacterStatCalculator"/>,
 /// monster stats from <see cref="MonsterScaling"/> and <see cref="MonsterRankPolicy"/>, monster armor through the real
 /// <see cref="ArmorDamageMitigation"/> on a probe entity, and the character's defense through
-/// <see cref="MitigationConfig.Mitigate"/>.
+/// <see cref="MitigationRules.Mitigate"/>.
 /// </summary>
 internal sealed class CombatModel
 {
@@ -134,7 +134,7 @@ internal sealed class CombatModel
         // the monster's armor, so it is an upper bound.
         ItemRules rules = _content.Economy.ItemRules;
         double thorns = (rules.ItemSets.Sum(loadout.Equipment).ThornsPercent +
-            rules.Gems.Sum(rules, loadout.Equipment, 0)[GemStat.ThornsPercent]) * 0.01d;
+            rules.Gems.Sum(rules.Items, loadout.Equipment, 0)[GemStat.ThornsPercent]) * 0.01d;
         double reflected = thorns <= 0d ? 0d : thorns * this.IncomingDamagePerSecond(def, in monster, MonsterRank.Normal, in stats);
         double plain = monster.MaxHealth / Math.Max(1e-3, this.DamagePerSecond(loadout, in stats, monster.Armor) + reflected);
 
@@ -152,7 +152,7 @@ internal sealed class CombatModel
         }
 
         double execute = enchants.SumEffect(weapon.Enchantments, EnchantEffect.ExecuteDamagePercent) +
-            rules.Gems.Sum(rules, loadout.Equipment, 0)[GemStat.ExecuteDamagePercent];
+            rules.Gems.Sum(rules.Items, loadout.Equipment, 0)[GemStat.ExecuteDamagePercent];
         // What a blow of one damage becomes while the target is healthy, and once it is nearly dead.
         float healthy = WeaponEnchantDamage.Scale(1f, (float)bane, (float)execute, health: 1f, maxHealth: 1f);
         float nearlyDead = WeaponEnchantDamage.Scale(1f, (float)bane, (float)execute, health: 0f, maxHealth: 1f);

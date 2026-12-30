@@ -3,7 +3,6 @@
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Smelting;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Data;

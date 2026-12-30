@@ -12,7 +12,6 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Economy;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Primitives.Random;
 using Carbon.Progression.Actors;

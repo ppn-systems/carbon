@@ -9,16 +9,14 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
-using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
+using FluentAssertions;
+using Xunit;
+using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Worlds;
 using Carbon.Testing;
-using FluentAssertions;
-using Xunit;
 
 namespace Carbon.Host.Tests;
 

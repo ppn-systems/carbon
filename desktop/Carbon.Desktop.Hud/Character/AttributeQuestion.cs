@@ -8,7 +8,6 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
-using Carbon.Progression.Characters;
 using Carbon.Progression.Config;
 
 namespace Carbon.Desktop.Hud.Character;

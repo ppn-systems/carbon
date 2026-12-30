@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Common;
 using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
 
 namespace Carbon.Items.Catalog;
 
@@ -85,7 +86,7 @@ public static class InventorySlotRules
         Span<ItemSlot> beforeSnap = stackalloc ItemSlot[before.Length];
         before.CopyTo(beforeSnap);
 
-        if (!PlayerInventoryLayout.TryMoveOrEquipSlot(rules, inventory, fromSlot, toSlot))
+        if (!InventorySlotRules.TryMoveOrEquipSlot(rules, inventory, fromSlot, toSlot))
         {
             return OpStatus.Invalid;
         }
@@ -116,7 +117,7 @@ public static class InventorySlotRules
         }
 
         modified.Clear();
-        if (!PlayerInventoryLayout.TrySplitStack(rules, inventory, fromSlot, toSlot, quantity))
+        if (!InventorySlotRules.TrySplitStack(rules, inventory, fromSlot, toSlot, quantity))
         {
             return OpStatus.Invalid;
         }
@@ -165,5 +166,92 @@ public static class InventorySlotRules
         modified.Clear();
         modified.Add((slotIndex, remainder));
         return OpStatus.Ok;
+    }
+
+    /// <summary>
+    /// Validates whether <paramref name="slot"/> may occupy <paramref name="slotIndex"/> (ADR-080: equip level locks retired).
+    /// </summary>
+    public static bool CanAcceptSlotItem(ItemRules rules, int slotIndex, in ItemSlot slot)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        EquipmentSlotKind required = PlayerInventoryLayout.GetRequiredEquipKind(slotIndex);
+        if (required == EquipmentSlotKind.None || slot.IsEmpty)
+        {
+            return true;
+        }
+
+        if (!rules.Items.TryGet(slot.ItemId, out ItemArchetype? def))
+        {
+            return false;
+        }
+
+        // Rings and amulets fit either accessory slot.
+        return def.EquipSlot == required || (PlayerInventoryLayout.IsAccessoryKind(required) && PlayerInventoryLayout.IsAccessoryKind(def.EquipSlot));
+    }
+
+    /// <summary>
+    /// Moves, merges, swaps, or equips between <paramref name="fromSlot"/> and <paramref name="toSlot"/>
+    /// while strictly enforcing armor slot constraints (<c>36..39</c>).
+    /// </summary>
+    public static bool TryMoveOrEquipSlot(ItemRules rules, InventoryContainer inventory, int fromSlot, int toSlot)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        ArgumentNullException.ThrowIfNull(inventory);
+        if (fromSlot == toSlot ||
+            (uint)fromSlot >= (uint)inventory.Capacity ||
+            (uint)toSlot >= (uint)inventory.Capacity)
+        {
+            return false;
+        }
+
+        ItemSlot source = inventory.GetSlot(fromSlot);
+        if (source.IsEmpty)
+        {
+            return false;
+        }
+
+        ItemSlot target = inventory.GetSlot(toSlot);
+        if (!CanAcceptSlotItem(rules, toSlot, in source) || !CanAcceptSlotItem(rules, fromSlot, in target))
+        {
+            return false;
+        }
+
+        int maxStack = rules.GetMaxStackSize(source.ItemId);
+        return inventory.TryMoveOrSwap(fromSlot, toSlot, maxStack);
+    }
+
+    /// <summary>
+    /// Moves <paramref name="quantity"/> units of the stack in bag slot <paramref name="fromSlot"/> into bag slot
+    /// <paramref name="toSlot"/>, which must be empty or hold the same stackable item with room for all of them.
+    /// <paramref name="quantity"/> must leave at least one unit behind (moving the whole stack is a move).
+    /// Quantity is conserved: nothing is created or destroyed.
+    /// </summary>
+    /// <returns><see langword="true"/> when the split was applied; otherwise nothing changed.</returns>
+    public static bool TrySplitStack(ItemRules rules, InventoryContainer inventory, int fromSlot, int toSlot, int quantity)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        ArgumentNullException.ThrowIfNull(inventory);
+        int bagCap = Math.Min(PlayerInventoryLayout.BagLimit, inventory.Capacity);
+        if (fromSlot == toSlot || (uint)fromSlot >= (uint)bagCap || (uint)toSlot >= (uint)bagCap)
+        {
+            return false;
+        }
+
+        ItemSlot source = inventory.GetSlot(fromSlot);
+        if (source.IsEmpty || !source.IsStackable || quantity <= 0 || quantity >= source.Quantity)
+        {
+            return false;
+        }
+
+        ItemSlot target = inventory.GetSlot(toSlot);
+        // All of the units or none: a slot without room for every one of them is in the way.
+        if (!target.IsEmpty && StackTransfer.Room(in target, in source, rules.GetMaxStackSize(source.ItemId)) < quantity)
+        {
+            return false;
+        }
+
+        inventory.SetSlot(fromSlot, source with { Quantity = source.Quantity - quantity });
+        inventory.SetSlot(toSlot, target.IsEmpty ? source with { Quantity = quantity } : target.MergeWith(in source, quantity));
+        return true;
     }
 }

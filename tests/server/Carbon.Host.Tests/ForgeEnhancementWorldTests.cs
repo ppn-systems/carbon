@@ -18,7 +18,6 @@ using Carbon.Handlers.Items;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enhancement;
-using Carbon.Items.Serialization;
 using Carbon.Progression.Achievements;
 using Carbon.Testing;
 using FluentAssertions;

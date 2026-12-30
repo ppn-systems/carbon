@@ -7,10 +7,10 @@ using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
-using Carbon.Items.Enhancement;
 
 namespace Carbon.Application.World.Admin;
 
@@ -49,7 +49,7 @@ internal sealed class AdminGear(
                 continue;
             }
 
-            float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(tables.ItemRules, def, slot.UpgradeLevel);
+            float max = ItemEnhancementRules.GetEffectiveMaxDurability(tables.ItemRules, def, slot.UpgradeLevel);
             if (slot.Durability < max)
             {
                 inv.SetSlot(i, slot with { Durability = max });

@@ -10,7 +10,6 @@ using Carbon.Contracts.Social.GuildVault;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Handover;
 using Carbon.Economy.Vault;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Streaming;

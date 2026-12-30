@@ -8,7 +8,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
-using Carbon.Items.Enhancement;
 
 namespace Carbon.Application.World.Enchanting;
 
@@ -71,7 +70,7 @@ internal sealed class SelfMendingGear(WorldTables tables, BagReplicator replicat
             return;
         }
 
-        float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(tables.ItemRules, def, slot.UpgradeLevel);
+        float max = ItemEnhancementRules.GetEffectiveMaxDurability(tables.ItemRules, def, slot.UpgradeLevel);
         if (slot.Durability >= max)
         {
             return;

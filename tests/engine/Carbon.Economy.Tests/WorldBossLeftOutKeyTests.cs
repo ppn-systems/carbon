@@ -3,7 +3,7 @@
 using System;
 using System.IO;
 using Carbon.Economy.WorldBoss;
-using Carbon.Items.Catalog;
+using Carbon.Items.Definitions;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

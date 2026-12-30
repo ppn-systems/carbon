@@ -11,10 +11,9 @@ using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Progression.Characters;
-using Carbon.Progression.Config;
 using Carbon.Progression.Races;
+using Carbon.Progression.Config;
 
 namespace Carbon.Application.Identity;
 

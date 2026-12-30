@@ -10,8 +10,6 @@ using Carbon.Application.Data.Tables.Social;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.GuildVault;
 using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
 using Nalix.Database;
 
 namespace Carbon.Application.Data.Stores.Social;

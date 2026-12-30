@@ -12,7 +12,6 @@ using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Progression.Skills;
 using FluentAssertions;

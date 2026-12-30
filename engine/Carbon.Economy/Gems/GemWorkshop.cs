@@ -4,7 +4,6 @@ using System;
 using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Sockets;
 using Carbon.Primitives.Random;
 
 namespace Carbon.Economy.Gems;

@@ -14,8 +14,6 @@ using Carbon.Contracts.Items.Mail;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.GuildVault;
 using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
 using Carbon.Social.Guilds;
 using FluentAssertions;
 using Xunit;

@@ -17,7 +17,6 @@ using Carbon.Economy;
 using Carbon.Economy.Config;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
-using Carbon.Items.Catalog;
 using Carbon.Items.Components;
 using Carbon.Items.Containers;
 using Carbon.Items.Systems;

@@ -15,7 +15,6 @@ using Carbon.Creatures.Spawning.Config;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Caverns.Motherlodes;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props;

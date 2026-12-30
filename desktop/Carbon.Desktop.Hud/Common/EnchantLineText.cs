@@ -3,6 +3,7 @@
 using System;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 

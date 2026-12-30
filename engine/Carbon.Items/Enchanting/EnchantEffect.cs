@@ -5,7 +5,7 @@ namespace Carbon.Items.Enchanting;
 /// <summary>
 /// The game hook an enchant feeds (ADR-052). Values in <c>enchantments.json</c> are in the unit named here; every hook
 /// reads the summed value of the lines on the item, or of everything the player wields and wears
-/// (<see cref="EnchantProfile"/>). Hooks live in existing systems only: nothing here adds a new mechanic.
+/// (<c>EnchantProfile</c>). Hooks live in existing systems only: nothing here adds a new mechanic.
 /// </summary>
 public enum EnchantEffect : byte
 {

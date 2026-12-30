@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using FluentAssertions;
 using Xunit;

@@ -11,7 +11,6 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
-using Carbon.Items.Enchanting;
 using FluentAssertions;
 using Xunit;
 

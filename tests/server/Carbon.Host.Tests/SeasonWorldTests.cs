@@ -22,7 +22,6 @@ using Carbon.Contracts.Social.Notices;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Worlds;
 using Carbon.Simulation.ECS;
 using Carbon.Testing;

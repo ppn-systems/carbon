@@ -7,7 +7,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Days;
-using Carbon.Items.Catalog;
+using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;

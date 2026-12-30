@@ -45,7 +45,7 @@
         <Compile Include="$(MSBuildThisFileDirectory)shared/TickClock.cs" Link="shared/TickClock.cs" />
     </ItemGroup>
 
-    <!-- Data stores and CarbonDatabase: only the tests that start a world or a service need them (ADR-111, ADR-217). -->
+    <!-- Data stores and CarbonDatabase: only the tests that start a world or a service need them (ADR-111, ADR-218). -->
     <ItemGroup Condition="'$(MSBuildProjectName)' == 'Carbon.Host.Tests' Or '$(MSBuildProjectName)' == 'Carbon.Desktop.Tests'">
         <Using Include="Carbon.Application.Data" />
         <Using Include="Carbon.Application.Data.Stores.Economy" />

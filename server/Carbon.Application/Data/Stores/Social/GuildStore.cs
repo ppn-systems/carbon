@@ -46,12 +46,25 @@ public sealed class GuildStore
             List<GuildRecord> guilds = [];
             foreach (GuildTable g in snap.Scan<Guid, GuildTable>())
             {
+                List<Carbon.Social.Guilds.GuildMember> members =
+                    membersByGuild.TryGetValue(g.GuildId, out List<Carbon.Social.Guilds.GuildMember>? list) ? list : [];
+                if (members.Count > 1)
+                {
+                    members.Sort(static (a, b) =>
+                    {
+                        long aj = a.JoinedUnixSeconds <= 0 ? long.MaxValue : a.JoinedUnixSeconds;
+                        long bj = b.JoinedUnixSeconds <= 0 ? long.MaxValue : b.JoinedUnixSeconds;
+                        int cmp = aj.CompareTo(bj);
+                        return cmp != 0 ? cmp : a.CharacterId.CompareTo(b.CharacterId);
+                    });
+                }
+
                 guilds.Add(new GuildRecord(
                     g.GuildId,
                     g.Name,
                     g.Tag,
                     DateTimeOffset.FromUnixTimeMilliseconds(g.CreatedAtMs),
-                    membersByGuild.TryGetValue(g.GuildId, out List<Carbon.Social.Guilds.GuildMember>? list) ? list : [],
+                    members,
                     g.Notice,
                     g.Renown));
             }
@@ -60,10 +73,15 @@ public sealed class GuildStore
         }));
     }
 
+    internal Action<GuildRecord>? OnSaveGuild { get; set; }
+
+    internal Action<Guid>? OnDeleteGuild { get; set; }
+
     /// <summary>Upserts a guild and replaces its member list in one transaction.</summary>
     public Task SaveGuildAsync(GuildRecord guild, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(guild);
+        this.OnSaveGuild?.Invoke(guild);
         return _database.WriteAsync("guilds", "UPSERT", (db: _database, guild), static (tx, state) =>
         {
             GuildRecord g = state.guild;
@@ -116,8 +134,10 @@ public sealed class GuildStore
     }
 
     /// <summary>Deletes a guild along with its members, applications, vault slots, and vault log.</summary>
-    public Task DeleteGuildAsync(Guid guildId, CancellationToken ct = default) =>
-        _database.WriteAsync("guilds", "DELETE", guildId, static (tx, id) =>
+    public Task DeleteGuildAsync(Guid guildId, CancellationToken ct = default)
+    {
+        this.OnDeleteGuild?.Invoke(guildId);
+        return _database.WriteAsync("guilds", "DELETE", guildId, static (tx, id) =>
         {
             _ = tx.Table<Guid, GuildMemberTable>().ExecuteDeleteByIndex(GuildMemberTable.IndexByGuildId, id);
             _ = tx.Table<ulong, GuildApplication>().ExecuteDeleteByIndex(GuildApplication.IndexByGuildId, id);
@@ -125,4 +145,5 @@ public sealed class GuildStore
             _ = tx.Table<ulong, GuildVaultLog>().ExecuteDeleteByIndex(GuildVaultLog.IndexByGuildId, id);
             _ = tx.Table<Guid, GuildTable>().Delete(id);
         }, ct);
+    }
 }

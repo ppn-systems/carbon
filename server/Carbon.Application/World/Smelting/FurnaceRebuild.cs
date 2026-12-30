@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Application.World.Core;
 using Carbon.Contracts.Maps.Building;
+using Carbon.Items.Crafting;
 using Carbon.Items.Smelting;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Structures;

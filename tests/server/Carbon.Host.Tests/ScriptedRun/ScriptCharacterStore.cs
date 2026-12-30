@@ -17,7 +17,7 @@ internal sealed class ScriptCharacterStore : IDisposable
     {
         _db.BeforeWriteHook = (table, _) =>
         {
-            if (table == "characters" && _refuse)
+            if ((table == "characters" || table == "world_rows") && _refuse)
             {
                 _refuse = false;
                 text.Note("store refused", 1);
@@ -31,9 +31,18 @@ internal sealed class ScriptCharacterStore : IDisposable
                 text.Note("stored", record with { UpdatedAtUtc = default });
             }
         };
+        _db.WorldRows.AfterCommitHook = commit =>
+        {
+            foreach (CharacterRecord record in commit.Characters.OrderBy(r => r.Name, StringComparer.Ordinal))
+            {
+                text.Note("stored", record with { UpdatedAtUtc = default });
+            }
+        };
     }
 
     public CharacterStore Store => _db.Characters;
+
+    public WorldRowsStore WorldRows => _db.WorldRows;
 
     public void RefuseNext() => _refuse = true;
 

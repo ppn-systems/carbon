@@ -2,7 +2,6 @@
 
 using System;
 using System.Globalization;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
 namespace Carbon.ScreenshotTool.Previews;

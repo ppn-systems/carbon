@@ -47,7 +47,7 @@ internal sealed class LifecycleScene(TranscriptSink text, ManualClock clock)
         {
             RiftStore = TestWorld.EphemeralDatabase.Rift,
             CharacterStore = characters.Store,
-            WorldRows = TestWorld.EphemeralDatabase.WorldRows,
+            WorldRows = characters.WorldRows,
             Economy = data.Economy,
             NeedsConfig = data.Needs,
             FoodCatalog = data.Food,

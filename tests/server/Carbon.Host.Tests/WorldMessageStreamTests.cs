@@ -23,11 +23,9 @@ using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
 using Carbon.Economy;
 using Carbon.Host.Tests.ScriptedRun;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Rift;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
@@ -541,13 +539,12 @@ public sealed partial class WorldMessageStreamTests
         {
             PartyFixture.FakeNotices said = new();
             PartyParts service = new(new PartyRules(), new PartyFixture.FakeSink(), said, static _ => "skyhaven", time: _clock);
-            using CarbonDatabase socialDb = CarbonDatabase.CreateInMemory();
-            RiftStore rifts = socialDb.Rift;
-            TowerStore towers = socialDb.Tower;
+            RiftStore rifts = _db.Rift;
+            TowerStore towers = _db.Tower;
             WorldDirectory directory = TestWorld.CreateDirectory(this.Sink, d => d with
             {
                 CharacterStore = _characters,
-                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
+                WorldRows = _db.WorldRows,
                 Economy = s_economy.Value,
                 Entropy = TestGameplayEntropy.Create(111UL),
                 RiftStore = rifts,

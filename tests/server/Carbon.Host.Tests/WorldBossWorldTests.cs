@@ -17,7 +17,6 @@ using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Creatures.Bounties;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Progression.Achievements;

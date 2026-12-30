@@ -9,7 +9,7 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Common;
-using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Inventory;

@@ -21,7 +21,6 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Items.Catalog;
-using Carbon.Items.Sockets;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
@@ -92,7 +91,7 @@ public sealed class WindowFocusControlsTests : IDisposable
     {
         EnhancementTable table = _items.Rules.Enhancement;
         ItemSlot sword = new(StarterGameCatalog.IronSword, 1, UpgradeLevel: table.DestroyMinLevel);
-        ItemEnhancementPolicy.TryGetStep(_items.Rules, in sword, out EnhancementStep? step).Should().BeTrue();
+        ItemEnhancementRules.TryGetStep(_items.Rules, in sword, out EnhancementStep? step).Should().BeTrue();
         int choice = Enumerable.Range(0, table.Protections.Length).First(i => table.Protections[i].AppliesTo(step!));
         _world.Inventory[0] = sword;
         _world.Inventory[10] = new ItemSlot(table.Protections[choice].ItemId, 1);

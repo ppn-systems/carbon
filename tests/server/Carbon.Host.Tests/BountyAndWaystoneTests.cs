@@ -21,7 +21,6 @@ using Carbon.Economy.Bounties;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Worlds;
 using Carbon.Testing;
 using FluentAssertions;

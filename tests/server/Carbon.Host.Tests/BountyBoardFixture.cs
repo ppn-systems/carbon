@@ -10,16 +10,14 @@ using Carbon.Application.World;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Players;
+using Carbon.Contracts.Maps.Building;
+using Carbon.Primitives.Random;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
-using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
-using Carbon.Primitives.Random;
-using Carbon.Testing;
 using FluentAssertions;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 

@@ -8,7 +8,6 @@ using Carbon.Contracts.Entities.Skills;
 using Carbon.Progression.Characters;
 using FluentAssertions;
 using Xunit;
-using Carbon.Progression.Serialization;
 
 namespace Carbon.Progression.Tests;
 

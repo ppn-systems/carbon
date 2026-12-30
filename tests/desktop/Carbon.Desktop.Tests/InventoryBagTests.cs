@@ -3,7 +3,6 @@
 using System;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Player;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using FluentAssertions;
 using Xunit;

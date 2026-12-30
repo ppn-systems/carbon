@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
 
 namespace Carbon.Items.Containers;
 

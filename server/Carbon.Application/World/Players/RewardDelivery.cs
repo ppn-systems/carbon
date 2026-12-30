@@ -3,7 +3,6 @@
 using System;
 using Carbon.Application.World.Core;
 using Carbon.Economy.Currency;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
 namespace Carbon.Application.World.Players;

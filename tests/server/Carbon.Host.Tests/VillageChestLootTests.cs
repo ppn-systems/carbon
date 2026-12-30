@@ -16,7 +16,6 @@ using Carbon.Economy.Chests;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;

@@ -9,10 +9,7 @@ using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Inventory;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -315,9 +312,9 @@ public sealed class AuctionTests
         (await f.RunAsync(Ann, AuctionRequestKind.Cancel, id).ConfigureAwait(true)).Should().Be(Ok);
         f.World.DefaultWorld.TrySnapshotAndLeaveForTransfer(Ann, out CharacterRecord? left, out _, out _).Should().BeTrue();
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
-        Carbon.Items.Serialization.InventoryBinaryCodec.TryDeserializeInto(left!.InventoryBlob, bag).Should().BeTrue();
+        Carbon.Items.Containers.InventoryBinaryCodec.TryDeserializeInto(left!.InventoryBlob, bag).Should().BeTrue();
         bag.SetSlot(0, new ItemSlot(f.Sword, 1, 999UL, 5f));
-        f.Enter(Ann, left with { InventoryBlob = Carbon.Items.Serialization.InventoryBinaryCodec.Serialize(bag) });
+        f.Enter(Ann, left with { InventoryBlob = Carbon.Items.Containers.InventoryBinaryCodec.Serialize(bag) });
 
         (await f.RunAsync(Ann, AuctionRequestKind.Claim, id).ConfigureAwait(true)).Should().Be(AuctionResultCode.BagFull);
         f.Bag(Ann).Should().HaveCount(PlayerInventoryLayout.BagLimit);

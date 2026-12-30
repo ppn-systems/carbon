@@ -6,7 +6,7 @@ using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Items.Catalog;
+using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 
 namespace Carbon.Desktop.Hud.Chat.Autocomplete;

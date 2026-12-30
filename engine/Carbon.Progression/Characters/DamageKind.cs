@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Progression.Config;
+
 namespace Carbon.Progression.Characters;
 
 /// <summary>Which rating mitigates a hit: <see cref="StatBlock.Defense"/> or <see cref="StatBlock.MagicResist"/>.</summary>

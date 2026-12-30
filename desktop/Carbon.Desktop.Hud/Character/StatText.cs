@@ -4,7 +4,7 @@ using System.Text;
 using System;
 using Carbon.Contracts.Entities.Growth;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Progression.Characters;
+using Carbon.Progression.Config;
 
 namespace Carbon.Desktop.Hud.Character;
 

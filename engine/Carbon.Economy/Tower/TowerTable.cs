@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Carbon.Economy.Serialization;
-using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Items.Tower;
 using Carbon.Primitives.Validation;

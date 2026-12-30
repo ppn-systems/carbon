@@ -3,7 +3,6 @@
 using System.Numerics;
 using Carbon.Maps.Hydrology;
 using Carbon.Physics.Obstacles;
-using Carbon.Physics.Raycast;
 using Carbon.Physics.Shapes;
 
 namespace Carbon.Maps.Streaming;

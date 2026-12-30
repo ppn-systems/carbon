@@ -3,6 +3,7 @@
 using System;
 using System.IO;
 using Carbon.Items.Catalog;
+using Carbon.Items.Definitions;
 using Carbon.Items.LuckyWheel;
 using FluentAssertions;
 using Xunit;

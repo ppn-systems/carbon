@@ -54,7 +54,7 @@ internal sealed class SurvivalTestWorld
     public Entity SpawnPlayer(float food = -1f, float health = 100f)
     {
         Entity entity = this.World.SpawnEntity(Vector2.Zero);
-        NeedsComponent needs = NeedsComponent.CreateFull(this.Config);
+        NeedsComponent needs = this.Config.CreateFullNeeds();
         if (food >= 0f)
         {
             needs.Food = food;

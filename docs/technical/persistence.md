@@ -1,6 +1,6 @@
 # Persistence
 
-A server keeps its data in `Nalix.Database`, stored in the directory named by `CARBON_DB_DIR` (default `carbon_db`, `/data/db` in Docker) ([ADR-217](../adr/ADR-217-nalix-database-and-server-consolidation.md)).
+A server keeps its data in `Nalix.Database`, stored in the directory named by `CARBON_DB_DIR` (default `carbon_db`, `/data/db` in Docker) ([ADR-218](../adr/ADR-218-nalix-database-and-server-consolidation.md)).
 
 ## Schema
 

@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.AI.Navigation;
-using Carbon.AI.Systems;
 using Carbon.Maps.Navigation;
 
 namespace Carbon.AI.Steering;

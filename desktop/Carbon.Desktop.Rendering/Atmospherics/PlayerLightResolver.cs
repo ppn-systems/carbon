@@ -7,7 +7,7 @@ using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;

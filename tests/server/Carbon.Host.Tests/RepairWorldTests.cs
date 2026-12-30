@@ -21,7 +21,6 @@ using Carbon.Economy;
 using Carbon.Economy.Repair;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Building;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;

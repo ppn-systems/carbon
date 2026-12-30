@@ -21,7 +21,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
-using Carbon.Items.Sockets;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -65,7 +64,7 @@ public sealed class ForgeWindowRecordTests : IDisposable
     {
         EnhancementTable table = _items.Rules.Enhancement;
         ItemSlot sword = new(StarterGameCatalog.IronSword, 1, UpgradeLevel: table.DestroyMinLevel);
-        ItemEnhancementPolicy.TryGetStep(_items.Rules, in sword, out EnhancementStep? step).Should().BeTrue();
+        ItemEnhancementRules.TryGetStep(_items.Rules, in sword, out EnhancementStep? step).Should().BeTrue();
         this.Stock(step!);
         _world.Inventory[0] = sword;
         _world.Inventory[1] = sword with { UpgradeLevel = (byte)(sword.UpgradeLevel - 1) };
@@ -271,7 +270,7 @@ public sealed class ForgeWindowRecordTests : IDisposable
             names[Kind(kind)] = $"kind{(int)kind}";
         }
 
-        for (int level = 1; level <= Carbon.Items.Sockets.Gem.Levels; level++)
+        for (int level = 1; level <= Carbon.Items.Containers.Gem.Levels; level++)
         {
             names[Level(level)] = $"level{level}";
         }

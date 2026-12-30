@@ -31,7 +31,7 @@ using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
 using Carbon.Progression.Quests;
 using Carbon.Simulation.ECS;
-using Carbon.Simulation.ECS.Systems;
+using Carbon.Simulation.World;
 
 namespace Carbon.Host.Tests;
 

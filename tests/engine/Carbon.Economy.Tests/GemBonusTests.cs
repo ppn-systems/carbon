@@ -3,7 +3,6 @@
 using Carbon.Items.Containers;
 using Carbon.Items.Catalog;
 using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
 using Carbon.Progression.Characters;
 using FluentAssertions;
 using Xunit;

@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
 
 namespace Carbon.Items.Crafting;
 

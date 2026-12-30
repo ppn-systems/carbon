@@ -4,7 +4,7 @@ using System.Numerics;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Sockets;
+using Carbon.Items.Containers;
 using static Carbon.Desktop.Hud.Crafting.SocketLayout;
 
 namespace Carbon.Desktop.Hud.Crafting;

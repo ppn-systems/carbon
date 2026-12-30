@@ -20,8 +20,6 @@ using Carbon.Contracts.Social.GuildVault;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Economy.Vault;
 using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Data;

@@ -10,8 +10,6 @@ using Carbon.Application.Data.Tables.Economy;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
 using Nalix.Database;
 
 namespace Carbon.Application.Data.Stores.Economy;

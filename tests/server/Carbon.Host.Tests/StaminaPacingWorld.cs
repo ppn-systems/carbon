@@ -15,17 +15,14 @@ using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Progression.Characters;
-using Carbon.Progression.Serialization;
 using Carbon.Simulation.ECS;
-using Carbon.Testing;
 using FluentAssertions;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 

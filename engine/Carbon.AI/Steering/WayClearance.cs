@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.AI.Systems;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Shapes;
 using Carbon.Simulation.World;

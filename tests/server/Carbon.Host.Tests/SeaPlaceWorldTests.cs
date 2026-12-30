@@ -254,7 +254,7 @@ public sealed class SeaPlaceWorldTests : IDisposable
     private async Task<(JourneyWorlds Worlds, SeaSites Sites, PlaceSite Site)> ArriveAsync()
     {
         JourneyWorlds worlds = await JourneyWorlds.StartAsync(
-            configure: d => d with { Economy = s_economy, Time = _time, ChunkDeltaStore = _deltas, WorldRows = TestWorld.EphemeralDatabase.WorldRows })
+            configure: d => d with { Economy = s_economy, Time = _time, ChunkDeltaStore = _deltas, CharacterStore = _db.Characters, WorldRows = _db.WorldRows })
             .ConfigureAwait(true);
         SeaSites sites = ((IPlaceWorld)worlds.World.Chunks.Generator).Places.OfType<SeaSites>().First(kind => kind.Kind == PlaceKind.Shipwreck);
         sites.TryFindNearest(0, 0, 3, out PlaceSite site).Should().BeTrue();

@@ -22,7 +22,7 @@ using Carbon.Host.Composition;
 using Carbon.Host.Configuration;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
+using Carbon.Items.Definitions;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Testing;

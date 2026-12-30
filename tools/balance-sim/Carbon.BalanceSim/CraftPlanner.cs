@@ -4,13 +4,12 @@ using System;
 using System.Collections.Generic;
 using Carbon.Economy;
 using Carbon.Items.Crafting;
-using Carbon.Items.Smelting;
 
 namespace Carbon.BalanceSim;
 
 /// <summary>
 /// Works out how the character gets a list of items from its <see cref="Stockpile"/>: units already held first, then
-/// any <c>recipes.json</c> recipe (furnace smelts burn fuel, station crafts pay <see cref="Economy.Vendor.PriceBook.GetCraftingFee"/>),
+/// any <c>recipes.json</c> recipe (furnace smelts burn fuel, station crafts pay <see cref="Economy.Trading.PriceBook.GetCraftingFee"/>),
 /// then the generic vendor. A plan is a dry run; <see cref="CraftPlan"/> is committed only when the wallet covers it.
 /// </summary>
 internal sealed class CraftPlanner

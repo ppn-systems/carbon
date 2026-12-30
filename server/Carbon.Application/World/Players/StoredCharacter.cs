@@ -7,9 +7,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enhancement;
-using Carbon.Items.Serialization;
 using Carbon.Progression.Characters;
-using Carbon.Progression.Serialization;
 
 namespace Carbon.Application.World.Players;
 
@@ -58,7 +56,7 @@ internal static class StoredCharacter
                 continue;
             }
 
-            float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(rules, def, ItemEnhancementPolicy.GetUpgradeLevel(in slot));
+            float max = ItemEnhancementRules.GetEffectiveMaxDurability(rules, def, ItemEnhancementPolicy.GetUpgradeLevel(in slot));
             if (slot.Durability > max)
             {
                 inventory.SetSlot(i, slot with { Durability = max });

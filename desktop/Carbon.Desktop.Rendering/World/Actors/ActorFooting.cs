@@ -8,7 +8,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Landmarks.Places;
 using Carbon.Simulation.ECS;

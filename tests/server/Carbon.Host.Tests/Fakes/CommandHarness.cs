@@ -28,8 +28,10 @@ using NSubstitute.Core;
 namespace Carbon.Host.Tests.Fakes;
 
 /// <summary>Every built-in command wired to doubles; what reaches the world is written to <see cref="Effects"/>.</summary>
-internal sealed class CommandHarness
+internal sealed class CommandHarness : IDisposable
 {
+    private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
+
     public CommandHarness()
     {
         RoleCatalog catalog = RoleCatalog.CreateDefault();
@@ -65,8 +67,7 @@ internal sealed class CommandHarness
 
         AnnouncementSink chatSink = new(this.Effects);
         ChatParts chat = new(new ChatRules(), chatSink, null);
-        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
-        AccountStore accounts = db.Accounts;
+        AccountStore accounts = _db.Accounts;
 
         CommandCaller Join(ulong connection, string name, string role)
         {
@@ -102,7 +103,7 @@ internal sealed class CommandHarness
             Authorization = authorization,
             RoleTracker = tracker,
             Accounts = accounts,
-            RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,
+            RememberTokens = _db.RememberTokens,
             Logger = NullLogger.Instance,
             ServerLifecycle = lifecycle,
             ServerStatus = status,
@@ -118,6 +119,8 @@ internal sealed class CommandHarness
     public CommandCaller Guest { get; }
     public CommandCaller Console { get; }
     public List<string> Effects { get; } = [];
+
+    public void Dispose() => _db.Dispose();
 
     // Generic, so that the setup of a ValueTask method is not read as a ValueTask left unawaited.
     private static void Stub<T>(Func<T> call, Func<CallInfo, T> answer) => call().Returns(answer);

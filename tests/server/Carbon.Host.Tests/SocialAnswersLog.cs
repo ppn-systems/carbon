@@ -27,6 +27,7 @@ internal sealed class SocialAnswersLog : ISocialOutboundSink, IChatOutboundSink,
     private readonly Dictionary<Guid, string> _guilds = [];
     private readonly List<string> _lines = [];
     private readonly CarbonDatabase _db;
+    private bool _recording;
 
     public SocialAnswersLog()
     {
@@ -38,7 +39,59 @@ internal sealed class SocialAnswersLog : ISocialOutboundSink, IChatOutboundSink,
                 throw new IOException("away");
             }
         };
-        _db.AfterWriteHook = (table, op) => this.Add($"store {table}:{op}");
+        _db.Friends.OnAddFriendship = (a, b) =>
+        {
+            if (_recording)
+            {
+                this.Add($"store friendship {a.FriendName}:{a.Power}:{a.ClassId}:{a.LastOnlineUnixSeconds} {b.FriendName}:{b.Power}:{b.ClassId}:{b.LastOnlineUnixSeconds}");
+            }
+        };
+        _db.Friends.OnRemoveFriendship = (a, b) =>
+        {
+            if (_recording)
+            {
+                this.Add($"store unfriend {this.Who(a)} {this.Who(b)}");
+            }
+        };
+        _db.Guilds.OnSaveGuild = guild =>
+        {
+            _guilds[guild.GuildId] = guild.Name;
+            if (_recording)
+            {
+                string members = string.Join(
+                    ',', guild.Members.Select(m => $"{m.Name}:{m.Rank}:{m.Power}:{m.ClassId}:{m.LastOnlineUnixSeconds}:{m.JoinedUnixSeconds}"));
+                this.Add($"store guild {guild.Name}/{guild.Tag} created={guild.CreatedUtc.ToUnixTimeSeconds()} renown={guild.Renown} notice='{guild.Notice}' {members}");
+            }
+        };
+        _db.Guilds.OnDeleteGuild = guildId =>
+        {
+            if (_recording)
+            {
+                this.Add($"store delete guild {this.Guild(guildId)}");
+            }
+        };
+        _db.GuildApplications.OnUpsertApplication = application =>
+        {
+            if (_recording)
+            {
+                this.Add($"store application {application.CharacterName} to {this.Guild(application.GuildId)} "
+                    + $"{application.CreatedUtc.ToUnixTimeSeconds()} {application.Power} {application.ClassId}");
+            }
+        };
+        _db.GuildApplications.OnDeleteApplication = (guildId, characterId) =>
+        {
+            if (_recording)
+            {
+                this.Add($"store delete application {this.Who(characterId)} to {this.Guild(guildId)}");
+            }
+        };
+        _db.GuildApplications.OnDeleteApplicationsForCharacter = characterId =>
+        {
+            if (_recording)
+            {
+                this.Add($"store delete applications of {this.Who(characterId)}");
+            }
+        };
     }
 
     public Carbon.Application.Social.SocialStores Stores => _db.Social;
@@ -60,18 +113,66 @@ internal sealed class SocialAnswersLog : ISocialOutboundSink, IChatOutboundSink,
     {
         _lines.Clear();
         this.Offers.Clear();
+        _recording = true;
     }
 
     /// <summary>Fills the store without writing lines.</summary>
     public async Task SeedAsync(GuildRecord guild)
     {
         _guilds[guild.GuildId] = guild.Name;
+        foreach (Carbon.Social.Guilds.GuildMember m in guild.Members)
+        {
+            await this.EnsureCharacterAsync(m.CharacterId, m.Name, m.Power, m.ClassId, m.LastOnlineUnixSeconds, guild.CreatedUtc).ConfigureAwait(false);
+        }
+
         await _db.Social.Guilds.SaveGuildAsync(guild).ConfigureAwait(false);
     }
 
-    public Task SeedAsync(GuildApplicationRecord application) => _db.Social.Applications.UpsertGuildApplicationAsync(application);
+    public async Task SeedAsync(GuildApplicationRecord application)
+    {
+        await this.EnsureCharacterAsync(
+            application.CharacterId, application.CharacterName, application.Power, application.ClassId, 0L, application.CreatedUtc).ConfigureAwait(false);
+        await _db.Social.Applications.UpsertGuildApplicationAsync(application).ConfigureAwait(false);
+    }
 
-    public Task SeedAsync(FriendRecord a, FriendRecord b) => _db.Social.Friends.AddFriendshipAsync(a, b);
+    public async Task SeedAsync(FriendRecord a, FriendRecord b)
+    {
+        await this.EnsureCharacterAsync(a.FriendId, a.FriendName, a.Power, a.ClassId, a.LastOnlineUnixSeconds, DateTimeOffset.UnixEpoch).ConfigureAwait(false);
+        await this.EnsureCharacterAsync(b.FriendId, b.FriendName, b.Power, b.ClassId, b.LastOnlineUnixSeconds, DateTimeOffset.UnixEpoch).ConfigureAwait(false);
+        await _db.Social.Friends.AddFriendshipAsync(a, b).ConfigureAwait(false);
+    }
+
+    private async Task EnsureCharacterAsync(
+        Guid id, string name, ulong power, byte classId, long lastOnlineUnixSeconds, DateTimeOffset createdAt)
+    {
+        if (await _db.Characters.FindByIdAsync(id).ConfigureAwait(false) is not null)
+        {
+            return;
+        }
+
+        _ = await _db.Accounts.TryCreateAsync(new Carbon.Abstractions.Persistence.AccountRecord(
+            id,
+            name,
+            name.ToUpperInvariant(),
+            new Carbon.Abstractions.Security.PasswordVerifier(string.Empty),
+            createdAt,
+            false)).ConfigureAwait(false);
+        _ = await _db.Characters.TryCreateAsync(new Carbon.Abstractions.Persistence.CharacterRecord(
+            id,
+            id,
+            name,
+            power,
+            default,
+            0f,
+            0f,
+            100f,
+            100f,
+            0,
+            [],
+            createdAt,
+            Class: (Carbon.Contracts.Common.Characters.HeroArchetypeClass)classId,
+            LastOnlineUtcMs: lastOnlineUnixSeconds * 1000L)).ConfigureAwait(false);
+    }
 
     public void SendSystemNoticeEvent(ReadOnlySpan<ulong> recipientConnectionIds, SystemNoticeKind kind, string[] args, uint noticeId)
     {
@@ -142,6 +243,10 @@ internal sealed class SocialAnswersLog : ISocialOutboundSink, IChatOutboundSink,
 
     private static string Friend(FriendWire f, string gap) =>
         string.Join(gap, f.Name, f.IsOnline ? "1" : "0", f.Power.ToString(CultureInfo.InvariantCulture), ((byte)f.ClassId).ToString(CultureInfo.InvariantCulture), (f.LastOnlineAtUnixMs / 1000).ToString(CultureInfo.InvariantCulture));
+
+    private string Who(Guid id) => _characters.GetValueOrDefault(id, "?");
+
+    private string Guild(Guid id) => _guilds.GetValueOrDefault(id, "?");
 
     private string To(ulong connection) => _connections.GetValueOrDefault(connection, connection.ToString(CultureInfo.InvariantCulture));
 

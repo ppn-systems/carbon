@@ -11,10 +11,8 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
-using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Items.Enhancement;
-using Carbon.Items.Serialization;
+using Carbon.Items.Containers;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -31,7 +29,7 @@ public sealed class AdminRepairWorldTests
         GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
         uint sword = economy.Items.ResolveId("wood_sword");
         economy.ItemRules.Items.TryGet(sword, out ItemArchetype? def).Should().BeTrue();
-        float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(economy.ItemRules, def!, 10);
+        float max = ItemEnhancementRules.GetEffectiveMaxDurability(economy.ItemRules, def!, 10);
         max.Should().BeGreaterThan(def!.MaxDurability);
         AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
         {

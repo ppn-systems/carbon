@@ -13,7 +13,6 @@ using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Placement;
@@ -61,7 +60,7 @@ internal sealed class RaidGround(TranscriptSink text, ManualClock clock, GameEco
         Economy = economy,
         ChunkDeltaStore = _stores.ChunkDeltas,
         CharacterStore = _stores.Characters,
-        WorldRows = TestWorld.EphemeralDatabase.WorldRows,
+        WorldRows = _stores.WorldRows,
         Creatures = TestCreatures.WithoutWanderers(),
         Entropy = TestGameplayEntropy.Create(286UL),
         Time = clock,

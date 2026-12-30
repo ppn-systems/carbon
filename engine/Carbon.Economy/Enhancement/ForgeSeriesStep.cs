@@ -42,7 +42,7 @@ internal struct ForgeSeriesStep(
     public SeriesStop Attempt()
     {
         ItemSlot target = inventory.GetSlot(order.SlotIndex);
-        _ = ItemEnhancementPolicy.TryGetStep(rules, in target, out EnhancementStep? row);
+        _ = ItemEnhancementRules.TryGetStep(rules, in target, out EnhancementStep? row);
         uint scroll = this.ScrollForNext();
         DeterministicRandom random = ForgeEnhancer.CreateRandom(key, tick, ownerId, ++this.Nonce);
         ForgeAttempt attempt = ForgeEnhancer.TryEnhance(rules, wallet, inventory, order.SlotIndex, scroll, ref random, tick);
@@ -56,7 +56,7 @@ internal struct ForgeSeriesStep(
     private readonly uint ScrollForNext()
     {
         ItemSlot target = inventory.GetSlot(order.SlotIndex);
-        return ItemEnhancementPolicy.TryGetStep(rules, in target, out EnhancementStep? row) &&
+        return ItemEnhancementRules.TryGetStep(rules, in target, out EnhancementStep? row) &&
             rules.Enhancement.TryGetProtectionFor(order.ProtectionItemId, row, out _)
                 ? order.ProtectionItemId
                 : 0U;

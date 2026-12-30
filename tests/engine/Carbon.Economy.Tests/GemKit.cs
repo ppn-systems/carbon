@@ -3,9 +3,7 @@
 using System;
 using System.IO;
 using Carbon.Economy.Currency;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Sockets;
 
 namespace Carbon.Economy.Tests;
 

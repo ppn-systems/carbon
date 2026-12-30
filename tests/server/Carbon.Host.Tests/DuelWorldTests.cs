@@ -27,7 +27,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Components;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Items.Serialization;
 using Carbon.Progression.Achievements;
 using Carbon.Progression.Config;
 using Carbon.Simulation.ECS;

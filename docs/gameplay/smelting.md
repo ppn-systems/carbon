@@ -76,5 +76,5 @@ Caves hold veins too, picked by the danger tier of the cave rather than by biome
 - Fuels: `resources/config/recipes.json:fuels`.
 - Veins and their harvest tiers: `engine/Carbon.Maps/Props/MapProp.cs`, `BiomePropTables.cs` and `BiomePropResolver.cs` (starfall band).
 - Drops: `engine/Carbon.Items/Catalog/Tools/PropHarvestDropResolver.cs` and `engine/Carbon.Maps/Props/PropHarvestTable.cs`.
-- Rules: `engine/Carbon.Items/Smelting/` (`SmeltingTable`, `FurnaceSmelter`). Server: `server/Carbon.Application/World/Smelting/` (`FurnaceService` is the port).
+- Rules: `engine/Carbon.Items/Smelting/` (`FurnaceSmelter`) and `engine/Carbon.Items/Crafting/` (`SmeltingTable`). Server: `server/Carbon.Application/World/Smelting/` (`FurnaceService` is the port).
 - Prices: no smelting arbitrage, and an ingot always sells for at least its ore. See [economy.md § 4](economy.md#4-crafting--smelting-carbonitemscrafting).

@@ -16,7 +16,6 @@ using Carbon.Application.World.Replication;
 using Carbon.Application.World.SeaPlaces;
 using Carbon.Application.World.Smelting;
 using Carbon.Application.World.Storage;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;

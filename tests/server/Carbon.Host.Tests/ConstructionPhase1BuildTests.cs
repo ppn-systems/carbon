@@ -16,7 +16,6 @@ using Carbon.Handlers.Maps;
 using Carbon.Host.Tests.Fakes;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Structures;
 using Carbon.Progression.Achievements;
 using Carbon.Testing;

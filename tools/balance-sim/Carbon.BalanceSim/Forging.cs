@@ -7,6 +7,7 @@ using Carbon.Contracts.Common;
 using Carbon.Economy;
 using Carbon.Economy.Enchanting;
 using Carbon.Economy.Enhancement;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
@@ -59,7 +60,7 @@ internal sealed class Forging(
         ItemSlot weapon = state.Hero.Weapon;
         step = null;
         return wardrobe.WeaponTier > 0 && !weapon.IsEmpty && ItemEnhancementPolicy.GetUpgradeLevel(in weapon) < this.TargetUpgrade &&
-            ItemEnhancementPolicy.TryGetStep(economy.ItemRules, in weapon, out step);
+            ItemEnhancementRules.TryGetStep(economy.ItemRules, in weapon, out step);
     }
 
     private static List<(uint ItemId, long Quantity)> MaterialsOf(EnhancementStep step)

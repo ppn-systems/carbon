@@ -37,15 +37,15 @@ public sealed class ForgeBalanceTests(ITestOutputHelper output)
     [Fact]
     public void ForgeCurve_PlusTen_Is35Percent()
     {
-        ItemEnhancementPolicy.GetStatMultiplier(Rules, 0).Should().Be(1f);
-        ItemEnhancementPolicy.GetStatMultiplier(Rules, 10).Should().BeApproximately(1.35f, 1e-5f, "+10 is +35% in total");
-        ItemEnhancementPolicy.GetStatMultiplier(Rules, 11).Should().BeApproximately(1.35f, 1e-5f, "levels above +10 clamp");
+        ItemEnhancementRules.GetStatMultiplier(Rules, 0).Should().Be(1f);
+        ItemEnhancementRules.GetStatMultiplier(Rules, 10).Should().BeApproximately(1.35f, 1e-5f, "+10 is +35% in total");
+        ItemEnhancementRules.GetStatMultiplier(Rules, 11).Should().BeApproximately(1.35f, 1e-5f, "levels above +10 clamp");
         Table.GetDurabilityMultiplier(10).Should().BeApproximately(1.5f, 1e-5f, "max durability tops out at +50%");
 
         float previousGain = float.MaxValue;
         for (byte level = 1; level <= Table.MaxLevel; level++)
         {
-            float gain = ItemEnhancementPolicy.GetStatMultiplier(Rules, level) - ItemEnhancementPolicy.GetStatMultiplier(Rules, (byte)(level - 1));
+            float gain = ItemEnhancementRules.GetStatMultiplier(Rules, level) - ItemEnhancementRules.GetStatMultiplier(Rules, (byte)(level - 1));
             gain.Should().BeGreaterThan(0f, $"+{level} still adds something");
             gain.Should().BeLessThanOrEqualTo(0.04f + 1e-5f, $"+{level} adds at most 4 points (diminishing curve)");
             if (level <= 8)
@@ -75,7 +75,7 @@ public sealed class ForgeBalanceTests(ITestOutputHelper output)
                 float weakestTwoUp = twoUp.Min(stat);
                 foreach (ItemArchetype item in atTier)
                 {
-                    float plusTen = stat(item) * ItemEnhancementPolicy.GetStatMultiplier(Rules, ItemEnhancementPolicy.MaxUpgradeLevel);
+                    float plusTen = stat(item) * ItemEnhancementRules.GetStatMultiplier(Rules, ItemEnhancementPolicy.MaxUpgradeLevel);
                     plusTen.Should().BeLessThan(weakestTwoUp, $"{slot}: +10 {item.Code} (tier {tier}) stays below every +0 tier {tier + 2} item");
                 }
 
@@ -106,7 +106,7 @@ public sealed class ForgeBalanceTests(ITestOutputHelper output)
                 {
                     // Every budget-legal line set (any rank, within the line cap and incompatibilities), the best one kept.
                     float enchant = MaxEnchantPower(item, tier, item.Category == ItemCategory.Weapon ? WeaponPower : ArmorPower);
-                    float total = stat(item) * ItemEnhancementPolicy.GetStatMultiplier(Rules, ItemEnhancementPolicy.MaxUpgradeLevel) * enchant;
+                    float total = stat(item) * ItemEnhancementRules.GetStatMultiplier(Rules, ItemEnhancementPolicy.MaxUpgradeLevel) * enchant;
                     total.Should().BeLessThan(bar, $"{slot}: +10 {item.Code} (tier {tier}) with its best enchants (x{enchant:0.00}) stays below +0 tier {tier + 2} + 10%");
                 }
 
@@ -145,8 +145,8 @@ public sealed class ForgeBalanceTests(ITestOutputHelper output)
         // An item resolves to its own tier's row: a tier-1 sword and a tier-4 cleaver pay very different prices.
         ItemSlot copper = Sword("copper_sword");
         ItemSlot cleaver = Sword("demon_cleaver");
-        ItemEnhancementPolicy.TryGetStep(Rules, in copper, out EnhancementStep? cheap).Should().BeTrue();
-        ItemEnhancementPolicy.TryGetStep(Rules, in cleaver, out EnhancementStep? dear).Should().BeTrue();
+        ItemEnhancementRules.TryGetStep(Rules, in copper, out EnhancementStep? cheap).Should().BeTrue();
+        ItemEnhancementRules.TryGetStep(Rules, in cleaver, out EnhancementStep? dear).Should().BeTrue();
         dear!.Gold.Should().Be(cheap!.Gold * 40, "tier 4 (x320) multiplies tier 1 (x8) gold fee by 40 (ADR-081)");
     }
 
@@ -254,7 +254,7 @@ public sealed class ForgeBalanceTests(ITestOutputHelper output)
         for (int t = tier; t >= 1; t--)
         {
             double[] prices = [.. Rules.Items.All.ToArray()
-                .Where(a => ItemEnhancementPolicy.IsEnhanceable(Rules, a.Id) && Rules.GetItemTier(a.Id) == t)
+                .Where(a => ItemEnhancementRules.IsEnhanceable(Rules, a.Id) && Rules.GetItemTier(a.Id) == t)
                 .Select(a => Price(a.Id))];
             if (prices.Length > 0)
             {
@@ -267,7 +267,7 @@ public sealed class ForgeBalanceTests(ITestOutputHelper output)
 
     private static IEnumerable<(string Slot, ItemArchetype[] Gear, Func<ItemArchetype, float> Stat)> Ladders()
     {
-        ItemArchetype[] all = [.. Rules.Items.All.ToArray().Where(a => ItemEnhancementPolicy.IsEnhanceable(Rules, a.Id))];
+        ItemArchetype[] all = [.. Rules.Items.All.ToArray().Where(a => ItemEnhancementRules.IsEnhanceable(Rules, a.Id))];
         yield return ("weapon", [.. all.Where(a => a.Category == ItemCategory.Weapon)], a => a.BaseDamage);
         foreach (EquipmentSlotKind slot in new[] { EquipmentSlotKind.Head, EquipmentSlotKind.Chest, EquipmentSlotKind.Legs, EquipmentSlotKind.Feet })
         {

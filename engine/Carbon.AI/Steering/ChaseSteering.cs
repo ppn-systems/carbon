@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.AI.Components;
-using Carbon.AI.Systems;
 using Carbon.AI.Tactics;
 
 namespace Carbon.AI.Steering;

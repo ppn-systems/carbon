@@ -12,7 +12,7 @@ using Nalix.Database.Abstractions.Exceptions;
 namespace Carbon.Application.Data;
 
 /// <summary>
-/// Checks that a directory holds a <c>Nalix.Database</c> of <see cref="Version"/> (ADR-119, ADR-217).
+/// Checks that a directory holds a <c>Nalix.Database</c> of <see cref="Version"/> (ADR-119, ADR-218).
 /// Foreign directories and mismatched versions are refused with <see cref="SchemaVersionException"/> without modifying any file.
 /// </summary>
 public static class DatabaseGuard

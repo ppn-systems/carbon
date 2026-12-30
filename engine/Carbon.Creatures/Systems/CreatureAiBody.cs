@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.AI.Systems;
+using Carbon.AI.States;
 using Carbon.Combat.Attacks;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;

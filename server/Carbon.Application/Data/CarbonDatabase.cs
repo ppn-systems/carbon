@@ -21,7 +21,7 @@ namespace Carbon.Application.Data;
 
 /// <summary>
 /// Owns the <c>Nalix.Database</c> engine (<see cref="DatabaseDataSource"/> and <see cref="DatabasePartition"/>) and exposes
-/// all server persistence operations directly without intermediate repository interfaces or caches (ADR-217).
+/// all server persistence operations directly without intermediate repository interfaces or caches (ADR-218).
 /// </summary>
 public sealed class CarbonDatabase : IDisposable
 {

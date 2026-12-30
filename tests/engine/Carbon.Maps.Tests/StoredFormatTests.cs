@@ -2,10 +2,8 @@
 
 using System;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Streaming;
 using Carbon.Progression.Characters;
-using Carbon.Progression.Serialization;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

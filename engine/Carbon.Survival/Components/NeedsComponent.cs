@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Survival.Config;
 
 namespace Carbon.Survival.Components;
 
@@ -82,29 +81,4 @@ public struct NeedsComponent
 
     /// <summary>Gets a value indicating whether the entity has food poisoning.</summary>
     public readonly bool IsPoisoned => this.PoisonRemainingSeconds > 0f;
-
-    /// <summary>
-    /// Creates a fully fed and rested needs component at baseline mood.
-    /// </summary>
-    /// <param name="config">Needs tuning.</param>
-    /// <returns>The initial component.</returns>
-    public static NeedsComponent CreateFull(NeedsConfig config)
-    {
-        ArgumentNullException.ThrowIfNull(config);
-
-        return new NeedsComponent
-        {
-            Food = config.FoodMax,
-            FoodMax = config.FoodMax,
-            Rest = config.RestMax,
-            RestMax = config.RestMax,
-            Mood = config.MoodBaseline,
-            Activity = NeedsActivity.Idle,
-            Hunger = HungerState.Fed,
-            Fatigue = RestState.Rested,
-            MoodBand = config.ClassifyMood(config.MoodBaseline),
-            MoveSpeedScale = 1f,
-            AttackSpeedScale = 1f,
-        };
-    }
 }

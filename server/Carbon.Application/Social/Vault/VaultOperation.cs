@@ -7,7 +7,6 @@ using Carbon.Abstractions.World;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.GuildVault;
-using Carbon.Economy.Config;
 using Carbon.Economy.Vault;
 using Carbon.Items.Containers;
 using Carbon.Social.Guilds;

@@ -5,7 +5,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World.Core;
 using Carbon.Contracts.Common;
 using Carbon.Maps.Generators;
-using Carbon.Progression.Serialization;
+using Carbon.Progression.Characters;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Players;

@@ -18,7 +18,6 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Items.Tower;
 using Carbon.Maps.Worlds;
 using Carbon.Progression.Actors;

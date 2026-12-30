@@ -13,7 +13,6 @@ using Carbon.Contracts.Maps.Travel;
 using Carbon.Economy.Loot;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Worlds;
 using Carbon.Testing;
 using FluentAssertions;

@@ -13,7 +13,6 @@ using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
 using Carbon.Progression.Achievements;
 using Carbon.Testing;

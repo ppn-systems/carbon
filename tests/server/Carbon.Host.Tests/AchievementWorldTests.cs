@@ -16,7 +16,6 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Creatures.Definitions;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Progression.Achievements;
 using Carbon.Testing;
 using FluentAssertions;

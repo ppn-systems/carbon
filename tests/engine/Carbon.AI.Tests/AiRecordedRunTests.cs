@@ -11,7 +11,6 @@ using Carbon.AI.Systems;
 using Carbon.AI.Threat;
 using Carbon.Maps.Navigation;
 using Carbon.Physics.Obstacles;
-using Carbon.Physics.Raycast;
 using Carbon.Physics.Shapes;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;

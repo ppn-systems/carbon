@@ -2,8 +2,6 @@
 
 using Carbon.Contracts.Common.Items;
 using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
 
 namespace Carbon.Desktop.Networking.Core;
 

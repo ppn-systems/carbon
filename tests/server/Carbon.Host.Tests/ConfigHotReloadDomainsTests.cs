@@ -14,7 +14,6 @@ using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Config.Documents.S2C;
 using Carbon.Economy;
 using Carbon.Host.Configuration;
-using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props.Growth;

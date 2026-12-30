@@ -25,7 +25,7 @@ internal readonly record struct ItemWear(float Share, ColorRgba Color)
             return null;
         }
 
-        float max = MathF.Max(1f, ItemEnhancementPolicy.GetEffectiveMaxDurability(rules, def, ItemEnhancementPolicy.GetUpgradeLevel(in item)));
+        float max = MathF.Max(1f, ItemEnhancementRules.GetEffectiveMaxDurability(rules, def, ItemEnhancementPolicy.GetUpgradeLevel(in item)));
         float share = Math.Clamp(item.Durability / max, 0f, 1f);
         return share >= 1f ? null : new ItemWear(share, DurabilityBarStyle.GetFill(rules.Repair, item.Durability, max));
     }

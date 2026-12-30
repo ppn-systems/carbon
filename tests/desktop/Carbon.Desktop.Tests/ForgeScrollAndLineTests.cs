@@ -13,7 +13,6 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
 using FluentAssertions;
 using NSubstitute;
@@ -109,7 +108,7 @@ public sealed class ForgeScrollAndLineTests : IDisposable
     {
         uint id = (uint)Enumerable.Range(1, 2000).First(i => _items.Rules.Items.TryGet((uint)i, out ItemArchetype? d) && d.Code == code);
 
-        ItemEnhancementPolicy.TryGetWearOnly(_items.Rules, id, out _).Should().Be(wearOnly);
+        ItemEnhancementRules.TryGetWearOnly(_items.Rules, id, out _).Should().Be(wearOnly);
     }
 
     [Theory]
@@ -162,7 +161,7 @@ public sealed class ForgeScrollAndLineTests : IDisposable
     {
         EnhancementTable table = _items.Rules.Enhancement;
         ItemSlot sword = new(StarterGameCatalog.IronSword, 1, UpgradeLevel: table.DestroyMinLevel);
-        ItemEnhancementPolicy.TryGetStep(_items.Rules, in sword, out EnhancementStep? step).Should().BeTrue();
+        ItemEnhancementRules.TryGetStep(_items.Rules, in sword, out EnhancementStep? step).Should().BeTrue();
         int choice = Enumerable.Range(0, table.Protections.Length).First(i => table.Protections[i].AppliesTo(step!));
         _world.Inventory[0] = sword;
         _world.Inventory[ScrollSlot] = new ItemSlot(table.Protections[choice].ItemId, 1);

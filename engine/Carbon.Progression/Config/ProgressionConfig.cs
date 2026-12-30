@@ -5,8 +5,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.Json.Serialization;
 using Carbon.Primitives.Validation;
-using Carbon.Progression.Characters;
-using Carbon.Progression.Rewards;
 using Carbon.Progression.Serialization;
 
 namespace Carbon.Progression.Config;
