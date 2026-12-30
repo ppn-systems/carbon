@@ -353,6 +353,8 @@ internal sealed class WorldFeatures
     public required SkillTrainingService SkillTraining { get; init; }
     public required QuestStoredBest QuestBest { get; init; }
     public required QuestGoals QuestGoals { get; init; }
+    public required QuestChoices QuestChoices { get; init; }
+
     public required QuestRequests QuestRequests { get; init; }
     public required RaidRecovery RaidRecovery { get; init; }
     public required DepartureRecord Record { get; init; }

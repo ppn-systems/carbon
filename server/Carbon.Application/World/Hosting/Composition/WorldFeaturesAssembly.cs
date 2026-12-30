@@ -223,6 +223,7 @@ internal static class WorldFeaturesAssembly
         SkillTraining = built.Character.SkillTraining,
         QuestBest = built.Character.QuestBest,
         QuestGoals = built.Character.QuestGoals,
+        QuestChoices = built.Character.QuestChoices,
         QuestRequests = built.Character.QuestRequests,
         RaidRecovery = built.Defence.RaidRecovery,
         Record = built.Lifecycle.Record,
