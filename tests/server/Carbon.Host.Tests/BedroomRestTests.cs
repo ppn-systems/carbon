@@ -13,7 +13,6 @@ using Carbon.Economy;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Survival.Components;
 using Carbon.Survival.Config;
 using Carbon.Testing;

@@ -19,7 +19,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Components;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;

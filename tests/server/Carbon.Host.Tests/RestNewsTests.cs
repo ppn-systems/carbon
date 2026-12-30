@@ -16,7 +16,6 @@ using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;

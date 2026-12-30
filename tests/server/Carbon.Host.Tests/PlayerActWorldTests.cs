@@ -15,7 +15,6 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Economy;
-using Carbon.Items.Serialization;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
 using Carbon.Testing;

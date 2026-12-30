@@ -30,7 +30,6 @@ using Carbon.Application.World.PlayerTrade;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
 using Carbon.Items.Catalog;

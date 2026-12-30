@@ -17,7 +17,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
-using Carbon.Items.Serialization;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using Carbon.Survival.Config;

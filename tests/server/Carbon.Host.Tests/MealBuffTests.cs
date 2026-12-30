@@ -18,7 +18,6 @@ using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Containers;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
-using Carbon.Items.Serialization;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
 using Carbon.Testing;

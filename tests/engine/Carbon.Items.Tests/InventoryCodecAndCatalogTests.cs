@@ -10,7 +10,6 @@ using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enhancement;
 using Carbon.Progression.Characters;
-using Carbon.Items.Serialization;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -18,7 +17,6 @@ using Carbon.Items.Catalog.Tools;
 using Carbon.Progression.Skills;
 using Carbon.Progression.Actors;
 using Carbon.Progression.Config;
-using Carbon.Progression.Serialization;
 
 namespace Carbon.Items.Tests;
 

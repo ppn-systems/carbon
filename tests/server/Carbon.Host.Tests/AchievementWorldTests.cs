@@ -16,7 +16,6 @@ using Carbon.Contracts.Common;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Progression.Achievements;
 using FluentAssertions;
 using Xunit;

@@ -4,7 +4,6 @@ using System;
 using System.Buffers.Binary;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

@@ -5,9 +5,8 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using Carbon.Contracts.Entities.Growth;
 using Carbon.Contracts.Entities.Skills;
-using Carbon.Progression.Characters;
 
-namespace Carbon.Progression.Serialization;
+namespace Carbon.Progression.Characters;
 
 /// <summary>
 /// Compact little-endian binary serializer for <see cref="CharacterProgressionState"/> payloads stored

@@ -13,7 +13,6 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;

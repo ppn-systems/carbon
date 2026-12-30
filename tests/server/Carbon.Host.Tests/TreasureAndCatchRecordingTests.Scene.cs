@@ -23,7 +23,6 @@ using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
 using Carbon.Economy;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;

@@ -19,7 +19,6 @@ using Carbon.Economy.Auction;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Worlds;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;

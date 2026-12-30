@@ -20,7 +20,6 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Economy.Trading;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Farming;
 using Carbon.Maps.Worlds;
 using Carbon.Testing;

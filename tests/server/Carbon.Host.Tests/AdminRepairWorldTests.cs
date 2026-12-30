@@ -14,7 +14,6 @@ using Carbon.Items.Definitions;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enhancement;
-using Carbon.Items.Serialization;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

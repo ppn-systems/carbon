@@ -16,9 +16,7 @@ using Carbon.Desktop.Networking.Session;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Progression.Characters;
-using Carbon.Progression.Serialization;
 using FluentAssertions;
 
 namespace Carbon.Desktop.Tests.Live;

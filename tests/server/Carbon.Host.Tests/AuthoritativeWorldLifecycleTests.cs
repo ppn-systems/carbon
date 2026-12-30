@@ -12,7 +12,6 @@ using Carbon.Application.World.Commands;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;

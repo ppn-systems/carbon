@@ -21,7 +21,6 @@ using Carbon.Host.Tests;
 using Carbon.Items.Catalog;
 using Carbon.Items.Catalog.Tools;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;

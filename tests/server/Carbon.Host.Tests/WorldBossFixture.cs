@@ -17,7 +17,6 @@ using Carbon.Contracts.Common.Worlds;
 using Carbon.Items.Catalog;
 using Carbon.Economy;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;

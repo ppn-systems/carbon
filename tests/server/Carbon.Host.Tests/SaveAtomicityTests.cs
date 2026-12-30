@@ -20,7 +20,6 @@ using Carbon.Contracts.Items.Mail;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Placement;
-using Carbon.Items.Serialization;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

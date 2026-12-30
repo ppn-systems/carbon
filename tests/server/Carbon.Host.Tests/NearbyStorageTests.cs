@@ -19,7 +19,6 @@ using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Definitions;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;

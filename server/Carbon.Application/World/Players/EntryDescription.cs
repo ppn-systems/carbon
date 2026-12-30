@@ -4,7 +4,7 @@ using System.Numerics;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Core;
 using Carbon.Contracts.Common;
-using Carbon.Progression.Serialization;
+using Carbon.Progression.Characters;
 using Carbon.Simulation.World;
 
 using Carbon.Maps.Generators;

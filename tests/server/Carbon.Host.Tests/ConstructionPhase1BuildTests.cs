@@ -15,7 +15,6 @@ using Carbon.Contracts.Maps.Building.C2S;
 using Carbon.Host.Tests.Fakes;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Building.Structures;
 using FluentAssertions;
 using Nalix.Abstractions.Networking;

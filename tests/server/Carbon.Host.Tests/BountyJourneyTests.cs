@@ -18,7 +18,6 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Economy.Bounties;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Worlds;
 using FluentAssertions;
 using Xunit;

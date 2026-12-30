@@ -14,7 +14,6 @@ using Carbon.Application.World.Players;
 using Carbon.Economy.Loot;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 
 namespace Carbon.Host.Tests.ScriptedRun;
 

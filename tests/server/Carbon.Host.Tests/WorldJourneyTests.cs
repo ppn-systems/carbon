@@ -11,7 +11,6 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Worlds;
 using FluentAssertions;
 using NSubstitute;

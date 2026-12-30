@@ -29,7 +29,6 @@ using Carbon.Infrastructure.Config;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.LuckyWheel;
-using Carbon.Items.Serialization;
 using Carbon.Progression.Actors;
 using Carbon.Testing;
 using FluentAssertions;

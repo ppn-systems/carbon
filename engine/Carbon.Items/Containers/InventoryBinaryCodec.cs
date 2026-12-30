@@ -2,11 +2,10 @@
 
 using System;
 using System.Buffers.Binary;
-using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Sockets;
 
-namespace Carbon.Items.Serialization;
+namespace Carbon.Items.Containers;
 
 /// <summary>
 /// Compact little-endian binary serializer for <see cref="InventoryContainer"/> payloads stored in character blobs.
@@ -17,7 +16,6 @@ public static class InventoryBinaryCodec
     private const byte FormatVersion = 2;
     private const int HeaderBytes = 5;
     private const int EntryBytes = 38;
-
 
     /// <summary>
     /// Serializes all non-empty slots in <paramref name="container"/> into a binary payload.

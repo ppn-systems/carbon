@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using Carbon.Contracts.Items.Mail;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 
 namespace Carbon.Infrastructure.Persistence.Sql;
 

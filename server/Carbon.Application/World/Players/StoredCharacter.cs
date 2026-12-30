@@ -7,9 +7,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enhancement;
-using Carbon.Items.Serialization;
 using Carbon.Progression.Characters;
-using Carbon.Progression.Serialization;
 
 namespace Carbon.Application.World.Players;
 

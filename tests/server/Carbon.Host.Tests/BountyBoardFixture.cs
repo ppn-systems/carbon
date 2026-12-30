@@ -17,7 +17,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Economy;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using FluentAssertions;
 using Carbon.Testing;
 

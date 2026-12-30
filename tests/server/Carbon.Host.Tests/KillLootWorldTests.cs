@@ -18,7 +18,6 @@ using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;

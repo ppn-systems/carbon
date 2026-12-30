@@ -16,7 +16,6 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Catalog;
 using Carbon.Economy.Currency;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
 using Carbon.Progression.Quests;
 using NSubstitute;

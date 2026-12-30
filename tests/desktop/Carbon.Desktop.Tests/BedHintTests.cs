@@ -17,7 +17,6 @@ using Carbon.Desktop.Hud.Targeting;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Beds;
 using Carbon.Maps.Building.Structures;

@@ -21,7 +21,6 @@ using Carbon.Testing;
 using Carbon.Infrastructure.Configuration;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;

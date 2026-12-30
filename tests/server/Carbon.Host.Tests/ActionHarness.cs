@@ -7,7 +7,6 @@ using System;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Application.World.Gear;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Data;
 using Carbon.Maps.Biomes;
 using Carbon.Contracts.Common;
