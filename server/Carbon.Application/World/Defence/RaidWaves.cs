@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.Application.World.Core;
+using Carbon.Application.World.Grounds;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Application.World.Entropy;
 using Carbon.Creatures;

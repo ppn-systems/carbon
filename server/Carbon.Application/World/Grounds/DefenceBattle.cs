@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using Carbon.Maps.Building.Defence;
 using Carbon.Simulation.ECS;
 
-namespace Carbon.Application.World.Defence;
+namespace Carbon.Application.World.Grounds;
 
 /// <summary>One running base defence battle around a guard post (ADR-096). Lives only in memory.</summary>
 internal sealed class DefenceBattle(int postX, int postY, ulong ownerId, Guid characterId, int level, DefenceRules rules)

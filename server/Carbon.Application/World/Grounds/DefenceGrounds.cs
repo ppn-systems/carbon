@@ -9,7 +9,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
-namespace Carbon.Application.World.Defence;
+namespace Carbon.Application.World.Grounds;
 
 /// <summary>
 /// The plots under attack (ADR-096): which structures belong to them, which broken tiles are locked until the battle

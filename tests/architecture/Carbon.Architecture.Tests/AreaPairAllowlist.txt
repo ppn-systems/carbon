@@ -2,10 +2,8 @@
 World.Acts <> World.Commands
 World.Caverns <> World.Storage
 World.Combat <> World.Pets
-World.Construction <> World.Defence
 World.Construction <> World.Outposts
 World.Death <> World.Rift
-World.Defence <> World.Farming
 World.Loot <> World.Replication
 World.Needs <> World.Springs
 World.Replication <> World.WorldChat
