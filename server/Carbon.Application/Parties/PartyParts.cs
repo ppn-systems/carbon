@@ -36,7 +36,9 @@ public sealed class PartyParts
         PartyMessages messages = new(sink, notices);
         PartyMembership membership = new(book, messages);
         PartyInvitations invitations = new(TimeSpan.FromSeconds(rules.InviteLifetimeSeconds));
-        PartyInviter inviter = new(gate, online, book, invitations, messages, notices, blocks, time);
+        PartyJoinRule rule = new(book, blocks);
+        PartyInviteAnswering answering = new(gate, online, book, invitations, rule, messages, time);
+        PartyInviter inviter = new(online, rule, invitations, answering, messages, notices, time);
         this.Service = new PartyService(gate, online, book, inviter, membership, messages);
         this.Pings = new PartyPings(gate, online, book, sink, blocks, worldOf, time);
         this.Presence = new PartyPresence(gate, online, book, membership, messages, TimeSpan.FromSeconds(rules.SeatHoldSeconds), time);
