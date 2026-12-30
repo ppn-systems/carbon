@@ -249,7 +249,7 @@ public sealed partial class OperatorStatusTests
     [Fact]
     public void Options_ReadTheirDefaults()
     {
-        OperationsOptions options = OperationsOptions.FromEnvironment(_ => null);
+        OperationsSettings options = OperationsSettings.FromEnvironment(_ => null);
 
         options.LogLevel.Should().Be(LogLevel.Information);
         options.StopNoticeSeconds.Should().Be(0);
@@ -267,7 +267,7 @@ public sealed partial class OperatorStatusTests
     [InlineData("CARBON_BACKUP_KEEP", "0")]
     public void Options_RefuseAValueTheyCannotHave(string name, string value)
     {
-        Action read = () => OperationsOptions.FromEnvironment(key => key == name ? value : null);
+        Action read = () => OperationsSettings.FromEnvironment(key => key == name ? value : null);
 
         read.Should().Throw<InvalidOperationException>().WithMessage($"{name}*");
     }
@@ -280,9 +280,9 @@ public sealed partial class OperatorStatusTests
     [InlineData("CARBON_BACKUP_KEEP")]
     public void Options_ABlankVariable_IsNotSet(string name)
     {
-        OperationsOptions options = OperationsOptions.FromEnvironment(key => key == name ? "  " : null);
+        OperationsSettings options = OperationsSettings.FromEnvironment(key => key == name ? "  " : null);
 
-        options.Should().Be(OperationsOptions.FromEnvironment(_ => null));
+        options.Should().Be(OperationsSettings.FromEnvironment(_ => null));
     }
 
     [Fact]
@@ -294,7 +294,7 @@ public sealed partial class OperatorStatusTests
             ["CARBON_LOG_LEVEL"] = "warning",
         };
 
-        OperationsOptions options = OperationsOptions.FromEnvironment(env.GetValueOrDefault);
+        OperationsSettings options = OperationsSettings.FromEnvironment(env.GetValueOrDefault);
 
         options.StopNoticeSeconds.Should().Be(15);
         options.LogLevel.Should().Be(LogLevel.Warning);

@@ -6,13 +6,13 @@ using System.Threading.Tasks;
 using Carbon.Application.Data.Stores.Economy;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Lifecycle.Shutdown;
+namespace Carbon.Host.Lifecycle.Operations;
 
 /// <summary>
 /// Asks the auction to delete what ended 7 days ago or earlier, once after the start and then every 6 hours,
 /// off the tick (ADR-175 D6). A stop cancels a sweep that runs; the next server sweeps again.
 /// </summary>
-internal sealed class FinishedBusinessSweep
+internal sealed class AuctionRetentionSweep
 {
     /// <summary>How long finished business is kept.</summary>
     public static readonly TimeSpan KeptFor = TimeSpan.FromDays(7);
@@ -26,8 +26,8 @@ internal sealed class FinishedBusinessSweep
     private readonly CancellationToken _stopping;
     private long? _last;
 
-    /// <summary>Initializes a new instance of the <see cref="FinishedBusinessSweep"/> class.</summary>
-    public FinishedBusinessSweep(AuctionStore auction, ILogger logger, TimeProvider time, CancellationToken stopping = default)
+    /// <summary>Initializes a new instance of the <see cref="AuctionRetentionSweep"/> class.</summary>
+    public AuctionRetentionSweep(AuctionStore auction, ILogger logger, TimeProvider time, CancellationToken stopping = default)
     {
         _auction = auction ?? throw new ArgumentNullException(nameof(auction));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));

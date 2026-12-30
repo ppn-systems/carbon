@@ -12,7 +12,7 @@ namespace Carbon.Host.Networking;
 /// <summary>Sends calls as UDP datagrams (ADR-203 D10). A network that refuses one does not stop the others.</summary>
 /// <param name="targets">Reads where to send; asked for every call, for a network may come and go.</param>
 /// <param name="logger">Where it is said, once, that a call could not be sent.</param>
-internal sealed class UdpCallWire(Func<IReadOnlyList<IPEndPoint>> targets, ILogger logger) : IWorldCallWire
+internal sealed class UdpLanBeaconWire(Func<IReadOnlyList<IPEndPoint>> targets, ILogger logger) : ILanBeaconWire
 {
     private Socket? _socket;
     private bool _told;

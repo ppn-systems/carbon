@@ -20,9 +20,9 @@ window.
   can spoil is refused. Only bag items can be listed, so equipped items cannot.
 - **Claim box.** Sale money, expired items and cancelled items wait there for the character, with no time limit, until
   claimed at the auctioneer. An item claim into a full bag is refused and stays in the box.
-- **Kept for a while.** A closed listing is deleted `FinishedBusinessSweep.KeptFor` after it would have run out, a
+- **Kept for a while.** A closed listing is deleted `AuctionRetentionSweep.KeptFor` after it would have run out, a
   collected claim that long after it was collected; what is open or not collected is never deleted. The server does this
-  once after the start and then every `FinishedBusinessSweep.Every` ([ADR-175](../adr/ADR-175-what-a-server-keeps-and-how-it-ends.md) D6). The log line of each deal is the history
+  once after the start and then every `AuctionRetentionSweep.Every` ([ADR-175](../adr/ADR-175-what-a-server-keeps-and-how-it-ends.md) D6). The log line of each deal is the history
   that stays.
 - **One outcome.** A listing ends once: sold, expired or cancelled. Two buyers at once: one gets it.
 - **No self-dealing.** A listing of any character on your own account cannot be bought.

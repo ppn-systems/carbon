@@ -65,6 +65,7 @@ using Carbon.Contracts.Social.Notices;
 using Carbon.Contracts.Social.Parties;
 using Carbon.Economy.Vault;
 using Carbon.Host.Networking;
+using Carbon.Host.Networking.Sinks.Commands;
 using Carbon.Host.Networking.Sinks.Economy;
 using Carbon.Host.Networking.Sinks.Social;
 using Carbon.Host.Tests.Fakes;

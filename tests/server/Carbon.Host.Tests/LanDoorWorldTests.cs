@@ -44,13 +44,13 @@ public sealed class LanDoorWorldTests : IDisposable
         ServerLaunch launch = LaunchReader.Read(new HostRuntimeOptions(), env.GetValueOrDefault, ["--singleplayer"]);
         using HostStores stores = await StoreStep.OpenAsync(launch).ConfigureAwait(true);
         HostWorlds worlds = WorldStep.Create(
-            new HostSettings(launch, OperationsOptions.FromEnvironment(static _ => null)), ContentStep.Load(launch, NullLogger.Instance),
+            new HostSettings(launch, OperationsSettings.FromEnvironment(static _ => null)), ContentStep.Load(launch, NullLogger.Instance),
             stores, await EntropyStep.LoadAsync(stores, launch).ConfigureAwait(true), WireStep.Create(NullLoggerFactory.Instance),
             NullLogger.Instance);
         TimerClock clock = new(DateTimeOffset.UnixEpoch);
         int calls = 0;
         using CountingWire wire = new(() => calls++);
-        using WorldCaller caller = new(static () => new LanCall(1, "Valley", 57210, 1, 8), wire, clock, NullLogger.Instance);
+        using LanWorldBeacon caller = new(static () => new LanCall(1, "Valley", 57210, 1, 8), wire, clock, NullLogger.Instance);
         GuestFarewell farewell = new(
             new SessionCloser(worlds.Wire.Transports, NullLogger.Instance), worlds.Directory, worlds.Directory.Operator);
         LocalNetworkControl control = new(worlds.Seats, worlds.Door, farewell, caller, static _ => { }, NullLogger.Instance);
@@ -80,7 +80,7 @@ public sealed class LanDoorWorldTests : IDisposable
         ServerLaunch launch = LaunchReader.Read(new HostRuntimeOptions(), env.GetValueOrDefault, ["--singleplayer"]);
         using HostStores stores = await StoreStep.OpenAsync(launch).ConfigureAwait(true);
         HostWorlds worlds = WorldStep.Create(
-            new HostSettings(launch, OperationsOptions.FromEnvironment(static _ => null)), ContentStep.Load(launch, NullLogger.Instance),
+            new HostSettings(launch, OperationsSettings.FromEnvironment(static _ => null)), ContentStep.Load(launch, NullLogger.Instance),
             stores, await EntropyStep.LoadAsync(stores, launch).ConfigureAwait(true), WireStep.Create(NullLoggerFactory.Instance),
             NullLogger.Instance);
         // The default world is a city where nobody builds; the Overworld is where the ground of arrival matters.
@@ -103,7 +103,7 @@ public sealed class LanDoorWorldTests : IDisposable
         Build().Should().NotBe(OpStatus.Forbidden);
     }
 
-    private sealed class CountingWire(Action sent) : IWorldCallWire
+    private sealed class CountingWire(Action sent) : ILanBeaconWire
     {
         public void Send(ReadOnlySpan<byte> datagram) => sent();
 

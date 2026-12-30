@@ -28,7 +28,7 @@ internal static class RunStep
         await operations.ConfigureAwait(false);
 
         // ADR-175 D4: its share comes after the others, and the stores are closed only after it.
-        await monitoring.Backups.FinishAsync(StopShares.Backup).ConfigureAwait(false);
+        await monitoring.Backups.FinishAsync(ShutdownTimeouts.Backup).ConfigureAwait(false);
 
         // ADR-175 D6: the stop has cancelled it, so it has ended or ends at once.
         await monitoring.Sweep.Running.ConfigureAwait(false);

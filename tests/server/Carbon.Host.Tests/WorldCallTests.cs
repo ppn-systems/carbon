@@ -25,12 +25,12 @@ public sealed class WorldCallTests : IDisposable
 
     public void Dispose() => _wire.Dispose();
 
-    private WorldCaller Caller() => new(() => new LanCall(1, "Valley", 57210, _players, 8), _wire, _clock, _log);
+    private LanWorldBeacon Caller() => new(() => new LanCall(1, "Valley", 57210, _players, 8), _wire, _clock, _log);
 
     [Fact]
     public void Start_CallsAtOnceAndThenEveryInterval_WithWhatHoldsThen()
     {
-        using WorldCaller caller = this.Caller();
+        using LanWorldBeacon caller = this.Caller();
 
         caller.Start();
         _players = 2;
@@ -45,7 +45,7 @@ public sealed class WorldCallTests : IDisposable
     [Fact]
     public void Stop_SendsNothingMore_AndStartCallsAgain()
     {
-        using WorldCaller caller = this.Caller();
+        using LanWorldBeacon caller = this.Caller();
         caller.Start();
 
         caller.Stop();
@@ -60,7 +60,7 @@ public sealed class WorldCallTests : IDisposable
     [Fact]
     public void Dispose_WhenTheHostEnds_NothingIsSentAgain()
     {
-        WorldCaller caller = this.Caller();
+        LanWorldBeacon caller = this.Caller();
         caller.Start();
 
         caller.Dispose();
@@ -75,7 +75,7 @@ public sealed class WorldCallTests : IDisposable
     public void Start_WhenSendingFails_GoesOnAndSaysItOnce()
     {
         _wire.Fault = new InvalidOperationException("no network");
-        using WorldCaller caller = this.Caller();
+        using LanWorldBeacon caller = this.Caller();
 
         caller.Start();
         _clock.Advance(LanCall.Interval);
@@ -90,7 +90,7 @@ public sealed class WorldCallTests : IDisposable
     {
         using Socket heard = new(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp) { ReceiveTimeout = 30000 };
         heard.Bind(new IPEndPoint(IPAddress.Loopback, 0));
-        using UdpCallWire wire = new(() => CallTargets.Own(heard.LocalEndPoint!.ToString()!), _log);
+        using UdpLanBeaconWire wire = new(() => LanBroadcastTargets.Own(heard.LocalEndPoint!.ToString()!), _log);
 
         wire.Send([1, 2, 3]);
 
@@ -102,7 +102,7 @@ public sealed class WorldCallTests : IDisposable
     [Fact]
     public void Wire_WithNowhereToSendAndARefusedAddress_SaysItOnce()
     {
-        using UdpCallWire wire = new(static () => [], _log);
+        using UdpLanBeaconWire wire = new(static () => [], _log);
 
         wire.Send([1]);
         wire.Send([1]);
@@ -116,12 +116,12 @@ public sealed class WorldCallTests : IDisposable
     [InlineData("255.255.255.255:57212", 0)]
     [InlineData("127.0.0.1", 0)]
     [InlineData("nonsense", 0)]
-    public void Own_TakesOnlyAPortOfThisMachine(string callTo, int targets) => CallTargets.Own(callTo).Should().HaveCount(targets);
+    public void Own_TakesOnlyAPortOfThisMachine(string callTo, int targets) => LanBroadcastTargets.Own(callTo).Should().HaveCount(targets);
 
     [Fact]
     public void Pick_CallsTheBroadcastOfEveryNearNetwork_AndNoPublicOne()
     {
-        List<IPEndPoint> picked = CallTargets.Pick(
+        List<IPEndPoint> picked = LanBroadcastTargets.Pick(
         [
             (IPAddress.Parse("192.168.1.20"), IPAddress.Parse("255.255.255.0")),
             (IPAddress.Parse("192.168.1.21"), IPAddress.Parse("255.255.255.0")),
@@ -138,7 +138,7 @@ public sealed class WorldCallTests : IDisposable
             new IPEndPoint(IPAddress.Parse("26.255.255.255"), LanCall.ListenPort));
     }
 
-    private sealed class RecordingWire : IWorldCallWire
+    private sealed class RecordingWire : ILanBeaconWire
     {
         public List<LanCall> Sent { get; } = [];
 

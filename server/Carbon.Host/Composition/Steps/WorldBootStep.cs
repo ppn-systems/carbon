@@ -4,7 +4,7 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
 using Carbon.Application.World;
-using Carbon.Host.Composition.Modules;
+using Carbon.Host.Composition.Runtime;
 using Carbon.Host.Lifecycle;
 using Microsoft.Extensions.Logging;
 

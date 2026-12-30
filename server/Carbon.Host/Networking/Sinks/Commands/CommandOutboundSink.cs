@@ -8,7 +8,7 @@ using Carbon.Contracts.Social.Commands.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking.Sinks.Social;
+namespace Carbon.Host.Networking.Sinks.Commands;
 
 /// <summary>The command tree and the feedback of commands.</summary>
 internal sealed class CommandOutboundSink : ICommandOutboundSink

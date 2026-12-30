@@ -20,13 +20,13 @@ internal sealed class LocalNetworkControl
     private readonly GuestSeats _seats;
     private readonly IWorldDoor _door;
     private readonly GuestFarewell _farewell;
-    private readonly WorldCaller _caller;
+    private readonly LanWorldBeacon _caller;
     private readonly Action<string> _write;
     private readonly ILogger _logger;
     private readonly Lock _report = new();
 
     public LocalNetworkControl(
-        GuestSeats seats, IWorldDoor door, GuestFarewell farewell, WorldCaller caller, Action<string> write, ILogger logger)
+        GuestSeats seats, IWorldDoor door, GuestFarewell farewell, LanWorldBeacon caller, Action<string> write, ILogger logger)
     {
         _seats = seats ?? throw new ArgumentNullException(nameof(seats));
         _door = door ?? throw new ArgumentNullException(nameof(door));

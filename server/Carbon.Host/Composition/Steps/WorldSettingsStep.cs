@@ -6,7 +6,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence.World;
 using Carbon.Application.Data.Stores.World;
-using Carbon.Host.Composition.Modules;
+using Carbon.Host.Composition.Runtime;
 using Carbon.Host.Lifecycle;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Worlds;

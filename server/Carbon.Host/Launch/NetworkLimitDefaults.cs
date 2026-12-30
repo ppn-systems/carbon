@@ -6,7 +6,7 @@ using Nalix.Environment.Configuration.Binding;
 using Nalix.Network.Options;
 using Nalix.Runtime.Options;
 
-namespace Carbon.Host;
+namespace Carbon.Host.Launch;
 
 /// <summary>
 /// The network limits Carbon depends on, written into <c>server.ini</c> on the first run. Every player of one house,

@@ -110,8 +110,8 @@ public sealed class LocalWorldStopTests : IDisposable
     {
         using LocalWorld world = new(new PathOptions());
 
-        LocalWorld.HostStopBudget.Should().Be(StopShares.WithoutNotice);
-        world.StopTimeout.Should().BeGreaterThan(StopShares.WithoutNotice);
+        LocalWorld.HostStopBudget.Should().Be(ShutdownTimeouts.WithoutNotice);
+        world.StopTimeout.Should().BeGreaterThan(ShutdownTimeouts.WithoutNotice);
     }
 
     private LocalWorld Running(string afterInputCloses, TimeSpan? stopTimeout = null)

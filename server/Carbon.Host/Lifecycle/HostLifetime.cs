@@ -64,7 +64,7 @@ internal static class HostLifetime
         }
 
         await stop.CancelAsync().ConfigureAwait(false);
-        HostExitCode outcome = HostExitCodes.Of(await ticks.ConfigureAwait(false));
+        HostExitCode outcome = HostExitCodeExtensions.Of(await ticks.ConfigureAwait(false));
         return outcome == HostExitCode.Stopped ? failure : outcome;
     }
 }

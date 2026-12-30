@@ -15,7 +15,7 @@ namespace Carbon.Host.Lifecycle.Singleplayer;
 /// <param name="wire">Where the calls go.</param>
 /// <param name="time">What times the calls.</param>
 /// <param name="logger">Where a call that cannot be made is said.</param>
-internal sealed class WorldCaller(Func<LanCall> describe, IWorldCallWire wire, TimeProvider time, ILogger logger) : IDisposable
+internal sealed class LanWorldBeacon(Func<LanCall> describe, ILanBeaconWire wire, TimeProvider time, ILogger logger) : IDisposable
 {
     private readonly Lock _gate = new();
     private readonly byte[] _datagram = new byte[LanCall.MaxBytes];
@@ -92,7 +92,7 @@ internal sealed class WorldCaller(Func<LanCall> describe, IWorldCallWire wire, T
         _next = time.CreateTimer(
             static state =>
             {
-                (WorldCaller caller, int due) = ((WorldCaller, int))state!;
+                (LanWorldBeacon caller, int due) = ((LanWorldBeacon, int))state!;
                 lock (caller._gate)
                 {
                     caller.CallLocked(due);

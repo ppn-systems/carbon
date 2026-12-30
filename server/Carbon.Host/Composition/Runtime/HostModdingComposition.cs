@@ -19,7 +19,7 @@ using Carbon.Host.Configuration.Reload;
 using Carbon.Primitives.Random;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Composition.Modules;
+namespace Carbon.Host.Composition.Runtime;
 
 /// <summary>
 /// Composes the hot-reloadable community modding script runtime, <see cref="WorldScriptContext"/>, and domain

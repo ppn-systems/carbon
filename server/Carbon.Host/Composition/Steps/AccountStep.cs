@@ -23,7 +23,7 @@ internal static class AccountStep
         // Sign-in and password change count wrong passwords together and hash behind one gate.
         Pbkdf2PasswordHasher hasher = new();
         PasswordHashGate hashGate = new();
-        PasswordTools passwords = new(hasher, hashGate, new PasswordChecker(hasher, hashGate));
+        PasswordServices passwords = new(hasher, hashGate, new PasswordChecker(hasher, hashGate));
         SignInRules rules = new(
             new LoginAttemptGate(new LoginRateLimiter(launch.Accounts.MaxRegistrationsPerAddress), TimeProvider.System),
             worlds.Door,

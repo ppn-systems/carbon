@@ -4,7 +4,6 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Application.Commands;
-using Carbon.Host.Lifecycle.Shutdown;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Lifecycle.Operations;
@@ -18,7 +17,7 @@ internal static class OperationsLoop
         ServerStatusReporter status,
         HeartbeatFile? heartbeat,
         DatabaseBackupService backups,
-        FinishedBusinessSweep sweep,
+        AuctionRetentionSweep sweep,
         ILogger logger,
         CancellationToken ct)
     {

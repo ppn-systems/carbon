@@ -22,7 +22,7 @@ internal sealed record AccountServices(
     /// </summary>
     public static AccountServices Create(
         AccountStores stores,
-        PasswordTools passwords,
+        PasswordServices passwords,
         SignInRules rules,
         NewCharacterContent content,
         ILogger logger)

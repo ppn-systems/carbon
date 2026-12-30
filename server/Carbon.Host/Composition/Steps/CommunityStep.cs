@@ -10,7 +10,7 @@ using Carbon.Application.Mail.Delivery;
 using Carbon.Application.Parties;
 using Carbon.Application.Social;
 using Carbon.Application.World;
-using Carbon.Host.Composition.Modules;
+using Carbon.Host.Composition.Runtime;
 using Carbon.Host.Networking.Sinks.Economy;
 using Carbon.Host.Networking.Sinks.Social;
 using Microsoft.Extensions.Logging;

@@ -6,7 +6,7 @@ using Carbon.Host.Lifecycle.Ticking;
 namespace Carbon.Host.Lifecycle;
 
 /// <summary>What each <see cref="HostExitCode"/> means, and which one a tick run ends with.</summary>
-internal static class HostExitCodes
+internal static class HostExitCodeExtensions
 {
     /// <summary>The sentence of the operator's table in <c>docs/technical/persistence.md</c>.</summary>
     public static string Sentence(this HostExitCode code) => code switch

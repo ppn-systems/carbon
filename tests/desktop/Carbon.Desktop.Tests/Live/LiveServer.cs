@@ -20,7 +20,7 @@ using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
 using Carbon.Creatures;
 using Carbon.Economy;
-using Carbon.Host.Composition.Modules;
+using Carbon.Host.Composition.Community;
 using Carbon.Host.Configuration;
 using Carbon.Host.Launch.Settings;
 using Carbon.Host.Networking;

@@ -2,7 +2,7 @@
 
 using Carbon.Handlers.Economy;
 using Carbon.Handlers.Social;
-using Carbon.Host.Composition.Modules;
+using Carbon.Host.Composition.Community;
 using Carbon.Host.Networking;
 using Nalix.Hosting;
 

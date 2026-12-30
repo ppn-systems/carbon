@@ -13,7 +13,7 @@ namespace Carbon.Host.Networking;
 /// Where the calls of an open world go (ADR-203 D10): the broadcast address of every network this machine is on that the
 /// door would admit. A network with a public address is never called, and one without broadcast (Tailscale) has none.
 /// </summary>
-internal static class CallTargets
+internal static class LanBroadcastTargets
 {
     /// <summary>
     /// Gets the one endpoint that stands for <paramref name="callTo"/>, when it names this machine; otherwise nothing, so

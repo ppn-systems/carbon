@@ -144,7 +144,7 @@ public sealed class OneLifeTests
         string marker = Path.Combine(Path.GetTempPath(), $"carbon-end-{Guid.NewGuid():N}.ini");
         try
         {
-            OwnerEnd ownerEnd = new(stores.Accounts, stores.Characters, marker, ProgressionConfig.LoadShippedDefaults().PowerRealms, NullLogger.Instance);
+            OwnerLifeEndTracker ownerEnd = new(stores.Accounts, stores.Characters, marker, ProgressionConfig.LoadShippedDefaults().PowerRealms, NullLogger.Instance);
             AuthoritativeWorld world = World(new TestSinks(), stores.Characters, ownerEnd.TakeAsync);
             world.TryEnterWorld(Conn, owner).Status.Should().Be(OpStatus.Ok);
             world.TryEnterWorld(Guest, guest).Status.Should().Be(OpStatus.Ok);

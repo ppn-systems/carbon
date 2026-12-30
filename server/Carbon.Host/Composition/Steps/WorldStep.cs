@@ -54,7 +54,7 @@ internal static class WorldStep
             privilegeSink: new TransportPrivilegeSink(wire.Transports),
             door: door);
 
-        OwnerEnd ownerEnd = new(
+        OwnerLifeEndTracker ownerEnd = new(
             database.Accounts, database.Characters, singleplayer?.EndFile, game.Progression.PowerRealms, logger);
 
         WorldDirectory directory = new(content.Worlds, template => new AuthoritativeWorldDependencies

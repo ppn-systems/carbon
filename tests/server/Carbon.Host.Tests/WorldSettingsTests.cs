@@ -8,7 +8,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence.World;
-using Carbon.Host.Composition.Modules;
+using Carbon.Host.Composition.Runtime;
 using Carbon.Host.Composition.Steps;
 using Carbon.Host.Lifecycle;
 using Carbon.Maps.Generators;

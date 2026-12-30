@@ -26,7 +26,7 @@ internal static class SettingsStep
                 ConfigurationManager.Instance.Get<HostRuntimeOptions>(), Environment.GetEnvironmentVariable, args);
             return launch.Singleplayer is { Secret.Length: < 16 }
                 ? throw new RefusedStartException("Singleplayer mode requires CARBON_SINGLEPLAYER_SECRET (at least 16 characters).")
-                : new HostSettings(launch, OperationsOptions.FromEnvironment(Environment.GetEnvironmentVariable));
+                : new HostSettings(launch, OperationsSettings.FromEnvironment(Environment.GetEnvironmentVariable));
         }
         catch (RefusedSettingException refused)
         {

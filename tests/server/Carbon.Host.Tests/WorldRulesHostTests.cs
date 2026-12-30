@@ -60,7 +60,7 @@ public sealed class WorldRulesHostTests : IDisposable
         ServerLaunch launch = this.Launch(("FESTIVAL", word));
         HostContent content = ContentStep.Load(launch, NullLogger.Instance);
         using HostStores stores = await StoreStep.OpenAsync(launch).ConfigureAwait(true);
-        HostSettings settings = new(launch, OperationsOptions.FromEnvironment(static _ => null));
+        HostSettings settings = new(launch, OperationsSettings.FromEnvironment(static _ => null));
 
         HostWorlds worlds = WorldStep.Create(
             settings, content, stores, await EntropyStep.LoadAsync(stores, launch).ConfigureAwait(true),

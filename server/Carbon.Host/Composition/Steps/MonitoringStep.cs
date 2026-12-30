@@ -39,7 +39,7 @@ internal static class MonitoringStep
             Heartbeat = heartbeat,
             Status = Status(statistics, worlds, community, logger),
             Backups = Backups(settings.Operations, stores, worlds.Directory, community.Social, texts, stop, logger),
-            Sweep = new FinishedBusinessSweep(stores.Database.Auction, logger, TimeProvider.System, stop.Token),
+            Sweep = new AuctionRetentionSweep(stores.Database.Auction, logger, TimeProvider.System, stop.Token),
         };
     }
 
@@ -72,7 +72,7 @@ internal static class MonitoringStep
             TimeProvider.System);
 
     private static DatabaseBackupService Backups(
-        OperationsOptions operations,
+        OperationsSettings operations,
         HostStores stores,
         WorldDirectory world,
         SocialParts social,

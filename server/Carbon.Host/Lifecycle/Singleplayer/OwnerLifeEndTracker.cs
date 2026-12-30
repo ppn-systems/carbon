@@ -22,7 +22,7 @@ namespace Carbon.Host.Lifecycle.Singleplayer;
 /// <param name="path">The file; <see langword="null"/> where no list reads one.</param>
 /// <param name="realms">What a character's sức mạnh is called.</param>
 /// <param name="logger">Logger.</param>
-internal sealed class OwnerEnd(
+internal sealed class OwnerLifeEndTracker(
     AccountStore accounts, CharacterStore characters, string? path, PowerRealmConfig realms, ILogger logger)
 {
     private const string OwnerUsername = "LOCAL";

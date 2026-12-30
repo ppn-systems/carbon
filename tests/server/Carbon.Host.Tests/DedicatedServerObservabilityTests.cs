@@ -10,7 +10,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
 using Carbon.Host.Composition.Accounts;
-using Carbon.Host.Composition.Modules;
+using Carbon.Host.Composition.Runtime;
 using Carbon.Host.Composition.Steps;
 using Carbon.Host.Networking;
 using Carbon.Testing;

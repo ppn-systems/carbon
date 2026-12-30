@@ -2,7 +2,8 @@
 
 using Carbon.Application.Commands;
 using Carbon.Host.Composition.Commands;
-using Carbon.Host.Composition.Modules;
+using Carbon.Host.Composition.Network;
+using Carbon.Host.Composition.Runtime;
 using Carbon.Host.Configuration.Reload;
 using Carbon.Host.Launch;
 using Carbon.Host.Lifecycle.Shutdown;

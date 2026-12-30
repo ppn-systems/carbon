@@ -149,9 +149,9 @@ internal sealed class WorldTickRunner
             }
 
             // ADR-045 D10: no tick will need a region or road again, so the generator's background builds stop.
-            if (!_world.StopBackgroundBuilds(StopShares.Builds))
+            if (!_world.StopBackgroundBuilds(ShutdownTimeouts.Builds))
             {
-                _logger.LogWarning("World generation builds were still running {Timeout} after shutdown.", StopShares.Builds);
+                _logger.LogWarning("World generation builds were still running {Timeout} after shutdown.", ShutdownTimeouts.Builds);
             }
         }
 

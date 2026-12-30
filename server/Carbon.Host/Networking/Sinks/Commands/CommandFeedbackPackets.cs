@@ -6,7 +6,7 @@ using Carbon.Contracts.Social.Commands.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking.Sinks.Social;
+namespace Carbon.Host.Networking.Sinks.Commands;
 
 /// <summary>The one writer of <see cref="CommandFeedbackEvent"/>: pushed feedback and the answer to a request.</summary>
 internal static class CommandFeedbackPackets

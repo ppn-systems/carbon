@@ -25,7 +25,7 @@ public sealed class ShutdownSaveTests
     public void Defaults_AreFourTriesWithinFifteenSeconds()
     {
         ShutdownSave.FinalSaveAttempts.Should().Be(4);
-        StopShares.LastSave.Should().Be(TimeSpan.FromSeconds(15));
+        ShutdownTimeouts.LastSave.Should().Be(TimeSpan.FromSeconds(15));
     }
 
     [Theory]
@@ -50,7 +50,7 @@ public sealed class ShutdownSaveTests
         WorldTickStopReason outcome = await StopAsync(world, log).ConfigureAwait(true);
 
         outcome.Should().Be(WorldTickStopReason.SaveFailed);
-        ((int)HostExitCodes.Of(outcome)).Should().Be(6);
+        ((int)HostExitCodeExtensions.Of(outcome)).Should().Be(6);
         world.Flushes.Should().Be(4);
         log.Errors.Should().Contain("The world was not saved after 4 attempts: 3 characters and 2 chunks were not saved.");
     }

@@ -67,7 +67,7 @@ internal sealed class TestAccounts : IDisposable
 
         this.Services = AccountServices.Create(
             new AccountStores(_accounts, effectiveCharacters, _rememberTokens),
-            new PasswordTools(_hasher, this.HashGate, this.Checker),
+            new PasswordServices(_hasher, this.HashGate, this.Checker),
             new SignInRules(this.Attempts, this.Door, secret, this.Doors, this.Kicked, this.Time),
             new NewCharacterContent(() => itemRules, () => progression, races, debugKit ?? DebugStarterKit.None),
             logger ?? NullLogger.Instance);

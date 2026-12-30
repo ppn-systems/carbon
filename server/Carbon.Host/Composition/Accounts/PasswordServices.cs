@@ -6,4 +6,4 @@ using Carbon.Application.Identity.Passwords;
 namespace Carbon.Host.Composition.Accounts;
 
 /// <summary>One hasher, one gate it hashes behind and one checker over both, for sign-in and password change alike.</summary>
-internal sealed record PasswordTools(IPasswordHasher Hasher, PasswordHashGate Gate, PasswordChecker Checker);
+internal sealed record PasswordServices(IPasswordHasher Hasher, PasswordHashGate Gate, PasswordChecker Checker);

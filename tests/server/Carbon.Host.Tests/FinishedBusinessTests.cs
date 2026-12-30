@@ -9,7 +9,7 @@ using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Security;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Mail;
-using Carbon.Host.Lifecycle.Shutdown;
+using Carbon.Host.Lifecycle.Operations;
 using Carbon.Items.Containers;
 using Carbon.Testing;
 using FluentAssertions;
@@ -105,7 +105,7 @@ public sealed class FinishedBusinessTests
         CharacterRecord ann = await CharacterAsync(stores, "Ann").ConfigureAwait(true);
         ManualClock clock = new(ManualClock.DefaultStart + TimeSpan.FromDays(8));
         RecordingLogger log = new();
-        FinishedBusinessSweep sweep = new(stores.Auction, log, clock);
+        AuctionRetentionSweep sweep = new(stores.Auction, log, clock);
         async Task SeedClaimAsync(long id)
         {
             await DealAsync(stores, AuctionRequestKind.Create, ann, Listing(id, ann, s_start + Hour), s_start).ConfigureAwait(true);
@@ -118,7 +118,7 @@ public sealed class FinishedBusinessTests
         Rows(stores).Claims.Should().Be(0L);
 
         await SeedClaimAsync(2L).ConfigureAwait(true);
-        clock.Advance(FinishedBusinessSweep.Every - TimeSpan.FromSeconds(1));
+        clock.Advance(AuctionRetentionSweep.Every - TimeSpan.FromSeconds(1));
         await StepAsync(sweep).ConfigureAwait(true);
         Rows(stores).Claims.Should().Be(1L);
 
@@ -135,21 +135,21 @@ public sealed class FinishedBusinessTests
         using CarbonDatabase stores = database.Open();
         using CancellationTokenSource stop = new();
         await stop.CancelAsync().ConfigureAwait(true);
-        FinishedBusinessSweep sweep = new(stores.Auction, new RecordingLogger(), new ManualClock(), stop.Token);
+        AuctionRetentionSweep sweep = new(stores.Auction, new RecordingLogger(), new ManualClock(), stop.Token);
 
         sweep.Step();
 
         sweep.Running.IsCompletedSuccessfully.Should().BeTrue();
     }
 
-    private static Task StepAsync(FinishedBusinessSweep sweep)
+    private static Task StepAsync(AuctionRetentionSweep sweep)
     {
         sweep.Step();
         return Eventually.CompletesAsync(sweep.Running, "the sweep ends");
     }
 
     private static async Task SweepAsync(CarbonDatabase stores, ManualClock clock) =>
-        await StepAsync(new FinishedBusinessSweep(stores.Auction, new RecordingLogger(), clock)).ConfigureAwait(true);
+        await StepAsync(new AuctionRetentionSweep(stores.Auction, new RecordingLogger(), clock)).ConfigureAwait(true);
 
     private static (long Listings, long Claims) Rows(CarbonDatabase stores) => stores.Read(static snap =>
     {

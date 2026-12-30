@@ -26,7 +26,7 @@ internal sealed class ShutdownSave(
     // Doubled after each failure: 1, 2 and 4 s.
     private static readonly TimeSpan s_firstDelay = TimeSpan.FromSeconds(1);
 
-    private readonly TimeSpan _budget = budget ?? StopShares.LastSave;
+    private readonly TimeSpan _budget = budget ?? ShutdownTimeouts.LastSave;
     private readonly TimeSpan _delay = delay ?? s_firstDelay;
 
     // ADR-128: the last save has no later flush behind it, so it is tried again, and the exit code tells when it was lost.

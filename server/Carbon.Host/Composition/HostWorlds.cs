@@ -18,7 +18,7 @@ internal sealed record HostWorlds
 
     public required SharedWorldState Shared { get; init; }
 
-    public required Lifecycle.Singleplayer.OwnerEnd OwnerEnd { get; init; }
+    public required Lifecycle.Singleplayer.OwnerLifeEndTracker OwnerEnd { get; init; }
 
     public required ShutdownDoors Doors { get; init; }
 

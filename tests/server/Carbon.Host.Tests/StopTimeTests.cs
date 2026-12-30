@@ -28,8 +28,8 @@ public sealed partial class StopTimeTests
 
         TimeSpan given = TimeSpan.FromSeconds(int.Parse(grace.Groups[1].Value, CultureInfo.InvariantCulture));
 
-        given.Should().BeGreaterThan(StopShares.Longest);
-        StopShares.Longest.Should().Be(TimeSpan.FromSeconds(55));
+        given.Should().BeGreaterThan(ShutdownTimeouts.Longest);
+        ShutdownTimeouts.Longest.Should().Be(TimeSpan.FromSeconds(55));
     }
 
     [Fact]
@@ -92,10 +92,10 @@ public sealed partial class StopTimeTests
         await Eventually.CompletesAsync(copying.Task, "the copy begins").ConfigureAwait(true);
         await stop.CancelAsync().ConfigureAwait(true);
 
-        Task finished = service.FinishAsync(StopShares.Backup);
+        Task finished = service.FinishAsync(ShutdownTimeouts.Backup);
         await clock.NextTimerAsync().ConfigureAwait(true);
         clock.Advance(TimeSpan.FromSeconds(seconds));
-        bool gaveUp = seconds >= StopShares.Backup.TotalSeconds;
+        bool gaveUp = seconds >= ShutdownTimeouts.Backup.TotalSeconds;
         if (!gaveUp)
         {
             finished.IsCompleted.Should().BeFalse("the share is not over");

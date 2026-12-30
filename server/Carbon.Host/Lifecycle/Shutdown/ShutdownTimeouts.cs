@@ -8,7 +8,7 @@ namespace Carbon.Host.Lifecycle.Shutdown;
 /// The shares of the time a stop takes, in their order (ADR-175 D3). The compose file's <c>stop_grace_period</c> is more
 /// than <see cref="Longest"/>, and a local world is waited for at least <see cref="WithoutNotice"/>; a test holds each.
 /// </summary>
-internal static class StopShares
+internal static class ShutdownTimeouts
 {
     /// <summary>The most a SIGTERM may warn the players before the stop begins.</summary>
     public const int LongestNoticeSeconds = 15;
