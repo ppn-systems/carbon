@@ -7,6 +7,7 @@ using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Entities.Duels.C2S;
 using Carbon.Contracts.Entities.Duels.S2C;
 using Carbon.Desktop.Abstractions.World.Duels;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Session;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;

@@ -13,6 +13,7 @@ using Carbon.Contracts.Social.Commands.S2C;
 using Carbon.Contracts.Social.Notices.C2S;
 using Carbon.Contracts.Social.Notices.S2C;
 using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Session;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;

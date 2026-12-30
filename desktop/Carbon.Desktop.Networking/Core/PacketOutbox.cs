@@ -9,7 +9,7 @@ using Nalix.Codec.DataFrames;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Transport;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>Where a feature session sends from: the connection of a character that is in the world, and the one way to send on it.</summary>
 /// <param name="connection">Gets the TCP session, or <see langword="null"/> while there is none.</param>

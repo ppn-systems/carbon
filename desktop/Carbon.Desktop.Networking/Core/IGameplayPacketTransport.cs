@@ -6,7 +6,7 @@ using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>Sends gameplay packets over the session's transports; send failures go to the session's fault paths.</summary>
 internal interface IGameplayPacketTransport

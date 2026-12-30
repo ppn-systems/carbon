@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Networking.Core;
 
 namespace Carbon.Architecture.Tests;
 

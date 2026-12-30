@@ -20,7 +20,7 @@ using Carbon.Contracts.Maps.Travel.C2S;
 using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>
 /// Builds the client's gameplay command packets (movement, attacks, inventory, building, progression) from the pool and

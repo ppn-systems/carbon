@@ -7,6 +7,7 @@ using Carbon.Contracts.Entities.Pets;
 using Carbon.Contracts.Entities.Pets.C2S;
 using Carbon.Contracts.Entities.Pets.S2C;
 using Carbon.Desktop.Abstractions.World.Pets;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Session;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;

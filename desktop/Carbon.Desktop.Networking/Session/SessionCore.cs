@@ -5,6 +5,7 @@ using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Connection;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Identity;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Replication;

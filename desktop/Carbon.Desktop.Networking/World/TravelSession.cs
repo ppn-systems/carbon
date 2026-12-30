@@ -15,6 +15,7 @@ using Carbon.Contracts.Maps.Travel.S2C;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Travel;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Maps.Biomes;
 using Nalix.Abstractions.Networking.Packets;

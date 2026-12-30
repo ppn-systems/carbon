@@ -4,7 +4,7 @@ using Carbon.Contracts.Social.Chat;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Networking.Chat;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
