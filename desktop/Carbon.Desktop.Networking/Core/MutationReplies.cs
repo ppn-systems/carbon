@@ -7,7 +7,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Items;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>
 /// Reply filters for the requests the client awaits a <see cref="MutationResult"/> for. Every write handler answers

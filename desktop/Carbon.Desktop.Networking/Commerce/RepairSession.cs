@@ -14,6 +14,7 @@ using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 using Carbon.Desktop.Abstractions.World.Repair;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Session;
 
 namespace Carbon.Desktop.Networking.Commerce;

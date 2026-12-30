@@ -13,7 +13,7 @@ using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>
 /// A streamed request that always ends. The SDK's <c>StreamAsync</c> neither reads the FAIL directive of a refused

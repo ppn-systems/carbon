@@ -3,7 +3,7 @@
 using System;
 using Carbon.Desktop.Abstractions.Identity;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>
 /// The server refused a connection before the handshake finished: it is busy, or the players who share this address

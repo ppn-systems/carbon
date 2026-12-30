@@ -10,6 +10,7 @@ using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Items.Forge.C2S;
 using Carbon.Contracts.Items.Forge.S2C;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Economy.Enchanting;

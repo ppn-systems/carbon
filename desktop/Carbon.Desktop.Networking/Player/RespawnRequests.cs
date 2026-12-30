@@ -8,6 +8,7 @@ using Carbon.Contracts.Entities.Death;
 using Carbon.Contracts.Entities.Death.C2S;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Session;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;

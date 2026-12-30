@@ -7,6 +7,7 @@ using System.Globalization;
 using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Carbon.Desktop.Networking.Core;
 
 namespace WireAudit;
 

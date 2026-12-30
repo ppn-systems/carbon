@@ -6,7 +6,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Nalix.Abstractions.Networking.Protocols;
 using Nalix.SDK.Options;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>
 /// Reads a <see cref="RequestRejectedException"/>: the server refused a request before its handler ran. Requests are

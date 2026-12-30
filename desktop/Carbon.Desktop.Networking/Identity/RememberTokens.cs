@@ -11,7 +11,7 @@ using Carbon.Contracts.Identity.Tokens.C2S;
 using Carbon.Contracts.Identity.Tokens.S2C;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Networking.Connection;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 using Nalix.Abstractions.Primitives;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;

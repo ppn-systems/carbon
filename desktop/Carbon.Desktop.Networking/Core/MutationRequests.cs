@@ -10,7 +10,7 @@ using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>Sends a request whose answer is a <see cref="MutationResult"/> and whose effect arrives as a push.</summary>
 internal static class MutationRequests
