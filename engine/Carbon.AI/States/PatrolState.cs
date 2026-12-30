@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.AI.Steering;
-using Carbon.AI.Systems;
 using Carbon.Primitives.Hashing;
 
 namespace Carbon.AI.States;

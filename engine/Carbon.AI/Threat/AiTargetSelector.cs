@@ -4,12 +4,12 @@ using System;
 using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.AI.Steering;
-using Carbon.AI.Threat;
+using Carbon.AI.Systems;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 
-namespace Carbon.AI.Systems;
+namespace Carbon.AI.Threat;
 
 /// <summary>
 /// Allocation-free threat-table and proximity target selection collaborator for <see cref="AiBehaviorSystem"/>.

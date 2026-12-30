@@ -4,7 +4,7 @@ using Carbon.Maps.Navigation;
 using Carbon.Physics.Obstacles;
 using Carbon.Simulation.ECS;
 
-namespace Carbon.AI.Systems;
+namespace Carbon.AI.Steering;
 
 /// <summary>
 /// Per-entity collision mask and walkability grids captured on the stack for a single AI update step.

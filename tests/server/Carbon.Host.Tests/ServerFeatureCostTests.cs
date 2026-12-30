@@ -6,6 +6,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.AI.States;
 using Carbon.AI.Systems;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;

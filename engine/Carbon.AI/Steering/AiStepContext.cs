@@ -3,11 +3,12 @@
 using System;
 using System.Numerics;
 using Carbon.AI.Components;
+using Carbon.AI.Systems;
 using Carbon.Physics.Obstacles;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 
-namespace Carbon.AI.Systems;
+namespace Carbon.AI.Steering;
 
 /// <summary>
 /// Everything one state step reads for one entity on one tick: the world, the entity, its position and size, its terrain

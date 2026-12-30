@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.AI.Systems;
+namespace Carbon.AI.Steering;
 
 /// <summary>
 /// Stack-local per-tick A* pathfinding CPU budget and search telemetry.

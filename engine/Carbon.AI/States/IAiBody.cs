@@ -3,7 +3,7 @@
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 
-namespace Carbon.AI.Systems;
+namespace Carbon.AI.States;
 
 /// <summary>What an actor's body lets its mind do. Whoever gives actors a body implements it.</summary>
 public interface IAiBody

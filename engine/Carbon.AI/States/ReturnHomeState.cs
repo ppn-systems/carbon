@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.AI.Steering;
-using Carbon.AI.Systems;
 using Carbon.AI.Threat;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
