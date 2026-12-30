@@ -35,7 +35,7 @@ internal sealed class DefenceParts
         Defence.RaidSiege raidSiege = new(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.ChunkWorld, built.Building.Strikes, built.Settlement.Defence, built.Dependencies.TileSize);
         Defence.RaidRuins raidRuins = new(built.Settlement.Defence, built.Building.Restoration, built.Station.FurnaceRebuild, built.Field.Fields?.Built);
         Defence.RaidReward raidReward = new(built.Ground.Players, this.RaidDefenders, built.Character.PlayerDeeds,
-            new Commerce.DefenceRewardDrop(built.Ground.Entropy, built.Ground.Clock, built.Ground.Tables, built.Character.Throws),
+            new DefenceRewardDrop(built.Ground.Entropy, built.Ground.Clock, built.Ground.Tables, built.Character.Throws),
             built.Dependencies.TileSize);
         Defence.RaidEnd raidEnd = new(raidMonsters, built.Settlement.Defence, raidRuins, raidMarks, raidStatus, raidReward);
         this.RaidRecovery = new Defence.RaidRecovery(built.Ground.ChunkWorld, built.Settlement.Defence, raidRuins, raidMarks, owedHorns);

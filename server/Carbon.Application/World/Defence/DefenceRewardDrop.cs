@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Application.World.Combat;
+using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Economy.Currency;
@@ -10,7 +11,7 @@ using Carbon.Economy.Loot;
 using Carbon.Items.Containers;
 using Carbon.Primitives.Random;
 
-namespace Carbon.Application.World.Commerce;
+namespace Carbon.Application.World.Defence;
 
 /// <summary>Bursts the reward of a won base defence battle out of the guard post (ADR-096 D6). Call under the world lock.</summary>
 internal sealed class DefenceRewardDrop(IGameplayEntropy entropy, IWorldClock clock, WorldTables tables, ClaimedThrows throws)
