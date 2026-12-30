@@ -2,7 +2,6 @@
 
 using System.Numerics;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Quests;
 using Carbon.Application.World.Replication;
 using Carbon.Maps.Biomes;
 using Carbon.Progression.Quests;
@@ -16,7 +15,7 @@ internal sealed class PlayerExploration(
     WorldTraits traits,
     ChunkWorld2D chunkWorld,
     ICodexDiscovery codex,
-    QuestGoals quests,
+    IDeedCounts quests,
     WorldPopulation population,
     float tileSize)
 {

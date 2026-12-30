@@ -13,7 +13,7 @@ internal sealed class QuestGoals(
     QuestRules rules,
     QuestJournal journal,
     DerivedStats derived,
-    bool isRiftWorld)
+    bool isRiftWorld) : IDeedCounts
 {
     /// <summary>
     /// The single place a deed of a player is announced to the quests. It allocates nothing; another listener of the same

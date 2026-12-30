@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Application.World.Quests;
 using Carbon.Application.World.Shrines;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Application.World.Replication;
@@ -12,7 +11,7 @@ namespace Carbon.Application.World.Players;
 internal sealed class LingerRefresh(
     PlayerExploration exploration,
     BagReplicator replicator,
-    QuestEntry quests,
+    IQuestArrival quests,
     ShrineService shrines,
     LookChange looks)
 {
