@@ -31,10 +31,10 @@ internal static class CellCanvasShapes
         return (int)MathF.Round(rx * MathF.Sqrt(MathF.Max(0f, 1f - (t * t))));
     }
 
+    /// <summary>Gets the thresholds of the 4 by 4 ordered dither, row by row; the terrain shader is built from them too.</summary>
+    public static ReadOnlySpan<byte> DitherOrder => [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
     /// <summary>Returns whether cell (x, y) is set at <paramref name="coverage"/> (0..1) of a 4 by 4 ordered dither.</summary>
-    public static bool Dither(int x, int y, float coverage)
-    {
-        ReadOnlySpan<byte> order = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-        return order[(Math.Abs(y % 4) * 4) + Math.Abs(x % 4)] < coverage * 16f;
-    }
+    public static bool Dither(int x, int y, float coverage) =>
+        DitherOrder[(Math.Abs(y % 4) * 4) + Math.Abs(x % 4)] < coverage * 16f;
 }
