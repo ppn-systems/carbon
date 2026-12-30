@@ -1,7 +1,7 @@
 # ADR-215: Shared types below the features, the composition above them
 
 - **Date**: 2026-12-29
-- **Status**: Proposed
+- **Status**: Accepted (the owner accepted it on 2026-12-30)
 - **Builds on**: [ADR-111](ADR-111-world-features-as-classes.md), [ADR-130](ADR-130-the-world-lends-itself-to-nobody.md)
 - **Scope**: `server/Carbon.Application`, `tests/architecture`
 
