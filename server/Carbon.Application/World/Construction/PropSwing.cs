@@ -2,15 +2,15 @@
 
 using System;
 using System.Numerics;
-using Carbon.Application.World.Construction;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Props;
 using Carbon.Items.Catalog.Tools;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Props;
 using Carbon.Simulation.World;
 
-namespace Carbon.Application.World.Props;
+namespace Carbon.Application.World.Construction;
 
 /// <summary>
 /// The tick's tool swing when it hit no monster: strikes the prop at the aim point, else the first prop in three probes

@@ -4,7 +4,6 @@ World.Caverns <> World.Storage
 World.Combat <> World.Pets
 World.Construction <> World.Defence
 World.Construction <> World.Outposts
-World.Construction <> World.Props
 World.Death <> World.Rift
 World.Defence <> World.Farming
 World.Loot <> World.Replication
