@@ -11,7 +11,6 @@ using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Hud.Trade;
 using Carbon.Desktop.Hud.Travel;
-using Carbon.Desktop.Hud.Villages;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;

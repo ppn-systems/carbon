@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Rendering.World.Structures;
 
 namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
@@ -9,7 +10,7 @@ namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;
 /// What a roof that still shows does to what lies under it: a figure on its floor is drawn before every part of it, and
 /// what would be drawn over the whole frame at such a place is left out.
 /// </summary>
-internal sealed class RoofCover(float tileSize, HousesInView houses, RoofArea area, RoofOpacity opacity)
+internal sealed class RoofCover(float tileSize, HousesInView houses, RoofArea area, RoofOpacity opacity) : IRoofCover
 {
     // A roof fainter than this is not drawn at all.
     private const float Shown = 0.01f;

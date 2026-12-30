@@ -7,6 +7,7 @@ using System;
 using System.Diagnostics;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Bounties;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Maps.Building;
 using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Elements;

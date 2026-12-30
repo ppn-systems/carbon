@@ -12,7 +12,7 @@ using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Simulation.World;
 using FluentAssertions;

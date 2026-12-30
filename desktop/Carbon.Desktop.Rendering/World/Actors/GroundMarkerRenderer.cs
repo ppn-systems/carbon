@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Vitals;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building;

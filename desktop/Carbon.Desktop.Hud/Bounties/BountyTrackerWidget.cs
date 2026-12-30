@@ -7,7 +7,7 @@ using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Bounties;
-using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
@@ -31,7 +31,7 @@ internal sealed class BountyTrackerWidget
     private const float NameLineHeight = 17f;
 
     /// <summary>Height of the plate that says the contract waits.</summary>
-    internal const float WaitsHeight = 38f;
+    internal const float WaitsHeight = HudColumnLayout.BountyWaitsHeight;
 
     private const float NoteLineHeight = 15f;
     private const float NameGap = 8f;

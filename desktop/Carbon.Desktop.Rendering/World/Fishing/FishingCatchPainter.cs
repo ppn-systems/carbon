@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Adventures.Fishing;
-using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;

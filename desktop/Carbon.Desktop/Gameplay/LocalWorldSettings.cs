@@ -7,7 +7,8 @@ using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Singleplayer;
-using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Composition;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Menu;
 
 namespace Carbon.Desktop.Gameplay;

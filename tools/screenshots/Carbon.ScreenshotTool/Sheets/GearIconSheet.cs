@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Graphics.Batching;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
@@ -8,7 +9,6 @@ using System;
 using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;

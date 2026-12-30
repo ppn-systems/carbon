@@ -5,7 +5,6 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.StatusEffects;
-using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 

@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Desktop.Rendering.Atmospherics;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.World.Passes;
 using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
@@ -15,7 +15,7 @@ namespace Carbon.Desktop.Rendering.World.Props;
 
 /// <summary>Draws the standing and falling props that were collected, each when its depth comes.</summary>
 internal sealed class PropsPainter(
-    LoadedArt art, PropsInView props, PropImpactPresenter impacts, GrassBend grass, HeroSight sight, WeatherMarks marks)
+    IArtInUse art, PropsInView props, PropImpactPresenter impacts, GrassBend grass, HeroSight sight, WeatherMarks marks)
 {
     public void DrawStanding(in WorldFrame frame, GeometryBatch batch, int index)
     {

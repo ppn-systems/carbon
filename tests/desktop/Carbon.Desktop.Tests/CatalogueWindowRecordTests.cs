@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Items.Catalog;
 using Carbon.Graphics.Batching.Common;

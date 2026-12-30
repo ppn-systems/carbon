@@ -7,7 +7,7 @@ using Carbon.Contracts.Items.Storage.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Build;
-using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Networking.Storage;

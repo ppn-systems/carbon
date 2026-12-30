@@ -7,6 +7,8 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Composition;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Graphics.Batching.Common;

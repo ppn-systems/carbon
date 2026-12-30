@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Pets;
 using Carbon.Desktop.Hud.Codex;
-using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;

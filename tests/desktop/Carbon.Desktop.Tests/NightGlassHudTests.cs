@@ -1,12 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Composition;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Tests.Fakes;
 using System.Numerics;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Build;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.VectorArt;

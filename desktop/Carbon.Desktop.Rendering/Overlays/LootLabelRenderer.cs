@@ -3,8 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.World;
-using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;

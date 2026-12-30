@@ -2,7 +2,7 @@
 
 using System.Numerics;
 using Carbon.Contracts.Adventures.Fishing;
-using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Graphics.Animation.Directions;
 
 namespace Carbon.Desktop.Rendering.World.Fishing;

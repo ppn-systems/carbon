@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud;
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching;

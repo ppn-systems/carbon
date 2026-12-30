@@ -3,6 +3,7 @@
 using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Session;
 using System.Numerics;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Repair;

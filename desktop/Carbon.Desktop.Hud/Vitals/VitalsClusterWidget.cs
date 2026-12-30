@@ -4,6 +4,7 @@ using System;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -20,7 +21,7 @@ namespace Carbon.Desktop.Hud.Vitals;
 internal sealed class VitalsClusterWidget
 {
     /// <summary>Height of the vitals row.</summary>
-    internal const float RowHeight = 30f;
+    internal const float RowHeight = HudBarLayout.VitalsRowHeight;
 
     private static readonly ColorRgba s_hitFlash = new(255, 240, 232);
     private static readonly ColorRgba s_lowRim = new(255, 59, 48);

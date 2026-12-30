@@ -7,7 +7,7 @@ using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Chat.Autocomplete;
-using Carbon.Desktop.Hud.Villages;
+using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;

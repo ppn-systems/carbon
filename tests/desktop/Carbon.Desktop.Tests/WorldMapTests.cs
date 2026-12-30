@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Hud.Composition;
+using Carbon.Desktop.Hud.Elements;
 using NSubstitute;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Desktop.VectorArt;
@@ -9,7 +11,6 @@ using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Caverns;

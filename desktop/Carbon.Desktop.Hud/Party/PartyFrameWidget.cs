@@ -5,7 +5,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -23,8 +22,8 @@ namespace Carbon.Desktop.Hud.Party;
 /// </summary>
 internal sealed class PartyFrameWidget
 {
-    private const float X = HudLeftColumn.X;
-    private const float Width = HudLeftColumn.Width;
+    private const float X = HudColumnLayout.EdgeMargin;
+    private const float Width = HudColumnLayout.ColumnWidth;
     private const float HeaderHeight = 24f;
     private const float Foot = 4f;
     private const float Pad = 10f;

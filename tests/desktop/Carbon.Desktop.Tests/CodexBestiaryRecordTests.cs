@@ -10,7 +10,7 @@ using Carbon.Contracts.Adventures.Codex.S2C;
 using Carbon.Creatures.Definitions;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Hud.Codex;
-using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Networking.Codex;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Session;

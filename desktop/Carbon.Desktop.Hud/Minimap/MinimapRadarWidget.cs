@@ -3,9 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Parties;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Minimap.Land;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
@@ -213,23 +213,6 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         ArgumentNullException.ThrowIfNull(fonts);
         RectangleF map = HudColumnLayout.GetMinimapMapRect(viewportWidth, this.ColumnInset);
         MinimapBezelPainter.DrawText(spriteBatch, fonts.Ui, in map);
-    }
-
-    /// <summary>Formats tile coordinates as <c>"X, Y"</c> into <paramref name="buffer"/> without allocating.</summary>
-    internal static ReadOnlySpan<char> FormatCoordinates(int tileX, int tileY, Span<char> buffer)
-    {
-        int xLen = NumberText.Ungrouped(tileX, buffer);
-        if (xLen == 0 || xLen + 2 >= buffer.Length)
-        {
-            return [];
-        }
-
-        buffer[xLen] = ',';
-        buffer[xLen + 1] = ' ';
-        int yLen = NumberText.Ungrouped(tileY, buffer[(xLen + 2)..]);
-        return yLen > 0
-            ? buffer[..(xLen + 2 + yLen)]
-            : [];
     }
 
     /// <inheritdoc/>

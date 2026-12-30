@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Hud.Common;
 
 namespace Carbon.Desktop.Hud.Inventory;
 

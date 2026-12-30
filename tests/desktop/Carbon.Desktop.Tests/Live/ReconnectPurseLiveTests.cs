@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Identity.Characters.C2S;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Gameplay.Audio;
-using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;

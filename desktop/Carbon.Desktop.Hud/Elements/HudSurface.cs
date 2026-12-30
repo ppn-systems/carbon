@@ -5,19 +5,22 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Banners;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Windowing.Abstractions;
 
 namespace Carbon.Desktop.Hud.Elements;
 
 /// <summary>What every part of the HUD that takes the mouse shares: the window state, the settings and the canvas mapping.</summary>
-internal sealed class HudSurface(HudUiState state, PlayerFiles files, HudResourceSet resources)
+internal sealed class HudSurface(HudUiState state, PlayerFiles files, HudResourceSet resources) : IHudDisplay
 {
     public HudUiState State { get; } = state;
 
     public UiSettingsStore Store { get; } = files.Settings;
 
     public UiSettings Settings { get; } = files.Settings.Settings;
+
+    public bool IsOwnWorld => this.State.IsOwnWorld;
 
     public HeroStore Heroes { get; } = files.Heroes;
 

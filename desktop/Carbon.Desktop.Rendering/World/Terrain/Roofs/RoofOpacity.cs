@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;
@@ -11,7 +12,7 @@ namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;
 /// who stands outside, lifted off the house the hero stands in. <see cref="Follow"/>, once a frame, moves the shown
 /// values there.
 /// </summary>
-internal sealed class RoofOpacity(HousesInView houses, PlayerPlace place, RoofArea area)
+internal sealed class RoofOpacity(HousesInView houses, PlayerPlace place, RoofArea area) : IRoofOpacity
 {
     /// <summary>UI: opacity of a roof that covers the body of a hero who stands outside.</summary>
     internal const float OverHero = 0.35f;

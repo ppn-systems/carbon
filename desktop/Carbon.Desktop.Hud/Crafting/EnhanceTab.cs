@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Graphics.Batching.Common;

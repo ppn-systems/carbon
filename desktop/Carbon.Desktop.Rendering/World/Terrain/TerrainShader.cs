@@ -3,9 +3,8 @@
 using System;
 using System.Globalization;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Cells;
-using Carbon.Desktop.Rendering.World.Weathering;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Graphics.OpenGL.States;

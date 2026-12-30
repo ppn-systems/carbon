@@ -11,7 +11,7 @@ using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
-using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Composition;
 using Carbon.Items.Containers;
 using NSubstitute;
 using Xunit;

@@ -9,7 +9,7 @@ using Carbon.Desktop.Gameplay.GuildWars;
 using Carbon.Desktop.Gameplay.Parties;
 using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Gameplay.Targeting;
-using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Composition;
 
 namespace Carbon.Desktop.Scenes.InWorld;
 

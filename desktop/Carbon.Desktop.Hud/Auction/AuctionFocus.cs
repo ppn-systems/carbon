@@ -4,7 +4,7 @@ using System;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;

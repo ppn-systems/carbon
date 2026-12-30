@@ -4,8 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 

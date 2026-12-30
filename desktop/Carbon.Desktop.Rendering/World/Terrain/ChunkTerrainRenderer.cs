@@ -3,7 +3,7 @@
 using System;
 using System.Diagnostics;
 using System.Numerics;
-using Carbon.Desktop.Rendering.World.Weathering;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Terrain.Shores;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;

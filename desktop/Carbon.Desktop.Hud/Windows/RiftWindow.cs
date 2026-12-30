@@ -5,6 +5,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Rift;
 using Carbon.Graphics.Batching.Common;

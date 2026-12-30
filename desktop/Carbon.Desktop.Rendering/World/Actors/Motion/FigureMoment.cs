@@ -2,7 +2,7 @@
 
 using Carbon.Desktop.Abstractions.World;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.VectorArt.Animation;
 
 namespace Carbon.Desktop.Rendering.World.Actors.Motion;

@@ -5,6 +5,8 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Common.Mines;
 using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;

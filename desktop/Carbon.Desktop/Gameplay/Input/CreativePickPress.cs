@@ -4,7 +4,7 @@ using System;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Composition;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Structures;

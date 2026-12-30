@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Composition;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Hud.PlayerFrame;
 using System;
@@ -10,7 +13,6 @@ using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.GuildWars;
 using Carbon.Desktop.Abstractions.World.GuildWars;
 using Carbon.Desktop.Abstractions.World.Parties;
-using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Mail;

@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.World.GuildWars;
-using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.GuildWars;

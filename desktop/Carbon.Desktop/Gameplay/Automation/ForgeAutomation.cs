@@ -4,6 +4,7 @@ using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Globalization;
 using Carbon.Contracts.Items.Forge;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Windows;
 
 namespace Carbon.Desktop.Gameplay.Automation;
