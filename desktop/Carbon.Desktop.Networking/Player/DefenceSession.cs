@@ -8,7 +8,7 @@ using Carbon.Contracts.Adventures.Defence.S2C;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 

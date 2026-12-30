@@ -9,7 +9,7 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Progression.Races;
 using Nalix.SDK.Options;
 

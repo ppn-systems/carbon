@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Core;
+using Carbon.Application.World.Gear;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.StatusEffects;
@@ -12,7 +13,6 @@ using Carbon.Items.Containers;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 using Carbon.Application.World.WorldChat;
-using Carbon.Application.World.Actions;
 
 namespace Carbon.Application.World.Mounts;
 

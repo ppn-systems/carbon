@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Runtime.InteropServices;
 using System.Collections.Generic;
 using System.Numerics;
@@ -7,7 +8,6 @@ using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
-using Carbon.Application.World.WorldChat;
 
 namespace Carbon.Application.World.Replication;
 
@@ -19,7 +19,7 @@ internal sealed class PlayerUpdateReplicator : IPlayerUpdates
     private readonly OutboundTickBuffer _outbound;
     private readonly AreaOfInterest _area;
     private readonly PlayerStatsSnapshotBuilder _statsSnapshots;
-    private readonly WorldChatService _chat;
+    private readonly Action<PlayerState> _announceLevelUp;
     private readonly WorldTables _tables;
     private readonly List<ulong> _recipientsScratch = new(64);
 
@@ -28,13 +28,13 @@ internal sealed class PlayerUpdateReplicator : IPlayerUpdates
         OutboundTickBuffer outbound,
         AreaOfInterest area,
         PlayerStatsSnapshotBuilder statsSnapshots,
-        WorldChatService chat,
+        Action<PlayerState> announceLevelUp,
         WorldTables tables)
     {
         _outbound = outbound;
         _area = area;
         _statsSnapshots = statsSnapshots;
-        _chat = chat;
+        _announceLevelUp = announceLevelUp;
         _tables = tables;
     }
 
@@ -73,7 +73,7 @@ internal sealed class PlayerUpdateReplicator : IPlayerUpdates
         PlayerStatsSnapshot snap = _statsSnapshots.Build(state, clearLevelUpPending: leveledUp);
         if (leveledUp)
         {
-            _chat.QueueLevelUpNoticeLocked(state);
+            _announceLevelUp(state);
         }
 
         int cooldownOffset = _outbound.Pending.CooldownEntries.Count;

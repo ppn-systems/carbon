@@ -19,8 +19,8 @@ internal static class SprayPainter
 
     public static void Paint(ICellCanvas canvas, in SkyView view, int middle, int foot, int width, in CloudTones cloud)
     {
-        ColorRgba lit = CellColors.Mix(new ColorRgba(0xF4, 0xFD, 0xFF), cloud.Lit, 0.45f);
-        ColorRgba body = CellColors.Mix(new ColorRgba(0xC4, 0xE8, 0xFA), cloud.Body, 0.45f);
+        ColorRgba lit = ColorRgba.MixAllChannels(new ColorRgba(0xF4, 0xFD, 0xFF), cloud.Lit, 0.45f);
+        ColorRgba body = ColorRgba.MixAllChannels(new ColorRgba(0xC4, 0xE8, 0xFA), cloud.Body, 0.45f);
         int puffs = view.Low ? 4 : Puffs + (width / 12);
         for (int i = 0; i < puffs; i++)
         {

@@ -4,6 +4,7 @@ using Carbon.Application.World.Actions;
 using Carbon.Application.World.Acts;
 using Carbon.Application.World.Boats;
 using Carbon.Application.World.Core;
+using Carbon.Application.World.Gear;
 using Carbon.Application.World.Mounts;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Projectiles;
@@ -19,13 +20,13 @@ internal sealed class HandParts
 {
     public HandParts(WorldBlueprint built)
     {
-        this.Reach = new Construction.TileReach(built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.StructureCatalog, built.Dependencies.TileSize);
-        this.PropNotice = new(built.Ground.Outbound, built.Ground.Area.AppendTileRecipients, built.Ground.Flusher.MarkTileDirty);
+        this.Reach = new TileReach(built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.StructureCatalog, built.Dependencies.TileSize);
+        this.PropNotice = new(built.Ground.Outbound, built.Ground.Area.AppendTileRecipients, built.Ground.DirtyChunks.MarkTileDirty);
         this.Trees = new TreeGround(built.Ground.ChunkWorld, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate);
         TilePresence presence = new(built.Ground.Players, built.Ground.Simulation, built.Dependencies.TileSize);
         this.PropRegrowth = new PropRegrowth(
             built.Ground.ChunkWorld, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate, presence, this.PropNotice,
-            built.Ground.Flusher.MarkTileDirty);
+            built.Ground.DirtyChunks.MarkTileDirty);
         this.PropScenes = new PropDebugScenes(built.Ground.ChunkWorld, this.Trees);
         this.Gear = new WornGear(built.Character.DerivedStats, built.Ground.Simulation, built.Character.Updates);
         this.Wear = new EquipmentWearService(built.Ground.Tables, built.Ground.Outbound, built.Ground.BagReplicator, built.Character.Changes, this.Gear);
@@ -45,7 +46,7 @@ internal sealed class HandParts
             : 1f;
         this.Motherlodes.Payout.UseBlessing(Blessing);
         PropStrikeService strikes = new(
-            new PropDamage(built.Ground.ChunkWorld, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate, built.Ground.Flusher.DirtyChunks),
+            new PropDamage(built.Ground.ChunkWorld, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate, built.Ground.DirtyChunks.Keys),
             built.Ground.Tables,
             this.Wear,
             reward,
@@ -56,26 +57,27 @@ internal sealed class HandParts
         this.PropBlow = new PropBlow(strikes, this.PropNotice, built.Ground.BagReplicator);
         this.Projectiles = new ProjectileService(built.Ground.Simulation, built.Ground.ChunkWorld.Physics, WorldLayers.Monster, built.Ground.Ids);
 
-        this.Cadence = new Combat.SwingCadence(built.Ground.Cooldowns, built.Character.Needs, built.Dependencies.TickRate);
+        this.Cadence = new SwingCadence(built.Ground.Cooldowns, built.Character.Needs, built.Dependencies.TickRate);
         this.Stamina = new StaminaService(built.Ground.Simulation, built.Dependencies.Stamina, built.Ground.Outbound);
         this.Protection = new Players.PlayerProtection(built.Ground.Simulation, built.Character.StatusEffects, built.Dependencies.TickRate, built.Ground.Clock);
         this.Acts = new PlayerActs(
             built.Ground.Players,
-            built.Ground.Simulation,
             built.Ground.Outbound,
             built.Ground.Clock,
-            built.Dependencies.TileSize,
             built.Dependencies.TickRate,
             built.Ground.Onlookers);
+        this.CommandActs = new(this.Acts, built.Ground.Players, built.Ground.Simulation, built.Dependencies.TileSize);
         this.Consumables = new(built.Ground.Simulation, built.Character.CombatAnnouncer, built.Character.StatusEffects);
         this.Oxygen = new OxygenService(built.Ground.Simulation, built.Ground.ChunkWorld, built.Character.StatusEffects, built.Ground.Outbound, this.Boats.IsAboardLocked);
     }
 
     internal PlayerActs Acts { get; }
 
+    internal Commands.CommandActs CommandActs { get; }
+
     internal BoatService Boats { get; }
 
-    internal Combat.SwingCadence Cadence { get; }
+    internal SwingCadence Cadence { get; }
 
     internal ConsumableEffects Consumables { get; }
 
@@ -103,7 +105,7 @@ internal sealed class HandParts
 
     internal Players.PlayerProtection Protection { get; }
 
-    internal Construction.TileReach Reach { get; }
+    internal TileReach Reach { get; }
 
     internal StaminaService Stamina { get; }
 

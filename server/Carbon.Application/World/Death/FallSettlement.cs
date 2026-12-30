@@ -2,14 +2,12 @@
 
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Rift;
-using Carbon.Application.World.Tower;
 using Carbon.Application.World.War;
 
 namespace Carbon.Application.World.Death;
 
 /// <summary>Who else settles a fall, so that it is no death: a guild war, a duel, an arena. Call under the world lock.</summary>
-internal sealed class FallSettlement(WarfieldService war, DuelService duels, TowerFates? tower, RiftFates? rift)
+internal sealed class FallSettlement(WarfieldService war, DuelService duels, IArenaFalls? arena)
 {
     /// <returns>Whether the fall was settled.</returns>
     public bool TrySettleLocked(PlayerState victim)
@@ -25,15 +23,7 @@ internal sealed class FallSettlement(WarfieldService war, DuelService duels, Tow
         duels.CancelLocked(victim);
 
         // ADR-031: a fall in the tower or a rift is the arena's to settle.
-        if (tower is not null)
-        {
-            tower.DieInTowerLocked(victim);
-        }
-        else
-        {
-            rift?.DieInRiftLocked(victim);
-        }
-
-        return tower is not null || rift is not null;
+        arena?.FallLocked(victim);
+        return arena is not null;
     }
 }

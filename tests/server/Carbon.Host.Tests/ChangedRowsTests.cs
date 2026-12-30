@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Application.World.Persistence;
+using Carbon.Application.World.Core;
 using FluentAssertions;
 using Xunit;
 

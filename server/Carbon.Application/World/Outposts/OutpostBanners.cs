@@ -18,7 +18,7 @@ internal sealed class OutpostBanners(
     ChunkWorld2D chunkWorld,
     WorldChatService notices,
     IWorldClock clock,
-    ushort tickRate)
+    ushort tickRate) : IBannerStrikes
 {
     private const int RefusalQuietSeconds = 4;
 

@@ -10,7 +10,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World;
-using Carbon.Application.World.Defence;
+using Carbon.Application.World.Grounds;
 using Carbon.Contracts.Adventures.Defence;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;

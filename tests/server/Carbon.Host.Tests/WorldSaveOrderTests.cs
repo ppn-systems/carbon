@@ -149,7 +149,7 @@ public sealed partial class WorldSaveOrderTests
 
             _ = alda.Codex.RecordMonsterKill(134);
             this.World.Chunks.Buildings.ForcePlaceStructure(x + 1, y, StructureKind.WoodChest);
-            parts.Flusher.MarkTileDirty(x + 1, y);
+            parts.DirtyChunks.MarkTileDirty(x + 1, y);
             this.World.TryUpdateBuildPermission(ConnA, "Bren", allow: true).Should().Be(OpStatus.Ok);
             this.World.MarkPlayerDirtyForTransfer(ConnA);
             this.World.MarkPlayerDirtyForTransfer(ConnB);

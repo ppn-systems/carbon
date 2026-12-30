@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Player;
-using Carbon.Desktop.Networking.Session;
 using FluentAssertions;
 using Xunit;
 

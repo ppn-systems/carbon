@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Networking.Replication;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Maps.Generators;
 
 namespace Carbon.Desktop.Networking.Bounties;

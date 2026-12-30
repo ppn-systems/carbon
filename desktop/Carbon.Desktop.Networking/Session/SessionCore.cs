@@ -5,14 +5,15 @@ using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Connection;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Identity;
 using Carbon.Desktop.Networking.Player;
-using Carbon.Desktop.Networking.Replication;
 using Nalix.SDK.Transport.Extensions;
 using Nalix.SDK.Transport;
 using System.Threading;
 using System;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.World;
 
 namespace Carbon.Desktop.Networking.Session;
 
@@ -88,7 +89,7 @@ internal sealed class SessionCore
     public bool IsInWorld() => this.Avatar.IsReady && this.Connection.IsConnected;
 
     /// <summary>The character is left: everything a sign-out forgets.</summary>
-    public void ClearWorldState() => this.Partings.Part(new Departure(Session.Partings.SignOut));
+    public void ClearWorldState() => this.Partings.Part(new Departure(Networking.World.Partings.SignOut));
 
     /// <summary>The name key of a monster kind, when the config knows it.</summary>
     public string? MonsterNameKey(ushort archetypeId) =>

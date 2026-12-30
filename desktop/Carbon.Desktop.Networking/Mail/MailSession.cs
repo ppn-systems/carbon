@@ -9,7 +9,7 @@ using Carbon.Contracts.Items.Mail;
 using Carbon.Contracts.Items.Mail.C2S;
 using Carbon.Contracts.Items.Mail.S2C;
 using Carbon.Desktop.Abstractions.Mail;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Items.Containers;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;

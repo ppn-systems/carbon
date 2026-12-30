@@ -22,7 +22,7 @@ internal static class MarshPainter
             return;
         }
 
-        ColorRgba water = TerrainSurface.Lerp(record.Water.At(0.5f), new ColorRgba(0x2A, 0x30, 0x24, 255), 0.55f);
+        ColorRgba water = ColorRgba.MixOpaque(record.Water.At(0.5f), new ColorRgba(0x2A, 0x30, 0x24, 255), 0.55f);
         for (int i = random.Next(1, 3); i > 0; i--)
         {
             Vector2 at = brush.At(random.Next(2, 16), -random.Next(2, 6));

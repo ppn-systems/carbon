@@ -26,10 +26,12 @@ public sealed class WorldCommandExecutorTests
     private static PlayerActs NobodyActs()
     {
         OutboundTickBuffer outbound = new();
-        return new(new PlayerRegistry(), new WorldSimulation(), outbound, TestClock.At(1UL), 32f, 30, new Onlookers(new SpatialAoiTracker(), outbound));
+        return new(new PlayerRegistry(), outbound, TestClock.At(1UL), 30, new Onlookers(new SpatialAoiTracker(), outbound));
     }
 
-    private static WorldCommandExecutor Executor(RecordingHandlers handlers) => new(handlers, NobodyActs(), handlers);
+    private static CommandActs NobodyShows() => new(NobodyActs(), new PlayerRegistry(), new WorldSimulation(), 32f);
+
+    private static WorldCommandExecutor Executor(RecordingHandlers handlers) => new(handlers, NobodyActs(), NobodyShows(), handlers);
 
     [Fact]
     public async Task Drain_Command_RunsItsHandlerAndCompletesWithItsOutcome()
@@ -144,7 +146,7 @@ public sealed class WorldCommandExecutorTests
     {
         RecordingHandlers handlers = new();
 
-        FluentActions.Invoking(() => new WorldCommandExecutor(handlers, NobodyActs(), handlers, handlers)).Should().Throw<InvalidOperationException>();
+        FluentActions.Invoking(() => new WorldCommandExecutor(handlers, NobodyActs(), NobodyShows(), handlers, handlers)).Should().Throw<InvalidOperationException>();
     }
 
     private sealed class RecordingHandlers : IWorldCommandHandler, ICommandGates

@@ -69,7 +69,8 @@ internal static class BountyRankSign
     public static void Draw(GeometryBatch batch, BountyTier tier, Vector2 center, float cell, ColorRgba color)
     {
         ReadOnlySpan<string> rows = Rows(tier);
-        BountyCellArt.Draw(batch, rows, center, cell, color, Mix(color, 255, 0.45f), Mix(color, 0, 0.42f));
+        ColorRgba light = ColorRgba.MixKeepingAlpha(color, ColorRgba.White, 0.45f);
+        BountyCellArt.Draw(batch, rows, center, cell, color, light, ColorRgba.MixKeepingAlpha(color, ColorRgba.Black, 0.42f));
     }
 
     private static string[] Rows(BountyTier tier) => tier switch
@@ -83,10 +84,4 @@ internal static class BountyRankSign
         BountyTier.Mythril => s_mythril,
         BountyTier.Mythic or _ => s_mythic,
     };
-
-    private static ColorRgba Mix(ColorRgba color, byte toward, float share) => new(
-        (byte)(color.R + ((toward - color.R) * share)),
-        (byte)(color.G + ((toward - color.G) * share)),
-        (byte)(color.B + ((toward - color.B) * share)),
-        color.A);
 }

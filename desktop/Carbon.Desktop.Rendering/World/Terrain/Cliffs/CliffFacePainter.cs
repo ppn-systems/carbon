@@ -23,7 +23,7 @@ internal static class CliffFacePainter
         const float H = TopographyRules.CliffFaceHeight;
 
         // The shade between the stones.
-        CliffSlab.Stepped(builder, a, b, P, H - (2f * P), CliffRock.Mix(rock.Base, rock.Seam, 0.55f), 4f * P);
+        CliffSlab.Stepped(builder, a, b, P, H - (2f * P), ColorRgba.MixKeepingAlpha(rock.Base, rock.Seam, 0.55f), 4f * P);
         Course(builder, a, b, wty, TopSalt, in rock);
         Course(builder, a, b, wty, FootSalt, in rock);
         CliffLipPainter.South(builder, a, b, wty, ground);

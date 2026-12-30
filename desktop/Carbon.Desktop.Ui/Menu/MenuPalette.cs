@@ -51,8 +51,8 @@ internal static class MenuPalette
     /// <summary>Gets the field fill the text colours are checked against.</summary>
     internal static ColorRgba FieldFill => UiPalette.SlotFill;
 
-    /// <summary>Linear blend of two colours; <paramref name="t"/> is clamped to [0, 1].</summary>
-    public static ColorRgba Lerp(ColorRgba a, ColorRgba b, float t)
+    /// <summary>Linear blend of two colours with channels rounded; <paramref name="t"/> is clamped to [0, 1].</summary>
+    public static ColorRgba MixRounded(ColorRgba a, ColorRgba b, float t)
     {
         t = Math.Clamp(t, 0f, 1f);
         return new ColorRgba(

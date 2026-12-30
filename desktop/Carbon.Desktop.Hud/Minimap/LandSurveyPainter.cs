@@ -51,7 +51,7 @@ internal static class LandSurveyPainter
     {
         float distance = survey.CoastDistanceAt(column, row);
         float depth = MathF.Sqrt(Math.Clamp((distance - survey.TilesPerCell) / DeepSea, 0f, 1f));
-        ColorRgba color = new(Mix(shallow.R, deep.R, depth), Mix(shallow.G, deep.G, depth), Mix(shallow.B, deep.B, depth), 255);
+        ColorRgba color = ColorRgba.MixOpaque(shallow, deep, depth);
 
         // Surf along the coast.
         return distance <= survey.TilesPerCell * 1.5f ? MinimapPalette.Scale(color, 1.2f) : color;
@@ -73,6 +73,4 @@ internal static class LandSurveyPainter
 
     private static bool TouchesSea(LandSurvey survey, int column, int row) =>
         (uint)column < (uint)survey.Side && (uint)row < (uint)survey.Side && IsSea(in survey.TileAt(column, row));
-
-    private static byte Mix(byte from, byte to, float amount) => (byte)(from + ((to - from) * amount));
 }

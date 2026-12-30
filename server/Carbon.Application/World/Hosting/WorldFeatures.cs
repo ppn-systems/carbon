@@ -13,15 +13,16 @@ using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Social;
 using Carbon.Application.World.Core;
+using Carbon.Application.World.Grounds;
 using Carbon.Application.World.Hosting.Composition;
 using Carbon.Application.World.Bounties;
-using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Caverns;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Construction;
+using Carbon.Application.World.Siege;
 using Carbon.Maps.Building;
 using Carbon.Application.World.Creative;
 using Carbon.Application.World.Death;
@@ -322,6 +323,9 @@ internal sealed class WorldFeatures
     public required WorldEnvironmentState Environment { get; init; }
     public FarmFields? Fields { get; init; }
     public required WorldPersistenceFlusher Flusher { get; init; }
+
+    /// <summary>Gets the chunks changed since the last save took them.</summary>
+    public required Core.DirtyChunks DirtyChunks { get; init; }
     public required FurnaceHand FurnaceHand { get; init; }
     public required FurnaceRebuild FurnaceRebuild { get; init; }
     public required FurnaceWatchers FurnaceWatchers { get; init; }

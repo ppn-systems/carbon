@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Configuration.Launch;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Host.Tests;
 using System;
 using System.Numerics;

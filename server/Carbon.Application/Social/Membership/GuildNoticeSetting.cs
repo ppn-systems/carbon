@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Carbon.Application.Chat;
+using Carbon.Application.World.Core;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Social.Guilds;

@@ -90,7 +90,7 @@ internal static class MotherlodeSeam
         float scale = tileSize / 32f;
         batch.FillRadialGradient(
             corner + (new Vector2(16f, 18f) * scale), 28f * scale, ore.WithAlpha((byte)(95f * breath)), ore.WithAlpha(0), 14, 0.75f);
-        ColorRgba bright = Lighten(ore, 0.55f).WithAlpha((byte)(255f * breath));
+        ColorRgba bright = MotherlodePalette.LerpOpaque(ore, ColorRgba.White, 0.55f).WithAlpha((byte)(255f * breath));
         ColorRgba line = ore.WithAlpha((byte)(245f * breath));
         Vector2 at = corner + (new Vector2(0f, 11f + (draw % 11u)) * scale);
         for (int turn = 0; turn < Turns; turn++)
@@ -127,10 +127,4 @@ internal static class MotherlodeSeam
         batch.DrawLine(low, right, outline, pixel);
         batch.DrawLine(right, top, outline, pixel);
     }
-
-    private static ColorRgba Lighten(ColorRgba colour, float share) =>
-        new(
-            (byte)float.Lerp(colour.R, 255f, share),
-            (byte)float.Lerp(colour.G, 255f, share),
-            (byte)float.Lerp(colour.B, 255f, share));
 }

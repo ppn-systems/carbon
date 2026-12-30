@@ -72,12 +72,13 @@ internal sealed class GroundParts
         this.FarmBook = new();
         this.BuildRights = this.Shared.BuildRights;
         this.CharacterWrites = this.Shared.CharacterWrites;
+        this.DirtyChunks = new();
         this.Flusher = new WorldPersistenceFlusher(this.ChunkWorld, this.ChunkDeltaStore, built.Dependencies.CharacterStore, built.Dependencies.BuildPermissions,
             built.Dependencies.WorldId,
             new Persistence.WorldRowsSaver(
                 built.Dependencies.WorldRows, this.CharacterWrites, built.Dependencies.WorldId, this.Shared.Bounties?.Progress.Paid,
                 this.Players),
-            this.FarmBook, this.BuildRights, this.CharacterWrites);
+            this.DirtyChunks, this.FarmBook, this.BuildRights, this.CharacterWrites);
 
         this.Simulation = new WorldSimulation(built.Dependencies.TickRate, built.Dependencies.TileSize)
         {
@@ -130,6 +131,8 @@ internal sealed class GroundParts
     internal Farming.FarmPlotBook FarmBook { get; }
 
     internal WorldPersistenceFlusher Flusher { get; }
+
+    internal Core.DirtyChunks DirtyChunks { get; }
 
     internal IWorldGenerator Generator { get; }
 

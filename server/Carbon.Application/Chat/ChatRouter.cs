@@ -7,6 +7,7 @@ using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Application.Social;
+using Carbon.Application.World.Core;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Notices;
 

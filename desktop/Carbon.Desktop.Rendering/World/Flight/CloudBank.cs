@@ -66,8 +66,8 @@ internal static class CloudBank
         SkyPalette palette = view.Palette;
         ColorRgba lit = palette.CloudLit;
         ColorRgba under = palette.CloudUnder;
-        ColorRgba cap = CellColors.Mix(palette.CloudBody, lit, 0.5f);
-        ColorRgba belly = CellColors.Mix(palette.CloudBody, under, 0.5f);
+        ColorRgba cap = ColorRgba.MixAllChannels(palette.CloudBody, lit, 0.5f);
+        ColorRgba belly = ColorRgba.MixAllChannels(palette.CloudBody, under, 0.5f);
         int middle = view.Columns / 2;
         int across = (view.Columns / 66) + 2;
         for (int row = 0; row * 30 < view.Rows + 40; row++)

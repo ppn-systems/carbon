@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Application.World.Combat;
+using Carbon.Application.World.Replication;
 using Carbon.Application.World.Treasure;
 using Carbon.Application.World.WorldBoss;
 using Carbon.Simulation.ECS;

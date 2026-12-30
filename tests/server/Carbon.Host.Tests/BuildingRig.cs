@@ -8,7 +8,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World.Caverns;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Defence;
+using Carbon.Application.World.Grounds;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
@@ -56,14 +56,15 @@ internal sealed class BuildingRig
         ChestHalvesReader halves = new(chunks);
         ChestAccess access = new(
             new LivingPlayers(players, simulation), chunks, permissions, halves,
-            new CryptBossLock(simulation, [], tileSize, WorldLayers.Monster), new SeaChestLock(halves, tables, new ManualClock()), string.Empty);
+            [new CryptBossLock(simulation, [], tileSize, WorldLayers.Monster), new SeaChestLock(halves, tables, new ManualClock())], string.Empty);
         ChestWindows windows = new(players, access, halves, this.Outbound);
         ChestContents contents = new(chunks, halves, windows, static (_, _) => { });
         ChestSpill chests = new(contents, windows, halves, loot.Drops, tileSize);
+        DirtyChunks unsaved = new();
         WorldPersistenceFlusher flusher = new(
             chunks, Substitute.For<IChunkDeltaStore>(), Substitute.For<ICharacterStore>(), null, "test",
-            new WorldRowsSaver(new InMemoryWorldRowsStore(), new CharacterWriteLedger(), "test", null, players));
-        FurnaceSpill furnaces = new(new FurnaceTiles(chunks), chunks, loot.Drops, tileSize, flusher);
+            new WorldRowsSaver(new InMemoryWorldRowsStore(), new CharacterWriteLedger(), "test", null, players), unsaved);
+        FurnaceSpill furnaces = new(new FurnaceTiles(chunks), chunks, loot.Drops, tileSize, unsaved);
 
         // Nobody is in the registry, so no deed and no quest goal is ever told.
         StructureCompletion completion = new(windows, this.Engine.Records, players, null!, null!);

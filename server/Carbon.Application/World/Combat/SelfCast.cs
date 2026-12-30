@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication;
 using Carbon.Progression.Skills;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;

@@ -41,7 +41,7 @@ internal readonly record struct SkyTones(
         SkyPalette grey = SkyPalette.Rain;
 
         ColorRgba Blend(ColorRgba d, ColorRgba l, ColorRgba n, ColorRgba r) =>
-            CellColors.Mix(CellColors.Mix(CellColors.Mix(d, l, warm), n, night), r, wet * (1f - (night * 0.7f)));
+            ColorRgba.MixAllChannels(ColorRgba.MixAllChannels(ColorRgba.MixAllChannels(d, l, warm), n, night), r, wet * (1f - (night * 0.7f)));
 
         ColorRgba air = Blend(day.Backdrop, low.Backdrop, dark.Backdrop, grey.Backdrop);
         CloudTones near = new(
@@ -59,12 +59,15 @@ internal readonly record struct SkyTones(
             Hazed(near, air, FarHaze),
             Hazed(near, air, MidHaze),
             Hazed(near, air, 0.06f),
-            CellColors.Mix(air, green, showing),
-            CellColors.Mix(air, green, showing * 1.5f),
-            CellColors.Mix(air, sand, showing),
-            CellColors.Mix(air, water, showing));
+            ColorRgba.MixAllChannels(air, green, showing),
+            ColorRgba.MixAllChannels(air, green, showing * 1.5f),
+            ColorRgba.MixAllChannels(air, sand, showing),
+            ColorRgba.MixAllChannels(air, water, showing));
     }
 
     private static CloudTones Hazed(in CloudTones cloud, ColorRgba air, float haze) =>
-        new(CellColors.Mix(cloud.Lit, air, haze), CellColors.Mix(cloud.Body, air, haze), CellColors.Mix(cloud.Under, air, haze));
+        new(
+            ColorRgba.MixAllChannels(cloud.Lit, air, haze),
+            ColorRgba.MixAllChannels(cloud.Body, air, haze),
+            ColorRgba.MixAllChannels(cloud.Under, air, haze));
 }

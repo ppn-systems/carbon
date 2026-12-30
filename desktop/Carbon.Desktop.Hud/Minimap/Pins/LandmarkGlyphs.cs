@@ -318,37 +318,14 @@ internal static class LandmarkGlyphs
     public static Vector2 HomeBedHalfSize(float cell) => Half(s_homeBed, cell);
 
     /// <summary>Gets the roof colour of a village of <paramref name="kind"/>.</summary>
-    public static ColorRgba GetVillageColor(MapLandmarkKind kind) => kind switch
-    {
-        MapLandmarkKind.DesertVillage => s_desertVillage,
-        MapLandmarkKind.SnowVillage => s_snowVillage,
-        MapLandmarkKind.SwampVillage => s_swampVillage,
-        MapLandmarkKind.None or MapLandmarkKind.RiverVillage or MapLandmarkKind.MountainShrine or MapLandmarkKind.CaveEntrance or
-            MapLandmarkKind.CaveExit or MapLandmarkKind.Balloon or MapLandmarkKind.Motherlode or MapLandmarkKind.OutpostHeld or
-            MapLandmarkKind.OutpostFreed or MapLandmarkKind.Inn or MapLandmarkKind.Lighthouse or MapLandmarkKind.HotSpring or
-            MapLandmarkKind.Shipwreck or MapLandmarkKind.SunkenTemple or _ => s_temperateVillage,
-    };
+    public static ColorRgba GetVillageColor(MapLandmarkKind kind) =>
+        kind == MapLandmarkKind.DesertVillage ? s_desertVillage
+        : kind == MapLandmarkKind.SnowVillage ? s_snowVillage
+        : kind == MapLandmarkKind.SwampVillage ? s_swampVillage
+        : s_temperateVillage;
 
     /// <summary>Gets the cells of the sign of a place of <paramref name="kind"/>.</summary>
-    public static ReadOnlySpan<string> Silhouette(MapLandmarkKind kind) => kind switch
-    {
-        MapLandmarkKind.DesertVillage => s_desertHouses,
-        MapLandmarkKind.SnowVillage => s_snowHouse,
-        MapLandmarkKind.SwampVillage => s_swampHouse,
-        MapLandmarkKind.MountainShrine => s_shrine,
-        MapLandmarkKind.CaveEntrance => s_caveEntrance,
-        MapLandmarkKind.CaveExit => s_caveExit,
-        MapLandmarkKind.Balloon => s_balloon,
-        MapLandmarkKind.Motherlode => s_motherlode,
-        MapLandmarkKind.OutpostHeld => s_outpostHeld,
-        MapLandmarkKind.OutpostFreed => s_outpostFreed,
-        MapLandmarkKind.Inn => s_inn,
-        MapLandmarkKind.Lighthouse => s_lighthouse,
-        MapLandmarkKind.HotSpring => s_hotSpring,
-        MapLandmarkKind.Shipwreck => s_shipwreck,
-        MapLandmarkKind.SunkenTemple => s_sunkenTemple,
-        MapLandmarkKind.None or MapLandmarkKind.RiverVillage or _ => s_riverVillage,
-    };
+    public static ReadOnlySpan<string> Silhouette(MapLandmarkKind kind) => Art(kind).Cells;
 
     /// <summary>Gets the cells of the airship's sign.</summary>
     public static ReadOnlySpan<string> AirshipSilhouette => s_balloon;
@@ -359,35 +336,13 @@ internal static class LandmarkGlyphs
     /// <summary>Gets half the size of the airship's sign drawn with cells of <paramref name="cell"/>.</summary>
     public static Vector2 AirshipHalfSize(float cell) => Half(s_balloon, cell);
 
-    /// <summary>Draws the sign of a village: its houses, roofed in the colour of its land.</summary>
-    public static void DrawVillage(GeometryBatch batch, Vector2 center, MapLandmarkKind kind, float cell)
+    /// <summary>Draws the sign of a place of <paramref name="kind"/>; a village is roofed in the colour of its land.</summary>
+    public static void Draw(GeometryBatch batch, Vector2 center, MapLandmarkKind kind, float cell)
     {
-        ColorRgba roof = GetVillageColor(kind);
-        if (kind == MapLandmarkKind.SnowVillage)
-        {
-            CellColors snow = new(new ColorRgba(255, 255, 255, 255), new ColorRgba(233, 241, 252, 255), roof, new ColorRgba(176, 128, 90, 255), new ColorRgba(124, 86, 62, 255));
-            CellArt.Draw(batch, s_snowHouse, center, cell, in snow);
-            return;
-        }
-
-        CellColors colors = new(MinimapPalette.Scale(roof, 1.22f), roof, MinimapPalette.Scale(roof, 0.72f), new ColorRgba(236, 224, 194, 255), new ColorRgba(168, 148, 118, 255));
-        CellArt.Draw(batch, Silhouette(kind), center, cell, in colors);
+        SignArt art = Art(kind);
+        CellColors colors = art.Colors;
+        CellArt.Draw(batch, art.Cells, center, cell, in colors);
     }
-
-    /// <summary>Draws a Mountain Shrine: a small gate on a step.</summary>
-    public static void DrawShrine(GeometryBatch batch, Vector2 center, float cell)
-    {
-        CellColors colors = new(new ColorRgba(174, 248, 232, 255), new ColorRgba(94, 234, 212, 255), new ColorRgba(45, 160, 148, 255), new ColorRgba(203, 213, 225, 255), new ColorRgba(120, 134, 154, 255));
-        CellArt.Draw(batch, s_shrine, center, cell, in colors);
-    }
-
-    /// <summary>Draws a Cave Entrance: a dark arch in rock with a warm lantern.</summary>
-    public static void DrawCaveEntrance(GeometryBatch batch, Vector2 center, float cell) =>
-        DrawCave(batch, s_caveEntrance, center, cell, lit: new ColorRgba(251, 146, 60, 255), mouth: new ColorRgba(30, 26, 38, 255));
-
-    /// <summary>Draws a Cave Exit: the same arch with daylight and a ladder.</summary>
-    public static void DrawCaveExit(GeometryBatch batch, Vector2 center, float cell) =>
-        DrawCave(batch, s_caveExit, center, cell, lit: new ColorRgba(146, 100, 58, 255), mouth: new ColorRgba(186, 230, 253, 255));
 
     /// <summary>Draws a waystone: a stone with a glowing rune.</summary>
     public static void DrawWaystone(GeometryBatch batch, Vector2 center, float cell)
@@ -403,74 +358,38 @@ internal static class LandmarkGlyphs
         CellArt.Draw(batch, s_homeBed, center, cell, in colors);
     }
 
-    /// <summary>Draws a motherlode: gold crystals out of a rock.</summary>
-    public static void DrawMotherlode(GeometryBatch batch, Vector2 center, float cell)
+    // The cells of a place's sign and their colours.
+    private static SignArt Art(MapLandmarkKind kind) => kind switch
     {
-        CellColors colors = new(new ColorRgba(255, 245, 190, 255), new ColorRgba(250, 204, 40, 255), new ColorRgba(190, 140, 24, 255), new ColorRgba(148, 163, 184, 255), new ColorRgba(100, 116, 139, 255));
-        CellArt.Draw(batch, s_motherlode, center, cell, in colors);
+        MapLandmarkKind.RiverVillage => new(s_riverVillage, VillageColors(kind)),
+        MapLandmarkKind.DesertVillage => new(s_desertHouses, VillageColors(kind)),
+        MapLandmarkKind.SnowVillage => new(s_snowHouse, new(new ColorRgba(255, 255, 255, 255), new ColorRgba(233, 241, 252, 255), s_snowVillage, new ColorRgba(176, 128, 90, 255), new ColorRgba(124, 86, 62, 255))),
+        MapLandmarkKind.SwampVillage => new(s_swampHouse, VillageColors(kind)),
+        MapLandmarkKind.MountainShrine => new(s_shrine, new(new ColorRgba(174, 248, 232, 255), new ColorRgba(94, 234, 212, 255), new ColorRgba(45, 160, 148, 255), new ColorRgba(203, 213, 225, 255), new ColorRgba(120, 134, 154, 255))),
+        MapLandmarkKind.CaveEntrance => new(s_caveEntrance, CaveColors(lit: new ColorRgba(251, 146, 60, 255), mouth: new ColorRgba(30, 26, 38, 255))),
+        MapLandmarkKind.CaveExit => new(s_caveExit, CaveColors(lit: new ColorRgba(146, 100, 58, 255), mouth: new ColorRgba(186, 230, 253, 255))),
+        MapLandmarkKind.Balloon => new(s_balloon, new(new ColorRgba(255, 160, 130, 255), new ColorRgba(248, 113, 80, 255), new ColorRgba(190, 72, 52, 255), new ColorRgba(254, 232, 170, 255), new ColorRgba(160, 112, 70, 255))),
+        MapLandmarkKind.Motherlode => new(s_motherlode, new(new ColorRgba(255, 245, 190, 255), new ColorRgba(250, 204, 40, 255), new ColorRgba(190, 140, 24, 255), new ColorRgba(148, 163, 184, 255), new ColorRgba(100, 116, 139, 255))),
+        MapLandmarkKind.OutpostHeld => new(s_outpostHeld, new(new ColorRgba(255, 120, 110, 255), new ColorRgba(225, 45, 52, 255), new ColorRgba(150, 24, 36, 255), new ColorRgba(214, 178, 122, 255), new ColorRgba(140, 108, 72, 255))),
+        MapLandmarkKind.OutpostFreed => new(s_outpostFreed, new(new ColorRgba(255, 236, 140, 255), new ColorRgba(251, 164, 40, 255), new ColorRgba(226, 92, 28, 255), new ColorRgba(166, 112, 66, 255), new ColorRgba(104, 68, 42, 255))),
+        MapLandmarkKind.Inn => new(s_inn, new(new ColorRgba(226, 178, 255, 255), new ColorRgba(176, 112, 224, 255), new ColorRgba(120, 68, 166, 255), new ColorRgba(236, 224, 194, 255), new ColorRgba(168, 148, 118, 255))),
+        MapLandmarkKind.Lighthouse => new(s_lighthouse, new(new ColorRgba(250, 246, 232, 255), new ColorRgba(188, 182, 176, 255), new ColorRgba(208, 74, 56, 255), new ColorRgba(255, 214, 92, 255), new ColorRgba(214, 160, 60, 255))),
+        MapLandmarkKind.HotSpring => new(s_hotSpring, new(new ColorRgba(255, 232, 204, 255), new ColorRgba(84, 190, 196, 255), new ColorRgba(150, 222, 220, 255), new ColorRgba(150, 156, 170, 255), new ColorRgba(150, 156, 170, 255))),
+        MapLandmarkKind.Shipwreck => new(s_shipwreck, new(new ColorRgba(236, 204, 150, 255), new ColorRgba(172, 114, 66, 255), new ColorRgba(112, 72, 46, 255), new ColorRgba(96, 196, 226, 255), new ColorRgba(52, 130, 178, 255))),
+        MapLandmarkKind.SunkenTemple => new(s_sunkenTemple, new(new ColorRgba(214, 248, 232, 255), new ColorRgba(128, 196, 178, 255), new ColorRgba(78, 134, 130, 255), new ColorRgba(96, 196, 226, 255), new ColorRgba(52, 130, 178, 255))),
+        MapLandmarkKind.None or _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "No sign is drawn for this place."),
+    };
+
+    private static CellColors VillageColors(MapLandmarkKind kind)
+    {
+        ColorRgba roof = GetVillageColor(kind);
+        return new(MinimapPalette.Scale(roof, 1.22f), roof, MinimapPalette.Scale(roof, 0.72f), new ColorRgba(236, 224, 194, 255), new ColorRgba(168, 148, 118, 255));
     }
 
-    /// <summary>Draws a held outpost: a red war banner.</summary>
-    public static void DrawOutpostHeld(GeometryBatch batch, Vector2 center, float cell)
-    {
-        CellColors colors = new(new ColorRgba(255, 120, 110, 255), new ColorRgba(225, 45, 52, 255), new ColorRgba(150, 24, 36, 255), new ColorRgba(214, 178, 122, 255), new ColorRgba(140, 108, 72, 255));
-        CellArt.Draw(batch, s_outpostHeld, center, cell, in colors);
-    }
-
-    /// <summary>Draws a freed outpost: its fire.</summary>
-    public static void DrawOutpostFreed(GeometryBatch batch, Vector2 center, float cell)
-    {
-        CellColors colors = new(new ColorRgba(255, 236, 140, 255), new ColorRgba(251, 164, 40, 255), new ColorRgba(226, 92, 28, 255), new ColorRgba(166, 112, 66, 255), new ColorRgba(104, 68, 42, 255));
-        CellArt.Draw(batch, s_outpostFreed, center, cell, in colors);
-    }
-
-    /// <summary>Draws a wayfarer inn: a house with its board hung out.</summary>
-    public static void DrawInn(GeometryBatch batch, Vector2 center, float cell)
-    {
-        CellColors colors = new(new ColorRgba(226, 178, 255, 255), new ColorRgba(176, 112, 224, 255), new ColorRgba(120, 68, 166, 255), new ColorRgba(236, 224, 194, 255), new ColorRgba(168, 148, 118, 255));
-        CellArt.Draw(batch, s_inn, center, cell, in colors);
-    }
-
-    /// <summary>Draws a lighthouse: a banded tower and its beam.</summary>
-    public static void DrawLighthouse(GeometryBatch batch, Vector2 center, float cell)
-    {
-        CellColors colors = new(new ColorRgba(250, 246, 232, 255), new ColorRgba(188, 182, 176, 255), new ColorRgba(208, 74, 56, 255), new ColorRgba(255, 214, 92, 255), new ColorRgba(214, 160, 60, 255));
-        CellArt.Draw(batch, s_lighthouse, center, cell, in colors);
-    }
-
-    /// <summary>Draws a hot spring: steam over a pool.</summary>
-    public static void DrawHotSpring(GeometryBatch batch, Vector2 center, float cell)
-    {
-        CellColors colors = new(new ColorRgba(255, 232, 204, 255), new ColorRgba(84, 190, 196, 255), new ColorRgba(150, 222, 220, 255), new ColorRgba(150, 156, 170, 255), new ColorRgba(150, 156, 170, 255));
-        CellArt.Draw(batch, s_hotSpring, center, cell, in colors);
-    }
-
-    /// <summary>Draws a wreck under the sea: a heeled hull and its snapped mast.</summary>
-    public static void DrawShipwreck(GeometryBatch batch, Vector2 center, float cell)
-    {
-        CellColors colors = new(new ColorRgba(236, 204, 150, 255), new ColorRgba(172, 114, 66, 255), new ColorRgba(112, 72, 46, 255), new ColorRgba(96, 196, 226, 255), new ColorRgba(52, 130, 178, 255));
-        CellArt.Draw(batch, s_shipwreck, center, cell, in colors);
-    }
-
-    /// <summary>Draws a sunken temple: columns under a broken gable.</summary>
-    public static void DrawSunkenTemple(GeometryBatch batch, Vector2 center, float cell)
-    {
-        CellColors colors = new(new ColorRgba(214, 248, 232, 255), new ColorRgba(128, 196, 178, 255), new ColorRgba(78, 134, 130, 255), new ColorRgba(96, 196, 226, 255), new ColorRgba(52, 130, 178, 255));
-        CellArt.Draw(batch, s_sunkenTemple, center, cell, in colors);
-    }
-
-    /// <summary>Draws the airship balloon.</summary>
-    public static void DrawAirship(GeometryBatch batch, Vector2 center, float cell)
-    {
-        CellColors colors = new(new ColorRgba(255, 160, 130, 255), new ColorRgba(248, 113, 80, 255), new ColorRgba(190, 72, 52, 255), new ColorRgba(254, 232, 170, 255), new ColorRgba(160, 112, 70, 255));
-        CellArt.Draw(batch, s_balloon, center, cell, in colors);
-    }
-
-    private static void DrawCave(GeometryBatch batch, ReadOnlySpan<string> shape, Vector2 center, float cell, ColorRgba lit, ColorRgba mouth)
-    {
-        CellColors colors = new(new ColorRgba(203, 213, 225, 255), new ColorRgba(148, 163, 184, 255), new ColorRgba(100, 116, 139, 255), lit, mouth);
-        CellArt.Draw(batch, shape, center, cell, in colors);
-    }
+    private static CellColors CaveColors(ColorRgba lit, ColorRgba mouth) =>
+        new(new ColorRgba(203, 213, 225, 255), new ColorRgba(148, 163, 184, 255), new ColorRgba(100, 116, 139, 255), lit, mouth);
 
     private static Vector2 Half(ReadOnlySpan<string> shape, float cell) => new Vector2(shape[0].Length, shape.Length) * (cell * 0.5f);
+
+    private readonly record struct SignArt(string[] Cells, CellColors Colors);
 }

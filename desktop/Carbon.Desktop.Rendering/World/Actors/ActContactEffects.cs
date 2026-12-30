@@ -60,13 +60,10 @@ internal sealed class ActContactEffects(IVectorArtLibrary? art)
             return (PropChipColors.OfStructure(tile.Material, 0), PropChipColors.OfStructure(tile.Material, 1));
         }
 
+        // Turned earth is the ground's colour with soil in it, so it stands out from the grass it lies on.
         ColorRgba ground = art is not null && art.TryGetBiome((byte)world.Ground.PeekTile(x, y).Biome, out CompiledBiomeArt? biome)
             ? biome.GroundColor
             : s_soil;
-        return (Mixed(ground, s_soil), Mixed(s_soil, new ColorRgba(40, 26, 18, 255)));
+        return (ColorRgba.MixOpaque(ground, s_soil, 0.5f), ColorRgba.MixOpaque(s_soil, new ColorRgba(40, 26, 18, 255), 0.5f));
     }
-
-    // Turned earth is the ground's colour with soil in it, so it stands out from the grass it lies on.
-    private static ColorRgba Mixed(ColorRgba a, ColorRgba b) =>
-        new((byte)((a.R + b.R) / 2), (byte)((a.G + b.G) / 2), (byte)((a.B + b.B) / 2), 255);
 }

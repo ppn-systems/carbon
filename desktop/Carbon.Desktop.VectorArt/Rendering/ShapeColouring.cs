@@ -41,11 +41,7 @@ internal readonly struct ShapeColouring
     public float Brightness { get; init; }
 
     /// <summary>A colour on the far side of a profile: a quarter of the way to the ink.</summary>
-    public static ColorRgba FarSide(ColorRgba c) => new(
-        (byte)(c.R + ((RigInk.Outline.R - c.R) * FarSideMix)),
-        (byte)(c.G + ((RigInk.Outline.G - c.G) * FarSideMix)),
-        (byte)(c.B + ((RigInk.Outline.B - c.B) * FarSideMix)),
-        c.A);
+    public static ColorRgba FarSide(ColorRgba c) => ColorRgba.MixKeepingAlpha(c, RigInk.Outline, FarSideMix);
 
     /// <summary>
     /// The light and dark bands of <paramref name="fill"/> on <paramref name="s"/>. Only a brightened, tinted, flashing or

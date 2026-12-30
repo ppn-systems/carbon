@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 
+
 namespace Carbon.Application.World.Hosting.Composition;
 
 /// <summary>Takes the parts out of the areas that made them.</summary>
@@ -192,6 +193,7 @@ internal static class WorldFeaturesAssembly
         EnchantWork = built.Command.EnchantWork,
         SocketWork = built.Command.SocketWork,
         DrillWork = built.Command.DrillWork,
+        DirtyChunks = built.Ground.DirtyChunks,
         Environment = built.Ground.Environment,
         Fields = built.Field.Fields,
         Flusher = built.Ground.Flusher,

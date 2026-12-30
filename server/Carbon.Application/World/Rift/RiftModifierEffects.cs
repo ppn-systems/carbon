@@ -148,7 +148,7 @@ internal sealed class RiftModifierEffects(WorldSimulation simulation, RiftRuns r
         else if (!victim.IsDead)
         {
             // The rift's own pool: the member is laid down as a death in the rift is.
-            fates.DieInRiftLocked(victim);
+            fates.FallLocked(victim);
         }
     }
 

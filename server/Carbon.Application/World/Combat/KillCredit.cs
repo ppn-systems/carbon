@@ -2,6 +2,7 @@
 
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Codex;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Deeds;
 using Carbon.Application.World.Parties;
 using Carbon.Application.World.Players;

@@ -4,6 +4,7 @@ using System;
 using System.Globalization;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Cells;
 using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
@@ -28,7 +29,7 @@ internal static class TerrainShader
     public const float WaterGround = -2f;
 
     // Cells start a quarter pixel early, so a cell border never falls on a pixel centre.
-    private const string CellOffset = "0.25";
+    private const float CellOffset = 0.25f;
 
     /// <summary>Uniform with the animation time, the wind strength (0 = still) and the world size of an art pixel.</summary>
     public const string WindUniform = "uWind";
@@ -65,6 +66,8 @@ internal static class TerrainShader
     private const int BroadPeriod = 14;
     private const int FinePeriod = 5;
 
+    private static readonly string s_cellOffset = Number(CellOffset);
+    private static readonly string s_bayer = string.Join(", ", Array.ConvertAll(CellCanvasShapes.DitherOrder.ToArray(), step => Number(step)));
     private static readonly string s_gustRate = Number(WindField.GustRate);
     private static readonly string s_gustEast = Number(WindField.GustEast);
     private static readonly string s_gustSouth = Number(WindField.GustSouth);
@@ -167,7 +170,7 @@ internal static class TerrainShader
 
         out vec4 FragColor;
 
-        const float Bayer[16] = float[16](0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+        const float Bayer[16] = float[16]({{s_bayer}});
 
         float Grain(ivec2 cell, uint salt)
         {
@@ -222,7 +225,7 @@ internal static class TerrainShader
                 float wet = vSky == 2 ? uWeather.y : uWeather.x;
                 color.rgb *= mix(vec3(1.0), vec3({{WetTone.Red}}.0, {{WetTone.Green}}.0, {{WetTone.Blue}}.0) / 255.0, wet);
                 // The joints and shades that lie over paving are translucent and stay as they are.
-                if (vSky == 5 && uSky.b > 0.0 && color.a > 0.9 && wet > {{s_shineFrom}} && Shines(ivec2(floor((vWorld / {{s_snowCell}}) + {{CellOffset}})), wet))
+                if (vSky == 5 && uSky.b > 0.0 && color.a > 0.9 && wet > {{s_shineFrom}} && Shines(ivec2(floor((vWorld / {{s_snowCell}}) + {{s_cellOffset}})), wet))
                 {
                     color.rgb = mix(color.rgb, uSky, {{s_shineShare}});
                 }
@@ -230,7 +233,7 @@ internal static class TerrainShader
             else if (vGround != 2 && (vSky == 3 || vSky == 4) && uWeather.z > 0.0 && color.a > 0.9)
             {
                 // Cells of the world, not art pixels: those follow the zoom, and the snow would jump while it eases.
-                ivec2 cell = ivec2(floor((vWorld / {{s_snowCell}}) + {{CellOffset}}));
+                ivec2 cell = ivec2(floor((vWorld / {{s_snowCell}}) + {{s_cellOffset}}));
                 float threshold = mix({{s_floor}}, {{s_ceiling}}, uWeather.z);
                 float fallen = smoothstep(0.0, 0.7, uWeather.z);
                 if (vSky == 3)
@@ -260,7 +263,7 @@ internal static class TerrainShader
             if (vGround > 0)
             {
                 // From the art pixel, never from derivatives of the world position: their error grows with the distance.
-                ivec2 cell = ivec2(floor((vWorld / uWind.z) + {{CellOffset}})) & 3;
+                ivec2 cell = ivec2(floor((vWorld / uWind.z) + {{s_cellOffset}})) & 3;
                 float threshold = (Bayer[(cell.y * 4) + cell.x] + 0.5) / 16.0;
                 float steps = vGround == 2 ? 20.0 : 26.0;
                 float light = dot(color.rgb, vec3(0.299, 0.587, 0.114));
@@ -311,18 +314,12 @@ internal static class TerrainShader
     /// </summary>
     /// <param name="world">The position in world units.</param>
     /// <param name="artPixel">World size of an art pixel, the z of <see cref="WindUniform"/>.</param>
-    public static (int X, int Y) DitherCell(Vector2 world, float artPixel)
-    {
-        float offset = float.Parse(CellOffset, CultureInfo.InvariantCulture);
-        return ((int)MathF.Floor((world.X / artPixel) + offset) & 3, (int)MathF.Floor((world.Y / artPixel) + offset) & 3);
-    }
+    public static (int X, int Y) DitherCell(Vector2 world, float artPixel) =>
+        ((int)MathF.Floor((world.X / artPixel) + CellOffset) & 3, (int)MathF.Floor((world.Y / artPixel) + CellOffset) & 3);
 
     /// <summary>Gets the cell of fresh snow at a world position; the fragment shader computes the same.</summary>
-    public static (int X, int Y) SnowCell(Vector2 world)
-    {
-        float offset = float.Parse(CellOffset, CultureInfo.InvariantCulture);
-        return ((int)MathF.Floor((world.X / PuddleSpot.Cell) + offset), (int)MathF.Floor((world.Y / PuddleSpot.Cell) + offset));
-    }
+    public static (int X, int Y) SnowCell(Vector2 world) =>
+        ((int)MathF.Floor((world.X / PuddleSpot.Cell) + CellOffset), (int)MathF.Floor((world.Y / PuddleSpot.Cell) + CellOffset));
 
     /// <summary>
     /// Gets whether a drift of fresh snow of <paramref name="amount"/> (0..1) covers a cell; the fragment shader computes

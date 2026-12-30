@@ -2,8 +2,10 @@
 
 using System;
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.World.Bouts;
+using Carbon.Application.World.Actions;
+using Carbon.Application.World.Combat;
 using Carbon.Application.World.Death;
+using Carbon.Application.World.Needs;
 using Carbon.Application.World.StatusEffects;
 
 namespace Carbon.Application.World.Hosting.Composition;
@@ -20,7 +22,7 @@ internal sealed class ConflictParts
             built.Ground.Shared.Spectators);
         this.DeathNotice = new(built.Ground.Outbound, built.Ground.ActorsByNetworkId, built.Ground.Tables, this.RevivalPrice);
         this.Death = new Death.PlayerDeath(
-            new Death.FallSettlement(built.Arena.Warfield, built.Defence.Duels, built.Arena.Tower.Fates, built.Arena.Rift.Fates),
+            new Death.FallSettlement(built.Arena.Warfield, built.Defence.Duels, (Death.IArenaFalls?)built.Arena.Tower.Fates ?? built.Arena.Rift.Fates),
             built.Hand.Protection,
             new Death.DeathEndings(built.Environment.Meals, built.Environment.Rest),
             built.Environment.FallenBody,
@@ -34,16 +36,16 @@ internal sealed class ConflictParts
                 built.Character.Changes, this.Spectators));
 
         Bouts.BoutDefeat defeat = new(built.Defence.Duels, built.Arena.Warfield);
-        this.BoutStrikes = new Bouts.BoutStrike(
+        this.BoutStrikes = new BoutStrike(
             built.Ground.Simulation, built.Ground.ChunkWorld.Physics, built.Character.CombatAnnouncer, built.Character.EnchantHooks,
             built.Character.IncomingDamage, built.Ground.Clock, defeat);
-        Needs.EatenMeal eaten = new(
+        EatenMeal eaten = new(
             built.Ground.Tables, built.Character.Codex, built.Hand.Consumables,
             new Needs.KitchenBonus(built.Ground.ChunkWorld, built.Ground.Simulation, built.Dependencies.TileSize),
             built.Ground.BagReplicator, built.Character.Changes);
         this.SurvivalEvents = new(
             built.Ground.Players, built.Ground.Simulation, built.Character.StatusEffects, built.Character.Needs, eaten,
-            new Needs.Starvation(built.Ground.Simulation, built.Character.Changes, this.Death, defeat, built.Character.CombatAnnouncer),
+            new Starvation(built.Ground.Simulation, built.Character.Changes, this.Death, defeat, built.Character.CombatAnnouncer),
             built.Character.Changes);
 
         Combat.KillClaims claims = new(
@@ -70,13 +72,13 @@ internal sealed class ConflictParts
         this.Deaths = new Combat.MonsterDeath(
             built.Ground.Simulation, hurters, built.Ground.ActorsByNetworkId, claims, this.HitPay, this.KillPay);
         built.Character.LateDeaths.Set(this.Deaths);
-        this.StatusPulses = new StatusEffects.StatusPulses(
+        this.StatusPulses = new StatusPulses(
             built.Ground.Simulation, built.Ground.Players,
-            new StatusEffects.PlayerPulses(
+            new PlayerPulses(
                 built.Ground.Simulation, new Bouts.BoutPulse(built.Ground.Simulation, built.Character.CombatAnnouncer, defeat), built.Character.CombatAnnouncer,
                 this.Death, built.Hand.Oxygen),
-            new StatusEffects.MonsterPulses(built.Ground.Simulation, built.Ground.Players, this.Deaths, built.Character.CombatAnnouncer));
-        this.OwnerStatuses = new StatusEffects.OwnerStatusSync(
+            new MonsterPulses(built.Ground.Simulation, built.Ground.Players, this.Deaths, built.Character.CombatAnnouncer));
+        this.OwnerStatuses = new OwnerStatusSync(
             built.Character.StatusEffects, built.Character.NeedsStatuses, built.Character.Needs,
             new OwnerStatusList(built.Character.StatusEffects, built.Character.NeedsStatuses, built.Dependencies.TickRate),
             built.Ground.Outbound, built.Character.Changes);
@@ -104,7 +106,7 @@ internal sealed class ConflictParts
 
     internal OwnerStatusSync OwnerStatuses { get; }
 
-    internal Needs.SurvivalEvents SurvivalEvents { get; }
+    internal SurvivalEvents SurvivalEvents { get; }
 
     // A world of one life that cannot store an end must not start: the fallen would come back.
     private static ILifeStore? LivesOf(AuthoritativeWorldDependencies dependencies) =>

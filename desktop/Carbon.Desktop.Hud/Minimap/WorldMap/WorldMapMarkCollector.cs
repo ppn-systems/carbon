@@ -269,7 +269,7 @@ internal sealed class WorldMapMarkCollector
             }
 
             float namedFrom = served == CaveServed ? PinNameMinPixelsPerTile : PlaceNameMinPixelsPerTile;
-            list.Add(new MapMark(KindOf(place.Type), MapMarkRank.Village, at, LandmarkGlyphs.HalfSize(place.Type, LandmarkGlyphs.WorldMapCell))
+            list.Add(new MapMark(MapSign.Of(place.Type).Mark, MapMarkRank.Village, at, LandmarkGlyphs.HalfSize(place.Type, LandmarkGlyphs.WorldMapCell))
             {
                 Variant = (byte)place.Type,
                 Name = view.PixelsPerTile >= namedFrom ? WorldMapLandmarkNames.Name(in place, worldSeed) : null,
@@ -288,60 +288,5 @@ internal sealed class WorldMapMarkCollector
         }
 
         return type == MapLandmarkKind.MountainShrine ? ShrineServed : CaveServed;
-    }
-
-    private static MapMarkKind KindOf(MapLandmarkKind type)
-    {
-        if (type.IsVillage())
-        {
-            return MapMarkKind.Village;
-        }
-
-        if (type == MapLandmarkKind.MountainShrine)
-        {
-            return MapMarkKind.Shrine;
-        }
-
-        if (type == MapLandmarkKind.Balloon)
-        {
-            return MapMarkKind.Airship;
-        }
-
-        if (type == MapLandmarkKind.Motherlode)
-        {
-            return MapMarkKind.Motherlode;
-        }
-
-        if (type == MapLandmarkKind.Lighthouse)
-        {
-            return MapMarkKind.Lighthouse;
-        }
-
-        if (type == MapLandmarkKind.Inn)
-        {
-            return MapMarkKind.Inn;
-        }
-
-        if (type == MapLandmarkKind.HotSpring)
-        {
-            return MapMarkKind.HotSpring;
-        }
-
-        if (type == MapLandmarkKind.Shipwreck)
-        {
-            return MapMarkKind.Shipwreck;
-        }
-
-        if (type == MapLandmarkKind.SunkenTemple)
-        {
-            return MapMarkKind.SunkenTemple;
-        }
-
-        if (type is MapLandmarkKind.OutpostHeld or MapLandmarkKind.OutpostFreed)
-        {
-            return type == MapLandmarkKind.OutpostHeld ? MapMarkKind.OutpostHeld : MapMarkKind.OutpostFreed;
-        }
-
-        return type == MapLandmarkKind.CaveExit ? MapMarkKind.CaveExit : MapMarkKind.CaveEntrance;
     }
 }
