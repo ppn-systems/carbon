@@ -10,6 +10,7 @@ namespace Carbon.Application.World.Outposts;
 /// <summary>What a fallen banner brings (ADR-205 D6, D7). Call under the world lock.</summary>
 internal sealed class OutpostFall(
     OutpostGarrisons garrisons,
+    OutpostCrowd crowd,
     OutpostSpoils spoils,
     ChunkWorld2D chunkWorld,
     DirtyChunks unsaved,
@@ -18,7 +19,7 @@ internal sealed class OutpostFall(
     /// <summary>Frees the place, once.</summary>
     public void Bring(OutpostPlace place)
     {
-        garrisons.NoteFighters(place);
+        crowd.NoteFighters(place);
         if (!place.State.TryFree())
         {
             return;

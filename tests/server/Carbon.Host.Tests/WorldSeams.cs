@@ -151,6 +151,8 @@ internal static class WorldSeams
 
         internal DuelService DuelRules => world.Features.Duels;
 
+        internal Application.World.Outposts.OutpostPlaces? OutpostPlaces => world.Features.OutpostPlaces;
+
         internal DuelRounds DuelRounds => world.Features.DuelRounds;
 
         internal PlayerTradeWatch TradeWatch => world.Features.TradeWatch;

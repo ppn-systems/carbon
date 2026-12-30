@@ -19,23 +19,26 @@ internal sealed class OutpostParts
         OutpostRaising raising = new(
             built.Ground.Simulation, built.Creature.Creatures, built.Creature.CreatureCatalog, built.Ground.Entropy,
             built.Ground.ActorsByNetworkId, settings, tileSize);
-        this.Garrisons = new OutpostGarrisons(
-            built.Ground.Simulation, built.Ground.ChunkWorld, built.Ground.Players, raising, settings, built.Ground.Clock,
-            built.Dependencies.TickRate, tileSize);
+        this.Places = new OutpostPlaces(
+            built.Ground.ChunkWorld, built.Ground.Players, built.Ground.Simulation, raising, settings, built.Ground.Ticks, tileSize);
+        OutpostCrowd crowd = new(built.Ground.Players, built.Ground.Simulation, tileSize);
+        this.Garrisons = new OutpostGarrisons(built.Ground.Simulation, this.Places, crowd, raising, settings, built.Ground.Ticks);
         this.Spoils = new OutpostSpoils(
             new OutpostChestRoll(built.Ground.Entropy, built.Ground.Clock, built.Ground.Tables, built.Creature.Creatures),
             new OutpostGoldShare(built.Character.Throws, built.Ground.Players), built.Ground.ChunkWorld, built.Station.ChestContents,
             built.Ground.Time, tileSize);
         OutpostFreedNews news = new(
             built.Ground.Players, built.Ground.Simulation, built.Character.PlayerDeeds, built.Character.Chat, settings, tileSize);
-        OutpostFall fall = new(this.Garrisons, this.Spoils, built.Ground.ChunkWorld, built.Ground.DirtyChunks, news);
+        OutpostFall fall = new(this.Garrisons, crowd, this.Spoils, built.Ground.ChunkWorld, built.Ground.DirtyChunks, news);
         this.Banners = new OutpostBanners(
-            this.Garrisons, fall, built.Ground.ChunkWorld, built.Character.Chat, built.Ground.Clock, built.Dependencies.TickRate);
+            this.Places, fall, built.Ground.ChunkWorld, built.Character.Chat, built.Ground.Ticks);
     }
 
     internal OutpostBanners? Banners { get; }
 
     internal OutpostGarrisons? Garrisons { get; }
+
+    internal OutpostPlaces? Places { get; }
 
     internal OutpostSpoils? Spoils { get; }
 }

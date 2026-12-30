@@ -6,7 +6,6 @@ Carbon.Application.Identity.AccountRegistration
 Carbon.Application.Identity.AccountSignIn
 Carbon.Application.Identity.PasswordChangeService
 Carbon.Application.Social.SocialParts
-Carbon.Application.World.Outposts.OutpostGarrisons
 Carbon.Configuration.Modding.ModPack
 Carbon.Creatures.Spawning.MonsterPlacer
 Carbon.Handlers.Identity.SignInHandlers
