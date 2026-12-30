@@ -2,7 +2,7 @@
 
 using Carbon.Simulation.ECS;
 
-namespace Carbon.Application.World.Acts;
+namespace Carbon.Application.World.Replication;
 
 /// <summary>The mark of a body preparing a journey (ADR-187 D5).</summary>
 internal sealed class PreparingMark : IReusableAttachment

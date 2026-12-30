@@ -3,7 +3,6 @@ World.Actions <> World.Combat
 World.Actions <> World.Needs
 World.Actions <> World.Progression
 World.Acts <> World.Commands
-World.Acts <> World.Replication
 World.Arenas <> World.Rift
 World.Arenas <> World.Tower
 World.Bouts <> World.Combat
