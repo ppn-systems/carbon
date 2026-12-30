@@ -269,7 +269,7 @@ internal sealed class PlayerState
     public ulong DozedSinceTick { get; set; }
 
     /// <summary>Gets or sets what was last told of this player's rest (ADR-206 D4).</summary>
-    public Needs.ToldRest ToldRest { get; set; }
+    public Players.ToldRest ToldRest { get; set; }
 
     /// <summary>Gets or sets the anchor of the bed slept in; meaningless unless sleeping.</summary>
     public int RestBedTileX { get; set; }

@@ -8,7 +8,7 @@ using Carbon.Simulation.World;
 namespace Carbon.Application.World.Needs;
 
 /// <summary>Tells the needs step what a player does now. Call under the world lock.</summary>
-internal sealed class NeedsActivityReport(WorldSimulation simulation, NeedsService needs, IWorldClock clock, ushort tickRate)
+internal sealed class NeedsActivityReport(WorldSimulation simulation, NeedsService needs, IWorldClock clock, ushort tickRate) : IActivityReport
 {
     private const float FightingWindowSeconds = 6f;
 

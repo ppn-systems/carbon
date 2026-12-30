@@ -5,7 +5,6 @@ using System;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Needs;
 using Carbon.Economy.Config;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
@@ -30,7 +29,7 @@ internal sealed class PlayerEntryService
     private readonly WorldSimulation _simulation;
     private readonly WorldTables _tables;
     private readonly DerivedStats _derived;
-    private readonly NeedsService _needs;
+    private readonly IBodyNeeds _needs;
     private readonly IStatusBoard _statusEffects;
     private readonly BagReplicator _replicator;
 
@@ -45,7 +44,7 @@ internal sealed class PlayerEntryService
         WorldSimulation simulation,
         WorldTables tables,
         DerivedStats derived,
-        NeedsService needs,
+        IBodyNeeds needs,
         IStatusBoard statusEffects,
         BagReplicator replicator)
     {

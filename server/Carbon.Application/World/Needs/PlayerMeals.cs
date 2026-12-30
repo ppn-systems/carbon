@@ -10,7 +10,7 @@ using Carbon.Survival.Systems;
 namespace Carbon.Application.World.Needs;
 
 /// <summary>The timed meal of a player, from its start to what stops it. Call under the world lock.</summary>
-internal sealed class PlayerMeals(WorldSimulation simulation, NeedsService needs)
+internal sealed class PlayerMeals(WorldSimulation simulation, NeedsService needs) : IMealStop
 {
     /// <summary>
     /// Starts a meal when the active slot holds a food from <c>food.json</c>. The item code is resolved from the

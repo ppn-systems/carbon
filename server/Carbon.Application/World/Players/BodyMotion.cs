@@ -1,9 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Players;
 using Carbon.Simulation.World;
 
-namespace Carbon.Application.World.Needs;
+namespace Carbon.Application.World.Players;
 
 /// <summary>Whether a player's body moved in the last tick, which drives needs activity and stamina regeneration.</summary>
 internal static class BodyMotion

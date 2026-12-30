@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Needs;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -11,9 +10,9 @@ using Carbon.Items.Definitions;
 namespace Carbon.Application.World.Players;
 
 /// <summary>What kind of item a hand holds, where only some kinds may act.</summary>
-internal sealed class HeldItemKinds(NeedsService needs, WorldTables tables)
+internal sealed class HeldItemKinds(IBodyNeeds needs, WorldTables tables)
 {
-    private readonly NeedsService _needs = needs ?? throw new ArgumentNullException(nameof(needs));
+    private readonly IBodyNeeds _needs = needs ?? throw new ArgumentNullException(nameof(needs));
     private readonly WorldTables _tables = tables ?? throw new ArgumentNullException(nameof(tables));
 
     /// <summary>Gets whether the item is eaten, drunk or placed, which a duel forbids (ADR-084 D7).</summary>

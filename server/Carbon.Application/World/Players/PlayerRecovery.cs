@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Needs;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
@@ -15,10 +14,10 @@ namespace Carbon.Application.World.Players;
 internal sealed class PlayerRecovery(
     IGearMending mending,
     WorldSimulation simulation,
-    NeedsActivityReport activity,
+    IActivityReport activity,
     IStatusBoard statusEffects,
-    RoomComfort comfort,
-    PlayerMeals meals)
+    IRoomComfort comfort,
+    IMealStop meals)
 {
     /// <summary>Runs after the move, which says whether the player sprints.</summary>
     public void StepLocked(PlayerState state, float dt, bool isSprinting)

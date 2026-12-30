@@ -23,7 +23,7 @@ internal sealed class PlayerRest(
     PlayerVehicles vehicles,
     HomeClaim home,
     PlayerDeeds deeds,
-    string generatorKind)
+    string generatorKind) : ISleepEnd
 {
     /// <summary>
     /// Starts resting (sleeping in a free bed within reach, otherwise sitting) or stands the player up. The player is one who

@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Needs;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
@@ -12,8 +11,8 @@ namespace Carbon.Application.World.Players;
 internal sealed class LingerDetach(
     ITradeExits trade,
     IDuelExits duels,
-    PlayerRest rest,
-    PlayerMeals meals,
+    ISleepEnd rest,
+    IMealStop meals,
     WorldSimulation simulation,
     ConnectionRelease release,
     ChunkWorld2D chunkWorld)

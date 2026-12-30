@@ -15,7 +15,7 @@ namespace Carbon.Application.World.Needs;
 /// Rooms (ADR-092, ADR-125): the player's current room sets a rest and mood bonus, and a bedroom adds to the rest bonus of
 /// whoever sleeps in its bed. Nothing else.
 /// </summary>
-internal sealed class RoomComfort
+internal sealed class RoomComfort : IRoomComfort
 {
     private RoomCosinessIndex? _cosiness;
     private readonly WorldSimulation _simulation;

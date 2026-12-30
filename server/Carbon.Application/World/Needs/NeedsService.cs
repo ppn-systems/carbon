@@ -18,6 +18,8 @@ using Carbon.Survival.Food;
 using Carbon.Survival.Systems;
 using Carbon.Abstractions.World.Snapshots;
 
+using Carbon.Application.World.Players;
+
 namespace Carbon.Application.World.Needs;
 
 /// <summary>
@@ -26,7 +28,7 @@ namespace Carbon.Application.World.Needs;
 /// the needs' gameplay effects and snapshots. Player-session glue (events, commands,
 /// replication) stays in the world. Called only from inside the world lock.
 /// </summary>
-internal sealed class NeedsService
+internal sealed class NeedsService : IBodyNeeds
 {
     /// <summary>Share of max food a player respawns with at least.</summary>
     public const float RespawnFoodFraction = 0.5f;

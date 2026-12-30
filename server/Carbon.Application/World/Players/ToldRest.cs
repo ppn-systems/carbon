@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Entities.Vitals;
 
-namespace Carbon.Application.World.Needs;
+namespace Carbon.Application.World.Players;
 
 /// <summary>A rest as it is told: the mode and, for a sleeper, the bed.</summary>
 internal readonly record struct ToldRest(RestMode Mode, int BedTileX, int BedTileY)

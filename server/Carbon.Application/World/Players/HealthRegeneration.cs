@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Needs;
 using Carbon.Combat.Statuses;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
@@ -18,7 +17,7 @@ internal sealed class HealthRegeneration(
     WorldSimulation simulation,
     IWorldClock clock,
     ushort tickRate,
-    NeedsService needs,
+    IBodyNeeds needs,
     IStatusBoard statusEffects,
     INeedsEffects needsStatuses)
 {
