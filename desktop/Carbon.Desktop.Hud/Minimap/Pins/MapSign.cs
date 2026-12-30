@@ -5,14 +5,11 @@ using Carbon.Desktop.Hud.Minimap.WorldMap;
 
 namespace Carbon.Desktop.Hud.Minimap.Pins;
 
-/// <summary>What the maps make of a place: its mark on the World Map, its icon on the minimap and the key of its name.</summary>
+/// <summary>The one description of the sign of each place: its mark on the World Map, its icon on the minimap and the key of its name.</summary>
 /// <param name="Mark">What it is on the World Map.</param>
 /// <param name="Icon">What it is on the minimap.</param>
 /// <param name="NameKey">The key of what it is called; for a village, of its land.</param>
-internal readonly record struct MapSign(MapMarkKind Mark, MinimapIconKind Icon, string NameKey);
-
-/// <summary>The one description of the sign of each place.</summary>
-internal static class MapSigns
+internal readonly record struct MapSign(MapMarkKind Mark, MinimapIconKind Icon, string NameKey)
 {
     private static readonly MapLandmarkKind[] s_places = PlacesByIcon();
 

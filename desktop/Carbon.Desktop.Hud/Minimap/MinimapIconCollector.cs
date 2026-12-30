@@ -208,7 +208,7 @@ internal static class MinimapIconCollector
             if (place.Type.IsMinimapSignFromExploredMap() && chunkX >= minX && chunkX <= maxX && chunkY >= minY && chunkY <= maxY)
             {
                 Vector2 p = view.Project(place.TileX + 0.5f, place.TileY + 0.5f);
-                MinimapIconKind kind = MapSigns.Of(place.Type).Icon;
+                MinimapIconKind kind = MapSign.Of(place.Type).Icon;
                 destination[count++] = IsInsideCircle(in view, p, RimHintInset)
                     ? new MinimapIcon(kind, p)
                     : new MinimapIcon(kind, ClampToRim(in view, p), IsRimHint: true);

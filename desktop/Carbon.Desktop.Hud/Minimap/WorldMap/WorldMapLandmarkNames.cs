@@ -20,5 +20,5 @@ internal static class WorldMapLandmarkNames
     /// <summary>Gets the key of what a place of a kind is; for a village, its land ("River village").</summary>
     public static string Key(PointOfInterestKind type) => Key(MapLandmarkMapper.FromPointOfInterest(type));
 
-    public static string Key(MapLandmarkKind type) => MapSigns.Of(type).NameKey;
+    public static string Key(MapLandmarkKind type) => MapSign.Of(type).NameKey;
 }

@@ -269,7 +269,7 @@ internal sealed class WorldMapMarkCollector
             }
 
             float namedFrom = served == CaveServed ? PinNameMinPixelsPerTile : PlaceNameMinPixelsPerTile;
-            list.Add(new MapMark(MapSigns.Of(place.Type).Mark, MapMarkRank.Village, at, LandmarkGlyphs.HalfSize(place.Type, LandmarkGlyphs.WorldMapCell))
+            list.Add(new MapMark(MapSign.Of(place.Type).Mark, MapMarkRank.Village, at, LandmarkGlyphs.HalfSize(place.Type, LandmarkGlyphs.WorldMapCell))
             {
                 Variant = (byte)place.Type,
                 Name = view.PixelsPerTile >= namedFrom ? WorldMapLandmarkNames.Name(in place, worldSeed) : null,

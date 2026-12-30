@@ -104,7 +104,7 @@ internal static class ActorGlyphs
             case MinimapIconKind.SunkenTemple:
             default:
                 // Every icon that is no figure is the sign of a place.
-                LandmarkGlyphs.Draw(batch, position, MapSigns.PlaceOf(kind), MathF.Round(scale));
+                LandmarkGlyphs.Draw(batch, position, MapSign.PlaceOf(kind), MathF.Round(scale));
                 break;
         }
     }

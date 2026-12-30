@@ -109,7 +109,7 @@ internal static class WorldMapLegend
         }
     }
 
-    private static Row Place(string key, MapLandmarkKind place) => new(key, MapSigns.Of(place).Mark, (byte)place);
+    private static Row Place(string key, MapLandmarkKind place) => new(key, MapSign.Of(place).Mark, (byte)place);
 
     private static Row Figure(string key, MinimapIconKind figure) => new(key, MapMarkKind.Actor, (byte)figure);
 
