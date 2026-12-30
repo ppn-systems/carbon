@@ -3,7 +3,7 @@
 using Carbon.Contracts.Maps.Travel;
 using Carbon.Desktop.Abstractions.Localization;
 
-namespace Carbon.Desktop.Hud.Travel;
+namespace Carbon.Desktop.Hud.Common;
 
 /// <summary>What a destination of the waystone list is called, in the list and on the World Map.</summary>
 internal static class WaystoneDestinationNames

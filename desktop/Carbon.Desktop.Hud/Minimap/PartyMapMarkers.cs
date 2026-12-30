@@ -3,11 +3,10 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Parties;
-using Carbon.Desktop.Hud.Minimap;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
-namespace Carbon.Desktop.Hud.Party;
+namespace Carbon.Desktop.Hud.Minimap;
 
 /// <summary>The head and shoulders that mark a party member on both maps: a shape of its own, not only a colour.</summary>
 internal static class PartyMapMarkers

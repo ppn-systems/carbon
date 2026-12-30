@@ -3,6 +3,7 @@
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Elements;
 using System.Collections.Generic;
 using System.Numerics;
@@ -384,7 +385,7 @@ public sealed class MinimapTests
     public void FormatCoordinates_FormatsTilePairsWithoutAllocating(int tileX, int tileY, string expected)
     {
         Span<char> buffer = stackalloc char[32];
-        MinimapRadarWidget.FormatCoordinates(tileX, tileY, buffer).ToString().Should().Be(expected);
+        TileCoordinateText.Format(tileX, tileY, buffer).ToString().Should().Be(expected);
     }
 
     private static RemoteEntityView Actor(ulong id, EntityKind kind, Vector2 position, ushort archetype = 0) =>

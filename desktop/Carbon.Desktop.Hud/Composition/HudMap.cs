@@ -6,7 +6,6 @@ using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
-using Carbon.Desktop.Hud.Villages;
 using Carbon.Desktop.Hud.Windows;
 
 namespace Carbon.Desktop.Hud.Composition;

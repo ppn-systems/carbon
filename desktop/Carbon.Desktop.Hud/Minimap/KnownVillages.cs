@@ -3,10 +3,9 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.Pins;
 
-namespace Carbon.Desktop.Hud.Villages;
+namespace Carbon.Desktop.Hud.Minimap;
 
 /// <summary>
 /// The villages the player has seen in the bound world, and which of them a tile is near (ADR-152 D3). Only the explored map
