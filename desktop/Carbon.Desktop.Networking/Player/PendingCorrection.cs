@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Networking.Replication;
+using Carbon.Desktop.Networking.Core;
 
 namespace Carbon.Desktop.Networking.Player;
 

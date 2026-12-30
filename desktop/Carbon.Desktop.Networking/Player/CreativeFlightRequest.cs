@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.Networking.Connection;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 
 namespace Carbon.Desktop.Networking.Player;
 

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Rendering.World.Actors.Motion;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;

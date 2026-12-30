@@ -8,7 +8,7 @@ using Carbon.Contracts.Items.Smelting;
 using Carbon.Contracts.Items.Smelting.C2S;
 using Carbon.Contracts.Items.Smelting.S2C;
 using Carbon.Desktop.Abstractions.World.Smelting;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Maps.Data;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;

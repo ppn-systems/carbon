@@ -7,6 +7,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Desktop.Networking.Configuration;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 using FluentAssertions;

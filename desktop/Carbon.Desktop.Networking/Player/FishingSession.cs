@@ -9,7 +9,7 @@ using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Adventures.Fishing.S2C;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Hydrology;

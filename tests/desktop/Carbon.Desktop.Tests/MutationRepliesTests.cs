@@ -4,7 +4,7 @@ using System;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Maps;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 using FluentAssertions;
 using Xunit;
 using Carbon.Contracts.Entities;

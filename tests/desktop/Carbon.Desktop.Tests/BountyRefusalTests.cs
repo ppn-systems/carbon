@@ -11,7 +11,7 @@ using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Networking.Bounties;
-using Carbon.Desktop.Networking.Replication;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;

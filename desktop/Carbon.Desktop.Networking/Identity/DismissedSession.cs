@@ -7,7 +7,7 @@ using Carbon.Contracts.Social.Notices;
 using Carbon.Contracts.Social.Notices.S2C;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Networking.Connection;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 

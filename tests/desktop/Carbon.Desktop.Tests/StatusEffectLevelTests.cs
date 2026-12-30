@@ -11,7 +11,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.StatusEffects;
-using Carbon.Desktop.Networking.Replication;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
