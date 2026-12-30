@@ -63,18 +63,6 @@ internal static class WorldMapMarkPainter
 
                 MapPinGlyphs.DrawDeathMarker(batch, at, 5.5f);
                 break;
-            case MapMarkKind.Village:
-                LandmarkGlyphs.DrawVillage(batch, at, (MapLandmarkKind)mark.Variant, LandmarkGlyphs.WorldMapCell);
-                break;
-            case MapMarkKind.Shrine:
-                LandmarkGlyphs.DrawShrine(batch, at, LandmarkGlyphs.WorldMapCell);
-                break;
-            case MapMarkKind.CaveEntrance:
-                LandmarkGlyphs.DrawCaveEntrance(batch, at, LandmarkGlyphs.WorldMapCell);
-                break;
-            case MapMarkKind.CaveExit:
-                LandmarkGlyphs.DrawCaveExit(batch, at, LandmarkGlyphs.WorldMapCell);
-                break;
             case MapMarkKind.Waystone:
                 LandmarkGlyphs.DrawWaystone(batch, at, LandmarkGlyphs.WorldMapCell);
                 break;
@@ -82,31 +70,8 @@ internal static class WorldMapMarkPainter
                 LandmarkGlyphs.DrawHomeBed(batch, at, LandmarkGlyphs.WorldMapCell);
                 break;
             case MapMarkKind.Airship:
-                LandmarkGlyphs.DrawAirship(batch, at, LandmarkGlyphs.WorldMapCell);
-                break;
-            case MapMarkKind.Motherlode:
-                LandmarkGlyphs.DrawMotherlode(batch, at, LandmarkGlyphs.WorldMapCell);
-                break;
-            case MapMarkKind.OutpostHeld:
-                LandmarkGlyphs.DrawOutpostHeld(batch, at, LandmarkGlyphs.WorldMapCell);
-                break;
-            case MapMarkKind.OutpostFreed:
-                LandmarkGlyphs.DrawOutpostFreed(batch, at, LandmarkGlyphs.WorldMapCell);
-                break;
-            case MapMarkKind.Inn:
-                LandmarkGlyphs.DrawInn(batch, at, LandmarkGlyphs.WorldMapCell);
-                break;
-            case MapMarkKind.Lighthouse:
-                LandmarkGlyphs.DrawLighthouse(batch, at, LandmarkGlyphs.WorldMapCell);
-                break;
-            case MapMarkKind.HotSpring:
-                LandmarkGlyphs.DrawHotSpring(batch, at, LandmarkGlyphs.WorldMapCell);
-                break;
-            case MapMarkKind.Shipwreck:
-                LandmarkGlyphs.DrawShipwreck(batch, at, LandmarkGlyphs.WorldMapCell);
-                break;
-            case MapMarkKind.SunkenTemple:
-                LandmarkGlyphs.DrawSunkenTemple(batch, at, LandmarkGlyphs.WorldMapCell);
+                // The town's balloon is gathered with no place behind it.
+                LandmarkGlyphs.Draw(batch, at, MapLandmarkKind.Balloon, LandmarkGlyphs.WorldMapCell);
                 break;
             case MapMarkKind.Party:
                 PartyMapMarkers.Draw(batch, at);
@@ -132,7 +97,22 @@ internal static class WorldMapMarkPainter
                 MapPinGlyphs.DrawDirectionArrow(batch, at, mark.Direction, WorldMapRimArrows.Size, mark.Tint);
                 break;
             case MapMarkKind.Label:
+                break;
+            case MapMarkKind.Village:
+            case MapMarkKind.Shrine:
+            case MapMarkKind.CaveEntrance:
+            case MapMarkKind.CaveExit:
+            case MapMarkKind.Motherlode:
+            case MapMarkKind.OutpostHeld:
+            case MapMarkKind.OutpostFreed:
+            case MapMarkKind.Inn:
+            case MapMarkKind.Lighthouse:
+            case MapMarkKind.HotSpring:
+            case MapMarkKind.Shipwreck:
+            case MapMarkKind.SunkenTemple:
             default:
+                // Every other mark is a place's, whose kind is the mark's variant.
+                LandmarkGlyphs.Draw(batch, at, (MapLandmarkKind)mark.Variant, LandmarkGlyphs.WorldMapCell);
                 break;
         }
     }

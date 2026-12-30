@@ -38,53 +38,28 @@ internal sealed class MinimapIconPainter
 
     private static void Draw(GeometryBatch batch, in MinimapIcon icon, IVectorArtLibrary? art, in RectangleF map, float animTime)
     {
-        switch (icon.Kind)
+        if (icon.Kind == MinimapIconKind.Village)
         {
-            case MinimapIconKind.Village:
-                DrawArtOrDot(batch, art, "minimap_village", icon.Position, icon.IsRimHint ? 10f : 15f);
-                break;
-            case MinimapIconKind.Trader:
-                DrawArtOrDot(batch, art, "minimap_trader", icon.Position, 10f);
-                break;
-            case MinimapIconKind.Blacksmith:
-                DrawArtOrDot(batch, art, "minimap_smith", icon.Position, 10f);
-                break;
-            case MinimapIconKind.CaveEntrance:
-                LandmarkGlyphs.DrawCaveEntrance(batch, icon.Position, 1f);
-                break;
-            case MinimapIconKind.CaveExit:
-                if (icon.IsRimHint)
-                {
-                    Vector2 offset = icon.Position - map.Center;
-                    Vector2 dir = offset.LengthSquared() > 1e-4f ? Vector2.Normalize(offset) : new Vector2(0f, -1f);
-                    float pulse = 6.6f + (0.7f * MathF.Sin(animTime * 4.5f));
-                    MapPinGlyphs.DrawDirectionArrow(batch, icon.Position, dir, pulse, new ColorRgba(56, 189, 248, 255));
-                }
-                else
-                {
-                    LandmarkGlyphs.DrawCaveExit(batch, icon.Position, 1f);
-                }
-
-                break;
-            case MinimapIconKind.Shrine:
-            case MinimapIconKind.Npc:
-            case MinimapIconKind.Player:
-            case MinimapIconKind.Monster:
-            case MinimapIconKind.MonsterElite:
-            case MinimapIconKind.MonsterBoss:
-            case MinimapIconKind.WanderingTrader:
-            case MinimapIconKind.Airship:
-            case MinimapIconKind.Motherlode:
-            case MinimapIconKind.OutpostHeld:
-            case MinimapIconKind.OutpostFreed:
-            case MinimapIconKind.Inn:
-            case MinimapIconKind.Lighthouse:
-            case MinimapIconKind.HotSpring:
-            case MinimapIconKind.Shipwreck:
-            case MinimapIconKind.SunkenTemple:
-            default:
-                ActorGlyphs.DrawActorMarker(batch, icon.Kind, icon.Position);
-                break;
+            DrawArtOrDot(batch, art, "minimap_village", icon.Position, icon.IsRimHint ? 10f : 15f);
+        }
+        else if (icon.Kind == MinimapIconKind.Trader)
+        {
+            DrawArtOrDot(batch, art, "minimap_trader", icon.Position, 10f);
+        }
+        else if (icon.Kind == MinimapIconKind.Blacksmith)
+        {
+            DrawArtOrDot(batch, art, "minimap_smith", icon.Position, 10f);
+        }
+        else if (icon.Kind == MinimapIconKind.CaveExit && icon.IsRimHint)
+        {
+            Vector2 offset = icon.Position - map.Center;
+            Vector2 dir = offset.LengthSquared() > 1e-4f ? Vector2.Normalize(offset) : new Vector2(0f, -1f);
+            float pulse = 6.6f + (0.7f * MathF.Sin(animTime * 4.5f));
+            MapPinGlyphs.DrawDirectionArrow(batch, icon.Position, dir, pulse, new ColorRgba(56, 189, 248, 255));
+        }
+        else
+        {
+            ActorGlyphs.DrawActorMarker(batch, icon.Kind, icon.Position);
         }
     }
 

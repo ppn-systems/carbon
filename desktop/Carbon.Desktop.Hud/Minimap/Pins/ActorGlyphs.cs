@@ -56,14 +56,11 @@ internal static class ActorGlyphs
         batch.FillCircle(center, MathF.Max(1.5f, radius * 0.32f), s_bossRim, 8);
     }
 
-    /// <summary>Draws a replicated actor marker shared between the Minimap and expanded World Map.</summary>
+    /// <summary>Draws the marker of a figure, shared by the two maps, or the sign an icon stands for.</summary>
     public static void DrawActorMarker(GeometryBatch batch, MinimapIconKind kind, Vector2 position, float scale = 1f)
     {
         switch (kind)
         {
-            case MinimapIconKind.Shrine:
-                LandmarkGlyphs.DrawShrine(batch, position, MathF.Round(scale));
-                break;
             case MinimapIconKind.Trader:
                 DrawTraderMarker(batch, position, 2.6f * scale);
                 break;
@@ -78,9 +75,6 @@ internal static class ActorGlyphs
             case MinimapIconKind.Npc:
                 batch.FillCircle(position, 2.2f * scale, s_npcColor, 8);
                 break;
-            case MinimapIconKind.Village:
-                LandmarkGlyphs.DrawVillage(batch, position, MapLandmarkKind.RiverVillage, MathF.Round(scale));
-                break;
             case MinimapIconKind.Player:
                 batch.FillCircle(position, 3.2f * scale, s_outline, 10);
                 batch.FillCircle(position, 2.4f * scale, s_otherPlayerColor, 10);
@@ -91,43 +85,26 @@ internal static class ActorGlyphs
             case MinimapIconKind.MonsterElite:
                 DrawEliteMarker(batch, position, 3.3f * scale);
                 break;
-            case MinimapIconKind.CaveEntrance:
-                LandmarkGlyphs.DrawCaveEntrance(batch, position, MathF.Round(scale));
-                break;
-            case MinimapIconKind.CaveExit:
-                LandmarkGlyphs.DrawCaveExit(batch, position, MathF.Round(scale));
-                break;
-            case MinimapIconKind.Airship:
-                LandmarkGlyphs.DrawAirship(batch, position, MathF.Round(scale));
-                break;
-            case MinimapIconKind.Motherlode:
-                LandmarkGlyphs.DrawMotherlode(batch, position, MathF.Round(scale));
-                break;
-            case MinimapIconKind.OutpostHeld:
-                LandmarkGlyphs.DrawOutpostHeld(batch, position, MathF.Round(scale));
-                break;
-            case MinimapIconKind.OutpostFreed:
-                LandmarkGlyphs.DrawOutpostFreed(batch, position, MathF.Round(scale));
-                break;
-            case MinimapIconKind.Inn:
-                LandmarkGlyphs.DrawInn(batch, position, MathF.Round(scale));
-                break;
-            case MinimapIconKind.Lighthouse:
-                LandmarkGlyphs.DrawLighthouse(batch, position, MathF.Round(scale));
-                break;
-            case MinimapIconKind.HotSpring:
-                LandmarkGlyphs.DrawHotSpring(batch, position, MathF.Round(scale));
-                break;
-            case MinimapIconKind.Shipwreck:
-                LandmarkGlyphs.DrawShipwreck(batch, position, MathF.Round(scale));
-                break;
-            case MinimapIconKind.SunkenTemple:
-                LandmarkGlyphs.DrawSunkenTemple(batch, position, MathF.Round(scale));
-                break;
             case MinimapIconKind.Monster:
-            default:
                 batch.FillCircle(position, 2.8f * scale, s_outline, 8);
                 batch.FillCircle(position, 2.1f * scale, s_monsterColor, 8);
+                break;
+            case MinimapIconKind.Village:
+            case MinimapIconKind.Shrine:
+            case MinimapIconKind.CaveEntrance:
+            case MinimapIconKind.CaveExit:
+            case MinimapIconKind.Airship:
+            case MinimapIconKind.Motherlode:
+            case MinimapIconKind.OutpostHeld:
+            case MinimapIconKind.OutpostFreed:
+            case MinimapIconKind.Inn:
+            case MinimapIconKind.Lighthouse:
+            case MinimapIconKind.HotSpring:
+            case MinimapIconKind.Shipwreck:
+            case MinimapIconKind.SunkenTemple:
+            default:
+                // Every icon that is no figure is the sign of a place.
+                LandmarkGlyphs.Draw(batch, position, MapSigns.PlaceOf(kind), MathF.Round(scale));
                 break;
         }
     }

@@ -54,10 +54,10 @@ internal static class WorldMapLegend
     {
         HeroMark.Draw(batch, layout.GetLegendGlyphCenter(0), new Vector2(0f, -1f), LegendHeroSize);
         QuestGoalGlyph.Draw(batch, layout.GetLegendGlyphCenter(1), 6f);
-        LandmarkGlyphs.DrawVillage(batch, layout.GetLegendGlyphCenter(2), MapLandmarkKind.RiverVillage, cell: 1f);
-        LandmarkGlyphs.DrawShrine(batch, layout.GetLegendGlyphCenter(3), 1f);
-        LandmarkGlyphs.DrawCaveEntrance(batch, layout.GetLegendGlyphCenter(4), 1f);
-        LandmarkGlyphs.DrawCaveExit(batch, layout.GetLegendGlyphCenter(5), 1f);
+        LandmarkGlyphs.Draw(batch, layout.GetLegendGlyphCenter(2), MapLandmarkKind.RiverVillage, 1f);
+        LandmarkGlyphs.Draw(batch, layout.GetLegendGlyphCenter(3), MapLandmarkKind.MountainShrine, 1f);
+        LandmarkGlyphs.Draw(batch, layout.GetLegendGlyphCenter(4), MapLandmarkKind.CaveEntrance, 1f);
+        LandmarkGlyphs.Draw(batch, layout.GetLegendGlyphCenter(5), MapLandmarkKind.CaveExit, 1f);
         ActorGlyphs.DrawActorMarker(batch, MinimapIconKind.Trader, layout.GetLegendGlyphCenter(6), 1.32f);
         ActorGlyphs.DrawActorMarker(batch, MinimapIconKind.Blacksmith, layout.GetLegendGlyphCenter(7), 1.32f);
         ActorGlyphs.DrawActorMarker(batch, MinimapIconKind.Player, layout.GetLegendGlyphCenter(8), 1.32f);
@@ -66,16 +66,16 @@ internal static class WorldMapLegend
         ActorGlyphs.DrawActorMarker(batch, MinimapIconKind.MonsterElite, layout.GetLegendGlyphCenter(11), 1.32f);
         ActorGlyphs.DrawActorMarker(batch, MinimapIconKind.MonsterBoss, layout.GetLegendGlyphCenter(12), 1.0f);
         MapPinGlyphs.DrawDeathMarker(batch, layout.GetLegendGlyphCenter(13), 4.5f);
-        LandmarkGlyphs.DrawAirship(batch, layout.GetLegendGlyphCenter(14), 1f);
+        LandmarkGlyphs.Draw(batch, layout.GetLegendGlyphCenter(14), MapLandmarkKind.Balloon, 1f);
         LandmarkGlyphs.DrawWaystone(batch, layout.GetLegendGlyphCenter(15), 1f);
         LandmarkGlyphs.DrawHomeBed(batch, layout.GetLegendGlyphCenter(16), 1f);
-        LandmarkGlyphs.DrawOutpostHeld(batch, layout.GetLegendGlyphCenter(17), 1f);
-        LandmarkGlyphs.DrawOutpostFreed(batch, layout.GetLegendGlyphCenter(18), 1f);
-        LandmarkGlyphs.DrawInn(batch, layout.GetLegendGlyphCenter(19), 1f);
-        LandmarkGlyphs.DrawLighthouse(batch, layout.GetLegendGlyphCenter(20), 1f);
-        LandmarkGlyphs.DrawHotSpring(batch, layout.GetLegendGlyphCenter(21), 1f);
-        LandmarkGlyphs.DrawShipwreck(batch, layout.GetLegendGlyphCenter(22), 1f);
-        LandmarkGlyphs.DrawSunkenTemple(batch, layout.GetLegendGlyphCenter(23), 1f);
+        LandmarkGlyphs.Draw(batch, layout.GetLegendGlyphCenter(17), MapLandmarkKind.OutpostHeld, 1f);
+        LandmarkGlyphs.Draw(batch, layout.GetLegendGlyphCenter(18), MapLandmarkKind.OutpostFreed, 1f);
+        LandmarkGlyphs.Draw(batch, layout.GetLegendGlyphCenter(19), MapLandmarkKind.Inn, 1f);
+        LandmarkGlyphs.Draw(batch, layout.GetLegendGlyphCenter(20), MapLandmarkKind.Lighthouse, 1f);
+        LandmarkGlyphs.Draw(batch, layout.GetLegendGlyphCenter(21), MapLandmarkKind.HotSpring, 1f);
+        LandmarkGlyphs.Draw(batch, layout.GetLegendGlyphCenter(22), MapLandmarkKind.Shipwreck, 1f);
+        LandmarkGlyphs.Draw(batch, layout.GetLegendGlyphCenter(23), MapLandmarkKind.SunkenTemple, 1f);
     }
 
     public static void DrawText(SpriteBatch spriteBatch, BitmapFont font, in WorldMapLayout layout)
