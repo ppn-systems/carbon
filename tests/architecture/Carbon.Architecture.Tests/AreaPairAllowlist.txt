@@ -40,7 +40,6 @@ World.Combat <> World.Projectiles
 World.Combat <> World.Props
 World.Combat <> World.StatusEffects
 World.Commands <> World.Death
-World.Commerce <> World.Players
 World.Construction <> World.Defence
 World.Construction <> World.Outposts
 World.Construction <> World.Persistence

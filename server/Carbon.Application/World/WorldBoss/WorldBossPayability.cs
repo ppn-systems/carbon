@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.WorldChat;
 using Carbon.Economy.Loot;
