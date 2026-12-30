@@ -1,12 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Rendering.Atmospherics;
-using Carbon.Desktop.Rendering.World.Terrain.Underground;
 using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Props;
 
-namespace Carbon.Desktop.Rendering.World.Underground;
+namespace Carbon.Desktop.Rendering.Common.Mines;
 
 /// <summary>
 /// The look of every kind of mine, a row each (ADR-194 D3): its stone, air, particles, mouth and water. The painters read

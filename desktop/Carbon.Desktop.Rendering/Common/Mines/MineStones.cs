@@ -1,10 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Caverns.Kinds;
 
-namespace Carbon.Desktop.Rendering.World.Terrain.Underground;
+namespace Carbon.Desktop.Rendering.Common.Mines;
 
 /// <summary>Cut stone, shaded toward the rock of the mine it was cut in (ADR-194 D4).</summary>
 internal static class MineStones

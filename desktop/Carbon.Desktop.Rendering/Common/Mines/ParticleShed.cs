@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Desktop.Rendering.Atmospherics;
+namespace Carbon.Desktop.Rendering.Common.Mines;
 
 /// <summary>A kind of particle a biome sheds and how many of it a screen shows on the High preset.</summary>
 /// <param name="Kind">The kind.</param>

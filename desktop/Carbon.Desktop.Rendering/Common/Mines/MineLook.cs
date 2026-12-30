@@ -1,11 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Rendering.Atmospherics;
-using Carbon.Desktop.Rendering.World.Terrain.Underground;
 using Carbon.Graphics.Batching.Common;
 
-namespace Carbon.Desktop.Rendering.World.Underground;
+namespace Carbon.Desktop.Rendering.Common.Mines;
 
 /// <summary>How one kind of mine looks (ADR-194 D3, D4).</summary>
 /// <param name="Floor">The tones of the floor of its caves.</param>

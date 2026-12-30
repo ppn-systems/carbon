@@ -8,6 +8,7 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Common.Mines;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;

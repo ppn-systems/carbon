@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Desktop.Rendering.World.Underground;
+namespace Carbon.Desktop.Rendering.Common.Mines;
 
 /// <summary>The four kinds of place under the ground; <see cref="None"/> is everything under the sky.</summary>
 internal enum UndergroundPlace : byte

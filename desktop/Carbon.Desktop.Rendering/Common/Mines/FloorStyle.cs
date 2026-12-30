@@ -1,10 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Caverns.Kinds;
 
-namespace Carbon.Desktop.Rendering.World.Terrain.Underground;
+namespace Carbon.Desktop.Rendering.Common.Mines;
 
 /// <summary>The colours of one kind of floor: two calm tones, the joint between slabs and the mark on it.</summary>
 internal readonly record struct FloorStyle(ColorRgba Tone, ColorRgba ToneOther, ColorRgba Joint, ColorRgba Lit, ColorRgba Dark)

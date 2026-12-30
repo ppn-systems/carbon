@@ -2,7 +2,7 @@
 
 using Carbon.Maps.Caverns.Kinds;
 
-namespace Carbon.Desktop.Rendering.World.Underground;
+namespace Carbon.Desktop.Rendering.Common.Mines;
 
 /// <summary>The place a tile lies in.</summary>
 /// <param name="Place">Which kind of place.</param>

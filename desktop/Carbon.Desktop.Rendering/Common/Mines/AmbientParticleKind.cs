@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Desktop.Rendering.Atmospherics;
+namespace Carbon.Desktop.Rendering.Common.Mines;
 
 /// <summary>The kinds of ambient particle a biome sheds over the view.</summary>
 public enum AmbientParticleKind : byte

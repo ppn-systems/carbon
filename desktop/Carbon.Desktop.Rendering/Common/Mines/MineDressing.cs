@@ -2,7 +2,7 @@
 
 using Carbon.Maps.Props;
 
-namespace Carbon.Desktop.Rendering.World.Underground;
+namespace Carbon.Desktop.Rendering.Common.Mines;
 
 /// <summary>A thing lying before the mouth of a mine, from the north-west corner of its tile, in world units.</summary>
 internal readonly record struct MineDressing(MapPropKind Prop, float X, float Y, float Scale);

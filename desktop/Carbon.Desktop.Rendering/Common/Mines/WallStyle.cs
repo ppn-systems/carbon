@@ -1,10 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Caverns.Kinds;
 
-namespace Carbon.Desktop.Rendering.World.Terrain.Underground;
+namespace Carbon.Desktop.Rendering.Common.Mines;
 
 /// <summary>How the face of a wall is built and what it is made of.</summary>
 /// <param name="Cut">Courses of cut stone; otherwise large broken blocks.</param>
