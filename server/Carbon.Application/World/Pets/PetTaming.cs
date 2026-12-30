@@ -1,16 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Core;
-using Carbon.Application.World.Deeds;
-using System.Collections.Generic;
-using Carbon.Application.World.Actors;
-using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Entities.Pets;
 using Carbon.Creatures.Pets;
-using Carbon.Primitives.Random;
-using Carbon.Progression.Quests;
-using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Pets;
 
@@ -20,11 +12,8 @@ internal sealed class PetTaming
     private readonly PetRules? _rules;
     private readonly TameSearch _search;
     private readonly PetBag _bag;
-    private readonly WorldSimulation _simulation;
-    private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
-    private readonly GameplayEntropy _entropy;
-    private readonly IWorldClock _clock;
-    private readonly PlayerDeeds _deeds;
+    private readonly TameRoll _roll;
+    private readonly WildCapture _capture;
     private readonly ICharacterChanges _changes;
     private readonly bool _isArenaWorld;
 
@@ -32,22 +21,16 @@ internal sealed class PetTaming
         PetRules? rules,
         TameSearch search,
         PetBag bag,
-        WorldSimulation simulation,
-        Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
-        GameplayEntropy entropy,
-        IWorldClock clock,
-        PlayerDeeds deeds,
+        TameRoll roll,
+        WildCapture capture,
         ICharacterChanges changes,
         bool isArenaWorld)
     {
         _rules = rules;
         _search = search;
         _bag = bag;
-        _simulation = simulation;
-        _actorsByNetworkId = actorsByNetworkId;
-        _entropy = entropy;
-        _clock = clock;
-        _deeds = deeds;
+        _roll = roll;
+        _capture = capture;
         _changes = changes;
         _isArenaWorld = isArenaWorld;
     }
@@ -90,14 +73,10 @@ internal sealed class PetTaming
             return true;
         }
 
-        DeterministicRandom rng = _entropy.KeyAt(_clock.CurrentTick).CreateRandom(GameplayDomain.PetTaming, _clock.CurrentTick, state.Session.PlayerNetworkId);
-        if (rng.NextFloat() < rules.TameChance(state.Pets.MissesOf(find.Species)) && state.Pets.TryAdd(find.Species))
+        if (_roll.Roll(state.Session.PlayerNetworkId) < rules.TameChance(state.Pets.MissesOf(find.Species)) && state.Pets.TryAdd(find.Species))
         {
-            // A tamed monster leaves no loot, no experience and no kill behind.
-            _ = _actorsByNetworkId.Remove(find.NetworkId);
-            _simulation.DespawnEntity(find.Target);
             news.Tell(PetResult.Tamed);
-            _deeds.RecordQuestDeed(state, PlayerDeed.Tame, 0U);
+            _capture.TakeLocked(state, in find);
         }
         else
         {

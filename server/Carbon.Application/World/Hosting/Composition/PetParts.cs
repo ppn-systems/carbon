@@ -17,8 +17,12 @@ internal sealed class PetParts
         this.PetGrowth = new Pets.PetGrowth(built.Creature.CreatureContent.Pets, built.Character.Changes);
         this.PetTaming = new Pets.PetTaming(
             built.Creature.CreatureContent.Pets,
-            new Pets.TameSearch(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Arena.LivingMonsters, built.Treasure.TreasureGuards, built.Ground.ChunkWorld.Physics, built.Ground.PartyShare, built.Dependencies.TileSize, WorldLayers.Monster),
-            petBag, built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.Entropy, built.Ground.Clock, built.Character.PlayerDeeds, built.Character.Changes, built.Ground.Traits.IsArena);
+            new Pets.TameSearch(
+                built.Ground.Simulation,
+                new Pets.TameableBeasts(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Arena.LivingMonsters, built.Treasure.TreasureGuards),
+                built.Ground.ChunkWorld.Physics, built.Ground.PartyShare, built.Dependencies.TileSize, WorldLayers.Monster),
+            petBag, new Pets.TameRoll(built.Ground.Entropy, built.Ground.Clock),
+            new Pets.WildCapture(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.PlayerDeeds), built.Character.Changes, built.Ground.Traits.IsArena);
         Pets.PetDistraction petDistraction = new(built.Ground.Simulation, built.Arena.LivingMonsters, built.Environment.BossFight, built.Ground.Clock, built.Dependencies.TickRate);
         Pets.PetTraits petTraits = new(
             new Pets.PetFetch(built.Creature.LyingLoot, built.Arena.LootPickup, built.Ground.Clock, built.Dependencies.TileSize, WorldDefaults.DefaultEntityRadius),
