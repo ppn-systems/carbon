@@ -2,13 +2,12 @@
 
 using Carbon.Application.World.Pets;
 using Carbon.Application.World.Treasure;
-using Carbon.Application.World.War;
 
 namespace Carbon.Application.World.Players;
 
 /// <summary>What the features of a world settle and let go of once a leaving player's record is taken. Call under the world lock.</summary>
 internal sealed class DepartureCleanup(
-    WarfieldService warfield,
+    IWarRoster warfield,
     MapStudy maps,
     RunningHunts hunts,
     TreasurePrize prizes,
@@ -21,7 +20,7 @@ internal sealed class DepartureCleanup(
     public void RunLocked(PlayerState state)
     {
         // After the snapshot: it must hold the values from before the war (ADR-097).
-        warfield.War?.Fighters.RemoveLocked(state);
+        warfield.RemoveWarFighterLocked(state);
         maps.ForgetLocked(state.SourceCharacter.Id);
         // A win that waited for the bag is paid now: the hunt leaves with the hunter.
         if (hunts.Find(state.SourceCharacter.Id) is { IsWon: true } won)

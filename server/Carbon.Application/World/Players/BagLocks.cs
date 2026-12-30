@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Persistence;
-using Carbon.Application.World.War;
 
 namespace Carbon.Application.World.Players;
 
@@ -12,7 +11,7 @@ internal sealed class BagLocks(PlayerRegistry players, ITradeLocks trades, Chara
     public bool IsBagFrozen(ulong connectionId) =>
         trades.IsBagFrozen(connectionId) ||
         // ADR-097 D5: nothing is used up or changed in a guild war.
-        (players.TryGetByConnection(connectionId, out PlayerState? fighter) && fighter.Bout is WarFighter);
+        (players.TryGetByConnection(connectionId, out PlayerState? fighter) && fighter.Bout is { HoldsBag: true });
 
     /// <summary>
     /// Gets whether nothing may move between this character and a place saved apart from it (another character, a chest, a

@@ -21,6 +21,9 @@ internal abstract class BoutFighter(PlayerState state)
     /// <summary>Gets whether the fighter may not move.</summary>
     public abstract bool IsImmobile { get; }
 
+    /// <summary>Gets whether the fight keeps the bag shut for as long as the player is in it.</summary>
+    public virtual bool HoldsBag => false;
+
     /// <summary>Gets the id that ties projectiles to this bout (never 0).</summary>
     public abstract uint BoutId { get; }
 

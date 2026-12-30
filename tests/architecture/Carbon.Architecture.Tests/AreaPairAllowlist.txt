@@ -69,7 +69,6 @@ World.Pets <> World.Players
 World.Players <> World.Replication
 World.Players <> World.StatusEffects
 World.Players <> World.Treasure
-World.Players <> World.War
 World.Replication <> World.WorldChat
 World.SeaPlaces <> World.Storage
 World.StatusEffects <> World.Water

@@ -26,7 +26,7 @@ namespace Carbon.Application.World.War;
 /// <param name="doors">A stopping server declares no war.</param>
 internal sealed class WarfieldService(
     Lock gate, WarGround ground, PlayerDeeds deeds, TimeProvider time, ILogger logger, NoticeBoard notices,
-    ShutdownDoors doors) : IClosesWithWorld
+    ShutdownDoors doors) : IWarRoster, IClosesWithWorld
 {
     private readonly WarArrivals _arrivals = new();
     private GuildWarDispatch? _dispatch;
@@ -78,6 +78,9 @@ internal sealed class WarfieldService(
             this.War?.Fighters.ArrivalFailedLocked(matchId, characterId, connectionId);
         }
     }
+
+    /// <summary>Takes a leaving player out of the war this world fights.</summary>
+    public void RemoveWarFighterLocked(PlayerState state) => this.War?.Fighters.RemoveLocked(state);
 
     public void AttachWarFighterLocked(PlayerState state)
     {

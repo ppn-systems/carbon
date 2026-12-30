@@ -4,7 +4,6 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Pets;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.War;
 
 namespace Carbon.Application.World.Players;
 
@@ -12,7 +11,7 @@ namespace Carbon.Application.World.Players;
 internal sealed class PlayerRegistration(
     PlayerRegistry players,
     KeptGoldRoom goldRoom,
-    WarfieldService warfield,
+    IWarRoster warfield,
     AoiReplicator replication)
 {
     /// <summary>Adds the player to the world.</summary>

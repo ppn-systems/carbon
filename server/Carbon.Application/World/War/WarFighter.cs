@@ -35,6 +35,8 @@ internal sealed class WarFighter(GuildWarMatch match, int side, PlayerState stat
     public override bool IsFighting => this.Match.War.Phase == GuildWarPhase.Fighting && this.DownUntilTick == 0UL && !this.Leaving;
 
     /// <inheritdoc/>
+    public override bool HoldsBag => true;
+
     public override bool IsImmobile => !this.IsFighting;
 
     // The high bit keeps war bouts apart from duel ids, which tie projectiles the same way.
