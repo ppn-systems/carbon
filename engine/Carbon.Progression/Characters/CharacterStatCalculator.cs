@@ -138,7 +138,7 @@ public static class CharacterStatCalculator
                 continue;
             }
 
-            float upgMult = ItemEnhancementPolicy.GetStatMultiplier(rules, ItemEnhancementPolicy.GetUpgradeLevel(in armor));
+            float upgMult = ItemEnhancementRules.GetStatMultiplier(rules, ItemEnhancementPolicy.GetUpgradeLevel(in armor));
             hp += rules.GetArmorBonusHealth(armor.ItemId) * upgMult;
             mp += rules.GetArmorBonusMana(armor.ItemId) * upgMult;
             def += rules.GetArmorDefense(armor.ItemId) * upgMult * (1f + (
@@ -153,7 +153,7 @@ public static class CharacterStatCalculator
                 rules.Items.TryGet(held.ItemId, out ItemArchetype? heldDef) &&
                 heldDef.Category == ItemCategory.Weapon)
             {
-                float upgMult = ItemEnhancementPolicy.GetStatMultiplier(rules, ItemEnhancementPolicy.GetUpgradeLevel(in held));
+                float upgMult = ItemEnhancementRules.GetStatMultiplier(rules, ItemEnhancementPolicy.GetUpgradeLevel(in held));
                 hp += MathF.Max(0f, heldDef.BonusHealth) * upgMult;
                 mp += MathF.Max(0f, heldDef.BonusMana) * upgMult;
                 def += MathF.Max(0f, heldDef.ArmorDefense) * upgMult;

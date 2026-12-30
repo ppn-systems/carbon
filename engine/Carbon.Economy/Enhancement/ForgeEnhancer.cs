@@ -62,7 +62,7 @@ public static class ForgeEnhancer
         }
 
         ItemSlot target = inventory.GetSlot(slotIndex);
-        if (!ItemEnhancementPolicy.TryGetStep(rules, in target, out step))
+        if (!ItemEnhancementRules.TryGetStep(rules, in target, out step))
         {
             return ForgeReadiness.NotForgeable;
         }
@@ -156,7 +156,7 @@ public static class ForgeEnhancer
             case EnhancementOutcome.Success:
             case EnhancementOutcome.Downgrade:
                 float maxDurability = rules.Items.TryGet(target.ItemId, out ItemArchetype? def)
-                    ? ItemEnhancementPolicy.GetEffectiveMaxDurability(rules, def, next)
+                    ? ItemEnhancementRules.GetEffectiveMaxDurability(rules, def, next)
                     : target.Durability;
 
                 // A success restores the item to its new, higher maximum; a downgrade only caps it at the lower one.

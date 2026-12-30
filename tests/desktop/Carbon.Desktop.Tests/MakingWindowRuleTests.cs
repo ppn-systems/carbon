@@ -38,7 +38,7 @@ public sealed class MakingWindowRuleTests : IDisposable
     {
         EnhanceTab tab = new ForgeAnvilModalWidget().Enhance;
         _world.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
-        ItemEnhancementPolicy.TryGetStep(_items.Rules, in _world.Inventory[0], out EnhancementStep? step).Should().BeTrue();
+        ItemEnhancementRules.TryGetStep(_items.Rules, in _world.Inventory[0], out EnhancementStep? step).Should().BeTrue();
         if (stocked)
         {
             for (int i = 0; i < step!.Materials.Length; i++)
@@ -65,7 +65,7 @@ public sealed class MakingWindowRuleTests : IDisposable
     {
         ItemSlot sword = new(StarterGameCatalog.IronSword, 1);
         _items.Rules.Items.TryGet(sword.ItemId, out ItemArchetype? archetype).Should().BeTrue();
-        float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(_items.Rules, archetype!, 0);
+        float max = ItemEnhancementRules.GetEffectiveMaxDurability(_items.Rules, archetype!, 0);
 
         ItemWear? wear = ItemWear.Of(_items.Rules, sword with { Durability = max * share });
 

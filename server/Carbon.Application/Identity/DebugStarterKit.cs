@@ -118,7 +118,7 @@ public sealed class DebugStarterKit
             {
                 slot = ItemEnhancementPolicy.WithUpgradeLevel(in slot, extra.UpgradeLevel) with
                 {
-                    Durability = ItemEnhancementPolicy.GetEffectiveMaxDurability(rules, def, extra.UpgradeLevel),
+                    Durability = ItemEnhancementRules.GetEffectiveMaxDurability(rules, def, extra.UpgradeLevel),
                 };
             }
 
@@ -198,7 +198,7 @@ public sealed class DebugStarterKit
     {
         ItemCatalog items = rules.ItemCatalog;
         uint sword = items.ResolveId("iron_sword");
-        float durability = rules.Items.TryGet(sword, out ItemArchetype? def) ? ItemEnhancementPolicy.GetEffectiveMaxDurability(rules, def, 8) : 0f;
+        float durability = rules.Items.TryGet(sword, out ItemArchetype? def) ? ItemEnhancementRules.GetEffectiveMaxDurability(rules, def, 8) : 0f;
         inv.SetSlot(selectedSlot, new ItemSlot(sword, 1, Durability: durability, UpgradeLevel: 8));
         foreach ((string code, int quantity) in (ReadOnlySpan<(string, int)>)[("iron_ingot", 40), ("mana_crystal", 60), ("stone_core", 10), ("forge_ward_scroll", 5), ("blessed_forge_scroll", 3)])
         {

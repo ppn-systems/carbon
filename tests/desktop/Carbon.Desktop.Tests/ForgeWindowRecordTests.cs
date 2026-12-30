@@ -64,7 +64,7 @@ public sealed class ForgeWindowRecordTests : IDisposable
     {
         EnhancementTable table = _items.Rules.Enhancement;
         ItemSlot sword = new(StarterGameCatalog.IronSword, 1, UpgradeLevel: table.DestroyMinLevel);
-        ItemEnhancementPolicy.TryGetStep(_items.Rules, in sword, out EnhancementStep? step).Should().BeTrue();
+        ItemEnhancementRules.TryGetStep(_items.Rules, in sword, out EnhancementStep? step).Should().BeTrue();
         this.Stock(step!);
         _world.Inventory[0] = sword;
         _world.Inventory[1] = sword with { UpgradeLevel = (byte)(sword.UpgradeLevel - 1) };

@@ -41,7 +41,7 @@ internal sealed class AnvilChecks(SyncedItemCatalog items, InventoryBag bag, Her
         {
             ItemRules rules = _items.Rules;
             ItemSlot target = _bag.Container.GetSlot(slotIndex);
-            if (!ItemEnhancementPolicy.TryGetStep(rules, in target, out EnhancementStep? step))
+            if (!ItemEnhancementRules.TryGetStep(rules, in target, out EnhancementStep? step))
             {
                 return false;
             }

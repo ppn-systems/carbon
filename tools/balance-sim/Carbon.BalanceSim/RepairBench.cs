@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Economy;
 using Carbon.Economy.Currency;
+using Carbon.Items.Catalog;
 using Carbon.Items.Catalog.Tools;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -31,7 +32,7 @@ internal sealed class RepairBench(GameEconomy economy, CharacterState state, Wor
         int strikes = Math.Max(1, (int)Math.Ceiling(fightSeconds / CombatModel.SwingSeconds(state.Stats)));
         float remainingLoss = ToolUsagePolicy.EvaluateCombatStrike(economy.ItemRules, in weapon).DurabilityLoss * strikes;
         ItemArchetype arch = economy.ItemRules.Items.TryGet(weapon.ItemId, out ItemArchetype? foundArch) ? foundArch : throw new InvalidOperationException();
-        float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(economy.ItemRules, arch, ItemEnhancementPolicy.GetUpgradeLevel(in weapon));
+        float max = ItemEnhancementRules.GetEffectiveMaxDurability(economy.ItemRules, arch, ItemEnhancementPolicy.GetUpgradeLevel(in weapon));
         float repairThreshold = max * (economy.Config.PlayerModel.RepairBelowPercent / 100f);
         ItemSlot worn = weapon;
 

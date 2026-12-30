@@ -128,7 +128,7 @@ public sealed class InventoryCodecAndCatalogTests
         stats.MaxMana.Should().Be(s_progression.BaseStats.MaxMana, "level-ups grant attribute points rather than automatic mana");
         s_progression.Mitigation.Mitigate(100f, DamageKind.Physical, in stats, attackerLevel: 3).Should().BeInRange(25f, 99f, "armor mitigates part of a hit, never all of it");
 
-        ItemEnhancementPolicy.TryGetStep(s_rules, in upgraded, out EnhancementStep? step).Should().BeTrue();
+        ItemEnhancementRules.TryGetStep(s_rules, in upgraded, out EnhancementStep? step).Should().BeTrue();
         step!.FromLevel.Should().Be(5);
         step.MaterialSpan.ToArray().Should().Contain(m => m.ItemId == TestItemIds.IronIngot && m.Quantity > 0, "a tier-2 item spends iron ingots");
         step.SuccessPermille.Should().BeInRange(1, EnhancementStep.WeightTotal);

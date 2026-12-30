@@ -6,7 +6,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
-using Carbon.Items.Enhancement;
 
 namespace Carbon.Desktop.Hud.Crafting;
 
@@ -53,7 +52,7 @@ internal static class ForgeEligibility
     {
         ForgeTab.Gems => rules.Gems.GetSocketCount(slot.ItemId) > 0,
         ForgeTab.Enchant => rules.Items.TryGet(slot.ItemId, out ItemArchetype? item) && EnchantmentCatalog.GetTargetKind(item) != EnchantTargets.None,
-        ForgeTab.Enhance => ItemEnhancementPolicy.IsEnhanceable(rules, slot.ItemId),
+        ForgeTab.Enhance => ItemEnhancementRules.IsEnhanceable(rules, slot.ItemId),
         _ => false,
     };
 }

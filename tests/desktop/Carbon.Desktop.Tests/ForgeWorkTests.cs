@@ -165,7 +165,7 @@ public sealed class ForgeWorkTests : IDisposable
         for (int level = 0; level < table.MaxLevel; level++)
         {
             ItemSlot sword = new(StarterGameCatalog.IronSword, 1, UpgradeLevel: (byte)level);
-            ItemEnhancementPolicy.TryGetStep(_items.Rules, in sword, out EnhancementStep? step).Should().BeTrue();
+            ItemEnhancementRules.TryGetStep(_items.Rules, in sword, out EnhancementStep? step).Should().BeTrue();
             foreach (EnhancementProtection? protection in table.Protections.ToArray().Where(p => p.AppliesTo(step!)).Cast<EnhancementProtection?>().Prepend(null))
             {
                 (int Success, int NoChange, int Downgrade, int Destroy) rolled = step!.GetOdds(protection);
@@ -367,7 +367,7 @@ public sealed class ForgeWorkTests : IDisposable
     private ItemSlot SwordOnTheAnvil()
     {
         ItemSlot sword = new(StarterGameCatalog.IronSword, 1, UpgradeLevel: _items.Rules.Enhancement.DestroyMinLevel);
-        ItemEnhancementPolicy.TryGetStep(_items.Rules, in sword, out EnhancementStep? step).Should().BeTrue();
+        ItemEnhancementRules.TryGetStep(_items.Rules, in sword, out EnhancementStep? step).Should().BeTrue();
         _world.Inventory[0] = sword;
         for (int i = 0; i < step!.Materials.Length; i++)
         {

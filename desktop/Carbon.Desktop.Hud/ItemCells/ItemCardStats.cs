@@ -31,12 +31,12 @@ internal static class ItemCardStats
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(def);
         ArgumentNullException.ThrowIfNull(content);
-        float mult = ItemEnhancementPolicy.GetStatMultiplier(rules, ItemEnhancementPolicy.GetUpgradeLevel(in item));
+        float mult = ItemEnhancementRules.GetStatMultiplier(rules, ItemEnhancementPolicy.GetUpgradeLevel(in item));
         float wornMult = 1f;
         ItemArchetype? other = null;
         if (!worn.IsEmpty && rules.Items.TryGet(worn.ItemId, out other))
         {
-            wornMult = ItemEnhancementPolicy.GetStatMultiplier(rules, ItemEnhancementPolicy.GetUpgradeLevel(in worn));
+            wornMult = ItemEnhancementRules.GetStatMultiplier(rules, ItemEnhancementPolicy.GetUpgradeLevel(in worn));
         }
 
         content.Group();

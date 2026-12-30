@@ -6,6 +6,7 @@ using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Economy;
 using Carbon.Economy.Currency;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enhancement;
@@ -36,7 +37,7 @@ internal sealed class Purse(BalanceProfile profile, GameEconomy economy, Charact
             return 0L;
         }
 
-        float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(economy.ItemRules, arch, ItemEnhancementPolicy.GetUpgradeLevel(in weapon));
+        float max = ItemEnhancementRules.GetEffectiveMaxDurability(economy.ItemRules, arch, ItemEnhancementPolicy.GetUpgradeLevel(in weapon));
         ItemSlot damagedProbe = weapon with { Durability = MathF.Max(1f, max * 0.25f) };
         return economy.ItemRules.Repair.TryQuoteFull(in damagedProbe, RepairVenue.Blacksmith, out RepairQuote quote) == RepairError.None
             ? quote.GoldFee * 2L
