@@ -1,9 +1,7 @@
 # ADR-215 D4: areas of server/Carbon.Application that name each other. This list only gets shorter.
 World.Acts <> World.Commands
-World.Caverns <> World.Storage
 World.Combat <> World.Pets
 World.Construction <> World.Outposts
 World.Death <> World.Rift
 World.Needs <> World.Springs
 World.Replication <> World.WorldChat
-World.SeaPlaces <> World.Storage

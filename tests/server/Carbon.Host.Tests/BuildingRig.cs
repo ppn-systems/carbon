@@ -56,7 +56,7 @@ internal sealed class BuildingRig
         ChestHalvesReader halves = new(chunks);
         ChestAccess access = new(
             new LivingPlayers(players, simulation), chunks, permissions, halves,
-            new CryptBossLock(simulation, [], tileSize, WorldLayers.Monster), new SeaChestLock(halves, tables, new ManualClock()), string.Empty);
+            [new CryptBossLock(simulation, [], tileSize, WorldLayers.Monster), new SeaChestLock(halves, tables, new ManualClock())], string.Empty);
         ChestWindows windows = new(players, access, halves, this.Outbound);
         ChestContents contents = new(chunks, halves, windows, static (_, _) => { });
         ChestSpill chests = new(contents, windows, halves, loot.Drops, tileSize);
