@@ -98,7 +98,9 @@ public sealed class AgreementPartsTests
         trades.RequestLocked(Dave, f.NetworkId(Carol)).Should().Be(PlayerTradeResult.None);
         f.World.TradeTable.Count.Should().Be(2);
 
-        AllocationResult window = AllocationProbe.Measure(1_000, warmupIterations: 200, _ => trades.TickLocked());
+        PlayerTradeWatch watch = f.World.TradeWatch;
+
+        AllocationResult window = AllocationProbe.Measure(1_000, warmupIterations: 200, _ => watch.TickLocked());
 
         window.Bytes.Should().Be(0, window.ToString());
         f.World.TradeTable.Count.Should().Be(2);

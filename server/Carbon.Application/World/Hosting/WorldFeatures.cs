@@ -113,6 +113,10 @@ internal sealed class WorldFeatures
     public required HandoverSteps<MailTicket> Mail { get; init; }
     public required PlayerTradeService PlayerTrade { get; init; }
     public required DuelService Duels { get; init; }
+
+    public required DuelRounds DuelRounds { get; init; }
+
+    public required PlayerTradeWatch TradeWatch { get; init; }
     public required WarfieldService Warfield { get; init; }
     public required WorldChatService Chat { get; init; }
     public required WorldAdminService Admin { get; init; }

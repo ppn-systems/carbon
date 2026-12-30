@@ -59,6 +59,8 @@ internal static class WorldFeaturesAssembly
         Mail = built.Field.Handovers.Mail,
         PlayerTrade = built.Character.PlayerTrade,
         Duels = built.Defence.Duels,
+        DuelRounds = built.Defence.DuelRounds,
+        TradeWatch = built.Character.TradeWatch,
         Warfield = built.Arena.Warfield,
         Chat = built.Character.Chat,
         Admin = built.Command.Admin,

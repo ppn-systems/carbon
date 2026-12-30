@@ -10,13 +10,11 @@ Carbon.Application.Parties.PartyInviter
 Carbon.Application.Social.SocialParts
 Carbon.Application.World.Admin.WorldAdminNavigationService
 Carbon.Application.World.Commerce.WanderingTraderService
-Carbon.Application.World.Duels.DuelService
 Carbon.Application.World.Hosting.WorldDebugStaging
 Carbon.Application.World.Hosting.WorldReload
 Carbon.Application.World.Outposts.OutpostGarrisons
 Carbon.Application.World.Outposts.OutpostSpoils
 Carbon.Application.World.Persistence.WorldPersistenceFlusher
-Carbon.Application.World.PlayerTrade.PlayerTradeService
 Carbon.Application.World.Progression.AttributeReset
 Carbon.Application.World.Quests.QuestRequests
 Carbon.Configuration.Modding.ModPack
