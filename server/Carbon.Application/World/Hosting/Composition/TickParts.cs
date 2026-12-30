@@ -49,7 +49,7 @@ internal sealed class TickParts
             cavernHazards, this.Pickups);
     }
 
-    internal Arenas.ArenaDispatch ArenaDispatch { get; }
+    internal ArenaDispatch ArenaDispatch { get; }
 
     internal WorldBounds Bounds { get; }
 
