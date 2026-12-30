@@ -12,6 +12,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Arenas;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Common.Worlds;

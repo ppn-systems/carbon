@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Application.World;
+
+namespace Carbon.Application.World.Core;
 
 /// <summary>
 /// Something a player just did, reported where the world decides it succeeded. Listeners (achievements) hang off

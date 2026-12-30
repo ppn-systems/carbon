@@ -3,7 +3,7 @@
 using System.Collections.Generic;
 using Carbon.Abstractions.World;
 
-namespace Carbon.Application.World;
+namespace Carbon.Application.World.Core;
 
 /// <summary>
 /// Tracks night/blood-moon transition edges and double-buffers domain <see cref="WorldLifecycleEvent"/>s so they can

@@ -13,7 +13,7 @@ using Carbon.Maps.Props.Growth;
 using Carbon.Progression.Skills;
 using Carbon.Progression.Config;
 
-namespace Carbon.Application.World;
+namespace Carbon.Application.World.Core;
 
 /// <summary>
 /// Parameter bundle capturing a hot-reloaded snapshot of swappable server game catalogs (ADR-014, ADR-069).

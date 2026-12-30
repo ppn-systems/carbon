@@ -1,15 +1,8 @@
 # ADR-215 D4: areas of server/Carbon.Application that name each other. This list only gets shorter.
 Chat <> Social
-World <> World.Bounties
-World <> World.Combat
-World <> World.Construction
-World <> World.Duels
 World <> World.FastTravel
 World <> World.Hosting
-World <> World.Outposts
-World <> World.PlayerTrade
 World <> World.Sleep
-World <> World.War
 World.Actions <> World.Combat
 World.Actions <> World.Needs
 World.Actions <> World.Progression
