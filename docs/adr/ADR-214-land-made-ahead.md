@@ -1,7 +1,7 @@
 # ADR-214: Land made ahead of the players
 
 - **Date**: 2026-12-29
-- **Status**: Proposed
+- **Status**: Accepted (the owner accepted it on 2026-12-30)
 - **Builds on**: [ADR-114](ADR-114-landmark-sites-ahead-of-the-player.md), [ADR-045](ADR-045-prewarm-road-sites-off-the-tick.md)
 - **Scope**: `engine/Carbon.Maps`, `server/Carbon.Application/World`, `desktop/Carbon.Desktop.Networking/World`
 
