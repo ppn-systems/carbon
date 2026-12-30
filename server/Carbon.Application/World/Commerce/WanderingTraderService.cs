@@ -1,32 +1,27 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Core;
-using Carbon.Economy.Settlements;
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Numerics;
-using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
-using Carbon.Contracts.Social.Notices;
-using Carbon.Economy.Trading;
-using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
-using Carbon.Maps.Settlements;
-using Carbon.Primitives.Random;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Commerce;
 
 /// <summary>
 /// The wandering trader of the Overworld (ADR-089): once a second it looks at the villages within notice range of each
-/// player, tells each player once that the trader is there and once that the trader is about to leave, and adds or removes
-/// the trader at the village. Village sites are cached and resolved a few at a time, so a tick between visits allocates
-/// nothing and nothing walks the whole map. Call under the world lock.
+/// player, tells each player of the trader there, and adds or removes the trader at the village. A tick between visits
+/// allocates nothing and nothing walks the whole map. Call under the world lock.
 /// </summary>
-internal sealed class WanderingTraderService
+internal sealed class WanderingTraderService(
+    PlayerRegistry players,
+    WorldSimulation simulation,
+    WanderingVisits visits,
+    WanderingStall stall,
+    WanderingNews news,
+    TimeProvider time,
+    float tileSize)
 {
     /// <summary>Tiles from the village centre within which players are told (ADR-089 D3).</summary>
     public const int NoticeRadiusTiles = 400;
@@ -34,68 +29,28 @@ internal sealed class WanderingTraderService
     /// <summary>Most village sites resolved for the first time in one update.</summary>
     private const int SiteBudget = 4;
 
-    private readonly GameplayKey _key;
-    private readonly PlayerRegistry _players;
-    private readonly WorldSimulation _simulation;
-    private readonly VillageSiteBuilder _villages;
-    private readonly VillagerStaffing _staffing;
-    private readonly PointOfInterestResolver? _landmarks;
-    private readonly WorldTables _tables;
-    private readonly OutboundTickBuffer _outbound;
-    private readonly TimeProvider _time;
-    private readonly float _tileSize;
-
-    private readonly Dictionary<long, Village?> _sites = new();
-    private readonly List<Village> _present = new(4);
-
-    public WanderingTraderService(
-        GameplayKey key,
-        PlayerRegistry players,
-        WorldSimulation simulation,
-        VillageSiteBuilder villages,
-        VillagerStaffing staffing,
-        PointOfInterestResolver? landmarks,
-        WorldTables tables,
-        OutboundTickBuffer outbound,
-        TimeProvider time,
-        float tileSize)
-    {
-        _key = key;
-        _players = players;
-        _simulation = simulation;
-        _villages = villages;
-        _staffing = staffing;
-        _landmarks = landmarks;
-        _tables = tables;
-        _outbound = outbound;
-        _time = time;
-        _tileSize = tileSize;
-    }
-
     /// <summary>Removes departed traders, then notifies and spawns around every player. Run about once a second.</summary>
     public void UpdateLocked()
     {
-        if (_landmarks is null || _tables.Traders is not { } traders ||
-            !traders.TryGet(TraderProfiles.Wanderer, out TraderProfile profile) ||
-            profile.RestockSeconds < WanderingSchedule.VisitSeconds)
+        if (!visits.TryGetWindowSeconds(out int windowSeconds))
         {
             return;
         }
 
-        long now = _time.GetUtcNow().ToUnixTimeSeconds();
-        this.RemoveDeparted(now);
+        long now = time.GetUtcNow().ToUnixTimeSeconds();
+        stall.RemoveDeparted(now);
 
-        long window = now / profile.RestockSeconds;
+        long window = now / windowSeconds;
         int budget = SiteBudget;
-        foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
+        foreach (KeyValuePair<ulong, PlayerState> kvp in players)
         {
             PlayerState state = kvp.Value;
-            if (!_simulation.Entities.IsAlive(state.Entity) || !_simulation.Entities.HasTransform(state.Entity))
+            if (!simulation.Entities.IsAlive(state.Entity) || !simulation.Entities.HasTransform(state.Entity))
             {
                 continue;
             }
 
-            Vector2 tile = _simulation.Entities.GetTransform(state.Entity).Position / _tileSize;
+            Vector2 tile = simulation.Entities.GetTransform(state.Entity).Position / tileSize;
             int minX = SiteOf(tile.X - NoticeRadiusTiles);
             int maxX = SiteOf(tile.X + NoticeRadiusTiles);
             int minY = SiteOf(tile.Y - NoticeRadiusTiles);
@@ -104,146 +59,24 @@ internal sealed class WanderingTraderService
             {
                 for (int sx = minX; sx <= maxX; sx++)
                 {
-                    if (this.VillageAt(sx, sy, ref budget) is not { } village ||
+                    if (visits.VillageAt(sx, sy, ref budget) is not { } village ||
                         Vector2.DistanceSquared(tile, village.Center) > NoticeRadiusTiles * (float)NoticeRadiusTiles)
                     {
                         continue;
                     }
 
-                    this.VisitFor(village, window, profile.RestockSeconds);
+                    visits.VisitFor(village, window, windowSeconds);
                     if (!village.IsPresent(now))
                     {
                         continue;
                     }
 
-                    this.Notify(village, state, now);
-                    if (village.NetworkId == 0UL)
-                    {
-                        village.NetworkId = this.TryArrive(village);
-                        if (village.NetworkId != 0UL)
-                        {
-                            _present.Add(village);
-                        }
-                    }
+                    news.Notify(village, state, now);
+                    stall.Arrive(village);
                 }
             }
         }
     }
 
-    // Beside the village well (ADR-089 D1); 0 while the village's centre chunk is not loaded or no tile there is free.
-    private ulong TryArrive(Village village)
-    {
-        PointOfInterest poi = village.Poi;
-        if (!_villages.TryEnsureBuiltAt(poi.TileX, poi.TileY))
-        {
-            return 0UL;
-        }
-
-        SettlementOrigin origin = new(poi.TileX, poi.TileY, (byte)VillageStyles.Of(poi.Type));
-        return _staffing.TryFill(SettlementCast.WanderingTrader, in origin, village.DepartsAt);
-    }
-
     private static int SiteOf(float tile) => (int)MathF.Floor(tile / PointOfInterestResolver.SiteSize);
-
-    private Village? VillageAt(int siteX, int siteY, ref int budget)
-    {
-        long site = Chunk2D.PackKey(siteX, siteY);
-        if (_sites.TryGetValue(site, out Village? village) || budget == 0)
-        {
-            return village;
-        }
-
-        budget--;
-        PointOfInterest poi = _landmarks!.GetSite(siteX, siteY);
-        village = poi.Type.IsVillage()
-            ? new Village(poi, TraderKey.Of(poi.TileX, poi.TileY, TraderKey.WandererPost))
-            : null;
-        _sites[site] = village;
-        return village;
-    }
-
-    private void VisitFor(Village village, long window, int windowSeconds)
-    {
-        if (village.Window == window)
-        {
-            return;
-        }
-
-        village.Window = window;
-        village.Told.Clear();
-        village.Warned.Clear();
-        village.HasVisit = WanderingSchedule.TryGetVisit(_key, village.Key, window, windowSeconds, out long arrivesAt);
-        village.ArrivesAt = arrivesAt;
-    }
-
-    // One notice at a time (ADR-089 D3): whoever first comes in the last minutes hears only that the trader is leaving.
-    private void Notify(Village village, PlayerState state, long now)
-    {
-        Guid character = state.SourceCharacter.Id;
-        long left = village.DepartsAt - now;
-        if (left > WanderingSchedule.WarningSeconds)
-        {
-            if (village.Told.Add(character))
-            {
-                this.Queue(state.Session.ConnectionId, SystemNoticeKind.WanderingTraderArrived, village.Args);
-            }
-        }
-        else if (village.Warned.Add(character))
-        {
-            this.Queue(state.Session.ConnectionId, SystemNoticeKind.WanderingTraderLeaving, [.. village.Args, MinutesLeft(left)]);
-        }
-    }
-
-    // Whole minutes, rounded up as the world boss counts them; "0" stands for less than one.
-    private static string MinutesLeft(long seconds) => (seconds < 60L ? 0L : (seconds + 59L) / 60L).ToString(CultureInfo.InvariantCulture);
-
-    private void Queue(ulong connectionId, SystemNoticeKind kind, string[] args)
-    {
-        (int offset, int count) = _outbound.Pending.AddRecipient(connectionId);
-        _outbound.Pending.SystemNotices.Add(new OutboundSystemNotice(offset, count, kind, args));
-    }
-
-    private void RemoveDeparted(long now)
-    {
-        for (int i = _present.Count - 1; i >= 0; i--)
-        {
-            Village village = _present[i];
-            if (village.IsPresent(now))
-            {
-                continue;
-            }
-
-            _staffing.Dismiss(village.NetworkId);
-            village.NetworkId = 0UL;
-            _present.RemoveAt(i);
-        }
-    }
-
-    private sealed class Village(PointOfInterest poi, ulong key)
-    {
-        public PointOfInterest Poi { get; } = poi;
-
-        public ulong Key { get; } = key;
-
-        public Vector2 Center { get; } = new(poi.TileX, poi.TileY);
-
-        public string[] Args { get; } =
-            [poi.TileX.ToString(CultureInfo.InvariantCulture), poi.TileY.ToString(CultureInfo.InvariantCulture)];
-
-        public HashSet<Guid> Told { get; } = [];
-
-        public HashSet<Guid> Warned { get; } = [];
-
-        public long Window { get; set; } = long.MinValue;
-
-        public bool HasVisit { get; set; }
-
-        public long ArrivesAt { get; set; }
-
-        public long DepartsAt => this.ArrivesAt + WanderingSchedule.VisitSeconds;
-
-        public ulong NetworkId { get; set; }
-
-        public bool IsPresent(long now) => this.HasVisit && now >= this.ArrivesAt && now < this.DepartsAt;
-    }
 }

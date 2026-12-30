@@ -30,7 +30,13 @@ internal sealed class SettlementParts
         VillagerStaffing villagerStaffing = new(villagerPlacer, this.VillagerSpawner);
         VillagePopulation villagePopulation = new(built.Ground.ChunkWorld, this.VillageSites, villagerPlacer, this.VillagerSpawner, built.Dependencies.TileSize);
         SkyhavenPopulation skyhaven = new(villagerStaffing);
-        this.Wanderer = new WanderingTraderService(built.Ground.Entropy.WanderingTraderKey, built.Ground.Players, built.Ground.Simulation, this.VillageSites, villagerStaffing, built.Dependencies.WorldKind == WorldKind.Overworld ? built.Ground.Generator.Landmarks : null, built.Ground.Tables, built.Ground.Outbound, built.Ground.Time, built.Dependencies.TileSize);
+        this.Wanderer = new WanderingTraderService(
+            built.Ground.Players, built.Ground.Simulation,
+            new WanderingVisits(
+                built.Ground.Entropy.WanderingTraderKey,
+                built.Dependencies.WorldKind == WorldKind.Overworld ? built.Ground.Generator.Landmarks : null, built.Ground.Tables),
+            new WanderingStall(this.VillageSites, villagerStaffing), new WanderingNews(built.Ground.Outbound), built.Ground.Time,
+            built.Dependencies.TileSize);
         SeasonNow seasonNow = new(built.Ground.Tables, built.Ground.Shared.SeasonSwitch, built.Ground.Time);
         this.SeasonNow = seasonNow;
         this.SeasonNews = new(seasonNow, built.Ground.Players, built.Ground.Shared.SeasonSwitch, built.Ground.Outbound);
