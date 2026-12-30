@@ -2,8 +2,8 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Hud.Minimap.WorldMap;

@@ -3,7 +3,7 @@
 using System.Numerics;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Desktop.Abstractions.StatusEffects;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Tests.Fakes;

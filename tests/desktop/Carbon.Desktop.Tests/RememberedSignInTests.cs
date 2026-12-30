@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Networking.Connection;
+using Carbon.Desktop.Networking.Connection.Auth;
 using FluentAssertions;
 using Nalix.Abstractions.Primitives;
 using Xunit;

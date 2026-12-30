@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Desktop.Abstractions.Singleplayer.Storage;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;

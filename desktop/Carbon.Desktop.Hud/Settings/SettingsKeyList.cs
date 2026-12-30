@@ -2,8 +2,9 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Input;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.Ui.Skin.Elements;

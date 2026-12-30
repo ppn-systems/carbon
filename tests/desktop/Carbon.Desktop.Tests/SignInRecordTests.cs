@@ -12,6 +12,7 @@ using Carbon.Contracts.Identity.Tokens.C2S;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Networking.Connection;
+using Carbon.Desktop.Networking.Connection.Auth;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Tests.Live;

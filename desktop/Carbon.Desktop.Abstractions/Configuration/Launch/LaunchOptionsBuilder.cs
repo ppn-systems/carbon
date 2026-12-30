@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Contracts.Items.Forge;
+using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Maps.Biomes;
 
 namespace Carbon.Desktop.Abstractions.Configuration.Launch;

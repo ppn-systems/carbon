@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.World.Fishing;
 
 namespace Carbon.Desktop.Rendering.World.Actors;

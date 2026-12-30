@@ -10,6 +10,7 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Tests.Fakes;

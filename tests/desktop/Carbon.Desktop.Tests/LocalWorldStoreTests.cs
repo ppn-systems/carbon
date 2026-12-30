@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Desktop.Abstractions.Singleplayer.Storage;
 using Carbon.Economy.Rules;
 using Carbon.Testing;
 using FluentAssertions;

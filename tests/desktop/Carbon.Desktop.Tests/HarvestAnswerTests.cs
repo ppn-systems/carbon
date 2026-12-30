@@ -14,7 +14,7 @@ using Carbon.Contracts.Items.Inventory.S2C;
 using Carbon.Contracts.Maps.Travel.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Networking.Core;
-using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Player.Inventory;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.RecordedRun;
 using Carbon.Maps.Generators;

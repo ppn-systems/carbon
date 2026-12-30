@@ -3,7 +3,7 @@
 using System;
 using System.IO;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Common;

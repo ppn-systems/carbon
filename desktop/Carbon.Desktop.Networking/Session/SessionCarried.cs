@@ -3,6 +3,8 @@
 using System;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Player.Combat;
+using Carbon.Desktop.Networking.Player.Inventory;
 using Carbon.Desktop.Networking.World;
 
 namespace Carbon.Desktop.Networking.Session;

@@ -5,7 +5,7 @@ using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Entities.Vitals;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Feedback;

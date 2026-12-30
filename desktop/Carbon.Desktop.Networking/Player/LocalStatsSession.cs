@@ -10,6 +10,7 @@ using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Core;
+using Carbon.Desktop.Networking.Player.Inventory;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 

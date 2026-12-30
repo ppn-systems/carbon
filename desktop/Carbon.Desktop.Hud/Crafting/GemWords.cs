@@ -3,7 +3,7 @@
 using System;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Economy.Gems;
 using Carbon.Items.Catalog;

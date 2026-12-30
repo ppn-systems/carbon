@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
 
 namespace Carbon.Desktop.Hud.Minimap;
 

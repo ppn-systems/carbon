@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Common;

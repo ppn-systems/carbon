@@ -10,7 +10,7 @@ using Carbon.Contracts.Items.Inventory.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Networking.Crafting;
-using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Player.Inventory;
 using Carbon.Desktop.Networking.Session;
 using FluentAssertions;
 using Xunit;

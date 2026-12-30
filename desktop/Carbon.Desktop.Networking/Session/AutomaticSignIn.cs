@@ -9,7 +9,7 @@ using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Identity;
-using Carbon.Desktop.Networking.World;
+using Carbon.Desktop.Networking.World.Lifecycle;
 
 namespace Carbon.Desktop.Networking.Session;
 

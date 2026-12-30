@@ -4,6 +4,8 @@ using System;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Pets;
 using Carbon.Desktop.Networking.Core;
+using Carbon.Desktop.Networking.Core.Companions;
+using Carbon.Desktop.Networking.Core.Entities;
 using Carbon.Desktop.Networking.Player;
 
 namespace Carbon.Desktop.Networking.Replication;

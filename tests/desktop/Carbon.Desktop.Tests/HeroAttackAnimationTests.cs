@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Carbon.Combat.Attacks;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Player.Combat;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;

@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Common.Discovery;
 using Carbon.Desktop.Abstractions.Discovery;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Menu.Browsing;
 using Carbon.Desktop.Ui.Menu;
 using Carbon.Desktop.Ui.Skin;

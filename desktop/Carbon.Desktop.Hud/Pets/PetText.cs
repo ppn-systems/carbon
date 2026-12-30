@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Entities.Pets;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Ports;
 
 namespace Carbon.Desktop.Hud.Pets;
 

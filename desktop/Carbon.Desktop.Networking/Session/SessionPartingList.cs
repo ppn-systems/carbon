@@ -17,12 +17,16 @@ using Carbon.Desktop.Networking.Mail;
 using Carbon.Desktop.Networking.Parties;
 using Carbon.Desktop.Networking.Pets;
 using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Player.Activities;
+using Carbon.Desktop.Networking.Player.Combat;
+using Carbon.Desktop.Networking.Player.Movement;
 using Carbon.Desktop.Networking.PlayerTrade;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Smelting;
 using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Networking.Storage;
 using Carbon.Desktop.Networking.World;
+using Carbon.Desktop.Networking.World.Lifecycle;
 
 namespace Carbon.Desktop.Networking.Session;
 

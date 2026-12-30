@@ -16,6 +16,7 @@ using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.World;
+using Carbon.Desktop.Networking.World.Lifecycle;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;

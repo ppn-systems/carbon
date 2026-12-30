@@ -15,6 +15,7 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
 using FluentAssertions;

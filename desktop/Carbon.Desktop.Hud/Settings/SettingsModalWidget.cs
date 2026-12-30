@@ -3,7 +3,7 @@
 using System;
 using System.Diagnostics;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Menu.Widgets.Emblems;
 using Carbon.Desktop.Ui.Skin;

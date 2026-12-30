@@ -3,6 +3,7 @@
 using System;
 using Carbon.Contracts.Entities.Death;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Views;
 
 namespace Carbon.ScreenshotTool.Previews;
 

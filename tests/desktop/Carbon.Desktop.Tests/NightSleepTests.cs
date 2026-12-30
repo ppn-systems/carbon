@@ -4,7 +4,7 @@ using System;
 using System.IO;
 using Carbon.Contracts.Maps.Days;
 using Carbon.Contracts.Maps.Days.S2C;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud.Sleep;

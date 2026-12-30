@@ -10,7 +10,7 @@ using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Desktop.Networking.World;
+using Carbon.Desktop.Networking.World.Lifecycle;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;

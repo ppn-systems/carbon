@@ -10,7 +10,7 @@ using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.World.Treasure;
 using Carbon.Desktop.Gameplay.Treasure;
 using Carbon.Desktop.Hud.Treasure;
-using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Player.Activities;
 using FluentAssertions;
 using Xunit;
 

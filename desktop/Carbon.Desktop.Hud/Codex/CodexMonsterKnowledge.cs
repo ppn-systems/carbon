@@ -2,7 +2,7 @@
 
 using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Ports;
 
 namespace Carbon.Desktop.Hud.Codex;
 

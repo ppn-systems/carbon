@@ -3,7 +3,7 @@
 using System;
 using System.IO;
 using Carbon.Configuration.Ini;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;

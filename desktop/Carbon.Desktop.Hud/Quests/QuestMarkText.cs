@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Abstractions.World.Quests;
 using Carbon.Maps.Biomes;
 

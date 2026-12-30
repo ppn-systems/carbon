@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Hud.Targeting;

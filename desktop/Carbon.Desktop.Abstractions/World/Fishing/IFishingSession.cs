@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Views;
+
 namespace Carbon.Desktop.Abstractions.World.Fishing;
 
 /// <summary>The player's own fishing line (ADR-083) and the contest on it (ADR-208).</summary>

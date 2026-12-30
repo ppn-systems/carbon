@@ -13,7 +13,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Abstractions.World.Farming;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;

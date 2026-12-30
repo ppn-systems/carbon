@@ -2,10 +2,10 @@
 
 using System.Threading.Tasks;
 using Carbon.Contracts.Adventures.Fishing;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Fishing;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Overlays;

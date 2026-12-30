@@ -4,14 +4,15 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Entities.Death;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Composition;
 
 namespace Carbon.Desktop.Gameplay.Input;
 
 /// <summary>
 /// Input while the death screen is open (ADR-031): Enter or a click on Respawn asks the server to respawn, and every other
-/// gameplay input is swallowed. A click counts once the window shows, the confirm key once it stands (<see cref="Hud.Banners.DeathMotion"/>). <see cref="Abstractions.World.IDeathSession.TryRequestRespawn"/> sends at most one request until the server answers.
+/// gameplay input is swallowed. A click counts once the window shows, the confirm key once it stands (<see cref="Hud.Banners.DeathMotion"/>). <see cref="IDeathSession.TryRequestRespawn"/> sends at most one request until the server answers.
 /// </summary>
 internal static class DeathScreenInput
 {

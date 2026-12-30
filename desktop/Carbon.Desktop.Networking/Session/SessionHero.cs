@@ -5,8 +5,13 @@ using Carbon.Contracts.Entities.Duels;
 using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Core;
+using Carbon.Desktop.Networking.Core.Transport;
 using Carbon.Desktop.Networking.Crafting;
 using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Player.Activities;
+using Carbon.Desktop.Networking.Player.Combat;
+using Carbon.Desktop.Networking.Player.Inventory;
+using Carbon.Desktop.Networking.Player.Movement;
 using Carbon.Desktop.Networking.World;
 
 namespace Carbon.Desktop.Networking.Session;

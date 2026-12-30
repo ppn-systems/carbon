@@ -3,10 +3,10 @@
 using System;
 using System.IO;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Networking.Core;
+using Carbon.Desktop.Networking.Core.Entities;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;

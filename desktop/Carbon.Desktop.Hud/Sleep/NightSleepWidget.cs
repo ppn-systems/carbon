@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Maps.Days;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Input;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Targeting;
 using Carbon.Desktop.Ui.Skin;

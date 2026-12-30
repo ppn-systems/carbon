@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Rendering.Cells;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Frame;

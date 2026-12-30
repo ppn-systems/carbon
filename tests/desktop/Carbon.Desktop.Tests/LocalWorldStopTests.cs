@@ -6,6 +6,7 @@ using System.IO;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Desktop.Abstractions.Singleplayer.Storage;
 using Carbon.Desktop.Networking.Singleplayer;
 using Carbon.Host.Lifecycle;
 using Carbon.Host.Lifecycle.Shutdown;

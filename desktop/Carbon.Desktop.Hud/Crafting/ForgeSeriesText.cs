@@ -2,7 +2,8 @@
 
 using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.Localization.Text;
+using Carbon.Desktop.Abstractions.World.Views;
 
 namespace Carbon.Desktop.Hud.Crafting;
 

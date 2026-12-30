@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.World.Views;
 
 namespace Carbon.Desktop.Abstractions.World.Lightning;
 

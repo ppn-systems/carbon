@@ -7,6 +7,7 @@ using Carbon.Contracts.Entities.Vitals;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Interaction;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Targeting;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.World.Actors;

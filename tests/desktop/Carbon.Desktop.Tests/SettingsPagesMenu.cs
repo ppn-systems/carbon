@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes;

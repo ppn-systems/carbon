@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Assets;
 using Carbon.Contracts.Identity.Characters;
-using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Desktop.Abstractions.Singleplayer.Storage;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Scenes.Frame;

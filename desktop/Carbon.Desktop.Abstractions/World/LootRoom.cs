@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Abstractions.World;

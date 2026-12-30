@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Contracts.Entities.Presence.S2C;
-using Carbon.Desktop.Networking.Core;
+using Carbon.Desktop.Networking.Core.Entities;
 
 namespace Carbon.Desktop.Networking.Replication;
 

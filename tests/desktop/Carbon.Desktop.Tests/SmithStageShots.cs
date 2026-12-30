@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 using Carbon.Contracts.Items.Forge;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Effects.Forge;
 using Carbon.Desktop.VectorArt;

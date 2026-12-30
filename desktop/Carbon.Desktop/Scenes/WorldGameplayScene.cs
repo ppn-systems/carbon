@@ -3,6 +3,8 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Input;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Diagnostics;

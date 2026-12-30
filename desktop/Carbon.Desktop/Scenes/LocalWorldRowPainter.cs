@@ -5,6 +5,7 @@ using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Common.Sidecar;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Menu.Browsing;
 using Carbon.Desktop.Ui.Menu;

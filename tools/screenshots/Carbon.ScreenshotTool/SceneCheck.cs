@@ -5,7 +5,7 @@ using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Gameplay.Automation;
 using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Hud.Elements;

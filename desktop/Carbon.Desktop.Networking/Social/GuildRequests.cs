@@ -3,7 +3,7 @@
 using System;
 using Carbon.Contracts.Social.Guilds.C2S;
 using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Networking.Core;
+using Carbon.Desktop.Networking.Core.Transport;
 
 namespace Carbon.Desktop.Networking.Social;
 

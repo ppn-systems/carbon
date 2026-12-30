@@ -5,7 +5,9 @@ using System.Threading;
 using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Contracts.Identity.Characters.S2C;
-using Carbon.Desktop.Networking.Core;
+using Carbon.Desktop.Networking.Core.Companions;
+using Carbon.Desktop.Networking.Core.Entities;
+using Carbon.Desktop.Networking.Player.Combat;
 
 namespace Carbon.Desktop.Networking.Player;
 

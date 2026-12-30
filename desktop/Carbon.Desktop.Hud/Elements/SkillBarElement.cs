@@ -2,11 +2,12 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Graphics.Batching.Sprites;
+
 namespace Carbon.Desktop.Hud.Elements;
 
 /// <summary>Class skill bar (right edge), under the minimap/clock column and the status strip.</summary>

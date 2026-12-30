@@ -27,7 +27,7 @@ internal readonly record struct QuestPage(
     int Speaker)
 {
     /// <summary>The goal's progress to show: a finished quest is full, a talk quest counts only when it is handed in.</summary>
-    public long Progress(Carbon.Desktop.Abstractions.World.IWorldReadModel world) =>
+    public long Progress(Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel world) =>
         !this.Current ? QuestGoalRules.Needed(this.Quest)
         : this.Quest.Kind == QuestGoalKind.Talk || !world.Quests.View.Accepted ? 0L
         : System.Math.Min(world.Quests.View.Progress, this.Quest.Count);

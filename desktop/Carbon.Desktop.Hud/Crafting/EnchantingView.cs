@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Ui.Controls.Layout;
 using Carbon.Desktop.Ui.Controls.Text;

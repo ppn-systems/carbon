@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Minimap.Pins;
 
 namespace Carbon.Desktop.Hud.Minimap.WorldMap;

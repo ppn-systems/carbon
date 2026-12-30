@@ -188,7 +188,7 @@ public sealed partial class JoinPathTests : JoinTestsStage
                 scene = this.EnterAndSettle();
                 break;
             case "name":
-                this.SaveName(Abstractions.Configuration.HeroProfile.DefaultName);
+                this.SaveName(Carbon.Desktop.Abstractions.Configuration.Profiles.HeroProfile.DefaultName);
                 scene = this.EnterAndSettle();
                 break;
             case "name-from-login":

@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.Overlays;

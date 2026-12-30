@@ -14,9 +14,9 @@ namespace Carbon.Desktop.Tests.Fakes;
 /// that one serves <see cref="Inventory"/>. Lets whole-scene tests drive the world scene headless. A member added to the
 /// session interfaces fails to compile here until it is forwarded too.
 /// </summary>
-internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Desktop.Abstractions.World.IBuildingRequests
+internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Desktop.Abstractions.World.Ports.IBuildingRequests
 {
-    private global::Carbon.Desktop.Abstractions.World.IHeroGrowth? _growth;
+    private global::Carbon.Desktop.Abstractions.World.Ports.IHeroGrowth? _growth;
 
     /// <summary>Gets the substitute every member except the inventory copy forwards to.</summary>
     public IWorldSession Inner { get; } = QuietWorld.For<IWorldSession>();
@@ -29,17 +29,17 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
     /// <summary>Gets or sets the season shown.</summary>
     public global::Carbon.Desktop.Abstractions.World.Seasons.SeasonView Season { get; set; }
 
-    global::Carbon.Desktop.Abstractions.World.Seasons.ISeasonSession global::Carbon.Desktop.Abstractions.World.IWorldReadModel.Season => new RecordingSeason(this);
+    global::Carbon.Desktop.Abstractions.World.Seasons.ISeasonSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.Season => new RecordingSeason(this);
 
     /// <summary>Gets or sets the world the hero is in: the member has a default body, so the substitute cannot serve it.</summary>
     public string WorldId { get; set; } = "skyhaven";
 
-    string global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.WorldId => this.WorldId;
+    string global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.WorldId => this.WorldId;
 
     /// <summary>Gets or sets the hunt shown, for the same reason.</summary>
     public global::Carbon.Desktop.Abstractions.World.Treasure.TreasureView Treasure { get; set; }
 
-    global::Carbon.Desktop.Abstractions.World.Treasure.ITreasureSession global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.Treasure => new RecordingHunt(this);
+    global::Carbon.Desktop.Abstractions.World.Treasure.ITreasureSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.Treasure => new RecordingHunt(this);
 
     /// <summary>Gets the digs asked for.</summary>
     public int Digs { get; private set; }
@@ -47,49 +47,49 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
     /// <summary>Gets the hunts given up.</summary>
     public int GivenUp { get; private set; }
 
-    global::Carbon.Desktop.Abstractions.World.Fishing.IFishingSession global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.Fishing => this.Inner.Fishing;
+    global::Carbon.Desktop.Abstractions.World.Fishing.IFishingSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.Fishing => this.Inner.Fishing;
 
-    global::Carbon.Desktop.Abstractions.World.Farming.IFarmingSession global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.Farming => this.Inner.Farming;
+    global::Carbon.Desktop.Abstractions.World.Farming.IFarmingSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.Farming => this.Inner.Farming;
 
-    global::Carbon.Desktop.Abstractions.World.Defence.IDefenceSession global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.Defence => this.Inner.Defence;
+    global::Carbon.Desktop.Abstractions.World.Defence.IDefenceSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.Defence => this.Inner.Defence;
 
-    global::Carbon.Desktop.Abstractions.World.Lightning.ILightningSession global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.Lightning => this.Inner.Lightning;
+    global::Carbon.Desktop.Abstractions.World.Lightning.ILightningSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.Lightning => this.Inner.Lightning;
 
-    global::Carbon.Desktop.Abstractions.World.Bosses.IWorldBossSession global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.WorldBoss => this.Inner.WorldBoss;
+    global::Carbon.Desktop.Abstractions.World.Bosses.IWorldBossSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.WorldBoss => this.Inner.WorldBoss;
 
-    global::Carbon.Desktop.Abstractions.World.Quests.IQuestSession global::Carbon.Desktop.Abstractions.World.IWorldReadModel.Quests => new RecordingQuests(this);
+    global::Carbon.Desktop.Abstractions.World.Quests.IQuestSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.Quests => new RecordingQuests(this);
 
-    global::Carbon.Desktop.Abstractions.World.Pets.IPetSession global::Carbon.Desktop.Abstractions.World.IWorldReadModel.Pets => this.Inner.Pets;
+    global::Carbon.Desktop.Abstractions.World.Pets.IPetSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.Pets => this.Inner.Pets;
 
-    global::Carbon.Desktop.Abstractions.World.Codex.ICodexSession global::Carbon.Desktop.Abstractions.World.IWorldReadModel.Codex => this.Inner.Codex;
+    global::Carbon.Desktop.Abstractions.World.Codex.ICodexSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.Codex => this.Inner.Codex;
 
-    global::Carbon.Desktop.Abstractions.World.Bounties.IBountySession global::Carbon.Desktop.Abstractions.World.IWorldReadModel.Bounties => this.Inner.Bounties;
+    global::Carbon.Desktop.Abstractions.World.Bounties.IBountySession global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.Bounties => this.Inner.Bounties;
 
-    global::Carbon.Desktop.Abstractions.World.Achievements.IAchievementSession global::Carbon.Desktop.Abstractions.World.IWorldReadModel.Achievements => this.Inner.Achievements;
+    global::Carbon.Desktop.Abstractions.World.Achievements.IAchievementSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.Achievements => this.Inner.Achievements;
 
-    global::Carbon.Desktop.Abstractions.World.IDeathSession global::Carbon.Desktop.Abstractions.World.IWorldCombatView.Death => this.Inner.Death;
+    global::Carbon.Desktop.Abstractions.World.Ports.IDeathSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.Death => this.Inner.Death;
 
-    global::Carbon.Desktop.Abstractions.World.Crafting.IForgeSession global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.Forge => this.Inner.Forge;
+    global::Carbon.Desktop.Abstractions.World.Crafting.IForgeSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldEconomyView.Forge => this.Inner.Forge;
 
-    global::Carbon.Desktop.Abstractions.World.Crafting.ILuckyWheelSession global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.LuckyWheel => this.Inner.LuckyWheel;
+    global::Carbon.Desktop.Abstractions.World.Crafting.ILuckyWheelSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldEconomyView.LuckyWheel => this.Inner.LuckyWheel;
 
-    global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.Rift => this.Inner.Rift;
+    global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldEconomyView.Rift => this.Inner.Rift;
 
-    global::Carbon.Desktop.Abstractions.World.Towers.ITowerSession global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.Tower => this.Inner.Tower;
+    global::Carbon.Desktop.Abstractions.World.Towers.ITowerSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldEconomyView.Tower => this.Inner.Tower;
 
-    global::Carbon.Desktop.Abstractions.World.Travel.ITravelSession global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.Travel => this.Inner.Travel;
+    global::Carbon.Desktop.Abstractions.World.Travel.ITravelSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldEconomyView.Travel => this.Inner.Travel;
 
     public void HoldWorld(bool held) => this.Inner.HoldWorld(held);
 
-    global::System.Threading.Tasks.Task global::Carbon.Desktop.Abstractions.World.IGameplayController.RequestPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY) =>
+    global::System.Threading.Tasks.Task global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.RequestPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY) =>
         this.Inner.RequestPortalInteractAsync(targetWorldId, portalTileX, portalTileY);
 
-    string global::Carbon.Desktop.Abstractions.World.IWorldReadModel.GetGuildTag(string playerName) => this.Inner.GetGuildTag(playerName);
+    string global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.GetGuildTag(string playerName) => this.Inner.GetGuildTag(playerName);
 
     /// <summary>Gets the NPC kinds a talk goal points at; a substitute cannot answer by a set.</summary>
     public global::System.Collections.Generic.HashSet<ushort> TalkGoals { get; } = [];
 
-    global::Carbon.Configuration.Modding.Assets.ModAssetSyncProgress global::Carbon.Desktop.Abstractions.World.IWorldReadModel.ModAssetSyncProgress => this.Inner.ModAssetSyncProgress;
+    global::Carbon.Configuration.Modding.Assets.ModAssetSyncProgress global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.ModAssetSyncProgress => this.Inner.ModAssetSyncProgress;
 
     /// <summary>Gets or sets what <c>Social</c> serves: a real session with no connection unless a test puts a substitute.</summary>
     public global::Carbon.Desktop.Abstractions.Social.ISocialSession Social { get; set; } =
@@ -99,9 +99,9 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
     public global::System.Collections.Generic.List<((int X, int Y)[] Tiles, global::Carbon.Contracts.Maps.Building.StructureKind Type, global::Carbon.Contracts.Maps.Building.StructureRotation Rotation)> Batches { get; } = [];
 
     /// <summary>Gets the dying monsters served: a substitute cannot intercept a <c>Span</c> parameter.</summary>
-    public global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.World.DyingMonsterView> Dying { get; } = [];
+    public global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.World.Views.DyingMonsterView> Dying { get; } = [];
 
-    int global::Carbon.Desktop.Abstractions.World.IWorldDyingMonsterView.CopyDyingMonstersTo(global::System.Span<global::Carbon.Desktop.Abstractions.World.DyingMonsterView> destination)
+    int global::Carbon.Desktop.Abstractions.World.Ports.IWorldDyingMonsterView.CopyDyingMonstersTo(global::System.Span<global::Carbon.Desktop.Abstractions.World.Views.DyingMonsterView> destination)
     {
         for (int i = 0; i < this.Dying.Count; i++)
         {
@@ -156,156 +156,156 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
     global::Carbon.Contracts.Identity.Characters.CharacterLook global::Carbon.Desktop.Abstractions.Identity.ICharacterProfile.LocalPlayerLook => this.Inner.LocalPlayerLook;
     global::Carbon.Desktop.Abstractions.Configuration.Synced.SyncedRaceCatalog global::Carbon.Desktop.Abstractions.Identity.ICharacterProfile.Races => this.Inner.Races;
 
-    global::Carbon.Desktop.Abstractions.Configuration.Synced.SyncedItemCatalog global::Carbon.Desktop.Abstractions.World.IWorldInventoryView.Items => this.Inner.Items;
+    global::Carbon.Desktop.Abstractions.Configuration.Synced.SyncedItemCatalog global::Carbon.Desktop.Abstractions.World.Ports.IWorldInventoryView.Items => this.Inner.Items;
 
-    global::Carbon.Desktop.Abstractions.Configuration.Synced.SyncedFoodCatalog global::Carbon.Desktop.Abstractions.World.IWorldInventoryView.Foods => this.Inner.Foods;
+    global::Carbon.Desktop.Abstractions.Configuration.Synced.SyncedFoodCatalog global::Carbon.Desktop.Abstractions.World.Ports.IWorldInventoryView.Foods => this.Inner.Foods;
 
-    global::Carbon.Desktop.Abstractions.Configuration.Synced.SyncedProgressionConfig global::Carbon.Desktop.Abstractions.World.IWorldCombatView.Progression => this.Inner.Progression;
+    global::Carbon.Desktop.Abstractions.Configuration.Synced.SyncedProgressionConfig global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.Progression => this.Inner.Progression;
 
-    global::Carbon.Desktop.Abstractions.Configuration.Synced.SyncedSkillCatalog global::Carbon.Desktop.Abstractions.World.IWorldCombatView.Skills => this.Inner.Skills;
+    global::Carbon.Desktop.Abstractions.Configuration.Synced.SyncedSkillCatalog global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.Skills => this.Inner.Skills;
 
-    global::Carbon.Maps.Streaming.ChunkWorld2D global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.ChunkWorld => this.Inner.ChunkWorld;
+    global::Carbon.Maps.Streaming.ChunkWorld2D global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.ChunkWorld => this.Inner.ChunkWorld;
 
-    global::Carbon.Simulation.World.WorldSimulation global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.Simulation => this.Inner.Simulation;
+    global::Carbon.Simulation.World.WorldSimulation global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.Simulation => this.Inner.Simulation;
 
-    global::Carbon.Simulation.ECS.Entity global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayer => this.Inner.LocalPlayer;
+    global::Carbon.Simulation.ECS.Entity global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.LocalPlayer => this.Inner.LocalPlayer;
 
-    global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldConstructionView.BuildReachTiles => this.Inner.BuildReachTiles;
+    global::System.Single global::Carbon.Desktop.Abstractions.World.Ports.IWorldConstructionView.BuildReachTiles => this.Inner.BuildReachTiles;
 
-    global::Carbon.Maps.Building.Structures.StructureCatalog? global::Carbon.Desktop.Abstractions.World.IWorldConstructionView.StructureDefinitions => this.Inner.StructureDefinitions;
+    global::Carbon.Maps.Building.Structures.StructureCatalog? global::Carbon.Desktop.Abstractions.World.Ports.IWorldConstructionView.StructureDefinitions => this.Inner.StructureDefinitions;
 
-    global::System.Numerics.Vector2 global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.LocalPlayerInterpolatedPosition => this.Inner.LocalPlayerInterpolatedPosition;
+    global::System.Numerics.Vector2 global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.LocalPlayerInterpolatedPosition => this.Inner.LocalPlayerInterpolatedPosition;
 
-    global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerHealth => this.Inner.LocalPlayerHealth;
+    global::System.Single global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.LocalPlayerHealth => this.Inner.LocalPlayerHealth;
 
-    global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerMaxHealth => this.Inner.LocalPlayerMaxHealth;
+    global::System.Single global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.LocalPlayerMaxHealth => this.Inner.LocalPlayerMaxHealth;
 
-    global::System.UInt64 global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerPower => this.Inner.LocalPlayerPower;
+    global::System.UInt64 global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.LocalPlayerPower => this.Inner.LocalPlayerPower;
 
-    global::System.UInt64 global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerPotential => this.Inner.LocalPlayerPotential;
+    global::System.UInt64 global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.LocalPlayerPotential => this.Inner.LocalPlayerPotential;
 
-    global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerMana => this.Inner.LocalPlayerMana;
+    global::System.Single global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.LocalPlayerMana => this.Inner.LocalPlayerMana;
 
-    global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerMaxMana => this.Inner.LocalPlayerMaxMana;
+    global::System.Single global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.LocalPlayerMaxMana => this.Inner.LocalPlayerMaxMana;
 
-    global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerStamina => this.Inner.LocalPlayerStamina;
+    global::System.Single global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.LocalPlayerStamina => this.Inner.LocalPlayerStamina;
 
-    global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerMaxStamina => this.Inner.LocalPlayerMaxStamina;
+    global::System.Single global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.LocalPlayerMaxStamina => this.Inner.LocalPlayerMaxStamina;
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerStaminaExhausted => this.Inner.LocalPlayerStaminaExhausted;
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.LocalPlayerStaminaExhausted => this.Inner.LocalPlayerStaminaExhausted;
 
-    global::System.Single global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalPlayerStaminaFlash => this.Inner.LocalPlayerStaminaFlash;
+    global::System.Single global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.LocalPlayerStaminaFlash => this.Inner.LocalPlayerStaminaFlash;
 
-    global::System.Int64 global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.LocalPlayerGold => this.Inner.LocalPlayerGold;
+    global::System.Int64 global::Carbon.Desktop.Abstractions.World.Ports.IWorldEconomyView.LocalPlayerGold => this.Inner.LocalPlayerGold;
 
-    global::System.Int64 global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.LocalPlayerDiamonds => this.Inner.LocalPlayerDiamonds;
+    global::System.Int64 global::Carbon.Desktop.Abstractions.World.Ports.IWorldEconomyView.LocalPlayerDiamonds => this.Inner.LocalPlayerDiamonds;
 
-    global::Carbon.Contracts.Common.Characters.CharacterTraits global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalCharacterTraits => this.Inner.LocalCharacterTraits;
+    global::Carbon.Contracts.Common.Characters.CharacterTraits global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.LocalCharacterTraits => this.Inner.LocalCharacterTraits;
 
-    global::System.Byte global::Carbon.Desktop.Abstractions.World.IWorldInventoryView.SelectedHotbarSlot => this.Inner.SelectedHotbarSlot;
+    global::System.Byte global::Carbon.Desktop.Abstractions.World.Ports.IWorldInventoryView.SelectedHotbarSlot => this.Inner.SelectedHotbarSlot;
 
-    global::Carbon.Items.Containers.InventoryContainer global::Carbon.Desktop.Abstractions.World.IWorldInventoryView.Inventory => this.Inner.Inventory;
+    global::Carbon.Items.Containers.InventoryContainer global::Carbon.Desktop.Abstractions.World.Ports.IWorldInventoryView.Inventory => this.Inner.Inventory;
 
-    global::System.Collections.Generic.IReadOnlyList<global::Carbon.Desktop.Abstractions.World.RemoteEntityView> global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.RemoteEntities => this.Inner.RemoteEntities;
+    global::System.Collections.Generic.IReadOnlyList<global::Carbon.Desktop.Abstractions.World.Views.RemoteEntityView> global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.RemoteEntities => this.Inner.RemoteEntities;
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.IsReady => this.Inner.IsReady;
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.IsReady => this.Inner.IsReady;
 
-    global::System.UInt64 global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.WorldSeed => this.Inner.WorldSeed;
+    global::System.UInt64 global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.WorldSeed => this.Inner.WorldSeed;
 
-    global::Carbon.Desktop.Abstractions.World.ISkyView global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.Sky => this.Inner.Sky;
+    global::Carbon.Desktop.Abstractions.World.Ports.ISkyView global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.Sky => this.Inner.Sky;
 
-    global::Carbon.Desktop.Abstractions.World.INeedsView global::Carbon.Desktop.Abstractions.World.IWorldCombatView.Needs => this.Inner.Needs;
+    global::Carbon.Desktop.Abstractions.World.Ports.INeedsView global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.Needs => this.Inner.Needs;
 
-    global::Carbon.Desktop.Abstractions.World.ISkillWaitsView global::Carbon.Desktop.Abstractions.World.IWorldCombatView.Waits => this.Inner.Waits;
+    global::Carbon.Desktop.Abstractions.World.Ports.ISkillWaitsView global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.Waits => this.Inner.Waits;
 
-    global::Carbon.Desktop.Abstractions.World.WaterView global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.LocalWater => this.Inner.LocalWater;
+    global::Carbon.Desktop.Abstractions.World.Views.WaterView global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.LocalWater => this.Inner.LocalWater;
 
-    global::System.UInt64 global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LockedTargetNetworkId => this.Inner.LockedTargetNetworkId;
+    global::System.UInt64 global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.LockedTargetNetworkId => this.Inner.LockedTargetNetworkId;
 
-    global::System.Collections.Generic.IReadOnlyList<global::Carbon.Desktop.Abstractions.StatusEffects.LocalStatusEffect> global::Carbon.Desktop.Abstractions.World.IWorldCombatView.LocalStatusEffects => this.Inner.LocalStatusEffects;
+    global::System.Collections.Generic.IReadOnlyList<global::Carbon.Desktop.Abstractions.StatusEffects.LocalStatusEffect> global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.LocalStatusEffects => this.Inner.LocalStatusEffects;
 
-    global::Carbon.Combat.Statuses.Config.StatusEffectCatalog global::Carbon.Desktop.Abstractions.World.IWorldCombatView.StatusEffectDefinitions => this.Inner.StatusEffectDefinitions;
+    global::Carbon.Combat.Statuses.Config.StatusEffectCatalog global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.StatusEffectDefinitions => this.Inner.StatusEffectDefinitions;
 
-    global::System.String? global::Carbon.Desktop.Abstractions.World.IWorldCombatView.ResolveMonsterNameKey(global::System.UInt16 archetypeId) => this.Inner.ResolveMonsterNameKey(archetypeId);
+    global::System.String? global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.ResolveMonsterNameKey(global::System.UInt16 archetypeId) => this.Inner.ResolveMonsterNameKey(archetypeId);
 
-    void global::Carbon.Desktop.Abstractions.World.IWorldInventoryView.CopyInventorySlots(global::System.Span<global::Carbon.Items.Containers.ItemSlot> destination) =>
+    void global::Carbon.Desktop.Abstractions.World.Ports.IWorldInventoryView.CopyInventorySlots(global::System.Span<global::Carbon.Items.Containers.ItemSlot> destination) =>
         this.Inventory.AsSpan(0, global::System.Math.Min(this.Inventory.Length, destination.Length)).CopyTo(destination);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.IsNearForgeStation(global::System.Single maxDistance) => this.Inner.IsNearForgeStation(maxDistance);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IWorldEconomyView.IsNearForgeStation(global::System.Single maxDistance) => this.Inner.IsNearForgeStation(maxDistance);
 
-    global::System.Int32 global::Carbon.Desktop.Abstractions.World.IWorldEconomyView.GetRepairStationTier(global::Carbon.Contracts.Items.Forge.RepairVenue venue) => this.Inner.GetRepairStationTier(venue);
+    global::System.Int32 global::Carbon.Desktop.Abstractions.World.Ports.IWorldEconomyView.GetRepairStationTier(global::Carbon.Contracts.Items.Forge.RepairVenue venue) => this.Inner.GetRepairStationTier(venue);
 
-    void global::Carbon.Desktop.Abstractions.World.IWorldConstructionView.CopyConstructionMarkers(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.World.Construction.ConstructionMarker> destination) => this.Inner.CopyConstructionMarkers(destination);
+    void global::Carbon.Desktop.Abstractions.World.Ports.IWorldConstructionView.CopyConstructionMarkers(global::System.Collections.Generic.List<global::Carbon.Desktop.Abstractions.World.Construction.ConstructionMarker> destination) => this.Inner.CopyConstructionMarkers(destination);
 
-    global::Carbon.Maps.Building.Placement.BuildOutcomeCode global::Carbon.Desktop.Abstractions.World.IWorldConstructionView.PreviewPlacement(global::System.Int32 tileX, global::System.Int32 tileY, global::Carbon.Contracts.Maps.Building.StructureKind type, global::Carbon.Contracts.Maps.Building.StructureRotation rotation, out global::System.Int32 width, out global::System.Int32 height) => this.Inner.PreviewPlacement(tileX, tileY, type, rotation, out width, out height);
+    global::Carbon.Maps.Building.Placement.BuildOutcomeCode global::Carbon.Desktop.Abstractions.World.Ports.IWorldConstructionView.PreviewPlacement(global::System.Int32 tileX, global::System.Int32 tileY, global::Carbon.Contracts.Maps.Building.StructureKind type, global::Carbon.Contracts.Maps.Building.StructureRotation rotation, out global::System.Int32 width, out global::System.Int32 height) => this.Inner.PreviewPlacement(tileX, tileY, type, rotation, out width, out height);
 
-    global::Carbon.Progression.Actors.NpcCapabilities global::Carbon.Desktop.Abstractions.World.INpcCapabilityLookup.GetNpcCapabilities(global::System.UInt16 archetypeId) => this.Inner.GetNpcCapabilities(archetypeId);
+    global::Carbon.Progression.Actors.NpcCapabilities global::Carbon.Desktop.Abstractions.World.Ports.INpcCapabilityLookup.GetNpcCapabilities(global::System.UInt16 archetypeId) => this.Inner.GetNpcCapabilities(archetypeId);
 
-    global::Carbon.Desktop.Abstractions.World.Repair.IRepairSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Repair => this.Inner.Repair;
+    global::Carbon.Desktop.Abstractions.World.Repair.IRepairSession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Repair => this.Inner.Repair;
 
-    global::Carbon.Desktop.Abstractions.World.IBagRequests global::Carbon.Desktop.Abstractions.World.IGameplayController.Bag => this.Inner.Bag;
+    global::Carbon.Desktop.Abstractions.World.Ports.IBagRequests global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Bag => this.Inner.Bag;
 
-    global::Carbon.Desktop.Abstractions.World.IBuildingRequests global::Carbon.Desktop.Abstractions.World.IGameplayController.Building => this;
-    global::Carbon.Desktop.Abstractions.World.Smelting.IFurnaceSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Smelting => this.Inner.Smelting;
-    global::Carbon.Desktop.Abstractions.Auction.IAuctionSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Auction => this.Inner.Auction;
-    global::Carbon.Desktop.Abstractions.Mail.IMailSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Mail => this.Inner.Mail;
-    global::Carbon.Desktop.Abstractions.World.Storage.IChestSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Storage => this.Inner.Storage;
-    global::Carbon.Desktop.Abstractions.Configuration.Synced.SyncedMonsterCatalog global::Carbon.Desktop.Abstractions.World.IWorldCombatView.Monsters => this.Inner.Monsters;
-    global::Carbon.Desktop.Abstractions.World.Duels.IDuelSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Duels => this.Inner.Duels;
-    global::Carbon.Desktop.Abstractions.World.GuildWars.IGuildWarSession global::Carbon.Desktop.Abstractions.World.IGameplayController.GuildWars => this.Inner.GuildWars;
+    global::Carbon.Desktop.Abstractions.World.Ports.IBuildingRequests global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Building => this;
+    global::Carbon.Desktop.Abstractions.World.Smelting.IFurnaceSession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Smelting => this.Inner.Smelting;
+    global::Carbon.Desktop.Abstractions.Auction.IAuctionSession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Auction => this.Inner.Auction;
+    global::Carbon.Desktop.Abstractions.Mail.IMailSession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Mail => this.Inner.Mail;
+    global::Carbon.Desktop.Abstractions.World.Storage.IChestSession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Storage => this.Inner.Storage;
+    global::Carbon.Desktop.Abstractions.Configuration.Synced.SyncedMonsterCatalog global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.Monsters => this.Inner.Monsters;
+    global::Carbon.Desktop.Abstractions.World.Duels.IDuelSession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Duels => this.Inner.Duels;
+    global::Carbon.Desktop.Abstractions.World.GuildWars.IGuildWarSession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.GuildWars => this.Inner.GuildWars;
 
-    global::Carbon.Desktop.Abstractions.World.Parties.IPartySession global::Carbon.Desktop.Abstractions.World.IGameplayController.Parties => this.Inner.Parties;
+    global::Carbon.Desktop.Abstractions.World.Parties.IPartySession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Parties => this.Inner.Parties;
 
     // Default interface members, forwarded so a test can set them.
 
-    global::Carbon.Desktop.Abstractions.World.PlayerTrade.IPlayerTradeSession global::Carbon.Desktop.Abstractions.World.IGameplayController.PlayerTrade => this.Inner.PlayerTrade;
+    global::Carbon.Desktop.Abstractions.World.PlayerTrade.IPlayerTradeSession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.PlayerTrade => this.Inner.PlayerTrade;
 
-    global::Carbon.Desktop.Abstractions.Chat.IChatSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Chat => this.Inner.Chat;
+    global::Carbon.Desktop.Abstractions.Chat.IChatSession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Chat => this.Inner.Chat;
 
     // A real, disconnected social session: a substitute would return a null snapshot (sealed record).
-    global::Carbon.Desktop.Abstractions.Social.ISocialSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Social => this.Social;
+    global::Carbon.Desktop.Abstractions.Social.ISocialSession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Social => this.Social;
 
-    global::Carbon.Desktop.Abstractions.World.Trading.ITraderSession global::Carbon.Desktop.Abstractions.World.IGameplayController.Trading => this.Inner.Trading;
+    global::Carbon.Desktop.Abstractions.World.Trading.ITraderSession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Trading => this.Inner.Trading;
 
-    void global::Carbon.Desktop.Abstractions.World.IGameplayController.Update(global::System.Double dt, global::System.Numerics.Vector2 moveDir, global::System.Boolean sprint, global::System.Boolean jump) => this.Inner.Update(dt, moveDir, sprint, jump);
+    void global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Update(global::System.Double dt, global::System.Numerics.Vector2 moveDir, global::System.Boolean sprint, global::System.Boolean jump) => this.Inner.Update(dt, moveDir, sprint, jump);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryTriggerPrimaryAction(global::System.Numerics.Vector2 aimWorldPosition) => this.Inner.TryTriggerPrimaryAction(aimWorldPosition);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.TryTriggerPrimaryAction(global::System.Numerics.Vector2 aimWorldPosition) => this.Inner.TryTriggerPrimaryAction(aimWorldPosition);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryHarvestNearbyProp() => this.Inner.TryHarvestNearbyProp();
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.TryHarvestNearbyProp() => this.Inner.TryHarvestNearbyProp();
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IBuildingRequests.TryPlaceStructure(global::System.Int32 tileX, global::System.Int32 tileY, global::Carbon.Contracts.Maps.Building.StructureKind structureType, global::Carbon.Contracts.Maps.Building.StructureRotation rotation) => this.Inner.Building.TryPlaceStructure(tileX, tileY, structureType, rotation);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IBuildingRequests.TryPlaceStructure(global::System.Int32 tileX, global::System.Int32 tileY, global::Carbon.Contracts.Maps.Building.StructureKind structureType, global::Carbon.Contracts.Maps.Building.StructureRotation rotation) => this.Inner.Building.TryPlaceStructure(tileX, tileY, structureType, rotation);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IBuildingRequests.TryPlaceStructureBatch(global::System.ReadOnlySpan<(global::System.Int32 X, global::System.Int32 Y)> tiles, global::Carbon.Contracts.Maps.Building.StructureKind structureType, global::Carbon.Contracts.Maps.Building.StructureRotation rotation)
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IBuildingRequests.TryPlaceStructureBatch(global::System.ReadOnlySpan<(global::System.Int32 X, global::System.Int32 Y)> tiles, global::Carbon.Contracts.Maps.Building.StructureKind structureType, global::Carbon.Contracts.Maps.Building.StructureRotation rotation)
     {
         this.Batches.Add((tiles.ToArray(), structureType, rotation));
         return true;
     }
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IBuildingRequests.TryToggleDoor(global::System.Int32 tileX, global::System.Int32 tileY) => this.Inner.Building.TryToggleDoor(tileX, tileY);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IBuildingRequests.TryToggleDoor(global::System.Int32 tileX, global::System.Int32 tileY) => this.Inner.Building.TryToggleDoor(tileX, tileY);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IBuildingRequests.TryDemolishStructure(global::System.Numerics.Vector2 aimWorldPosition) => this.Inner.Building.TryDemolishStructure(aimWorldPosition);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IBuildingRequests.TryDemolishStructure(global::System.Numerics.Vector2 aimWorldPosition) => this.Inner.Building.TryDemolishStructure(aimWorldPosition);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IBuildingRequests.TryRepairStructure(global::System.Int32 tileX, global::System.Int32 tileY) => this.Inner.Building.TryRepairStructure(tileX, tileY);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IBuildingRequests.TryRepairStructure(global::System.Int32 tileX, global::System.Int32 tileY) => this.Inner.Building.TryRepairStructure(tileX, tileY);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IBuildingRequests.TryUninstallStructure(global::System.Int32 tileX, global::System.Int32 tileY) => this.Inner.Building.TryUninstallStructure(tileX, tileY);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IBuildingRequests.TryUninstallStructure(global::System.Int32 tileX, global::System.Int32 tileY) => this.Inner.Building.TryUninstallStructure(tileX, tileY);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IBuildingRequests.TryToggleNoRoof(global::System.Int32 tileX, global::System.Int32 tileY, global::System.Boolean noRoof) => this.Inner.Building.TryToggleNoRoof(tileX, tileY, noRoof);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IBuildingRequests.TryToggleNoRoof(global::System.Int32 tileX, global::System.Int32 tileY, global::System.Boolean noRoof) => this.Inner.Building.TryToggleNoRoof(tileX, tileY, noRoof);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IBuildingRequests.TryUpdateBuildPermission(global::System.String targetCharacterName, global::System.Boolean allow) => this.Inner.Building.TryUpdateBuildPermission(targetCharacterName, allow);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IBuildingRequests.TryUpdateBuildPermission(global::System.String targetCharacterName, global::System.Boolean allow) => this.Inner.Building.TryUpdateBuildPermission(targetCharacterName, allow);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryCastSkill(global::System.UInt16 skillId, global::System.Numerics.Vector2 aimWorldPosition) => this.Inner.TryCastSkill(skillId, aimWorldPosition);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.TryCastSkill(global::System.UInt16 skillId, global::System.Numerics.Vector2 aimWorldPosition) => this.Inner.TryCastSkill(skillId, aimWorldPosition);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TryPickupLoot(global::System.UInt64 lootNetworkId) => this.Inner.TryPickupLoot(lootNetworkId);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.TryPickupLoot(global::System.UInt64 lootNetworkId) => this.Inner.TryPickupLoot(lootNetworkId);
 
-    void global::Carbon.Desktop.Abstractions.World.IGameplayController.SetLockedTarget(global::System.UInt64 networkId) => this.Inner.SetLockedTarget(networkId);
+    void global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.SetLockedTarget(global::System.UInt64 networkId) => this.Inner.SetLockedTarget(networkId);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.CycleNearestHostileTarget(global::System.Single maxRange) => this.Inner.CycleNearestHostileTarget(maxRange);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.CycleNearestHostileTarget(global::System.Single maxRange) => this.Inner.CycleNearestHostileTarget(maxRange);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldCombatView.IsLocalPlayerCreative => this.Inner.IsLocalPlayerCreative;
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.IsLocalPlayerCreative => this.Inner.IsLocalPlayerCreative;
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IWorldCombatView.IsLocalPlayerFlying => this.Inner.IsLocalPlayerFlying;
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.IsLocalPlayerFlying => this.Inner.IsLocalPlayerFlying;
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.IGameplayController.TrySetCreativeFlight(global::System.Boolean isFlying) => this.Inner.TrySetCreativeFlight(isFlying);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.TrySetCreativeFlight(global::System.Boolean isFlying) => this.Inner.TrySetCreativeFlight(isFlying);
 
     global::Carbon.Configuration.Catalog.ConfigCatalog? global::Carbon.Desktop.Abstractions.Configuration.IGameConfigSource.GameConfig => this.Inner.GameConfig;
 
@@ -362,18 +362,18 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
         public bool TrySkip() => owner.Inner.Quests.TrySkip();
     }
 
-    global::Carbon.Desktop.Abstractions.World.IHeroGrowth global::Carbon.Desktop.Abstractions.World.IWorldCombatView.Growth => _growth ??= new Growth(this);
+    global::Carbon.Desktop.Abstractions.World.Ports.IHeroGrowth global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.Growth => _growth ??= new Growth(this);
 
-    global::Carbon.Desktop.Abstractions.World.IHeroPose global::Carbon.Desktop.Abstractions.World.IWorldCombatView.Pose => this.Inner.Pose;
+    global::Carbon.Desktop.Abstractions.World.Ports.IHeroPose global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.Pose => this.Inner.Pose;
 
-    global::Carbon.Desktop.Abstractions.World.ICombatEventFeed global::Carbon.Desktop.Abstractions.World.IWorldReadModel.Events => this.Inner.Events;
+    global::Carbon.Desktop.Abstractions.World.Ports.ICombatEventFeed global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.Events => this.Inner.Events;
 
-    global::Carbon.Desktop.Abstractions.World.IChunkChanges global::Carbon.Desktop.Abstractions.World.IWorldTerrainView.ChunkChanges => this.Inner.ChunkChanges;
+    global::Carbon.Desktop.Abstractions.World.Ports.IChunkChanges global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.ChunkChanges => this.Inner.ChunkChanges;
 
     // The equipped slots are served from here: a substitute cannot intercept a Span parameter.
-    private sealed class Growth(SubstituteWorldSession owner) : global::Carbon.Desktop.Abstractions.World.IHeroGrowth
+    private sealed class Growth(SubstituteWorldSession owner) : global::Carbon.Desktop.Abstractions.World.Ports.IHeroGrowth
     {
-        private global::Carbon.Desktop.Abstractions.World.IHeroGrowth Inner => owner.Inner.Growth;
+        private global::Carbon.Desktop.Abstractions.World.Ports.IHeroGrowth Inner => owner.Inner.Growth;
 
         public global::Carbon.Contracts.Common.Characters.HeroArchetypeClass HeroClass => this.Inner.HeroClass;
 

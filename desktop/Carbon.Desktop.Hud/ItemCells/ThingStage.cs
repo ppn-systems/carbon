@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.Ui.Skin.Elements;
 using Carbon.Desktop.VectorArt;

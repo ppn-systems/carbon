@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Contracts.Entities.Growth;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Ports;
 
 namespace Carbon.Desktop.Hud.Character;
 

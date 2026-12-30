@@ -13,6 +13,7 @@ using Carbon.Contracts.Items.Traders.S2C;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Networking.Core;
+using Carbon.Desktop.Networking.Core.Transport;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;
 using Nalix.Codec.Pooling;

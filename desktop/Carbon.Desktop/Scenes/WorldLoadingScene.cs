@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Menu;

@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Contracts.Common.Worlds;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Rendering.Common;
 
 namespace Carbon.Desktop.Rendering.World.Weathering;

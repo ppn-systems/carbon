@@ -5,7 +5,7 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Networking.Core;
+using Carbon.Desktop.Networking.Core.Entities;
 
 namespace Carbon.Desktop.Networking.Replication;
 

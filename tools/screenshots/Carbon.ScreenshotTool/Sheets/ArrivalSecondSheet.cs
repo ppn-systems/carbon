@@ -5,7 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Maps.Environment;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Common;

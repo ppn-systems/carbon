@@ -7,7 +7,7 @@ using Carbon.Contracts.Identity.SignIn;
 using Carbon.Contracts.Identity.SignIn.S2C;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Networking.Connection;
-using Carbon.Desktop.Networking.Core;
+using Carbon.Desktop.Networking.Core.Transport;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
 

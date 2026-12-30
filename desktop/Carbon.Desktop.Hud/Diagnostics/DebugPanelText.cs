@@ -4,6 +4,7 @@ using System;
 using System.Globalization;
 using Carbon.Desktop.Abstractions.Diagnostics;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Settings;
 

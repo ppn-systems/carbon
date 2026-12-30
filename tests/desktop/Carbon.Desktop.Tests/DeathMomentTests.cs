@@ -3,8 +3,9 @@
 using System;
 using System.Linq;
 using Carbon.Contracts.Adventures.Rifts;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.Configuration.Profiles;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Composition;

@@ -6,6 +6,7 @@ using System.Globalization;
 using System.Linq;
 using Carbon.Contracts.Entities.Growth;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Hud.Auction;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Character.Skills;

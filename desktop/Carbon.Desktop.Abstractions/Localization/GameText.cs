@@ -6,7 +6,8 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Input;
+using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Maps.Biomes;
 
 namespace Carbon.Desktop.Abstractions.Localization;

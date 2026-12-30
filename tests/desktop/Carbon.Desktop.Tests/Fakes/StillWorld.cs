@@ -17,9 +17,10 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.Construction;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
@@ -34,12 +35,12 @@ namespace Carbon.Desktop.Tests.Fakes;
 /// A read model that holds still: figures of each kind around a house and a campfire on a rainy night. It is a plain
 /// class, so that reading it allocates nothing and a whole frame drawn from it can be counted.
 /// </summary>
-internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.Session.ILinkPing, Carbon.Desktop.Abstractions.World.ISkyView,
-    Carbon.Desktop.Abstractions.World.IHeroGrowth, Carbon.Desktop.Abstractions.World.IHeroPose,
-    Carbon.Desktop.Abstractions.World.ICombatEventFeed, Carbon.Desktop.Abstractions.World.IChunkChanges,
-    Carbon.Desktop.Abstractions.World.INeedsView, Carbon.Desktop.Abstractions.World.ISkillWaitsView, Carbon.Desktop.Abstractions.World.Fishing.IFishingSession, global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession
+internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.Session.ILinkPing, Carbon.Desktop.Abstractions.World.Ports.ISkyView,
+    Carbon.Desktop.Abstractions.World.Ports.IHeroGrowth, Carbon.Desktop.Abstractions.World.Ports.IHeroPose,
+    Carbon.Desktop.Abstractions.World.Ports.ICombatEventFeed, Carbon.Desktop.Abstractions.World.Ports.IChunkChanges,
+    Carbon.Desktop.Abstractions.World.Ports.INeedsView, Carbon.Desktop.Abstractions.World.Ports.ISkillWaitsView, Carbon.Desktop.Abstractions.World.Fishing.IFishingSession, global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession
 {
-    public global::Carbon.Desktop.Abstractions.World.IHeroSleep Sleep => QuietFeatures.Instance;
+    public global::Carbon.Desktop.Abstractions.World.Ports.IHeroSleep Sleep => QuietFeatures.Instance;
 
     private const float Tile = 32f;
 
@@ -108,11 +109,11 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
     public ulong WorldSeed => 1337UL;
     public string WorldId { get; set; } = "overworld";
     public WorldKind WorldKind { get; set; } = WorldKind.Overworld;
-    public Carbon.Desktop.Abstractions.World.ISkyView Sky => this;
+    public Carbon.Desktop.Abstractions.World.Ports.ISkyView Sky => this;
 
-    public Carbon.Desktop.Abstractions.World.INeedsView Needs => this;
+    public Carbon.Desktop.Abstractions.World.Ports.INeedsView Needs => this;
 
-    public Carbon.Desktop.Abstractions.World.ISkillWaitsView Waits => this;
+    public Carbon.Desktop.Abstractions.World.Ports.ISkillWaitsView Waits => this;
 
     public Carbon.Contracts.Maps.Environment.MoonPhase? MoonPhase => null;
 
@@ -189,7 +190,7 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
 
     public Carbon.Desktop.Abstractions.World.Achievements.IAchievementSession Achievements => QuietFeatures.Instance;
 
-    public Carbon.Desktop.Abstractions.World.IDeathSession Death => QuietFeatures.Instance;
+    public Carbon.Desktop.Abstractions.World.Ports.IDeathSession Death => QuietFeatures.Instance;
     public bool IsLocalPlayerFlying { get; set; }
     public float Cooldown(ushort skillId) => 0f;
 
@@ -207,13 +208,13 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
     public ActionState Action => default;
     public ulong LockedTargetNetworkId => 4UL;
 
-    public global::Carbon.Desktop.Abstractions.World.IHeroGrowth Growth => this;
+    public global::Carbon.Desktop.Abstractions.World.Ports.IHeroGrowth Growth => this;
 
-    public global::Carbon.Desktop.Abstractions.World.IHeroPose Pose => this;
+    public global::Carbon.Desktop.Abstractions.World.Ports.IHeroPose Pose => this;
 
-    public global::Carbon.Desktop.Abstractions.World.ICombatEventFeed Events => this;
+    public global::Carbon.Desktop.Abstractions.World.Ports.ICombatEventFeed Events => this;
 
-    public global::Carbon.Desktop.Abstractions.World.IChunkChanges ChunkChanges => this;
+    public global::Carbon.Desktop.Abstractions.World.Ports.IChunkChanges ChunkChanges => this;
 
     public ushort RaceId => 1;
 

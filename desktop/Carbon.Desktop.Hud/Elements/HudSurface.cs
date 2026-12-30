@@ -2,7 +2,8 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Profiles;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Common;

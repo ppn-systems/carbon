@@ -6,7 +6,7 @@ namespace Carbon.Desktop.Abstractions.World.Fishing;
 
 /// <summary>
 /// The contest on the local player's line as this client plays it (ADR-208 D3): the last two steps, so that a frame
-/// between them can be drawn. It is the client's own play and no result: that is <see cref="FishingView"/>'s, from the
+/// between them can be drawn. It is the client's own play and no result: that is <see cref="Views.FishingView"/>'s, from the
 /// server.
 /// </summary>
 /// <param name="Setup">The start the server sent; <see langword="null"/> while no contest runs.</param>

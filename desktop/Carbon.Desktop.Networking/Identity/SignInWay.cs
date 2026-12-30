@@ -4,7 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Identity.SignIn.S2C;
 using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Networking.Connection;
+using Carbon.Desktop.Networking.Connection.Auth;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
 

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Carbon.Configuration.Ini;
+using Carbon.Desktop.Abstractions.Localization.Text;
 
 namespace Carbon.Desktop.Abstractions.Localization;
 

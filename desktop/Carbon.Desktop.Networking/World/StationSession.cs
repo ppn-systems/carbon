@@ -6,6 +6,7 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Networking.Core;
+using Carbon.Desktop.Networking.Core.Entities;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Economy.Vendor;
 using Carbon.Items.Crafting;
@@ -38,7 +39,7 @@ internal sealed class StationSession
         _hasNearbyNpc = this.HasNearbyNpc;
     }
 
-    /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
+    /// <inheritdoc cref="Abstractions.World.Ports.IGameplayController"/>
     public bool IsNearForgeStation(float maxDistance = InteractionReach.TalkPx)
     {
         if (!_avatar.IsReady || _world.ChunkWorld is null)
@@ -53,7 +54,7 @@ internal sealed class StationSession
         }
     }
 
-    /// <inheritdoc cref="Abstractions.World.IGameplayController"/>
+    /// <inheritdoc cref="Abstractions.World.Ports.IGameplayController"/>
     public int GetRepairStationTier(RepairVenue venue)
     {
         RepairTable table = _items.Rules.Repair;

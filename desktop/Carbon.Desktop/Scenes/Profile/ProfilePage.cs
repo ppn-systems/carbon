@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Desktop.Abstractions.Audio;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes.Browsing;

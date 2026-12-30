@@ -6,7 +6,7 @@ using System.Diagnostics;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Diagnostics;

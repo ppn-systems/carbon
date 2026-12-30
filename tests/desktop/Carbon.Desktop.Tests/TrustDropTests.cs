@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Core;
-using Carbon.Desktop.Networking.World;
+using Carbon.Desktop.Networking.World.Building;
 using FluentAssertions;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;

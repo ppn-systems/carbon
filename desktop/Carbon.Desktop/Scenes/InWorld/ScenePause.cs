@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Desktop.Abstractions.Singleplayer.Lan;
 using Carbon.Desktop.Gameplay.Pause;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Menu;

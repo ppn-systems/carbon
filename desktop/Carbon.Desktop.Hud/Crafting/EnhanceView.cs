@@ -3,7 +3,7 @@
 using System.Numerics;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Ui.Controls.Layout;
 using Carbon.Desktop.Ui.Controls.Text;

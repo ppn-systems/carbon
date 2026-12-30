@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Localization.Text;
 
 namespace Carbon.Desktop.Hud.Bounties;
 

@@ -10,6 +10,7 @@ using Carbon.Contracts.Items.Storage.C2S;
 using Carbon.Contracts.Items.Storage.S2C;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Networking.Core;
+using Carbon.Desktop.Networking.Core.Transport;
 using Carbon.Items.Containers;
 using Carbon.Maps.Data;
 using Nalix.SDK.Transport;

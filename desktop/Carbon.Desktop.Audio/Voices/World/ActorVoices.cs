@@ -6,6 +6,7 @@ using Carbon.Contracts.Entities.Attacks;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Audio.Creatures;
 using Carbon.Desktop.Audio.Tracking;
 using Carbon.Desktop.Audio.Voices.Combat;

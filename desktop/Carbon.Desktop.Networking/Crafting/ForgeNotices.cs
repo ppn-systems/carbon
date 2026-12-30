@@ -8,9 +8,12 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.Localization.Text;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Networking.Core;
+using Carbon.Desktop.Networking.Core.Transport;
 using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Player.Inventory;
 using Carbon.Economy.Enchanting;
 using Carbon.Items.Enchanting;
 

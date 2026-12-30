@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Common.Sidecar;
 using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Desktop.Abstractions.Singleplayer.Lan;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;

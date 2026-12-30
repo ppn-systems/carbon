@@ -3,6 +3,7 @@
 using System;
 using System.Globalization;
 using System.Text;
+using Carbon.Desktop.Abstractions.Localization.Text;
 
 namespace Carbon.Desktop.Abstractions.Localization;
 

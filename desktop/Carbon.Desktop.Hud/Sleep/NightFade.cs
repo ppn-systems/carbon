@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Contracts.Maps.Days;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Views;
 
 namespace Carbon.Desktop.Hud.Sleep;
 

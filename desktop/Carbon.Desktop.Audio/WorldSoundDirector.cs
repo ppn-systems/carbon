@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.Events;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Audio.Environment;
 using Carbon.Desktop.Audio.Tracking;
 using Carbon.Desktop.Audio.Voices.Combat;

@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Entities.Death;
 using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Maps.Data;

@@ -13,6 +13,7 @@ using Carbon.Contracts.Social.Notices.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Achievements;
 using Carbon.Desktop.Networking.Core;
+using Carbon.Desktop.Networking.Core.Transport;
 using Carbon.Progression.Achievements;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;

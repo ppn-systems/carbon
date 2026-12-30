@@ -3,8 +3,8 @@
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Interaction;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Maps.Generators;

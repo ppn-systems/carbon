@@ -8,7 +8,7 @@ namespace Carbon.Desktop.Abstractions.Identity;
 
 /// <summary>
 /// Shared read-only active character identity and look contract inherited by both
-/// character management (<see cref="ICharacterRosterGateway"/>) and world query (<see cref="World.IWorldReadModel"/>) ports.
+/// character management (<see cref="ICharacterRosterGateway"/>) and world query (<see cref="World.Ports.IWorldReadModel"/>) ports.
 /// </summary>
 public interface ICharacterProfile
 {

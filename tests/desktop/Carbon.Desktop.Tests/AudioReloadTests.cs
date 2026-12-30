@@ -6,7 +6,7 @@ using System.IO;
 using System.Numerics;
 using System.Threading;
 using Carbon.Contracts.Common.Worlds;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Audio.Environment;

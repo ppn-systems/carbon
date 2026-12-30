@@ -8,7 +8,7 @@ using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Adventures.Fishing.S2C;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.World.Fishing;
-using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Player.Activities;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Random;

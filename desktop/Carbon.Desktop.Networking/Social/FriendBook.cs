@@ -6,7 +6,7 @@ using Carbon.Contracts.Social.Chat.S2C;
 using Carbon.Contracts.Social.Friends;
 using Carbon.Contracts.Social.Friends.S2C;
 using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Networking.Core;
+using Carbon.Desktop.Networking.Core.Entities;
 
 namespace Carbon.Desktop.Networking.Social;
 

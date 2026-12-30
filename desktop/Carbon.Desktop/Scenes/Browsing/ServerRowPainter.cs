@@ -3,6 +3,7 @@
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Menu.Joining;
 using Carbon.Desktop.Ui.Menu;
 using Carbon.Desktop.Ui.Menu.Server;

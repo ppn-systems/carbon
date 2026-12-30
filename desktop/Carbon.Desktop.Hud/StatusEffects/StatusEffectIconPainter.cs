@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Skin;

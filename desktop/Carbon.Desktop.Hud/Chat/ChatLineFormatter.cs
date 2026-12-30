@@ -9,6 +9,7 @@ using Carbon.Contracts.Social.Notices;
 using Carbon.Contracts.Social.Parties;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Hud.Chat.Autocomplete;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Festivals;

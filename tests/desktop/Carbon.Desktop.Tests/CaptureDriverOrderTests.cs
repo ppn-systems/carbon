@@ -6,7 +6,7 @@ using System.Linq;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.ScreenshotTool;
 using Carbon.ScreenshotTool.Drivers;

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Player.Combat;
 using Carbon.Progression.Skills;
 using FluentAssertions;
 using Xunit;

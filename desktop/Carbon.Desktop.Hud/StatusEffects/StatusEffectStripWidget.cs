@@ -6,8 +6,9 @@ using System.Numerics;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Abstractions.StatusEffects;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
@@ -70,7 +71,7 @@ internal sealed class StatusEffectStripWidget
     }
 
     /// <summary>
-    /// Gets or sets a value indicating whether the minimap is shown (<see cref="Carbon.Desktop.Abstractions.Configuration.DisplaySettings.ShowMinimap"/>): the strip sits
+    /// Gets or sets a value indicating whether the minimap is shown (<see cref="Carbon.Desktop.Abstractions.Configuration.Settings.DisplaySettings.ShowMinimap"/>): the strip sits
     /// under the clock, which moves up to the corner when the minimap is hidden.
     /// </summary>
     public bool ShowMinimap { get; set; } = true;

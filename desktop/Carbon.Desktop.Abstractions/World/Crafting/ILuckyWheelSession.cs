@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Views;
+
 namespace Carbon.Desktop.Abstractions.World.Crafting;
 
 /// <summary>The lucky wheel: one spin at a time.</summary>

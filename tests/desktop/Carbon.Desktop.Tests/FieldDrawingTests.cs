@@ -8,7 +8,7 @@ using System.Numerics;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Farming.S2C;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.World.Farming;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World;

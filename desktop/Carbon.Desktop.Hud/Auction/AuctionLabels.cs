@@ -5,7 +5,8 @@ using System.Collections.Generic;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.Localization.Text;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Auction;

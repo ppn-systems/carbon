@@ -6,6 +6,7 @@ using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Player.Inventory;
 using Carbon.Economy.Enchanting;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;

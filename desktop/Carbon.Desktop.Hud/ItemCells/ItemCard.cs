@@ -5,7 +5,7 @@ using Carbon.Contracts.Items.Inventory;
 using Carbon.Data.Registry;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Items.Catalog;

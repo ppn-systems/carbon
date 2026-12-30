@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Common.Mines;
 using Carbon.Graphics.Batching.Common;

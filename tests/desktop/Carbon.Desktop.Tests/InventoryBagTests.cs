@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.Networking.Core;
-using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Player.Inventory;
 using Carbon.Items.Containers;
 using FluentAssertions;
 using Xunit;

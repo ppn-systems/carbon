@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Auction;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Composition;

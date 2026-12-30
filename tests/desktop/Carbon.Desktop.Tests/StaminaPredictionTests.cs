@@ -13,6 +13,7 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Player.Movement;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Definitions;
 using Carbon.Survival.Components;

@@ -4,7 +4,7 @@ using System;
 using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Social.Parties;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Input;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Input;
 using Carbon.Graphics.Batching.Common;
@@ -376,11 +376,9 @@ public sealed class DesktopInputControllerTests
 
         public bool IsKeyPressed(Key key) => this.Keyboard.IsKeyPressed(key);
 
-
         public bool IsMouseButtonDown(MouseButton button) => this.Mouse.IsButtonDown(button);
 
         public bool IsMouseButtonPressed(MouseButton button) => this.Mouse.IsButtonPressed(button);
-
 
         private static MouseSnapshot IdleMouse() => new(Vector2.Zero, Vector2.Zero, Vector2.Zero, Buttons(), Buttons());
 

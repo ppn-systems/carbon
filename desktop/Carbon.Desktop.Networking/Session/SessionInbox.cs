@@ -4,6 +4,9 @@ using System;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.World;
+using Carbon.Desktop.Networking.World.Building;
+using Carbon.Desktop.Networking.World.Chunks;
+using Carbon.Desktop.Networking.World.Lifecycle;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Networking.Session;

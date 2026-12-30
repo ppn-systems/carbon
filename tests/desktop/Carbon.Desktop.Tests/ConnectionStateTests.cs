@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Networking.Connection;
+using Carbon.Desktop.Networking.Connection.Transport;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

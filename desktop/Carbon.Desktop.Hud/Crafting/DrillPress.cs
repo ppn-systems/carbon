@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Audio;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Views;
 
 namespace Carbon.Desktop.Hud.Crafting;
 

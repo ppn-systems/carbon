@@ -10,6 +10,7 @@ using Carbon.Contracts.Items.Exchange.C2S;
 using Carbon.Contracts.Items.Exchange.S2C;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Networking.Core;
+using Carbon.Desktop.Networking.Core.Transport;
 using Carbon.Items.Containers;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;

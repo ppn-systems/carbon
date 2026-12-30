@@ -3,6 +3,7 @@
 using Carbon.Contracts.Maps.Travel;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Localization.Text;
 
 namespace Carbon.Desktop.Networking.World;
 

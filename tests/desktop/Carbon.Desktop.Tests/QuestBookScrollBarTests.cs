@@ -10,7 +10,7 @@ using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Networking.Configuration;
-using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Player.Activities;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Controls;

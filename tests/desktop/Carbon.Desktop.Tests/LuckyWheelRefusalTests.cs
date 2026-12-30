@@ -7,7 +7,7 @@ using Carbon.Contracts.Adventures.LuckyWheel;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.LuckyWheel;
 using Carbon.Desktop.Tests.Fakes;

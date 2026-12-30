@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Runtime.Loader;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Testing;
 using FluentAssertions;

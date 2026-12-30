@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Rendering.Composition;
 using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Tests.Fakes;
