@@ -7,7 +7,7 @@ using Carbon.Application.World.Players;
 using Carbon.Combat.Attacks;
 using Carbon.Primitives.Time;
 
-namespace Carbon.Application.World.Combat;
+namespace Carbon.Application.World.Gear;
 
 /// <summary>
 /// How often a player swings: the wait between two swings, the press held until it ends, and the share of a tick left

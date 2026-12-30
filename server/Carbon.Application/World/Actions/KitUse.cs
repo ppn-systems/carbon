@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Application.World.Combat;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Gear;
