@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.StatusEffects;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Prediction.Reconciliation;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;

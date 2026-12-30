@@ -33,7 +33,6 @@ using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Player;
-using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.World;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Economy;

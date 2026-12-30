@@ -5,7 +5,6 @@ using System.Numerics;
 using Carbon.Contracts.Maps.Travel.S2C;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Player;
-using Carbon.Desktop.Networking.Session;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 

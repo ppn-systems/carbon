@@ -1,5 +1,1 @@
 # ADR-216: the pairs of areas of Carbon.Desktop.Networking that still name each other. The list only shrinks.
-Commerce <> Session
-Player <> Session
-Replication <> Session
-Session <> World

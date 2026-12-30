@@ -6,7 +6,6 @@ using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Core;
-using Carbon.Desktop.Networking.Session;
 using Carbon.Maps.Hydrology;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;

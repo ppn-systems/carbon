@@ -5,7 +5,6 @@ using System.Numerics;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Player;
-using Carbon.Desktop.Networking.Session;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS.Components;

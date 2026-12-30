@@ -11,7 +11,6 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Farming;
 using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Core;
-using Carbon.Desktop.Networking.Session;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Networking;

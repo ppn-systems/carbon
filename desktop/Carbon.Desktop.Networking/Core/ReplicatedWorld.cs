@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Networking.Core;
 using Carbon.Maps.Generators;
 using System.Collections.Concurrent;
 using System.Threading;
@@ -8,7 +7,7 @@ using Carbon.Contracts.Common.Worlds;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>
 /// The client's replicated world model: the chunk world, the local simulation, the remote entities and the world's

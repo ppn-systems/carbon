@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Maps.Data;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>
 /// The news taken off the world inbox and not applied yet, in the order it was posted. A frame takes in only so many

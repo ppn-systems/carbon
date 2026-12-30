@@ -3,7 +3,7 @@
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Maps.Streaming;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>Applies the world inbox events that <see cref="ReplicatedWorld.Drain"/> does not apply itself; every call runs under the world lock.</summary>
 internal interface IWorldInboxSink

@@ -9,7 +9,6 @@ using Carbon.Desktop.Abstractions.World.Quests;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Player;
-using Carbon.Desktop.Networking.Session;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Generators;

@@ -6,7 +6,7 @@ using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Props.Growth;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>
 /// Allocation-free tagged value union queued on <c>_worldInbox</c> from network threads and drained on the main thread.

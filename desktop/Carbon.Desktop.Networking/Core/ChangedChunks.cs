@@ -6,7 +6,7 @@ using System.Threading;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Maps.Data;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>
 /// The chunks that have to be drawn again since the renderer last asked, each listed once: whole chunks, map pictures,

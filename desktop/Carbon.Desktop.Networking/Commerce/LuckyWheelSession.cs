@@ -13,7 +13,6 @@ using Carbon.Contracts.Adventures.LuckyWheel.C2S;
 using Carbon.Contracts.Adventures.LuckyWheel.S2C;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Networking.Session;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
