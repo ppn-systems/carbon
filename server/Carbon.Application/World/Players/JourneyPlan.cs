@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Maps.Travel;
 
-namespace Carbon.Application.World.FastTravel;
+namespace Carbon.Application.World.Players;
 
 /// <summary>A journey by hand that a player asked for (ADR-187).</summary>
 /// <param name="Kind">By what it is made.</param>

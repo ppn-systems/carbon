@@ -52,7 +52,6 @@ World.Death <> World.StatusEffects
 World.Defence <> World.Farming
 World.Defence <> World.Persistence
 World.Farming <> World.Persistence
-World.FastTravel <> World.Players
 World.Loot <> World.Replication
 World.Needs <> World.Players
 World.Needs <> World.Springs

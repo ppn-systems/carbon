@@ -2,7 +2,7 @@
 
 using Carbon.Application.World.Core;
 
-namespace Carbon.Application.World.FastTravel;
+namespace Carbon.Application.World.Players;
 
 /// <summary>A journey being prepared (ADR-187 D1).</summary>
 internal sealed class PreparingJourney(JourneyPlan plan, ulong endTick, Quiet quiet)
