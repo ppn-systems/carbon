@@ -141,52 +141,31 @@ public sealed class PropStage : IChunkStage
         }
     }
 
-    // Asked once a chunk. A camp lies well inside its cell, so only the chunk's own cell can reach the chunk.
-    private WildBalloonSite CampNear(ChunkContext context)
+    // Asked once a chunk. What stands by cells lies well inside its cell, so only the cell of the chunk's first tile is asked.
+    private static bool CouldReach(SiteGrid grid, ChunkContext context, int reach, out int cellX, out int cellY)
     {
-        if (_balloons is null)
-        {
-            return default;
-        }
-
-        int minX = context.ChunkX * Chunk2D.Size;
-        int minY = context.ChunkY * Chunk2D.Size;
-        (int cellX, int cellY) = WildBalloonResolver.CellOfTile(minX, minY);
-        return WildBalloonResolver.CouldStandNear(
-            cellX, cellY, minX, minY, minX + Chunk2D.Size - 1, minY + Chunk2D.Size - 1, WildBalloonResolver.CampReach)
-                ? _balloons.GetCell(cellX, cellY)
-                : default;
+        GridRect chunk = GridRect.OfChunks(context.ChunkX, context.ChunkY, context.ChunkX, context.ChunkY);
+        (cellX, cellY) = grid.CellOfTile(chunk.X0, chunk.Y0);
+        return grid.CouldStandNear(cellX, cellY, chunk, reach);
     }
 
-    // As the camp: an outpost lies well inside its cell.
-    private OutpostSite OutpostNear(ChunkContext context)
-    {
-        if (_outposts is null)
-        {
-            return default;
-        }
+    private WildBalloonSite CampNear(ChunkContext context) =>
+        _balloons is not null && CouldReach(WildBalloonResolver.Grid, context, WildBalloonResolver.CampReach, out int cellX, out int cellY)
+            ? _balloons.GetCell(cellX, cellY)
+            : default;
 
-        int minX = context.ChunkX * Chunk2D.Size;
-        int minY = context.ChunkY * Chunk2D.Size;
-        (int cellX, int cellY) = OutpostResolver.CellOfTile(minX, minY);
-        return OutpostResolver.CouldStandNear(
-            cellX, cellY, minX, minY, minX + Chunk2D.Size - 1, minY + Chunk2D.Size - 1, OutpostLayouts.MaxReach)
-                ? _outposts.GetCell(cellX, cellY)
-                : default;
-    }
+    private OutpostSite OutpostNear(ChunkContext context) =>
+        _outposts is not null && CouldReach(OutpostResolver.Grid, context, OutpostLayouts.MaxReach, out int cellX, out int cellY)
+            ? _outposts.GetCell(cellX, cellY)
+            : default;
 
-    // As the camp, one of each kind: the slot of a kind with none near stays empty.
+    // One of each kind: the slot of a kind with none near stays empty.
     private void FindPlacesNear(ChunkContext context, Span<PlaceSite> near)
     {
-        int minX = context.ChunkX * Chunk2D.Size;
-        int minY = context.ChunkY * Chunk2D.Size;
         for (int i = 0; i < near.Length; i++)
         {
             PlaceSites sites = _places[i];
-            (int cellX, int cellY) = sites.CellOfTile(minX, minY);
-            near[i] = sites.CouldStandNear(cellX, cellY, minX, minY, minX + Chunk2D.Size - 1, minY + Chunk2D.Size - 1, sites.Reach + 2)
-                ? sites.GetCell(cellX, cellY)
-                : default;
+            near[i] = CouldReach(sites.Grid, context, sites.Reach + 2, out int cellX, out int cellY) ? sites.GetCell(cellX, cellY) : default;
         }
     }
 
