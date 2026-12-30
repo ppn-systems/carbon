@@ -35,15 +35,17 @@ internal sealed class WorldCommandExecutor
 
     private readonly ICommandGates _player;
     private readonly PlayerActs _acts;
+    private readonly CommandActs _shows;
     private readonly IWorldCommandHandler?[] _handlers = new IWorldCommandHandler?[byte.MaxValue + 1];
     private readonly Func<WorldCommand, WorldMutationOutcome> _execute;
 
     /// <summary>Initializes a new instance of the <see cref="WorldCommandExecutor"/> class.</summary>
     /// <exception cref="InvalidOperationException">Two handlers name one kind.</exception>
-    public WorldCommandExecutor(ICommandGates player, PlayerActs acts, params ReadOnlySpan<IWorldCommandHandler> handlers)
+    public WorldCommandExecutor(ICommandGates player, PlayerActs acts, CommandActs shows, params ReadOnlySpan<IWorldCommandHandler> handlers)
     {
         _player = player ?? throw new ArgumentNullException(nameof(player));
         _acts = acts ?? throw new ArgumentNullException(nameof(acts));
+        _shows = shows ?? throw new ArgumentNullException(nameof(shows));
         _execute = this.Execute;
         foreach (IWorldCommandHandler handler in handlers)
         {
@@ -91,7 +93,7 @@ internal sealed class WorldCommandExecutor
             : new WorldMutationOutcome(OpStatus.Invalid, 0);
         if (outcome.Status == OpStatus.Ok)
         {
-            _acts.TellCommand(in command, held);
+            _shows.TellCommand(in command, held);
         }
 
         return outcome;

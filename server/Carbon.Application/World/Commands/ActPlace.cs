@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Application.World.Acts;
+namespace Carbon.Application.World.Commands;
 
 /// <summary>Where the act of a command is aimed.</summary>
 internal enum ActPlace : byte

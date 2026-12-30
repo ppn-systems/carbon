@@ -62,17 +62,18 @@ internal sealed class HandParts
         this.Protection = new Players.PlayerProtection(built.Ground.Simulation, built.Character.StatusEffects, built.Dependencies.TickRate, built.Ground.Clock);
         this.Acts = new PlayerActs(
             built.Ground.Players,
-            built.Ground.Simulation,
             built.Ground.Outbound,
             built.Ground.Clock,
-            built.Dependencies.TileSize,
             built.Dependencies.TickRate,
             built.Ground.Onlookers);
+        this.CommandActs = new(this.Acts, built.Ground.Players, built.Ground.Simulation, built.Dependencies.TileSize);
         this.Consumables = new(built.Ground.Simulation, built.Character.CombatAnnouncer, built.Character.StatusEffects);
         this.Oxygen = new OxygenService(built.Ground.Simulation, built.Ground.ChunkWorld, built.Character.StatusEffects, built.Ground.Outbound, this.Boats.IsAboardLocked);
     }
 
     internal PlayerActs Acts { get; }
+
+    internal Commands.CommandActs CommandActs { get; }
 
     internal BoatService Boats { get; }
 

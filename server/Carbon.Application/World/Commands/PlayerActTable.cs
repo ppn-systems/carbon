@@ -2,11 +2,10 @@
 
 using System.Collections.Frozen;
 using System.Collections.Generic;
-using Carbon.Application.World.Commands;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Items.Catalog;
 
-namespace Carbon.Application.World.Acts;
+namespace Carbon.Application.World.Commands;
 
 /// <summary>
 /// Which command is which act (ADR-135). Every <see cref="WorldCommandKind"/> stands in the table, as an act or as none;

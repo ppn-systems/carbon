@@ -38,7 +38,7 @@ internal sealed class StationParts
             furnaceTiles, this.BurningFurnaces, furnaceChanges, this.FurnaceSpill, this.FurnaceWatchers, built.Ground.Tables, built.Dependencies.TickRate);
         this.Furnaces = new FurnaceService(this.FurnaceHand, this.FurnaceWatchers, built.Character.BagLocks)
         {
-            Succeeded = command => built.Hand.Acts.TellCommand(in command),
+            Succeeded = command => built.Hand.CommandActs.TellCommand(in command),
         };
         ChestHalvesReader chestHalves = new(built.Ground.ChunkWorld);
         this.SeaLock = new SeaChestLock(chestHalves, built.Ground.Tables, built.Ground.Time);
@@ -63,7 +63,7 @@ internal sealed class StationParts
         this.Chests = new ChestService(
             this.ChestWindows, chestHand, this.ChestQuickStack, this.StorageWatchers, built.Character.BagLocks, built.Ground.Outbound)
         {
-            Succeeded = command => built.Hand.Acts.TellCommand(in command),
+            Succeeded = command => built.Hand.CommandActs.TellCommand(in command),
         };
     }
 
