@@ -19,6 +19,7 @@ using Carbon.Economy.Vendor;
 using Carbon.Economy.WorldBoss;
 using Carbon.Items.Catalog;
 using Carbon.Items.Crafting;
+using Carbon.Items.Definitions;
 using Carbon.Primitives.IO;
 
 namespace Carbon.Economy;

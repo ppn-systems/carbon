@@ -3,6 +3,7 @@
 using System;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
+using Carbon.Items.Definitions;
 
 namespace Carbon.Economy.Vendor;
 

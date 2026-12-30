@@ -4,7 +4,6 @@ using System;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Economy.Config;
 using Carbon.Economy.Trading;
-using Carbon.Items.Catalog;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 

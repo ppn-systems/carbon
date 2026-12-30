@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Combat.Statuses.Config;
-using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 

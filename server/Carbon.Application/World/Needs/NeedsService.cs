@@ -6,7 +6,6 @@ using System.Collections.Generic;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Vitals;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Primitives.Random;

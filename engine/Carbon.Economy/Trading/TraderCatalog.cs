@@ -10,7 +10,6 @@ using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Items.Traders.C2S;
 using Carbon.Economy.Config;
 using Carbon.Economy.Currency;
-using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 
 namespace Carbon.Economy.Trading;

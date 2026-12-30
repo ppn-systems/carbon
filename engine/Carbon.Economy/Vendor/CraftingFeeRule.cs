@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Economy.Config;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;

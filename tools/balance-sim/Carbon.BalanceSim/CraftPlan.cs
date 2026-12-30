@@ -65,7 +65,7 @@ internal sealed class CraftPlan
     }
 
     /// <summary>Gets whether committing this plan leaves at least <paramref name="floor"/> units of every consumed resource in the stockpile.</summary>
-    public bool KeepsResourceFloor(Carbon.Items.Catalog.ItemCatalog items, long floor)
+    public bool KeepsResourceFloor(Carbon.Items.Definitions.ItemCatalog items, long floor)
     {
         foreach ((uint id, long taken) in _taken)
         {

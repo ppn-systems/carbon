@@ -8,7 +8,6 @@ using Carbon.Contracts.Items.Inventory;
 using Carbon.Economy.Config;
 using Carbon.Economy.Loot;
 using Carbon.Economy.Vendor;
-using Carbon.Items.Catalog;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Props;

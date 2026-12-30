@@ -4,7 +4,6 @@ using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
-using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 
 namespace Carbon.Items.Crafting;

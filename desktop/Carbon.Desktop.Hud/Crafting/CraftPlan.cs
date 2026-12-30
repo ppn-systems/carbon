@@ -5,6 +5,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Economy.Vendor;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
+using Carbon.Items.Definitions;
 
 namespace Carbon.Desktop.Hud.Crafting;
 

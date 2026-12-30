@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Items.Containers;
+namespace Carbon.Items.Definitions;
 
 /// <summary>
 /// Resolves the maximum stack size of an item definition for capacity checks.

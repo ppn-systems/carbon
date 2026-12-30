@@ -5,7 +5,6 @@ using System.IO;
 using System.Linq;
 using System.Text.Json.Nodes;
 using Carbon.Desktop.VectorArt;
-using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Testing;
 using FluentAssertions;

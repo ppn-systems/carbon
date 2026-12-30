@@ -1,8 +1,4 @@
 # ADR-217: the pairs of areas of Carbon.Items that still name each other. The list only shrinks.
-Catalog <> Crafting
 Catalog <> Enchanting
 Catalog <> Enhancement
-Catalog <> LuckyWheel
-Catalog <> Repair
-Catalog <> Sets
 Catalog <> Sockets

@@ -7,7 +7,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using Carbon.Economy.Config;
 using Carbon.Economy.Serialization;
-using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Primitives.Validation;
 

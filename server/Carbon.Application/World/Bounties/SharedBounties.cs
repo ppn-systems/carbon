@@ -6,7 +6,7 @@ using Carbon.Application.Bounties;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Entropy;
 using Carbon.Creatures;
-using Carbon.Items.Catalog;
+using Carbon.Items.Definitions;
 
 namespace Carbon.Application.World.Bounties;
 

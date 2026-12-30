@@ -15,7 +15,6 @@ using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 
 namespace Carbon.ScreenshotTool;
