@@ -11,7 +11,7 @@ using Carbon.Simulation.World;
 namespace Carbon.Application.World.Pets;
 
 /// <summary>Puts a pet into the world beside its owner and takes it out again. Call under the world lock.</summary>
-internal sealed class PetSpawner
+internal sealed class PetSpawner : IPetWithdrawal
 {
     private readonly WorldSimulation _simulation;
     private readonly NetworkIds _ids;

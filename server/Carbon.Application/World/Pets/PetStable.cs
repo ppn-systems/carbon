@@ -33,13 +33,6 @@ internal sealed class PetStable : IWorldPetService, IWorldCommandHandler
         _changes = changes;
     }
 
-    /// <summary>Gives a player entering the world the stable saved with their character.</summary>
-    public static void AdmitLocked(PlayerState state, byte[]? stable)
-    {
-        state.Pets = PetRoster.Deserialize(stable);
-        state.Companion.News.Restate(!state.Pets.IsEmpty);
-    }
-
     /// <summary>Summons, dismisses, feeds or releases a pet; takes the world lock. Used by the tick and tests.</summary>
     /// <returns><see cref="OpStatus.Ok"/> once a <c>PetsChangedEvent</c> is queued; <see cref="OpStatus.Forbidden"/> when not in the world.</returns>
     public OpStatus TryCommand(ulong connectionId, PetAction action, byte slot, byte bagSlot)

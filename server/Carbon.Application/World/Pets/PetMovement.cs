@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Application.World.Players;
 using Carbon.Creatures.Pets;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Navigation;

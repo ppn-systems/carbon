@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Application.World.Pets;
 using Carbon.Creatures.Pets;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;

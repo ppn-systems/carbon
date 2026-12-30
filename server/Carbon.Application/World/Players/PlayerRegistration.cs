@@ -2,8 +2,9 @@
 
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Persistence;
-using Carbon.Application.World.Pets;
 using Carbon.Application.World.Replication;
+
+using Carbon.Creatures.Pets;
 
 namespace Carbon.Application.World.Players;
 
@@ -17,7 +18,8 @@ internal sealed class PlayerRegistration(
     /// <summary>Adds the player to the world.</summary>
     public void RegisterLocked(ulong connectionId, PlayerState state, CharacterRecord character)
     {
-        PetStable.AdmitLocked(state, character.Pets);
+        state.Pets = PetRoster.Deserialize(character.Pets);
+        state.Companion.News.Restate(!state.Pets.IsEmpty);
         players.Add(state);
         goldRoom.Restore(state);
         warfield.AttachWarFighterLocked(state);

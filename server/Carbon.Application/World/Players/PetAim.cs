@@ -2,7 +2,7 @@
 
 using Carbon.Simulation.ECS;
 
-namespace Carbon.Application.World.Pets;
+namespace Carbon.Application.World.Players;
 
 /// <summary>Whom a pet fights: what its owner struck, who struck its owner, and the one it goes for.</summary>
 internal sealed class PetAim

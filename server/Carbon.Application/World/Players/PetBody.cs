@@ -3,7 +3,7 @@
 using Carbon.Creatures.Pets;
 using Carbon.Simulation.ECS;
 
-namespace Carbon.Application.World.Pets;
+namespace Carbon.Application.World.Players;
 
 /// <summary>The entity a pet has in the world while it is out.</summary>
 internal sealed class PetBody

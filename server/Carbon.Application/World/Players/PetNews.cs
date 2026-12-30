@@ -3,7 +3,7 @@
 using System.Numerics;
 using Carbon.Contracts.Entities.Pets;
 
-namespace Carbon.Application.World.Pets;
+namespace Carbon.Application.World.Players;
 
 /// <summary>What the owner of a pet is told in its next status, and whether one is due.</summary>
 internal sealed class PetNews

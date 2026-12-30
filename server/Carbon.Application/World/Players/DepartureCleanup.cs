@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Pets;
 using Carbon.Application.World.Treasure;
 
 namespace Carbon.Application.World.Players;
@@ -13,7 +12,7 @@ internal sealed class DepartureCleanup(
     TreasurePrize prizes,
     IBountyArrivals bounties,
     ICodexKeeping codexSaver,
-    PetSpawner pets,
+    IPetWithdrawal pets,
     Spectators spectators)
 {
     /// <summary>Pays what one player still has coming and lets go of them.</summary>

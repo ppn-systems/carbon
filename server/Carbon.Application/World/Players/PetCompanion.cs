@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Application.World.Pets;
+namespace Carbon.Application.World.Players;
 
 /// <summary>What the world remembers of one player's following pet, one part for each job; nothing here is saved.</summary>
 internal sealed class PetCompanion

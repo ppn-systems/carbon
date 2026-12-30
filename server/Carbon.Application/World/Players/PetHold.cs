@@ -2,7 +2,7 @@
 
 using Carbon.Simulation.ECS;
 
-namespace Carbon.Application.World.Pets;
+namespace Carbon.Application.World.Players;
 
 /// <summary>The monster a pet holds the attention of, and when it may do so again.</summary>
 internal sealed class PetHold
