@@ -22,35 +22,24 @@ internal sealed class OutpostStreamer(ChunkWorld2D world)
             return 0;
         }
 
-        int minX = minChunkX * Chunk2D.Size;
-        int minY = minChunkY * Chunk2D.Size;
-        int maxX = ((maxChunkX + 1) * Chunk2D.Size) - 1;
-        int maxY = ((maxChunkY + 1) * Chunk2D.Size) - 1;
-        (int firstX, int firstY) = OutpostResolver.CellOfTile(minX, minY);
-        (int lastX, int lastY) = OutpostResolver.CellOfTile(maxX, maxY);
-
+        GridRect loaded = GridRect.OfChunks(minChunkX, minChunkY, maxChunkX, maxChunkY);
+        SiteGrid grid = OutpostResolver.Grid;
         int placed = 0;
-        for (int cellY = firstY; cellY <= lastY; cellY++)
+        foreach ((int cellX, int cellY) in grid.CellsOver(loaded))
         {
-            for (int cellX = firstX; cellX <= lastX; cellX++)
+            if (!grid.CouldStandNear(cellX, cellY, loaded, OutpostLayouts.MaxReach) || _done.Contains(Chunk2D.PackKey(cellX, cellY)))
             {
-                if (!OutpostResolver.CouldStandNear(cellX, cellY, minX, minY, maxX, maxY, OutpostLayouts.MaxReach) ||
-                    _done.Contains(Chunk2D.PackKey(cellX, cellY)))
-                {
-                    continue;
-                }
-
-                OutpostSite site = outposts.GetCell(cellX, cellY);
-                if (site.Exists &&
-                    (site.TileX < minX - OutpostLayouts.MaxReach || site.TileX > maxX + OutpostLayouts.MaxReach ||
-                     site.TileY < minY - OutpostLayouts.MaxReach || site.TileY > maxY + OutpostLayouts.MaxReach))
-                {
-                    continue;
-                }
-
-                _ = _done.Add(Chunk2D.PackKey(cellX, cellY));
-                placed += OutpostMaterializer.Materialize(world, world.Generator.Structures, in site, touchedChunks);
+                continue;
             }
+
+            OutpostSite site = outposts.GetCell(cellX, cellY);
+            if (site.Exists && !loaded.Grown(OutpostLayouts.MaxReach).Contains(site.TileX, site.TileY))
+            {
+                continue;
+            }
+
+            _ = _done.Add(Chunk2D.PackKey(cellX, cellY));
+            placed += OutpostMaterializer.Materialize(world, world.Generator.Structures, in site, touchedChunks);
         }
 
         return placed;

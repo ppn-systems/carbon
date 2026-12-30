@@ -5,9 +5,9 @@ using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology.Rivers;
 using Carbon.Maps.Landmarks.Balloons;
+using Carbon.Maps.Landmarks.Places;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Hashing;
-using Carbon.Primitives.Math;
 using Carbon.Primitives.Random;
 
 namespace Carbon.Maps.Landmarks.Outposts;
@@ -27,12 +27,8 @@ public sealed class OutpostResolver
     /// <summary>The least distance from the first spawn in tiles.</summary>
     public const int SpawnClearance = 250;
 
-    /// <summary>The least distance from a village, a shrine, a balloon and a cave's mouth in tiles.</summary>
-    public const int SiteClearance = 48;
-
     private const float RiverClearance = 14f;
     private const int Candidates = 48;
-    private const int Span = CellTiles - (2 * CellMargin);
     private const int MaxCachedCells = 2048;
     private const ulong CandidateSalt = 0x4F5554504F535453UL; // "OUTPOSTS"
 
@@ -65,18 +61,8 @@ public sealed class OutpostResolver
         _spawn = spawn;
     }
 
-    /// <summary>Gets the cell of a world tile.</summary>
-    public static (int CellX, int CellY) CellOfTile(int tileX, int tileY) =>
-        (DeterministicMath.FloorDiv(tileX, CellTiles), DeterministicMath.FloorDiv(tileY, CellTiles));
-
-    /// <summary>Gets whether an outpost of the cell could stand within <paramref name="reach"/> tiles of the rectangle.</summary>
-    public static bool CouldStandNear(int cellX, int cellY, int minX, int minY, int maxX, int maxY, int reach)
-    {
-        long lowX = ((long)cellX * CellTiles) + CellMargin;
-        long lowY = ((long)cellY * CellTiles) + CellMargin;
-        return maxX >= lowX - reach && minX <= lowX + Span - 1 + reach &&
-            maxY >= lowY - reach && minY <= lowY + Span - 1 + reach;
-    }
+    /// <summary>Gets the cells the outposts stand by.</summary>
+    public static SiteGrid Grid => new(CellTiles, CellMargin);
 
     /// <summary>Gets the outpost of a cell, resolving it when it is not known.</summary>
     public OutpostSite GetCell(int cellX, int cellY) =>
@@ -89,8 +75,8 @@ public sealed class OutpostResolver
     /// <summary>Gets whether the tile is ground of an outpost. Allocation-free once the cell is known.</summary>
     public bool IsGround(int tileX, int tileY)
     {
-        (int cellX, int cellY) = CellOfTile(tileX, tileY);
-        if (!CouldStandNear(cellX, cellY, tileX, tileY, tileX, tileY, OutpostLayouts.MaxReach))
+        (int cellX, int cellY) = Grid.CellOfTile(tileX, tileY);
+        if (!Grid.CouldStandNear(cellX, cellY, GridRect.At(tileX, tileY), OutpostLayouts.MaxReach))
         {
             return false;
         }
@@ -108,7 +94,7 @@ public sealed class OutpostResolver
             return false;
         }
 
-        (int cellX, int cellY) = CellOfTile(tileX, tileY);
+        (int cellX, int cellY) = Grid.CellOfTile(tileX, tileY);
         OutpostSite site = this.GetCell(cellX, cellY);
         return !world.HasFallen(site.TileX, site.TileY);
     }
@@ -134,24 +120,20 @@ public sealed class OutpostResolver
     /// <summary>Gets whether an outpost stands nearer than <paramref name="distance"/> tiles to the tile.</summary>
     internal bool IsWithin(int tileX, int tileY, int distance)
     {
-        (int firstX, int firstY) = CellOfTile(tileX - distance, tileY - distance);
-        (int lastX, int lastY) = CellOfTile(tileX + distance, tileY + distance);
-        for (int cellY = firstY; cellY <= lastY; cellY++)
+        GridRect tile = GridRect.At(tileX, tileY);
+        foreach ((int cellX, int cellY) in Grid.CellsOver(tile.Grown(distance)))
         {
-            for (int cellX = firstX; cellX <= lastX; cellX++)
+            if (!Grid.CouldStandNear(cellX, cellY, tile, distance))
             {
-                if (!CouldStandNear(cellX, cellY, tileX, tileY, tileX, tileY, distance))
-                {
-                    continue;
-                }
+                continue;
+            }
 
-                OutpostSite site = this.GetCell(cellX, cellY);
-                long dx = site.TileX - (long)tileX;
-                long dy = site.TileY - (long)tileY;
-                if (site.Exists && (dx * dx) + (dy * dy) < (long)distance * distance)
-                {
-                    return true;
-                }
+            OutpostSite site = this.GetCell(cellX, cellY);
+            long dx = site.TileX - (long)tileX;
+            long dy = site.TileY - (long)tileY;
+            if (site.Exists && (dx * dx) + (dy * dy) < (long)distance * distance)
+            {
+                return true;
             }
         }
 
@@ -170,8 +152,7 @@ public sealed class OutpostResolver
         DeterministicRandom rng = new(SpatialHash.MixCell(_seed ^ CandidateSalt, cellX, cellY));
         for (int candidate = 0; candidate < Candidates; candidate++)
         {
-            int x = (cellX * CellTiles) + CellMargin + rng.NextInt(0, Span);
-            int y = (cellY * CellTiles) + CellMargin + rng.NextInt(0, Span);
+            (int x, int y) = Grid.Draw(cellX, cellY, ref rng);
             byte variant = (byte)rng.NextInt(0, 3);
             byte orientation = (byte)rng.NextInt(0, 8);
             if (this.Fits(x, y, out OutpostKind kind))
@@ -194,8 +175,8 @@ public sealed class OutpostResolver
             OutpostBiomes.TryGetKind(_tiles.SampleTile(x, y).Biome, out kind) &&
             _pad.Fits(x, y) &&
             _rivers.GetDistance(x, y) >= RiverClearance &&
-            !_landmarks.IsNearAny(x, y, SiteClearance) &&
-            !_caves.TryGetNearTile(x, y, SiteClearance, out _) &&
-            !_balloons.IsWithin(x, y, SiteClearance);
+            !_landmarks.IsNearAny(x, y, PlaceSites.SiteClearance) &&
+            !_caves.TryGetNearTile(x, y, PlaceSites.SiteClearance, out _) &&
+            !_balloons.IsWithin(x, y, PlaceSites.SiteClearance);
     }
 }

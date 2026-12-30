@@ -26,7 +26,7 @@ public sealed class SeaSites : PlaceSites
     public const int SpawnClearance = 200;
 
     /// <summary>The least distance between a wreck and a temple in tiles.</summary>
-    public const int SiteClearance = 96;
+    public new const int SiteClearance = 96;
 
     /// <summary>How far about the anchor every tile is Deep water: farther than any guard is leashed to.</summary>
     public const int DeepRadius = 18;

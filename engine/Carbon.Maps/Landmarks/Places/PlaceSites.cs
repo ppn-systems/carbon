@@ -3,7 +3,6 @@
 using System.Collections.Generic;
 using Carbon.Maps.Settlements;
 using Carbon.Primitives.Hashing;
-using Carbon.Primitives.Math;
 using Carbon.Primitives.Random;
 
 namespace Carbon.Maps.Landmarks.Places;
@@ -15,6 +14,9 @@ namespace Carbon.Maps.Landmarks.Places;
 /// </summary>
 public abstract class PlaceSites
 {
+    /// <summary>The least distance a place on land, or an outpost, keeps from the other sites in tiles.</summary>
+    public const int SiteClearance = 48;
+
     private const int MaxCachedCells = 2048;
 
     private readonly ulong _seed;
@@ -24,37 +26,18 @@ public abstract class PlaceSites
     {
         _seed = seed ^ salt;
         this.Kind = kind;
-        this.CellTiles = cellTiles;
-        this.CellMargin = cellMargin;
+        this.Grid = new SiteGrid(cellTiles, cellMargin);
         this.Reach = reach;
     }
 
     /// <summary>Gets the kind of the places.</summary>
     public PlaceKind Kind { get; }
 
-    /// <summary>Gets the edge of a cell in tiles.</summary>
-    public int CellTiles { get; }
-
-    /// <summary>Gets the tiles from every border of its cell a place keeps.</summary>
-    public int CellMargin { get; }
+    /// <summary>Gets the cells the places stand by.</summary>
+    public SiteGrid Grid { get; }
 
     /// <summary>Gets the farthest a piece of a place lies from its tile, in tiles.</summary>
     public int Reach { get; }
-
-    private int Span => this.CellTiles - (2 * this.CellMargin);
-
-    /// <summary>Gets the cell of a world tile.</summary>
-    public (int CellX, int CellY) CellOfTile(int tileX, int tileY) =>
-        (DeterministicMath.FloorDiv(tileX, this.CellTiles), DeterministicMath.FloorDiv(tileY, this.CellTiles));
-
-    /// <summary>Gets whether a place of the cell could stand within <paramref name="reach"/> tiles of the rectangle.</summary>
-    public bool CouldStandNear(int cellX, int cellY, int minX, int minY, int maxX, int maxY, int reach)
-    {
-        long lowX = ((long)cellX * this.CellTiles) + this.CellMargin;
-        long lowY = ((long)cellY * this.CellTiles) + this.CellMargin;
-        return maxX >= lowX - reach && minX <= lowX + this.Span - 1 + reach &&
-            maxY >= lowY - reach && minY <= lowY + this.Span - 1 + reach;
-    }
 
     /// <summary>Gets the place of a cell, resolving it when it is not known.</summary>
     public PlaceSite GetCell(int cellX, int cellY) =>
@@ -67,30 +50,26 @@ public abstract class PlaceSites
     /// <summary>Finds the nearest place within <paramref name="cellRadius"/> cells of a tile.</summary>
     public bool TryFindNearest(int fromX, int fromY, int cellRadius, out PlaceSite nearest) =>
         SiteSearch.TryFindNearest(
-            this.CellTiles, fromX, fromY, cellRadius, this.GetCell,
+            this.Grid.CellTiles, fromX, fromY, cellRadius, this.GetCell,
             static site => site.Exists ? (site.TileX, site.TileY) : null, out nearest);
 
     /// <summary>Gets whether a place of this kind stands nearer than <paramref name="distance"/> tiles to the tile.</summary>
     internal bool IsWithin(int tileX, int tileY, int distance)
     {
-        (int firstX, int firstY) = this.CellOfTile(tileX - distance, tileY - distance);
-        (int lastX, int lastY) = this.CellOfTile(tileX + distance, tileY + distance);
-        for (int cellY = firstY; cellY <= lastY; cellY++)
+        GridRect tile = GridRect.At(tileX, tileY);
+        foreach ((int cellX, int cellY) in this.Grid.CellsOver(tile.Grown(distance)))
         {
-            for (int cellX = firstX; cellX <= lastX; cellX++)
+            if (!this.Grid.CouldStandNear(cellX, cellY, tile, distance))
             {
-                if (!this.CouldStandNear(cellX, cellY, tileX, tileY, tileX, tileY, distance))
-                {
-                    continue;
-                }
+                continue;
+            }
 
-                PlaceSite site = this.GetCell(cellX, cellY);
-                long dx = site.TileX - (long)tileX;
-                long dy = site.TileY - (long)tileY;
-                if (site.Exists && (dx * dx) + (dy * dy) < (long)distance * distance)
-                {
-                    return true;
-                }
+            PlaceSite site = this.GetCell(cellX, cellY);
+            long dx = site.TileX - (long)tileX;
+            long dy = site.TileY - (long)tileY;
+            if (site.Exists && (dx * dx) + (dy * dy) < (long)distance * distance)
+            {
+                return true;
             }
         }
 
@@ -132,8 +111,7 @@ public abstract class PlaceSites
             DeterministicRandom rng = new(SpatialHash.MixCell(_seed, cellX, cellY));
             for (int candidate = 0; candidate < this.Candidates; candidate++)
             {
-                int x = (cellX * this.CellTiles) + this.CellMargin + rng.NextInt(0, this.Span);
-                int y = (cellY * this.CellTiles) + this.CellMargin + rng.NextInt(0, this.Span);
+                (int x, int y) = this.Grid.Draw(cellX, cellY, ref rng);
                 byte variant = (byte)rng.NextInt(0, 4);
                 if (this.TryFit(ref x, ref y, ref variant, pass))
                 {

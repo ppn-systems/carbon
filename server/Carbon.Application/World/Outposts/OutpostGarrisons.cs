@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Players;
 using Carbon.Maps.Data;
+using Carbon.Maps.Landmarks;
 using Carbon.Maps.Landmarks.Outposts;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Time;
@@ -195,17 +196,12 @@ internal sealed class OutpostGarrisons(
 
             Vector2 position = simulation.Entities.GetTransform(pair.Value.Entity).Position;
             (int x, int y) = TileSpace.TileOf(position, tileSize);
-            (int firstX, int firstY) = OutpostResolver.CellOfTile(x - reach, y - reach);
-            (int lastX, int lastY) = OutpostResolver.CellOfTile(x + reach, y + reach);
-            for (int cellY = firstY; cellY <= lastY; cellY++)
+            foreach ((int cellX, int cellY) in OutpostResolver.Grid.CellsOver(GridRect.At(x, y).Grown(reach)))
             {
-                for (int cellX = firstX; cellX <= lastX; cellX++)
+                if (outposts.TryPeekCell(cellX, cellY, out OutpostSite site) &&
+                    !_places.ContainsKey(TileKey.Pack(site.TileX, site.TileY)))
                 {
-                    if (outposts.TryPeekCell(cellX, cellY, out OutpostSite site) &&
-                        !_places.ContainsKey(TileKey.Pack(site.TileX, site.TileY)))
-                    {
-                        this.Add(in site);
-                    }
+                    this.Add(in site);
                 }
             }
         }

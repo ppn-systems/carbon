@@ -105,7 +105,7 @@ public sealed class SeaSiteTests(ITestOutputHelper output)
         IEnumerable<SeaSites> kinds = generator.Places.OfType<SeaSites>();
         foreach (SeaSites kind in backwards ? kinds.Reverse() : kinds)
         {
-            int cells = half / kind.CellTiles;
+            int cells = half / kind.Grid.CellTiles;
             for (int i = 0; i < 4 * cells * cells; i++)
             {
                 int at = backwards ? (4 * cells * cells) - 1 - i : i;
