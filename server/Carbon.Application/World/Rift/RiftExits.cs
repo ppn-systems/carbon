@@ -14,7 +14,7 @@ internal sealed class RiftExits(
     RiftReports reports,
     RiftBodies bodies,
     PlayerRegistry players,
-    ArenaWayHome wayHome)
+    ArenaWayHome wayHome) : IRiftAbandon
 {
     /// <summary>Takes a member out of the run; one who is here is told, made whole and sent home.</summary>
     public void Remove(RiftRun run, RiftMember member, RiftEndReason reason, RiftReward reward = default)

@@ -75,7 +75,6 @@ World.PlayerTrade <> World.Players
 World.Players <> World.Progression
 World.Players <> World.Quests
 World.Players <> World.Replication
-World.Players <> World.Rift
 World.Players <> World.Shrines
 World.Players <> World.StatusEffects
 World.Players <> World.Tower
