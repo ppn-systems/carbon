@@ -22,7 +22,7 @@ internal sealed class ConflictParts
             built.Ground.Shared.Spectators);
         this.DeathNotice = new(built.Ground.Outbound, built.Ground.ActorsByNetworkId, built.Ground.Tables, this.RevivalPrice);
         this.Death = new Death.PlayerDeath(
-            new Death.FallSettlement(built.Arena.Warfield, built.Defence.Duels, built.Arena.Tower.Fates, built.Arena.Rift.Fates),
+            new Death.FallSettlement(built.Arena.Warfield, built.Defence.Duels, (Death.IArenaFalls?)built.Arena.Tower.Fates ?? built.Arena.Rift.Fates),
             built.Hand.Protection,
             new Death.DeathEndings(built.Environment.Meals, built.Environment.Rest),
             built.Environment.FallenBody,
