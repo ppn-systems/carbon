@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Application.World.Construction;
 using Carbon.Maps.Building.Defence;
 using Carbon.AI.Components;
 using Carbon.Application.World.Actors;
@@ -11,7 +12,7 @@ using Carbon.Maps.Data;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 
-namespace Carbon.Application.World.Construction;
+namespace Carbon.Application.World.Siege;
 
 /// <summary>A chasing monster breaks the solid piece that stands between it and what it chases. Call under the world lock.</summary>
 internal sealed class SiegeBreaking(WorldSimulation simulation, BuildingGrid buildings, StructureStrikes strikes, float tileSize)

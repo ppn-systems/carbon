@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Combat;
+using Carbon.Application.World.Construction;
 using Carbon.Application.World.Defence;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.WorldBoss;
@@ -13,7 +14,7 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 
-namespace Carbon.Application.World.Construction;
+namespace Carbon.Application.World.Siege;
 
 /// <summary>A monster on a trap is hurt, and the trap wears out. Call on the tick, under the world lock.</summary>
 internal sealed class TrapBites(

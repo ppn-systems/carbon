@@ -21,6 +21,7 @@ using Carbon.Application.World.Combat;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Construction;
+using Carbon.Application.World.Siege;
 using Carbon.Maps.Building;
 using Carbon.Application.World.Creative;
 using Carbon.Application.World.Death;

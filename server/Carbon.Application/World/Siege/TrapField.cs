@@ -6,7 +6,7 @@ using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 
-namespace Carbon.Application.World.Construction;
+namespace Carbon.Application.World.Siege;
 
 /// <summary>The spike traps of the world and what they do. Call under the world lock.</summary>
 internal sealed class TrapField(BuildingGrid buildings, StructureCatalog catalog, float tileSize)

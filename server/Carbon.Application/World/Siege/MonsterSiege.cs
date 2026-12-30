@@ -10,7 +10,7 @@ using Carbon.Creatures.Components;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 
-namespace Carbon.Application.World.Construction;
+namespace Carbon.Application.World.Siege;
 
 /// <summary>Traps that hurt monsters and monsters that break structures (ADR-096).</summary>
 internal sealed class MonsterSiege(
