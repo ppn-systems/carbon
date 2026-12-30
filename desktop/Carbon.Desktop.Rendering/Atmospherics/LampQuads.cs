@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
 using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.OpenGL.Abstractions;
@@ -23,6 +22,12 @@ internal static class LampQuads
     private const float RingShare = 0.25f;
 
     private const float Faintest = 0.02f;
+
+    /// <summary>
+    /// The share of a light's brightness its one quad is drawn with in the light map; the lamp's falloff is divided by it,
+    /// so that the middle of a light adds up to one.
+    /// </summary>
+    internal const float LampShare = 0.70f;
 
     /// <summary>
     /// The side of one falloff in the glow texture, which holds the lamp's on the left and the plain ring's on the right:
@@ -70,7 +75,7 @@ internal static class LampQuads
         float strength = MathF.Pow(gloom, 1.1f);
         if (strength >= Faintest)
         {
-            DrawGlows(batch, glows, lights, strength, WorldLightingPass.LampShare);
+            DrawGlows(batch, glows, lights, strength, LampShare);
         }
     }
 

@@ -5,13 +5,13 @@ using System.Runtime.InteropServices;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.World.Passes;
+using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>Draws the figures that were collected, each when its depth comes.</summary>
-internal sealed class FiguresPainter(LoadedArt art, FiguresInView figures, ImpactPresenter impact, FestivalHatPainter hats)
+internal sealed class FiguresPainter(IFigureArt art, FiguresInView figures, ImpactPresenter impact, FestivalHatPainter hats)
 {
     public void DrawOwn(in WorldFrame frame, GeometryBatch batch, int index) =>
         art.Actors.DrawLocalEntity(batch, frame.World, figures.Entities[index], impact, frame.Feel, frame.Downed, frame.Plain, frame.Time);

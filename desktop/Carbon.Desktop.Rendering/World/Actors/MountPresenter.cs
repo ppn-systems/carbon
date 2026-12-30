@@ -28,7 +28,7 @@ internal static class MountPresenter
         bool side = scene.View == RigView.Side;
         if (scene.Departing)
         {
-            ActorFeedbackRenderer.DrawContactShadow(batch, scene.Origin, mount.ShadowRadius, 1f, scene.Alpha / 255f);
+            ContactShadow.Draw(batch, scene.Origin, mount.ShadowRadius, 1f, scene.Alpha / 255f);
         }
 
         MountDust.Draw(batch, scene.Origin + new Vector2(side ? -sign * 11f : -7f, 0f), side ? -sign : -1f, scene.HindDust);

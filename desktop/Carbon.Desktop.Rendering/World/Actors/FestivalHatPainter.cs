@@ -3,8 +3,8 @@
 using System.Numerics;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Festivals;
-using Carbon.Desktop.Rendering.World.Passes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Animation.Poses;
@@ -14,7 +14,7 @@ using Carbon.Graphics.Batching.Geometry;
 namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>The hats the monsters of a festival wear.</summary>
-internal sealed class FestivalHatPainter(LoadedArt art)
+internal sealed class FestivalHatPainter(IArtInUse art)
 {
     private static readonly ColorRgba s_hatRed = new(214, 40, 57, 255);
     private static readonly ColorRgba s_hatWhite = new(248, 250, 252, 255);

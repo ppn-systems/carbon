@@ -11,8 +11,8 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Fishing;
+using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Desktop.Rendering.World.Loot;
-using Carbon.Desktop.Rendering.World.Passes;
 using Carbon.Desktop.Rendering.World.Props;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
@@ -21,7 +21,7 @@ using Carbon.Simulation.World;
 namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>Collects the figures of a frame: the hero, the dying and the others in view, their glow and their feet.</summary>
-internal sealed class FiguresInView(LoadedArt art, LootDropTracker loot, ImpactPresenter impact, GrassBend grass)
+internal sealed class FiguresInView(IFigureArt art, LootDropTracker loot, ImpactPresenter impact, GrassBend grass) : IDepthSource
 {
     private const float Margin = 64f;
 

@@ -18,11 +18,6 @@ internal static class ActorFeedbackRenderer
     /// <summary>Peak alpha of an actor's sun shadow at full noon opacity.</summary>
     private const float SunShadowDarkness = 72f;
 
-    private const float ContactWidth = 1.15f;
-    private const float ContactInnerAlpha = 110f;
-    private const float ContactOuterAlpha = 55f;
-
-    private static readonly ColorRgba s_contact = new(10, 14, 23);
 
     /// <summary>
     /// An actor's shadow: a flat contact ellipse in two hard steps under the feet (always, so actors stay grounded at
@@ -33,20 +28,7 @@ internal static class ActorFeedbackRenderer
     {
         float smooth = MathF.Sqrt(Math.Clamp(jumpHeight / 26f, 0f, 1f));
         SunShadow.Draw(batch, in sun, footPos, radius * 0.82f * (1f - (0.38f * smooth)), bodyHeight, SunShadowDarkness * (1f - (0.30f * smooth)));
-        DrawContactShadow(batch, footPos, radius, 1f - (0.38f * smooth), 1f - (0.50f * smooth));
-    }
-
-    /// <summary>The contact shadow alone, for anything that stands on the ground.</summary>
-    public static void DrawContactShadow(GeometryBatch batch, Vector2 footPos, float radius, float scale = 1f, float strength = 1f)
-    {
-        float rx = radius * ContactWidth * scale;
-        PixelGround.SteppedDisk(
-            batch,
-            footPos + new Vector2(0f, 1f),
-            rx,
-            rx * PixelGround.Flatten,
-            s_contact.WithAlpha((byte)MathF.Round(ContactInnerAlpha * strength)),
-            s_contact.WithAlpha((byte)MathF.Round(ContactOuterAlpha * strength)));
+        ContactShadow.Draw(batch, footPos, radius, 1f - (0.38f * smooth), 1f - (0.50f * smooth));
     }
 
     public static ColorRgba ResolveRestRingColor(RestMode mode, float animTime)

@@ -7,9 +7,10 @@ using Carbon.Contracts.Maps.Shrines;
 using Carbon.Desktop.Abstractions.World.Travel;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Composition.Passes;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Desktop.Rendering.World.Loot;
-using Carbon.Desktop.Rendering.World.Passes;
 using Carbon.Desktop.Rendering.World.Props;
 using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Desktop.Rendering.World.Weathering;
@@ -115,7 +116,7 @@ public sealed class SpentShrineTests
     {
         RecordingWorldSession session = Session(spent);
         PropImpactPresenter impacts = new(new CombatFeedbackTracker(), new ImpactPresenter(), s_art, new LootDropTracker());
-        PropsInView props = new(new(s_art, new LootDropTracker()), impacts);
+        PropsInView props = new(new LoadedArt(s_art, new LootDropTracker()), impacts);
         WorldFrame frame = Frame(session);
         List<PointLight> lights = [];
         props.Collect(in frame, default, 1.5f);

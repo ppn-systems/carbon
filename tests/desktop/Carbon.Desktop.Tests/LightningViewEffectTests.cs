@@ -2,13 +2,13 @@
 
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Composition;
 using Carbon.Desktop.Tests.Fakes;
 using System.Numerics;
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 using FluentAssertions;

@@ -4,8 +4,8 @@ using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Desktop.Rendering.World.Loot;
-using Carbon.Desktop.Rendering.World.Passes;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -17,7 +17,7 @@ namespace Carbon.Desktop.Rendering.Overlays;
 /// Screen-space overhead overlay renderer for monster/NPC/player health plates (with smooth ghost-damage trails
 /// and rank badges), compact entity namepills, prop durability meters, and floating combat numbers (SRP).
 /// </summary>
-internal sealed class WorldEntityOverlayRenderer(LootDropTracker loot, LoadedArt art, CombatFeedbackTracker feedback)
+internal sealed class WorldEntityOverlayRenderer(LootDropTracker loot, IArtInUse art, CombatFeedbackTracker feedback)
 {
     private readonly OverlayLayout _layout = new(new LootLabelLayout(loot));
 

@@ -6,7 +6,7 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Overlays;
-using Carbon.Desktop.Rendering.World.Passes;
+using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Desktop.VectorArt.Rendering;
@@ -17,7 +17,7 @@ using Carbon.Maps.Props;
 namespace Carbon.Desktop.Rendering.World.Props;
 
 /// <summary>Collects the props of a frame: what stands, falls, is left broken or shows its durability, and what glows.</summary>
-internal sealed class PropsInView(LoadedArt art, PropImpactPresenter impacts)
+internal sealed class PropsInView(IArtInUse art, PropImpactPresenter impacts) : IDepthSource
 {
     private const float Margin = 96f;
     private const float BarShownWithin = 256f;

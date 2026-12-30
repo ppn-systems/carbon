@@ -1,16 +1,4 @@
 # ADR-216: the pairs of areas of Carbon.Desktop.Rendering that still name each other. The list only shrinks.
-Atmospherics <> World
-Atmospherics <> World.Structures
-Atmospherics <> World.Underground
-Atmospherics <> World.Weathering
-Overlays <> World.Passes
-World <> World.Festivals
-World <> World.Passes
-World.Actors <> World.Passes
-World.Passes <> World.Props
-World.Passes <> World.SeaPlaces
-World.Passes <> World.Structures
-World.Passes <> World.Weathering
 World.Structures <> World.Terrain
 World.Terrain <> World.Underground
 World.Terrain <> World.Weathering

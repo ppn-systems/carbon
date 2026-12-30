@@ -7,7 +7,7 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Rendering.Cells;
 using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.World.Passes;
+using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building.Structures;

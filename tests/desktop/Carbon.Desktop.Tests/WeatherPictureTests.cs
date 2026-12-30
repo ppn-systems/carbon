@@ -10,6 +10,7 @@ using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Camera;
+using Carbon.Desktop.Rendering.Composition;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Desktop.Tests.Fakes;

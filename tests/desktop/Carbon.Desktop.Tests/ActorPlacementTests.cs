@@ -2,6 +2,7 @@
 
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Composition.Passes;
 using Carbon.Desktop.Rendering.World.Actors.Motion;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
@@ -23,8 +24,8 @@ using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Desktop.Rendering.World.Loot;
-using Carbon.Desktop.Rendering.World.Passes;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Props;
 using Carbon.Desktop.Rendering.World.Weathering;

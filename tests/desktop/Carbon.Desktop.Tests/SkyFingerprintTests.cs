@@ -7,6 +7,7 @@ using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Composition;
 using FluentAssertions;
 using Xunit;
 

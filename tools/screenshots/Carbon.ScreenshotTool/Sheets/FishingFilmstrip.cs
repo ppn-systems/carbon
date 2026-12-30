@@ -5,7 +5,6 @@ using System.Numerics;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
@@ -240,7 +239,7 @@ internal sealed class FishingFilmstrip : IShowcaseSheet
         GeometryBatch geom = surface.Geometry;
         VectorArtLibrary art = surface.Art;
         CastPose pose = CastPoser.Of(in scene, foot);
-        ActorFeedbackRenderer.DrawContactShadow(geom, foot, 9f);
+        ContactShadow.Draw(geom, foot, 9f);
         HeldTip tip = new();
         VectorRigRenderer.DrawEntityRig(
             geom, hero, foot, scene.Shows ? scene.Facing : direction, pose.Clip ?? "idle", 0.2f, isNormalized: false,

@@ -8,7 +8,7 @@ using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Rendering.Capture;
-using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Rendering.Composition;
 
 namespace Carbon.Desktop.Scenes.InWorld;
 

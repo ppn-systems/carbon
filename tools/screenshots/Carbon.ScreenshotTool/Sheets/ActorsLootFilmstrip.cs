@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.VectorArt;
@@ -90,7 +91,7 @@ internal sealed class ActorsLootFilmstrip : IShowcaseSheet
                 ActorVisualEffectMask effects = s_statuses[col].Effects;
                 Vector2 foot = new((LabelWidth + (col * StatusColumn) + 40f) / Zoom, (StatusY + (frame * StatusRow) + 112f) / Zoom);
                 ActorFooting footing = new(foot, 7f, 7f, hero.WorldHeight, 0f, false, null, default, null, default);
-                ActorFeedbackRenderer.DrawContactShadow(geom, foot, footing.Radius);
+                ContactShadow.Draw(geom, foot, footing.Radius);
                 GroundMarkerRenderer.DrawStatusRings(geom, in footing, effects, time, reduceFlashes: false);
                 ActorStatusPainter.DrawBehind(geom, foot, footing.Radius, footing.Height, SignLevels.Whole(effects), time, 3UL);
                 VectorRigRenderer.DrawEntityRig(geom, hero, foot, Direction8.South, "idle", 0.3f, isNormalized: false);

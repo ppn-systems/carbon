@@ -21,9 +21,9 @@ using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Composition;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.PostProcessing;
-using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.Rendering.World.Structures;
@@ -44,7 +44,7 @@ namespace Carbon.Desktop.Tests;
 public sealed class FireLightTests
 {
     private const float TileSize = 32f;
-    private const float LightMapShare = WorldLightingPass.LampShare;
+    private const float LightMapShare = LampQuads.LampShare;
     private const float LowShare = 0.45f;
 
     // The grey stone the hub and the villages are paved with.
@@ -323,8 +323,8 @@ public sealed class FireLightTests
         ground.Should().Contain(v => IsFlame(v), "the ground of the sky draws the flames");
         overlay.Should().NotContain(v => IsFlame(v));
         string root = DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory);
-        string hub = await File.ReadAllTextAsync(Path.Combine(root, "desktop", "Carbon.Desktop.Rendering", "World", "WorldSceneRenderer.cs"), CancellationToken.None);
-        string land = await File.ReadAllTextAsync(Path.Combine(root, "desktop", "Carbon.Desktop.Rendering", "World", "Passes", "LandPass.cs"), CancellationToken.None);
+        string hub = await File.ReadAllTextAsync(Path.Combine(root, "desktop", "Carbon.Desktop.Rendering", "Composition", "WorldSceneRenderer.cs"), CancellationToken.None);
+        string land = await File.ReadAllTextAsync(Path.Combine(root, "desktop", "Carbon.Desktop.Rendering", "Composition", "Passes", "LandPass.cs"), CancellationToken.None);
         land.Should().Contain("sky.Ground.Draw(");
         int figures = hub.IndexOf("_standing.Draw(", StringComparison.Ordinal);
         figures.Should().BeGreaterThan(hub.IndexOf("_land.Draw(", StringComparison.Ordinal));

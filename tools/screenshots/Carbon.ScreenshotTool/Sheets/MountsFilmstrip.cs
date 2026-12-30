@@ -205,7 +205,7 @@ internal sealed class MountsFilmstrip : IShowcaseSheet
                 break;
         }
 
-        ActorFeedbackRenderer.DrawContactShadow(geom, foot, mount.ShadowRadius);
+        ContactShadow.Draw(geom, foot, mount.ShadowRadius);
         MountPresenter.DrawBehind(geom, in scene);
         if (hero is not null)
         {

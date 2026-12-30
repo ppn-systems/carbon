@@ -396,7 +396,7 @@ public sealed class ActorsAndLootTests
     public void DangerZones_AreDrawnBeforeEveryBody()
     {
         string world = Path.Combine(DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory), "desktop", "Carbon.Desktop.Rendering", "World");
-        string scene = File.ReadAllText(Path.Combine(world, "WorldSceneRenderer.cs"));
+        string scene = File.ReadAllText(Path.Combine(world, "..", "Composition", "WorldSceneRenderer.cs"));
 
         int ground = scene.IndexOf("_ground.DrawActors(", StringComparison.Ordinal);
         int bodies = scene.IndexOf("_standing.Draw(", StringComparison.Ordinal);
