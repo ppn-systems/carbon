@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Replication;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Raycast;
-using Carbon.Application.World.Combat;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
@@ -16,7 +16,7 @@ using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 using System.Numerics;
 
-namespace Carbon.Application.World.Bouts;
+namespace Carbon.Application.World.Combat;
 
 /// <summary>The strike of one fighter of a bout (ADR-084, ADR-097) on another. Call under the world lock.</summary>
 internal sealed class BoutStrike(

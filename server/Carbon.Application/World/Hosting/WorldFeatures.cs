@@ -15,7 +15,6 @@ using Carbon.Abstractions.Social;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Hosting.Composition;
 using Carbon.Application.World.Bounties;
-using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Caverns;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Combat;

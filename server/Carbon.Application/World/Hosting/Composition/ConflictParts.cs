@@ -3,7 +3,6 @@
 using System;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Actions;
-using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Death;
 using Carbon.Application.World.StatusEffects;
@@ -36,7 +35,7 @@ internal sealed class ConflictParts
                 built.Character.Changes, this.Spectators));
 
         Bouts.BoutDefeat defeat = new(built.Defence.Duels, built.Arena.Warfield);
-        this.BoutStrikes = new Bouts.BoutStrike(
+        this.BoutStrikes = new BoutStrike(
             built.Ground.Simulation, built.Ground.ChunkWorld.Physics, built.Character.CombatAnnouncer, built.Character.EnchantHooks,
             built.Character.IncomingDamage, built.Ground.Clock, defeat);
         EatenMeal eaten = new(
