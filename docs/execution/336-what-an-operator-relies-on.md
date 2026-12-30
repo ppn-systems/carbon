@@ -12,7 +12,7 @@
 > - Part 1: `desktop/Carbon.Desktop.Networking/Singleplayer/{LocalWorld,LocalHostShutdown}.cs` and their tests
 > - Both: `server/Carbon.Infrastructure/Persistence/**`, `tests/server/Carbon.Host.Tests/**`, `tests/engine/{Carbon.Maps.Tests,Carbon.Economy.Tests}/**`, `tests/shared/**`, `tests/architecture/Carbon.Architecture.Tests/**`
 > - Both: `docs/technical/persistence.md`, `docs/technical/server-settings.md`, `docs/technical/server-operations.md`, `docs/social/auction-house.md`, `docs/social/mail.md`, `docs/adr/ADR-175-*.md`, `docs/adr/{ADR-077,ADR-086,ADR-103,ADR-110,ADR-128}*.md` (one dated line each)
-> - Caller edits only: `server/Carbon.Application/World/Inventory/InventoryService.cs`, `server/Carbon.Application/World/Hosting/Composition/**`, `server/Carbon.Application/World/AuthoritativeWorldDependencies.cs`, `server/Carbon.Application/World/Farming/PlotImport.cs`, `server/Carbon.Application/Auction/AuctionService.cs`, `tests/desktop/Carbon.Desktop.Tests/**`, `tools/load-bots/**`
+> - Caller edits only: `server/Carbon.Application/World/Inventory/InventoryService.cs`, `server/Carbon.Application/World/Hosting/Composition/**`, `server/Carbon.Application/World/Hosting/AuthoritativeWorldDependencies.cs`, `server/Carbon.Application/World/Farming/PlotImport.cs`, `server/Carbon.Application/Auction/AuctionService.cs`, `tests/desktop/Carbon.Desktop.Tests/**`, `tools/load-bots/**`
 
 ## Context
 

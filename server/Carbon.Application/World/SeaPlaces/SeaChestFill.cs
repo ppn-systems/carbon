@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Storage;
 using Carbon.Economy.Treasure;
 using Carbon.Maps.Building.Storage;
@@ -18,7 +17,7 @@ internal sealed class SeaChestFill(
     SeaChestRoll roll,
     SeaGoldBurst burst,
     ChestContents chests,
-    WorldPersistenceFlusher flusher,
+    DirtyChunks unsaved,
     IWorldClock clock,
     TimeProvider time,
     float tileSize)
@@ -27,7 +26,7 @@ internal sealed class SeaChestFill(
     {
         (int x, int y) = place.Sites.ChestTile(place.Site);
         long now = time.GetUtcNow().ToUnixTimeMilliseconds();
-        flusher.MarkTileDirty(x, y);
+        unsaved.MarkTileDirty(x, y);
         Span<StoredItemSlot> held = stackalloc StoredItemSlot[SeaChestRoll.MaxStacks];
         if (!chests.CanFill(x, y) || !roll.TryRoll(place, x, y, clock.CurrentTick, held, out int count, out long gold))
         {

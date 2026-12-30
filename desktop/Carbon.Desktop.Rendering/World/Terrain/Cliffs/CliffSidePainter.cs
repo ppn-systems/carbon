@@ -49,7 +49,7 @@ internal static class CliffSidePainter
         float outer = isEast ? edge : edge - (2f * P);
         builder.AddRectangle(new RectangleF(outer, y, 2f * P, height), s_near);
         builder.AddRectangle(new RectangleF(isEast ? edge + (2f * P) : edge - (3f * P), y, P, height), s_far);
-        builder.AddRectangle(new RectangleF(isEast ? edge - Width : edge, y, Width, height), CliffRock.Mix(rock.Base, rock.Seam, 0.55f));
+        builder.AddRectangle(new RectangleF(isEast ? edge - Width : edge, y, Width, height), ColorRgba.MixKeepingAlpha(rock.Base, rock.Seam, 0.55f));
 
         for (int k = CliffCourse.First(y); CliffCourse.Start(k, line, salt) < y + height; k++)
         {

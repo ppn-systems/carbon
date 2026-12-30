@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 
 namespace Carbon.Application.World.Hosting.Composition;
@@ -9,7 +10,7 @@ internal sealed class LifecycleParts
 {
     public LifecycleParts(WorldBlueprint built)
     {
-        this.Saves = SavesOf(built, out Persistence.SaveSoon soon);
+        this.Saves = SavesOf(built, out SaveSoon soon);
         built.Character.LateSaves.Set(soon);
         this.Reload = new WorldReload(
             built.Ground.Tables, built.Character.EnchantHooks, built.Character.ArchetypeByMonsterId, built.Character.Needs, built.Ground.Players, built.Character.DerivedStats, built.Character.StatusEffects, built.Character.MonsterHits,
@@ -97,7 +98,7 @@ internal sealed class LifecycleParts
     internal Persistence.TransferredPlayerFlush TransferredPlayerFlush { get; }
 
     // The order of a save and the two that run it in the world's save turn.
-    private static Persistence.WorldSaveService SavesOf(WorldBlueprint built, out Persistence.SaveSoon soon)
+    private static Persistence.WorldSaveService SavesOf(WorldBlueprint built, out SaveSoon soon)
     {
         Persistence.BagsWithOwed bags = new(
             built.Ground.Players, built.Character.SaveQueue, built.Ground.Flusher, built.Character.Owed, built.Ground.Clock);
@@ -106,7 +107,7 @@ internal sealed class LifecycleParts
             new(built.Station.TraderSales, built.Character.Earnings, bags, built.Character.Exchanges, built.Character.Owed),
             new(built.Gate, built.Character.TreasureLedger, built.Arena.Rift.Saves, built.Character.SaveQueue, built.Character.Exchanges, built.Ground.Flusher),
             bags);
-        soon = new(built.Gate, built.Station.SaveTurns, order, built.Ground.Logger);
+        soon = new(built.Gate, built.Station.SaveTurns, order.SaveAsync, built.Ground.Logger);
         return new(built.Gate, built.Station.SaveTurns, order, built.Character.Owed, built.Ground.Flusher);
     }
 }

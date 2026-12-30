@@ -20,20 +20,14 @@ internal readonly record struct CliffRock(ColorRgba Base, ColorRgba Lit, ColorRg
 
     public static CliffRock For(BiomeKind biome, IVectorArtLibrary? art) =>
         art is not null && art.TryGetBiome((byte)biome, out CompiledBiomeArt? biomeArt)
-            ? From(Mix(biomeArt.CliffBase, s_stone.Base, StoneInTheRock), biomeArt.CliffShadow)
+            ? From(ColorRgba.MixKeepingAlpha(biomeArt.CliffBase, s_stone.Base, StoneInTheRock), biomeArt.CliffShadow)
             : s_stone;
-
-    public static ColorRgba Mix(ColorRgba from, ColorRgba to, float t) => new(
-        (byte)(from.R + ((to.R - from.R) * t)),
-        (byte)(from.G + ((to.G - from.G) * t)),
-        (byte)(from.B + ((to.B - from.B) * t)),
-        from.A);
 
     public static ColorRgba Scale(ColorRgba c, float by) => new(
         (byte)Math.Min(255f, c.R * by), (byte)Math.Min(255f, c.G * by), (byte)Math.Min(255f, c.B * by), c.A);
 
     private static CliffRock From(ColorRgba face, ColorRgba shadow) => new(
         face,
-        Mix(face, new ColorRgba(255, 232, 188, 255), 0.2f),
-        Mix(shadow, new ColorRgba(32, 30, 62, 255), 0.18f));
+        ColorRgba.MixKeepingAlpha(face, new ColorRgba(255, 232, 188, 255), 0.2f),
+        ColorRgba.MixKeepingAlpha(shadow, new ColorRgba(32, 30, 62, 255), 0.18f));
 }

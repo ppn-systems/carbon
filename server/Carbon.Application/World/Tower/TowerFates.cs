@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Death;
 using System;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Adventures.Towers;
@@ -7,10 +8,10 @@ using Carbon.Contracts.Adventures.Towers;
 namespace Carbon.Application.World.Tower;
 
 /// <summary>What the rest of the tower world does to a climber's run. Call under the world lock.</summary>
-internal sealed class TowerFates(TowerRuns runs, TowerRunEnds ends, TowerClimbers climbers) : ITowerAbandon
+internal sealed class TowerFates(TowerRuns runs, TowerRunEnds ends, TowerClimbers climbers) : ITowerAbandon, IArenaFalls
 {
     /// <summary>ADR-095 D4: a climber never stays dead and loses nothing; the run is lost.</summary>
-    public void DieInTowerLocked(PlayerState victim)
+    public void FallLocked(PlayerState victim)
     {
         climbers.Restore(victim);
         victim.HasPendingAttack = false;

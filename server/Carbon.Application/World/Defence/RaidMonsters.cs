@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using Carbon.Application.World.Actors;
+using Carbon.Application.World.Grounds;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;

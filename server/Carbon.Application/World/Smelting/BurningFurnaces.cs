@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Application.World.Core;
 using Carbon.Maps.Data;
 using System.Collections.Generic;
-using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Maps.Building.Furnaces;
@@ -17,12 +17,12 @@ namespace Carbon.Application.World.Smelting;
 /// door state (ADR-053 D3, D6). The order is kept by the tick's walk backwards with swap-removal. Call under the world lock.
 /// </summary>
 internal sealed class BurningFurnaces(
-    ChunkWorld2D chunkWorld, AreaOfInterest area, OutboundTickBuffer outbound, WorldPersistenceFlusher flusher)
+    ChunkWorld2D chunkWorld, AreaOfInterest area, OutboundTickBuffer outbound, DirtyChunks unsaved)
 {
     private readonly ChunkWorld2D _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
     private readonly AreaOfInterest _area = area ?? throw new ArgumentNullException(nameof(area));
     private readonly OutboundTickBuffer _outbound = outbound ?? throw new ArgumentNullException(nameof(outbound));
-    private readonly WorldPersistenceFlusher _flusher = flusher ?? throw new ArgumentNullException(nameof(flusher));
+    private readonly DirtyChunks _unsaved = unsaved ?? throw new ArgumentNullException(nameof(unsaved));
     private readonly List<long> _order = new(64);
     private readonly HashSet<long> _set = new(64);
 
@@ -83,7 +83,7 @@ internal sealed class BurningFurnaces(
     // The lit state is saved with the chunk and sent to the players near the furnace.
     private void Replicate(int tileX, int tileY)
     {
-        _flusher.MarkTileDirty(tileX, tileY);
+        _unsaved.MarkTileDirty(tileX, tileY);
         (int offset, int count) = _area.AppendTileRecipients(tileX, tileY);
         if (count > 0)
         {

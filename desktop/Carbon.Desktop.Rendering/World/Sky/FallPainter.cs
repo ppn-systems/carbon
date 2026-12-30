@@ -51,10 +51,10 @@ internal sealed class FallPainter
         // The light map darkens the night; the water only loses its glare.
         float dim = night * 0.25f;
         ColorRgba deep = new(0x3C, 0x8C, 0xC8);
-        _colors[FallShape.Water - 1] = CellColors.Mix(new(0x5C, 0xB6, 0xE4, 0xF4), deep, dim);
-        _colors[FallShape.Light - 1] = CellColors.Mix(new(0xA4, 0xE0, 0xF6, 0xF4), deep, dim);
-        _colors[FallShape.Foam - 1] = CellColors.Mix(new(0xF4, 0xFD, 0xFF), deep, dim);
-        _colors[FallShape.Deep - 1] = CellColors.Mix(new(0x44, 0x94, 0xD0, 0xF4), deep, dim);
+        _colors[FallShape.Water - 1] = ColorRgba.MixAllChannels(new(0x5C, 0xB6, 0xE4, 0xF4), deep, dim);
+        _colors[FallShape.Light - 1] = ColorRgba.MixAllChannels(new(0xA4, 0xE0, 0xF6, 0xF4), deep, dim);
+        _colors[FallShape.Foam - 1] = ColorRgba.MixAllChannels(new(0xF4, 0xFD, 0xFF), deep, dim);
+        _colors[FallShape.Deep - 1] = ColorRgba.MixAllChannels(new(0x44, 0x94, 0xD0, 0xF4), deep, dim);
     }
 
     // One column, a run of one tone at a time.

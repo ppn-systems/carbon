@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Defence;
+using Carbon.Application.World.Duels;
 using Carbon.Maps.Building.Defence;
 
 namespace Carbon.Application.World.Hosting.Composition;
@@ -15,7 +16,7 @@ internal sealed class DefenceParts
             built.Character.BagLocks.TradesOrIsHeld, built.Character.Blocks);
         Duels.DuelRing ring = new(built.Ground.Simulation, built.Character.Proximity, built.Dependencies.TileSize);
         Duels.DuelHold hold = new(
-            built.Ground.Simulation, built.Character.StatusEffects, new Bouts.DuelReadying(built.Environment.Interruption, built.Hand.Mounts));
+            built.Ground.Simulation, built.Character.StatusEffects, new DuelReadying(built.Environment.Interruption, built.Hand.Mounts));
         Duels.DuelAnnouncer duelAnnouncer = new(built.Ground.Players, built.Ground.Outbound, built.Ground.Clock, built.Dependencies.TileSize, built.Dependencies.TickRate);
         Duels.DuelEnding ending = new(duels, hold, duelAnnouncer, built.Character.AchievementRecorder);
         this.Duels = new Duels.DuelService(built.Ground.Players, built.Ground.Clock, duels, new Duels.DuelRequests(duels, duelPair, ring, hold, ending, duelAnnouncer, built.Dependencies.TickRate),
@@ -26,7 +27,7 @@ internal sealed class DefenceParts
         DefenceRules raidRules = built.Dependencies.StructureCatalog.Rules.Defence;
         this.RaidDefenders = new(built.Ground.Players, built.Ground.Simulation, built.Settlement.Defence, built.Ground.BuildRights.Table, raidRules, built.Dependencies.TileSize);
         Defence.GuardPosts posts = new(built.Ground.ChunkWorld);
-        Defence.RaidMarks raidMarks = new(built.Ground.ChunkWorld, built.Ground.Flusher, built.Settlement.Defence, raidRules, built.Ground.Clock, built.Dependencies.TickRate);
+        Defence.RaidMarks raidMarks = new(built.Ground.ChunkWorld, built.Ground.DirtyChunks, built.Settlement.Defence, raidRules, built.Ground.Clock, built.Dependencies.TickRate);
         Defence.RaidStatus raidStatus = new(built.Ground.Outbound, built.Ground.Players, this.RaidDefenders, posts);
         Defence.OwedHorns owedHorns = new(raidMarks, built.Ground.Players, built.Character.BagLocks, built.Character.Changes, built.Ground.RewardDelivery, built.Ground.Tables, raidStatus);
         Defence.RaidWaves raidWaves = new(built.Ground.Simulation, built.Ground.ChunkWorld, built.Creature.Creatures, built.Creature.CreatureCatalog, built.Ground.Entropy, built.Ground.Clock, built.Dependencies.TileSize);
@@ -34,7 +35,7 @@ internal sealed class DefenceParts
         Defence.RaidSiege raidSiege = new(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.ChunkWorld, built.Building.Strikes, built.Settlement.Defence, built.Dependencies.TileSize);
         Defence.RaidRuins raidRuins = new(built.Settlement.Defence, built.Building.Restoration, built.Station.FurnaceRebuild, built.Field.Fields?.Built);
         Defence.RaidReward raidReward = new(built.Ground.Players, this.RaidDefenders, built.Character.PlayerDeeds,
-            new Commerce.DefenceRewardDrop(built.Ground.Entropy, built.Ground.Clock, built.Ground.Tables, built.Character.Throws),
+            new DefenceRewardDrop(built.Ground.Entropy, built.Ground.Clock, built.Ground.Tables, built.Character.Throws),
             built.Dependencies.TileSize);
         Defence.RaidEnd raidEnd = new(raidMonsters, built.Settlement.Defence, raidRuins, raidMarks, raidStatus, raidReward);
         this.RaidRecovery = new Defence.RaidRecovery(built.Ground.ChunkWorld, built.Settlement.Defence, raidRuins, raidMarks, owedHorns);

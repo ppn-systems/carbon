@@ -68,7 +68,7 @@ internal static class ArmorFinish
         ColorRgba c = EnchantAuraStyles.GetColour(aura.Kind, fxTime);
         float pulse = 0.5f + (0.5f * System.MathF.Sin(fxTime * 3f));
         ColorRgba core = EnchantAuraStyles.Core(c);
-        return new ColorRgba((byte)(c.R + ((core.R - c.R) * pulse)), (byte)(c.G + ((core.G - c.G) * pulse)), (byte)(c.B + ((core.B - c.B) * pulse)), 255);
+        return ColorRgba.MixOpaque(c, core, pulse);
     }
 
     // Above 1 the colour is lifted toward white by the excess; below 1 it is darkened.

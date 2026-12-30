@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Application.World.Core;
 using Carbon.Simulation.ECS;
 
 namespace Carbon.Application.World.Projectiles;
@@ -20,5 +21,5 @@ internal readonly record struct ProjectileState(
     bool IsWeaponShot = false,
     uint BoutId = 0U,
     Carbon.Progression.Characters.DamageKind DamageKind = Carbon.Progression.Characters.DamageKind.Physical,
-    Combat.MonsterBlow? Blow = null,
+    MonsterBlow? Blow = null,
     Vector2? Shooter = null);

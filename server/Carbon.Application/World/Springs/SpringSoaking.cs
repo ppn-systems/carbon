@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Needs;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Duels;
@@ -23,7 +24,7 @@ internal sealed class SpringSoaking(
     PlayerVehicles vehicles,
     OutboundTickBuffer outbound,
     SoakClock time,
-    SpringEase ease)
+    SpringEase ease) : IBlowBreaks
 {
     /// <summary>How long a bather stands still.</summary>
     public const uint Seconds = 10;

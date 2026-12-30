@@ -53,12 +53,14 @@ internal static class SkillGlyphRenderer
     {
         float brightness = ready ? 1f : DimmedBrightness;
         ColorRgba middle = Scale(accent, brightness);
-        ColorRgba light = Scale(tier >= 3 ? s_masterLight : Mix(accent, s_warm, 0.55f), brightness);
-        ColorRgba dark = Scale(Mix(accent, s_cool, 0.5f), brightness);
+        ColorRgba light = Scale(tier >= 3 ? s_masterLight : ColorRgba.MixOpaque(accent, s_warm, 0.55f), brightness);
+        ColorRgba dark = Scale(ColorRgba.MixOpaque(accent, s_cool, 0.5f), brightness);
         ColorRgba outline = s_outline;
         if (white > 0f)
         {
-            (middle, light, dark) = (Mix(middle, s_white, white), Mix(light, s_white, white), Mix(dark, s_white, white));
+            middle = ColorRgba.MixOpaque(middle, s_white, white);
+            light = ColorRgba.MixOpaque(light, s_white, white);
+            dark = ColorRgba.MixOpaque(dark, s_white, white);
         }
 
         int cell = CellPixels(scale);
@@ -124,12 +126,6 @@ internal static class SkillGlyphRenderer
             ? new ColorRgba(r, g, b, 255)
             : fallback;
     }
-
-    private static ColorRgba Mix(ColorRgba a, ColorRgba b, float t) => new(
-        (byte)(a.R + ((b.R - a.R) * t)),
-        (byte)(a.G + ((b.G - a.G) * t)),
-        (byte)(a.B + ((b.B - a.B) * t)),
-        255);
 
     private static ColorRgba Scale(ColorRgba color, float brightness) => new(
         (byte)(color.R * brightness),

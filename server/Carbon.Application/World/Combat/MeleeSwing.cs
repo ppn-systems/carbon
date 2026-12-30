@@ -2,10 +2,10 @@
 
 using System;
 using System.Numerics;
-using Carbon.Application.World.Actions;
+using Carbon.Application.World.Construction;
 using Carbon.Application.World.Core;
+using Carbon.Application.World.Gear;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Props;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Items.Catalog.Tools;
 using Carbon.Items.Containers;

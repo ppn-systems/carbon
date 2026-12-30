@@ -71,7 +71,7 @@ internal static class DriftPainter
             }
             else
             {
-                ColorRgba body = TerrainSurface.Lerp(first, last, (from + to) * 0.5f / Cells);
+                ColorRgba body = ColorRgba.MixOpaque(first, last, (from + to) * 0.5f / Cells);
                 Sand(builder, in edge, from, to, depth[from], body, light);
             }
         }
@@ -98,7 +98,7 @@ internal static class DriftPainter
         }
         else
         {
-            edge.Fill(builder, from, to, deep - 1, deep, TerrainSurface.Lerp(body, light, 0.55f));
+            edge.Fill(builder, from, to, deep - 1, deep, ColorRgba.MixOpaque(body, light, 0.55f));
         }
     }
 

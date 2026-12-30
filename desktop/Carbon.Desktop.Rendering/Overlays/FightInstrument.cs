@@ -213,15 +213,15 @@ internal static class FightInstrument
 
         int filled = (int)MathF.Round(height * Math.Clamp(share, 0f, 1f));
         ColorRgba colour = share < 0.5f
-            ? Mix(s_low, s_middle, Math.Clamp((share - 0.15f) / 0.3f, 0f, 1f))
-            : Mix(s_middle, s_high, Math.Clamp((share - 0.55f) / 0.25f, 0f, 1f));
+            ? LerpKeepingAlpha(s_low, s_middle, Math.Clamp((share - 0.15f) / 0.3f, 0f, 1f))
+            : LerpKeepingAlpha(s_middle, s_high, Math.Clamp((share - 0.55f) / 0.25f, 0f, 1f));
         int surface = top + height - filled;
         pen.Fill(TubeLeft, surface, TubeWidth, filled, colour);
         if (filled > 0)
         {
-            pen.Fill(TubeLeft, surface, 1, filled, Mix(colour, ColorRgba.White, 0.4f));
-            pen.Fill(TubeLeft + TubeWidth - 1, surface, 1, filled, Mix(colour, s_outline, 0.35f));
-            pen.Fill(TubeLeft, surface, TubeWidth, 1, Mix(colour, ColorRgba.White, 0.7f));
+            pen.Fill(TubeLeft, surface, 1, filled, LerpKeepingAlpha(colour, ColorRgba.White, 0.4f));
+            pen.Fill(TubeLeft + TubeWidth - 1, surface, 1, filled, LerpKeepingAlpha(colour, s_outline, 0.35f));
+            pen.Fill(TubeLeft, surface, TubeWidth, 1, LerpKeepingAlpha(colour, ColorRgba.White, 0.7f));
         }
 
         if (shimmer >= 0 && shimmer < filled - 1)
@@ -280,7 +280,7 @@ internal static class FightInstrument
         }
     }
 
-    private static ColorRgba Mix(ColorRgba from, ColorRgba to, float share) => new(
+    private static ColorRgba LerpKeepingAlpha(ColorRgba from, ColorRgba to, float share) => new(
         (byte)float.Lerp(from.R, to.R, share),
         (byte)float.Lerp(from.G, to.G, share),
         (byte)float.Lerp(from.B, to.B, share),

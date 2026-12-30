@@ -29,7 +29,7 @@ internal readonly struct PieceShade : ICellShade
 
         bool broken = this.IsBreak(column - 1, row) || this.IsBreak(column + 1, row) || this.IsBreak(column, row - 1) || this.IsBreak(column, row + 1);
         ColorRgba shown = broken && kind == CellKind.Body
-            ? SmithMath.Blend(color, ForgePalette.Fire, _heat)
+            ? ColorRgba.MixKeepingAlpha(color, ForgePalette.Fire, _heat)
             : color;
         return SmithMath.Fade(shown, _alpha);
     }

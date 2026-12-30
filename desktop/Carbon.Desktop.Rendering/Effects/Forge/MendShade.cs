@@ -34,13 +34,13 @@ internal readonly struct MendShade : ICellShade
         int cut = _scratches.CutAt(column, row);
         if (cut >= 0 && cut < _open)
         {
-            return SmithMath.Blend(color, ForgePalette.Ink, 0.9f);
+            return ColorRgba.MixKeepingAlpha(color, ForgePalette.Ink, 0.9f);
         }
 
         // The lit lip under a cut.
         if (_scratches.CutAt(column, row - 1) is var above && above >= 0 && above < _open)
         {
-            return SmithMath.Blend(color, ForgePalette.Glint, 0.55f);
+            return ColorRgba.MixKeepingAlpha(color, ForgePalette.Glint, 0.55f);
         }
 
         if (_glint is <= 0f or >= 1f)
@@ -52,6 +52,6 @@ internal readonly struct MendShade : ICellShade
         float off = MathF.Abs(column + row - edge);
         return off > 4f ? color
             : cells.DepthAt(column, row) <= 1 ? (off <= 2f ? ForgePalette.Glint : ForgePalette.GlintCool)
-            : off <= 1.5f ? SmithMath.Blend(color, ForgePalette.GlintCool, 0.55f) : color;
+            : off <= 1.5f ? ColorRgba.MixKeepingAlpha(color, ForgePalette.GlintCool, 0.55f) : color;
     }
 }

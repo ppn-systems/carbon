@@ -2,7 +2,6 @@
 
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Props;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Maps.Building;
 using Carbon.Maps.Data;
@@ -19,7 +18,7 @@ internal sealed class BuildingParts
         this.Engine = ConstructionEngine.ForWorld(
             built.Ground.ChunkWorld, built.Dependencies.StructureCatalog, built.Ground.BuildRights.Table, built.Ground.Occupancy.IsLivingEntityOnTile);
 
-        ConstructionFeed feed = new(this.Engine, built.Ground.ChunkWorld, built.Ground.Outbound, built.Ground.Flusher.DirtyChunks, built.Ground.Area.AppendTileRecipients);
+        ConstructionFeed feed = new(this.Engine, built.Ground.ChunkWorld, built.Ground.Outbound, built.Ground.DirtyChunks.Keys, built.Ground.Area.AppendTileRecipients);
         StructureCompletion completion = new(built.Station.ChestWindows, this.Engine.Records, built.Ground.Players, built.Character.AchievementRecorder, built.Character.QuestGoals);
         PieceChanges changes = new(feed, built.Station.ChestSpill, built.Station.FurnaceSpill, completion, built.Field.Fields?.Built);
 

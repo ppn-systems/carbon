@@ -39,8 +39,5 @@ internal static class MineStones
             Mix(cut.BlockDeep, rock.BlockDeep), Mix(cut.BlockLit, rock.BlockLit), Mix(cut.Seam, rock.Seam), Mix(cut.Foot, rock.Foot));
     }
 
-    private static ColorRgba Mix(ColorRgba from, ColorRgba to) => new(
-        Mix(from.R, to.R), Mix(from.G, to.G), Mix(from.B, to.B), from.A);
-
-    private static byte Mix(byte from, byte to) => (byte)(from + ((to - from) * CutShade));
+    private static ColorRgba Mix(ColorRgba from, ColorRgba to) => ColorRgba.MixKeepingAlpha(from, to, CutShade);
 }

@@ -53,7 +53,7 @@ internal static class ShadeRamp
         (float hue, float saturation, float value) = ToHsv(baseColor);
         if (saturation < GreySaturation)
         {
-            return (Mix(baseColor, s_greyLight, GreyLightMix * effective), Mix(baseColor, s_greyShade, GreyDarkMix * effective));
+            return (MixRounded(baseColor, s_greyLight, GreyLightMix * effective), MixRounded(baseColor, s_greyShade, GreyDarkMix * effective));
         }
 
         ColorRgba top = FromHsv(
@@ -139,7 +139,7 @@ internal static class ShadeRamp
         }
     }
 
-    private static ColorRgba Mix(ColorRgba a, ColorRgba b, float t) => new(
+    private static ColorRgba MixRounded(ColorRgba a, ColorRgba b, float t) => new(
         (byte)MathF.Round(a.R + ((b.R - a.R) * t)),
         (byte)MathF.Round(a.G + ((b.G - a.G) * t)),
         (byte)MathF.Round(a.B + ((b.B - a.B) * t)),

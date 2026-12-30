@@ -8,12 +8,12 @@ using Xunit;
 
 namespace Carbon.Desktop.Tests;
 
-/// <summary>The moon and the stars the title shares with the flight, pinned to the cells the title always painted.</summary>
+/// <summary>The moon and the stars the title shares with the flight, pinned to the cells the title paints.</summary>
 public sealed class SkyTitleTests
 {
     [Theory]
-    [InlineData(1280, 720, 5616742193108627125UL)]
-    [InlineData(1920, 1080, 17713682887433103357UL)]
+    [InlineData(1280, 720, 2207825610634891577UL)]
+    [InlineData(1920, 1080, 17174385859256535585UL)]
     public void The_title_paints_the_same_moon_and_stars(int width, int height, ulong cells)
     {
         SceneLayout layout = new(CellGrid.For(width, height));

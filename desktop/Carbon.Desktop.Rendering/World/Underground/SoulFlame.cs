@@ -14,10 +14,10 @@ internal static class SoulFlame
     /// <summary>Gets the four colours of a soul flame from the outside in.</summary>
     public static void LayersOf(ColorRgba light, Span<ColorRgba> layers)
     {
-        layers[0] = Mix(light, new ColorRgba(0, 0, 0), 0.4f);
+        layers[0] = MotherlodePalette.LerpOpaque(light, new ColorRgba(0, 0, 0), 0.4f);
         layers[1] = light;
-        layers[2] = Mix(light, new ColorRgba(255, 255, 255), 0.55f);
-        layers[3] = Mix(light, new ColorRgba(255, 255, 255), 0.88f);
+        layers[2] = MotherlodePalette.LerpOpaque(light, new ColorRgba(255, 255, 255), 0.55f);
+        layers[3] = MotherlodePalette.LerpOpaque(light, new ColorRgba(255, 255, 255), 0.88f);
     }
 
     /// <summary>Draws the flame whose lower edge sits at <paramref name="foot"/>.</summary>
@@ -27,10 +27,4 @@ internal static class SoulFlame
         LayersOf(light, layers);
         PixelFlame.Draw(batch, FlameShape.RiftTorch, foot, cell, PixelFlame.PictureAt(time, seed, still), lean: false, low: false, layers);
     }
-
-    private static ColorRgba Mix(ColorRgba from, ColorRgba to, float share) =>
-        new(
-            (byte)float.Lerp(from.R, to.R, share),
-            (byte)float.Lerp(from.G, to.G, share),
-            (byte)float.Lerp(from.B, to.B, share));
 }

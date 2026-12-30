@@ -68,7 +68,7 @@ internal static class ChunkBaker
                     WaterWading.IsWater(w.Biome) != water || WaterWading.IsWater(e.Biome) != water;
                 if (touchesOther)
                 {
-                    c = water ? Lerp(c, new ColorRgba(255, 255, 255, 255), 0.22f) : MinimapPalette.Scale(c, MinimapPalette.ShoreShade);
+                    c = water ? ColorRgba.MixOpaque(c, ColorRgba.White, 0.22f) : MinimapPalette.Scale(c, MinimapPalette.ShoreShade);
                 }
                 else if (canopy[idx])
                 {
@@ -120,11 +120,4 @@ internal static class ChunkBaker
 
         return chunk.GetTile(lx, ly);
     }
-
-    private static ColorRgba Lerp(ColorRgba a, ColorRgba b, float t) =>
-        new(
-            (byte)(a.R + ((b.R - a.R) * t)),
-            (byte)(a.G + ((b.G - a.G) * t)),
-            (byte)(a.B + ((b.B - a.B) * t)),
-            255);
 }

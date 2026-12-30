@@ -87,8 +87,8 @@ internal sealed class LocalWorldRowPainter(int slots)
 
         Vector2 playCenter = new(b.Right - 28f, b.Y + (b.Height * 0.5f));
         ColorRgba playFill = selected ? s_playSelectedFill : s_playRestFill;
-        ColorRgba playRing = selected ? UiPalette.ConfirmBorder : MenuPalette.Lerp(UiPalette.BorderSubtle, UiPalette.BorderOuter, hot);
-        ColorRgba arrowColor = selected ? UiPalette.TextPrimary : MenuPalette.Lerp(UiPalette.TextMuted, UiPalette.TextPrimary, hot);
+        ColorRgba playRing = selected ? UiPalette.ConfirmBorder : MenuPalette.MixRounded(UiPalette.BorderSubtle, UiPalette.BorderOuter, hot);
+        ColorRgba arrowColor = selected ? UiPalette.TextPrimary : MenuPalette.MixRounded(UiPalette.TextMuted, UiPalette.TextPrimary, hot);
         geometry.FillCircle(playCenter, 14f, playFill, segments: 20);
         geometry.DrawCircle(playCenter, 14f, playRing, segments: 20, thickness: 1.5f);
         geometry.FillTriangle(

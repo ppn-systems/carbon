@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.WorldChat;
 
@@ -13,7 +12,7 @@ internal sealed class RiftPayoutStep(
     RiftPayouts payouts,
     PlayerRegistry players,
     BagLocks bagLocks,
-    CharacterChanges changes,
+    ICharacterChanges changes,
     WorldChatService chat,
     RewardDelivery delivery)
 {

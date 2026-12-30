@@ -2,7 +2,10 @@
 
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Actions;
+using Carbon.Application.World.Gear;
+using Carbon.Application.World.Needs;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Siege;
 
 namespace Carbon.Application.World.Hosting.Composition;
 
@@ -97,13 +100,13 @@ internal sealed class ActionParts
                 built.Ground.Simulation),
             skillCasts);
 
-        Construction.TrapField traps = new(built.Ground.ChunkWorld.Buildings, built.Dependencies.StructureCatalog, built.Dependencies.TileSize);
-        this.Siege = new Construction.MonsterSiege(
+        TrapField traps = new(built.Ground.ChunkWorld.Buildings, built.Dependencies.StructureCatalog, built.Dependencies.TileSize);
+        this.Siege = new MonsterSiege(
             built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.Clock,
             traps,
-            new Construction.TrapBites(
+            new TrapBites(
                 built.Ground.Simulation, traps, built.Character.CombatAnnouncer, built.Building.Strikes, built.Settlement.Defence, built.Environment.BossFight, built.Conflict.Deaths),
-            new Construction.SiegeBreaking(built.Ground.Simulation, built.Ground.ChunkWorld.Buildings, built.Building.Strikes, built.Dependencies.TileSize),
+            new SiegeBreaking(built.Ground.Simulation, built.Ground.ChunkWorld.Buildings, built.Building.Strikes, built.Dependencies.TileSize),
             built.Dependencies.TickRate);
     }
 
@@ -119,5 +122,5 @@ internal sealed class ActionParts
 
     internal Combat.ShotImpacts ProjectileImpacts { get; }
 
-    internal Construction.MonsterSiege Siege { get; }
+    internal MonsterSiege Siege { get; }
 }

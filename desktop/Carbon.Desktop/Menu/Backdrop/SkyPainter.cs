@@ -131,7 +131,7 @@ internal sealed class SkyPainter(bool dusk) : IScenePainting
             // Warmth grows from the middle outward in small dithered steps, so no edge shows.
             float warmth = Math.Min(1f, layout.Aside(x) / (float)WarmFadeCells) * WarmSteps;
             int step = (int)warmth + (CellCanvasShapes.Dither(x, y, warmth - (int)warmth) ? 1 : 0);
-            color = MenuPalette.Lerp(s_duskCalm[band], s_duskAside[band], step / (float)WarmSteps);
+            color = MenuPalette.MixRounded(s_duskCalm[band], s_duskAside[band], step / (float)WarmSteps);
         }
 
         return mirrored ? Darken(color) : color;

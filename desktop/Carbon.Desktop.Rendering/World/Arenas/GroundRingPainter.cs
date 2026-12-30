@@ -32,7 +32,7 @@ internal static class GroundRingPainter
         float px = shape.Pixel;
         ReadOnlySpan<RingRun> runs = shape.Runs;
         ColorRgba chalk = new(tint.R, tint.G, tint.B, s_chalk.A);
-        ColorRgba burning = Mix(s_burnChalk, s_nearChalk, flare * 0.5f);
+        ColorRgba burning = ColorRgba.MixKeepingAlpha(s_burnChalk, s_nearChalk, flare * 0.5f);
         for (int i = 0; i < runs.Length; i++)
         {
             RingRun run = runs[i];
@@ -55,10 +55,4 @@ internal static class GroundRingPainter
     public static ColorRgba Tint(byte r, byte g, byte b) => new(r, g, b, 255);
 
     public static ColorRgba Plain => new(s_chalk.R, s_chalk.G, s_chalk.B, 255);
-
-    private static ColorRgba Mix(ColorRgba from, ColorRgba to, float t) => new(
-        (byte)(from.R + ((to.R - from.R) * t)),
-        (byte)(from.G + ((to.G - from.G) * t)),
-        (byte)(from.B + ((to.B - from.B) * t)),
-        from.A);
 }

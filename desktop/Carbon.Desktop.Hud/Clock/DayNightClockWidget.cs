@@ -309,22 +309,14 @@ internal sealed class DayNightClockWidget
                 float t = (h - hours[i]) / (hours[i + 1] - hours[i]);
                 ColorRgba a = colors[i];
                 ColorRgba b = colors[i + 1];
-                sampled = new ColorRgba(
-                    (byte)(a.R + ((b.R - a.R) * t)),
-                    (byte)(a.G + ((b.G - a.G) * t)),
-                    (byte)(a.B + ((b.B - a.B) * t)),
-                    255);
+                sampled = ColorRgba.MixOpaque(a, b, t);
                 break;
             }
         }
 
         if (nightEvent == NightEventKind.BloodMoon && nightEventPhase == NightEventPhase.Warning)
         {
-            sampled = new ColorRgba(
-                (byte)(sampled.R + ((168 - sampled.R) * 0.45f)),
-                (byte)(sampled.G + ((52 - sampled.G) * 0.45f)),
-                (byte)(sampled.B + ((56 - sampled.B) * 0.45f)),
-                255);
+            sampled = ColorRgba.MixOpaque(sampled, new ColorRgba(168, 52, 56), 0.45f);
         }
 
         return sampled;
