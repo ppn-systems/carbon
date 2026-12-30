@@ -17,25 +17,28 @@ internal readonly record struct MotherlodePalette(
     public static MotherlodePalette Of(in MapProp prop, float flash)
     {
         ColorRgba ore = Unpack(prop.ColorSecondary);
-        ColorRgba stone = Mix(new ColorRgba(92, 80, 76), ore, 0.07f);
+        ColorRgba stone = LerpOpaque(new ColorRgba(92, 80, 76), ore, 0.07f);
         return new MotherlodePalette(
-            Flashed(Mix(stone, s_white, 0.34f), flash),
-            Flashed(Mix(stone, s_white, 0.1f), flash),
-            Flashed(Mix(stone, s_black, 0.26f), flash),
-            Flashed(Mix(stone, s_black, 0.5f), flash),
-            Flashed(Mix(Mix(stone, s_white, 0.28f), ore, 0.2f), flash),
+            Flashed(LerpOpaque(stone, s_white, 0.34f), flash),
+            Flashed(LerpOpaque(stone, s_white, 0.1f), flash),
+            Flashed(LerpOpaque(stone, s_black, 0.26f), flash),
+            Flashed(LerpOpaque(stone, s_black, 0.5f), flash),
+            Flashed(LerpOpaque(LerpOpaque(stone, s_white, 0.28f), ore, 0.2f), flash),
             new ColorRgba(16, 12, 14, 235),
-            Flashed(Mix(ore, s_white, 0.6f), flash),
+            Flashed(LerpOpaque(ore, s_white, 0.6f), flash),
             Flashed(ore, flash),
-            Flashed(Mix(ore, s_black, 0.42f), flash));
+            Flashed(LerpOpaque(ore, s_black, 0.42f), flash));
     }
 
     /// <summary>Gets the colour a packed RGBA prop colour stands for.</summary>
     public static ColorRgba Unpack(uint rgba) => new((byte)(rgba >> 24), (byte)(rgba >> 16), (byte)(rgba >> 8), (byte)rgba);
 
-    private static ColorRgba Flashed(ColorRgba colour, float flash) => flash > 0f ? Mix(colour, s_white, flash * 0.8f) : colour;
+    private static ColorRgba Flashed(ColorRgba colour, float flash) => flash > 0f ? LerpOpaque(colour, s_white, flash * 0.8f) : colour;
 
-    private static ColorRgba Mix(ColorRgba from, ColorRgba to, float share) =>
+    /// <summary>
+    /// An opaque mix by <see cref="float.Lerp"/>, whose last bit differs from <see cref="ColorRgba.MixOpaque"/> at some shares.
+    /// </summary>
+    internal static ColorRgba LerpOpaque(ColorRgba from, ColorRgba to, float share) =>
         new(
             (byte)float.Lerp(from.R, to.R, share),
             (byte)float.Lerp(from.G, to.G, share),

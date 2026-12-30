@@ -66,10 +66,6 @@ internal static class EnchantAuraStyles
         t = t * t * (3f - (2f * t));
         ColorRgba a = from switch { 0 => Crimson, 1 => Azure, _ => Emerald };
         ColorRgba b = from switch { 0 => Azure, 1 => Emerald, _ => Crimson };
-        return new ColorRgba(
-            (byte)(a.R + ((b.R - a.R) * t)),
-            (byte)(a.G + ((b.G - a.G) * t)),
-            (byte)(a.B + ((b.B - a.B) * t)),
-            255);
+        return ColorRgba.MixOpaque(a, b, t);
     }
 }

@@ -62,8 +62,8 @@ internal sealed class SkyPainting : IFlightPainting
     // The nearer the horizon, the deeper its gold and the wider its glow.
     private static void Sun(ICellCanvas canvas, int cx, int cy, float low)
     {
-        ColorRgba rim = CellColors.Mix(s_sunRim, s_sunLow, low);
-        ColorRgba core = CellColors.Mix(s_sunCore, s_sunWarm, low);
+        ColorRgba rim = ColorRgba.MixAllChannels(s_sunRim, s_sunLow, low);
+        ColorRgba core = ColorRgba.MixAllChannels(s_sunCore, s_sunWarm, low);
         float reach = 19.5f + (8f * low);
         int spread = (int)reach;
         for (int dy = -spread; dy <= spread; dy++)

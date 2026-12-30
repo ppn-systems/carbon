@@ -74,7 +74,7 @@ internal static class EnchantAura
             (float ox, float oy) = Direction(d, directions);
             float angle = MathF.Atan2(oy, ox);
             float light = quality == GraphicsQuality.Low ? 0.35f : MathF.Pow(MathF.Max(0f, MathF.Cos(angle - (time * LightTurnRadians))), 2f);
-            ColorRgba c = Lerp(aura, core, light * 0.7f).WithAlphaFactor(intensity * (0.55f + (0.45f * light)));
+            ColorRgba c = ColorRgba.MixKeepingAlpha(aura, core, light * 0.7f).WithAlphaFactor(intensity * (0.55f + (0.45f * light)));
             ItemArtTint rim = ItemArtTint.Silhouette(c);
             ItemShapePainter.Draw(batch, item, center + new Vector2(ox * px, oy * px), scale, rotationRad, in rim);
         }
@@ -178,10 +178,4 @@ internal static class EnchantAura
 
     private static void Block(GeometryBatch batch, Vector2 at, float px, ColorRgba color) =>
         batch.FillRectangle(new RectangleF(MathF.Floor(at.X / px) * px, MathF.Floor(at.Y / px) * px, px, px), color);
-
-    private static ColorRgba Lerp(ColorRgba a, ColorRgba b, float t) => new(
-        (byte)(a.R + ((b.R - a.R) * t)),
-        (byte)(a.G + ((b.G - a.G) * t)),
-        (byte)(a.B + ((b.B - a.B) * t)),
-        a.A);
 }

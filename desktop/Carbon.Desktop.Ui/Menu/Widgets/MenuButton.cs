@@ -154,7 +154,8 @@ internal sealed class MenuButton
 
         ColorRgba textColor = !this.IsEnabled || this.IsBusy
             ? MenuPalette.DisabledText
-            : MenuPalette.Lerp(this.Style == MenuButtonStyle.Quit ? UiPalette.DangerText : UiPalette.TextPrimary, ColorRgba.White, this.HotAmount);
+            : MenuPalette.MixRounded(
+                this.Style == MenuButtonStyle.Quit ? UiPalette.DangerText : UiPalette.TextPrimary, ColorRgba.White, this.HotAmount);
         RectangleF b = this.ContentBounds();
         TextMeasureOutcome measure = font.MeasureString(this.Text, TextLayoutOptions.Default, 1f);
         float tx = MathF.Floor(b.X + ((b.Width - measure.Width) * 0.5f));
@@ -214,6 +215,6 @@ internal sealed class MenuButton
             _ => throw new InvalidOperationException($"Unknown button style {this.Style}."),
         };
 
-        return MenuPalette.Lerp(MenuPalette.Lerp(rest, hot, this.HotAmount), down, this.PressAmount);
+        return MenuPalette.MixRounded(MenuPalette.MixRounded(rest, hot, this.HotAmount), down, this.PressAmount);
     }
 }

@@ -132,7 +132,7 @@ internal static class AmbientAnimator
                 float t = (h - hours[i]) / (hours[i + 1] - hours[i]);
                 ColorRgba a = s_skyKeys[i];
                 ColorRgba c = s_skyKeys[i + 1];
-                baseSky = new ColorRgba((byte)(a.R + ((c.R - a.R) * t)), (byte)(a.G + ((c.G - a.G) * t)), (byte)(a.B + ((c.B - a.B) * t)), 255);
+                baseSky = ColorRgba.MixOpaque(a, c, t);
                 break;
             }
         }
@@ -142,12 +142,7 @@ internal static class AmbientAnimator
             return baseSky;
         }
 
-        float mix = Math.Clamp(bloodMoon, 0f, 1f);
-        return new ColorRgba(
-            (byte)(baseSky.R + ((148f - baseSky.R) * mix)),
-            (byte)(baseSky.G + ((42f - baseSky.G) * mix)),
-            (byte)(baseSky.B + ((48f - baseSky.B) * mix)),
-            255);
+        return ColorRgba.MixOpaque(baseSky, new ColorRgba(148, 42, 48), bloodMoon);
     }
 
     /// <summary>Fractional part.</summary>

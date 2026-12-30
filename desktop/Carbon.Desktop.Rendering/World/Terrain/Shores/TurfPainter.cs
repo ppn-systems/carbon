@@ -54,7 +54,7 @@ internal static class TurfPainter
     // Clumps of 3 to 6 pixels, 1 or 2 deep, with gaps, and here and there blades that stick out over the water.
     private static void Rim(in ShoreBrush brush, in GroundEdge edge, ColorRgba turf, ref ShoreRandom random)
     {
-        ColorRgba lit = TerrainSurface.Lerp(turf, s_sun, edge.IsShaded ? 0.34f : 0.5f);
+        ColorRgba lit = ColorRgba.MixOpaque(turf, s_sun, edge.IsShaded ? 0.34f : 0.5f);
 
         // East of the line the first pixel of water starts on it, on the other sides one pixel out.
         int first = edge.Inland < 0 ? 0 : 1;
