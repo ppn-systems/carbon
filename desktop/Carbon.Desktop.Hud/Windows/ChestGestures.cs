@@ -8,11 +8,11 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.Storage;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
-namespace Carbon.Desktop.Hud.Storage;
+namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The mouse in the storage chest window (ADR-072): clicks and drags become bag and chest transfers.</summary>
 /// <param name="window">The chest window.</param>

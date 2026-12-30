@@ -7,11 +7,11 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.Inventory;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
-namespace Carbon.Desktop.Hud.Inventory;
+namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>
 /// The presses on the bag's slots and the stack they pick up: a drag or two clicks move it, a press beside the window

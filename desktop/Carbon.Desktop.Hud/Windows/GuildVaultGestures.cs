@@ -8,10 +8,10 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Ui.Controls;
 
-namespace Carbon.Desktop.Hud.Storage;
+namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The mouse in the guild vault window (ADR-085): clicks and drags become deposits, withdrawals and donations.</summary>
 /// <param name="window">The guild vault window.</param>

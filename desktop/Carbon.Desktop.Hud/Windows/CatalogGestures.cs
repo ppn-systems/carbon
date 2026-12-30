@@ -4,9 +4,9 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.Inventory;
 
-namespace Carbon.Desktop.Hud.Inventory;
+namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The presses on the creative catalog (ADR-078): its tabs, search box, destroy slot, items and what is carried from it.</summary>
 internal sealed class CatalogGestures(InventoryTab tab, BagDrag bag, BagRequests requests)

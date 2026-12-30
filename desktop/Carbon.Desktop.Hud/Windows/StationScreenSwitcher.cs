@@ -2,11 +2,11 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.Stations;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
-namespace Carbon.Desktop.Hud.Stations;
+namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>
 /// Leads from one window of a station to another when the switch is pressed, and keeps the chosen item where both windows

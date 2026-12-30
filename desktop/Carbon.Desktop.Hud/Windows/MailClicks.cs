@@ -7,10 +7,10 @@ using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.Mail;
 using Carbon.Items.Containers;
 
-namespace Carbon.Desktop.Hud.Mail;
+namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The mouse and the typing in the mail window (ADR-110): clicks and typed words become requests.</summary>
 /// <param name="window">The mail window.</param>

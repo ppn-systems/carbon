@@ -2,7 +2,6 @@
 
 using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Hud.Common;
-using Carbon.Maps.Building;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Hud;
 using System;
@@ -25,7 +24,7 @@ namespace Carbon.Desktop.Hud.Windows;
 public sealed class ForgeWindow : HudWindow
 {
     /// <summary>How far from the forge the open window still stands.</summary>
-    internal static float StayReach => InteractionReach.TalkPx + StationNpcReach.SlackPx;
+    internal static float StayReach => StationScreens.ForgeStayReach;
 
     private readonly HudSurface _surface;
     private readonly ForgeAnvilModalWidget _widget;

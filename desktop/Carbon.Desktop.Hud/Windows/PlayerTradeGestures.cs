@@ -6,12 +6,12 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Economy.Trading;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
-namespace Carbon.Desktop.Hud.PlayerTrade;
+namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>
 /// What the hand does in the open trade window: units in and out of the offer, the gold chips, and the Lock, Confirm and

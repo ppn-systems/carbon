@@ -8,12 +8,12 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.Smelting;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Smelting;
 
-namespace Carbon.Desktop.Hud.Smelting;
+namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>
 /// The mouse in the furnace window (ADR-053), with the press, drag and release rules of the trade window: a click on a bag

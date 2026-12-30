@@ -5,9 +5,9 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.Inventory;
 
-namespace Carbon.Desktop.Hud.Inventory;
+namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The bag's signs: to the character sheet or the skills, quick stack and sort.</summary>
 internal sealed class BagButtonClicks(InventoryTab tab, BagDrag bag, BagRequests requests, ToastFeedWidget toasts)

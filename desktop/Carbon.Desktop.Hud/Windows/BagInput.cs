@@ -4,11 +4,11 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.Inventory;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
-namespace Carbon.Desktop.Hud.Inventory;
+namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>
 /// The order in which the bag's page takes a frame: its open question, the creative catalog, the buttons, the slots, and

@@ -3,11 +3,11 @@
 using System;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Hud.Auction;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.Windows;
 
-namespace Carbon.Desktop.Hud.Auction;
+namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The mouse and the typing in the auction window (ADR-086): clicks and typed words become requests.</summary>
 /// <param name="window">The auction window.</param>

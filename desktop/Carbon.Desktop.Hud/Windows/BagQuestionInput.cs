@@ -3,11 +3,12 @@
 using System;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
-namespace Carbon.Desktop.Hud.Inventory;
+namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The input of the bag's open question (split, drop, destroy, clear): its buttons, held steps and Enter.</summary>
 internal sealed class BagQuestionInput(InventoryQuestion question, BagRequests requests)
