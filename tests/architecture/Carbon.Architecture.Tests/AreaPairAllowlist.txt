@@ -68,7 +68,6 @@ World.Persistence <> World.Tower
 World.Persistence <> World.Treasure
 World.Pets <> World.Players
 World.Players <> World.Replication
-World.Players <> World.Shrines
 World.Players <> World.StatusEffects
 World.Players <> World.Treasure
 World.Players <> World.War

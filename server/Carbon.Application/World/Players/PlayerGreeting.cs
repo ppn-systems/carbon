@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Shrines;
 using Carbon.Maps.Biomes;
 
 namespace Carbon.Application.World.Players;
@@ -11,7 +10,7 @@ internal sealed class PlayerGreeting(
     ICodexKeeping codexSaver,
     ICodexDiscovery codex,
     IQuestArrival quests,
-    ShrineService shrines)
+    IShrineSnapshots shrines)
 {
     /// <summary>Greets one player who stands on <paramref name="biome"/>.</summary>
     public void GreetLocked(PlayerState state, BiomeKind biome)

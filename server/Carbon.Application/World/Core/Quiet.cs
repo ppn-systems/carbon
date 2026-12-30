@@ -2,7 +2,7 @@
 
 using System.Numerics;
 
-namespace Carbon.Application.World.Acts;
+namespace Carbon.Application.World.Core;
 
 /// <summary>How a player was when they began to hold still.</summary>
 /// <param name="Origin">Where they stood.</param>

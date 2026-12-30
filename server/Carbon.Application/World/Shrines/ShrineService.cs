@@ -27,7 +27,7 @@ namespace Carbon.Application.World.Shrines;
 /// Prayers at <see cref="MapPropKind.AncientShrine"/> props (ADR-126): the server reads the prop from its own terrain,
 /// times the prayer on the tick and gives one blessing by biome. Everything runs under the world lock.
 /// </summary>
-internal sealed class ShrineService
+internal sealed class ShrineService : IShrineSnapshots
 {
     private const long SecondsPerDay = 86_400L;
 

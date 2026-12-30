@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Acts;
+using Carbon.Application.World.Core;
 
-namespace Carbon.Application.World.Shrines;
+namespace Carbon.Application.World.Players;
 
 /// <summary>A prayer in progress (ADR-126 D10).</summary>
 /// <param name="TileX">Shrine tile X.</param>

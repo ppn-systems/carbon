@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Maps.Travel;

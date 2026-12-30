@@ -53,7 +53,7 @@ internal sealed class PlayerState
     public CharacterShrines Shrines { get; set; }
 
     /// <summary>Gets or sets the prayer in progress, or <see langword="null"/>.</summary>
-    public Shrines.ShrinePrayer? Prayer { get; set; }
+    public Players.ShrinePrayer? Prayer { get; set; }
 
     /// <summary>Gets or sets the soak in a hot spring being counted (ADR-213), or <see langword="null"/>.</summary>
     public SpringSoak? Soak { get; set; }
