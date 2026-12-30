@@ -12,6 +12,7 @@ using Carbon.Combat.Statuses;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Economy.Config;
 using Carbon.Economy.Currency;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Maps.Building.Structures;

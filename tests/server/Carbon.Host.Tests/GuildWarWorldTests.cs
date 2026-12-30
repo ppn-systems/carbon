@@ -13,6 +13,7 @@ using Carbon.Combat.Statuses;
 using Carbon.Combat.War;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social.GuildWars;
+using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Maps.War;

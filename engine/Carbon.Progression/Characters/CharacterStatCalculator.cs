@@ -129,7 +129,7 @@ public static class CharacterStatCalculator
         ItemSetBonus sets = rules.ItemSets.Sum(inventory);
 
         // ADR-093 D5: gem percentages add to the same totals as enchantments and set bonuses, never multiply them.
-        GemBonus gems = rules.Gems.Sum(rules, inventory, selectedHotbarSlot);
+        GemBonus gems = rules.Gems.Sum(rules.Items, inventory, selectedHotbarSlot);
         for (int slotIdx = PlayerInventoryLayout.HeadSlot; slotIdx <= PlayerInventoryLayout.Accessory2Slot && slotIdx < inventory.Capacity; slotIdx++)
         {
             ItemSlot armor = inventory.GetSlot(slotIdx);

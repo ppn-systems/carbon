@@ -63,7 +63,7 @@ public sealed class GemReachTests
         ItemRules rules = GemKit.Economy.ItemRules;
         InventoryContainer bag = GemKit.Bag((1, GemKit.Gear(Weapon, Gem.Of(GemKind.Citrine, 3), Gem.Of(GemKind.Citrine, 3))));
 
-        rules.Gems.Sum(rules, bag, 0)[GemStat.PowerGainPercent].Should().Be(0f);
+        rules.Gems.Sum(rules.Items, bag, 0)[GemStat.PowerGainPercent].Should().Be(0f);
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public sealed class GemReachTests
         GearStatBonus gear = CharacterStatCalculator.SumGear(rules, bag, 0);
         EnchantProfile profile = EnchantProfile.Sum(rules, bag, 0);
         KillGains gains = default;
-        gains.Follow(rules.Gems.Sum(rules, bag, 0));
+        gains.Follow(rules.Gems.Sum(rules.Items, bag, 0));
         ItemSlot held = bag.GetSlot(0);
         return stat switch
         {

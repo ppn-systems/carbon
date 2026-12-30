@@ -3,13 +3,13 @@
 using System;
 using System.Runtime.CompilerServices;
 using Carbon.Contracts.Items.Inventory;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Items.Enchanting;
 using Carbon.Items.Sets;
 using Carbon.Items.Sockets;
 
-namespace Carbon.Items.Enchanting;
+namespace Carbon.Items.Catalog;
 
 /// <summary>
 /// The summed enchant values of everything a player wields and wears (ADR-052), one value per
@@ -106,7 +106,7 @@ public struct EnchantProfile
         profile.Add(EnchantEffect.ThornsPercent, sets.ThornsPercent);
 
         // ADR-093 D5: the gems with an enchant hook add to the same totals too.
-        GemBonus gems = rules.Gems.Sum(rules, inventory, selectedHotbarSlot);
+        GemBonus gems = rules.Gems.Sum(rules.Items, inventory, selectedHotbarSlot);
         profile.Add(EnchantEffect.StaminaRegenPercent, gems[GemStat.StaminaRegenPercent]);
         profile.Add(EnchantEffect.ThornsPercent, gems[GemStat.ThornsPercent]);
         profile.Add(EnchantEffect.ExecuteDamagePercent, gems[GemStat.ExecuteDamagePercent]);

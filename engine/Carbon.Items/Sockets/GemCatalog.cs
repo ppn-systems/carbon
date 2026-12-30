@@ -6,7 +6,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using Carbon.Contracts.Items.Inventory;
-using Carbon.Items.Catalog;
+using Carbon.Data.Registry;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 
@@ -138,13 +138,13 @@ public sealed class GemCatalog
     /// Sums the gems of the worn armor and of the held item when it is a weapon. <see cref="GemStat.ArmorPercent"/> is per
     /// piece and is read with <see cref="GetArmorPercent"/>.
     /// </summary>
-    /// <param name="rules">Item rules.</param>
+    /// <param name="items">Item definitions, which say whether the held item is a weapon.</param>
     /// <param name="inventory">Inventory with equipment slots.</param>
     /// <param name="selectedHotbarSlot">Held hotbar slot (<see cref="byte.MaxValue"/> = none).</param>
     /// <returns>The totals.</returns>
-    public GemBonus Sum(ItemRules rules, InventoryContainer inventory, byte selectedHotbarSlot)
+    public GemBonus Sum(DefinitionRegistry<uint, ItemArchetype> items, InventoryContainer inventory, byte selectedHotbarSlot)
     {
-        ArgumentNullException.ThrowIfNull(rules);
+        ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(inventory);
         GemBonus bonus = default;
         for (int slot = PlayerInventoryLayout.HeadSlot; slot <= PlayerInventoryLayout.FeetSlot && slot < inventory.Capacity; slot++)
@@ -155,7 +155,7 @@ public sealed class GemCatalog
         if (selectedHotbarSlot < PlayerInventoryLayout.HotbarCount && selectedHotbarSlot < inventory.Capacity)
         {
             ItemSlot held = inventory.GetSlot(selectedHotbarSlot);
-            if (!held.Sockets.IsEmpty && rules.Items.TryGet(held.ItemId, out ItemArchetype? def) && def.Category == ItemCategory.Weapon)
+            if (!held.Sockets.IsEmpty && items.TryGet(held.ItemId, out ItemArchetype? def) && def.Category == ItemCategory.Weapon)
             {
                 this.AddItem(ref bonus, held, inWeapon: true);
             }

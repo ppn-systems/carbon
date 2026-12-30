@@ -108,7 +108,7 @@ internal sealed class CharacterStatsPreview
         }
 
         InventoryContainer inventory = this.FillInventory(slots);
-        _gains.Follow(rules.Gems.Sum(rules, inventory, selectedHotbarSlot));
+        _gains.Follow(rules.Gems.Sum(rules.Items, inventory, selectedHotbarSlot));
         this.Current = CharacterStatCalculator.Compute(rules, config, inventory, selectedHotbarSlot, _current, raceModifiers);
 
         if (hovered is PrimaryAttributeId attr &&
