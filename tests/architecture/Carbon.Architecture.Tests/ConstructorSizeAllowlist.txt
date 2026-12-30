@@ -23,7 +23,6 @@ Carbon.Application.World.Pets.TameSearch
 Carbon.Application.World.PlayerTrade.PlayerTradeService
 Carbon.Application.World.Progression.AttributeReset
 Carbon.Application.World.Quests.QuestRequests
-Carbon.Application.World.Shrines.ShrineService
 Carbon.Configuration.Modding.ModPack
 Carbon.Creatures.Spawning.MonsterPlacer
 Carbon.Handlers.Identity.SignInHandlers
