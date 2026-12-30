@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.VectorArt;
 
 namespace Carbon.Desktop.Rendering.World.Passes;

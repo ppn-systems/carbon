@@ -2,7 +2,7 @@
 
 using System.Numerics;
 
-namespace Carbon.Desktop.Rendering.World;
+namespace Carbon.Desktop.Rendering.World.Loot;
 
 /// <summary>
 /// How a stack lies on the ground: one piece, two from two on and three from ten on, the others half behind the first.

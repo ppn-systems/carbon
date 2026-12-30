@@ -25,6 +25,7 @@ using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;

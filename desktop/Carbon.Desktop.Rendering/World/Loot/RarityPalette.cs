@@ -3,7 +3,7 @@
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Definitions;
 
-namespace Carbon.Desktop.Rendering.World.Actors;
+namespace Carbon.Desktop.Rendering.World.Loot;
 
 /// <summary>The one colour of each item rarity above common, in the world and in the windows (docs/art/look.md rule 5).</summary>
 public static class RarityPalette

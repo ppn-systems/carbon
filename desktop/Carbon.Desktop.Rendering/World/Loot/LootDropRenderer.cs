@@ -6,7 +6,6 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;
@@ -15,7 +14,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 
-namespace Carbon.Desktop.Rendering.World;
+namespace Carbon.Desktop.Rendering.World.Loot;
 
 /// <summary>
 /// Draws a drop on the ground. The rarer it is the more it shows: nothing but a sparkle, then a ring, then a beam of

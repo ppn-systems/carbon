@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.Rendering.World.Passes;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Graphics.Batching.Geometry;

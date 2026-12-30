@@ -2,7 +2,7 @@
 
 using System.Numerics;
 
-namespace Carbon.Desktop.Rendering.World.Actors;
+namespace Carbon.Desktop.Rendering.World.Loot;
 
 /// <summary>Where a drop is in its fall.</summary>
 /// <param name="Offset">How far the item is from where it will lie: sideways, and above the ground (negative Y).</param>

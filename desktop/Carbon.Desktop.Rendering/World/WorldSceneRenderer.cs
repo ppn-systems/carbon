@@ -17,6 +17,7 @@ using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Arenas;
 using Carbon.Desktop.Rendering.World.Bosses;
 using Carbon.Desktop.Rendering.World.Festivals;
+using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.Rendering.World.Passes;
 using Carbon.Desktop.Rendering.World.SeaPlaces;
 using Carbon.Desktop.Rendering.World.Props;

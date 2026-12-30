@@ -4,8 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.World;
-using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Definitions;
 

@@ -14,6 +14,7 @@ using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Desktop.Rendering.World.Fishing;
+using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Geometry;

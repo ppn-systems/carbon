@@ -6,9 +6,8 @@ using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Rendering.World.Actors;
 
-namespace Carbon.Desktop.Rendering.World;
+namespace Carbon.Desktop.Rendering.World.Loot;
 
 /// <summary>
 /// Remembers when each drop on the ground was first seen and whether it was thrown there just now, so loot that falls

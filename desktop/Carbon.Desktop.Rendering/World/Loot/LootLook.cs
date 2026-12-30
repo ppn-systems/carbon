@@ -5,7 +5,7 @@ using Carbon.Desktop.Rendering.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 
-namespace Carbon.Desktop.Rendering.World.Actors;
+namespace Carbon.Desktop.Rendering.World.Loot;
 
 /// <summary>What a drop looks like this frame.</summary>
 /// <param name="Rarity">The rarity of the item, from the client's item rules.</param>

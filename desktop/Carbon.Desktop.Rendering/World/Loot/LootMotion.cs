@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 
-namespace Carbon.Desktop.Rendering.World.Actors;
+namespace Carbon.Desktop.Rendering.World.Loot;
 
 /// <summary>The fall of a dropped item: an arc from the side, then two small bounces, then its beam rises.</summary>
 internal static class LootMotion
