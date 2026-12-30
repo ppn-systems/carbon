@@ -3,6 +3,7 @@
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Commerce;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Deeds;
 using Carbon.Application.World.Inventory;
 using Carbon.Application.World.Needs;
@@ -151,7 +152,7 @@ internal sealed class CharacterParts
 
     internal Core.Late<Combat.MonsterDeath> LateDeaths { get; }
 
-    internal Core.Late<Persistence.SaveSoon> LateSaves { get; }
+    internal Core.Late<SaveSoon> LateSaves { get; }
 
     internal MonsterHitStatuses MonsterHits { get; }
 

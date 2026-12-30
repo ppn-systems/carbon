@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Carbon.Application.World.Persistence;
+namespace Carbon.Application.World.Core;
 
 /// <summary>
 /// The rows that changed and are not stored yet. A save copies them, stores each one and forgets a row only if it did not

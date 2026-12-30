@@ -17,7 +17,7 @@ internal sealed class StationParts
     {
         // Read at each call: a reload of the game data swaps the configuration.
         int StageOf(ulong power) => built.Character.DerivedStats.Config.StagePower.GetEquivalentStage(power);
-        this.SaveTurns = new Persistence.FlushTurns();
+        this.SaveTurns = new FlushTurns();
         TraderBook traderBook = new(built.Ground.Entropy.TraderStockKey);
         TraderStockMessage traderStockMessage = new(traderBook, built.Ground.Outbound, built.Ground.Time);
         TraderCounter traderCounter = new(
@@ -107,5 +107,5 @@ internal sealed class StationParts
     internal TraderSalesLedger TraderSales { get; }
 
     /// <summary>Gets the turns every save of this world runs in.</summary>
-    internal Persistence.FlushTurns SaveTurns { get; }
+    internal FlushTurns SaveTurns { get; }
 }

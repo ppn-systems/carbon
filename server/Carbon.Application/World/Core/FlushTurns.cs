@@ -4,7 +4,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Carbon.Application.World.Persistence;
+namespace Carbon.Application.World.Core;
 
 /// <summary>
 /// Runs flushes of one kind one after another, in the order they asked: two writing the same rows side by side could

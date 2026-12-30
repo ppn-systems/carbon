@@ -7,13 +7,11 @@ World.Acts <> World.Commands
 World.Acts <> World.Replication
 World.Arenas <> World.Rift
 World.Arenas <> World.Tower
-World.Bounties <> World.Persistence
 World.Bouts <> World.Combat
 World.Bouts <> World.Duels
 World.Bouts <> World.Needs
 World.Caverns <> World.Combat
 World.Caverns <> World.Storage
-World.Codex <> World.Persistence
 World.Combat <> World.Commerce
 World.Combat <> World.Death
 World.Combat <> World.Needs
@@ -25,7 +23,6 @@ World.Combat <> World.StatusEffects
 World.Commands <> World.Death
 World.Construction <> World.Defence
 World.Construction <> World.Outposts
-World.Construction <> World.Persistence
 World.Construction <> World.Props
 World.Construction <> World.Smelting
 World.Construction <> World.Storage
@@ -42,8 +39,6 @@ World.Persistence <> World.Replication
 World.Persistence <> World.Rift
 World.Persistence <> World.Smelting
 World.Persistence <> World.Storage
-World.Persistence <> World.Tower
-World.Persistence <> World.Treasure
 World.Replication <> World.WorldChat
 World.SeaPlaces <> World.Storage
 World.StatusEffects <> World.Water
