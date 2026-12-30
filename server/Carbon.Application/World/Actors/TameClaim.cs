@@ -4,7 +4,7 @@ using System;
 using System.Runtime.CompilerServices;
 using Carbon.Abstractions.Social;
 
-namespace Carbon.Application.World.Pets;
+namespace Carbon.Application.World.Actors;
 
 /// <summary>
 /// Who has fought one tameable monster, and how hard. It is a value held in the monster's actor profile, so a fight

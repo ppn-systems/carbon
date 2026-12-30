@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Progression.Rewards;
-using Carbon.Application.World.Pets;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 

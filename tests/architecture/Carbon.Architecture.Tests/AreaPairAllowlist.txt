@@ -2,7 +2,6 @@
 World.Actions <> World.Combat
 World.Actions <> World.Needs
 World.Actions <> World.Progression
-World.Actors <> World.Pets
 World.Acts <> World.Commands
 World.Acts <> World.Replication
 World.Arenas <> World.Rift
