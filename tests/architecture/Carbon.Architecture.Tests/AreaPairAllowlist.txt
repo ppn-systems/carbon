@@ -30,11 +30,9 @@ World.Death <> World.Needs
 World.Death <> World.Rift
 World.Death <> World.StatusEffects
 World.Defence <> World.Farming
-World.Farming <> World.Persistence
 World.Loot <> World.Replication
 World.Needs <> World.Springs
 World.Needs <> World.StatusEffects
-World.Persistence <> World.Rift
 World.Persistence <> World.Storage
 World.Replication <> World.WorldChat
 World.SeaPlaces <> World.Storage

@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
 using Carbon.Items.Containers;
 using Carbon.Maps.Farming;
@@ -17,7 +16,7 @@ internal sealed class WorkedPlot
     private readonly FarmPlotBook _book;
     private readonly PlotNews _news;
     private readonly HandBag _bag;
-    private readonly CharacterExchanges _exchanges;
+    private readonly IExchangeMarks _exchanges;
     private readonly HarvestSavePace? _pace;
 
     /// <param name="book">The plots of the world.</param>
@@ -25,7 +24,7 @@ internal sealed class WorkedPlot
     /// <param name="bag">What is told about the bag.</param>
     /// <param name="exchanges">Who exchanged items and owes a save.</param>
     /// <param name="pace">The saves after a harvest, or null where plots are not stored.</param>
-    public WorkedPlot(FarmPlotBook book, PlotNews news, HandBag bag, CharacterExchanges exchanges, HarvestSavePace? pace)
+    public WorkedPlot(FarmPlotBook book, PlotNews news, HandBag bag, IExchangeMarks exchanges, HarvestSavePace? pace)
     {
         _book = book;
         _news = news;
