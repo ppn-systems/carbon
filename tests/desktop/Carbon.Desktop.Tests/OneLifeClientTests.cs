@@ -9,7 +9,7 @@ using Carbon.Contracts.Common.Sidecar;
 using Carbon.Contracts.Entities.Death.S2C;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Abstractions.Singleplayer.Storage;
-using Carbon.Desktop.Gameplay.Input;
+using Carbon.Desktop.Gameplay.Input.HudPresses;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Networking.Player.Combat;
 using Carbon.Desktop.Networking.Singleplayer;

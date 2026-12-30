@@ -9,7 +9,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Gameplay.Input;
+using Carbon.Desktop.Gameplay.Input.HudPresses;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes;

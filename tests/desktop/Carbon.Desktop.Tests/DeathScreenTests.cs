@@ -10,7 +10,7 @@ using Carbon.Contracts.Entities.Death;
 using Carbon.Contracts.Entities.Death.S2C;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Gameplay.Input;
+using Carbon.Desktop.Gameplay.Input.HudPresses;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;

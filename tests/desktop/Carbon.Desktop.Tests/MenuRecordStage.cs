@@ -21,7 +21,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes;
-using Carbon.Desktop.Scenes.Browsing;
+using Carbon.Desktop.Scenes.Browsing.Servers;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Economy.Rules;

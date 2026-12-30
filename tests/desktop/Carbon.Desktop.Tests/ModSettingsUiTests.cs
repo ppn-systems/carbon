@@ -21,6 +21,7 @@ using Carbon.Desktop.Hud.Settings.Mods;
 using Carbon.Desktop.Hud.Settings.Pages;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes;
+using Carbon.Desktop.Scenes.Menus;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Menu.Widgets.Emblems;
 using Carbon.Graphics.Batching.Camera;

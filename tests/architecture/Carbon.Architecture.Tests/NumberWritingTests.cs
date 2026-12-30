@@ -70,10 +70,10 @@ public sealed partial class NumberWritingTests
         ["desktop/Carbon.Desktop/Gameplay/Automation/RepairAutomation.cs"] = "environment variable and a log line",
         ["desktop/Carbon.Desktop/Gameplay/Automation/ForgeAutomation.cs"] = "environment variable and a log line",
         ["desktop/Carbon.Desktop/Menu/Browsing/LocalWorldList.cs"] = "searches by world seed",
-        ["desktop/Carbon.Desktop/Menu/Browsing/ServerEntry.cs"] = "a port in an address",
-        ["desktop/Carbon.Desktop/Menu/Browsing/WorldDraft.cs"] = "a world seed",
+        ["desktop/Carbon.Desktop/Menu/Browsing/Servers/ServerEntry.cs"] = "a port in an address",
+        ["desktop/Carbon.Desktop/Menu/Browsing/Worlds/WorldDraft.cs"] = "a world seed",
         ["desktop/Carbon.Desktop/Menu/PlayTarget.cs"] = "id of a server",
-        ["desktop/Carbon.Desktop/Scenes/LocalWorldRowPainter.cs"] = "a world seed",
+        ["desktop/Carbon.Desktop/Scenes/Menus/LocalWorldRowPainter.cs"] = "a world seed",
         ["desktop/Carbon.Desktop/Scenes/WorldSceneTelemetry.cs"] = "a log line",
     };
 

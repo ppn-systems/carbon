@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Gameplay.Input;
+using Carbon.Desktop.Gameplay.Input.HudPresses;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Networking.World.Building;
 using Carbon.Desktop.Tests.Fakes;

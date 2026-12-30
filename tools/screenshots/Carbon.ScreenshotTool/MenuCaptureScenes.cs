@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.Menu.Browsing;
+using Carbon.Desktop.Menu.Browsing.Worlds;
 using Carbon.Desktop.Networking.Identity;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Scenes.Browsing;

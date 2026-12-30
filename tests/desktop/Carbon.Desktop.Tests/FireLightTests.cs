@@ -15,7 +15,7 @@ using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Menu.Backdrop;
+using Carbon.Desktop.Menu.Backdrop.Camp;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Rendering.Atmospherics;

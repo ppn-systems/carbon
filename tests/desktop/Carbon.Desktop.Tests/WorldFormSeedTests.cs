@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Scenes.Browsing;
+using Carbon.Desktop.Scenes.Browsing.Worlds;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Maps.Generators;
 using Carbon.Testing;

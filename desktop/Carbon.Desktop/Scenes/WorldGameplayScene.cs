@@ -11,6 +11,8 @@ using Carbon.Desktop.Diagnostics;
 using Carbon.Desktop.Gameplay;
 using Carbon.Desktop.Gameplay.Duels;
 using Carbon.Desktop.Gameplay.Input;
+using Carbon.Desktop.Gameplay.Input.HudPresses;
+using Carbon.Desktop.Gameplay.Input.WorldPresses;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Gameplay.Treasure;

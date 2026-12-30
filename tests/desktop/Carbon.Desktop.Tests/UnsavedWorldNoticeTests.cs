@@ -9,7 +9,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Abstractions.Singleplayer.Storage;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.Scenes;
+using Carbon.Desktop.Scenes.Menus;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Camera;
 using FluentAssertions;
