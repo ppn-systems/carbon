@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.ItemCells;
-using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Controls.Text;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Tests;

@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Chat.Autocomplete;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Graphics.Audio.Decoding;
 using FluentAssertions;
 using Xunit;

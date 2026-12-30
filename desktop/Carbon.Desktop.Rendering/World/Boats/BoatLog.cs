@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Compiled;
 
 namespace Carbon.Desktop.Rendering.World.Boats;
 

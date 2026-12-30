@@ -10,7 +10,7 @@ using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Animation.Poses.Arrivals;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;

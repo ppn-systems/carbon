@@ -6,7 +6,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Settings;
-using Carbon.Desktop.Ui.Menu.Widgets;
+using Carbon.Desktop.Ui.Menu.Widgets.Emblems;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;

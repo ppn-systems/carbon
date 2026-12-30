@@ -6,6 +6,8 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Ui.Skin.Elements;
+using Carbon.Desktop.Ui.Skin.Panels;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;

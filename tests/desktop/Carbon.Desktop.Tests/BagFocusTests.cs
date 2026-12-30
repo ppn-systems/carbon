@@ -7,7 +7,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Ui.Skin.Panels;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using NSubstitute;

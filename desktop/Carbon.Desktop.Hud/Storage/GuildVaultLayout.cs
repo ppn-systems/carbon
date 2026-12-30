@@ -6,6 +6,7 @@ using Carbon.Contracts.Social;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Ui.Skin.Panels;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Storage;

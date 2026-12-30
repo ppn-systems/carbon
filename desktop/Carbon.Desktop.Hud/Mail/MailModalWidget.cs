@@ -6,6 +6,8 @@ using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Ui.Skin.Elements;
+using Carbon.Desktop.Ui.Skin.Panels;
 using Carbon.Graphics.Batching;
 using Carbon.Items.Containers;
 

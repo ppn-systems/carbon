@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Ui.Skin.Panels;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Tower;
 

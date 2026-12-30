@@ -2,7 +2,8 @@
 
 using System;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
+using Carbon.Desktop.VectorArt.Animation.Motion;
 using Carbon.Desktop.VectorArt.Animation.Poses;
 
 namespace Carbon.Desktop.Rendering.World.Actors;

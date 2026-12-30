@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.VectorArt.Characters;
+using Carbon.Desktop.VectorArt.Characters.Face;
 using FluentAssertions;
 using Xunit;
 

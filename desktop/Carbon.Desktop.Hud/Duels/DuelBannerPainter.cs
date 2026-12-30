@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Desktop.Hud.Text;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Ui.Skin.Elements;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;

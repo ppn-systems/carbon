@@ -9,7 +9,7 @@ using Carbon.Desktop.Abstractions.World.Pets;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt.Interface;
 using Carbon.Graphics.Batching.Common;

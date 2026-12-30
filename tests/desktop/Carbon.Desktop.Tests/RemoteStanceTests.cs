@@ -15,7 +15,7 @@ using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Vertices;

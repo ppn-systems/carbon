@@ -6,6 +6,7 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Audio;
+using Carbon.Desktop.Audio.Environment;
 using Carbon.Desktop.Gameplay.Audio;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;

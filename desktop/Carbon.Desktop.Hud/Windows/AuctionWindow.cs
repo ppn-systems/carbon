@@ -12,7 +12,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Auction;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Controls.Text;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Maps.Building;

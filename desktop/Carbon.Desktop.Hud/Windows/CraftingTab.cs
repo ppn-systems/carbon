@@ -10,7 +10,7 @@ using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Stations;
-using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Controls.Text;
 using Carbon.Economy.Vendor;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;

@@ -6,6 +6,7 @@ using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Streaming;

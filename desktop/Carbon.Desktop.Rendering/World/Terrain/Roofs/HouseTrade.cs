@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 

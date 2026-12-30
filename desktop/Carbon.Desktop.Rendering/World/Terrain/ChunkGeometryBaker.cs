@@ -14,6 +14,7 @@ using Carbon.Desktop.Rendering.World.Terrain.Underground;
 using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Biomes;
+using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;

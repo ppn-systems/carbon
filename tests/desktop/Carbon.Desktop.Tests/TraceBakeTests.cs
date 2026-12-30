@@ -7,6 +7,7 @@ using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Compilation;
+using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;

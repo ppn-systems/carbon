@@ -4,7 +4,8 @@ using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Audio;
+using Carbon.Desktop.Audio.Voices.Combat;
+using Carbon.Desktop.Audio.Voices.World;
 using FluentAssertions;
 using Xunit;
 

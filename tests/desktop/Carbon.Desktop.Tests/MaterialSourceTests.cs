@@ -11,7 +11,7 @@ using Carbon.Desktop.Abstractions.World.Sources;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.ItemCells;
-using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Controls.Text;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Rift;

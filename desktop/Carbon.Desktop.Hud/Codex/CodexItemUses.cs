@@ -11,6 +11,8 @@ using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Controls.Layout;
+using Carbon.Desktop.Ui.Controls.Text;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;

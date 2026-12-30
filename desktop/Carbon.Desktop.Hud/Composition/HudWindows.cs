@@ -5,7 +5,7 @@ using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Stations;
 using Carbon.Desktop.Hud.Windows;
-using Carbon.Desktop.Ui.Menu.Widgets;
+using Carbon.Desktop.Ui.Menu.Widgets.Emblems;
 
 namespace Carbon.Desktop.Hud.Composition;
 

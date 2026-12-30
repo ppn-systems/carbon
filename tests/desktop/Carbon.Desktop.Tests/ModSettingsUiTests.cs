@@ -19,7 +19,7 @@ using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Ui.Menu.Widgets;
+using Carbon.Desktop.Ui.Menu.Widgets.Emblems;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Scenes.Abstractions;

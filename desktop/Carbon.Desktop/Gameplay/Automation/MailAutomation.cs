@@ -11,7 +11,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Hud.Windows;
-using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Controls.Text;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Gameplay.Automation;

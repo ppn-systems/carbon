@@ -7,6 +7,7 @@ using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;

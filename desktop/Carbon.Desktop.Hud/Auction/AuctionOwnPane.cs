@@ -3,8 +3,9 @@
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Controls.Text;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Ui.Skin.Elements;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Auction;

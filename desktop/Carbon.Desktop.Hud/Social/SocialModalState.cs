@@ -5,7 +5,7 @@ using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Desktop.Hud.Social.Tabs;
-using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Controls.Text;
 
 namespace Carbon.Desktop.Hud.Social;
 

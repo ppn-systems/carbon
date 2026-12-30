@@ -11,6 +11,7 @@ using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Hud.Stations;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Ui.Skin.Panels;
 using Carbon.Economy.Vendor;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Layout;

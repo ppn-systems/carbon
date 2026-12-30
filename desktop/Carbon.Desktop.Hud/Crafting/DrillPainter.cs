@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Ui.Skin;
-using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Desktop.VectorArt.Interface;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;

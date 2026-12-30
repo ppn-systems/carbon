@@ -9,6 +9,8 @@ using Carbon.Contracts.Common.Worlds;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Audio;
+using Carbon.Desktop.Audio.Environment;
+using Carbon.Desktop.Audio.Tracking;
 using Carbon.Graphics.Audio.Backend;
 using Carbon.Maps.Biomes;
 using Carbon.Testing;

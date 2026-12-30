@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
 
 namespace Carbon.Desktop.Hud.Quests;
 

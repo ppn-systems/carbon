@@ -3,6 +3,7 @@
 using System;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Controls.Layout;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 

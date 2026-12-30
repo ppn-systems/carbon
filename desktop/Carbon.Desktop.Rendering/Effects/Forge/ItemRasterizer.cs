@@ -3,8 +3,9 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Desktop.VectorArt.Items;
-using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Desktop.VectorArt.Rendering.Shapes;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.Effects.Forge;

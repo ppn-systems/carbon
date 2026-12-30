@@ -5,6 +5,8 @@ using System.Collections.Generic;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Controls.Layout;
+using Carbon.Desktop.Ui.Controls.Text;
 using Carbon.Items.Definitions;
 
 namespace Carbon.Desktop.Hud.Inventory;

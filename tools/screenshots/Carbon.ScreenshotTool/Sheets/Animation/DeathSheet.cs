@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Rendering.World.Actors;
-using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Progression.Actors;

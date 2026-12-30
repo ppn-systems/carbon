@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Controls.Layout;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;

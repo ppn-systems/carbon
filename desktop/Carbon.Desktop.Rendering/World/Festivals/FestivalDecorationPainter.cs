@@ -6,7 +6,8 @@ using Carbon.Contracts.Common.Worlds;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Desktop.VectorArt.Compiled;
+using Carbon.Desktop.VectorArt.Rendering.Shapes;
 using Carbon.Economy.Seasons;
 using Carbon.Graphics.Batching.Geometry;
 

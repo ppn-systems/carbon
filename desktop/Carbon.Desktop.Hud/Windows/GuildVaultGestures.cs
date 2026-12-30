@@ -9,7 +9,7 @@ using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Storage;
-using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Controls.Layout;
 
 namespace Carbon.Desktop.Hud.Windows;
 

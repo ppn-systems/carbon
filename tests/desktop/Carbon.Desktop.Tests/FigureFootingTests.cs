@@ -11,6 +11,7 @@ using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Actors.Motion;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Simulation.ECS.Systems;
 using Carbon.Testing;

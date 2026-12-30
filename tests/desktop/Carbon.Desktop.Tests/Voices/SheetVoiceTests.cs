@@ -3,7 +3,7 @@
 using System.Numerics;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Desktop.Abstractions.Events;
-using Carbon.Desktop.Audio;
+using Carbon.Desktop.Audio.Voices.World;
 using FluentAssertions;
 using Xunit;
 

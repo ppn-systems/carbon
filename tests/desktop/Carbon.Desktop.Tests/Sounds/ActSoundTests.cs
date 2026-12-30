@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Audio;
+using Carbon.Desktop.Audio.Tracking;
 using FluentAssertions;
 using Xunit;
 

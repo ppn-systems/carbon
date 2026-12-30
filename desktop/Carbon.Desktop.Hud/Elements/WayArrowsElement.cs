@@ -13,6 +13,7 @@ using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Ui.Skin.Elements;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;

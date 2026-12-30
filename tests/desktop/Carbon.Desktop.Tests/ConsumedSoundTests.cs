@@ -3,6 +3,7 @@
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Desktop.Audio;
+using Carbon.Desktop.Audio.Tracking;
 using Carbon.Desktop.Gameplay.Audio;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Tests.Fakes;

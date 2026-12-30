@@ -3,7 +3,7 @@
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Hud.Settings;
-using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Controls.Layout;
 using Carbon.Primitives.Net;
 using FluentAssertions;
 using NSubstitute;

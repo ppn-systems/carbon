@@ -12,7 +12,7 @@ using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Composition;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Maps.Biomes;

@@ -3,7 +3,7 @@
 using System.Numerics;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.Social.Tabs;
-using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Ui.Skin.Panels;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;

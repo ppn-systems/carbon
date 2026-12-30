@@ -3,6 +3,8 @@
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Controls.Layout;
+using Carbon.Desktop.Ui.Controls.Text;
 
 namespace Carbon.Desktop.Hud.Auction;
 

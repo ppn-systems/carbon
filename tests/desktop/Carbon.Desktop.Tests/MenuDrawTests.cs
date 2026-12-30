@@ -17,7 +17,7 @@ using Carbon.Desktop.Menu.ModPacks;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Ui.Menu.Widgets;
+using Carbon.Desktop.Ui.Menu.Widgets.Emblems;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Camera;

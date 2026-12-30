@@ -11,6 +11,7 @@ using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Controls.Text;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using NSubstitute;

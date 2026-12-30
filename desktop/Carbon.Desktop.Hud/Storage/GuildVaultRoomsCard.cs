@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Controls.Text;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Economy.Vault;
 using Carbon.Graphics.Batching.Common;

@@ -3,7 +3,7 @@
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Controls.Text;
 
 namespace Carbon.Desktop.Hud.Windows;
 

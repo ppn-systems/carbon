@@ -6,7 +6,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Audio;
+using Carbon.Desktop.Audio.Tracking;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Maps.Streaming;
 

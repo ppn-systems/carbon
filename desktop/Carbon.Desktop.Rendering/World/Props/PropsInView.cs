@@ -9,7 +9,7 @@ using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Underground;
-using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Desktop.VectorArt.Rendering.Props;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;

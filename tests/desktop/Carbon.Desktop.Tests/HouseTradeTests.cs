@@ -6,7 +6,7 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
-using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;

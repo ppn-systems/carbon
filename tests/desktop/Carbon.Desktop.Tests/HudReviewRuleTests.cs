@@ -10,6 +10,8 @@ using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
+using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;

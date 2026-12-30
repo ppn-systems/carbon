@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Compilation;
 
 namespace Carbon.Desktop.Tests;

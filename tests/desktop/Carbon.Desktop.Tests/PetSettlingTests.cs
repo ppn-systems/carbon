@@ -13,7 +13,7 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.Pets;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Rendering.World.Actors;
-using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Testing;
 using FluentAssertions;

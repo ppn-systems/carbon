@@ -4,6 +4,7 @@ using System.Numerics;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Audio;
+using Carbon.Desktop.Audio.Environment;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;

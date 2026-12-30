@@ -3,7 +3,7 @@
 using System;
 using System.Text;
 using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Controls.Text;
 
 namespace Carbon.Desktop.Hud.Chat;
 

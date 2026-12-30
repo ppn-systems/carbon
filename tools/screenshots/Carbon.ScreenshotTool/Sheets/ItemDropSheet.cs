@@ -4,7 +4,7 @@ using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;

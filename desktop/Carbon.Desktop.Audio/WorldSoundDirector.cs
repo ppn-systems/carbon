@@ -6,6 +6,10 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Audio.Environment;
+using Carbon.Desktop.Audio.Tracking;
+using Carbon.Desktop.Audio.Voices.Combat;
+using Carbon.Desktop.Audio.Voices.World;
 
 namespace Carbon.Desktop.Audio;
 

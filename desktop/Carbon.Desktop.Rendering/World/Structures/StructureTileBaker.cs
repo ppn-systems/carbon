@@ -5,6 +5,7 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;

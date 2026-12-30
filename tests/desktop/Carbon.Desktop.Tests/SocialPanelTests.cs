@@ -19,7 +19,7 @@ using Carbon.Desktop.Hud.Social.Tabs;
 using Carbon.Desktop.Hud.Targeting;
 using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Controls.Text;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;

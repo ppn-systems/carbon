@@ -8,7 +8,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Menu.Browsing;
 using Carbon.Desktop.Ui.Menu;
-using Carbon.Desktop.Ui.Menu.Widgets;
+using Carbon.Desktop.Ui.Menu.Widgets.Emblems;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Economy.Rules;
 using Carbon.Graphics.Batching.Common;

@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
-using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Controls.Layout;
 
 namespace Carbon.Desktop.Hud.PlayerTrade;
 

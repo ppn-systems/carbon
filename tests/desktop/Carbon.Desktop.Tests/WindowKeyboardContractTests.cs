@@ -32,6 +32,7 @@ using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Ui.Skin.Panels;
 using Carbon.Desktop.VectorArt;
 using Carbon.Economy.Seasons;
 using Carbon.Graphics.Batching.Common;

@@ -6,6 +6,7 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Effects.Forge;
 using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Tests;

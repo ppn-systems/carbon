@@ -4,7 +4,7 @@ using System;
 using System.Linq;
 using Carbon.Desktop.Rendering.World.Flight;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Graphics.Batching.Vertices;
 using FluentAssertions;

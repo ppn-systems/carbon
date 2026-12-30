@@ -9,6 +9,7 @@ using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;

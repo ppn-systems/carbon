@@ -4,7 +4,7 @@ using System;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Effects.Forge;
-using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Testing;
 using FluentAssertions;

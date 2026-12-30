@@ -5,8 +5,8 @@ using System.Collections.Generic;
 using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Assets;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Ui.Controls;
-using Carbon.Desktop.Ui.Menu.Widgets;
+using Carbon.Desktop.Ui.Controls.Layout;
+using Carbon.Desktop.Ui.Menu.Widgets.Emblems;
 
 namespace Carbon.Desktop.Hud.Settings;
 

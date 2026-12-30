@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Desktop.VectorArt.Interface;
 using Carbon.Graphics.Batching.ArtPixels;
 using Carbon.Graphics.Batching.Common;

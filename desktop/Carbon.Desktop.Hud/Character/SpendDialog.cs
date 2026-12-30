@@ -4,6 +4,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Controls.Layout;
 using Carbon.Graphics.Batching;
 
 namespace Carbon.Desktop.Hud.Character;

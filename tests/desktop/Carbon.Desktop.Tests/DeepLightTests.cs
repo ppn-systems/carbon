@@ -16,7 +16,7 @@ using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Compilation;
+using Carbon.Desktop.VectorArt.Compilation.Rigs;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Maps.Biomes;

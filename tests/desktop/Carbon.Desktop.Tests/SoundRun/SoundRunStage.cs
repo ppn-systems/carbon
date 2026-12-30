@@ -10,6 +10,8 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.Seasons;
 using Carbon.Desktop.Audio;
+using Carbon.Desktop.Audio.Environment;
+using Carbon.Desktop.Audio.Tracking;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Hydrology;
 

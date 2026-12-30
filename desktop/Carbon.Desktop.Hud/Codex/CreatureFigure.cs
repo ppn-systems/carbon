@@ -2,7 +2,7 @@
 
 using System.Numerics;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Interface;
 using Carbon.Graphics.Batching.ArtPixels;
 using Carbon.Graphics.Batching.Common;

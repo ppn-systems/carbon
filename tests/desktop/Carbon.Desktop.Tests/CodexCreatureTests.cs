@@ -68,7 +68,7 @@ public sealed class CodexCreatureTests
         CodexBestiaryLayout layout = new(CodexModalLayout.Compute(960, height));
 
         layout.Stage(places).Height.Should().Be(stage);
-        RectangleF drops = layout.Drops(places, new Carbon.Desktop.Ui.Controls.ScrollRange()).Bounds;
+        RectangleF drops = layout.Drops(places, new Carbon.Desktop.Ui.Controls.Layout.ScrollRange()).Bounds;
         drops.Height.Should().BeGreaterThanOrEqualTo(ItemCell.Medium);
     }
 }

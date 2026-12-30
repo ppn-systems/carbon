@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Items.Enchanting;
 

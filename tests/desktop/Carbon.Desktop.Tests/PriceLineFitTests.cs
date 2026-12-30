@@ -18,7 +18,7 @@ using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.Social.Tabs;
 using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Hud.Trade;
-using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Controls.Layout;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -261,7 +261,6 @@ public sealed class PriceLineFitTests : IDisposable
         yield return (GameText.Get("mail.total"), cost, UiMetrics.CaptionScale);
 
         string gold = MaxGold.ToString("N0", CultureInfo.InvariantCulture);
-
 
         // The button says the price itself; the two spaces stand for the coin sign.
         float socket = ForgeAnvilLayout.GetForgeButtonRect(0f, 0f).Width - UiMetrics.Space2;

@@ -6,7 +6,7 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
 
 namespace Carbon.Desktop.Rendering.Feedback;
 

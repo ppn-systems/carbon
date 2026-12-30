@@ -3,6 +3,7 @@
 using System;
 using System.Globalization;
 using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Graphics.Animation.Directions;
 
 namespace Carbon.ScreenshotTool.Sheets.Animation;
