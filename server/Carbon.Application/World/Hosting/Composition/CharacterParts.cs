@@ -86,7 +86,7 @@ internal sealed class CharacterParts
             (attacker, monster, damage, killed) => this.LateDeaths.Value.OnHurt(attacker, monster, damage, killed));
         PlayerStatsSnapshotBuilder statsSnapshots = new(built.Ground.Simulation, this.Needs, built.Ground.Cooldowns, built.Dependencies.TickRate, built.Ground.Tables);
         this.Chat = new WorldChat.WorldChatService(built.Ground.Players, built.Ground.Simulation, built.Ground.Outbound, built.Ground.BagReplicator, this.DerivedStats, built.Ground.Clock, this.BagLocks);
-        this.Updates = new PlayerUpdateReplicator(built.Ground.Outbound, built.Ground.Area, statsSnapshots, this.Chat, built.Ground.Tables);
+        this.Updates = new PlayerUpdateReplicator(built.Ground.Outbound, built.Ground.Area, statsSnapshots, this.Chat.QueueLevelUpNoticeLocked, built.Ground.Tables);
         this.Power = new Progression.PowerAwardService(
             built.Ground.Simulation, this.DerivedStats, this.Updates, built.Dependencies.Rules.PowerRate);
         QuestRules quests = QuestRules.Compile(

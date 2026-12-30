@@ -2,4 +2,3 @@
 World.Acts <> World.Commands
 World.Combat <> World.Pets
 World.Construction <> World.Outposts
-World.Replication <> World.WorldChat
