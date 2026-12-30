@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-
 namespace Carbon.Desktop.Rendering.Cells;
 
 /// <summary>A fixed scatter: the same place always gets the same value, so the picture never changes between frames.</summary>

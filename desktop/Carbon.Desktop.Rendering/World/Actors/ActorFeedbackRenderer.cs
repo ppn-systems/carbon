@@ -18,7 +18,6 @@ internal static class ActorFeedbackRenderer
     /// <summary>Peak alpha of an actor's sun shadow at full noon opacity.</summary>
     private const float SunShadowDarkness = 72f;
 
-
     /// <summary>
     /// An actor's shadow: a flat contact ellipse in two hard steps under the feet (always, so actors stay grounded at
     /// night), plus a sun shadow as long as its body is tall (<paramref name="bodyHeight"/>, the rig's world height).

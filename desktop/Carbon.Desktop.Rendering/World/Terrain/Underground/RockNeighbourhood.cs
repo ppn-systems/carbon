@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-
 using Carbon.Desktop.Rendering.World.Underground;
 
 namespace Carbon.Desktop.Rendering.World.Terrain.Underground;
