@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Construction;
 using Carbon.Application.World.Gear;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;

@@ -20,7 +20,7 @@ internal sealed class HandParts
 {
     public HandParts(WorldBlueprint built)
     {
-        this.Reach = new Construction.TileReach(built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.StructureCatalog, built.Dependencies.TileSize);
+        this.Reach = new TileReach(built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.StructureCatalog, built.Dependencies.TileSize);
         this.PropNotice = new(built.Ground.Outbound, built.Ground.Area.AppendTileRecipients, built.Ground.DirtyChunks.MarkTileDirty);
         this.Trees = new TreeGround(built.Ground.ChunkWorld, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate);
         TilePresence presence = new(built.Ground.Players, built.Ground.Simulation, built.Dependencies.TileSize);
@@ -104,7 +104,7 @@ internal sealed class HandParts
 
     internal Players.PlayerProtection Protection { get; }
 
-    internal Construction.TileReach Reach { get; }
+    internal TileReach Reach { get; }
 
     internal StaminaService Stamina { get; }
 

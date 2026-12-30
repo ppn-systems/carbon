@@ -6,7 +6,6 @@ using System.Globalization;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Acts;
-using Carbon.Application.World.Construction;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Players;

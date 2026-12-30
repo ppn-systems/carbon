@@ -5,7 +5,6 @@ using Carbon.Maps.Building.Structures;
 using System;
 using System.Numerics;
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Maps.Building;
 using Carbon.Simulation.World;
@@ -14,7 +13,7 @@ using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
 
-namespace Carbon.Application.World.Construction;
+namespace Carbon.Application.World.Players;
 
 /// <summary>Whether a player can reach a tile to work on it. Called only under the world lock.</summary>
 internal sealed class TileReach
