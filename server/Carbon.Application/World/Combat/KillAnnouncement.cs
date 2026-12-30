@@ -6,7 +6,6 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World.Core;
 using Carbon.Creatures;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Progression;
 
 namespace Carbon.Application.World.Combat;
 

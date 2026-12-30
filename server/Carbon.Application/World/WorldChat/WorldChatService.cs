@@ -4,7 +4,6 @@ using System.Runtime.InteropServices;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Progression;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Social.Notices;

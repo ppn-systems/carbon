@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Progression;
 using Carbon.Economy.WorldBoss;
 
 namespace Carbon.Application.World.WorldBoss;

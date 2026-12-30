@@ -67,7 +67,6 @@ World.Persistence <> World.Storage
 World.Persistence <> World.Tower
 World.Persistence <> World.Treasure
 World.Pets <> World.Players
-World.Players <> World.Progression
 World.Players <> World.Quests
 World.Players <> World.Replication
 World.Players <> World.Shrines

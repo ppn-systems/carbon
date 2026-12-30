@@ -2,7 +2,6 @@
 
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Progression;
 using Carbon.Application.World.WorldChat;
 using Carbon.Economy.Loot;
 using Carbon.Economy.WorldBoss;

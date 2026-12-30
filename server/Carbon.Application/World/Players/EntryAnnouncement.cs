@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Progression;
 
 namespace Carbon.Application.World.Players;
 

@@ -7,7 +7,6 @@ using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Parties;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Progression;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
 using Carbon.Items.Containers;

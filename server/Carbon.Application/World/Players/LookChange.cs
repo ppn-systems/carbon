@@ -3,7 +3,6 @@
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Persistence;
-using Carbon.Application.World.Progression;
 using Carbon.Contracts.Identity.Characters;
 
 namespace Carbon.Application.World.Players;

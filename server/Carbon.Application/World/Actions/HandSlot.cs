@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Progression;
 using Carbon.Items.Containers;
 
 namespace Carbon.Application.World.Actions;

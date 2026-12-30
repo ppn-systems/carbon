@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Players;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
@@ -14,7 +13,7 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 
-namespace Carbon.Application.World.Progression;
+namespace Carbon.Application.World.Players;
 
 /// <summary>
 /// What a player's gear, growth and race make of them (ADR-021): holds the progression tuning in use and recomputes the

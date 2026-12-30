@@ -13,7 +13,7 @@ namespace Carbon.Application.World.Progression;
 /// <summary>
 /// Timed skill mastery &amp; Diamond skip lifecycle on the server (ADR-080). Called only under the world lock.
 /// </summary>
-internal sealed class SkillTrainingService
+internal sealed class SkillTrainingService : ISkillCatchUp
 {
     private readonly DerivedStats _derived;
     private readonly WorldTables _tables;

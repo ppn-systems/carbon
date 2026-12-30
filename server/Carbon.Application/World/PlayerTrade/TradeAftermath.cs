@@ -3,7 +3,6 @@
 using Carbon.Application.World.Deeds;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Progression;
 using Carbon.Application.World.Replication;
 using Carbon.Simulation.World;
 

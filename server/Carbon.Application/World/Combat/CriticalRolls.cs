@@ -6,7 +6,6 @@ using System;
 using Carbon.Primitives.Random;
 using Carbon.Progression.Skills;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Progression;
 
 namespace Carbon.Application.World.Combat;
 
