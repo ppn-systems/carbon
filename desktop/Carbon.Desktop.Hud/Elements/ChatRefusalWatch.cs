@@ -4,6 +4,7 @@ using Carbon.Contracts.Social.Chat;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Common;
 
 namespace Carbon.Desktop.Hud.Elements;
 

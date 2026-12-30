@@ -8,7 +8,7 @@ using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Parties;
-using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Gameplay.Interaction;

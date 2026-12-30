@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Effects.Forge;
 using Carbon.Desktop.Ui.Controls;

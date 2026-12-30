@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Composition;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.Collections.Generic;
@@ -7,7 +9,6 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Contracts.Adventures.Rifts;
-using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Skin;

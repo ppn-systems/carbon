@@ -14,14 +14,16 @@ namespace Carbon.Architecture.Tests;
 
 /// <summary>
 /// ADR-215 and ADR-216: the feature areas of a project stop hanging on each other. An area is a namespace directly under
-/// the project's root namespace (for the application also under <c>World</c>); two areas that name each other's types are
-/// a pair, and the pairs in the project's list only get fewer.
+/// the project's root namespace (for the application and the rendering also under <c>World</c>);
+/// two areas that name each other's types are a pair, and the pairs in the project's list only get fewer.
 /// </summary>
 public sealed class AreaDependencyTests
 {
     private const string Lists = "tests/architecture/Carbon.Architecture.Tests/";
     private const string Server = "Carbon.Application";
     private const string Networking = "Carbon.Desktop.Networking";
+    private const string Hud = "Carbon.Desktop.Hud";
+    private const string Rendering = "Carbon.Desktop.Rendering";
     private const string TheWorld = "it is the composed world or holds it: it builds the composition and drives it";
 
     private static readonly Dictionary<string, AreaRules> s_projects = new(StringComparer.Ordinal)
@@ -51,6 +53,22 @@ public sealed class AreaDependencyTests
             Shared: "Core",
             Composition: "Session",
             PairList: Lists + "AreaPairAllowlist.Desktop.Networking.txt",
+            NameTheComposition: new Dictionary<string, string>(StringComparer.Ordinal)),
+        [Hud] = new(
+            "desktop/Carbon.Desktop.Hud",
+            Hud,
+            Nest: null,
+            Shared: "Common",
+            Composition: "Composition",
+            PairList: Lists + "AreaPairAllowlist.Desktop.Hud.txt",
+            NameTheComposition: new Dictionary<string, string>(StringComparer.Ordinal)),
+        [Rendering] = new(
+            "desktop/Carbon.Desktop.Rendering",
+            Rendering,
+            Nest: "World",
+            Shared: "Common",
+            Composition: "Composition",
+            PairList: Lists + "AreaPairAllowlist.Desktop.Rendering.txt",
             NameTheComposition: new Dictionary<string, string>(StringComparer.Ordinal)),
     };
 

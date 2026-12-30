@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Skin;

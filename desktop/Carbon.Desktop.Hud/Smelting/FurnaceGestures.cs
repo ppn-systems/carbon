@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Smelting;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;

@@ -7,7 +7,7 @@ using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Composition;
 using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Gameplay.Rifts;

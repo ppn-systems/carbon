@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Audio;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Maps.Building;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Hud;

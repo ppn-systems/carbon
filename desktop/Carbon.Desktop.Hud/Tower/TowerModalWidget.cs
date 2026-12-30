@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Adventures.Towers;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.Windows;

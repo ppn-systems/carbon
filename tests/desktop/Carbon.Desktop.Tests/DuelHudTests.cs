@@ -6,7 +6,7 @@ using Carbon.Contracts.Entities.Duels;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Duels;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
-using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Invitations;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;

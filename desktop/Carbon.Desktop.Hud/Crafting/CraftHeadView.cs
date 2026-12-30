@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Common;
 using Carbon.Graphics.Fonts.Layout;
 using System;
 using System.Numerics;

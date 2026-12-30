@@ -2,7 +2,8 @@
 
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Composition;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Input;
 
 namespace Carbon.Desktop.Gameplay.Input;

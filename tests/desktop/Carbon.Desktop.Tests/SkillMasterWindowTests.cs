@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Composition;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Progression.Characters;
 using Carbon.Desktop.Hud.Character.Skills;
 using Carbon.Desktop.Hud.Windows;
@@ -9,7 +11,6 @@ using Carbon.Desktop.Input;
 using Carbon.Desktop.Gameplay.Input;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;

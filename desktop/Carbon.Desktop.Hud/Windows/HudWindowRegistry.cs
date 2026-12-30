@@ -3,6 +3,7 @@
 using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Collections.Generic;
+using Carbon.Desktop.Hud.Common;
 
 namespace Carbon.Desktop.Hud.Windows;
 

@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using Carbon.Desktop.Hud.Common;
 using Silk.NET.OpenGL;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Desktop.Abstractions.Configuration.Synced;

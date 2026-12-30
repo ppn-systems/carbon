@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;

@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Graphics.Fonts.Rendering;
 
 namespace Carbon.Desktop.Hud.Character;

@@ -7,6 +7,7 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;

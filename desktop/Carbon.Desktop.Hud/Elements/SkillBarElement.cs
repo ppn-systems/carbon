@@ -2,6 +2,7 @@
 
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Graphics.Batching.Sprites;
 
 using System;

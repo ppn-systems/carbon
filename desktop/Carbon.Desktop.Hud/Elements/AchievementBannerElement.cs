@@ -2,6 +2,7 @@
 
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Banners;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 

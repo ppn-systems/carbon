@@ -3,6 +3,7 @@
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Bosses;
 using Carbon.Desktop.Hud.Clock;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Desktop.Hud.StatusEffects;

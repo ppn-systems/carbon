@@ -3,12 +3,13 @@
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Numerics;
+using Carbon.Desktop.Hud.Composition;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Gameplay.Duels;
 using Carbon.Desktop.Gameplay.Interaction;
-using Carbon.Desktop.Hud;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Overlays;

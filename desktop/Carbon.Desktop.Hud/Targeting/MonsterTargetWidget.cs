@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
@@ -19,7 +20,6 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Progression.Races;
 using Carbon.Desktop.Hud.Villages;
 using Carbon.Progression.Actors;
-using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Vitals;
 using Carbon.Desktop.VectorArt.Interface;
 

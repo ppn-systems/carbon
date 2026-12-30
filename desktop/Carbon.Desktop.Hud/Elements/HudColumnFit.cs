@@ -3,6 +3,7 @@
 using System;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud.Bounties;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Crafting;
 
 namespace Carbon.Desktop.Hud.Elements;
