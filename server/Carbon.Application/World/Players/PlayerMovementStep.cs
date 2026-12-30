@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Needs;
-using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Statuses;
 using Carbon.Maps.Hydrology;
 using Carbon.Simulation.ECS.Systems;
@@ -16,7 +15,7 @@ namespace Carbon.Application.World.Players;
 /// </summary>
 internal sealed class PlayerMovementStep(
     WorldSimulation simulation,
-    StatusEffectService statusEffects,
+    IStatusBoard statusEffects,
     PlayerRest rest,
     IBoatRiding boats,
     IMountRiding mounts,

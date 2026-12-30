@@ -6,7 +6,6 @@ using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Needs;
-using Carbon.Application.World.StatusEffects;
 using Carbon.Economy.Config;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
@@ -32,7 +31,7 @@ internal sealed class PlayerEntryService
     private readonly WorldTables _tables;
     private readonly DerivedStats _derived;
     private readonly NeedsService _needs;
-    private readonly StatusEffectService _statusEffects;
+    private readonly IStatusBoard _statusEffects;
     private readonly BagReplicator _replicator;
 
     /// <summary>Initializes a new instance of the <see cref="PlayerEntryService"/> class.</summary>
@@ -47,7 +46,7 @@ internal sealed class PlayerEntryService
         WorldTables tables,
         DerivedStats derived,
         NeedsService needs,
-        StatusEffectService statusEffects,
+        IStatusBoard statusEffects,
         BagReplicator replicator)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
@@ -137,7 +136,7 @@ internal sealed class PlayerEntryService
             Power = startPower,
             Potential = character.Potential,
             Stats = stats,
-            BlindnessWard = StatusEffects.StatusDurationWard.ResolveBlindnessReduction(inventory, selectedSlot, itemRules.Items),
+            BlindnessWard = Players.StatusDurationWard.ResolveBlindnessReduction(inventory, selectedSlot, itemRules.Items),
             CurrentMana = startMana,
             CurrentStamina = startStamina,
             IsStatsDirty = true,

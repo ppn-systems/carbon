@@ -3,7 +3,6 @@
 using System;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Needs;
-using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Statuses;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
@@ -20,8 +19,8 @@ internal sealed class HealthRegeneration(
     IWorldClock clock,
     ushort tickRate,
     NeedsService needs,
-    StatusEffectService statusEffects,
-    NeedsStatusEffects needsStatuses)
+    IStatusBoard statusEffects,
+    INeedsEffects needsStatuses)
 {
     /// <summary>Heals the player once a second, when nothing holds it back.</summary>
     public void StepLocked(PlayerState observer)

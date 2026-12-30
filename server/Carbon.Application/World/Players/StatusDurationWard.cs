@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Application.World.Players;
+using Carbon.Application.World.Core;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Data.Registry;
 using Carbon.Items.Catalog;
@@ -9,7 +9,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 
-namespace Carbon.Application.World.StatusEffects;
+namespace Carbon.Application.World.Players;
 
 /// <summary>
 /// How much shorter the poison, burn, frost, and blindness statuses a monster applies to a player last (ADR-052 ward

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Application.World.StatusEffects;
+namespace Carbon.Application.World.Core;
 
 /// <summary>Effect keys the server rules refer to by name (ADR-029).</summary>
 internal static class StatusEffectKeys

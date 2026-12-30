@@ -3,7 +3,6 @@
 using System.Numerics;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.StatusEffects;
 using Carbon.Simulation.Networking;
 
 namespace Carbon.Application.World.Players;
@@ -13,7 +12,7 @@ internal sealed class PlayerReport(
     IWorldClock clock,
     AoiReplicator replication,
     PlayerUpdateReplicator updates,
-    OwnerStatusSync statuses,
+    IOwnerStatusSync statuses,
     IAirSync oxygen,
     IStaminaPool stamina)
 {

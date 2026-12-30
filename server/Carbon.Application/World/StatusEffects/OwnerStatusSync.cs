@@ -15,7 +15,7 @@ internal sealed class OwnerStatusSync(
     NeedsService needs,
     OwnerStatusList statusList,
     OutboundTickBuffer outbound,
-    ICharacterChanges characters)
+    ICharacterChanges characters) : IOwnerStatusSync
 {
     /// <summary>
     /// Stages the owner's status effect list when the buffer version or the derived needs conditions changed since the last
