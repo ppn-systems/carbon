@@ -36,7 +36,7 @@ internal readonly struct VitalsLayout
     internal const float Gap = 6f;
 
     /// <summary>Width of the cluster.</summary>
-    internal const float Width = (BarWidth * 2f) + (TileWidth * 2f) + (Gap * 3f);
+    internal const float Width = HudBarLayout.VitalsClusterWidth;
 
     /// <summary>Height and widest width of the caption pill.</summary>
     internal const float PillHeight = 14f;

@@ -24,7 +24,7 @@ namespace Carbon.Desktop.Hud.Pets;
 /// </summary>
 internal sealed class PetFrameWidget
 {
-    public const float Width = HudLeftColumn.Width;
+    public const float Width = HudColumnLayout.ColumnWidth;
     public const float Height = 58f;
 
     private readonly CachedText _label = new();
@@ -37,7 +37,7 @@ internal sealed class PetFrameWidget
         return pets.ActiveSlot >= 0 && pets.ActiveSlot < pets.Slots.Count;
     }
 
-    public static RectangleF Rect(float top) => new(HudLeftColumn.X, top, Width, Height);
+    public static RectangleF Rect(float top) => new(HudColumnLayout.EdgeMargin, top, Width, Height);
 
     public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, PetView pets, float top)
     {

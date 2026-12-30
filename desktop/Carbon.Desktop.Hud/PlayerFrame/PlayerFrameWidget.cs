@@ -30,7 +30,7 @@ internal sealed class PlayerFrameWidget
     /// <summary>Top of the frame, the head of the left column.</summary>
     public const float Top = 8f;
 
-    public const float Width = HudLeftColumn.Width;
+    public const float Width = HudColumnLayout.ColumnWidth;
     public const float Height = 52f;
 
     /// <summary>How long a hit washes the portrait.</summary>
@@ -62,7 +62,7 @@ internal sealed class PlayerFrameWidget
     private float _hurtLeft;
 
     /// <summary>Gets the frame.</summary>
-    public static RectangleF Rect => new(HudLeftColumn.X, Top, Width, Height);
+    public static RectangleF Rect => new(HudColumnLayout.EdgeMargin, Top, Width, Height);
 
     /// <summary>Gets the share of the way to the next realm, 0 to 1.</summary>
     internal float Progress { get; private set; }
@@ -168,10 +168,10 @@ internal sealed class PlayerFrameWidget
         return name.Length > NameLetters ? width + font.MeasureString("..", scale: UiMetrics.BodyScale).Width : width;
     }
 
-    private static RectangleF Well() => new(HudLeftColumn.X + WellInset, Top + WellInset, WellSize, WellSize);
+    private static RectangleF Well() => new(HudColumnLayout.EdgeMargin + WellInset, Top + WellInset, WellSize, WellSize);
 
     private static RectangleF Gauge() => new(
-        HudLeftColumn.X + TextX,
+        HudColumnLayout.EdgeMargin + TextX,
         Top + Height - GaugeHeight - 6f,
         Width - TextX - RightPadding,
         GaugeHeight);

@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Hud.Vitals;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud;
@@ -32,7 +31,7 @@ internal static class HudBarLayout
     internal const int SkillBarSlotCount = 9;
 
     /// <summary>Width of the centered hotbar / vitals cluster (<c>9 * 54 + 8 * 5</c>).</summary>
-    internal const float VitalsClusterWidth = VitalsLayout.Width;
+    internal const float VitalsClusterWidth = 526f;
 
     /// <summary>Square size of one active skill slot above the Level/HP/MP vitals row.</summary>
     internal const float SkillBarSlotSize = 40f;
@@ -46,10 +45,13 @@ internal static class HudBarLayout
     /// <summary>Total pixel height of a single-row active skill bar frame.</summary>
     internal static float SkillBarFrameHeight => SkillBarSlotSize + (SkillBarPad * 2f);
 
+    /// <summary>Height of the row of the vitals cluster.</summary>
+    internal const float VitalsRowHeight = 30f;
+
     /// <summary>Top of the vitals cluster (level, health, mana, stamina, food, rest) above the hotbar and XP strip.</summary>
     /// <param name="viewportHeight">Viewport height in pixels.</param>
     /// <returns>The cluster's top edge.</returns>
-    internal static float GetVitalsTop(int viewportHeight) => viewportHeight - 54f - 16f - 15f - VitalsClusterWidget.RowHeight;
+    internal static float GetVitalsTop(int viewportHeight) => viewportHeight - 54f - 16f - 15f - VitalsRowHeight;
 
     /// <summary>Left edge of the centered vitals / hotbar cluster, flush with the Level badge.</summary>
     internal static float GetVitalsStartX(int viewportWidth) => MathF.Floor((viewportWidth - VitalsClusterWidth) * 0.5f);

@@ -23,8 +23,8 @@ namespace Carbon.Desktop.Hud.Party;
 /// </summary>
 internal sealed class PartyFrameWidget
 {
-    private const float X = HudLeftColumn.X;
-    private const float Width = HudLeftColumn.Width;
+    private const float X = HudColumnLayout.EdgeMargin;
+    private const float Width = HudColumnLayout.ColumnWidth;
     private const float HeaderHeight = 24f;
     private const float Foot = 4f;
     private const float Pad = 10f;

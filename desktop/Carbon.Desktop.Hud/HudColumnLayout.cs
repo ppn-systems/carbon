@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Hud.StatusEffects;
 using Carbon.Graphics.Batching.Common;
 
@@ -83,20 +81,12 @@ internal static class HudColumnLayout
     internal static float GetStackBottom(int viewportWidth, bool showMinimap, int statusRows, float columnInset = 0f) =>
         statusRows > 0 ? GetStatusStripRect(viewportWidth, showMinimap, statusRows, columnInset).Bottom : GetColumnBottom(viewportWidth, showMinimap, columnInset);
 
-    /// <summary>Gets the line the column's cards end above: the top of the hotbar's plate, less the gap.</summary>
-    internal static float GetColumnFloor(int viewportWidth, int viewportHeight) =>
-        HotbarWidget.PlateRect(viewportWidth, viewportHeight).Y - Gap;
-
     /// <summary>Gets a card of the column: <see cref="ColumnWidth"/> wide with its right edge at the margin.</summary>
     internal static RectangleF GetCardRect(int viewportWidth, float top, float height) =>
         new(viewportWidth - EdgeMargin - ColumnWidth, top, ColumnWidth, height);
 
     /// <summary>Top of the toasts while the column's cards show and no top-centre banner reaches further down.</summary>
     internal const float ToastBesideCardsTop = 168f;
-
-    /// <summary>Gets the right edge of the toasts while the column's cards show: left of the cards.</summary>
-    internal static float GetToastRightBesideCards(int viewportWidth) =>
-        MailIconWidget.Rect(GetClockRect(viewportWidth, showMinimap: true)).X - Gap;
 
     /// <summary>Gets the top of the first toast, under the column and the last status-strip row.</summary>
     internal static float GetToastTop(int viewportWidth, bool showMinimap, int statusRows, float columnInset = 0f) =>

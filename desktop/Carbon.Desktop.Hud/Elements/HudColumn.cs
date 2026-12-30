@@ -9,6 +9,7 @@ using Carbon.Desktop.Hud.StatusEffects;
 using Carbon.Desktop.Hud.Treasure;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Desktop.Hud.Inventory;
 
 namespace Carbon.Desktop.Hud.Elements;
 
@@ -65,6 +66,10 @@ internal sealed class HudColumn(HudSurface surface, MinimapRadarWidget minimap, 
     public float PinnedTrackerTop(IWorldReadModel world, int viewportWidth) =>
         this.QuestTrackerTop(world, viewportWidth) + (this.QuestHeight > 0f ? this.QuestHeight + HudColumnLayout.Gap : 0f);
 
+    /// <summary>Gets the line the column's cards end above: the top of the hotbar's plate, less the gap.</summary>
+    internal static float GetColumnFloor(int viewportWidth, int viewportHeight) =>
+        HotbarWidget.PlateRect(viewportWidth, viewportHeight).Y - HudColumnLayout.Gap;
+
     private readonly HudColumnMoreNote _note = new();
 
     /// <summary>Says how many of the column's cards do not show, on the last one that does; call it after them.</summary>
@@ -77,7 +82,7 @@ internal sealed class HudColumn(HudSurface surface, MinimapRadarWidget minimap, 
         float cardAbove = this.QuestHeight > 0f ? this.QuestTrackerTop(world, viewportWidth)
             : world.WorldBoss.View.IsShown ? this.WorldBossTop(world, viewportWidth)
             : this.TreasureTrackerTop(viewportWidth);
-        this.Fit.Arrange(this.PinnedTrackerTop(world, viewportWidth), HudColumnLayout.GetColumnFloor(viewportWidth, viewportHeight), cardAbove);
+        this.Fit.Arrange(this.PinnedTrackerTop(world, viewportWidth), GetColumnFloor(viewportWidth, viewportHeight), cardAbove);
         return this.Fit;
     }
 }
