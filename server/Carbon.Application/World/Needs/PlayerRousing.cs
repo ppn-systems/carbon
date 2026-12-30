@@ -1,10 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Application.World.Needs;
 using Carbon.Application.World.Players;
 
-namespace Carbon.Application.World.Actions;
+namespace Carbon.Application.World.Needs;
 
 /// <summary>
 /// What an act does to the one who makes it: it stands a resting player up and gives up protection (ADR-124 D3).

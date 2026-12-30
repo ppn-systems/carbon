@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Application.World.Combat;
+using Carbon.Application.World.Needs;
 using Carbon.Application.World.Players;
 using Carbon.Items.Containers;
 using Carbon.Simulation.World;
