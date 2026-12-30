@@ -174,15 +174,45 @@ public sealed partial class WorldEntryAnswerTests
         }
     }
 
-    // Reads of one character can be held back, as a slow database would.
-    private sealed class HoldableCharacterStore(ICharacterStore inner) : ICharacterStore
+    // Reads can be held back or broken, as a slow or failing database would.
+    private sealed class HoldableCharacterStore(CarbonDatabase database)
     {
         private TaskCompletionSource _release = Completed();
         private TaskCompletionSource _held = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private bool _broken;
+
+        public void Attach()
+        {
+            database.BeforeReadHook = () =>
+            {
+                if (_broken)
+                {
+                    throw new InvalidOperationException("The store is broken.");
+                }
+            };
+            database.AsyncReadGate = async _ =>
+            {
+                Task release = _release.Task;
+                if (!release.IsCompleted)
+                {
+                    _ = _held.TrySetResult();
+                    // Not cancellable: a read that is under way finishes, whatever the handler's own limit says.
+                    await release.ConfigureAwait(false);
+                }
+            };
+        }
 
         public Task Held => _held.Task;
 
-        public Guid LastAccountId { get; private set; }
+        public Guid LastAccountId => database.Read(static snap =>
+        {
+            foreach (Carbon.Application.Data.Tables.Identity.Character row in snap.Scan<Guid, Carbon.Application.Data.Tables.Identity.Character>())
+            {
+                return row.AccountId;
+            }
+
+            return Guid.Empty;
+        });
 
         public void Hold()
         {
@@ -192,44 +222,8 @@ public sealed partial class WorldEntryAnswerTests
 
         public void Release() => _release.TrySetResult();
 
-        private bool _broken;
-
-        /// <summary>Makes every later read of a character throw.</summary>
+        /// <summary>Makes every later read throw.</summary>
         public void Break() => _broken = true;
-
-        public async Task<CharacterRecord?> FindByIdAsync(Guid characterId, CancellationToken ct = default)
-        {
-            if (_broken)
-            {
-                throw new InvalidOperationException("The store is broken.");
-            }
-
-            CharacterRecord? record = await inner.FindByIdAsync(characterId, ct).ConfigureAwait(false);
-            if (record is not null)
-            {
-                this.LastAccountId = record.AccountId;
-            }
-
-            Task release = _release.Task;
-            if (!release.IsCompleted)
-            {
-                _ = _held.TrySetResult();
-                // Not cancellable: a read that is under way finishes, whatever the handler's own limit says.
-                await release.ConfigureAwait(false);
-            }
-
-            return record;
-        }
-
-        public Task<IReadOnlyList<CharacterRecord>> ListByAccountAsync(Guid accountId, CancellationToken ct = default) =>
-            inner.ListByAccountAsync(accountId, ct);
-
-        public Task<bool> ExistsByNameAsync(string name, CancellationToken ct = default) => inner.ExistsByNameAsync(name, ct);
-
-        public Task<bool> TryCreateAsync(CharacterRecord character, CancellationToken ct = default) => inner.TryCreateAsync(character, ct);
-
-        public Task SaveBatchAsync(IReadOnlyList<CharacterRecord> characters, CancellationToken ct = default) =>
-            inner.SaveBatchAsync(characters, ct);
 
         private static TaskCompletionSource Completed()
         {
@@ -264,7 +258,11 @@ public sealed partial class WorldEntryAnswerTests
         public static async Task<LiveHost> StartAsync()
         {
             HoldableCharacterStore? characters = null;
-            LiveServer server = await LiveServer.StartAsync(inner => characters = new HoldableCharacterStore(inner)).ConfigureAwait(false);
+            LiveServer server = await LiveServer.StartAsync(db =>
+            {
+                characters = new HoldableCharacterStore(db);
+                characters.Attach();
+            }).ConfigureAwait(false);
             return new LiveHost(server, characters!);
         }
 

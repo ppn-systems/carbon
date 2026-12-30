@@ -8,15 +8,13 @@ using System.Net;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Application.Data;
+using Carbon.Application.Data.Stores.Identity;
 using Carbon.Application.World;
 using Carbon.Host.Networking;
 using Carbon.Host.Launch;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Host.Security;
 using Carbon.Testing;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Hosting;
 using Carbon.Host.Tests;
@@ -26,16 +24,14 @@ namespace Carbon.Desktop.Tests.Fakes;
 /// <summary>A host on real sockets whose world is stepped on a timer, for what a server refuses.</summary>
 internal sealed class RefusingHost : IAsyncDisposable
 {
-    private readonly string _root;
-    private readonly SqliteConnectionFactory _database;
+    private readonly CarbonDatabase _database;
     private readonly TestAccounts _auth;
     private readonly NetworkApplication _app;
     private readonly CancellationTokenSource _stop = new();
     private readonly Task _ticking;
 
-    private RefusingHost(string root, SqliteConnectionFactory database, TestAccounts auth, NetworkApplication app, AuthoritativeWorld world, ushort tcpPort)
+    private RefusingHost(CarbonDatabase database, TestAccounts auth, NetworkApplication app, AuthoritativeWorld world, ushort tcpPort)
     {
-        _root = root;
         _database = database;
         _auth = auth;
         _app = app;
@@ -47,12 +43,9 @@ internal sealed class RefusingHost : IAsyncDisposable
 
     public static async Task<RefusingHost> StartAsync()
     {
-        string root = Path.Combine(Path.GetTempPath(), $"carbon-rejection-{Guid.NewGuid():N}");
-        _ = Directory.CreateDirectory(root);
-        SqliteConnectionFactory database = new($"Data Source={Path.Combine(root, "world.db")}");
-        await new DatabaseSchema(database).EnsureAsync().ConfigureAwait(false);
-        SqlCharacterStore characters = new(new SqliteDatabase(database));
-        TestAccounts auth = new(new SqlAccountStore(new SqliteDatabase(database)), characters, new Pbkdf2PasswordHasher());
+        CarbonDatabase database = CarbonDatabase.CreateInMemory();
+        CharacterStore characters = database.Characters;
+        TestAccounts auth = new(database.Accounts, characters, new Pbkdf2PasswordHasher());
         SessionTransportRegistry registry = new();
         WorldSinks sink = global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
         ushort tcpPort = FreeTcpPort();
@@ -62,15 +55,15 @@ internal sealed class RefusingHost : IAsyncDisposable
         {
             WorldSeed = file.WorldSeed,
             TickRate = FixedTickClock.WorldTickRate,
-            ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
+            ChunkDeltaStore = database.ChunkDeltas,
             CharacterStore = characters,
-            WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(database))),
+            WorldRows = database.WorldRows,
         });
         AuthoritativeWorld world = worlds.DefaultWorld;
         await world.InitializeFromStoreAsync().ConfigureAwait(false);
         NetworkApplication app = new TestHostNetwork(listeners, auth.Services, worlds, registry).Build();
         await app.ActivateAsync(CancellationToken.None).ConfigureAwait(false);
-        return new RefusingHost(root, database, auth, app, world, tcpPort);
+        return new RefusingHost(database, auth, app, world, tcpPort);
     }
 
     public async ValueTask DisposeAsync()
@@ -82,8 +75,6 @@ internal sealed class RefusingHost : IAsyncDisposable
         await _app.DisposeAsync().ConfigureAwait(false);
         _auth.Dispose();
         _database.Dispose();
-        SqliteConnection.ClearAllPools();
-        Directory.Delete(_root, recursive: true);
     }
 
     // World commands are answered on the tick: without one the command queue fills and refuses by itself.

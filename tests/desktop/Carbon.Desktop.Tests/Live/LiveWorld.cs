@@ -9,7 +9,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Testing;
-using Carbon.Abstractions.Persistence;
+using Carbon.Application.Data;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Application.World;
 using Carbon.Desktop.Networking.Session;
@@ -74,11 +74,11 @@ internal sealed class LiveWorld : IAsyncDisposable
 
     public GameEconomy Economy => _server.Economy;
 
-    public static async Task<LiveWorld> StartAsync(Func<ICharacterStore, ICharacterStore>? characters = null)
+    public static async Task<LiveWorld> StartAsync(Action<CarbonDatabase>? configureDatabase = null)
     {
         // Here and not in LiveServer: a test that brings limits of its own starts the server alone.
         RequestLimits.ApplyTheHosts();
-        return new(await LiveServer.StartAsync(characters).ConfigureAwait(true));
+        return new(await LiveServer.StartAsync(configureDatabase).ConfigureAwait(true));
     }
 
     public LiveServer Server => _server;

@@ -21,16 +21,13 @@ using Carbon.Host.Networking;
 using Carbon.Host.Configuration;
 using Carbon.Host.Configuration.Reload;
 using Carbon.Host.Configuration.Snapshots;
+using Carbon.Application.Data;
 using Carbon.Host.Launch;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Host.Security;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Data;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Hosting;
 using Xunit;
@@ -49,10 +46,8 @@ public sealed class StructureRefreshBakeTests
         _ = Directory.CreateDirectory(root);
         try
         {
-            using SqliteConnectionFactory database = new($"Data Source={Path.Combine(root, "world.db")}");
-            await new DatabaseSchema(database).EnsureAsync().ConfigureAwait(true);
-            SqlCharacterStore characters = new(new SqliteDatabase(database));
-            using TestAccounts auth = new(new SqlAccountStore(new SqliteDatabase(database)), characters, new Pbkdf2PasswordHasher());
+            using CarbonDatabase database = CarbonDatabase.CreateInMemory();
+            using TestAccounts auth = new(database.Accounts, database.Characters, new Pbkdf2PasswordHasher(), rememberTokens: database.RememberTokens);
             SessionTransportRegistry registry = new();
             WorldSinks sink = global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
             ushort tcpPort = FreeTcpPort();
@@ -62,9 +57,9 @@ public sealed class StructureRefreshBakeTests
             {
                 WorldSeed = file.WorldSeed,
                 TickRate = FixedTickClock.WorldTickRate,
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
-                CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(database))),
+                ChunkDeltaStore = database.ChunkDeltas,
+                CharacterStore = database.Characters,
+                WorldRows = database.WorldRows,
             });
             AuthoritativeWorld world = worlds.DefaultWorld;
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -164,7 +159,6 @@ public sealed class StructureRefreshBakeTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             Directory.Delete(root, recursive: true);
         }
     }

@@ -9,7 +9,6 @@ using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Networking.Singleplayer;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -131,7 +130,7 @@ public sealed class LocalWorldTests : IDisposable
         await startAgain.Should().ThrowAsync<LocalWorldInUseException>();
         second.IsRunning.Should().BeFalse();
         delete.Should().Throw<LocalWorldInUseException>();
-        File.Exists(world.DatabasePath).Should().BeTrue();
+        Directory.Exists(world.DatabaseDirectory).Should().BeTrue();
 
         await first.StopAsync();
 
@@ -146,21 +145,16 @@ public sealed class LocalWorldTests : IDisposable
 
         FileLocalWorldStore store = new(_dir);
         LocalWorldEntry world = store.Create("Old", 1337UL);
-        using (SqliteConnection connection = new($"Data Source={world.DatabasePath};Pooling=False"))
-        {
-            await connection.OpenAsync();
-            using SqliteCommand command = connection.CreateCommand();
-            command.CommandText = "CREATE TABLE schema_migrations (id TEXT PRIMARY KEY);";
-            _ = await command.ExecuteNonQueryAsync();
-        }
-
-        byte[] before = await File.ReadAllBytesAsync(world.DatabasePath);
+        _ = Directory.CreateDirectory(world.DatabaseDirectory);
+        string markerPath = Path.Combine(world.DatabaseDirectory, "carbon.version");
+        await File.WriteAllTextAsync(markerPath, "1");
+        byte[] before = await File.ReadAllBytesAsync(markerPath);
         using LocalWorld host = new(new PathOptions { HostBinaryPath = hostBinary });
 
         Func<Task> start = () => host.StartAsync(world);
 
         await start.Should().ThrowAsync<LocalWorldOutdatedException>();
         host.IsRunning.Should().BeFalse();
-        (await File.ReadAllBytesAsync(world.DatabasePath)).Should().Equal(before);
+        (await File.ReadAllBytesAsync(markerPath)).Should().Equal(before);
     }
 }

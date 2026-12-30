@@ -29,14 +29,11 @@ using Carbon.Host.Networking;
 using Carbon.Host.Configuration;
 using Carbon.Host.Configuration.Reload;
 using Carbon.Host.Configuration.Snapshots;
+using Carbon.Application.Data;
 using Carbon.Host.Launch;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Host.Security;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Hosting;
 using NSubstitute;
@@ -90,12 +87,8 @@ public sealed class KickedReconnectTests
     // A live server and a real client that has entered the world.
     private static async Task WithEnteredClientAsync(Func<LiveClient, Task> scenario)
     {
-        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-kick-{Guid.NewGuid():N}.db");
-        using SqliteConnectionFactory database = new($"Data Source={dbPath}");
-        await new DatabaseSchema(database).EnsureAsync().ConfigureAwait(true);
-        SqlCharacterStore characters = new(new SqliteDatabase(database));
-        SqlAccountStore accounts = new(new SqliteDatabase(database));
-        using TestAccounts auth = new(accounts, characters, new Pbkdf2PasswordHasher());
+        using CarbonDatabase database = CarbonDatabase.CreateInMemory();
+        using TestAccounts auth = new(database.Accounts, database.Characters, new Pbkdf2PasswordHasher(), rememberTokens: database.RememberTokens);
         SessionTransportRegistry transports = new();
         ushort tcpPort = FreeTcpPort();
         HostRuntimeOptions file = new() { WorldSeed = 1337UL };
@@ -109,9 +102,9 @@ public sealed class KickedReconnectTests
         {
             WorldSeed = file.WorldSeed,
             TickRate = FixedTickClock.WorldTickRate,
-            ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
-            CharacterStore = characters,
-            WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(database))),
+            ChunkDeltaStore = database.ChunkDeltas,
+            CharacterStore = database.Characters,
+            WorldRows = database.WorldRows,
         });
         AuthoritativeWorld world = worlds.DefaultWorld;
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -129,8 +122,8 @@ public sealed class KickedReconnectTests
             OutboundSink = Substitute.For<ICommandOutboundSink>(),
             Authorization = authorization,
             RoleTracker = roles,
-            Accounts = accounts,
-            RememberTokens = new InMemoryRememberTokenStore(),
+            Accounts = database.Accounts,
+            RememberTokens = database.RememberTokens,
             DisconnectPort = transports,
             Kicked = auth.Kicked,
         });
@@ -182,8 +175,6 @@ public sealed class KickedReconnectTests
             await client.DisposeAsync().ConfigureAwait(true);
             await app.DeactivateAsync(CancellationToken.None).ConfigureAwait(true);
             await app.DisposeAsync().ConfigureAwait(true);
-            SqliteConnection.ClearAllPools();
-            File.Delete(dbPath);
         }
     }
 

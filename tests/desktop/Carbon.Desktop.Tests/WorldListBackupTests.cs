@@ -88,7 +88,8 @@ public sealed class WorldListBackupTests : IDisposable
     public async Task BackupButton_CreatesManualBackupAndShowsPathInStatus()
     {
         LocalWorldEntry entry = _worlds.Create("Backup Me", 123UL);
-        File.WriteAllBytes(entry.DatabasePath, [1, 2, 3, 4]);
+        _ = Directory.CreateDirectory(entry.DatabaseDirectory);
+        File.WriteAllBytes(Path.Combine(entry.DatabaseDirectory, "snap_000001.dat"), [1, 2, 3, 4]);
 
         MenuStatus lastStatus = MenuStatus.None;
         LocalWorldList list = new(_worlds);
@@ -117,8 +118,9 @@ public sealed class WorldListBackupTests : IDisposable
     public async Task BackupButton_WhenWorldIsLocked_ReportsWorldOpenError()
     {
         LocalWorldEntry entry = _worlds.Create("Open World", 123UL);
-        File.WriteAllBytes(entry.DatabasePath, [1, 2, 3, 4]);
-        using FileStream lockFile = new(entry.DatabasePath + ".lock", FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
+        _ = Directory.CreateDirectory(entry.DatabaseDirectory);
+        File.WriteAllBytes(Path.Combine(entry.DatabaseDirectory, "snap_000001.dat"), [1, 2, 3, 4]);
+        using FileStream lockFile = new(Path.Combine(entry.WorldDirectory, "world.lock"), FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
 
         MenuStatus lastStatus = MenuStatus.None;
         LocalWorldList list = new(_worlds);

@@ -35,8 +35,7 @@ internal static class RealLocalHost
         start.Environment["XDG_DATA_HOME"] = directory;
         start.Environment["CARBON_SINGLEPLAYER"] = "1";
         start.Environment["CARBON_SINGLEPLAYER_SECRET"] = secret;
-        start.Environment["CARBON_DB_PROVIDER"] = "sqlite";
-        start.Environment["CARBON_DB_CONNECTION"] = "Data Source=" + Path.Combine(directory, "world.db");
+        start.Environment["CARBON_DB_DIR"] = Path.Combine(directory, "db");
         start.Environment["CARBON_CONFIG_DIR"] = RepositoryPaths.ConfigDirectory;
         start.Environment["CARBON_TCP_PORT"] = port.ToString(CultureInfo.InvariantCulture);
         start.Environment["CARBON_UDP_PORT"] = LiveServer.FreeUdpPort().ToString(CultureInfo.InvariantCulture);

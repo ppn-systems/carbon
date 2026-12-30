@@ -8,7 +8,8 @@ using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Creatures;
-using Carbon.Abstractions.Persistence;
+using Carbon.Application.Data;
+using Carbon.Application.Data.Stores.Identity;
 using Carbon.Application.Identity;
 using Carbon.Application.World;
 using Carbon.Contracts.Common.Characters;
@@ -22,9 +23,6 @@ using Carbon.Host.Configuration;
 using Carbon.Host.Configuration.Reload;
 using Carbon.Host.Configuration.Snapshots;
 using Carbon.Host.Launch;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Host.Security;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -33,7 +31,6 @@ using Carbon.Progression.Characters;
 using Carbon.Progression.Serialization;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Hosting;
 using Carbon.Host.Tests;
@@ -49,14 +46,12 @@ internal sealed class LiveHero : IAsyncDisposable
 {
     private const int PauseMilliseconds = 15;
 
-    private readonly string _dbPath;
-    private readonly SqliteConnectionFactory _database;
+    private readonly CarbonDatabase _database;
     private readonly TestAccounts _auth;
     private readonly NetworkApplication _app;
 
-    private LiveHero(string dbPath, SqliteConnectionFactory database, TestAccounts auth, AuthoritativeWorld world, NetworkApplication app, MultiplayerSession client)
+    private LiveHero(CarbonDatabase database, TestAccounts auth, AuthoritativeWorld world, NetworkApplication app, MultiplayerSession client)
     {
-        _dbPath = dbPath;
         _database = database;
         _auth = auth;
         this.World = world;
@@ -70,14 +65,10 @@ internal sealed class LiveHero : IAsyncDisposable
 
     public static async Task<LiveHero> EnterAsync(Action<InventoryContainer> bag, Action<CharacterProgressionState>? progression = null, ulong power = 100UL, bool farming = false, bool town = false, bool creative = false)
     {
-        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-hero-{Guid.NewGuid():N}.db");
-        SqliteConnectionFactory database = new($"Data Source={dbPath}");
-        await new DatabaseSchema(database).EnsureAsync().ConfigureAwait(true);
-        SqlCharacterStore characters = new(new SqliteDatabase(database));
-        SqlAccountStore accounts = new(new SqliteDatabase(database));
-        SqlRememberTokenStore tokens = new(new SqliteDatabase(database));
+        CarbonDatabase database = CarbonDatabase.CreateInMemory();
+        CharacterStore characters = database.Characters;
         Pbkdf2PasswordHasher hasher = new();
-        TestAccounts auth = new(accounts, characters, hasher, rememberTokens: tokens);
+        TestAccounts auth = new(database.Accounts, characters, hasher, rememberTokens: database.RememberTokens);
         SessionTransportRegistry transports = new();
         ushort tcpPort = LiveServer.FreeTcpPort();
         HostRuntimeOptions file = new() { WorldSeed = 1337UL };
@@ -101,9 +92,9 @@ internal sealed class LiveHero : IAsyncDisposable
             WorldSeed = town ? 50501UL : file.WorldSeed,
             Frequency = town ? 0.02f : d.Frequency,
             TickRate = FixedTickClock.WorldTickRate,
-            ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
+            ChunkDeltaStore = database.ChunkDeltas,
             CharacterStore = characters,
-            WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(database))),
+            WorldRows = database.WorldRows,
             Economy = GameEconomy.LoadFromDirectory(config),
             Farming = farmRules?.Farming,
             FarmingOdds = farmRules?.FarmingOdds,
@@ -169,10 +160,5 @@ internal sealed class LiveHero : IAsyncDisposable
         await _app.DisposeAsync().ConfigureAwait(true);
         _auth.Dispose();
         _database.Dispose();
-        SqliteConnection.ClearAllPools();
-        if (File.Exists(_dbPath))
-        {
-            File.Delete(_dbPath);
-        }
     }
 }

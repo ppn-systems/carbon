@@ -15,7 +15,7 @@ using System.Numerics;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Application.Data;
 using Carbon.Application.World;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Identity.Characters;
@@ -40,9 +40,6 @@ using Carbon.Host.Configuration;
 using Carbon.Host.Configuration.Reload;
 using Carbon.Host.Configuration.Snapshots;
 using Carbon.Host.Launch;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Host.Security;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -56,7 +53,6 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Hosting;
 using Xunit;
@@ -151,21 +147,14 @@ public sealed class MultiplayerSessionTests
     [Fact]
     public async Task MultiplayerSession_OverLiveTcpAndAuthenticatedUdp_ShouldAuthenticateManageCharactersAndSyncWorld()
     {
-        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-e2e-udp-{Guid.NewGuid():N}.db");
         ushort tcpPort = AllocateFreeTcpPort();
         ushort udpPort = AllocateFreeUdpPort();
 
         try
         {
-            using SqliteConnectionFactory dbFactory = new($"Data Source={dbPath}");
-            DatabaseSchema schema = new(dbFactory);
-            await schema.EnsureAsync().ConfigureAwait(true);
-
-            SqlAccountStore accounts = new(new SqliteDatabase(dbFactory));
-            SqlCharacterStore characters = new(new SqliteDatabase(dbFactory));
-            SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(dbFactory));
+            using CarbonDatabase db = CarbonDatabase.CreateInMemory();
             Pbkdf2PasswordHasher hasher = new();
-            using TestAccounts authService = new(accounts, characters, hasher);
+            using TestAccounts authService = new(db.Accounts, db.Characters, hasher, rememberTokens: db.RememberTokens);
             SessionTransportRegistry transportRegistry = new();
             WorldSinks outboundSink = global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
 
@@ -182,9 +171,9 @@ public sealed class MultiplayerSessionTests
             {
                 WorldSeed = file.WorldSeed,
                 TickRate = FixedTickClock.WorldTickRate,
-                ChunkDeltaStore = chunkDeltas,
-                CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunkDeltas),
+                ChunkDeltaStore = db.ChunkDeltas,
+                CharacterStore = db.Characters,
+                WorldRows = db.WorldRows,
                 Economy = GameEconomy.LoadFromDirectory(configDirectory),
             });
             AuthoritativeWorld world = worlds.DefaultWorld;
@@ -497,11 +486,6 @@ public sealed class MultiplayerSessionTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
-            if (File.Exists(dbPath))
-            {
-                File.Delete(dbPath);
-            }
         }
     }
 

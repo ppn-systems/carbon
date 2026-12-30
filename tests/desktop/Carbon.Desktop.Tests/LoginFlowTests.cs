@@ -10,8 +10,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
+using Carbon.Application.Data;
 using Nalix.Codec.Security.Primitives;
 using Nalix.Environment.Random;
 using Carbon.Application.World;
@@ -25,10 +24,8 @@ using Carbon.Economy;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Host.Networking;
 using Carbon.Host.Launch;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Host.Security;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Primitives;
 using Nalix.Hosting;
@@ -227,19 +224,16 @@ public sealed class LoginFlowTests : IDisposable
     {
         const string username = "remember_e2e";
         const string password = "Pa55word-Never-On-Disk";
-        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-e2e-remember-{Guid.NewGuid():N}.db");
         ushort tcpPort = AllocateFreeTcpPort();
         ushort udpPort = AllocateFreeUdpPort();
         try
         {
-            using SqliteConnectionFactory dbFactory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(dbFactory).EnsureAsync().ConfigureAwait(true);
-            SqlCharacterStore characters = new(new SqliteDatabase(dbFactory));
+            using CarbonDatabase db = CarbonDatabase.CreateInMemory();
             using TestAccounts authService = new(
-                new SqlAccountStore(new SqliteDatabase(dbFactory)),
-                characters,
+                db.Accounts,
+                db.Characters,
                 new Pbkdf2PasswordHasher(),
-                rememberTokens: new SqlRememberTokenStore(new SqliteDatabase(dbFactory)));
+                rememberTokens: db.RememberTokens);
             SessionTransportRegistry transportRegistry = new();
             WorldSinks outboundSink = global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
             HostRuntimeOptions file = new() { WorldSeed = 1337UL };
@@ -248,9 +242,9 @@ public sealed class LoginFlowTests : IDisposable
             {
                 WorldSeed = file.WorldSeed,
                 TickRate = FixedTickClock.WorldTickRate,
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(dbFactory)),
-                CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(dbFactory))),
+                ChunkDeltaStore = db.ChunkDeltas,
+                CharacterStore = db.Characters,
+                WorldRows = db.WorldRows,
                 Economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!),
             });
             AuthoritativeWorld world = worlds.DefaultWorld;
@@ -316,8 +310,6 @@ public sealed class LoginFlowTests : IDisposable
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
-            File.Delete(dbPath);
         }
     }
 

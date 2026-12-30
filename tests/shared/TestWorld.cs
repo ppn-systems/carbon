@@ -133,7 +133,9 @@ internal static class TestWorld
         return dependencies with
         {
             Shared = new SharedWorldState(s_ephemeralDatabase.Tower, bounties),
-            WorldRows = store.Database.WorldRows,
+            WorldRows = ReferenceEquals(dependencies.WorldRows, s_ephemeralDatabase.WorldRows)
+                ? store.Database.WorldRows
+                : dependencies.WorldRows,
         };
     }
 
