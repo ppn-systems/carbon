@@ -58,10 +58,10 @@ internal sealed class BossBarMotion
                 return to;
             }
 
-            ColorRgba flash = MenuPalette.Lerp(_from, new ColorRgba(255, 255, 255, 255), _reduceFlashes ? ReducedFlash : 1f);
+            ColorRgba flash = MenuPalette.MixRounded(_from, new ColorRgba(255, 255, 255, 255), _reduceFlashes ? ReducedFlash : 1f);
             return _sincePhase < FlashSeconds
                 ? flash
-                : MenuPalette.Lerp(flash, to, UiMotion.EaseOutCubic((_sincePhase - FlashSeconds) / ColorSeconds));
+                : MenuPalette.MixRounded(flash, to, UiMotion.EaseOutCubic((_sincePhase - FlashSeconds) / ColorSeconds));
         }
     }
 

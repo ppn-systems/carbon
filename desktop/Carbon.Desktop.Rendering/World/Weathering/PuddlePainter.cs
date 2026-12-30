@@ -42,12 +42,12 @@ internal static class PuddlePainter
     public static void Draw(GeometryBatch batch, in PuddleSpot spot, PuddleShape shape, ColorRgba sky, float night, float time)
     {
         ArgumentNullException.ThrowIfNull(shape);
-        ColorRgba open = Toward(Toward(sky, s_blue, Blue), s_deep, Depth);
-        ColorRgba water = Toward(open, s_moonWater, night) with { A = WaterAlpha };
-        ColorRgba lip = Toward(water, ColorRgba.White, 0.4f) with { A = 110 };
+        ColorRgba open = ColorRgba.MixKeepingAlpha(ColorRgba.MixKeepingAlpha(sky, s_blue, Blue), s_deep, Depth);
+        ColorRgba water = ColorRgba.MixKeepingAlpha(open, s_moonWater, night) with { A = WaterAlpha };
+        ColorRgba lip = ColorRgba.MixKeepingAlpha(water, ColorRgba.White, 0.4f) with { A = 110 };
         ColorRgba bank = s_bank.WithAlphaFactor(1f - (0.7f * night));
         Body(batch, in spot, shape, water);
-        Sheen(batch, in spot, shape, Toward(water, ColorRgba.White, 0.2f) with { A = 70 });
+        Sheen(batch, in spot, shape, ColorRgba.MixKeepingAlpha(water, ColorRgba.White, 0.2f) with { A = 70 });
         for (int row = 0; row < shape.Rows; row++)
         {
             ulong edge = shape.Row(row) & ~shape.Row(row - 1);
@@ -60,7 +60,7 @@ internal static class PuddlePainter
             Runs(batch, in spot, shape.Row(row) & shape.Row(row - 1) & ~shape.Row(row + 1) & ~covered, row, lip);
         }
 
-        ColorRgba glint = Toward(water, ColorRgba.White, 0.85f) with { A = 170 };
+        ColorRgba glint = ColorRgba.MixKeepingAlpha(water, ColorRgba.White, 0.85f) with { A = 170 };
         Glint(batch, in spot, shape, (int)(shape.Rows * 0.34f), time, 0u, glint);
         Glint(batch, in spot, shape, (int)(shape.Rows * 0.66f), time, 1u, glint);
         if (spot.Grassy)
@@ -161,10 +161,4 @@ internal static class PuddlePainter
                 new RectangleF(spot.Corner.X + (from * Cell), spot.Corner.Y + (row * Cell), (to - from) * Cell, rows * Cell), color);
         }
     }
-
-    private static ColorRgba Toward(ColorRgba color, ColorRgba other, float share) => new(
-        (byte)(color.R + ((other.R - color.R) * share)),
-        (byte)(color.G + ((other.G - color.G) * share)),
-        (byte)(color.B + ((other.B - color.B) * share)),
-        color.A);
 }

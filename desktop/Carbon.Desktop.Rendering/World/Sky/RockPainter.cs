@@ -31,7 +31,7 @@ internal sealed class RockPainter
         float warm = SkyTones.WarmthAt(hour) * (1f - night);
         for (int i = 0; i < _colors.Length; i++)
         {
-            _colors[i] = CellColors.Mix(s_day[i], CellColors.Tint(s_day[i], DuskRed, DuskGreen, DuskBlue), warm);
+            _colors[i] = ColorRgba.MixAllChannels(s_day[i], CellColors.Tint(s_day[i], DuskRed, DuskGreen, DuskBlue), warm);
         }
     }
 

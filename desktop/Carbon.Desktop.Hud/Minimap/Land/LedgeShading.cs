@@ -38,7 +38,7 @@ internal static class LedgeShading
         if (around.North > height || around.West > height ||
             (around.TwoNorth > height && IsStroke(worldX, worldY)) || (around.TwoWest > height && IsStroke(worldY, worldX)))
         {
-            return Shaded(ground);
+            return ColorRgba.MixOpaque(ground, s_shadow, Shadow);
         }
 
         bool lip = around.South < height || around.East < height || around.North < height || around.West < height;
@@ -54,13 +54,6 @@ internal static class LedgeShading
 
     private static ColorRgba Lit(ColorRgba ground) =>
         new(Byte(ground.R * LipRed), Byte(ground.G * LipGreen), Byte(ground.B * LipBlue), 255);
-
-    private static ColorRgba Shaded(ColorRgba ground) =>
-        new(
-            Byte(ground.R + ((s_shadow.R - ground.R) * Shadow)),
-            Byte(ground.G + ((s_shadow.G - ground.G) * Shadow)),
-            Byte(ground.B + ((s_shadow.B - ground.B) * Shadow)),
-            255);
 
     private static byte Byte(float value) => (byte)System.MathF.Min(255f, value);
 }

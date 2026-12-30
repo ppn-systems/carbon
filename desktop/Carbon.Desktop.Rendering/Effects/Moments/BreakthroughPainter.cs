@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Effects.Skills;
+using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Generators;
 
@@ -35,7 +36,7 @@ internal static class BreakthroughPainter
     {
         Vector2 feet = position + new Vector2(0f, FeetBelow);
         float tile = WorldGenerationConfig.DefaultTileSize;
-        ColorRgba lit = Mix(accent, s_white, 0.6f);
+        ColorRgba lit = MotherlodePalette.LerpOpaque(accent, s_white, 0.6f);
         if (moment.Glow > 0f)
         {
             float reach = tile * moment.GlowTiles;
@@ -92,7 +93,7 @@ internal static class BreakthroughPainter
             return;
         }
 
-        ColorRgba lit = Mix(accent, s_white, 0.65f);
+        ColorRgba lit = MotherlodePalette.LerpOpaque(accent, s_white, 0.65f);
         Vector2 feet = position + new Vector2(0f, FeetBelow);
         for (int i = 0; i < Motes; i++)
         {
@@ -155,7 +156,4 @@ internal static class BreakthroughPainter
 
     private static void Dash(ref PixelSurface surface, Vector2 at, int width, int height, ColorRgba colour) =>
         surface.Fill((int)MathF.Round((at.X / surface.Cell) - (width * 0.5f)), (int)MathF.Round((at.Y / surface.Cell) - (height * 0.5f)), width, height, colour);
-
-    private static ColorRgba Mix(ColorRgba a, ColorRgba b, float t) =>
-        new((byte)float.Lerp(a.R, b.R, t), (byte)float.Lerp(a.G, b.G, t), (byte)float.Lerp(a.B, b.B, t));
 }

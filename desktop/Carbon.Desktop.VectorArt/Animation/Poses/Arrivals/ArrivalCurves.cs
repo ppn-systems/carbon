@@ -35,18 +35,11 @@ internal static class ArrivalCurves
     /// <summary>The point of a flattened ring of radius <paramref name="radius"/> at <paramref name="angle"/>.</summary>
     public static Vector2 Ring(float angle, float radius) => new(MathF.Cos(angle) * radius, MathF.Sin(angle) * radius * Flatten);
 
-    /// <summary>The colour <paramref name="share"/> of the way from one to another, keeping the first one's alpha.</summary>
-    public static ColorRgba Mix(ColorRgba from, ColorRgba to, float share) => new(
-        (byte)(from.R + ((to.R - from.R) * share)),
-        (byte)(from.G + ((to.G - from.G) * share)),
-        (byte)(from.B + ((to.B - from.B) * share)),
-        from.A);
-
     /// <summary>A colour toward the blue-violet of shade.</summary>
-    public static ColorRgba Darken(ColorRgba colour, float share) => Mix(colour, s_dark, share);
+    public static ColorRgba Darken(ColorRgba colour, float share) => ColorRgba.MixKeepingAlpha(colour, s_dark, share);
 
     /// <summary>A colour toward warm light.</summary>
-    public static ColorRgba Lighten(ColorRgba colour, float share) => Mix(colour, s_light, share);
+    public static ColorRgba Lighten(ColorRgba colour, float share) => ColorRgba.MixKeepingAlpha(colour, s_light, share);
 
     /// <summary>A flat round patch on the ground, made of rows.</summary>
     public static void Pool(float radius, ColorRgba colour, float alpha, ref ArrivalCells cells)

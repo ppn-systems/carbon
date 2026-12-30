@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.World.Flight;
@@ -13,6 +12,6 @@ internal static class SkyHaze
     public static ColorRgba At(in FlightView view, ColorRgba color, int row, float share)
     {
         ColorRgba sky = view.Palette.Sky(SkyBands.At(0, Math.Clamp(row, 0, view.Rows - 1), view.Rows));
-        return CellColors.Mix(color, sky, share);
+        return ColorRgba.MixAllChannels(color, sky, share);
     }
 }

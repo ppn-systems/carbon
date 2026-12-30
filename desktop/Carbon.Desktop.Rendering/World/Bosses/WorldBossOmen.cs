@@ -53,13 +53,13 @@ internal static class WorldBossOmen
         float wide = Math.Clamp((WideFrom - left) / 2f, 0f, 1f);
         float radius = NarrowRadius + ((WideRadius - NarrowRadius) * wide);
         float fade = left < 0f ? 1f + (left / GoneAfter) : Math.Clamp((ShownFrom - left) / 2f, 0f, 1f);
-        ColorRgba crack = Mix(ground, new ColorRgba(14, 10, 14, 255), 0.7f);
-        ColorRgba lip = Mix(ground, new ColorRgba(255, 250, 235, 255), 0.3f);
+        ColorRgba crack = ColorRgba.MixKeepingAlpha(ground, new ColorRgba(14, 10, 14, 255), 0.7f);
+        ColorRgba lip = ColorRgba.MixKeepingAlpha(ground, new ColorRgba(255, 250, 235, 255), 0.3f);
         float light = left <= LightFrom && left > -GoneAfter ? Math.Clamp((LightFrom - left) / LightFrom, 0f, 1f) : 0f;
 
         // The broken ring: a jagged line of squares that touch, with a gap every twelfth, and short cracks running off it.
         int pieces = wide > 0.5f ? Pieces : Pieces * 2 / 3;
-        ColorRgba line = light > 0f ? Mix(crack, species, 0.35f + (0.65f * light)) : crack;
+        ColorRgba line = light > 0f ? ColorRgba.MixKeepingAlpha(crack, species, 0.35f + (0.65f * light)) : crack;
         for (int i = 0; i < pieces; i++)
         {
             if (i % 12 == 11)
@@ -91,7 +91,7 @@ internal static class WorldBossOmen
         if (light > 0f)
         {
             float pulse = style.ReduceFlashes ? 1f : 0.75f + (0.25f * MathF.Sin(time * 9f));
-            ColorRgba glow = Mix(species, new ColorRgba(255, 246, 214, 255), 0.55f);
+            ColorRgba glow = ColorRgba.MixKeepingAlpha(species, new ColorRgba(255, 246, 214, 255), 0.55f);
             for (int i = 0; i < Rays; i++)
             {
                 float angle = (i + CellNoise.At(2UL, i, 0)) / Rays * MathF.Tau;
@@ -116,7 +116,7 @@ internal static class WorldBossOmen
                 age = age < 0f ? age + 1f : age;
                 Vector2 foot = Ring(CellNoise.At(3UL, i, 2) * MathF.Tau, radius * (0.2f + (0.8f * CellNoise.At(3UL, i, 3))));
                 float alpha = MathF.Sin(age * MathF.PI) * wide * fade;
-                cells.Add(foot - new Vector2(0f, age * 34f), 3f, 3f, i % 3 == 0 ? Mix(species, new ColorRgba(255, 255, 255, 255), 0.45f) : species, alpha, ArrivalLayer.Front);
+                cells.Add(foot - new Vector2(0f, age * 34f), 3f, 3f, i % 3 == 0 ? ColorRgba.MixKeepingAlpha(species, ColorRgba.White, 0.45f) : species, alpha, ArrivalLayer.Front);
             }
         }
 
@@ -125,7 +125,7 @@ internal static class WorldBossOmen
         if (left <= PebblesFrom && left > 0f && !style.ReduceMotion)
         {
             float hop = beat < 0.35f ? MathF.Sin(beat / 0.35f * MathF.PI) * 9f : 0f;
-            ColorRgba stone = Mix(ground, new ColorRgba(14, 10, 14, 255), 0.35f);
+            ColorRgba stone = ColorRgba.MixKeepingAlpha(ground, new ColorRgba(14, 10, 14, 255), 0.35f);
             for (int i = 0; i < Pebbles; i++)
             {
                 float angle = (i + CellNoise.At(4UL, i, 0)) / Pebbles * MathF.Tau;
@@ -136,10 +136,4 @@ internal static class WorldBossOmen
     }
 
     private static Vector2 Ring(float angle, float radius) => new(MathF.Cos(angle) * radius, MathF.Sin(angle) * radius * Flatten);
-
-    private static ColorRgba Mix(ColorRgba from, ColorRgba to, float share) => new(
-        (byte)(from.R + ((to.R - from.R) * share)),
-        (byte)(from.G + ((to.G - from.G) * share)),
-        (byte)(from.B + ((to.B - from.B) * share)),
-        from.A);
 }

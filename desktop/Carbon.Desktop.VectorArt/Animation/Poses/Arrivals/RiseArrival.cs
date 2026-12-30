@@ -87,7 +87,7 @@ internal sealed class RiseArrival : IArrivalWay
             float heap = (1f - (along * along)) * subject.Radius * 0.95f * grow * (1f - (0.65f * split));
             float y = (-heap * (0.45f + (0.55f * jitter))) + ((i & 1) == 0 ? 0f : size * 0.5f);
             // The turf on top keeps the tile's colour; under it the heap is soil.
-            ColorRgba soil = ArrivalCurves.Mix(subject.Ground.Colour, s_soil, 0.62f);
+            ColorRgba soil = ColorRgba.MixKeepingAlpha(subject.Ground.Colour, s_soil, 0.62f);
             ColorRgba colour = (i % 3) switch
             {
                 0 => ArrivalCurves.Lighten(subject.Ground.Colour, 0.22f),
@@ -133,7 +133,7 @@ internal sealed class RiseArrival : IArrivalWay
             float size = (subject.IsBoss ? 5f : 3.5f) * (0.7f + (CellNoise.At(subject.Seed, i, 4) * 0.6f));
             ColorRgba colour = subject.Ground.IsWater
                 ? (i % 3 == 0 ? s_foam : s_drop)
-                : (i % 3 == 0 ? ArrivalCurves.Lighten(subject.Ground.Colour, 0.25f) : ArrivalCurves.Mix(subject.Ground.Colour, s_soil, 0.7f));
+                : (i % 3 == 0 ? ArrivalCurves.Lighten(subject.Ground.Colour, 0.25f) : ColorRgba.MixKeepingAlpha(subject.Ground.Colour, s_soil, 0.7f));
             cells.Add(at, size, colour, alpha, ArrivalLayer.Front);
         }
     }
