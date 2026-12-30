@@ -18,7 +18,7 @@ internal sealed class MapStudy(
     SiteSearches sites,
     UsedMaps maps,
     RunningHunts hunts,
-    TreasureStatuses statuses)
+    TreasureStatuses statuses) : IMapMemory
 {
     private readonly Dictionary<Guid, TreasureSearch> _searches = [];
     private readonly List<Guid> _ready = new(4);

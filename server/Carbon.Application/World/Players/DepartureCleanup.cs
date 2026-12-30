@@ -1,15 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Treasure;
 
 namespace Carbon.Application.World.Players;
 
 /// <summary>What the features of a world settle and let go of once a leaving player's record is taken. Call under the world lock.</summary>
 internal sealed class DepartureCleanup(
     IWarRoster warfield,
-    MapStudy maps,
-    RunningHunts hunts,
-    TreasurePrize prizes,
+    IMapMemory maps,
+    IHuntsUnderway hunts,
+    IHuntPayout prizes,
     IBountyArrivals bounties,
     ICodexKeeping codexSaver,
     IPetWithdrawal pets,

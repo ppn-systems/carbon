@@ -65,7 +65,6 @@ World.Persistence <> World.Tower
 World.Persistence <> World.Treasure
 World.Players <> World.Replication
 World.Players <> World.StatusEffects
-World.Players <> World.Treasure
 World.Replication <> World.WorldChat
 World.SeaPlaces <> World.Storage
 World.StatusEffects <> World.Water

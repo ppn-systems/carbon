@@ -6,7 +6,7 @@ using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 
-namespace Carbon.Application.World.Treasure;
+namespace Carbon.Application.World.Players;
 
 /// <summary>A running hunt of an online character: the saved row, plus the dig and guards that are never saved.</summary>
 internal sealed class TreasureHunt(TreasureHuntRecord record)

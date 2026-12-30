@@ -7,7 +7,7 @@ using Carbon.Application.World.Players;
 namespace Carbon.Application.World.Treasure;
 
 /// <summary>A won hunt: its row is deleted with the payment that the delete releases. Call under the world lock.</summary>
-internal sealed class TreasurePrize(TreasureHuntLedger ledger, BagLocks bags, PlayerDeeds deeds, HuntFlush flush) : IClosesWithWorld
+internal sealed class TreasurePrize(TreasureHuntLedger ledger, BagLocks bags, PlayerDeeds deeds, HuntFlush flush) : IHuntPayout, IClosesWithWorld
 {
     private bool _closed;
 

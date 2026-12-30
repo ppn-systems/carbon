@@ -15,7 +15,7 @@ namespace Carbon.Application.World.Treasure;
 /// The hunts of the characters who are online, and the rows still being read. Call under the world lock.
 /// </summary>
 internal sealed class RunningHunts(
-    TreasureGuards guards, TreasureStatuses statuses, TreasureHuntLedger ledger, HuntingGround ground, TreasureRolls rolls)
+    TreasureGuards guards, TreasureStatuses statuses, TreasureHuntLedger ledger, HuntingGround ground, TreasureRolls rolls) : IHuntsUnderway
 {
     private readonly Dictionary<Guid, TreasureHunt> _hunts = [];
     private readonly Dictionary<Guid, Task> _loads = [];

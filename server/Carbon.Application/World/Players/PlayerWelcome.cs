@@ -4,7 +4,6 @@ using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Treasure;
 
 namespace Carbon.Application.World.Players;
 
@@ -18,7 +17,7 @@ internal sealed class PlayerWelcome(
     INightHours night,
     IWorldEnvironmentSink sink,
     ICodexHydration codex,
-    HuntLoads hunts,
+    IHuntHydration hunts,
     EntryAnnouncement announcement)
 {
     /// <summary>What the sky was when the player entered.</summary>
