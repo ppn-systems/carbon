@@ -6,7 +6,6 @@ World.Caverns <> World.Storage
 World.Combat <> World.Commerce
 World.Combat <> World.Pets
 World.Combat <> World.Props
-World.Commands <> World.Death
 World.Construction <> World.Defence
 World.Construction <> World.Outposts
 World.Construction <> World.Props

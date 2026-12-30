@@ -1,9 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Commands;
 using Carbon.Application.World.Death;
 using Carbon.Application.World.Players;
 
-namespace Carbon.Application.World.Commands;
+namespace Carbon.Application.World.Hosting.Composition;
 
 /// <summary>Answers the gates of the command executor from the world's players.</summary>
 internal sealed class PlayerCommandGates(SurvivalRequests survival, BagLocks bags, PlayerRegistry players) : ICommandGates
