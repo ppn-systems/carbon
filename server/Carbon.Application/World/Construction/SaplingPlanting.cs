@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Construction;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Gear;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Props;
 using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Building;
@@ -13,7 +13,7 @@ using Carbon.Items.Harvesting;
 using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
 
-namespace Carbon.Application.World.Props;
+namespace Carbon.Application.World.Construction;
 
 /// <summary>Plants the held sapling on a tile (ADR-040 D1). Call under the world lock.</summary>
 internal sealed class SaplingPlanting(
