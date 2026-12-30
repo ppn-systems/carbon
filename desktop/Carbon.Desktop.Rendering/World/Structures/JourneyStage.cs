@@ -6,7 +6,7 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Travel;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Travel;
-using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building.Structures;
 

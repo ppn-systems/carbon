@@ -8,7 +8,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Gameplay.Automation;
 using Carbon.Desktop.Gameplay.PlayerTrade;
-using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Items.Rift;

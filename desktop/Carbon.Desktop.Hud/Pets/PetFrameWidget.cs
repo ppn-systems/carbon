@@ -6,6 +6,7 @@ using Carbon.Contracts.Entities.Pets;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Pets;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
@@ -24,7 +25,7 @@ namespace Carbon.Desktop.Hud.Pets;
 /// </summary>
 internal sealed class PetFrameWidget
 {
-    public const float Width = HudLeftColumn.Width;
+    public const float Width = HudColumnLayout.ColumnWidth;
     public const float Height = 58f;
 
     private readonly CachedText _label = new();
@@ -37,7 +38,7 @@ internal sealed class PetFrameWidget
         return pets.ActiveSlot >= 0 && pets.ActiveSlot < pets.Slots.Count;
     }
 
-    public static RectangleF Rect(float top) => new(HudLeftColumn.X, top, Width, Height);
+    public static RectangleF Rect(float top) => new(HudColumnLayout.EdgeMargin, top, Width, Height);
 
     public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, PetView pets, float top)
     {

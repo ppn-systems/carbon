@@ -2,7 +2,8 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Composition;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;

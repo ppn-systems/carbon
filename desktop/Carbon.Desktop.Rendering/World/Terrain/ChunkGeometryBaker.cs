@@ -5,13 +5,13 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using Carbon.Contracts.Maps.Building;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Terrain.Drifts;
 using Carbon.Desktop.Rendering.World.Terrain.Seams;
 using Carbon.Desktop.Rendering.World.Terrain.Shores;
 using Carbon.Desktop.Rendering.World.Terrain.Underground;
 using Carbon.Desktop.Rendering.World.Underground;
-using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Biomes;
 using Carbon.Desktop.VectorArt.Rendering;
@@ -322,7 +322,7 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
                 // 2.5D cliff faces and drop shadows, the contact shade at the foot of a cliff to the north, waterfall foam.
                 // Under the ground a wall paints its own foot and shade; only the ledges of a terrace are left to draw.
                 bool isRock = painted && tile.IsSolid;
-                bool underWall = painted && RockNeighbourhood.IsRock(in _ground.Tile(lx, ly - 1));
+                bool underWall = painted && CavernRock.IsRock(in _ground.Tile(lx, ly - 1));
                 if (!isRock && !underWall)
                 {
                     _cliffs.BakeFoot(builder, lx, ly, wtx, wty, tileWorldX, tileWorldY, in tile, tileSize, art);

@@ -1,8 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Composition;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Collections.Generic;
@@ -13,8 +15,6 @@ using System.Threading.Tasks;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using Carbon.Desktop.Hud;
-using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Desktop.Hud.Repair;

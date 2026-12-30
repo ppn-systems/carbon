@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Rendering.World.Terrain.Underground;
+using Carbon.Desktop.Rendering.Cells;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Rift;
 

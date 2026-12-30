@@ -7,6 +7,7 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -27,8 +28,8 @@ internal static class PlayerTargetWidget
     /// <summary>Most players kept in the target list.</summary>
     public const int MaxTargets = 3;
 
-    private const float X = HudLeftColumn.X;
-    private const float CardW = HudLeftColumn.Width;
+    private const float X = HudColumnLayout.EdgeMargin;
+    private const float CardW = HudColumnLayout.ColumnWidth;
     private const float CardH = 83f;
     private const float IconSize = 26f;
     private const float RowH = 22f;

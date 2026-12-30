@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Rendering.World.Terrain.Shores;
 using Carbon.Graphics.Batching.Common;

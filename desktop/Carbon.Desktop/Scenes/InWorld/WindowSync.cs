@@ -6,7 +6,8 @@ using Carbon.Desktop.Gameplay.Automation;
 using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Gameplay.Treasure;
-using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Composition;
+using Carbon.Desktop.Hud.Elements;
 
 namespace Carbon.Desktop.Scenes.InWorld;
 

@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Tests.Fakes;
 using System;
 using Carbon.Configuration.Modding;
@@ -13,7 +15,6 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.GuildWars;
-using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Hud.Windows;

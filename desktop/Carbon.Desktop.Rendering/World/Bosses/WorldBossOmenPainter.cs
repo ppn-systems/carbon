@@ -6,7 +6,7 @@ using System.Numerics;
 using Carbon.Contracts.Adventures.WorldBosses;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Bosses;
-using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;

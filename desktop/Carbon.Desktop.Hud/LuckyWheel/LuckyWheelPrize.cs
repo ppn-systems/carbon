@@ -6,7 +6,6 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Items.Catalog;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Bounties;
-using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;

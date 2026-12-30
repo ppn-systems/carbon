@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Maps.Building;
+using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Minimap;
 using Carbon.Maps.Building;
 using System;
 using System.Numerics;
@@ -11,14 +13,13 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Travel;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Travel;
-using Carbon.Desktop.Hud.Villages;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The waystone window: where the stone can take the player (ADR-126).</summary>
-public sealed class WaystoneWindow : HudWindow
+public sealed class WaystoneWindow : HudWindow, IWaystoneStone
 {
     private readonly HudSurface _surface;
     private readonly WaystoneModalWidget _widget;

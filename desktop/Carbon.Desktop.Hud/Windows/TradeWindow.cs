@@ -4,6 +4,7 @@ using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Items.Traders;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Items.Catalog;
 using Carbon.Desktop.Abstractions.Session;
 using System;

@@ -8,7 +8,6 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Rendering.World.Actors;
-using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Gameplay.Audio;

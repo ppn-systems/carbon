@@ -2,7 +2,7 @@
 
 using System.Linq;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Layout;

@@ -12,7 +12,6 @@ using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Hud.Quests;
-using Carbon.Desktop.Hud.Villages;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;

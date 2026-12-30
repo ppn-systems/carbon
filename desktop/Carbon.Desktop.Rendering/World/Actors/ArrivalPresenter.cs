@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures.Spawning;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;

@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Quests;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Quests;

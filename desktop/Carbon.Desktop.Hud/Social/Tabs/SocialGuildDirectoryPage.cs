@@ -7,6 +7,7 @@ using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Social.Guild;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Fonts;

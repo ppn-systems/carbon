@@ -6,7 +6,7 @@ using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.StatusEffects;
-using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;

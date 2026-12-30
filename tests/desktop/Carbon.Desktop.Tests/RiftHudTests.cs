@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Common.Mines;
 using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.Numerics;

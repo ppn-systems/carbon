@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.Common;
 
 namespace Carbon.Desktop.Hud.Crafting;
 

@@ -3,7 +3,6 @@
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Minimap.Pins;
-using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;

@@ -6,6 +6,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Social.GuildVault;
 using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Storage;

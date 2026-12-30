@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities.Growth;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Progression.Characters;

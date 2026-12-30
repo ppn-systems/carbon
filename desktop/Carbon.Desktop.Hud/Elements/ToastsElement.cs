@@ -3,8 +3,10 @@
 using System;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Desktop.Hud.Mail;
 
 namespace Carbon.Desktop.Hud.Elements;
 
@@ -79,8 +81,12 @@ internal sealed class ToastsElement(HudSurface surface, HudColumn column, ToastF
         // told at the same time: meanwhile the toasts start in the lower half, under the column.
         return _caught && _sinceCatch < CastStory.LiftSeconds + CastStory.HoldSeconds
             ? (viewportWidth - HudColumnLayout.EdgeMargin, MathF.Max(corner, viewportHeight * 0.5f))
-            : (HudColumnLayout.GetToastRightBesideCards(viewportWidth), this.TopBesideCards(world));
+            : (GetRightBesideCards(viewportWidth), this.TopBesideCards(world));
     }
+
+    // Left of the cards, and of the mail icon beside the clock.
+    private static float GetRightBesideCards(int viewportWidth) =>
+        MailIconWidget.Rect(HudColumnLayout.GetClockRect(viewportWidth, showMinimap: true)).X - HudColumnLayout.Gap;
 
     // A long toast reaches under the centred banners, so while one shows the stack starts below it.
     private float TopBesideCards(IWorldReadModel world)

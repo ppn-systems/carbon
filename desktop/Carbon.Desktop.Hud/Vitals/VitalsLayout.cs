@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Vitals;
@@ -16,7 +17,7 @@ namespace Carbon.Desktop.Hud.Vitals;
 internal readonly struct VitalsLayout
 {
     /// <summary>Width of the health and of the mana bar.</summary>
-    internal const float BarWidth = 230f;
+    internal const float BarWidth = HudBarLayout.VitalsBarWidth;
 
     /// <summary>Height of the health and mana bars.</summary>
     internal const float BarHeight = 18f;
@@ -27,16 +28,16 @@ internal readonly struct VitalsLayout
     internal const float ThinBarGap = 3f;
 
     /// <summary>Width of a food or rest tile.</summary>
-    internal const float TileWidth = 24f;
+    internal const float TileWidth = HudBarLayout.VitalsTileWidth;
 
     /// <summary>Height of a tile and of the whole cluster.</summary>
     internal const float ClusterHeight = BarHeight + ThinBarGap + ThinBarHeight;
 
     /// <summary>Space between the columns.</summary>
-    internal const float Gap = 6f;
+    internal const float Gap = HudBarLayout.VitalsGap;
 
     /// <summary>Width of the cluster.</summary>
-    internal const float Width = (BarWidth * 2f) + (TileWidth * 2f) + (Gap * 3f);
+    internal const float Width = HudBarLayout.VitalsClusterWidth;
 
     /// <summary>Height and widest width of the caption pill.</summary>
     internal const float PillHeight = 14f;

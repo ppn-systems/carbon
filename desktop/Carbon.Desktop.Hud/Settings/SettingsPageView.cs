@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Windows;
 using System.Numerics;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Graphics.Batching.Common;
@@ -14,7 +14,7 @@ namespace Carbon.Desktop.Hud.Settings;
 /// One page of the settings window: its rows and their hit test, its keyboard stops and its drawing. Positions are given
 /// from the panel's origin, which <see cref="SettingsModalLayout.Frame"/> puts by page.
 /// </summary>
-internal abstract class SettingsPageView
+internal abstract class SettingsPageView : IFocusSlider
 {
     /// <summary>Gets which page this is.</summary>
     public abstract SettingsPage Id { get; }

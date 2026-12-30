@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Actors.Motion;
 using System.Collections.Generic;
 using System.Numerics;
@@ -10,9 +11,8 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Actors;
-using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation.Poses;

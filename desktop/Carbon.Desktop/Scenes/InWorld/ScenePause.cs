@@ -2,7 +2,7 @@
 
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Gameplay.Pause;
-using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Menu;
 using Carbon.Graphics.Windowing.Abstractions;
 

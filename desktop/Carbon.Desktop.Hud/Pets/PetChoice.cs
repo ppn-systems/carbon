@@ -4,8 +4,8 @@ using System;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Pets;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Rift;
-using Carbon.Desktop.Hud.Windows;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 

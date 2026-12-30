@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Input;
 

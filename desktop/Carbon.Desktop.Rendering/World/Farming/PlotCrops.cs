@@ -3,7 +3,7 @@
 using System.Numerics;
 using Carbon.Contracts.Maps.Farming;
 using Carbon.Desktop.Abstractions.World.Farming;
-using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Rendering.World.Farming;

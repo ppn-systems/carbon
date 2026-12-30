@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Common.Mines;
+
 namespace Carbon.Desktop.Rendering.World.Underground;
 
 /// <summary>How long the hero has been where they are: it starts anew on coming under the ground and in every new rift room.</summary>

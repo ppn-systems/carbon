@@ -2,8 +2,9 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Rendering.World.Terrain.Underground;
-using Carbon.Desktop.Rendering.World.Weathering;
+using Carbon.Desktop.Rendering.Cells;
+using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Common.Mines;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 

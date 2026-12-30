@@ -4,6 +4,7 @@ using System;
 using Carbon.Contracts.Entities.Duels;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Banners;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;

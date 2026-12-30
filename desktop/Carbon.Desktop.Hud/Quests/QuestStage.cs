@@ -3,8 +3,8 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Hud.Codex;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.ItemCells;
-using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Interface;

@@ -3,8 +3,8 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Rendering.World.Underground;
-using Carbon.Desktop.Rendering.World.Weathering;
+using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Common.Mines;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Caverns.Kinds;

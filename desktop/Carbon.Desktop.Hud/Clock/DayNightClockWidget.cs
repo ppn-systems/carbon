@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -161,7 +161,7 @@ internal sealed class DayNightClockWidget
         float dayX = rect.X + TextX + font.MeasureString(clock, scale: UiMetrics.BodyScale).Width + 8f;
 
         Span<char> coordinates = stackalloc char[32];
-        ReadOnlySpan<char> coords = MinimapRadarWidget.FormatCoordinates((int)MathF.Floor(playerTile.X), (int)MathF.Floor(playerTile.Y), coordinates);
+        ReadOnlySpan<char> coords = TileCoordinateText.Format((int)MathF.Floor(playerTile.X), (int)MathF.Floor(playerTile.Y), coordinates);
         float coordsX = rect.Right - RightPadding - font.MeasureString(coords, scale: UiMetrics.CaptionScale).Width;
         float captionY = rect.Y + MathF.Floor((rect.Height - (font.LineHeight * UiMetrics.CaptionScale)) * 0.5f);
         spriteBatch.DrawOutlinedString(font, coords, new Vector2(MathF.Floor(coordsX), captionY), UiPalette.TextMuted, outline, UiMetrics.CaptionScale);

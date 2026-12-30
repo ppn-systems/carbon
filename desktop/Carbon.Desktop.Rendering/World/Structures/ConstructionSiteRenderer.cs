@@ -17,7 +17,6 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
-using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 
 namespace Carbon.Desktop.Rendering.World.Structures;
 
@@ -50,7 +49,7 @@ internal sealed class ConstructionSiteRenderer
     }
 
     /// <summary>Draws blueprint / frame sites and deconstruction bars in view.</summary>
-    public void DrawMarkers(GeometryBatch batch, IVectorArtLibrary? art, float tileSize, in ViewBounds view, float animTime, RoofCover? cover = null, ChunkWorld2D? world = null)
+    public void DrawMarkers(GeometryBatch batch, IVectorArtLibrary? art, float tileSize, in ViewBounds view, float animTime, IRoofCover? cover = null, ChunkWorld2D? world = null)
     {
         for (int i = 0; i < _markers.Count; i++)
         {

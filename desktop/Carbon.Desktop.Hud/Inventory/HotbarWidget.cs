@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Abstractions.Localization;
 using System;

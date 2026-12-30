@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Water;
+using Carbon.Desktop.Rendering.Common;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
 

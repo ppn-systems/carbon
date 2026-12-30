@@ -1,10 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Common;
 using System;
 using Carbon.Desktop.Abstractions.Auction;
-using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Items.Containers;
 
@@ -14,7 +13,7 @@ namespace Carbon.Desktop.Hud.Auction;
 /// The pane beside the goods: the stage and, under it, whichever of the four faces is due: what was just done, a listing to
 /// buy, a listing of one's own, or the sale being made.
 /// </summary>
-internal sealed class AuctionPane(HudSurface surface)
+internal sealed class AuctionPane(IHudDisplay surface)
 {
     private readonly AuctionStage _stage = new(surface);
     private readonly AuctionBuyPane _buy = new();

@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Maps.Building;
+using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Progression.Actors;
 using Carbon.Maps.Streaming;
 using Carbon.Desktop.Tests.Fakes;
@@ -14,7 +15,6 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Overlays;
-using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;

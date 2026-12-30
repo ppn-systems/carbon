@@ -3,7 +3,7 @@
 using System;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Economy.Vendor;
 using Carbon.Maps.Building;
 
@@ -12,6 +12,9 @@ namespace Carbon.Desktop.Hud.Stations;
 /// <summary>What the client reads of the place, for <see cref="StationOffer"/> to rule on, and which screen that serves.</summary>
 internal static class StationScreens
 {
+    /// <summary>Gets how far from the anvil the forge window stays open.</summary>
+    public static float ForgeStayReach => InteractionReach.TalkPx + StationNpcReach.SlackPx;
+
     /// <summary>
     /// Reads what stands within reach while <paramref name="shown"/> is open. The open forge window reads at the reach it
     /// stays open at, so its own button does not vanish under it.
@@ -19,7 +22,7 @@ internal static class StationScreens
     public static StationOffer Read(IWorldEconomyView world, StationScreen shown)
     {
         ArgumentNullException.ThrowIfNull(world);
-        float forgeReach = shown == StationScreen.Enhance ? ForgeWindow.StayReach : InteractionReach.TalkPx;
+        float forgeReach = shown == StationScreen.Enhance ? ForgeStayReach : InteractionReach.TalkPx;
         return StationOffer.Serving(
             world.IsNearForgeStation(forgeReach),
             world.GetRepairStationTier(RepairVenue.Station) > 0,

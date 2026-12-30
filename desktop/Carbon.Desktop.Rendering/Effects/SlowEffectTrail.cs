@@ -2,9 +2,9 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Desktop.Rendering.World.Actors;
 
 namespace Carbon.Desktop.Rendering.Effects;
 

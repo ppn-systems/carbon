@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Streaming;

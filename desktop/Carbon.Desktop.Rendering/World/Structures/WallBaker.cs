@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Streaming;

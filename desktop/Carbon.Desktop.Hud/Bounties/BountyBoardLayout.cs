@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 
@@ -14,7 +15,7 @@ namespace Carbon.Desktop.Hud.Bounties;
 public static class BountyBoardLayout
 {
     /// <summary>The posters on the wall.</summary>
-    public const int MaxSlots = 8;
+    public const int MaxSlots = HudColumnLayout.BountyRows;
 
     /// <summary>The posters in a row.</summary>
     public const int Columns = 4;

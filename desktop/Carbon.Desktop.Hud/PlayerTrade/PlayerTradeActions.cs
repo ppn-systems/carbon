@@ -4,7 +4,7 @@ using System;
 using Carbon.Contracts.Items.Exchange;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
-using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Economy.Trading;
 using Carbon.Graphics.Batching.Common;

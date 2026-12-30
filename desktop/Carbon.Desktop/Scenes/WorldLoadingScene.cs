@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Singleplayer;
-using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes.Frame;
 using Carbon.Desktop.Menu.Launching;

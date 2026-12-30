@@ -4,9 +4,8 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Pets;
-using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.ItemCells;
-using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
@@ -16,7 +15,7 @@ namespace Carbon.Desktop.Hud.Pets;
 /// <summary>Draws the pet window (ADR-104) in three passes: skin, figures, words.</summary>
 /// <param name="surface">The settings the stage and the moments follow.</param>
 /// <param name="time">The clock a knocked out pet's wait is counted down by.</param>
-internal sealed class PetModalWidget(HudSurface surface, TimeProvider time)
+internal sealed class PetModalWidget(IHudDisplay surface, TimeProvider time)
 {
     private readonly PetStagePainter _stage = new(time);
     private readonly PetDetail _detail = new();
