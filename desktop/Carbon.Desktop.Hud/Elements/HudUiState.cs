@@ -16,6 +16,7 @@ using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Duels;
+using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Invitations;
 using Carbon.Desktop.Hud.Targeting;
 
@@ -26,7 +27,7 @@ namespace Carbon.Desktop.Hud.Elements;
 /// party, the interact prompt and the screenshot previews. What one window alone shows is on that window. The scene owns it
 /// and drives it; <see cref="HudOverlayRenderer"/> only reads it. Needs no GL context.
 /// </summary>
-public sealed class HudUiState
+public sealed class HudUiState : IInventoryHud
 {
     /// <summary>Gets the HUD's windows and which one is open (registered by <see cref="HudOverlayRenderer"/>).</summary>
     public HudWindowRegistry Windows { get; } = new();

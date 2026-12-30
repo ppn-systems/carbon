@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.Elements;
 using System;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Localization;
@@ -15,7 +14,7 @@ using Carbon.Items.Containers;
 namespace Carbon.Desktop.Hud.Auction;
 
 /// <summary>Draws the auction window (ADR-086): the frame, the tabs, the purse and the page of the tab shown.</summary>
-internal sealed class AuctionModalWidget(HudSurface surface)
+internal sealed class AuctionModalWidget(IHudDisplay surface)
 {
     private static readonly string[] s_tabKeys = ["auction.tab.search", "auction.tab.mine", "auction.tab.claims"];
 

@@ -1,8 +1,1 @@
 # ADR-216: the pairs of areas of Carbon.Desktop.Hud that still name each other. The list only shrinks.
-Character <> Elements
-Elements <> Inventory
-Elements <> Invitations
-Elements <> Pets
-Elements <> Windows
-Inventory <> Windows
-Travel <> Windows

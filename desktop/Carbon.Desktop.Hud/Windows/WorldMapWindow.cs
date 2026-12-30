@@ -14,7 +14,7 @@ using Carbon.Graphics.Batching.Common;
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The expanded World Map window.</summary>
-public sealed class WorldMapWindow : HudWindow
+public sealed class WorldMapWindow : HudWindow, IWorldMapOpener
 {
     private readonly HudSurface _surface;
     private readonly WorldMapModalWidget _widget;
@@ -76,6 +76,8 @@ public sealed class WorldMapWindow : HudWindow
             this.Registry.Close(this);
         }
     }
+
+    void IWorldMapOpener.CentreOn(Vector2 tile) => this.Map.Camera.Place(tile);
 
     /// <summary>Opens the expanded World Map modal centered on the local player.</summary>
     public void OpenWorldMapModal(IWorldReadModel world)

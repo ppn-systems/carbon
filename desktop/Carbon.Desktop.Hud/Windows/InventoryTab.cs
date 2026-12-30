@@ -18,7 +18,7 @@ using Carbon.Items.Definitions;
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The player window's Inventory tab, with the creative catalog (ADR-078).</summary>
-public sealed class InventoryTab : HudPlayerTab
+public sealed class InventoryTab : HudPlayerTab, IInventoryHand
 {
     private readonly HudSurface _surface;
     private readonly InventoryModalWidget _widget;
@@ -77,6 +77,8 @@ public sealed class InventoryTab : HudPlayerTab
 
     /// <summary>Gets the Creative Mode item catalog state (ADR-078).</summary>
     internal CreativeCatalogState Creative { get; } = new();
+
+    CreativeCatalogState IInventoryHand.Creative => this.Creative;
 
     internal override PlayerModalTab Tab => PlayerModalTab.Inventory;
 

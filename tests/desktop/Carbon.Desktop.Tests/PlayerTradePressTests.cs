@@ -10,6 +10,7 @@ using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Invitations;
 using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Desktop.Input;

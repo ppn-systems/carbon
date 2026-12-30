@@ -7,7 +7,6 @@ using Carbon.Desktop.Hud.Clock;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.Invitations;
 using Carbon.Desktop.Hud.StatusEffects;
 
 namespace Carbon.Desktop.Hud.Composition;

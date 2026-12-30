@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Common;
 
 namespace Carbon.Desktop.Hud.Character.Skills;
 
@@ -13,6 +13,6 @@ namespace Carbon.Desktop.Hud.Character.Skills;
 internal readonly record struct SkillMomentStyle(bool ReduceMotion, bool ReduceFlashes, bool Rings, bool IsOwnWorld = false)
 {
     /// <summary>Reads the style from the settings and the quality the HUD draws with.</summary>
-    public static SkillMomentStyle Of(HudSurface surface, bool reduceMotion) =>
-        new(reduceMotion, surface.Settings.Display.ReduceFlashes, surface.QualityInUse != GraphicsQuality.Low, surface.State.IsOwnWorld);
+    public static SkillMomentStyle Of(IHudDisplay surface, bool reduceMotion) =>
+        new(reduceMotion, surface.Settings.Display.ReduceFlashes, surface.QualityInUse != GraphicsQuality.Low, surface.IsOwnWorld);
 }

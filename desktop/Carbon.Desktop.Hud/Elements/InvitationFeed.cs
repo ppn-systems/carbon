@@ -5,9 +5,9 @@ using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
-using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Invitations;
 
-namespace Carbon.Desktop.Hud.Invitations;
+namespace Carbon.Desktop.Hud.Elements;
 
 /// <summary>Reads the invitations that wait out of the HUD's state and offers them to the stack.</summary>
 internal static class InvitationFeed

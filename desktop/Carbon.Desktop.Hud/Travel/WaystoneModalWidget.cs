@@ -2,7 +2,6 @@
 
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Minimap;
-using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Numerics;
@@ -50,7 +49,7 @@ internal sealed class WaystoneModalWidget(KnownVillages? villages = null)
         Matrix4x4 screenProj,
         IWorldReadModel world,
         string currentWorldId,
-        WaystoneWindow window,
+        IWaystoneStone window,
         int viewportWidth,
         int viewportHeight,
         Vector2? mouse,

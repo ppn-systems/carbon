@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.Elements;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Hud.ItemCells;
@@ -15,7 +14,7 @@ namespace Carbon.Desktop.Hud.Auction;
 /// The stage at the head of the pane, with the one thing that is chosen, bought or for sale on it, its name below in the
 /// colour of its rarity. It swells when something was just bought or listed.
 /// </summary>
-internal sealed class AuctionStage(HudSurface surface)
+internal sealed class AuctionStage(IHudDisplay surface)
 {
     private const float ThingSize = 72f;
 

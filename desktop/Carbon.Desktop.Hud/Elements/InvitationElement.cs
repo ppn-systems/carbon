@@ -2,11 +2,11 @@
 
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Invitations;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 
-namespace Carbon.Desktop.Hud.Invitations;
+namespace Carbon.Desktop.Hud.Elements;
 
 /// <summary>The invitation cards above the minimap (trade, duel and party).</summary>
 internal sealed class InvitationElement(HudSurface surface) : HudElementView

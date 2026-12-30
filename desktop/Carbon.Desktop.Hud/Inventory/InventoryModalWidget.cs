@@ -6,8 +6,6 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
@@ -24,8 +22,8 @@ namespace Carbon.Desktop.Hud.Inventory;
 /// </summary>
 internal sealed class InventoryModalWidget
 {
-    private readonly HudUiState _state;
-    private readonly InventoryTab _tab;
+    private readonly IInventoryHud _state;
+    private readonly IInventoryHand _tab;
     private readonly InventoryCells _cells;
     private readonly BagSigns _signs = new();
     private readonly BagSignTips _signTips = new();
@@ -33,7 +31,7 @@ internal sealed class InventoryModalWidget
     private readonly HeroFigure _figure = new();
     private readonly CarriedStack _carried;
 
-    public InventoryModalWidget(HudUiState state, InventoryTab tab)
+    public InventoryModalWidget(IInventoryHud state, IInventoryHand tab)
     {
         ArgumentNullException.ThrowIfNull(state);
         _state = state;

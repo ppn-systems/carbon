@@ -19,7 +19,7 @@ using Carbon.Graphics.Batching.Common;
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The waystone window: where the stone can take the player (ADR-126).</summary>
-public sealed class WaystoneWindow : HudWindow
+public sealed class WaystoneWindow : HudWindow, IWaystoneStone
 {
     private readonly HudSurface _surface;
     private readonly WaystoneModalWidget _widget;
