@@ -11,6 +11,7 @@ using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Smelting;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Crafting;
 using Carbon.Items.Smelting;
 
 namespace Carbon.Desktop.Hud.Windows;

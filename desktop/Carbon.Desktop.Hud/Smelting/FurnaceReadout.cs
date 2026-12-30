@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.World.Smelting;
+using Carbon.Items.Crafting;
 using Carbon.Items.Smelting;
 
 namespace Carbon.Desktop.Hud.Smelting;

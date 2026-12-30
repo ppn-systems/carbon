@@ -10,7 +10,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Serialization;
-using Carbon.Items.Smelting;
 using Carbon.Primitives.Validation;
 
 namespace Carbon.Items.Crafting;

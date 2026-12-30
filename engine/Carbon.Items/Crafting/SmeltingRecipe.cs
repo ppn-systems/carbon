@@ -2,7 +2,7 @@
 
 using Carbon.Primitives.Time;
 
-namespace Carbon.Items.Smelting;
+namespace Carbon.Items.Crafting;
 
 /// <summary>
 /// One furnace recipe, resolved to item ids (ADR-053): <see cref="InputQty"/> of <see cref="InputItemId"/> become

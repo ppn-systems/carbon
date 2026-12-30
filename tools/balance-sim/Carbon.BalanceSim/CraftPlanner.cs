@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using Carbon.Economy;
 using Carbon.Items.Crafting;
-using Carbon.Items.Smelting;
 
 namespace Carbon.BalanceSim;
 

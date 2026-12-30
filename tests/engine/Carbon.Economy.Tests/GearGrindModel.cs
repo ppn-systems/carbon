@@ -11,7 +11,6 @@ using Carbon.Economy.Vendor;
 using Carbon.Items.Catalog;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
-using Carbon.Items.Smelting;
 using Carbon.Maps.Props;
 using Xunit;
 

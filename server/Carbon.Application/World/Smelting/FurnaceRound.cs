@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Application.World.Core;
+using Carbon.Items.Crafting;
 using Carbon.Items.Smelting;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Data;

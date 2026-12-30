@@ -5,10 +5,9 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
 using Carbon.Items.Catalog;
-using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 
-namespace Carbon.Items.Smelting;
+namespace Carbon.Items.Crafting;
 
 /// <summary>
 /// The furnace rules compiled from <c>recipes.json</c> (ADR-053): every <see cref="CraftingStation.Furnace"/> recipe keyed

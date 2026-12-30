@@ -7,4 +7,3 @@ Catalog <> LuckyWheel
 Catalog <> Repair
 Catalog <> Sets
 Catalog <> Sockets
-Crafting <> Smelting
