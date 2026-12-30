@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Economy.Treasure;
+namespace Carbon.Economy.Chests;
 
 /// <summary>One weighted item of a treasure or of a chest.</summary>
 public sealed record TreasureLootEntry

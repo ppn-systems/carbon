@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
-using Carbon.Economy.Treasure;
 using Carbon.Items.Definitions;
 using Carbon.Primitives.Random;
 
