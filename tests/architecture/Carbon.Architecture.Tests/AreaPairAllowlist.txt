@@ -4,7 +4,6 @@ World.Caverns <> World.Storage
 World.Combat <> World.Pets
 World.Construction <> World.Outposts
 World.Death <> World.Rift
-World.Loot <> World.Replication
 World.Needs <> World.Springs
 World.Replication <> World.WorldChat
 World.SeaPlaces <> World.Storage

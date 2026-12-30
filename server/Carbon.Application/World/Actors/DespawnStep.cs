@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Application.World.Loot;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Projectiles;
 using Carbon.Simulation.Events;
 using Carbon.Simulation.World;

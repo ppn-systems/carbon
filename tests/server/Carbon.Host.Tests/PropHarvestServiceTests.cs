@@ -10,7 +10,6 @@ using System.Numerics;
 using System.Text.Json;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Props;
 using Carbon.Application.World.Replication;

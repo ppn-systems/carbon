@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Application.World.Core;
 using Carbon.Economy.Loot;
 using Carbon.Items.Components;
 using Carbon.Items.Containers;
@@ -12,7 +11,7 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 
-namespace Carbon.Application.World.Loot;
+namespace Carbon.Application.World.Core;
 
 /// <summary>
 /// What lies on the ground: the one place that knows what a stack is, by the network id of its entity, which keeps only

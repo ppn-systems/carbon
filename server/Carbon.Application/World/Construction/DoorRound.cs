@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
-using Carbon.Application.World.Loot;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
