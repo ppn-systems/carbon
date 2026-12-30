@@ -5,6 +5,9 @@ using Carbon.Desktop.Ui.Controls;
 namespace Carbon.Desktop.Hud.Travel;
 
 /// <summary>What the waystone window's drawing reads of the stone that was used.</summary>
+/// <remarks>
+/// No move was right: the window that answers opens and closes with the other windows, above the travel that draws it.
+/// </remarks>
 internal interface IWaystoneStone
 {
     /// <summary>Gets the tile of the stone.</summary>

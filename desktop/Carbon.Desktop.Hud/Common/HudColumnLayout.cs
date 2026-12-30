@@ -47,8 +47,11 @@ internal static class HudColumnLayout
     /// <summary>Space inside the pinned recipes' card, over the first and under the last.</summary>
     internal const float PinPadding = 6f;
 
+    /// <summary>Height of one line of a pinned recipe.</summary>
+    internal const float PinLineHeight = 17f;
+
     /// <summary>Height of a pinned recipe that shows its title line only.</summary>
-    internal const float PinTitleHeight = 21f;
+    internal const float PinTitleHeight = PinLineHeight + 4f;
 
     /// <summary>Vertical gap between stacked panels.</summary>
     internal const float Gap = 6f;

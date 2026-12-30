@@ -3,7 +3,7 @@
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 
-namespace Carbon.Desktop.Rendering.World.Underground;
+namespace Carbon.Desktop.Rendering.Common;
 
 /// <summary>Which tile is the solid rock of the underground.</summary>
 internal static class CavernRock

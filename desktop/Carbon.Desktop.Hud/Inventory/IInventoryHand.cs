@@ -3,6 +3,9 @@
 namespace Carbon.Desktop.Hud.Inventory;
 
 /// <summary>What the inventory window draws of what the player is doing in it.</summary>
+/// <remarks>
+/// No move was right: the tab that holds the hand runs the gestures of the windows, above the inventory that draws it.
+/// </remarks>
 internal interface IInventoryHand
 {
     /// <summary>Gets the creative catalogue's category, search and carried item.</summary>

@@ -29,7 +29,7 @@ internal sealed class PinnedTrackerWidget(PinnedCards cards)
     /// <summary>The room of a card's lines.</summary>
     internal const float TextWidth = Width - 20f;
 
-    private const float LineHeight = 17f;
+    private const float LineHeight = HudColumnLayout.PinLineHeight;
     private const float Side = 10f;
     private const float LitPeak = 90f;
     private const float FlashShare = 0.35f;

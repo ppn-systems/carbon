@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using Carbon.Contracts.Maps.Building;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Terrain.Drifts;
 using Carbon.Desktop.Rendering.World.Terrain.Seams;

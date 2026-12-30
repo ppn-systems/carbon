@@ -5,6 +5,9 @@ using Carbon.Graphics.Windowing.Input;
 namespace Carbon.Desktop.Hud.Common;
 
 /// <summary>What a slider among a window's focus stops is told when an editing key is pressed on it.</summary>
+/// <remarks>
+/// No move was right: the page that takes the key is the settings' own, and the window input that hands it out is shared.
+/// </remarks>
 internal interface IFocusSlider
 {
     /// <summary>

@@ -5,6 +5,9 @@ using Carbon.Desktop.Abstractions.Configuration;
 namespace Carbon.Desktop.Hud.Inventory;
 
 /// <summary>What the inventory window reads of the HUD.</summary>
+/// <remarks>
+/// No move was right: the state that answers holds what every feature shows, so it cannot stand below any of them.
+/// </remarks>
 internal interface IInventoryHud
 {
     /// <summary>Gets the character's pins and favourites.</summary>

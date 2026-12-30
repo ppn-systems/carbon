@@ -5,6 +5,9 @@ using Carbon.Desktop.Abstractions.Configuration;
 namespace Carbon.Desktop.Hud.Common;
 
 /// <summary>What a window reads of how the HUD shows itself this frame.</summary>
+/// <remarks>
+/// No move was right: the surface that answers stands with the elements it draws, above the windows that read it.
+/// </remarks>
 internal interface IHudDisplay
 {
     /// <summary>Gets the player's settings.</summary>

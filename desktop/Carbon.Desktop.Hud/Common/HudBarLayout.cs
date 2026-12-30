@@ -30,8 +30,20 @@ internal static class HudBarLayout
     /// <summary>Maximum number of equipped active skill slots on the HUD bar (ADR-048).</summary>
     internal const int SkillBarSlotCount = 9;
 
-    /// <summary>Width of the centered hotbar / vitals cluster (<c>9 * 54 + 8 * 5</c>).</summary>
-    internal const float VitalsClusterWidth = 526f;
+    /// <summary>Width of the health and of the mana bar.</summary>
+    internal const float VitalsBarWidth = 230f;
+
+    /// <summary>Width of a food or rest tile.</summary>
+    internal const float VitalsTileWidth = 24f;
+
+    /// <summary>Space between the columns of the vitals cluster.</summary>
+    internal const float VitalsGap = 6f;
+
+    /// <summary>
+    /// Width of the centered hotbar / vitals cluster: two bars and two tiles with the gaps between, which is the hotbar's
+    /// <c>9 * 54 + 8 * 5</c>.
+    /// </summary>
+    internal const float VitalsClusterWidth = (VitalsBarWidth * 2f) + (VitalsTileWidth * 2f) + (VitalsGap * 3f);
 
     /// <summary>Square size of one active skill slot above the Level/HP/MP vitals row.</summary>
     internal const float SkillBarSlotSize = 40f;
