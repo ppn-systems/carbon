@@ -5,7 +5,7 @@ using System.Numerics;
 using System.Threading;
 using Carbon.Contracts.Entities.Presence;
 
-namespace Carbon.Desktop.Networking.Replication;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>
 /// The figure the player has picked out: chosen, moved on to the next hostile one, and let go when it is gone or dead.

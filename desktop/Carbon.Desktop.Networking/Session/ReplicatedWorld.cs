@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Networking.Core;
 using Carbon.Maps.Generators;
 using System.Collections.Concurrent;
 using System.Threading;
 using Carbon.Contracts.Common.Worlds;
-using Carbon.Desktop.Networking.Replication;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 

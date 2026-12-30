@@ -3,7 +3,7 @@
 using System;
 using Carbon.Desktop.Abstractions.World;
 
-namespace Carbon.Desktop.Networking.Replication;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>
 /// Fixed-capacity short-TTL cache of monsters that recently despawned without a prior lethal health update.

@@ -6,7 +6,7 @@ using Carbon.Contracts.Entities.Attacks;
 using Carbon.Contracts.Entities.Attacks.S2C;
 using Carbon.Desktop.Abstractions.World.Combat;
 
-namespace Carbon.Desktop.Networking.Replication;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>
 /// The attack the server announced for one figure: its phase, its area and how long ago it struck. It takes the server's

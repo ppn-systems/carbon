@@ -8,11 +8,10 @@ using Carbon.Contracts.Entities.Attacks.S2C;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Contracts.Identity.Characters;
-using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 
-namespace Carbon.Desktop.Networking.Replication;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>
 /// One replicated figure (another player, a monster, a villager, a pet or ground loot): who it is, what it wears, where it

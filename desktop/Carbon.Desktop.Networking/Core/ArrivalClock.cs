@@ -4,7 +4,7 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures.Spawning;
 using Carbon.Desktop.Abstractions.World;
 
-namespace Carbon.Desktop.Networking.Replication;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>
 /// The age of an arrival the client plays (ADR-134). It starts only for an actor whose first spawn says it is arriving,

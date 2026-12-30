@@ -70,5 +70,5 @@ public sealed class SocialBooksTests
 
     private static GuildTagWire Tag(string name, string tag) => new() { Name = name, Tag = tag };
 
-    private static ulong HeroAtLeast => Carbon.Desktop.Networking.Player.HeroVitals.AtLeast(0UL);
+    private static ulong HeroAtLeast => Carbon.Desktop.Networking.Core.HeroVitals.AtLeast(0UL);
 }

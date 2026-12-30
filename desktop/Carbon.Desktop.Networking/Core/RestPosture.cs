@@ -8,7 +8,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Maps.Building.Beds;
 using Carbon.Maps.Streaming;
 
-namespace Carbon.Desktop.Networking.Replication;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>
 /// What was last told of one player's rest (ADR-206) and how far their figure is into the bed. The own hero and every

@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Entities.Presence;
 
-namespace Carbon.Desktop.Networking.Replication;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>The age of the arrival one figure is playing (see <see cref="ArrivalClock"/>).</summary>
 internal sealed class FigureArrival(float seconds)

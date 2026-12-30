@@ -3,7 +3,7 @@
 using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Desktop.Abstractions.World;
 
-namespace Carbon.Desktop.Networking.Replication;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>What one figure wears and holds, as the server told it: at its spawn and whenever it changed.</summary>
 internal readonly record struct FigureOutfit(

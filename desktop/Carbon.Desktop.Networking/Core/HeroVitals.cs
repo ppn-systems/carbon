@@ -5,7 +5,7 @@ using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Contracts.Identity.Characters.S2C;
 
-namespace Carbon.Desktop.Networking.Player;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>The hero's health, mana, stamina ceiling and power, as the server last told them.</summary>
 internal sealed class HeroVitals

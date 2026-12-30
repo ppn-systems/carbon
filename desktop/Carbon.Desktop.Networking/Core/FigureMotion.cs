@@ -5,7 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Prediction.Remote;
 
-namespace Carbon.Desktop.Networking.Replication;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>Where one figure stands, how it moves and which way it faces, and the path it is drawn along.</summary>
 internal sealed class FigureMotion

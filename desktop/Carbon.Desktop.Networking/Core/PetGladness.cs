@@ -4,7 +4,7 @@ using Carbon.Contracts.Entities.Pets;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Pets;
 
-namespace Carbon.Desktop.Networking.Replication;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>
 /// Says when a pet is glad (prompt 340 D10): the player's own when it has been fed or has risen a level, and any pet when

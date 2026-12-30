@@ -3,6 +3,7 @@
 using System.Numerics;
 using System.Threading;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Maps.Building;
 using Carbon.Testing;

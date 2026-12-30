@@ -2,7 +2,7 @@
 
 using Carbon.Primitives.Hashing;
 
-namespace Carbon.Desktop.Networking.Replication;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>What is left to chance between villagers: a mix of their ids and a moment of the client's clock.</summary>
 internal static class VillagerChance

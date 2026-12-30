@@ -8,7 +8,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Pets;
 using Carbon.Maps.Streaming;
 
-namespace Carbon.Desktop.Networking.Replication;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>
 /// Says what each pet does while nothing asks anything of it (prompt 293 D5, D6): out of the water it shakes itself,

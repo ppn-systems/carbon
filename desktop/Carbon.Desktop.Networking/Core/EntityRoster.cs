@@ -8,7 +8,7 @@ using System.Threading;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;
 
-namespace Carbon.Desktop.Networking.Replication;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>
 /// Who is here: the figures in view by network id, the monsters playing their death and those just gone. It answers who

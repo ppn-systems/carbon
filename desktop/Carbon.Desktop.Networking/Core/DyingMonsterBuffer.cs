@@ -4,7 +4,7 @@ using System;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 
-namespace Carbon.Desktop.Networking.Replication;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>
 /// Fixed-capacity list of killed monsters playing their death, oldest first. Preallocated once; when full the oldest entry
