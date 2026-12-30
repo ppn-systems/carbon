@@ -3,6 +3,7 @@
 using System;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
+using Carbon.Maps.Landmarks;
 using Carbon.Maps.Landmarks.Outposts;
 using Carbon.Maps.Streaming;
 
@@ -41,8 +42,8 @@ internal static class OutpostGroundBaker
             return;
         }
 
-        (int cellX, int cellY) = OutpostResolver.CellOfTile(wtx, wty);
-        if (!OutpostResolver.CouldStandNear(cellX, cellY, wtx, wty, wtx, wty, OutpostLayouts.MaxReach))
+        (int cellX, int cellY) = OutpostResolver.Grid.CellOfTile(wtx, wty);
+        if (!OutpostResolver.Grid.CouldStandNear(cellX, cellY, GridRect.At(wtx, wty), OutpostLayouts.MaxReach))
         {
             return;
         }

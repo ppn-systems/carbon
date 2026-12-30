@@ -26,40 +26,30 @@ internal sealed class PlaceStreamer(ChunkWorld2D world, Action<PlaceKind, PlaceS
             return 0;
         }
 
-        int minX = minChunkX * Chunk2D.Size;
-        int minY = minChunkY * Chunk2D.Size;
-        int maxX = ((maxChunkX + 1) * Chunk2D.Size) - 1;
-        int maxY = ((maxChunkY + 1) * Chunk2D.Size) - 1;
+        GridRect loaded = GridRect.OfChunks(minChunkX, minChunkY, maxChunkX, maxChunkY);
         int placed = 0;
         for (int i = 0; i < places.Count; i++)
         {
             PlaceSites sites = places[i];
-            (int firstX, int firstY) = sites.CellOfTile(minX, minY);
-            (int lastX, int lastY) = sites.CellOfTile(maxX, maxY);
-            for (int cellY = firstY; cellY <= lastY; cellY++)
+            foreach ((int cellX, int cellY) in sites.Grid.CellsOver(loaded))
             {
-                for (int cellX = firstX; cellX <= lastX; cellX++)
+                (PlaceKind, long) key = (sites.Kind, Chunk2D.PackKey(cellX, cellY));
+                if (!sites.Grid.CouldStandNear(cellX, cellY, loaded, sites.Reach) || _done.Contains(key))
                 {
-                    (PlaceKind, long) key = (sites.Kind, Chunk2D.PackKey(cellX, cellY));
-                    if (!sites.CouldStandNear(cellX, cellY, minX, minY, maxX, maxY, sites.Reach) || _done.Contains(key))
-                    {
-                        continue;
-                    }
+                    continue;
+                }
 
-                    PlaceSite site = sites.GetCell(cellX, cellY);
-                    if (site.Exists &&
-                        (site.TileX < minX - sites.Reach || site.TileX > maxX + sites.Reach ||
-                         site.TileY < minY - sites.Reach || site.TileY > maxY + sites.Reach))
-                    {
-                        continue;
-                    }
+                PlaceSite site = sites.GetCell(cellX, cellY);
+                if (site.Exists && !loaded.Grown(sites.Reach).Contains(site.TileX, site.TileY))
+                {
+                    continue;
+                }
 
-                    _ = _done.Add(key);
-                    if (site.Exists)
-                    {
-                        placed += this.Materialize(sites, in site, touchedChunks);
-                        onPlaced?.Invoke(sites.Kind, site);
-                    }
+                _ = _done.Add(key);
+                if (site.Exists)
+                {
+                    placed += this.Materialize(sites, in site, touchedChunks);
+                    onPlaced?.Invoke(sites.Kind, site);
                 }
             }
         }

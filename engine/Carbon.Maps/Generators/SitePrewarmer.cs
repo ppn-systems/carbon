@@ -30,10 +30,10 @@ internal sealed class SitePrewarmer(
     public const int MarginChunks = 1;
 
     /// <summary>
-    /// Tiles beyond what loads within which a balloon's cell is wanted: far enough that no walker, rider or flyer meets
-    /// a cold one, which costs a tenth of a second (ADR-187 D10).
+    /// Tiles beyond what loads within which the cell of a balloon, outpost or lone place is wanted: far enough that no
+    /// walker, rider or flyer meets a cold one, which costs a tenth of a second (ADR-187 D10).
     /// </summary>
-    public const int BalloonAheadTiles = 224;
+    public const int LonePlaceAheadTiles = 224;
 
     /// <summary>Background jobs running at once.</summary>
     public const int MaxWorkers = 2;
@@ -69,17 +69,17 @@ internal sealed class SitePrewarmer(
     public void Request(int centerChunkX, int centerChunkY, int chunkRadius, ulong stream)
     {
         int reach = chunkRadius + MarginChunks;
-        CellRect loaded = new(
+        GridRect loaded = new(
             (centerChunkX - reach) * Chunk2D.Size,
             (centerChunkY - reach) * Chunk2D.Size,
             (centerChunkX + reach) * Chunk2D.Size,
             (centerChunkY + reach) * Chunk2D.Size);
-        CellRect ahead = loaded.Grown(BalloonAheadTiles);
+        GridRect ahead = loaded.Grown(LonePlaceAheadTiles);
         Wanted wanted = new(
-            new CellRect(SiteOf(loaded.X0), SiteOf(loaded.Y0), SiteOf(loaded.X1 + Chunk2D.Size - 1), SiteOf(loaded.Y1 + Chunk2D.Size - 1)).Grown(1),
-            new CellRect(CaveOf(loaded.X0), CaveOf(loaded.Y0), CaveOf(loaded.X1), CaveOf(loaded.Y1)),
-            new CellRect(BalloonOf(ahead.X0), BalloonOf(ahead.Y0), BalloonOf(ahead.X1), BalloonOf(ahead.Y1)),
-            new CellRect(OutpostOf(ahead.X0), OutpostOf(ahead.Y0), OutpostOf(ahead.X1), OutpostOf(ahead.Y1)),
+            new GridRect(SiteOf(loaded.X0), SiteOf(loaded.Y0), SiteOf(loaded.X1 + Chunk2D.Size - 1), SiteOf(loaded.Y1 + Chunk2D.Size - 1)).Grown(1),
+            new GridRect(CaveOf(loaded.X0), CaveOf(loaded.Y0), CaveOf(loaded.X1), CaveOf(loaded.Y1)),
+            WildBalloonResolver.Grid.CellsOver(ahead),
+            OutpostResolver.Grid.CellsOver(ahead),
             ahead);
 
         lock (_gate)
@@ -151,14 +151,28 @@ internal sealed class SitePrewarmer(
     /// <inheritdoc/>
     void IThreadPoolWorkItem.Execute() => this.Work();
 
-    private void EnqueueMissingLocked(CellKind kind, in CellRect cells, in CellRect loaded)
+    private void EnqueueMissingLocked(CellKind kind, in GridRect cells, in GridRect loaded)
     {
-        for (int y = cells.Y0; y <= cells.Y1; y++)
+        foreach ((int x, int y) in cells)
         {
-            for (int x = cells.X0; x <= cells.X1; x++)
+            Cell cell = new(kind, x, y);
+            if (IsAskedFor(in cell, in loaded) && !this.IsKnown(in cell) && _queued.Add(cell))
             {
-                Cell cell = new(kind, x, y);
-                if (IsAskedFor(in cell, in loaded) && !this.IsKnown(in cell) && _queued.Add(cell))
+                _queue.Enqueue(cell);
+            }
+        }
+    }
+
+    // The places too are asked for only where one could stand near what loads.
+    private void EnqueuePlacesLocked(in GridRect loaded, in GridRect ahead)
+    {
+        for (int i = 0; i < places.Count; i++)
+        {
+            PlaceSites sites = places[i];
+            foreach ((int x, int y) in sites.Grid.CellsOver(ahead))
+            {
+                Cell cell = new(CellKind.Place, x, y, (byte)i);
+                if (sites.Grid.CouldStandNear(x, y, loaded, LonePlaceAheadTiles) && !sites.HasCell(x, y) && _queued.Add(cell))
                 {
                     _queue.Enqueue(cell);
                 }
@@ -166,34 +180,11 @@ internal sealed class SitePrewarmer(
         }
     }
 
-    // The places too are asked for only where one could stand near what loads.
-    private void EnqueuePlacesLocked(in CellRect loaded, in CellRect ahead)
-    {
-        for (int i = 0; i < places.Count; i++)
-        {
-            PlaceSites sites = places[i];
-            (int firstX, int firstY) = sites.CellOfTile(ahead.X0, ahead.Y0);
-            (int lastX, int lastY) = sites.CellOfTile(ahead.X1, ahead.Y1);
-            for (int y = firstY; y <= lastY; y++)
-            {
-                for (int x = firstX; x <= lastX; x++)
-                {
-                    Cell cell = new(CellKind.Place, x, y, (byte)i);
-                    if (sites.CouldStandNear(x, y, loaded.X0, loaded.Y0, loaded.X1, loaded.Y1, BalloonAheadTiles) &&
-                        !sites.HasCell(x, y) && _queued.Add(cell))
-                    {
-                        _queue.Enqueue(cell);
-                    }
-                }
-            }
-        }
-    }
-
     // Only the cells whose balloon or outpost could stand near what loads, as the chunks ask (ADR-187 D10).
-    private static bool IsAskedFor(in Cell cell, in CellRect loaded) => cell.Kind switch
+    private static bool IsAskedFor(in Cell cell, in GridRect loaded) => cell.Kind switch
     {
-        CellKind.Balloon => WildBalloonResolver.CouldStandNear(cell.X, cell.Y, loaded.X0, loaded.Y0, loaded.X1, loaded.Y1, BalloonAheadTiles),
-        CellKind.Outpost => OutpostResolver.CouldStandNear(cell.X, cell.Y, loaded.X0, loaded.Y0, loaded.X1, loaded.Y1, BalloonAheadTiles),
+        CellKind.Balloon => WildBalloonResolver.Grid.CouldStandNear(cell.X, cell.Y, loaded, LonePlaceAheadTiles),
+        CellKind.Outpost => OutpostResolver.Grid.CouldStandNear(cell.X, cell.Y, loaded, LonePlaceAheadTiles),
         CellKind.Site or CellKind.Cave or CellKind.Place or _ => true,
     };
 
@@ -279,21 +270,11 @@ internal sealed class SitePrewarmer(
         return false;
     }
 
-    private bool IsPlaceWanted(in Cell cell, CellRect tiles)
-    {
-        PlaceSites sites = places[cell.Place];
-        (int firstX, int firstY) = sites.CellOfTile(tiles.X0, tiles.Y0);
-        (int lastX, int lastY) = sites.CellOfTile(tiles.X1, tiles.Y1);
-        return new CellRect(firstX, firstY, lastX, lastY).Contains(cell.X, cell.Y);
-    }
+    private bool IsPlaceWanted(in Cell cell, GridRect tiles) => places[cell.Place].Grid.CellsOver(tiles).Contains(cell.X, cell.Y);
 
     private static int SiteOf(int tile) => (int)Math.Floor(tile / (double)PointOfInterestResolver.SiteSize);
 
     private static int CaveOf(int tile) => CaveEntranceResolver.CellOfTile(tile, 0).CellX;
-
-    private static int BalloonOf(int tile) => WildBalloonResolver.CellOfTile(tile, 0).CellX;
-
-    private static int OutpostOf(int tile) => OutpostResolver.CellOfTile(tile, 0).CellX;
 
     private enum CellKind
     {
@@ -306,16 +287,9 @@ internal sealed class SitePrewarmer(
 
     private readonly record struct Cell(CellKind Kind, int X, int Y, byte Place = 0);
 
-    private readonly record struct CellRect(int X0, int Y0, int X1, int Y1)
+    private readonly record struct Wanted(GridRect Sites, GridRect Caves, GridRect Balloons, GridRect Outposts, GridRect PlaceTiles)
     {
-        public CellRect Grown(int by) => new(this.X0 - by, this.Y0 - by, this.X1 + by, this.Y1 + by);
-
-        public bool Contains(int x, int y) => x >= this.X0 && x <= this.X1 && y >= this.Y0 && y <= this.Y1;
-    }
-
-    private readonly record struct Wanted(CellRect Sites, CellRect Caves, CellRect Balloons, CellRect Outposts, CellRect PlaceTiles)
-    {
-        public CellRect Of(CellKind kind) => kind switch
+        public GridRect Of(CellKind kind) => kind switch
         {
             CellKind.Cave => this.Caves,
             CellKind.Balloon => this.Balloons,

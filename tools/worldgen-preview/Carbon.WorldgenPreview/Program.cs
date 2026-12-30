@@ -69,7 +69,7 @@ internal static class Program
         Dictionary<PlaceKind, int> places = [];
         foreach (PlaceSites kind in generator.Places)
         {
-            int cells = (half / kind.CellTiles) + 1;
+            int cells = (half / kind.Grid.CellTiles) + 1;
             for (int cy = -cells; cy < cells; cy++)
             {
                 for (int cx = -cells; cx < cells; cx++)

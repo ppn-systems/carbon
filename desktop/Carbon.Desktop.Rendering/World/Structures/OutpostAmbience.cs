@@ -73,7 +73,7 @@ internal sealed class OutpostAmbience
         foreach ((int tx, int ty) in banners)
         {
             this.Remember(tx, ty);
-            (int cellX, int cellY) = OutpostResolver.CellOfTile(tx, ty);
+            (int cellX, int cellY) = OutpostResolver.Grid.CellOfTile(tx, ty);
             if (outposts.TryPeekCell(cellX, cellY, out OutpostSite site) && site.TileX == tx && site.TileY == ty)
             {
                 Vector2 corner = new(tx * tileSize, ty * tileSize);

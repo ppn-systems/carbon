@@ -19,24 +19,15 @@ internal sealed class WildBalloonStreamer(ChunkWorld2D world)
             return 0;
         }
 
-        int minX = minChunkX * Chunk2D.Size;
-        int minY = minChunkY * Chunk2D.Size;
-        int maxX = ((maxChunkX + 1) * Chunk2D.Size) - 1;
-        int maxY = ((maxChunkY + 1) * Chunk2D.Size) - 1;
-        (int firstX, int firstY) = WildBalloonResolver.CellOfTile(minX, minY);
-        (int lastX, int lastY) = WildBalloonResolver.CellOfTile(maxX, maxY);
-
+        GridRect loaded = GridRect.OfChunks(minChunkX, minChunkY, maxChunkX, maxChunkY);
+        SiteGrid grid = WildBalloonResolver.Grid;
         int placed = 0;
-        for (int cellY = firstY; cellY <= lastY; cellY++)
+        foreach ((int cellX, int cellY) in grid.CellsOver(loaded))
         {
-            for (int cellX = firstX; cellX <= lastX; cellX++)
+            if (grid.CouldStandNear(cellX, cellY, loaded, reach: 0) && _done.Add(Chunk2D.PackKey(cellX, cellY)))
             {
-                if (WildBalloonResolver.CouldStandNear(cellX, cellY, minX, minY, maxX, maxY, reach: 0) &&
-                    _done.Add(Chunk2D.PackKey(cellX, cellY)))
-                {
-                    WildBalloonSite site = balloons.GetCell(cellX, cellY);
-                    placed += WildBalloonMaterializer.Materialize(world, world.Generator.Structures, in site, touchedChunks);
-                }
+                WildBalloonSite site = balloons.GetCell(cellX, cellY);
+                placed += WildBalloonMaterializer.Materialize(world, world.Generator.Structures, in site, touchedChunks);
             }
         }
 

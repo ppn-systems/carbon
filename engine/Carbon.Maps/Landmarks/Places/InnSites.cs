@@ -26,9 +26,6 @@ public sealed class InnSites : PlaceSites
     /// <summary>The least distance from the first spawn in tiles.</summary>
     public const int SpawnClearance = 250;
 
-    /// <summary>The least distance from a shrine, a balloon, a cave's mouth and an outpost in tiles.</summary>
-    public const int SiteClearance = 48;
-
     private const int Margin = 100;
     private const int PadReach = 8;
     private const float RiverClearance = 14f;
