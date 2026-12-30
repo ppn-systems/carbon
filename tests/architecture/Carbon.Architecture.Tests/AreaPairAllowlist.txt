@@ -44,7 +44,6 @@ World.Commerce <> World.Players
 World.Construction <> World.Defence
 World.Construction <> World.Outposts
 World.Construction <> World.Persistence
-World.Construction <> World.Players
 World.Construction <> World.Props
 World.Construction <> World.Smelting
 World.Construction <> World.Storage

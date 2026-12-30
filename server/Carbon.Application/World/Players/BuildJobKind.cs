@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 
-namespace Carbon.Application.World.Construction;
+namespace Carbon.Application.World.Players;
 
 /// <summary>What a player's build job is doing.</summary>
 internal enum BuildJobKind : byte

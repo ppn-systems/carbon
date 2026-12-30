@@ -2,7 +2,6 @@
 
 using System.Collections.Generic;
 using Carbon.Application.World.Acts;
-using Carbon.Application.World.Construction;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Travel;

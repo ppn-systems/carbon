@@ -2,7 +2,7 @@
 
 using Carbon.Maps.Building.Construction;
 
-namespace Carbon.Application.World.Construction;
+namespace Carbon.Application.World.Players;
 
 /// <summary>One player's build job, the frames that wait, and what was last told to clients about it.</summary>
 internal sealed class BuildJob

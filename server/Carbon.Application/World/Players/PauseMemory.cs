@@ -4,7 +4,7 @@ using System;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
 
-namespace Carbon.Application.World.Construction;
+namespace Carbon.Application.World.Players;
 
 /// <summary>
 /// The pauses one builder has been told, by site, so that going from one frame to another and back repeats nothing. It

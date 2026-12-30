@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Construction;
 using Carbon.Application.World.Replication;
 using Carbon.Maps.Streaming;
 
@@ -11,7 +10,7 @@ namespace Carbon.Application.World.Players;
 /// the world lock.
 /// </summary>
 internal sealed class ConnectionRelease(
-    BuildOrders building,
+    IBuildEnd building,
     IContainerViews furnaces,
     IContainerViews chests,
     IContainerViews storage,

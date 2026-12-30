@@ -6,7 +6,6 @@ using Carbon.Application.World.Pets;
 using Carbon.Creatures.Pets;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Construction;
 using Carbon.Contracts.Maps.Days;
 using Carbon.Contracts.Entities.Vitals;
 using Carbon.Economy.Currency;
