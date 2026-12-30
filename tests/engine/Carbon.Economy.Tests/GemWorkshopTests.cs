@@ -6,7 +6,6 @@ using Carbon.Economy.Currency;
 using Carbon.Economy.Gems;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Sockets;
 using Carbon.Primitives.Random;
 using FluentAssertions;
 using Xunit;

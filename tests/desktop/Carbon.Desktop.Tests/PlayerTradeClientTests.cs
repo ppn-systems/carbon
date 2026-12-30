@@ -17,7 +17,6 @@ using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

@@ -4,7 +4,6 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Economy.Vendor;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
-using Carbon.Items.Enchanting;
 using FluentAssertions;
 using Xunit;
 

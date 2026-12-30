@@ -6,7 +6,6 @@ using Carbon.Economy.Gems;
 using Carbon.Economy.Gems.Drilling;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Sockets;
 
 namespace Carbon.Desktop.Hud.Crafting;
 

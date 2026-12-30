@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Items.Sockets;
+namespace Carbon.Items.Containers;
 
 /// <summary>
 /// The sockets of one item (ADR-093 D6, ADR-197 D5): two bytes, one per socket, so <see cref="Containers.ItemSlot"/> stays

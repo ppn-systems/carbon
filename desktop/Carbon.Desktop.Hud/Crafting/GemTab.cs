@@ -7,7 +7,6 @@ using Carbon.Desktop.Ui.Controls;
 using Carbon.Economy.Gems;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;
-using Carbon.Items.Sockets;
 using static Carbon.Desktop.Hud.Crafting.SocketLayout;
 
 namespace Carbon.Desktop.Hud.Crafting;

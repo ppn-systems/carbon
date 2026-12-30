@@ -16,7 +16,6 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enhancement;
-using Carbon.Items.Sockets;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Items.Definitions;
 using FluentAssertions;

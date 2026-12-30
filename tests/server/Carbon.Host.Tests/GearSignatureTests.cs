@@ -6,8 +6,6 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World.Players;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
 using Carbon.Simulation.World;
 using FluentAssertions;
 using Xunit;

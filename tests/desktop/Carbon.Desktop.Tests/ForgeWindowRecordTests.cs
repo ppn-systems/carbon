@@ -21,7 +21,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
-using Carbon.Items.Sockets;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -271,7 +270,7 @@ public sealed class ForgeWindowRecordTests : IDisposable
             names[Kind(kind)] = $"kind{(int)kind}";
         }
 
-        for (int level = 1; level <= Carbon.Items.Sockets.Gem.Levels; level++)
+        for (int level = 1; level <= Carbon.Items.Containers.Gem.Levels; level++)
         {
             names[Level(level)] = $"level{level}";
         }

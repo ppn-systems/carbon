@@ -2,8 +2,6 @@
 
 using System.Data.Common;
 using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
 
 namespace Carbon.Infrastructure.Persistence.Sql;
 

@@ -17,7 +17,6 @@ using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
-using Carbon.Items.Enchanting;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Items.Sockets;
+namespace Carbon.Items.Containers;
 
 /// <summary>The twelve gems (ADR-093 D2, ADR-198). The names are the <c>gems.json</c> <c>kind</c> values; never renumber one.</summary>
 public enum GemKind : byte

@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Composition;
+using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 
 namespace Carbon.ScreenshotTool.Drivers;

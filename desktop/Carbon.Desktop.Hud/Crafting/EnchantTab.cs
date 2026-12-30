@@ -8,7 +8,6 @@ using Carbon.Desktop.Ui.Controls;
 using Carbon.Economy.Enchanting;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
 using static Carbon.Desktop.Hud.Crafting.EnchantingLayout;
 
 namespace Carbon.Desktop.Hud.Crafting;

@@ -95,7 +95,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
-using Carbon.Items.Enchanting;
 using Carbon.Items.LuckyWheel;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;

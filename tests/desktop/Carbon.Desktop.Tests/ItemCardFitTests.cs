@@ -19,7 +19,6 @@ using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Items.Containers;
 using Carbon.Items.Catalog;
 using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

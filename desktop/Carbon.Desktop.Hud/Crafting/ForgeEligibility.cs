@@ -7,7 +7,6 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
-using Carbon.Items.Sockets;
 
 namespace Carbon.Desktop.Hud.Crafting;
 

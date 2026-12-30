@@ -11,7 +11,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Repair;
-using Carbon.Items.Sockets;
 using Carbon.Survival.Food;
 
 namespace Carbon.Desktop.Hud.ItemCells;

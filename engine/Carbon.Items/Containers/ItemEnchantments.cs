@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Items.Enchanting;
+namespace Carbon.Items.Containers;
 
 /// <summary>
 /// The enchantment lines of one item (ADR-052), packed so <see cref="Containers.ItemSlot"/> stays unmanaged: up to

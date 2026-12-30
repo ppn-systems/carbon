@@ -12,7 +12,6 @@ using Carbon.Creatures.Spawning;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Creatures.Components;
-using Carbon.Items.Enchanting;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Simulation.ECS;

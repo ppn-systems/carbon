@@ -11,8 +11,6 @@ using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

@@ -7,7 +7,6 @@ using Carbon.Abstractions.Auction;
 using Carbon.Contracts.Items.Auctions.S2C;
 using Carbon.Desktop.Networking.Auction;
 using Carbon.Items.Containers;
-using Carbon.Items.Sockets;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;

@@ -2,8 +2,6 @@
 
 using System;
 using System.Buffers.Binary;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
 
 namespace Carbon.Items.Containers;
 

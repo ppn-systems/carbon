@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Items.Sockets;
+using Carbon.Items.Sockets;
+
+namespace Carbon.Items.Containers;
 
 /// <summary>
 /// One gem of a kind and a level, as the byte a socket stores: <c>kind * 3 + level</c> (1..36). <c>default</c> (0) is no

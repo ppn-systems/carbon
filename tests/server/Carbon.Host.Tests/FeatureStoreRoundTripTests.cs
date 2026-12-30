@@ -15,8 +15,6 @@ using Carbon.Contracts.Social.GuildVault;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
 using Carbon.Social.Guilds;
 using FluentAssertions;
 using Xunit;

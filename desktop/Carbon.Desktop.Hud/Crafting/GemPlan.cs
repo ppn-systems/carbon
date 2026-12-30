@@ -2,7 +2,6 @@
 
 using Carbon.Economy.Gems;
 using Carbon.Items.Containers;
-using Carbon.Items.Sockets;
 
 namespace Carbon.Desktop.Hud.Crafting;
 

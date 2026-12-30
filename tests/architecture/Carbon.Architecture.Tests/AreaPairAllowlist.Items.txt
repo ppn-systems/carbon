@@ -7,6 +7,4 @@ Catalog <> LuckyWheel
 Catalog <> Repair
 Catalog <> Sets
 Catalog <> Sockets
-Containers <> Enchanting
-Containers <> Sockets
 Crafting <> Smelting

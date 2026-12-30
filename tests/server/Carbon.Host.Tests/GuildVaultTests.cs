@@ -20,8 +20,6 @@ using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Social.GuildVault;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World.PlayerTrade;
 using Carbon.Maps.Building.Storage;

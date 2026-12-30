@@ -17,8 +17,6 @@ using Carbon.Contracts.Items.Mail.S2C;
 using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
 using FluentAssertions;
 using Xunit;
 
