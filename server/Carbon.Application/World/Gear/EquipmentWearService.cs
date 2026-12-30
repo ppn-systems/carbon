@@ -3,8 +3,9 @@
 using System;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Ports;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Replication.Messages.Inventory;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Items.Catalog;
 using Carbon.Items.Catalog.Tools;

@@ -11,6 +11,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Application.Chat;
 using Carbon.Application.Mail;
+using Carbon.Application.Mail.Delivery;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Mail;

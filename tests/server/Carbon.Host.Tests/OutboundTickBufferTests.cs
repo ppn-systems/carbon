@@ -1,7 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Replication.Messages.Combat;
+using Carbon.Application.World.Replication.Messages.Inventory;
+using Carbon.Application.World.Replication.Messages.Scene;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Items.Containers;

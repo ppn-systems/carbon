@@ -11,6 +11,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
 using Carbon.Application.Chat;
 using Carbon.Application.Commands;
+using Carbon.Application.Commands.BuiltIn;
 using Carbon.Application.Commands.Parsing;
 using Carbon.Application.Permissions;
 using Carbon.Contracts.Social.Chat;
@@ -21,8 +22,8 @@ using Carbon.Host.Tests.Fakes;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
-using Nalix.Abstractions.Primitives;
 using NSubstitute;
+using Nalix.Abstractions.Primitives;
 using Xunit;
 
 namespace Carbon.Host.Tests;

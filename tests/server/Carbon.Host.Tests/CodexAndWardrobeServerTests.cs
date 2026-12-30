@@ -7,7 +7,7 @@ using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World.Codex;
 using Carbon.Application.World;
 using Carbon.Application.World.Codex;
-using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Activities;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Identity.Characters;

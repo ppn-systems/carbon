@@ -3,6 +3,7 @@
 using System;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Activities;
 using Carbon.Application.World.Replication;
 using Carbon.Combat.Statuses;
 using Carbon.Simulation.ECS.Components;

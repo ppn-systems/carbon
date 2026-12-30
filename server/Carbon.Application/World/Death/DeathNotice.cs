@@ -7,7 +7,7 @@ using Carbon.Application.World.Actors;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Replication.Messages.Combat;
 using Carbon.Contracts.Entities.Death;
 
 namespace Carbon.Application.World.Death;

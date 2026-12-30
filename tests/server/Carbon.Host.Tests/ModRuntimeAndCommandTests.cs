@@ -7,6 +7,7 @@ using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Application.Chat;
 using Carbon.Application.Commands;
+using Carbon.Application.Commands.BuiltIn;
 using Carbon.Application.Modding;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;

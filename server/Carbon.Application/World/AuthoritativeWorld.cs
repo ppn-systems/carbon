@@ -14,8 +14,9 @@ using Carbon.Application.World.Core;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Hosting.Composition;
 using Carbon.Application.World.Monsters;
-using Carbon.Application.World.Players;
 using Carbon.Application.World.PlayerTrade;
+using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Joining;
 using Carbon.Application.World.Projectiles;
 using Carbon.Application.World.Smelting;
 using Carbon.Application.World.StatusEffects;
@@ -646,7 +647,7 @@ public sealed class AuthoritativeWorld
     /// <summary>Gets the world spawn tile coordinate.</summary>
     public (int TileX, int TileY) SpawnTile => TileSpace.TileOf(_parts.ChunkWorld.SpawnWorldPosition, this.TileSize);
 
-    /// <inheritdoc cref="Construction.BuildRightsRequests.Load"/>
+    /// <inheritdoc cref="Construction.Permissions.BuildRightsRequests.Load"/>
     public void LoadBuildPermissions(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants) => _parts.BuildRightsRequests.Load(grants);
 
     /// <summary>Writes dirty chunk changes and player state to the stores.</summary>

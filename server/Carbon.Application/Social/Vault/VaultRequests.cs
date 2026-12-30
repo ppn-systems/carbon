@@ -4,6 +4,8 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
+using Carbon.Application.Social.Guilds;
+using Carbon.Application.Social.State;
 using Carbon.Contracts.Social.GuildVault;
 using Carbon.Economy.Vault;
 

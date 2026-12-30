@@ -1,7 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Core;
-using Carbon.Application.World.Players;
+using Carbon.Application.World.Core.Persistence;
+using Carbon.Application.World.Players.Departure;
+using Carbon.Application.World.Players.Linger;
+using Carbon.Application.World.Players.Steps;
 
 namespace Carbon.Application.World.Hosting.Composition;
 
@@ -23,7 +25,7 @@ internal sealed class LifecycleParts
             built.Ground.Environment, built.Ground.Clock, built.Dependencies.TickRate, built.Creature.Creatures, built.Ground.LifecycleEvents, built.Dependencies.WorldId, () => built.Ground.Shared.LifecycleObserver.OrNull is not null);
         this.KeptClock = new(
             built.Gate, built.Dependencies.WorldClocks, built.Dependencies.WorldId,
-            new Persistence.ClockedSky(
+            new Persistence.WorldState.ClockedSky(
                 built.Ground.Environment, built.Ground.Clock, built.Dependencies.TickRate, built.Environment.WeatherSchedule,
                 this.Night));
         this.Flush = new Persistence.WorldFlush(
@@ -40,13 +42,13 @@ internal sealed class LifecycleParts
             !built.Ground.Traits.IsArena && !built.Ground.Traits.IsWar, built.Dependencies.TickRate, built.Ground.Clock);
         this.TransferExit = new PlayerTransferExit(
             built.Ground.Players, built.Field.Travel, built.Defence.Duels, built.Ground.Simulation, this.Departure, this.Record, new ArenaAbandon(built.Arena.WayHome, built.Arena.Tower.Fates, built.Arena.Rift.Exits));
-        Persistence.ChunkDeltaImport chunks = new(
+        Persistence.WorldState.ChunkDeltaImport chunks = new(
             built.Dependencies.WorldId, built.Ground.ChunkWorld, built.Ground.Clock, built.Station.FurnaceRebuild,
             built.Station.ChestContents, built.Building.Doorways, built.Ground.Logger);
         this.StoreHydration = new Persistence.WorldStoreHydration(
             built.Ground.ChunkDeltaStore, built.Gate, built.Station.TraderSales, built.Field.Fields, chunks,
             built.Settlement.Population, built.Defence.RaidRecovery);
-        this.TransferredPlayerFlush = new Persistence.TransferredPlayerFlush(
+        this.TransferredPlayerFlush = new Persistence.Characters.TransferredPlayerFlush(
             built.Gate, built.Character.Owed, built.Treasure.HuntFlush, built.Arena.Rift.Saves, this.Saves,
             built.Ground.Shared.Bounties?.Progress, built.Character.CodexSaver);
         this.CavePortals = new Caverns.CavePortalLookup(
@@ -81,9 +83,9 @@ internal sealed class LifecycleParts
 
     internal Persistence.WorldFlush Flush { get; }
 
-    internal Persistence.KeptClock KeptClock { get; }
+    internal Persistence.WorldState.KeptClock KeptClock { get; }
 
-    internal Players.LingerService Linger { get; }
+    internal Players.Linger.LingerService Linger { get; }
 
     internal PlayerMoveInputs MoveInputs { get; }
 
@@ -101,12 +103,12 @@ internal sealed class LifecycleParts
 
     internal PlayerTransferExit TransferExit { get; }
 
-    internal Persistence.TransferredPlayerFlush TransferredPlayerFlush { get; }
+    internal Persistence.Characters.TransferredPlayerFlush TransferredPlayerFlush { get; }
 
     // The order of a save and the two that run it in the world's save turn.
     private static Persistence.WorldSaveService SavesOf(WorldBlueprint built, out SaveSoon soon)
     {
-        Persistence.BagsWithOwed bags = new(
+        Persistence.Handover.BagsWithOwed bags = new(
             built.Ground.Players, built.Character.SaveQueue, built.Ground.Flusher, built.Character.Owed, built.Ground.Clock);
         Persistence.WorldSaveOrder order = new(
             built.Gate, built.Station.TraderSales,

@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Application.World.Commands;
-using Carbon.Application.World.Persistence;
+using Carbon.Application.World.Persistence.Handover;
 using Carbon.Handlers.Identity;
 using Carbon.Host.Security;
 using FluentAssertions;

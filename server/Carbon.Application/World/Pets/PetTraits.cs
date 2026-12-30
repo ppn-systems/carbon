@@ -2,7 +2,10 @@
 
 using System.Numerics;
 using Carbon.Application.World.Core;
+using Carbon.Application.World.Pets.Care;
+using Carbon.Application.World.Pets.Combat;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Pets;
 using Carbon.Contracts.Entities.Pets;
 using Carbon.Creatures.Pets;
 using Carbon.Primitives.Time;

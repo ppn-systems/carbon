@@ -13,6 +13,7 @@ using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Application.Chat;
 using Carbon.Application.Commands;
+using Carbon.Application.Commands.BuiltIn;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
@@ -32,8 +33,8 @@ using Carbon.Simulation.Clock;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
-using Nalix.Hosting;
 using NSubstitute;
+using Nalix.Hosting;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;

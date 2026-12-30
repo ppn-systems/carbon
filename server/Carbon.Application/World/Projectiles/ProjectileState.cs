@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Combat;
 using Carbon.Simulation.ECS;
 
 namespace Carbon.Application.World.Projectiles;

@@ -14,6 +14,7 @@ using Carbon.Application.World;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Pairs;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Activities;
 using Carbon.Combat.Duels;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Adventures.Fishing;

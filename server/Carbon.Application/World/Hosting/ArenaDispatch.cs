@@ -2,7 +2,7 @@
 
 using System.Threading;
 using Carbon.Application.World.Arenas;
-using Carbon.Application.World.Rift;
+using Carbon.Application.World.Rift.Rewards;
 using Carbon.Application.World.Tower;
 using Microsoft.Extensions.Logging;
 

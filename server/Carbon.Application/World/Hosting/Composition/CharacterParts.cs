@@ -3,15 +3,17 @@
 using System.Collections.Generic;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Combat;
+using Carbon.Application.World.Combat.Damage;
 using Carbon.Application.World.Commerce;
-using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Persistence;
 using Carbon.Application.World.Deeds;
-using Carbon.Application.World.Inventory;
+using Carbon.Application.World.Inventory.Forge;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Pairs;
-using Carbon.Application.World.Persistence;
-using Carbon.Application.World.Players;
+using Carbon.Application.World.Persistence.Characters;
 using Carbon.Application.World.PlayerTrade;
+using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Economy;
 using Carbon.Application.World.Progression;
 using Carbon.Application.World.Quests;
 using Carbon.Application.World.Replication;
@@ -50,10 +52,10 @@ internal sealed class CharacterParts
         this.Exchanges = new CharacterExchanges();
         this.Records = new CharacterRecords(built.Ground.Simulation, this.Needs, this.StatusEffects, savedStatuses, built.Ground.Time, built.Ground.CharacterWrites);
         this.SaveQueue = new CharacterSaveQueue(this.Records, this.SaveHolds, this.Exchanges, built.Ground.Simulation, built.Ground.CharacterWrites, built.Ground.Time);
-        this.RiftLedger = new Rift.RiftLedger(built.Dependencies.RiftStore);
+        this.RiftLedger = new Rift.Rewards.RiftLedger(built.Dependencies.RiftStore);
         this.TreasureLedger = new TreasureHuntLedger(built.Gate, built.Dependencies.TreasureStore);
-        this.Earnings = new Persistence.UnstoredEarnings(this.TreasureLedger, this.RiftLedger);
-        this.Owed = new Persistence.OwedCharacters(
+        this.Earnings = new Persistence.Handover.UnstoredEarnings(this.TreasureLedger, this.RiftLedger);
+        this.Owed = new Persistence.Handover.OwedCharacters(
             built.Dependencies.FarmPlots is null ? null : built.Ground.FarmBook, this.SaveHolds, this.SaveQueue, built.Ground.Players, built.Ground.Flusher,
             this.Earnings);
         this.LateSaves = new();
@@ -95,7 +97,7 @@ internal sealed class CharacterParts
         QuestJournal questJournal = new(built.Ground.Outbound, this.Chat, quests);
         this.QuestGoals = new Quests.QuestGoals(quests, questJournal, this.DerivedStats, built.Ground.Traits.IsRift);
         // What is built above reads it only inside lambdas, so it waits for the goals it reads again.
-        this.Changes = new Persistence.CharacterChanges(this.Exchanges, this.Codex, this.QuestGoals);
+        this.Changes = new Persistence.Characters.CharacterChanges(this.Exchanges, this.Codex, this.QuestGoals);
         this.QuestBest = new Quests.QuestStoredBest(built.Gate, built.Ground.Players, quests, this.QuestGoals, this.StoredBests);
         QuestAcceptance questAcceptance = new(quests, questJournal, this.QuestGoals, new Quests.QuestHeadStart(built.Ground.ChunkWorld, built.Ground.ChunkWorld.Records), this.QuestBest);
         this.QuestEntry = new Quests.QuestEntry(quests, questJournal, questAcceptance, this.QuestBest);
@@ -113,20 +115,20 @@ internal sealed class CharacterParts
             new PlayerTradeWindow(this.TradeTable, built.Ground.Players, built.Ground.Clock, tradePair, swap, tradeAnnouncer), built.Ground.Invitations, tradeAnnouncer);
         this.TradeWatch = new PlayerTradeWatch(this.PlayerTrade, this.TradeTable, tradePair, tradeRequests, built.Ground.Clock);
         this.HarvestAftermath = new Props.HarvestAftermath(this.Exchanges, this.AchievementRecorder, this.Power, this.Changes);
-        this.BagExchanges = new Players.BagExchanges(this.Changes, this.Exchanges);
+        this.BagExchanges = new Players.Economy.BagExchanges(this.Changes, this.Exchanges);
     }
 
     internal AchievementRecorder AchievementRecorder { get; }
 
     internal Dictionary<string, ushort> ArchetypeByMonsterId { get; }
 
-    internal Players.BagExchanges BagExchanges { get; }
+    internal Players.Economy.BagExchanges BagExchanges { get; }
 
     internal BagLocks BagLocks { get; }
 
     internal PlayerBlocks Blocks { get; }
 
-    internal Persistence.CharacterChanges Changes { get; }
+    internal Persistence.Characters.CharacterChanges Changes { get; }
 
     internal WorldChatService Chat { get; }
 
@@ -153,7 +155,7 @@ internal sealed class CharacterParts
 
     internal CraftingVenueQuery Venues { get; }
 
-    internal Core.Late<Combat.MonsterDeath> LateDeaths { get; }
+    internal Core.Late<Combat.Kills.MonsterDeath> LateDeaths { get; }
 
     internal Core.Late<SaveSoon> LateSaves { get; }
 
@@ -163,7 +165,7 @@ internal sealed class CharacterParts
 
     internal NeedsStatusEffects NeedsStatuses { get; }
 
-    internal Persistence.OwedCharacters Owed { get; }
+    internal Persistence.Handover.OwedCharacters Owed { get; }
 
     internal CharacterExchanges Exchanges { get; }
 
@@ -203,9 +205,9 @@ internal sealed class CharacterParts
 
     internal QuestRequests QuestRequests { get; }
 
-    internal Rift.RiftLedger RiftLedger { get; }
+    internal Rift.Rewards.RiftLedger RiftLedger { get; }
 
-    internal Persistence.UnstoredEarnings Earnings { get; }
+    internal Persistence.Handover.UnstoredEarnings Earnings { get; }
 
     internal TreasureHuntLedger TreasureLedger { get; }
 

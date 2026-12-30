@@ -3,11 +3,11 @@
 using System;
 using Carbon.Abstractions.World;
 using Carbon.Application.Data;
-using Carbon.Application.Identity;
+using Carbon.Application.Identity.Guests;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Application.World.Bounties;
-using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Text;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Common.Sidecar;

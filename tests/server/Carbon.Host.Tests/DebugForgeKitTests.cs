@@ -4,7 +4,7 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
-using Carbon.Application.Identity;
+using Carbon.Application.Identity.Characters;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Host.Security;
 using Carbon.Items.Catalog;

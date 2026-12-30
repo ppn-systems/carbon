@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Application.World.Admin;
+using Carbon.Application.World.Admin.Navigation;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Building;

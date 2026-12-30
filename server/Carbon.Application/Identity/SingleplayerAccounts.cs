@@ -6,6 +6,8 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.Data.Stores.Identity;
+using Carbon.Application.Identity.Guests;
+using Carbon.Application.Identity.Passwords;
 using Carbon.Contracts.Identity.SignIn;
 
 namespace Carbon.Application.Identity;

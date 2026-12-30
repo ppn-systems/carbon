@@ -3,8 +3,9 @@
 using System;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Pets;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Replication.Messages.Combat;
 using Carbon.Contracts.Entities.Pets;
 using Carbon.Creatures.Pets;
 

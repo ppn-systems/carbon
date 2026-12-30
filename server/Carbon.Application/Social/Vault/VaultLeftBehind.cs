@@ -4,6 +4,7 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Application.Data.Stores.Social;
 using Carbon.Application.Persistence;
+using Carbon.Application.Social.State;
 using Carbon.Contracts.Social.Notices;
 
 namespace Carbon.Application.Social.Vault;

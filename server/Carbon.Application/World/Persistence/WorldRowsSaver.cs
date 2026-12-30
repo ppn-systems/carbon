@@ -7,6 +7,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Application.Data.Stores.World;
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Farming;
+using Carbon.Application.World.Persistence.Characters;
 using Carbon.Application.World.Players;
 
 namespace Carbon.Application.World.Persistence;

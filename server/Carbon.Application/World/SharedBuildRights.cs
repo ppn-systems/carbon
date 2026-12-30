@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Construction;
+using Carbon.Application.World.Construction.Permissions;
 using Carbon.Contracts.Common;
 using Microsoft.Extensions.Logging;
 

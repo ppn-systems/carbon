@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Spatial;
 using Carbon.Application.World.Players;
 
 namespace Carbon.Application.World.Replication;

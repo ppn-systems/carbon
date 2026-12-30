@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.Data.Stores.Identity;
-using Carbon.Application.Identity;
+using Carbon.Application.Identity.Security;
 using Carbon.Application.Permissions;
 using Carbon.Host.Networking;
 

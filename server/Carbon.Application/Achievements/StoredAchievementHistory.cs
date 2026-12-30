@@ -5,7 +5,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Application.Data.Stores.Progression;
 using Carbon.Application.World.Codex;
-using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Activities;
 using Carbon.Creatures.Definitions;
 using Carbon.Progression.Achievements;
 

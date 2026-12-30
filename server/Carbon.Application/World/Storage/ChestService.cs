@@ -6,9 +6,9 @@ using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Economy;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Replication.Messages.Inventory;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Storage;
 

@@ -6,7 +6,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Replication.Messages.Inventory;
 using Carbon.Items.Containers;
 using Carbon.Simulation.World;
 using FluentAssertions;

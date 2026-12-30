@@ -2,7 +2,8 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Application.World.Core;
+using Carbon.Application.Social.State;
+using Carbon.Application.World.Core.Text;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Social.Friends;

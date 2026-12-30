@@ -3,7 +3,7 @@
 using System;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Storage;
-using Carbon.Application.World.Treasure;
+using Carbon.Application.World.Treasure.Maps;
 using Carbon.Economy.Chests;
 using Carbon.Maps.Building.Storage;
 using Carbon.Primitives.Random;

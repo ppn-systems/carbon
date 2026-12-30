@@ -3,7 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
-using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Text;
+using Carbon.Application.World.War.Arena;
+using Carbon.Application.World.War.Diplomacy;
 using Carbon.Combat.War;
 using Carbon.Contracts.Social.Notices;
 

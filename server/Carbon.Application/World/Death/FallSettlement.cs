@@ -2,7 +2,7 @@
 
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.War;
+using Carbon.Application.World.War.Arena;
 
 namespace Carbon.Application.World.Death;
 
@@ -13,7 +13,7 @@ internal sealed class FallSettlement(WarfieldService war, DuelService duels, IAr
     public bool TrySettleLocked(PlayerState victim)
     {
         // ADR-097 D5: nobody dies on the guild war battlefield.
-        if (victim.Bout is War.WarFighter)
+        if (victim.Bout is War.Arena.WarFighter)
         {
             war.DownLocked(victim, byEnemy: false);
             return true;

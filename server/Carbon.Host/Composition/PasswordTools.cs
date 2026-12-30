@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.Security;
-using Carbon.Application.Identity;
+using Carbon.Application.Identity.Passwords;
 
 namespace Carbon.Host.Composition;
 

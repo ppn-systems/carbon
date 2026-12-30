@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
-using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Replication.Messages.Combat;
 
 namespace Carbon.Application.World.Replication;
 

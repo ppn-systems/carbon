@@ -8,7 +8,7 @@ using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Social;
 using Carbon.Application.Chat;
 using Carbon.Application.Social;
-using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Text;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Friends;
 using Carbon.Contracts.Social.Guilds;

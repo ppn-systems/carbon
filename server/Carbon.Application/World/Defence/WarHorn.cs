@@ -2,6 +2,7 @@
 
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Economy;
 using Carbon.Contracts.Adventures.Defence;
 
 namespace Carbon.Application.World.Defence;

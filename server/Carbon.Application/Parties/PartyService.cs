@@ -3,6 +3,9 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
 using Carbon.Abstractions.Social;
+using Carbon.Application.Parties.Invitations;
+using Carbon.Application.Parties.Membership;
+using Carbon.Application.Parties.State;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Contracts.Social.Parties;
 

@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Farming.Harvesting;
+using Carbon.Application.World.Farming.Plots;
+
 namespace Carbon.Application.World.Farming;
 
 /// <summary>The parts of a world's fields that the world itself calls. A world without fields has none.</summary>

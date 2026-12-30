@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
-using Carbon.Application.Identity;
+using Carbon.Application.Identity.Guests;
 using Carbon.Contracts.Common.Discovery;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Host.Launch;

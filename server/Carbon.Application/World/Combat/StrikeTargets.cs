@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Activities;
 using Carbon.Combat.Hitboxes;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;

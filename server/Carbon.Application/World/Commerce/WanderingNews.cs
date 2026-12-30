@@ -4,7 +4,7 @@ using System;
 using System.Globalization;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Replication.Messages.Scene;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Economy.Trading;
 

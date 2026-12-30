@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
 using Carbon.Application.Data.Stores.Social;
+using Carbon.Application.Social.State;
 
 namespace Carbon.Application.Social.Friends;
 

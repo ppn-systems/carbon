@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Combat;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Shapes;
 using Carbon.Simulation.ECS;

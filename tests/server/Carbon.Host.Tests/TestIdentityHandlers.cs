@@ -7,11 +7,11 @@ using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
-using Carbon.Application.Identity;
+using Carbon.Application.Identity.Guests;
 using Carbon.Handlers.Identity;
 using Carbon.Host.Composition;
-using Nalix.Abstractions.Networking;
 using NSubstitute;
+using Nalix.Abstractions.Networking;
 
 namespace Carbon.Host.Tests;
 

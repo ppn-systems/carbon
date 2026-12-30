@@ -5,7 +5,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Gear;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Currency;
 using Carbon.Items.Sockets;

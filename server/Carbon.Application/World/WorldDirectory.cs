@@ -275,9 +275,9 @@ public sealed class WorldDirectory : IWorldSessionGateway, IWorldVisibilityServi
     internal DungeonRecall SurvivalRequests => new(
         this.SurvivalPlaceOf, _transfers, _set.DefaultWorldId, this.DefaultWorld.DefaultSpawnWorldPosition);
 
-    private Construction.BuildRightsRequests[] BuildRightsOfEveryWorld()
+    private Construction.Permissions.BuildRightsRequests[] BuildRightsOfEveryWorld()
     {
-        Construction.BuildRightsRequests[] every = new Construction.BuildRightsRequests[_set.All.Count];
+        Construction.Permissions.BuildRightsRequests[] every = new Construction.Permissions.BuildRightsRequests[_set.All.Count];
         for (int i = 0; i < every.Length; i++)
         {
             every[i] = _set.All[i].Features.BuildRightsRequests;

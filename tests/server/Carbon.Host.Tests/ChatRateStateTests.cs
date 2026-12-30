@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Application.Chat;
+using Carbon.Application.Chat.RateLimiting;
 using Carbon.Contracts.Social.Chat;
 using FluentAssertions;
 using Xunit;

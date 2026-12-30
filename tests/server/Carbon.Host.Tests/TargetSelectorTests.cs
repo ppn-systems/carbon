@@ -9,6 +9,7 @@ using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.Chat;
 using Carbon.Application.Commands;
+using Carbon.Application.Commands.BuiltIn;
 using Carbon.Application.Commands.Selectors;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;

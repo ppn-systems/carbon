@@ -2,7 +2,7 @@
 
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Admin;
-using Carbon.Application.World.War;
+using Carbon.Application.World.War.Arena;
 using Carbon.Contracts.Common;
 using Carbon.Survival.Components;
 using FluentAssertions;

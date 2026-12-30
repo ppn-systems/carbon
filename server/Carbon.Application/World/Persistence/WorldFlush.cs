@@ -6,7 +6,7 @@ using System.Runtime.ExceptionServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Application.World.Tower;
-using Carbon.Application.World.War;
+using Carbon.Application.World.War.Arena;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World.Persistence;

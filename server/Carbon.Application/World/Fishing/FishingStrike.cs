@@ -2,6 +2,7 @@
 
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Activities;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Economy.Fishing;
 using Carbon.Primitives.Random;

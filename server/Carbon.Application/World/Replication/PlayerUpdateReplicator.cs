@@ -7,7 +7,11 @@ using System.Runtime.InteropServices;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Players.Gear;
+using Carbon.Application.World.Players.Ports;
+using Carbon.Application.World.Replication.Messages.Inventory;
+using Carbon.Application.World.Replication.Messages.Player;
+using Carbon.Application.World.Replication.Visibility;
 
 namespace Carbon.Application.World.Replication;
 

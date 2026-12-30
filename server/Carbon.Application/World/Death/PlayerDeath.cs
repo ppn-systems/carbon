@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Steps;
 using Carbon.Contracts.Entities.Death;
 
 namespace Carbon.Application.World.Death;

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Construction;
-using Carbon.Application.World.Core;
+using Carbon.Application.World.Construction.Damage;
+using Carbon.Application.World.Core.Time;
 using Carbon.Maps.Landmarks.Outposts;
 using Carbon.Primitives.Time;
 using Carbon.Simulation.ECS;

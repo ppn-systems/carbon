@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.Achievements;
+using Carbon.Application.Achievements.State;
 using Carbon.Application.Chat;
 using Carbon.Application.Social;
 using Carbon.Host.Networking.Sinks;

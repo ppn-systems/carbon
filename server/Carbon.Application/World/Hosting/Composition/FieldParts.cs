@@ -18,30 +18,30 @@ internal sealed class FieldParts
     public FieldParts(WorldBlueprint built)
     {
         // Farming (ADR-103): a world without fields has no parts of it, and still answers a build.
-        Farming.OwnerNotices ownerNotices = new(built.Ground.Players, built.Character.Chat);
+        Farming.Plots.OwnerNotices ownerNotices = new(built.Ground.Players, built.Character.Chat);
         Farming.NoFarmland noFarmland = new(ownerNotices);
         if (built.Dependencies.WorldKind == WorldKind.Overworld && built.Dependencies.Farming is { } farmRules && built.Dependencies.FarmingOdds is { } farmOdds)
         {
-            Farming.FieldClimate climate = new(farmRules, built.Dependencies.Weather, built.Ground.Entropy, built.Ground.Time);
-            Farming.SprinklerCoverage sprinklers = new(built.Ground.ChunkWorld, built.Ground.BuildRights.Table, built.Settlement.Defence, farmRules);
-            Farming.PlotNews plotNews = new(climate, built.Ground.Outbound, built.Ground.Area.AppendTileRecipients);
+            Farming.Plots.FieldClimate climate = new(farmRules, built.Dependencies.Weather, built.Ground.Entropy, built.Ground.Time);
+            Farming.Irrigation.SprinklerCoverage sprinklers = new(built.Ground.ChunkWorld, built.Ground.BuildRights.Table, built.Settlement.Defence, farmRules);
+            Farming.Plots.PlotNews plotNews = new(climate, built.Ground.Outbound, built.Ground.Area.AppendTileRecipients);
             this.FieldNight = new(built.Ground.FarmBook, climate, plotNews);
-            Farming.PlotFootings footings = new(built.Ground.ChunkWorld, built.Ground.FarmBook, sprinklers, built.Settlement.Defence, climate, plotNews);
-            Farming.PlotShelter shelter = new(built.Ground.ChunkWorld, built.Ground.FarmBook, sprinklers, climate, plotNews);
-            Farming.BuiltPlots builtPlots = new(built.Ground.FarmBook, sprinklers, footings, shelter);
-            Farming.HandBag handBag = new(built.Ground.BagReplicator, built.Character.Changes);
-            Farming.HarvestSavePace? pace = built.Dependencies.FarmPlots is null ? null : new(built.Character.LateSaves, built.Ground.Clock, built.Dependencies.TickRate);
-            Farming.PlotReaping reaping = new(
-                climate, new Farming.HarvestRoll(farmOdds, built.Ground.Entropy, built.Ground.Clock), built.Ground.Tables, built.Ground.RewardDelivery, built.Character.Codex, built.Character.PlayerDeeds, built.Ground.ChunkWorld.Records);
-            Farming.PlotWork work = new(
-                built.Ground.BuildRights.Table, new Farming.PlotTending(climate), reaping, new Farming.WorkedPlot(built.Ground.FarmBook, plotNews, handBag, built.Character.Exchanges, pace));
-            Farming.FarmHand hand = new(
+            Farming.Plots.PlotFootings footings = new(built.Ground.ChunkWorld, built.Ground.FarmBook, sprinklers, built.Settlement.Defence, climate, plotNews);
+            Farming.Plots.PlotShelter shelter = new(built.Ground.ChunkWorld, built.Ground.FarmBook, sprinklers, climate, plotNews);
+            Farming.Plots.BuiltPlots builtPlots = new(built.Ground.FarmBook, sprinklers, footings, shelter);
+            Farming.Harvesting.HandBag handBag = new(built.Ground.BagReplicator, built.Character.Changes);
+            Farming.Harvesting.HarvestSavePace? pace = built.Dependencies.FarmPlots is null ? null : new(built.Character.LateSaves, built.Ground.Clock, built.Dependencies.TickRate);
+            Farming.Harvesting.PlotReaping reaping = new(
+                climate, new Farming.Harvesting.HarvestRoll(farmOdds, built.Ground.Entropy, built.Ground.Clock), built.Ground.Tables, built.Ground.RewardDelivery, built.Character.Codex, built.Character.PlayerDeeds, built.Ground.ChunkWorld.Records);
+            Farming.Harvesting.PlotWork work = new(
+                built.Ground.BuildRights.Table, new Farming.Harvesting.PlotTending(climate), reaping, new Farming.Harvesting.WorkedPlot(built.Ground.FarmBook, plotNews, handBag, built.Character.Exchanges, pace));
+            Farming.Harvesting.FarmHand hand = new(
                 built.Gate,
-                new Farming.HandReach(built.Ground.LivingPlayers, built.Character.BagLocks, built.Hand.Vehicles, built.Dependencies.StructureCatalog, built.Dependencies.TileSize, built.Ground.ChunkWorld.Hand),
-                new Farming.HeldItems(built.Ground.Tables),
+                new Farming.Harvesting.HandReach(built.Ground.LivingPlayers, built.Character.BagLocks, built.Hand.Vehicles, built.Dependencies.StructureCatalog, built.Dependencies.TileSize, built.Ground.ChunkWorld.Hand),
+                new Farming.Harvesting.HeldItems(built.Ground.Tables),
                 new Farming.FieldPlots(built.Ground.ChunkWorld, builtPlots, built.Ground.FarmBook),
                 work,
-                new Farming.WateringCanFill(farmRules, built.Ground.ChunkWorld, built.Ground.Tables, handBag));
+                new Farming.Irrigation.WateringCanFill(farmRules, built.Ground.ChunkWorld, built.Ground.Tables, handBag));
             this.Fields = new Farming.FarmFields(
                 hand,
                 builtPlots,
@@ -50,7 +50,7 @@ internal sealed class FieldParts
                 new(built.Dependencies.FarmPlots, built.Ground.ChunkWorld, built.Ground.FarmBook, sprinklers, footings, builtPlots, climate),
                 pace,
                 new(built.Ground.ChunkWorld, footings, built.Ground.FarmBook, climate));
-            this.PlotGate = new Farming.PlotPermission(
+            this.PlotGate = new Farming.Plots.PlotPermission(
                 farmRules, built.Ground.ChunkWorld, built.Ground.FarmBook, sprinklers, ownerNotices, noFarmland).Check;
         }
         else
@@ -89,7 +89,7 @@ internal sealed class FieldParts
                 : null);
     }
 
-    internal Farming.FieldNight? FieldNight { get; }
+    internal Farming.Plots.FieldNight? FieldNight { get; }
 
     internal JourneyDepartures JourneyDepartures { get; }
 

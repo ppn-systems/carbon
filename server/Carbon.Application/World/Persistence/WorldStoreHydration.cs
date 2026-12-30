@@ -9,7 +9,8 @@ using Carbon.Application.Data.Stores.World;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Defence;
 using Carbon.Application.World.Farming;
-using Carbon.Application.World.Replication;
+using Carbon.Application.World.Persistence.WorldState;
+using Carbon.Application.World.Replication.Visibility;
 
 namespace Carbon.Application.World.Persistence;
 

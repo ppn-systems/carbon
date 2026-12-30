@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Replication.Messages.Inventory;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Traders;
 using Carbon.Economy.Trading;

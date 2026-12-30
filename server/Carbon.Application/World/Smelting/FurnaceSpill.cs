@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Persistence;
 using Carbon.Application.World.Loot;
 using Carbon.Items.Containers;
 using Carbon.Items.Smelting;

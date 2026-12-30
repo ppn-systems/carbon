@@ -2,7 +2,7 @@
 
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
-using Carbon.Application.Identity;
+using Carbon.Application.Identity.Characters;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;

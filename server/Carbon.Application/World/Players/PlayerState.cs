@@ -4,6 +4,9 @@ using System;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Application.World.Players.Activities;
+using Carbon.Application.World.Players.Gear;
+using Carbon.Application.World.Players.Pets;
 using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Maps.Days;
 using Carbon.Creatures.Pets;
@@ -52,13 +55,13 @@ internal sealed class PlayerState
     public CharacterShrines Shrines { get; set; }
 
     /// <summary>Gets or sets the prayer in progress, or <see langword="null"/>.</summary>
-    public Players.ShrinePrayer? Prayer { get; set; }
+    public Players.Activities.ShrinePrayer? Prayer { get; set; }
 
     /// <summary>Gets or sets the soak in a hot spring being counted (ADR-213), or <see langword="null"/>.</summary>
     public SpringSoak? Soak { get; set; }
 
     /// <summary>Gets or sets the journey being prepared (ADR-187), or <see langword="null"/>.</summary>
-    public Players.PreparingJourney? Journey { get; set; }
+    public Players.Activities.PreparingJourney? Journey { get; set; }
 
     public InventoryContainer Inventory { get; }
 
@@ -129,7 +132,7 @@ internal sealed class PlayerState
     public bool MustLeaveAtOnce { get; set; }
 
     /// <summary>Gets or sets this player's place in a bout, a duel (ADR-084) or a guild war (ADR-097); <see langword="null"/> otherwise.</summary>
-    public Players.BoutFighter? Bout { get; set; }
+    public Players.Activities.BoutFighter? Bout { get; set; }
 
     /// <summary>Gets or sets the earliest tick at which a subterranean floor trap may next trigger on this player (ADR-077).</summary>
     public long NextTrapTriggerTick { get; set; }
@@ -270,7 +273,7 @@ internal sealed class PlayerState
     public ulong DozedSinceTick { get; set; }
 
     /// <summary>Gets or sets what was last told of this player's rest (ADR-206 D4).</summary>
-    public Players.ToldRest ToldRest { get; set; }
+    public Players.Activities.ToldRest ToldRest { get; set; }
 
     /// <summary>Gets or sets the anchor of the bed slept in; meaningless unless sleeping.</summary>
     public int RestBedTileX { get; set; }

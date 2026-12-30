@@ -4,8 +4,9 @@ using System;
 using System.Numerics;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Activities;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Replication.Messages.Player;
 using Carbon.Contracts.Entities.Presence;
 
 namespace Carbon.Application.World.Acts;

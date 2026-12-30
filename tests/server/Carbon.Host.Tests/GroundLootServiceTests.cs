@@ -7,6 +7,8 @@ using System.Numerics;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Spatial;
+using Carbon.Application.World.Core.Time;
 using Carbon.Application.World.Loot;
 using Carbon.Economy;
 using Carbon.Economy.Loot;

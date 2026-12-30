@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.Data.Stores.Progression;
 using Carbon.Application.Persistence;
-using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Persistence;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World.Tower;

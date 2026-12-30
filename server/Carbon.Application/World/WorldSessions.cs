@@ -25,7 +25,7 @@ internal sealed class WorldSessions
     private readonly IReadOnlyList<AuthoritativeWorld> _worldList;
     private readonly IReadOnlyDictionary<string, AuthoritativeWorld> _worlds;
     private readonly string _defaultWorldId;
-    private readonly Persistence.CharacterWriteLedger _characterWrites;
+    private readonly Persistence.Characters.CharacterWriteLedger _characterWrites;
     private readonly ShutdownDoors _doors;
     private readonly Hosting.SharedWorldState _shared;
 

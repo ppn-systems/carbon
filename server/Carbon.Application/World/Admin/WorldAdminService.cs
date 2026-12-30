@@ -4,6 +4,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Admin;
+using Carbon.Application.World.Admin.Navigation;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Core;
 using Carbon.Contracts.Common;

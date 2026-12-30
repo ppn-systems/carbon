@@ -2,9 +2,10 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Persistence;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Replication.Messages.Scene;
+using Carbon.Application.World.Replication.Visibility;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;

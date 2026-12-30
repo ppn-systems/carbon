@@ -6,7 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.Data.Stores.Progression;
-using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Persistence;
 
 namespace Carbon.Application.World.Bounties;
 

@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Ports;
 
 namespace Carbon.Host.Tests;
 

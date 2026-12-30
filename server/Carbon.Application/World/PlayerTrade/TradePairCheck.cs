@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Pairs;
-using Carbon.Application.World.Persistence;
+using Carbon.Application.World.Persistence.Characters;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Items.Exchange;
 

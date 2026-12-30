@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Spatial;
 using Carbon.Application.World.Loot;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;

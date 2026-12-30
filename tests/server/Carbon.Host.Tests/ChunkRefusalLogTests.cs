@@ -2,8 +2,8 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Application.World.Core;
-using Carbon.Application.World.Replication;
+using Carbon.Application.World.Core.Time;
+using Carbon.Application.World.Replication.Chunks;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using Xunit;

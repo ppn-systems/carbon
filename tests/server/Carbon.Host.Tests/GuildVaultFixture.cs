@@ -13,7 +13,7 @@ using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Application.Social;
 using Carbon.Application.World;
-using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Text;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social.Friends;
 using Carbon.Contracts.Social.Guilds;

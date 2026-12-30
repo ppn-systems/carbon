@@ -8,7 +8,7 @@ using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.Data.Stores.Identity;
 using Carbon.Application.Data.Stores.Progression;
 using Carbon.Application.Data.Stores.World;
-using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Text;
 using Carbon.Application.World.Entropy;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common.Sidecar;

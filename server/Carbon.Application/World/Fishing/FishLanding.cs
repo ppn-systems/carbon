@@ -2,11 +2,12 @@
 
 using System;
 using Carbon.Application.World.Codex;
-using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Combat;
 using Carbon.Application.World.Deeds;
 using Carbon.Application.World.Gear;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Treasure;
+using Carbon.Application.World.Players.Activities;
+using Carbon.Application.World.Treasure.Maps;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Items.Containers;
 using Carbon.Progression.Quests;

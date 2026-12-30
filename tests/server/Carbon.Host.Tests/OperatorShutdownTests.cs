@@ -9,6 +9,7 @@ using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.World;
 using Carbon.Application.Commands;
+using Carbon.Application.Commands.BuiltIn;
 using Carbon.Application.Permissions;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Identity.SignIn;

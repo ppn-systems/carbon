@@ -3,7 +3,7 @@
 using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Identity;
-using Carbon.Application.Identity;
+using Carbon.Application.Identity.Characters;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Identity.SignIn;
 using Carbon.Host.Security;

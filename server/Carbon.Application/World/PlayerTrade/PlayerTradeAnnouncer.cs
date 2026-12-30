@@ -5,7 +5,7 @@ using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Replication.Messages.Inventory;
 using Carbon.Contracts.Items.Exchange;
 using Carbon.Economy.Trading;
 using Carbon.Items.Containers;

@@ -6,6 +6,7 @@ using Carbon.Application.Achievements;
 using Carbon.Application.Auction;
 using Carbon.Application.Chat;
 using Carbon.Application.Mail;
+using Carbon.Application.Mail.Delivery;
 using Carbon.Application.Parties;
 using Carbon.Application.Social;
 using Carbon.Application.World;

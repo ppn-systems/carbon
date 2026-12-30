@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Spatial;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Building;

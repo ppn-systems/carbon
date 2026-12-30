@@ -4,6 +4,8 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
+using Carbon.Application.World.Construction.Doors;
+using Carbon.Application.World.Construction.Placement;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Building;
 

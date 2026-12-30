@@ -10,6 +10,7 @@ using Carbon.Application.World;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Creative;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Activities;
 using Carbon.Combat.War;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Common;

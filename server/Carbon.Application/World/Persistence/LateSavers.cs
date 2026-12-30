@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Codex;
+using Carbon.Application.World.Persistence.WorldState;
 
 namespace Carbon.Application.World.Persistence;
 

@@ -2,8 +2,8 @@
 
 using System;
 using Carbon.Abstractions.Configuration;
-using Carbon.Application.World.Admin;
-using Carbon.Application.World.Players;
+using Carbon.Application.World.Admin.Navigation;
+using Carbon.Application.World.Players.Entry;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;

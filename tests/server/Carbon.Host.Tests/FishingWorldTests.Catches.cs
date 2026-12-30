@@ -9,7 +9,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Codex;
-using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Activities;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Presence;

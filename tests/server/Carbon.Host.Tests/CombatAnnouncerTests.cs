@@ -2,7 +2,7 @@
 
 using System.Numerics;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Replication.Messages.Combat;
 using FluentAssertions;
 using Xunit;
 

@@ -4,6 +4,7 @@ using System;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Gear;
 using Carbon.Items.Containers;
 using Carbon.Simulation.World;
 using FluentAssertions;

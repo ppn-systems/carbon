@@ -8,6 +8,7 @@ using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Application.Commands;
+using Carbon.Application.Commands.BuiltIn;
 using Carbon.Application.Permissions;
 using Carbon.Desktop.Abstractions.Chat;
 using NSubstitute;

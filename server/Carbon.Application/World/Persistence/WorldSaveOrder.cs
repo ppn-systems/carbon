@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Application.World.Commerce;
+using Carbon.Application.World.Persistence.Handover;
 
 namespace Carbon.Application.World.Persistence;
 

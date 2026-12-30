@@ -1,7 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Application.Identity;
+using Carbon.Application.Identity.Characters;
+using Carbon.Application.Identity.Passwords;
+using Carbon.Application.Identity.Security;
 using Carbon.Application.World;
 using Carbon.Host.Launch;
 using Carbon.Host.Security;

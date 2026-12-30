@@ -50,7 +50,7 @@ public sealed partial class DamageMitigationTests
     {
         string[] paths =
         [
-            "server/Carbon.Application/World/Combat/MonsterDamage.cs",
+            "server/Carbon.Application/World/Combat/Damage/MonsterDamage.cs",
             "server/Carbon.Application/World/Progression/IncomingDamage.cs",
         ];
 

@@ -6,7 +6,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Permissions;
-using Carbon.Application.Identity;
+using Carbon.Application.Identity.Guests;
 using Carbon.Application.Permissions;
 using Carbon.Host.Lifecycle;
 using Carbon.Testing;

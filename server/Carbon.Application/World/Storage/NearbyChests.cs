@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Economy;
 using Carbon.Economy.Vendor;
 using Carbon.Items.Crafting;
 using Carbon.Maps.Building;

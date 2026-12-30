@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Arenas;
-using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Time;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Monsters;
 using Carbon.Contracts.Adventures.Towers;

@@ -5,7 +5,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
-using Carbon.Application.Identity;
+using Carbon.Application.Identity.Guests;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Identity.Profiles;
 using Carbon.Contracts.Identity.SignIn;

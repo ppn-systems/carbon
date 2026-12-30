@@ -2,6 +2,9 @@
 
 using Carbon.Abstractions.Identity;
 using Carbon.Application.Identity;
+using Carbon.Application.Identity.Characters;
+using Carbon.Application.Identity.Passwords;
+using Carbon.Application.Identity.Security;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Composition;

@@ -5,6 +5,8 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.Data.Stores.Identity;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Activities;
+using Carbon.Application.World.Players.Ports;
 
 namespace Carbon.Application.World.Death;
 

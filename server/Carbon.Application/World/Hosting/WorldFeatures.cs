@@ -15,17 +15,28 @@ using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Caverns;
 using Carbon.Application.World.Codex;
-using Carbon.Application.World.Combat;
+using Carbon.Application.World.Combat.Damage;
+using Carbon.Application.World.Combat.Projectiles;
+using Carbon.Application.World.Combat.Pulses;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Construction;
+using Carbon.Application.World.Construction.Damage;
+using Carbon.Application.World.Construction.Doors;
+using Carbon.Application.World.Construction.Jobs;
+using Carbon.Application.World.Construction.Placement;
 using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Persistence;
+using Carbon.Application.World.Core.Spatial;
+using Carbon.Application.World.Core.Text;
+using Carbon.Application.World.Core.Time;
 using Carbon.Application.World.Creative;
 using Carbon.Application.World.Death;
 using Carbon.Application.World.Deeds;
 using Carbon.Application.World.Defence;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Farming;
+using Carbon.Application.World.Farming.Harvesting;
 using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.Fishing;
 using Carbon.Application.World.Grounds;
@@ -38,15 +49,29 @@ using Carbon.Application.World.Needs;
 using Carbon.Application.World.Pairs;
 using Carbon.Application.World.Parties;
 using Carbon.Application.World.Persistence;
+using Carbon.Application.World.Persistence.Characters;
+using Carbon.Application.World.Persistence.Handover;
+using Carbon.Application.World.Persistence.WorldState;
 using Carbon.Application.World.Pets;
-using Carbon.Application.World.Players;
+using Carbon.Application.World.Pets.Taming;
 using Carbon.Application.World.PlayerTrade;
+using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Departure;
+using Carbon.Application.World.Players.Economy;
+using Carbon.Application.World.Players.Entry;
+using Carbon.Application.World.Players.Joining;
+using Carbon.Application.World.Players.Linger;
+using Carbon.Application.World.Players.Steps;
 using Carbon.Application.World.Progression;
 using Carbon.Application.World.Projectiles;
 using Carbon.Application.World.Props;
 using Carbon.Application.World.Quests;
 using Carbon.Application.World.Replication;
+using Carbon.Application.World.Replication.Visibility;
 using Carbon.Application.World.Rift;
+using Carbon.Application.World.Rift.Offers;
+using Carbon.Application.World.Rift.Rewards;
+using Carbon.Application.World.Rift.Runs;
 using Carbon.Application.World.Seasons;
 using Carbon.Application.World.Shrines;
 using Carbon.Application.World.Siege;
@@ -56,10 +81,16 @@ using Carbon.Application.World.StatusEffects;
 using Carbon.Application.World.Storage;
 using Carbon.Application.World.Tower;
 using Carbon.Application.World.Treasure;
-using Carbon.Application.World.War;
+using Carbon.Application.World.Treasure.Hunts;
+using Carbon.Application.World.Treasure.Maps;
+using Carbon.Application.World.Treasure.Rewards;
+using Carbon.Application.World.War.Arena;
+using Carbon.Application.World.War.Diplomacy;
 using Carbon.Application.World.Water;
 using Carbon.Application.World.Weather;
 using Carbon.Application.World.WorldBoss;
+using Carbon.Application.World.WorldBoss.Rewards;
+using Carbon.Application.World.WorldBoss.Spawning;
 using Carbon.Application.World.WorldChat;
 using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
@@ -132,7 +163,7 @@ internal sealed class WorldFeatures
 
     public required Rain Rain { get; init; }
 
-    public required Treasure.TreasureGuards TreasureGuards { get; init; }
+    public required Treasure.Hunts.TreasureGuards TreasureGuards { get; init; }
     public required NightState Night { get; init; }
     public required MonsterWatch MonsterWatch { get; init; }
     public required VillagerRest VillagerRest { get; init; }
@@ -254,11 +285,11 @@ internal sealed class WorldFeatures
 
     public required Inventory.InventoryRequests InventoryRequests { get; init; }
 
-    public required Inventory.ForgeRequests ForgeRequests { get; init; }
+    public required Inventory.Forge.ForgeRequests ForgeRequests { get; init; }
 
     public required Creative.CreativeRequests CreativeRequests { get; init; }
 
-    public required Players.PlayerInputs InputRequests { get; init; }
+    public required Players.Steps.PlayerInputs InputRequests { get; init; }
 
     public required Progression.ProgressionRequests ProgressionRequests { get; init; }
 
@@ -266,13 +297,13 @@ internal sealed class WorldFeatures
 
     public required Construction.BuildingRequests BuildingRequests { get; init; }
 
-    public required Construction.BuildRightsRequests BuildRightsRequests { get; init; }
+    public required Construction.Permissions.BuildRightsRequests BuildRightsRequests { get; init; }
 
     public required FastTravel.WaystoneRequests WaystoneRequests { get; init; }
-    public required Persistence.CharacterChanges Changes { get; init; }
+    public required Persistence.Characters.CharacterChanges Changes { get; init; }
     public required CharacterWriteLedger CharacterWrites { get; init; }
     public required Carbon.Application.Data.Stores.World.ChunkDeltaStore ChunkDeltaStore { get; init; }
-    public required Replication.ChunkDeltaServer ChunkDeltas { get; init; }
+    public required Replication.Chunks.ChunkDeltaServer ChunkDeltas { get; init; }
     public required ChunkWorld2D ChunkWorld { get; init; }
     public required CodexDiscoveries Codex { get; init; }
     public required CodexLoader CodexLoader { get; init; }
@@ -306,21 +337,21 @@ internal sealed class WorldFeatures
     public required MotherlodeRegrowth MotherlodeRegrowth { get; init; }
 
     public required CryptRefill CryptRefill { get; init; }
-    public required Combat.PlayerDamage Damage { get; init; }
-    public required Combat.MonsterDeath Deaths { get; init; }
-    public required Combat.MonsterStrikes MonsterStrikes { get; init; }
+    public required Combat.Damage.PlayerDamage Damage { get; init; }
+    public required Combat.Kills.MonsterDeath Deaths { get; init; }
+    public required Combat.Damage.MonsterStrikes MonsterStrikes { get; init; }
 
     public required Combat.RecentHurters Hurters { get; init; }
     public required DebugArrival DebugArrival { get; init; }
     public required DefenceGrounds Defence { get; init; }
     public required PlayerDepartureService Departure { get; init; }
     public required Duels.DuelTable DuelTable { get; init; }
-    public required Inventory.HotbarSelection HotbarSelection { get; init; }
-    public required Inventory.SlotArrangement SlotArrangement { get; init; }
-    public required Inventory.ItemDrop ItemDrop { get; init; }
-    public required Inventory.CraftWork CraftWork { get; init; }
-    public required Inventory.EnhanceWork EnhanceWork { get; init; }
-    public required Inventory.RepairWork RepairWork { get; init; }
+    public required Inventory.Slots.HotbarSelection HotbarSelection { get; init; }
+    public required Inventory.Slots.SlotArrangement SlotArrangement { get; init; }
+    public required Inventory.Slots.ItemDrop ItemDrop { get; init; }
+    public required Inventory.Forge.CraftWork CraftWork { get; init; }
+    public required Inventory.Forge.EnhanceWork EnhanceWork { get; init; }
+    public required Inventory.Forge.RepairWork RepairWork { get; init; }
     public required Enchanting.EnchantWork EnchantWork { get; init; }
     public required Sockets.SocketWork SocketWork { get; init; }
 
@@ -333,7 +364,7 @@ internal sealed class WorldFeatures
     public required WorldPersistenceFlusher Flusher { get; init; }
 
     /// <summary>Gets the chunks changed since the last save took them.</summary>
-    public required Core.DirtyChunks DirtyChunks { get; init; }
+    public required Core.Persistence.DirtyChunks DirtyChunks { get; init; }
     public required FurnaceHand FurnaceHand { get; init; }
     public required FurnaceRebuild FurnaceRebuild { get; init; }
     public required FurnaceWatchers FurnaceWatchers { get; init; }
@@ -346,7 +377,7 @@ internal sealed class WorldFeatures
     public required ILogger Logger { get; init; }
     public required MapSources MapSources { get; init; }
     public required NeedsService Needs { get; init; }
-    public required Persistence.OwedCharacters Owed { get; init; }
+    public required Persistence.Handover.OwedCharacters Owed { get; init; }
     public required PartyVitals PartyVitals { get; init; }
     public required CharacterExchanges Exchanges { get; init; }
     public required CharacterSaveHolds SaveHolds { get; init; }
@@ -363,9 +394,9 @@ internal sealed class WorldFeatures
     public required RaidRecovery RaidRecovery { get; init; }
     public required DepartureRecord Record { get; init; }
     public required WorldReload Reload { get; init; }
-    public required Combat.HitPay HitPay { get; init; }
+    public required Combat.Damage.HitPay HitPay { get; init; }
 
-    public required Combat.KillPay KillPay { get; init; }
+    public required Combat.Kills.KillPay KillPay { get; init; }
     public required Death.DeathNotice DeathNotice { get; init; }
     public required RunningHunts RunningHunts { get; init; }
     public required SaplingPlanting Saplings { get; init; }
@@ -373,8 +404,8 @@ internal sealed class WorldFeatures
     public required Persistence.WorldFlush Flush { get; init; }
     public required Persistence.WorldStoreHydration StoreHydration { get; init; }
 
-    public required Persistence.KeptClock KeptClock { get; init; }
-    public required Persistence.TransferredPlayerFlush TransferredPlayerFlush { get; init; }
+    public required Persistence.WorldState.KeptClock KeptClock { get; init; }
+    public required Persistence.Characters.TransferredPlayerFlush TransferredPlayerFlush { get; init; }
     public required Caverns.CavePortalLookup CavePortals { get; init; }
     public required PendingCommandDrain PendingCommandDrain { get; init; }
     public required WorldDebugStaging DebugStaging { get; init; }

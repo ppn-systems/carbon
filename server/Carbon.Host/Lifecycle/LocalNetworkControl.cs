@@ -3,7 +3,7 @@
 using System;
 using System.Threading;
 using Carbon.Abstractions.Identity;
-using Carbon.Application.Identity;
+using Carbon.Application.Identity.Guests;
 using Carbon.Contracts.Common.Sidecar;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Host.Networking;

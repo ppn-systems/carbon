@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Mail;
 using Carbon.Application.Data.Stores.Economy;
+using Carbon.Application.Mail.Delivery;
 using Carbon.Application.World.Rift;
 using Carbon.Economy.Config;
 using Carbon.Economy.Mail;

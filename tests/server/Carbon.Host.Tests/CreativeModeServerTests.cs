@@ -2,12 +2,13 @@
 
 using System;
 using System.Threading.Tasks;
+using Carbon.AI.Threat;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.World;
-using Carbon.AI.Threat;
 using Carbon.Application.Chat;
 using Carbon.Application.Commands;
+using Carbon.Application.Commands.BuiltIn;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Application.World.Creative;

@@ -55,6 +55,11 @@ public sealed class GuildStore
                         long aj = a.JoinedUnixSeconds <= 0 ? long.MaxValue : a.JoinedUnixSeconds;
                         long bj = b.JoinedUnixSeconds <= 0 ? long.MaxValue : b.JoinedUnixSeconds;
                         int cmp = aj.CompareTo(bj);
+                        if (cmp == 0)
+                        {
+                            cmp = b.Rank.CompareTo(a.Rank);
+                        }
+
                         return cmp != 0 ? cmp : a.CharacterId.CompareTo(b.CharacterId);
                     });
                 }

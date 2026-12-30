@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Actors;
+using Carbon.Application.World.Combat.Damage;
 using Carbon.Application.World.Players;
 using Carbon.Combat;
 using Carbon.Items.Enchanting;

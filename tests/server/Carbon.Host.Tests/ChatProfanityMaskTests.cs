@@ -2,7 +2,8 @@
 
 using System.IO;
 using Carbon.Application.Chat;
-using Carbon.Application.World.Core;
+using Carbon.Application.Chat.RateLimiting;
+using Carbon.Application.World.Core.Text;
 using Carbon.Economy;
 using FluentAssertions;
 using Xunit;

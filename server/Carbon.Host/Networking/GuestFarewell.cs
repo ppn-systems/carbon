@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Admin;
-using Carbon.Application.Identity;
+using Carbon.Application.Identity.Guests;
 using Carbon.Contracts.Social.Notices;
 
 namespace Carbon.Host.Networking;

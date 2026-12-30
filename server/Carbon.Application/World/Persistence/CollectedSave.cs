@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.Persistence;
+using Carbon.Application.World.Persistence.Handover;
 using Carbon.Economy.Trading;
 
 namespace Carbon.Application.World.Persistence;

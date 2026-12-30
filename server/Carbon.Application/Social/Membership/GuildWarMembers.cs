@@ -3,6 +3,8 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.Social;
+using Carbon.Application.Social.Guilds;
+using Carbon.Application.Social.State;
 using Carbon.Social.Guilds;
 
 namespace Carbon.Application.Social.Membership;

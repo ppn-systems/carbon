@@ -1,6 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Entry;
+using Carbon.Application.World.Players.Gear;
+using Carbon.Application.World.Players.Joining;
+using Carbon.Application.World.Players.Linger;
+using Carbon.Application.World.Players.Steps;
 
 namespace Carbon.Application.World.Hosting.Composition;
 
@@ -17,7 +22,7 @@ internal sealed class EntryParts
             built.Dependencies.WorldId, new WorldSurface(built.Dependencies.WorldSeed, built.Dependencies.TileSize, built.Dependencies.Frequency, built.Dependencies.TickRate), built.Ground.Clock, built.Ground.Simulation, built.Ground.Traits);
         PlayerArrival arrival = new(
             built.Ground.DebugArrival,
-            new Players.ArrivalSpot(built.Ground.DebugArrival, built.Ground.Traits, built.Ground.ChunkWorld, built.Dependencies.TileSize),
+            new Players.Entry.ArrivalSpot(built.Ground.DebugArrival, built.Ground.Traits, built.Ground.ChunkWorld, built.Dependencies.TileSize),
             new PlayerBodySpawner(built.Ground.ChunkWorld, built.Settlement.Population, built.Ground.Ids, built.Ground.Simulation, built.Ground.Traits, built.Creature.Creatures),
             entry);
         PlayerJoining joining = new(

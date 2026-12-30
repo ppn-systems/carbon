@@ -2,7 +2,7 @@
 
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Replication.Messages.Scene;
 using Carbon.Contracts.Common;
 
 namespace Carbon.Application.World.Replication.Sending;

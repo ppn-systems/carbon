@@ -3,7 +3,7 @@
 using System;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.World;
-using Carbon.Application.Identity;
+using Carbon.Application.Identity.Security;
 
 namespace Carbon.Host.Composition;
 

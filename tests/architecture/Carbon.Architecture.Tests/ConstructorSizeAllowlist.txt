@@ -1,10 +1,10 @@
 # Classes over seven constructor parameters (ConstructorSizeTests). Remove a line when its class is split.
 # This list only shrinks.
 Carbon.Application.Commands.BuiltIn.ModerationCommands
-Carbon.Application.Commands.BuiltInSlashCommand
+Carbon.Application.Commands.BuiltIn.BuiltInSlashCommand
 Carbon.Application.Identity.AccountRegistration
 Carbon.Application.Identity.AccountSignIn
-Carbon.Application.Identity.PasswordChangeService
+Carbon.Application.Identity.Passwords.PasswordChangeService
 Carbon.Application.Social.SocialParts
 Carbon.Configuration.Modding.ModPack
 Carbon.Creatures.Spawning.MonsterPlacer

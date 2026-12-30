@@ -8,6 +8,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Treasure.Hunts;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Treasure;
 using Carbon.Simulation.World;

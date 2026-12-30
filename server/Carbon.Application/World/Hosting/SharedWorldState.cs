@@ -6,8 +6,10 @@ using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Application.Achievements;
+using Carbon.Application.Achievements.State;
 using Carbon.Application.Data.Stores.Progression;
 using Carbon.Application.Parties;
+using Carbon.Application.Parties.State;
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Caverns;
 using Carbon.Application.World.Codex;
@@ -32,7 +34,7 @@ public sealed class SharedWorldState(TowerStore towerStore, SharedBounties? boun
     internal Tower.TowerLedger TowerLedger { get; } = new(towerStore);
 
     /// <summary>Gets who only looks on, in any world (ADR-202 D11).</summary>
-    internal Players.SpectatorRoll Spectators { get; } = new();
+    internal Players.Activities.SpectatorRoll Spectators { get; } = new();
 
     /// <summary>Gets the Codex cache, so that a zone transfer keeps the state at once (ADR-079).</summary>
     public CodexTransferCache CodexCache { get; } = new();
@@ -41,22 +43,22 @@ public sealed class SharedWorldState(TowerStore towerStore, SharedBounties? boun
     public Seasons.SeasonSwitch SeasonSwitch { get; } = new();
 
     /// <summary>Gets the build and door rights of the worlds.</summary>
-    internal Construction.BuildRights BuildRights { get; } = new();
+    internal Construction.Permissions.BuildRights BuildRights { get; } = new();
 
     /// <summary>Gets the cooldowns of characters between worlds.</summary>
-    internal Core.CooldownLedger Cooldowns { get; } = new();
+    internal Core.Time.CooldownLedger Cooldowns { get; } = new();
 
     /// <summary>Gets the rift gold owed to members who were away.</summary>
-    internal Rift.RiftPayouts RiftPayouts { get; } = new();
+    internal Rift.Rewards.RiftPayouts RiftPayouts { get; } = new();
 
     /// <summary>Gets the count of character saves in flight (the guild vault waits on it, ADR-085).</summary>
-    internal Persistence.CharacterWriteLedger CharacterWrites { get; } = new();
+    internal Persistence.Characters.CharacterWriteLedger CharacterWrites { get; } = new();
 
     /// <summary>Gets the cave entrances of the terrains, which a cavern shares with the ground above it.</summary>
     internal CaveEntranceBook CaveEntrances { get; } = new();
 
     /// <summary>Gets the unpaid world boss claims (ADR-102).</summary>
-    internal WorldBoss.BossClaimBoard BossClaims { get; } = new();
+    internal WorldBoss.Rewards.BossClaimBoard BossClaims { get; } = new();
 
     /// <summary>Gets the chat system lines (ADR-058 D9).</summary>
     public Late<ISystemNoticeService> Notices { get; } = new();

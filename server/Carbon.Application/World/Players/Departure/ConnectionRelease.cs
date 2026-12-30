@@ -1,0 +1,30 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Application.World.Players.Ports;
+using Carbon.Maps.Streaming;
+
+namespace Carbon.Application.World.Players.Departure;
+
+/// <summary>
+/// Ends what belongs to a connection: the work of its builder, open containers, replication and chunk streaming. Call under
+/// the world lock.
+/// </summary>
+internal sealed class ConnectionRelease(
+    IBuildEnd building,
+    IContainerViews furnaces,
+    IContainerViews chests,
+    IContainerViews storage,
+    IWorldViews replication,
+    ChunkWorld2D chunkWorld)
+{
+    /// <summary>Releases <paramref name="connectionId"/>, which <paramref name="state"/> played on.</summary>
+    public void ReleaseLocked(PlayerState state, ulong connectionId)
+    {
+        building.End(state.Build);
+        furnaces.Remove(connectionId);
+        chests.Remove(connectionId);
+        storage.Remove(connectionId);
+        replication.Untrack(connectionId);
+        chunkWorld.ReleaseStream(connectionId);
+    }
+}

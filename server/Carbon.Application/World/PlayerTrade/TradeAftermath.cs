@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Combat;
 using Carbon.Application.World.Deeds;
-using Carbon.Application.World.Persistence;
+using Carbon.Application.World.Persistence.Characters;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Simulation.World;

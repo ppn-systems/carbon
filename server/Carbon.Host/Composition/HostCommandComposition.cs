@@ -4,6 +4,7 @@ using System;
 using System.Threading;
 using Carbon.Abstractions.Commands;
 using Carbon.Application.Commands;
+using Carbon.Application.Commands.BuiltIn;
 using Carbon.Host.Configuration;
 using Carbon.Host.Configuration.Reload;
 using Carbon.Host.Lifecycle;

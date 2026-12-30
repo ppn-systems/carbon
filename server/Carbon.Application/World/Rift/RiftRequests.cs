@@ -3,6 +3,7 @@
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Application.World.Rift.Offers;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Common;
 

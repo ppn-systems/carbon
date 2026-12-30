@@ -6,7 +6,7 @@ using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Economy;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Smelting;
 

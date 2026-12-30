@@ -3,7 +3,9 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
-using Carbon.Application.Social.Membership;
+using Carbon.Application.Social.Directory;
+using Carbon.Application.Social.Guilds;
+using Carbon.Application.Social.State;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Social.Guilds;
 

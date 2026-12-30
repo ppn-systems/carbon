@@ -12,6 +12,7 @@ using Carbon.Application.World.Core;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
+using Carbon.Application.World.Replication.Visibility;
 using Carbon.Application.World.Smelting;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Presence;

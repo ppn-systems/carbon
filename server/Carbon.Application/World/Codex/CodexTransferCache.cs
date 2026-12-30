@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Persistence;
 
 namespace Carbon.Application.World.Codex;
 

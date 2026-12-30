@@ -9,7 +9,7 @@ using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Social;
-using Carbon.Application.Identity;
+using Carbon.Application.Identity.Guests;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Host;
@@ -18,10 +18,10 @@ using Carbon.Host.Configuration;
 using Carbon.Host.Networking;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
 using Nalix.Abstractions.Middleware;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Hosting;
-using NSubstitute;
 
 namespace Carbon.Testing;
 

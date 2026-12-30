@@ -5,7 +5,7 @@ using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Activities;
 
 namespace Carbon.Application.World.Codex;
 
