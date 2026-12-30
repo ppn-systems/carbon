@@ -20,23 +20,5 @@ internal static class WorldMapLandmarkNames
     /// <summary>Gets the key of what a place of a kind is; for a village, its land ("River village").</summary>
     public static string Key(PointOfInterestKind type) => Key(MapLandmarkMapper.FromPointOfInterest(type));
 
-    public static string Key(MapLandmarkKind type) => type switch
-    {
-        MapLandmarkKind.DesertVillage => "village_land.desert",
-        MapLandmarkKind.SnowVillage => "village_land.snow",
-        MapLandmarkKind.SwampVillage => "village_land.swamp",
-        MapLandmarkKind.MountainShrine => "world_map.landmark_shrine",
-        MapLandmarkKind.CaveEntrance => "world_map.landmark_cave_entrance",
-        MapLandmarkKind.CaveExit => "world_map.landmark_cave_exit",
-        MapLandmarkKind.Balloon => "world_map.landmark_balloon",
-        MapLandmarkKind.Motherlode => "world_map.landmark_motherlode",
-        MapLandmarkKind.OutpostHeld => "world_map.landmark_outpost_held",
-        MapLandmarkKind.OutpostFreed => "world_map.landmark_outpost_freed",
-        MapLandmarkKind.Inn => "world_map.landmark_inn",
-        MapLandmarkKind.Lighthouse => "world_map.landmark_lighthouse",
-        MapLandmarkKind.HotSpring => "world_map.landmark_hotspring",
-        MapLandmarkKind.Shipwreck => "world_map.landmark_shipwreck",
-        MapLandmarkKind.SunkenTemple => "world_map.landmark_sunken_temple",
-        MapLandmarkKind.None or MapLandmarkKind.RiverVillage or _ => "village_land.river",
-    };
+    public static string Key(MapLandmarkKind type) => MapSigns.Of(type).NameKey;
 }

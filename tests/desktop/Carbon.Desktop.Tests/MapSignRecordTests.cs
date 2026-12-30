@@ -13,6 +13,7 @@ using Carbon.Desktop.Networking.Session;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Maps.Generators;
+using Carbon.Maps.Landmarks;
 using Carbon.Maps.Landmarks.Places;
 using Carbon.Maps.Streaming;
 using Carbon.Progression.Actors;
@@ -207,6 +208,15 @@ public sealed class MapSignRecordTests : IDisposable
         foreach (PlaceKind kind in Enum.GetValues<PlaceKind>())
         {
             MapLandmarkMapper.FromPlace(kind).ToString().Should().Be(kind.ToString());
+        }
+    }
+
+    [Fact]
+    public void EveryPointOfInterestKind_ComesBackFromItsMark()
+    {
+        foreach (PointOfInterestKind kind in Enum.GetValues<PointOfInterestKind>())
+        {
+            MapLandmarkMapper.ToPointOfInterest(MapLandmarkMapper.FromPointOfInterest(kind)).Should().Be(kind);
         }
     }
 

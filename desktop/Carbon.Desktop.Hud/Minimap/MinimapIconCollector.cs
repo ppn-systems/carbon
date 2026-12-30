@@ -194,8 +194,8 @@ internal static class MinimapIconCollector
         return count;
     }
 
-    // Balloons and motherlodes: only what the explored map holds, so none is marked before it is seen (ADR-187 D13,
-    // ADR-194 D10); held at the rim as a cave's mouth is.
+    // Only what the explored map holds, so none is marked before it is seen (ADR-187 D13, ADR-194 D10); held at the rim
+    // as a cave's mouth is.
     private static int AddSeenPlaces(
         IReadOnlyList<MapLandmark>? seen, in MinimapView view, int minX, int minY, int maxX, int maxY,
         Span<MinimapIcon> destination, int count)
@@ -205,12 +205,10 @@ internal static class MinimapIconCollector
             MapLandmark place = seen[i];
             int chunkX = Chunk2D.ToChunkCoord(place.TileX);
             int chunkY = Chunk2D.ToChunkCoord(place.TileY);
-            if (place.Type is MapLandmarkKind.Balloon or MapLandmarkKind.Motherlode or MapLandmarkKind.OutpostHeld
-                    or MapLandmarkKind.OutpostFreed or MapLandmarkKind.Inn or MapLandmarkKind.Lighthouse or MapLandmarkKind.HotSpring
-                    or MapLandmarkKind.Shipwreck or MapLandmarkKind.SunkenTemple && chunkX >= minX && chunkX <= maxX && chunkY >= minY && chunkY <= maxY)
+            if (place.Type.IsMinimapSignFromExploredMap() && chunkX >= minX && chunkX <= maxX && chunkY >= minY && chunkY <= maxY)
             {
                 Vector2 p = view.Project(place.TileX + 0.5f, place.TileY + 0.5f);
-                MinimapIconKind kind = SignOf(place.Type);
+                MinimapIconKind kind = MapSigns.Of(place.Type).Icon;
                 destination[count++] = IsInsideCircle(in view, p, RimHintInset)
                     ? new MinimapIcon(kind, p)
                     : new MinimapIcon(kind, ClampToRim(in view, p), IsRimHint: true);
@@ -218,46 +216,6 @@ internal static class MinimapIconCollector
         }
 
         return count;
-    }
-
-    private static MinimapIconKind SignOf(MapLandmarkKind place)
-    {
-        if (place == MapLandmarkKind.OutpostHeld)
-        {
-            return MinimapIconKind.OutpostHeld;
-        }
-
-        if (place == MapLandmarkKind.Inn)
-        {
-            return MinimapIconKind.Inn;
-        }
-
-        if (place == MapLandmarkKind.Lighthouse)
-        {
-            return MinimapIconKind.Lighthouse;
-        }
-
-        if (place == MapLandmarkKind.HotSpring)
-        {
-            return MinimapIconKind.HotSpring;
-        }
-
-        if (place == MapLandmarkKind.Shipwreck)
-        {
-            return MinimapIconKind.Shipwreck;
-        }
-
-        if (place == MapLandmarkKind.SunkenTemple)
-        {
-            return MinimapIconKind.SunkenTemple;
-        }
-
-        if (place == MapLandmarkKind.OutpostFreed)
-        {
-            return MinimapIconKind.OutpostFreed;
-        }
-
-        return place == MapLandmarkKind.Balloon ? MinimapIconKind.Airship : MinimapIconKind.Motherlode;
     }
 
     /// <summary>Returns the marker kind of a replicated actor (NPC roles and monster rank as the session reports them).</summary>
