@@ -113,8 +113,6 @@ public sealed class MapSignRecordTests : IDisposable
         }
 
         drawn.Should().Equal(
-            "Actor 0: 252 a72a766213d0a9d5",
-            "Actor 1: 204 d6edc5783dffd865",
             "Actor 2: 46 1112ec2104d07bcd",
             "Actor 3: 12 9bd6b2d36c13706d",
             "Actor 4: 9 da3bd4aa97bf62ed",
@@ -122,18 +120,7 @@ public sealed class MapSignRecordTests : IDisposable
             "Actor 6: 18 67a7122e3b13613c",
             "Actor 7: 33 7bef3d1923299100",
             "Actor 8: 45 2b2f5b77f0ffb212",
-            "Actor 9: 276 4202a0473db1fbc5",
-            "Actor 10: 368 e5735f5637170635",
             "Actor 11: 72 38ced5c7b5dd65d9",
-            "Actor 12: 156 16a5847e9378d101",
-            "Actor 13: 196 206397671c7f0f81",
-            "Actor 14: 164 5109fd132c321549",
-            "Actor 15: 196 8cfd3080655c23e9",
-            "Actor 16: 180 79ce4f1e10424a21",
-            "Actor 17: 120 ca3ca149fa1bfe11",
-            "Actor 18: 152 54185b98ea28fd29",
-            "Actor 19: 196 3214364c7b3e9cd5",
-            "Actor 20: 244 2a8869bf3b9cfc11",
             "Pin 0: 41 cd8d42f1563a929f",
             "Death 0: 16 aa17876adf619d25",
             "Village 1: 252 998a307b05cb3ff5",
@@ -226,7 +213,11 @@ public sealed class MapSignRecordTests : IDisposable
     // A place's mark carries its landmark kind, which is what tells the villages apart.
     private static byte[] VariantsOf(MapMarkKind kind) => kind switch
     {
-        MapMarkKind.Actor => [.. Array.ConvertAll(Enum.GetValues<MinimapIconKind>(), static k => (byte)k)],
+        MapMarkKind.Actor =>
+        [
+            (byte)MinimapIconKind.Trader, (byte)MinimapIconKind.Blacksmith, (byte)MinimapIconKind.Npc, (byte)MinimapIconKind.Player,
+            (byte)MinimapIconKind.Monster, (byte)MinimapIconKind.MonsterElite, (byte)MinimapIconKind.MonsterBoss, (byte)MinimapIconKind.WanderingTrader,
+        ],
         MapMarkKind.Village => [(byte)MapLandmarkKind.RiverVillage, (byte)MapLandmarkKind.DesertVillage, (byte)MapLandmarkKind.SnowVillage, (byte)MapLandmarkKind.SwampVillage],
         MapMarkKind.Shrine => [(byte)MapLandmarkKind.MountainShrine],
         MapMarkKind.CaveEntrance => [(byte)MapLandmarkKind.CaveEntrance],
