@@ -10,8 +10,8 @@ using Carbon.Desktop.Abstractions.World.GuildWars;
 using Carbon.Desktop.Hud.GuildWars;
 using Carbon.Desktop.Hud.Text;
 using Carbon.Desktop.Networking.GuildWars;
-using Carbon.Testing;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 

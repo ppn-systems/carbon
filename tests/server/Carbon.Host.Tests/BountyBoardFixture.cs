@@ -10,14 +10,14 @@ using Carbon.Application.World;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Maps.Building;
-using Carbon.Primitives.Random;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
 using Carbon.Items.Containers;
-using FluentAssertions;
+using Carbon.Primitives.Random;
 using Carbon.Testing;
+using FluentAssertions;
 
 namespace Carbon.Host.Tests;
 
@@ -43,6 +43,7 @@ internal sealed class BountyBoardFixture : IDisposable
         {
             Economy = economy,
             Entropy = TestGameplayEntropy.Create(1UL),
+            WorldRows = _database.WorldRows,
         }).WithBounties(_database.Bounties, entropy, BountyBoardPolicy.Default));
         this.Service = _world.Shared.Bounties!.Service;
 

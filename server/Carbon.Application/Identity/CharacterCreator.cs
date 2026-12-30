@@ -12,8 +12,8 @@ using Carbon.Contracts.Identity.Characters;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Progression.Characters;
-using Carbon.Progression.Races;
 using Carbon.Progression.Config;
+using Carbon.Progression.Races;
 
 namespace Carbon.Application.Identity;
 

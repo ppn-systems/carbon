@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.World.Lightning;
 using System;
 using System.Numerics;
 using System.Threading;
 using Carbon.Contracts.Maps.Environment.S2C;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Lightning;
 using Carbon.Desktop.Networking.Core;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;

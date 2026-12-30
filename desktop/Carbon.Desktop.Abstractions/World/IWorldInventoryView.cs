@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Items.Containers;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Abstractions.World;
 

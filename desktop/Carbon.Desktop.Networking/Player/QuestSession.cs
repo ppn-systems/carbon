@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Diagnostics.CodeAnalysis;
 using Carbon.Contracts.Adventures.Quests.C2S;
 using Carbon.Contracts.Adventures.Quests.S2C;
 using Carbon.Contracts.Common;

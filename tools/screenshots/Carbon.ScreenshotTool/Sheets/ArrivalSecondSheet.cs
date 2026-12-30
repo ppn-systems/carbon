@@ -2,6 +2,9 @@
 
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Contracts.Adventures.Rifts;
+using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Maps.Environment;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Camera;
@@ -19,9 +22,6 @@ using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Rift;
 using Carbon.Maps.Streaming;
-using Carbon.Contracts.Adventures.Rifts;
-using Carbon.Contracts.Common.Worlds;
-using Carbon.Contracts.Maps.Environment;
 
 namespace Carbon.ScreenshotTool.Sheets;
 

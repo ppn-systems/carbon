@@ -1,19 +1,19 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
+using System;
+using System.Threading;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Identity;
 using Carbon.Desktop.Networking.Player;
-using Nalix.SDK.Transport.Extensions;
-using Nalix.SDK.Transport;
-using System.Threading;
-using System;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.World;
+using Nalix.SDK.Transport;
+using Nalix.SDK.Transport.Extensions;
 
 namespace Carbon.Desktop.Networking.Session;
 

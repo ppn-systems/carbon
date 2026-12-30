@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Character.Skills;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Adventures.Bounties;
@@ -11,17 +10,16 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Bosses;
 using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Hud.Bosses;
+using Carbon.Desktop.Hud.Bounties;
+using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Character.Skills;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
-using Carbon.Desktop.Hud.Bounties;
-using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.PlayerFrame;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
-using Carbon.Maps.Generators;
-using Carbon.Maps.Streaming;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
@@ -30,6 +28,8 @@ using Carbon.Graphics.Fonts.Model;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.OpenGL.Textures;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;

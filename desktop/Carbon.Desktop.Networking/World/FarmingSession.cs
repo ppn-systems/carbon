@@ -2,9 +2,9 @@
 
 using System;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Diagnostics.CodeAnalysis;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Presence;

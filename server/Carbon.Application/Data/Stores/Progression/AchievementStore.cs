@@ -29,7 +29,7 @@ public sealed class AchievementStore
     public Task UpsertAsync(CharacterAchievementRecord record, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(record);
-        return _database.WriteAsync("character_achievements", "UPSERT", record, static (tx, r) =>
+        return _database.WriteAsync(record, static (tx, r) =>
         {
             tx.Table<Guid, CharacterAchievement>().Upsert(new CharacterAchievement
             {

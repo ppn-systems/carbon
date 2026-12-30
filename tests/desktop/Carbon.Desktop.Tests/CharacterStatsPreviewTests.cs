@@ -7,17 +7,17 @@ using System.Text.Json.Nodes;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Entities.Growth;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Progression.Characters;
+using Carbon.Progression.Config;
 using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using Carbon.Progression.Config;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Tests;
 

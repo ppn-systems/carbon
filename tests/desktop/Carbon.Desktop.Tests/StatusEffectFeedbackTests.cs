@@ -1,16 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Tests.Fakes;
 using System.Numerics;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Banners;
+using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using Carbon.Desktop.Rendering.Effects;
-using Carbon.Desktop.Hud.Banners;
 
 namespace Carbon.Desktop.Tests;
 

@@ -59,27 +59,6 @@ internal sealed class AuctionFixture : IDisposable
 
     public AuctionStore Store => this.Stores.Auction;
 
-    public int CallsUnderTheWorldLock { get; private set; }
-
-    public (Task Entered, TaskCompletionSource Release) HoldNextCommit()
-    {
-        _commitEntered = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        _commitRelease = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        return (_commitEntered.Task, _commitRelease);
-    }
-
-    public (Task Entered, TaskCompletionSource Release) HoldNextSave()
-    {
-        _saveEntered = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        _saveRelease = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        return (_saveEntered.Task, _saveRelease);
-    }
-
-    private TaskCompletionSource? _commitEntered;
-    private TaskCompletionSource? _commitRelease;
-    private TaskCompletionSource? _saveEntered;
-    private TaskCompletionSource? _saveRelease;
-
     public uint Sword => this.Economy.Items.ResolveId("wood_sword");
 
     public uint Log => this.Economy.Items.ResolveId("wood_log");
@@ -91,28 +70,6 @@ internal sealed class AuctionFixture : IDisposable
             Time = time ?? new ManualClock(GuildVaultFixture.ClockStart),
         };
         f.Stores = f.Database.Open();
-        f.Stores.BeforeWriteHook = (table, _) =>
-        {
-            if (table is "auction_listings" or "auction_claims" && f.World is not null && f.World.DefaultWorld.IsLockHeldByCurrentThread)
-            {
-                f.CallsUnderTheWorldLock++;
-            }
-        };
-        f.Stores.AsyncWriteGate = async (table, _, ct) =>
-        {
-            if (table is "auction_listings" or "auction_claims" && f._commitRelease is { } commitRelease)
-            {
-                f._commitRelease = null;
-                f._commitEntered!.TrySetResult();
-                await commitRelease.Task.WaitAsync(ct).ConfigureAwait(false);
-            }
-            else if ((table is "characters" or "world_rows") && f._saveRelease is { } saveRelease)
-            {
-                f._saveRelease = null;
-                f._saveEntered!.TrySetResult();
-                await saveRelease.Task.WaitAsync(ct).ConfigureAwait(false);
-            }
-        };
         f.World = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, f.Outbound) with
         {
             ChunkDeltaStore = f.Stores.ChunkDeltas,

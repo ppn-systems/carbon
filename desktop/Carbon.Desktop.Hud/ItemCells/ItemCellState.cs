@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
-using Carbon.Desktop.Rendering.World.Actors;
 
 namespace Carbon.Desktop.Hud.ItemCells;
 

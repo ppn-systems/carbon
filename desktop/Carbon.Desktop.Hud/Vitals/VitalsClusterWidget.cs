@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Ui.Skin;

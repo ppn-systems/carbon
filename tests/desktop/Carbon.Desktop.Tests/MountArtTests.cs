@@ -3,11 +3,11 @@
 using System;
 using System.IO;
 using System.Linq;
-using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Desktop.Rendering.World.Actors;
 using System.Numerics;
 using System.Text.Json.Nodes;
+using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Items.Definitions;
 using Carbon.Testing;
 using FluentAssertions;

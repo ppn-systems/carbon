@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.World.Sinks;
-using Carbon.Simulation.Clock;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -10,6 +8,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.World;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Config.Documents;
@@ -17,19 +16,17 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Application.Data;
-using Carbon.Host.Networking;
-using Carbon.Host.Launch;
-using Carbon.Host.Security;
 using Carbon.Host.Configuration;
-using Carbon.Host.Configuration.Reload;
-using Carbon.Host.Configuration.Snapshots;
+using Carbon.Host.Launch;
+using Carbon.Host.Networking;
+using Carbon.Host.Security;
+using Carbon.Host.Tests;
+using Carbon.Simulation.Clock;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Hosting;
 using Xunit;
-using Carbon.Testing;
-using Carbon.Host.Tests;
 
 namespace Carbon.Desktop.Tests;
 
@@ -111,7 +108,7 @@ public sealed class ConfigSyncLiveTests
                 };
                 DateTime itemsStamp = File.GetLastWriteTimeUtc(Path.Combine(cacheDir, "items.json"));
                 await File.WriteAllTextAsync(Path.Combine(configDir, "monsters.json"), "[{\"id\":7,\"hp\":45}]").ConfigureAwait(true);
-                config.Reload().Outcome.Changed.Should().Equal("monsters");
+                config.Reload().Change.Changed.Should().Equal("monsters");
 
                 ConfigCatalog updated = await Eventually.CompletesAsync(reloaded.Task, "the reloaded config is announced").ConfigureAwait(true);
                 System.Text.Encoding.UTF8.GetString(updated.GetUtf8("monsters")).Should().Be("[{\"id\":7,\"hp\":45}]");

@@ -64,25 +64,12 @@ internal sealed class GuildVaultFixture : IDisposable
 
     private TaskCompletionSource? _commitEntered;
     private TaskCompletionSource? _commitRelease;
-    private TaskCompletionSource? _saveEntered;
-    private TaskCompletionSource? _saveRelease;
-
-    public Guid FailCountOf { get; set; }
-
-    public bool FailLogReads { get; set; }
 
     public (Task Entered, TaskCompletionSource Release) HoldNextCommit()
     {
         _commitEntered = new(TaskCreationOptions.RunContinuationsAsynchronously);
         _commitRelease = new(TaskCreationOptions.RunContinuationsAsynchronously);
         return (_commitEntered.Task, _commitRelease);
-    }
-
-    public (Task Entered, TaskCompletionSource Release) HoldNextSave()
-    {
-        _saveEntered = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        _saveRelease = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        return (_saveEntered.Task, _saveRelease);
     }
 
     /// <summary>The database, for a second server or the next one.</summary>
@@ -101,38 +88,6 @@ internal sealed class GuildVaultFixture : IDisposable
             _duelsAtTheVault = duelsAtTheVault,
         };
         f.Stores = f._database.Open();
-        f.Stores.BeforeTaggedReadHook = (table, tag) =>
-        {
-            if (table != "guild_vault_log")
-            {
-                return;
-            }
-
-            if (tag == "log" && f.FailLogReads)
-            {
-                throw new IOException("The log cannot be read.");
-            }
-
-            if (f.FailCountOf != Guid.Empty && tag == f.FailCountOf.ToString("N"))
-            {
-                throw new IOException("The count cannot be read.");
-            }
-        };
-        f.Stores.AsyncWriteGate = async (table, _, ct) =>
-        {
-            if ((table is "guild_vault_slots" or "guilds" or "guild_vault_log") && f._commitRelease is { } commitRelease)
-            {
-                f._commitRelease = null;
-                f._commitEntered!.TrySetResult();
-                await commitRelease.Task.WaitAsync(ct).ConfigureAwait(false);
-            }
-            else if ((table is "characters" or "world_rows") && f._saveRelease is { } saveRelease)
-            {
-                f._saveRelease = null;
-                f._saveEntered!.TrySetResult();
-                await saveRelease.Task.WaitAsync(ct).ConfigureAwait(false);
-            }
-        };
         f.World = f.NewDirectory();
         await f.World.InitializeAllFromStoreAsync().ConfigureAwait(true);
         f.Social = new SocialParts(

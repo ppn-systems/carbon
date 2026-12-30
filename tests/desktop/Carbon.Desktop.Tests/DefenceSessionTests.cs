@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Desktop.Hud.Elements;
 using System.Linq;
 using Carbon.Contracts.Adventures.Defence;
 using Carbon.Contracts.Adventures.Defence.S2C;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Banners;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Networking.Player;
 using FluentAssertions;
 using Xunit;

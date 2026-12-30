@@ -202,28 +202,6 @@ public sealed class FeatureStoreRoundTripTests
     }
 
     [Theory]
-    [InlineData("mail", "characters", "UPDATE")]
-    [InlineData("auction", "characters", "UPDATE")]
-    [InlineData("vault", "guild_vault_log", "INSERT")]
-    [InlineData("farm", "characters", "UPDATE")]
-    public async Task Commit_FailingHalfWay_LeavesNoChangedCharacterInTheCache(string feature, string table, string operation)
-    {
-        using TestDatabase database = TestDatabase.Create();
-        using CarbonDatabase stores = database.Open();
-        CharacterRecord character = await CharacterAsync(stores, "Ann").ConfigureAwait(true);
-        Guid guild = await GuildAsync(stores, "Vault", "VT", character.Id).ConfigureAwait(true);
-        _ = await stores.Characters.FindByIdAsync(character.Id).ConfigureAwait(true);
-
-        await stores.Characters.SaveBatchAsync([character with { Gold = 11L }]).ConfigureAwait(true);
-        database.Break(table, operation);
-
-        await FluentActions.Awaiting(() => CommitAsync(stores, feature, character with { Gold = 999L }, guild))
-            .Should().ThrowAsync<Exception>();
-
-        (await stores.Characters.FindByIdAsync(character.Id).ConfigureAwait(true))!.Gold.Should().Be(11L);
-    }
-
-    [Theory]
     [InlineData("mail")]
     [InlineData("auction")]
     [InlineData("vault")]

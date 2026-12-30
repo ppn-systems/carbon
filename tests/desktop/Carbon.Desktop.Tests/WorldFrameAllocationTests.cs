@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
+using System;
+using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Contracts.Social.GuildWars;
-using System;
-using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Rendering.Camera;
@@ -15,13 +15,13 @@ using Carbon.Desktop.Rendering.Composition;
 using Carbon.Desktop.Rendering.Composition.Passes;
 using Carbon.Desktop.Rendering.World.Arenas;
 using Carbon.Desktop.Rendering.World.Frame;
-using Carbon.Maps.Generators;
-using Carbon.Maps.Streaming;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.OpenGL.Device;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;
 using Silk.NET.OpenGL;

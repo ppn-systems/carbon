@@ -2,18 +2,18 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Crafting;
-using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Tests.Fakes;
 
 namespace Carbon.Desktop.Tests;
 

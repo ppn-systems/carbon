@@ -2,18 +2,11 @@
 
 using System;
 using Carbon.Data.Registry;
-using Carbon.Economy.Death;
-using Carbon.Economy.Vault;
-using Carbon.Items.Catalog;
-using Carbon.Items.Definitions;
-using Carbon.Maps.Props;
-using Carbon.Maps.Props.Growth;
-using Carbon.Progression.Races;
-using Carbon.Progression.Skills;
 using Carbon.Economy;
 using Carbon.Economy.Chests;
 using Carbon.Economy.Config;
 using Carbon.Economy.Crafting;
+using Carbon.Economy.Death;
 using Carbon.Economy.Fishing;
 using Carbon.Economy.Loot;
 using Carbon.Economy.LuckyWheel;
@@ -22,8 +15,15 @@ using Carbon.Economy.Seasons;
 using Carbon.Economy.Tower;
 using Carbon.Economy.Trading;
 using Carbon.Economy.Treasure;
+using Carbon.Economy.Vault;
 using Carbon.Economy.Vendor;
 using Carbon.Economy.WorldBoss;
+using Carbon.Items.Catalog;
+using Carbon.Items.Definitions;
+using Carbon.Maps.Props;
+using Carbon.Maps.Props.Growth;
+using Carbon.Progression.Races;
+using Carbon.Progression.Skills;
 
 namespace Carbon.Application.World.Core;
 

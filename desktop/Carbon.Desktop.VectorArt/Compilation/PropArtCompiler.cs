@@ -4,8 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.VectorArt.Dtos;
+using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.VectorArt.Compilation;
 

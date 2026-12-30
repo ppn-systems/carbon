@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Social.Parties;
-using Carbon.Desktop.Abstractions.Configuration;
 using System;
 using System.Linq;
 using System.Numerics;
+using Carbon.Contracts.Social.Parties;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Input;
 using Carbon.Graphics.Batching.Common;

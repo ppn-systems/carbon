@@ -1,23 +1,23 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Gameplay.Input;
-using Carbon.Desktop.Abstractions.World;
+using System;
+using System.Numerics;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Smelting;
-using System;
-using System.Numerics;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
+using Carbon.Desktop.Gameplay.Input;
+using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Smelting;
 using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Input;

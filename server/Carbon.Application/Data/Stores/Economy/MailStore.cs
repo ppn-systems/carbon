@@ -42,7 +42,7 @@ public sealed class MailStore
             return Task.CompletedTask;
         }
 
-        return _database.WriteAsync("mails", "UPDATE", (nowUnixMs, keepMs), static (tx, state) =>
+        return _database.WriteAsync((nowUnixMs, keepMs), static (tx, state) =>
         {
             TableSet<long, MailMessage> table = tx.Table<long, MailMessage>();
             List<MailMessage> expired = [];
@@ -166,7 +166,7 @@ public sealed class MailStore
 
     /// <summary>Marks <paramref name="mailId"/> as read for <paramref name="characterId"/>.</summary>
     public Task<bool> MarkReadAsync(Guid characterId, long mailId, CancellationToken ct = default) =>
-        _database.WriteAsync("mails", "UPDATE", (characterId, mailId), static (tx, state) =>
+        _database.WriteAsync((characterId, mailId), static (tx, state) =>
         {
             TableSet<long, MailMessage> table = tx.Table<long, MailMessage>();
             if (!table.TryFindByKey(state.mailId, out MailMessage row) || row.RecipientId != state.characterId)
@@ -180,7 +180,7 @@ public sealed class MailStore
 
     /// <summary>Deletes an empty mail owned by <paramref name="characterId"/>.</summary>
     public Task<MailResultCode> DeleteAsync(Guid characterId, long mailId, CancellationToken ct = default) =>
-        _database.WriteAsync("mails", "DELETE", (characterId, mailId), static (tx, state) =>
+        _database.WriteAsync((characterId, mailId), static (tx, state) =>
         {
             TableSet<long, MailMessage> table = tx.Table<long, MailMessage>();
             if (!table.TryFindByKey(state.mailId, out MailMessage row) || row.RecipientId != state.characterId)
@@ -201,7 +201,7 @@ public sealed class MailStore
     public Task DeliverAsync(MailRecord mail, long nowUnixMs, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(mail);
-        return _database.WriteAsync("mails", "INSERT", (mail, nowUnixMs), static (tx, state) =>
+        return _database.WriteAsync((mail, nowUnixMs), static (tx, state) =>
         {
             _ = tx.Table<long, MailMessage>().Insert(ToRow(state.mail, state.nowUnixMs));
         }, ct);
@@ -212,12 +212,8 @@ public sealed class MailStore
     {
         ArgumentNullException.ThrowIfNull(send);
 
-        return _database.WriteAsync("mails", "INSERT", (db: _database, send), static (tx, state) =>
+        return _database.WriteAsync(send, static (tx, s) =>
         {
-            MailSendCommit s = state.send;
-            state.db.ThrowIfTableBlocked("mail_send_days", "INSERT");
-            state.db.ThrowIfTableBlocked("mails", "INSERT");
-            state.db.ThrowIfTableBlocked("characters", "UPDATE");
 
             int day = (int)(s.NowUnixMs / DayMs);
             TableSet<Guid, MailSendDay> days = tx.Table<Guid, MailSendDay>();
@@ -277,11 +273,8 @@ public sealed class MailStore
     {
         ArgumentNullException.ThrowIfNull(claim);
 
-        return _database.WriteAsync("mails", "UPDATE", (db: _database, claim), static (tx, state) =>
+        return _database.WriteAsync(claim, static (tx, c) =>
         {
-            MailClaimCommit c = state.claim;
-            state.db.ThrowIfTableBlocked("mails", "UPDATE");
-            state.db.ThrowIfTableBlocked("characters", "UPDATE");
 
             TableSet<long, MailMessage> mails = tx.Table<long, MailMessage>();
             if (!mails.TryFindByKey(c.MailId, out MailMessage row) ||

@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.ItemCells;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;

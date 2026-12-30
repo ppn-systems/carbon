@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Threading;
 using System.Diagnostics.CodeAnalysis;
+using System.Threading;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Adventures.Rifts.C2S;
 using Carbon.Contracts.Adventures.Rifts.S2C;

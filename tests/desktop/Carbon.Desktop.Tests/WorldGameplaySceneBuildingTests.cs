@@ -1,27 +1,27 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Maps.Building;
-using Carbon.Host.Tests;
-using Carbon.Desktop.Abstractions.Configuration;
 using System;
 using System.Linq;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps.Building;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Host.Tests;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Maps.Farming;
-using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building;
+using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Farming;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Silk.NET.Input;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Desktop.Tests;
 

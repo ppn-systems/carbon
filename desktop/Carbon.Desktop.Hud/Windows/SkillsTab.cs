@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Session;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Character.Skills;
 using Carbon.Desktop.Hud.Common;

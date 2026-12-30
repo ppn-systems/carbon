@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -10,6 +8,8 @@ using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
+using Carbon.Contracts.Maps.Building;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Session;

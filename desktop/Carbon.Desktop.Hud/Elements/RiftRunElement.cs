@@ -1,14 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.Rift;
-using Carbon.Graphics.Batching.Sprites;
-
 using System;
 using System.Diagnostics;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Rift;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Sprites;
 
 namespace Carbon.Desktop.Hud.Elements;
 

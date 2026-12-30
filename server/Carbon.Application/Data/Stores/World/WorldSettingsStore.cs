@@ -43,7 +43,7 @@ public sealed class WorldSettingsStore
             return Task.CompletedTask;
         }
 
-        return _database.WriteAsync("world_settings", "INSERT", worlds, static (tx, items) =>
+        return _database.WriteAsync(worlds, static (tx, items) =>
         {
             TableSet<string, WorldSettings> table = tx.Table<string, WorldSettings>();
             for (int i = 0; i < items.Count; i++)

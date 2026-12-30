@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Common;
-using Carbon.Progression.Config;
-using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities.Growth;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Progression.Config;
 
 namespace Carbon.Desktop.Hud.Windows;
 

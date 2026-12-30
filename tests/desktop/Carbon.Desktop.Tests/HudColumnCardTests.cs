@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Adventures.WorldBosses;
 using System;
+using Carbon.Contracts.Adventures.WorldBosses;
 using Carbon.Desktop.Hud.Bosses;
 using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Common;

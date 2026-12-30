@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Numerics;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Ui.Controls;
-using System;
-using System.Numerics;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Inventory;

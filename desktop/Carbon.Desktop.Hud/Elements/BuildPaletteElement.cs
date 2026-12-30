@@ -1,11 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Build;
-using Carbon.Graphics.Batching.Sprites;
-
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Build;
+using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.Desktop.Hud.Elements;
 
 /// <summary>Architect Build Palette bar above the hotbar (<c>[B]</c>, ADR-046).</summary>

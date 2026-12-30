@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Graphics.Batching;
-using Carbon.Contracts.Entities.Attacks;
 using System;
 using System.Numerics;
+using Carbon.Contracts.Entities.Attacks;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.States;
 

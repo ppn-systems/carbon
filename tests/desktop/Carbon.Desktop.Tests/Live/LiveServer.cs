@@ -1,16 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.World.Sinks;
-using Carbon.Application.World.Core;
-using Carbon.Simulation.Clock;
 using System;
-using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Application.Data;
-using Carbon.Application.Data.Stores.Identity;
+using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.Auction;
 using Carbon.Application.Chat;
 using Carbon.Application.Identity;
@@ -18,26 +13,25 @@ using Carbon.Application.Mail;
 using Carbon.Application.Parties;
 using Carbon.Application.Social;
 using Carbon.Application.World;
-using Carbon.Application.World.Hosting;
-using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Bounties;
+using Carbon.Application.World.Core;
+using Carbon.Application.World.Entropy;
+using Carbon.Application.World.Hosting;
 using Carbon.Creatures;
 using Carbon.Economy;
 using Carbon.Host.Composition;
 using Carbon.Host.Configuration;
+using Carbon.Host.Launch;
 using Carbon.Host.Networking;
 using Carbon.Host.Networking.Sinks;
-using Carbon.Host.Configuration;
-using Carbon.Host.Configuration.Reload;
-using Carbon.Host.Configuration.Snapshots;
-using Carbon.Host.Launch;
 using Carbon.Host.Security;
+using Carbon.Host.Tests;
 using Carbon.Maps.Worlds;
+using Carbon.Simulation.Clock;
 using Carbon.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Networking;
 using Nalix.Hosting;
-using Carbon.Host.Tests;
 
 namespace Carbon.Desktop.Tests.Live;
 
@@ -95,11 +89,11 @@ internal sealed class LiveServer : IAsyncDisposable
     /// <summary>Gets the packets that reached a handler.</summary>
     public SentPackets Sent { get; } = new();
 
-    /// <summary>Starts the server; <paramref name="configureDatabase"/> may attach fault/gate hooks.</summary>
-    public static async Task<LiveServer> StartAsync(Action<CarbonDatabase>? configureDatabase = null)
+    /// <summary>Starts the live test server.</summary>
+    public static async Task<LiveServer> StartAsync()
     {
         LiveServer server = new();
-        await server.BuildAsync(configureDatabase).ConfigureAwait(true);
+        await server.BuildAsync().ConfigureAwait(true);
         return server;
     }
 
@@ -133,10 +127,9 @@ internal sealed class LiveServer : IAsyncDisposable
         return (ushort)((IPEndPoint)udp.Client.LocalEndPoint!).Port;
     }
 
-    private Task BuildAsync(Action<CarbonDatabase>? configureDatabase)
+    private async Task BuildAsync()
     {
         _stores = CarbonDatabase.CreateInMemory();
-        configureDatabase?.Invoke(_stores);
         SessionTransportRegistry transports = _transports;
         StreamSender sender = new(transports, NullLogger<StreamSender>.Instance);
         WorldSinks sinks = global::Carbon.Host.Composition.WireStep.CreateSinks(sender, NullLogger.Instance);

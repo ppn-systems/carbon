@@ -109,7 +109,7 @@ public sealed class PasswordVerifierStorageTests
             (await _stores.Accounts.FindByUsernameAsync(username.ToUpperInvariant()).ConfigureAwait(true))!.PasswordVerifier.Stored;
 
         public Task WriteStoredAsync(string username, string value) =>
-            _stores.WriteAsync("accounts", "UPDATE", (username.ToUpperInvariant(), value), static (tx, state) =>
+            _stores.WriteAsync((username.ToUpperInvariant(), value), static (tx, state) =>
             {
                 Nalix.Database.TableSet<Guid, Carbon.Application.Data.Tables.Identity.Account> table =
                     tx.Table<Guid, Carbon.Application.Data.Tables.Identity.Account>();

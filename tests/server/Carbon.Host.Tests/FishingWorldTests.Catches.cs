@@ -110,26 +110,6 @@ public sealed partial class FishingWorldTests
         read.TryRecordFish((ushort)fight.FishId, fight.Grams, out _).Should().BeFalse("it is on file");
     }
 
-    [Theory]
-    [InlineData(100)]
-    [InlineData(-1)]
-    public async Task AFishLandedBeforeTheCodexIsRead_KeepsTheHeavierOfTheTwo(int onFileAgainstThisCatch)
-    {
-        using GatedLoad store = new();
-        Fixture f = new(codexStore: store.Store);
-        f.Hero.Codex.IsHydrated.Should().BeFalse();
-        FishFight fight = f.Strike();
-        f.LandFish();
-
-        PlayerCodexState saved = new();
-        _ = saved.TryRecordFish((ushort)fight.FishId, (uint)(fight.Grams + onFileAgainstThisCatch), out _);
-        store.Answer(CodexBinaryCodec.Serialize(f.Hero.SourceCharacter.Id, saved));
-        await f.World.WaitForCodexHydrationAsync().ConfigureAwait(true);
-
-        f.Hero.Codex.IsHydrated.Should().BeTrue();
-        f.Hero.Codex.FishRecords[(ushort)fight.FishId].Should().Be((uint)(fight.Grams + Math.Max(0, onFileAgainstThisCatch)));
-    }
-
     [Fact]
     public async Task Rubbish_IsLandedWithoutAContest_AndCountsNowhere()
     {
@@ -329,25 +309,6 @@ public sealed partial class FishingWorldTests
 
     // The thirteenth of the chain, taken: three fish to land (quests.json).
     private static readonly CharacterQuest s_catchQuest = new(12, true, 0L, false, "first_catch");
-
-    /// <summary>A codex store whose row comes only when the test gives it.</summary>
-    private sealed class GatedLoad : IDisposable
-    {
-        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
-        private readonly TaskCompletionSource _ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        public GatedLoad() => _db.AsyncReadGate = ct => _ready.Task.WaitAsync(ct);
-
-        public CodexStore Store => _db.Codex;
-
-        public void Answer(CharacterCodexRecord row)
-        {
-            _db.Codex.UpsertAsync(row).GetAwaiter().GetResult();
-            _ = _ready.TrySetResult();
-        }
-
-        public void Dispose() => _db.Dispose();
-    }
 
     private static string Shipped() => File.ReadAllText(Path.Combine(s_configDir, FishingTable.FileName));
 

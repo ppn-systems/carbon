@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Items.Inventory;
-using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Collections.Generic;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Items.Definitions;
 
 namespace Carbon.Desktop.Hud.Inventory;

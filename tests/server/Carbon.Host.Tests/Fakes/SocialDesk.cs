@@ -31,7 +31,7 @@ internal sealed class SocialDesk
         [Cid] = (Guid.NewGuid(), "Cid"),
     };
 
-    public SocialDesk(HeldSocialStore? store = null, ChatModerationStore? moderation = null, GuildVaultStore? vault = null)
+    public SocialDesk(SocialStores? stores = null, ChatModerationStore? moderation = null, GuildVaultStore? vault = null)
     {
         this.Chat = new ChatParts(new ChatRules(), this.Sink, moderation, this.Time);
         this.Social = new SocialParts(
@@ -39,7 +39,7 @@ internal sealed class SocialDesk
             this.Sink,
             this.Chat.Notices,
             new ChatProfanityMask([]),
-            store?.Stores ?? TestWorld.EphemeralDatabase.Social,
+            stores ?? TestWorld.EphemeralDatabase.Social,
             () => 0L,
             this.Chat.BlockLists,
             time: this.Time,

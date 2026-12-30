@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Numerics;
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;

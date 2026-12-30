@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities.Duels;
@@ -9,6 +8,7 @@ using Carbon.Contracts.Items.Exchange;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Duels;

@@ -44,24 +44,6 @@ internal sealed class MailFixture : IDisposable
     {
     }
 
-    private TaskCompletionSource? _commitEntered;
-    private TaskCompletionSource? _commitRelease;
-
-    public int CallsUnderTheWorldLock { get; private set; }
-
-    public List<long> Written { get; } = [];
-
-    public void Break(string table, string operation) => _database.Break(table, operation);
-
-    public void Repair() => _database.Repair();
-
-    public (Task Entered, TaskCompletionSource Release) HoldNextCommit()
-    {
-        _commitEntered = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        _commitRelease = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        return (_commitEntered.Task, _commitRelease);
-    }
-
     public CarbonDatabase Stores { get; private set; } = null!;
 
     public WorldDirectory World { get; private set; } = null!;
@@ -78,7 +60,7 @@ internal sealed class MailFixture : IDisposable
 
     public MailStore Store { get; private set; } = null!;
 
-    public HeldModerationStore Moderation { get; private set; } = null!;
+    public ChatModerationStore Moderation { get; private set; } = null!;
 
     /// <summary>The chat over the same moderation rows as the mail.</summary>
     public ChatParts Chat { get; private set; } = null!;
@@ -98,40 +80,6 @@ internal sealed class MailFixture : IDisposable
         };
 
         f.Stores = f._database.Open();
-        f.Stores.BeforeWriteHook = (table, _) =>
-        {
-            if (table == "mails" && f.World is not null && f.World.DefaultWorld.IsLockHeldByCurrentThread)
-            {
-                f.CallsUnderTheWorldLock++;
-            }
-        };
-        f.Stores.AsyncWriteGate = async (table, _, ct) =>
-        {
-            if (table == "mails" && f._commitRelease is { } commitRelease)
-            {
-                f._commitRelease = null;
-                f._commitEntered!.TrySetResult();
-                await commitRelease.Task.WaitAsync(ct).ConfigureAwait(false);
-            }
-        };
-        f.Stores.AfterWriteHook = (table, op) =>
-        {
-            if (table == "mails" && op == "INSERT")
-            {
-                f.Stores.Read(f.Written, static (snap, written) =>
-                {
-                    foreach (Carbon.Application.Data.Tables.Economy.MailMessage row in snap.Scan<long, Carbon.Application.Data.Tables.Economy.MailMessage>())
-                    {
-                        if (!written.Contains(row.MailId))
-                        {
-                            written.Add(row.MailId);
-                        }
-                    }
-
-                    return 0;
-                });
-            }
-        };
         f.World = new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new RecordingOutboundSink()) with
         {
             ChunkDeltaStore = f.Stores.ChunkDeltas,
@@ -144,8 +92,8 @@ internal sealed class MailFixture : IDisposable
         });
         await f.World.InitializeAllFromStoreAsync().ConfigureAwait(true);
         f.Store = f.Stores.Mail;
-        f.Moderation = new HeldModerationStore();
-        f.Chat = new ChatParts(new ChatRules(), new SocialDesk.Recorder(), f.Moderation.Store, f.Time);
+        f.Moderation = f.Stores.ChatModeration;
+        f.Chat = new ChatParts(new ChatRules(), new SocialDesk.Recorder(), f.Moderation, f.Time);
         f.Mail = new MailService(
             f.Store, f.World.MailSteps, new MailPost(f.Sink, name => f._online.GetValueOrDefault(name)),
             new MailChatRules(f.Chat.Moderation, ["darn"]), () => f.Economy.Config.Mail, f.Log, f.Time);
@@ -271,7 +219,6 @@ internal sealed class MailFixture : IDisposable
 
     public void Dispose()
     {
-        this.Moderation.Dispose();
         if (_ownsDatabase)
         {
             _database.Dispose();

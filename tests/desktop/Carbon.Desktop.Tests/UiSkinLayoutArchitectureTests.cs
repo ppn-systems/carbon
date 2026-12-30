@@ -1,27 +1,27 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Tests.Fakes;
-using Carbon.Graphics.OpenGL.Abstractions;
-using Carbon.Desktop.VectorArt;
 using System;
 using System.IO;
 using System.Numerics;
-using FluentAssertions;
-using NSubstitute;
-using Xunit;
-using Carbon.Desktop.Rendering.Camera;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Crafting;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Rendering.Camera;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.Scenes.Base;
 using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Abstractions;
-using Carbon.Desktop.Abstractions.Configuration;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
 
 namespace Carbon.Desktop.Tests;
 

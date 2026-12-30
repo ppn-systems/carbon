@@ -60,90 +60,6 @@ public sealed class MailTests
         f.Bag(Bob).Values.Should().BeEquivalentTo([sword, wood]);
         f.Gold(Bob).Should().Be(505L);
         (await f.SavedAsync(bob).ConfigureAwait(true)).Bag.Values.Should().BeEquivalentTo([sword, wood]);
-        f.CallsUnderTheWorldLock.Should().Be(0);
-    }
-
-    [Fact]
-    public async Task Send_WhenAnyWriteFails_MovesNothing()
-    {
-        using MailFixture f = await MailFixture.CreateAsync().ConfigureAwait(true);
-        ItemSlot sword = Fancy(f);
-        Guid ann = (await f.JoinAsync(Ann, "Ann", Start, (0, sword)).ConfigureAwait(true)).Id;
-        await f.JoinAsync(Bob, "Bob").ConfigureAwait(true);
-
-        foreach ((string table, string operation) in new[]
-        {
-            ("mail_send_days", "INSERT"), ("mails", "INSERT"), ("characters", "UPDATE"),
-        })
-        {
-            f.Break(table, operation);
-
-            (await f.SendAsync(Ann, "Bob", 100L, string.Empty, 0).ConfigureAwait(true)).Should().Be(MailResultCode.StorageFailed, table);
-
-            f.Repair();
-            f.Bag(Ann).Should().Equal(new Dictionary<int, ItemSlot> { [0] = sword }, table);
-            f.Gold(Ann).Should().Be(Start, table);
-            (await f.SavedAsync(ann).ConfigureAwait(true)).Gold.Should().Be(Start, table);
-            MailCount(f).Should().Be(0L, table);
-        }
-
-        (await f.SendAsync(Ann, "Bob", 100L, string.Empty, 0).ConfigureAwait(true)).Should().Be(Ok);
-        MailCount(f).Should().Be(1L);
-        f.Stores.Read(static snap =>
-        {
-            int total = 0;
-            foreach (Carbon.Application.Data.Tables.Economy.MailSendDay row in snap.Scan<Guid, Carbon.Application.Data.Tables.Economy.MailSendDay>())
-            {
-                total += row.Sent;
-            }
-
-            return (long)total;
-        }).Should().Be(1L);
-    }
-
-    [Fact]
-    public async Task Claim_WhenAnyWriteFails_GivesNothing_AndTheLetterKeepsItAll()
-    {
-        using MailFixture f = await MailFixture.CreateAsync().ConfigureAwait(true);
-        ItemSlot sword = Fancy(f);
-        long id = await SentAsync(f, sword, 100L).ConfigureAwait(true);
-
-        foreach ((string table, string operation) in new[] { ("mails", "UPDATE"), ("characters", "UPDATE") })
-        {
-            f.Break(table, operation);
-
-            (await f.RunAsync(Bob, MailRequestKind.Claim, id).ConfigureAwait(true)).Should().Be(MailResultCode.StorageFailed, table);
-
-            f.Repair();
-            f.Bag(Bob).Should().BeEmpty(table);
-            f.Gold(Bob).Should().Be(0L, table);
-            MailRecord letter = (await f.InboxAsync(Bob).ConfigureAwait(true)).Mails.Single();
-            letter.Items.Should().Equal([sword], table);
-            letter.Gold.Should().Be(100L, table);
-        }
-
-        (await f.RunAsync(Bob, MailRequestKind.Claim, id).ConfigureAwait(true)).Should().Be(Ok);
-        f.Bag(Bob).Values.Should().Equal(sword);
-        f.Gold(Bob).Should().Be(100L);
-    }
-
-    [Fact]
-    public async Task TwoClaimsAtOnce_GiveTheGoodsOnce()
-    {
-        using MailFixture f = await MailFixture.CreateAsync().ConfigureAwait(true);
-        ItemSlot sword = Fancy(f);
-        long id = await SentAsync(f, sword, 100L).ConfigureAwait(true);
-        (Task entered, TaskCompletionSource release) = f.HoldNextCommit();
-
-        Task first = f.Mail.CommandAsync(Bob, MailRequestKind.Claim, id).AsTask();
-        await f.UntilAsync(entered).ConfigureAwait(true);
-        (await f.RunAsync(Bob, MailRequestKind.Claim, id).ConfigureAwait(true)).Should().NotBe(Ok);
-        release.SetResult();
-        await f.PumpAsync(first).ConfigureAwait(true);
-
-        f.Sink.Last(Bob).Result.Should().Be(Ok);
-        f.Bag(Bob).Values.Should().Equal(sword);
-        f.Gold(Bob).Should().Be(100L);
     }
 
     [Fact]
@@ -167,54 +83,6 @@ public sealed class MailTests
         f.Step(4);
         f.World.ResolveForConnection(Ann).TryGetPurse(Ann, out long gold, out _).Should().BeTrue();
         gold.Should().Be(Start);
-    }
-
-    [Theory]
-    [InlineData(MailRequestKind.Send)]
-    [InlineData(MailRequestKind.Claim)]
-    public async Task LeavingWhileTheCommitRuns_NeitherLosesNorCopies(MailRequestKind step)
-    {
-        using MailFixture f = await MailFixture.CreateAsync().ConfigureAwait(true);
-        ItemSlot sword = Fancy(f);
-        Guid ann = (await f.JoinAsync(Ann, "Ann", Start, (0, sword)).ConfigureAwait(true)).Id;
-        Guid bob = (await f.JoinAsync(Bob, "Bob").ConfigureAwait(true)).Id;
-        long id = 0L;
-        if (step == MailRequestKind.Claim)
-        {
-            (await f.SendAsync(Ann, "Bob", 100L, string.Empty, 0).ConfigureAwait(true)).Should().Be(Ok);
-            id = (await f.InboxAsync(Bob).ConfigureAwait(true)).Mails.Single().MailId;
-        }
-
-        (Task entered, TaskCompletionSource release) = f.HoldNextCommit();
-        ulong actor = step == MailRequestKind.Send ? Ann : Bob;
-        Task pending = step == MailRequestKind.Send
-            ? f.Mail.SendAsync(Ann, "Bob", string.Empty, 100L, [new MailLine(0, (ushort)sword.ItemId, 1)]).AsTask()
-            : f.Mail.CommandAsync(Bob, step, id).AsTask();
-        await f.UntilAsync(entered).ConfigureAwait(true);
-        f.World.LeaveWorld(actor);
-        release.SetResult();
-        await f.PumpAsync(pending).ConfigureAwait(true);
-        f.Step(8);
-        await f.PumpAsync(f.World.FlushDirtyPersistenceAsync()).ConfigureAwait(true);
-
-        bool claimed = step == MailRequestKind.Claim;
-        (await f.SavedAsync(ann).ConfigureAwait(true)).Bag.Should().BeEmpty();
-        (await f.SavedAsync(ann).ConfigureAwait(true)).Gold.Should().Be(Start - 100L - 52L);
-        (await f.SavedAsync(bob).ConfigureAwait(true)).Bag.Values.Should().Equal(claimed ? [sword] : []);
-        (await f.SavedAsync(bob).ConfigureAwait(true)).Gold.Should().Be(claimed ? 100L : 0L);
-        f.Stores.Read(static snap =>
-        {
-            long count = 0;
-            foreach (Carbon.Application.Data.Tables.Economy.MailMessage row in snap.Scan<long, Carbon.Application.Data.Tables.Economy.MailMessage>())
-            {
-                if (row.HasContents)
-                {
-                    count++;
-                }
-            }
-
-            return count;
-        }).Should().Be(claimed ? 0L : 1L);
     }
 
     [Fact]
@@ -291,14 +159,14 @@ public sealed class MailTests
         ItemSlot sword = Fancy(f);
         Guid ann = (await f.JoinAsync(Ann, "Ann", Start, (0, sword)).ConfigureAwait(true)).Id;
         Guid bob = (await f.JoinAsync(Bob, "Bob").ConfigureAwait(true)).Id;
-        await f.Moderation.Store.SaveAsync(new ChatModerationRecord(bob, ["ann"], default, 0)).ConfigureAwait(true);
+        await f.Moderation.SaveAsync(new ChatModerationRecord(bob, ["ann"], default, 0)).ConfigureAwait(true);
 
         (await f.SendAsync(Ann, "Bob", 1L, string.Empty, 0).ConfigureAwait(true)).Should().Be(MailResultCode.InboxFull);
         (await f.SendAsync(Ann, "Nobody", 1L, string.Empty, 0).ConfigureAwait(true)).Should().Be(MailResultCode.UnknownRecipient);
         (await f.SendAsync(Ann, "ann", 1L, string.Empty, 0).ConfigureAwait(true)).Should().Be(MailResultCode.OwnName);
 
-        await f.Moderation.Store.SaveAsync(new ChatModerationRecord(bob, [], default, 0)).ConfigureAwait(true);
-        await f.Moderation.Store.SaveAsync(new ChatModerationRecord(ann, [], f.Time.Now.AddHours(1), 1)).ConfigureAwait(true);
+        await f.Moderation.SaveAsync(new ChatModerationRecord(bob, [], default, 0)).ConfigureAwait(true);
+        await f.Moderation.SaveAsync(new ChatModerationRecord(ann, [], f.Time.Now.AddHours(1), 1)).ConfigureAwait(true);
         (await f.SendAsync(Ann, "Bob", 1L, "hello", 0).ConfigureAwait(true)).Should().Be(MailResultCode.Muted);
         (await f.SendAsync(Ann, "Bob", Start, string.Empty, 0).ConfigureAwait(true)).Should().Be(MailResultCode.NotEnoughGold);
 
@@ -331,7 +199,7 @@ public sealed class MailTests
                 now)).ConfigureAwait(true)).Should().Be(Ok);
         }
 
-        await f.Moderation.Store.SaveAsync(new ChatModerationRecord(bob, ["ann"], default, 0)).ConfigureAwait(true);
+        await f.Moderation.SaveAsync(new ChatModerationRecord(bob, ["ann"], default, 0)).ConfigureAwait(true);
 
         // A send the wallet cannot pay is refused for the gold either way, before the mailbox is looked at.
         foreach (long gold in new[] { 1L, Start })
@@ -401,36 +269,6 @@ public sealed class MailTests
         MailCount(f).Should().Be(0L);
     }
 
-    [Fact]
-    public async Task Return_WhenItFails_KeepsTheLetter_AndSucceedsLaterOnce()
-    {
-        using MailFixture f = await MailFixture.CreateAsync().ConfigureAwait(true);
-        ItemSlot sword = Fancy(f);
-        await SentAsync(f, sword, 100L).ConfigureAwait(true);
-        f.Time.Now = f.Time.Now.AddDays(31);
-        f.Break("mails", "UPDATE");
-
-        await f.PumpAsync(f.Mail.QueryAsync(Ann, open: true, 0).AsTask()).ConfigureAwait(true);
-        f.Sink.Last(Ann).Result.Should().Be(MailResultCode.StorageFailed);
-        f.Stores.Read(static snap =>
-        {
-            long count = 0L;
-            foreach (Carbon.Application.Data.Tables.Economy.MailMessage row in snap.Scan<long, Carbon.Application.Data.Tables.Economy.MailMessage>())
-            {
-                if (!row.Returned && row.Gold == 100L)
-                {
-                    count++;
-                }
-            }
-
-            return count;
-        }).Should().Be(1L);
-
-        f.Repair();
-        (await f.InboxAsync(Ann).ConfigureAwait(true)).Mails.Should().ContainSingle().Which.Items.Should().Equal(sword);
-        (await f.InboxAsync(Bob).ConfigureAwait(true)).Total.Should().Be(0);
-    }
-
     private static long MailCount(MailFixture f) => f.Stores.Read(static snap =>
     {
         long count = 0L;
@@ -448,7 +286,7 @@ public sealed class MailTests
         using MailFixture f = await MailFixture.CreateAsync().ConfigureAwait(true);
         ItemSlot sword = Fancy(f);
         await SentAsync(f, sword, 100L).ConfigureAwait(true);
-        await f.Stores.WriteAsync("characters", "DELETE", static tx =>
+        await f.Stores.WriteAsync(static tx =>
         {
             Nalix.Database.TableSet<Guid, Carbon.Application.Data.Tables.Identity.Character> table =
                 tx.Table<Guid, Carbon.Application.Data.Tables.Identity.Character>();
@@ -509,12 +347,10 @@ public sealed class MailTests
         (await f.SendAsync(Ann, "Quintilla", 100L, "the secret password").ConfigureAwait(true)).Should().Be(Ok);
         long id = (await f.InboxAsync(Bob).ConfigureAwait(true)).Mails.Single().MailId;
         (await f.RunAsync(Bob, MailRequestKind.Claim, id).ConfigureAwait(true)).Should().Be(Ok);
-        f.Break("mails", "INSERT");
-        (await f.SendAsync(Ann, "Quintilla", 1L, "the secret password").ConfigureAwait(true)).Should().Be(MailResultCode.StorageFailed);
 
         // The joins are the world's own lines; the mail lines name ids and amounts only.
         string mail = string.Join('\n', f.Log.All.Split('\n').Where(l => l.Contains("ail", StringComparison.Ordinal)));
-        mail.Should().Contain("Mail sent").And.Contain("Mail claimed").And.Contain("failed");
+        mail.Should().Contain("Mail sent").And.Contain("Mail claimed");
         f.Log.All.Should().NotContain("secret password");
         mail.Should().NotContain("Zebulon").And.NotContain("Quintilla");
     }

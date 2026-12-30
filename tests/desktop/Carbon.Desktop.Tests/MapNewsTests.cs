@@ -1,32 +1,32 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Linq;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Maps.Building;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Events;
+using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Procedural;
-using Carbon.Maps.Building.Storage;
+using Carbon.Items.Catalog.Tools;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Construction;
+using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
+using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Items.Catalog.Tools;
-using Carbon.Maps.Props.Growth;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Tests;
 

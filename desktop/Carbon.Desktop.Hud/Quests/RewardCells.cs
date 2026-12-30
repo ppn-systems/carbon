@@ -3,8 +3,8 @@
 using System.Numerics;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.ItemCells;
-using Carbon.Items.Containers;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Quests;
 

@@ -2,8 +2,8 @@
 
 using System.Collections.Generic;
 using Carbon.Abstractions.Social;
-using Carbon.Application.World.Core;
 using Carbon.Application.Social;
+using Carbon.Application.World.Core;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Notices;
 

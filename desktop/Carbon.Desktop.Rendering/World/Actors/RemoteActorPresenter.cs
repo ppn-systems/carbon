@@ -1,8 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.World.Actors.Motion;
-using Carbon.Desktop.Rendering.World.Festivals;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -11,21 +8,24 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Vitals;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.World.Actors.Motion;
+using Carbon.Desktop.Rendering.World.Boats;
+using Carbon.Desktop.Rendering.World.Festivals;
+using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Desktop.Rendering.World.Loot;
+using Carbon.Desktop.Rendering.World.Shots;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Poses;
+using Carbon.Desktop.VectorArt.Animation.Poses.Arrivals;
 using Carbon.Desktop.VectorArt.Characters;
+using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Desktop.VectorArt.Animation.Poses;
-using Carbon.Desktop.VectorArt.Animation.Poses.Arrivals;
-using Carbon.Desktop.VectorArt.Rendering;
-using Carbon.Desktop.Rendering.World.Boats;
-using Carbon.Desktop.Rendering.World.Fishing;
-using Carbon.Desktop.Rendering.World.Shots;
 using Carbon.Maps.Hydrology;
 
 namespace Carbon.Desktop.Rendering.World.Actors;

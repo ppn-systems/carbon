@@ -4,13 +4,13 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Rendering.World.Boats;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Vertices;
-using Carbon.Desktop.Tests.Fakes;
-using Carbon.Testing;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 

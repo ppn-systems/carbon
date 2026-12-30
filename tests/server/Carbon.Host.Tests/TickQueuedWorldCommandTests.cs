@@ -15,9 +15,9 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Progression.Characters;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 

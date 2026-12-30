@@ -12,14 +12,14 @@ using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Desktop.VectorArt.Characters;
+using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
-using Carbon.Testing;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 

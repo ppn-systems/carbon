@@ -21,8 +21,8 @@ using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Progression.Characters;
 using Carbon.Simulation.ECS;
-using FluentAssertions;
 using Carbon.Testing;
+using FluentAssertions;
 
 namespace Carbon.Host.Tests;
 

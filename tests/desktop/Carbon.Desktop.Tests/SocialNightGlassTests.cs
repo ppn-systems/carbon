@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using FluentAssertions;
-using Xunit;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.Social.Tabs;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
+using FluentAssertions;
+using Xunit;
 
 namespace Carbon.Desktop.Tests;
 

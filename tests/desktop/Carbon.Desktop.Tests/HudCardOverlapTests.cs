@@ -1,30 +1,30 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Hud.PlayerFrame;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.GuildWars;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.GuildWars;
 using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Composition;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Hud.Pets;
+using Carbon.Desktop.Hud.PlayerFrame;
 using Carbon.Desktop.Hud.Targeting;
-using Carbon.Graphics.Batching.Common;
-using FluentAssertions;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
+using FluentAssertions;
 using NSubstitute;
 using Xunit;
 

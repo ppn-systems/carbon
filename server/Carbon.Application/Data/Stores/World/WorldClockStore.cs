@@ -39,7 +39,7 @@ public sealed class WorldClockStore
 
     /// <summary>Upserts the clock state for <paramref name="worldId"/>.</summary>
     public Task SaveAsync(string worldId, WorldClockState state, CancellationToken ct = default) =>
-        _database.WriteAsync("world_clocks", "UPSERT", (worldId, state), static (tx, input) =>
+        _database.WriteAsync((worldId, state), static (tx, input) =>
         {
             BloodMoonMemory moon = input.state.BloodMoon;
             tx.Table<string, WorldClock>().Upsert(new WorldClock

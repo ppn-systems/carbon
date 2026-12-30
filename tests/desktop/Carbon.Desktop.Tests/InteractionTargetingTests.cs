@@ -3,22 +3,22 @@
 using System;
 using System.Linq;
 using System.Numerics;
-using Carbon.Contracts.Maps.Building;
-using FluentAssertions;
-using Xunit;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Gameplay.Interaction;
+using Carbon.Desktop.Hud.Targeting;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Economy.Vendor;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Items.Crafting;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Progression.Actors;
-using Carbon.Desktop.Hud.Targeting;
-using Carbon.Economy.Vendor;
-using Carbon.Items.Crafting;
+using FluentAssertions;
+using Xunit;
 
 namespace Carbon.Desktop.Tests;
 

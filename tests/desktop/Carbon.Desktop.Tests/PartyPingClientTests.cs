@@ -1,8 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Elements;
 using System;
 using System.Linq;
 using System.Numerics;
@@ -13,14 +10,17 @@ using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Trade;
+using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Composition;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Networking.Parties;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
-using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;

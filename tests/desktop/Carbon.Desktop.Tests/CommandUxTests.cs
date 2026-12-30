@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Rendering.Composition;
-using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,16 +15,18 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Chat.Autocomplete;
+using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Composition;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Windowing.Input;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Landmarks;
-using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using Carbon.Desktop.Hud.Settings;
-using Carbon.Desktop.Hud.Chat.Autocomplete;
 
 namespace Carbon.Desktop.Tests;
 

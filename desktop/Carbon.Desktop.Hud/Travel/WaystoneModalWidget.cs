@@ -1,8 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.Minimap;
-using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Common;
@@ -10,6 +7,9 @@ using Carbon.Contracts.Maps.Travel;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Travel;
+using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;

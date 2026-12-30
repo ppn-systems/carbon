@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Common;
@@ -10,7 +11,6 @@ using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.OpenGL.States;
-using Carbon.Desktop.Abstractions.Audio;
 
 namespace Carbon.Desktop.Rendering.Effects;
 

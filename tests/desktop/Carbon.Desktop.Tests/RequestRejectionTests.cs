@@ -1,11 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Networking.Core;
-using Carbon.Desktop.Networking.Player;
-using System.Collections.Generic;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
@@ -18,14 +14,18 @@ using Carbon.Contracts.Identity.SignIn;
 using Carbon.Contracts.Identity.SignIn.C2S;
 using Carbon.Contracts.Identity.SignIn.S2C;
 using Carbon.Contracts.Items.Forge;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
+using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Commerce;
-using Carbon.Desktop.Networking.Crafting;
 using Carbon.Desktop.Networking.Connection;
+using Carbon.Desktop.Networking.Core;
+using Carbon.Desktop.Networking.Crafting;
+using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Testing;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;

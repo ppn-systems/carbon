@@ -11,13 +11,13 @@ using Carbon.Desktop.Hud.Stations;
 using Carbon.Desktop.Rendering.Effects.Forge;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Economy.Vendor;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Containers;
 using Carbon.Items.Repair;
-using Carbon.Economy.Vendor;
 
 namespace Carbon.Desktop.Hud.Repair;
 

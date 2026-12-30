@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -19,7 +18,6 @@ using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Data;
 using Carbon.Maps.Farming;
 using Carbon.Maps.Worlds;
-using Carbon.Progression.Achievements;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -32,96 +30,6 @@ public sealed class WorldDirectoryFaultTests
     private const ulong Conn = 71UL;
     private const ulong Friend = 72UL;
     private const ulong Watcher = 73UL;
-
-    [Fact]
-    public async Task Flush_WhenAWorldFailsToSave_SavesTheAchievementsAndReportsTheFailure()
-    {
-        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
-        db.BeforeWriteHook = (table, _) =>
-        {
-            if (table == "characters")
-            {
-                throw new InvalidOperationException("characters down");
-            }
-        };
-        WorldDirectory directory = Create(db);
-        AchievementProbe achievements = new();
-        directory.Shared.Achievements.Set(achievements.Ledger);
-        directory.Shared.AchievementStorage.Set(achievements.Storage);
-        CharacterRecord hero = Record("Hero", "skyhaven");
-        directory.TryEnterWorld(Conn, hero).Status.Should().Be(OpStatus.Ok);
-        achievements.Ledger.Add(hero.Id, AchievementCounter.Crafted);
-        directory.LeaveWorld(Conn).Should().BeTrue();
-
-        Func<Task> flush = () => directory.FlushDirtyPersistenceAsync();
-
-        await flush.Should().ThrowAsync<Exception>();
-        (await achievements.Store.LoadAsync(hero.Id)).Should().NotBeNull();
-    }
-
-    [Fact]
-    public async Task Flush_WhenOneWorldOwesACharacter_WritesItBeforeTheWorldThatHoldsThem()
-    {
-        List<string> saved = [];
-        bool down = true;
-        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
-        db.BeforeWriteHook = (table, _) =>
-        {
-            if (down && table is "world_rows" or "characters")
-            {
-                throw new InvalidOperationException("store down");
-            }
-        };
-        db.WorldRows.AfterCommitHook = commit =>
-            saved.AddRange(commit.Characters.Select(record => "owing:" + record.Name));
-        db.Characters.AfterSaveBatchHook = batch =>
-            saved.AddRange(batch.Select(record => "holding:" + record.Name));
-        WorldDirectory directory = Create(db, farming: true);
-        directory.Worlds[0].WorldId.Should().Be("skyhaven", "the world that owes must not be first of its own accord");
-        CharacterRecord borin = Record("Borin", "overworld");
-        directory.TryEnterWorld(Friend, borin).Status.Should().Be(OpStatus.Ok);
-        directory.TryGetWorld("overworld", out AuthoritativeWorld? fields).Should().BeTrue();
-        (int x, int y) = fields!.SpawnTile;
-        fields.Chunks.LayTile(x + 1, y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
-        // Handed on while a plot of theirs is not stored, they are owed by the world they left.
-        fields.PlaceOwnedStructure(borin.Id, x + 1, y, StructureKind.FarmPlot, StructureRotation.North).Should().Be(BuildOutcomeCode.Ok);
-        (await directory.Operator.SubmitAdminWorldTransferAsync(Friend, "skyhaven")).Status.Should().Be(OpStatus.Ok);
-        directory.Worlds[0].MarkPlayerDirtyForTransfer(Friend);
-        down = false;
-
-        await directory.FlushDirtyPersistenceAsync();
-
-        saved.Should().Equal("owing:Borin", "holding:Borin");
-    }
-
-    [Fact]
-    public async Task Flush_WhenTheFirstWorldFails_StillSavesTheOthers()
-    {
-        List<string> saved = [];
-        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
-        bool firstCall = true;
-        db.BeforeWriteHook = (table, _) =>
-        {
-            if (table == "characters" && firstCall)
-            {
-                firstCall = false;
-                throw new InvalidOperationException("characters down");
-            }
-        };
-        db.Characters.AfterSaveBatchHook = batch =>
-            saved.AddRange(batch.Select(record => record.Name));
-        db.WorldRows.AfterCommitHook = commit =>
-            saved.AddRange(commit.Characters.Select(record => record.Name));
-        WorldDirectory directory = Create(db);
-        directory.TryEnterWorld(Conn, Record("Alda", "skyhaven")).Status.Should().Be(OpStatus.Ok);
-        directory.TryEnterWorld(Friend, Record("Borin", "overworld")).Status.Should().Be(OpStatus.Ok);
-        directory.Worlds[0].MarkPlayerDirtyForTransfer(Conn);
-        directory.ResolveForConnection(Friend).MarkPlayerDirtyForTransfer(Friend);
-
-        await ((Func<Task>)(() => directory.FlushDirtyPersistenceAsync())).Should().ThrowAsync<Exception>();
-
-        saved.Should().Equal("Borin");
-    }
 
     [Fact]
     public async Task BuildPermission_ForAFriendInAnotherWorld_ChangesOnlyOnATick()

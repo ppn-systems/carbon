@@ -7,6 +7,7 @@ using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes.Browsing;
 using Carbon.Desktop.Scenes.Frame;
 using Carbon.Desktop.Scenes.Title;
+using Carbon.Desktop.Ui.Menu;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -16,7 +17,6 @@ using Carbon.Graphics.Scenes.Base;
 using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Input;
 using Silk.NET.Input;
-using Carbon.Desktop.Ui.Menu;
 
 namespace Carbon.Desktop.Scenes;
 

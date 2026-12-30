@@ -1,15 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Session;
+using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Common;
-using Carbon.Graphics.Batching.Sprites;
-
-using System;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.Desktop.Hud.Elements;
 
 /// <summary>The death screen panel: title, killer, gold lost and the Respawn button (ADR-031).</summary>

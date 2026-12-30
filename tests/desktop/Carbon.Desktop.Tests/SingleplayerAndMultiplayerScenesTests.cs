@@ -1,14 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Configuration.Ini;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
@@ -16,16 +18,19 @@ using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Scenes.Loading;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.Ui.Menu;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.Scenes.Abstractions;
 using Carbon.Graphics.Scenes.Director;
+using Carbon.Graphics.Scenes.Transitions;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Testing;
@@ -33,11 +38,6 @@ using FluentAssertions;
 using NSubstitute;
 using Silk.NET.Input;
 using Xunit;
-using Carbon.Desktop.Ui.Menu;
-using Carbon.Graphics.Scenes.Transitions;
-using Carbon.Desktop.Hud.Settings;
-using Carbon.Desktop.Abstractions.Configuration.Servers;
-using Carbon.Configuration.Ini;
 
 namespace Carbon.Desktop.Tests;
 

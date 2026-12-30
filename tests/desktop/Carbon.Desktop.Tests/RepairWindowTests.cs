@@ -7,14 +7,14 @@ using System.Text;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Items.Forge;
-using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Hud.Repair;
+using Carbon.Desktop.Rendering.Effects;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Tests;
 

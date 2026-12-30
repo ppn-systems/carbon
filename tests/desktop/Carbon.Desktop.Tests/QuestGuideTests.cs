@@ -9,11 +9,11 @@ using Carbon.Desktop.Abstractions.World.Quests;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Generators;
 using Carbon.Progression.Quests;
-using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;
 

@@ -3,8 +3,8 @@
 using System.Numerics;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Desktop.Abstractions.World.Construction;
-using Carbon.Maps.Streaming;
 using Carbon.Maps.Props.Growth;
+using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Networking.Core;
 

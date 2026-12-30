@@ -1,20 +1,20 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Items.Forge;
-using Carbon.Contracts.Items.Traders;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Numerics;
+using Carbon.Contracts.Items.Forge;
+using Carbon.Contracts.Items.Traders;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Trade;
 using Carbon.Desktop.Ui.Controls;
-using Carbon.Items.Containers;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Windows;
 

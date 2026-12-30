@@ -6,10 +6,10 @@ using System.Globalization;
 using System.IO;
 using System.Numerics;
 using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Desktop.VectorArt.Dtos;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.VectorArt.Animation.Poses;
+using Carbon.Desktop.VectorArt.Dtos;
 using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.VectorArt.Compilation;
 

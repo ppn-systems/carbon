@@ -15,6 +15,7 @@ using Carbon.Application.World;
 using Carbon.Host;
 using Carbon.Host.Composition;
 using Carbon.Host.Configuration;
+using Carbon.Host.Launch;
 using Carbon.Host.Networking;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;

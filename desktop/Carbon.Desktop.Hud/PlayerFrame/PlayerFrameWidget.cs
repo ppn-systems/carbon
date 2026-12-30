@@ -11,13 +11,13 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
+using Carbon.Desktop.VectorArt.Interface;
+using Carbon.Graphics.Batching.ArtPixels;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Progression.Config;
-using Carbon.Graphics.Batching.ArtPixels;
-using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.PlayerFrame;
 

@@ -10,13 +10,13 @@ using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Interface;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Enhancement;
 using static Carbon.Desktop.Hud.Crafting.EnhanceLayout;
 using static Carbon.Desktop.Hud.Crafting.ForgeAnvilLayout;
-using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.Crafting;
 

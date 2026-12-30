@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Progression.Actors;
-using Carbon.Maps.Building;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Interaction;
+using Carbon.Desktop.Hud.Composition;
+using Carbon.Maps.Building;
+using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Gameplay.Interaction;
 

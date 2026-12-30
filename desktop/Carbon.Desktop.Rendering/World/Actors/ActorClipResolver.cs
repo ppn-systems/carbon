@@ -2,15 +2,15 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World.Pets;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Vitals;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Abstractions.World.Pets;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Maps.Hydrology;
 using Carbon.Desktop.VectorArt.Animation.Poses;
+using Carbon.Maps.Hydrology;
 
 namespace Carbon.Desktop.Rendering.World.Actors;
 

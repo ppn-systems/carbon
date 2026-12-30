@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Ui.Controls;
-using Carbon.Desktop.Hud.ItemCells;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Economy;
 using Carbon.Items.Catalog;

@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Desktop.VectorArt.Dtos;
+using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.VectorArt.Compilation;
 

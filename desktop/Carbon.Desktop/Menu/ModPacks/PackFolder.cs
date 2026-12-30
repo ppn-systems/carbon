@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Diagnostics;
 using System.IO;
 using Carbon.Configuration.Modding;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Menu.Browsing;
 
 namespace Carbon.Desktop.Menu.ModPacks;

@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.World.Actors.Motion;
 using System;
 using System.IO;
 using System.Numerics;
 using System.Text.Json.Nodes;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Actors.Motion;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Compilation;

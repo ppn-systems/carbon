@@ -17,9 +17,6 @@ public sealed class ChunkDeltaStore
 
     internal ChunkDeltaStore(CarbonDatabase database) => _database = database;
 
-    /// <summary>Optional test hook invoked after <see cref="SaveBatchAsync"/> writes deltas.</summary>
-    internal Action<IReadOnlyList<ChunkDeltaRecord>>? AfterSaveBatchHook { get; set; }
-
     /// <summary>Loads all stored chunk delta records across all worlds.</summary>
     public Task<IReadOnlyList<ChunkDeltaRecord>> LoadAllAsync(CancellationToken ct = default)
     {
@@ -46,19 +43,7 @@ public sealed class ChunkDeltaStore
             return Task.CompletedTask;
         }
 
-        Task write = _database.WriteAsync("world_chunk_deltas", "UPSERT", deltas, WriteBatch, ct);
-        if (this.AfterSaveBatchHook is { } hook)
-        {
-            return this.AwaitAndNotifyAsync(write, deltas, hook);
-        }
-
-        return write;
-    }
-
-    private async Task AwaitAndNotifyAsync(Task write, List<ChunkDeltaRecord> deltas, Action<IReadOnlyList<ChunkDeltaRecord>> hook)
-    {
-        await write.ConfigureAwait(false);
-        hook(deltas);
+        return _database.WriteAsync(deltas, WriteBatch, ct);
     }
 
     internal static void WriteBatch(DatabaseTransaction tx, IReadOnlyList<ChunkDeltaRecord> deltas)

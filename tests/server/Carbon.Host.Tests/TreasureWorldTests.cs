@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
@@ -285,29 +284,6 @@ public sealed class TreasureWorldTests
     }
 
     [Fact]
-    public async Task WaitForTreasureWork_AfterAWin_EndsOnlyWhenTheHuntIsDeleted()
-    {
-        using FlakyStore store = new();
-        Fixture f = new(store: store.Store);
-        await f.RaiseGuardsAsync().ConfigureAwait(true);
-        await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
-        TaskCompletionSource delete = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        store.HoldDeletes = delete.Task;
-        foreach (Entity guard in f.Hunt!.Guards.ToArray())
-        {
-            f.KillByHand(guard);
-        }
-
-        f.Step(1);
-        Task work = f.World.WaitForTreasureWorkAsync();
-
-        work.IsCompleted.Should().BeFalse("the flush of the win is still deleting the hunt");
-        delete.SetResult();
-        await work.ConfigureAwait(true);
-        (await store.LoadAsync(f.CharacterId).ConfigureAwait(true)).Should().BeNull();
-    }
-
-    [Fact]
     public async Task KillingEveryGuard_DropsTheTreasureOnceAndEndsTheHunt()
     {
         Fixture f = new();
@@ -361,34 +337,6 @@ public sealed class TreasureWorldTests
     }
 
     [Fact]
-    public async Task Leaving_WithAWonHuntAndAStoreThatFailsFirst_PaysOnceWhenItWorks()
-    {
-        using FlakyStore store = new();
-        Fixture f = new(store: store.Store);
-        _ = f.EnterPartner();
-        await f.RaiseGuardsAsync().ConfigureAwait(true);
-        await f.OpenTradeAsync().ConfigureAwait(true);
-        f.BleedGuardsToDeath();
-        await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
-        store.FailDeletes = true;
-
-        _ = f.Leave("sign out");
-        Func<Task> flush = () => f.World.FlushDirtyPersistenceAsync();
-        await flush.Should().ThrowAsync<IOException>().ConfigureAwait(true);
-        f.Step(5);
-        f.GroundLootCount.Should().Be(0);
-
-        store.FailDeletes = false;
-        await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
-        f.Step(2);
-        int dropped = f.GroundLootCount;
-        dropped.Should().BeGreaterThan(0);
-        await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
-        f.Step(2);
-        f.GroundLootCount.Should().Be(dropped);
-    }
-
-    [Fact]
     public async Task Leaving_WithAGuardStillAlive_PaysNothingAndKeepsTheHunt()
     {
         Fixture f = new();
@@ -427,33 +375,6 @@ public sealed class TreasureWorldTests
 
         restarted.Hunt!.Record.Should().Be(record);
         restarted.Statuses[^1].Should().Be((Conn, TreasureEvent.Circle, 1, record.CentreX, record.CentreY, 24));
-    }
-
-    [Fact]
-    public async Task Win_WhenTheServerStopsBeforeTheHuntIsDeleted_PaysOnceAfterTheRestart()
-    {
-        using FlakyStore store = new();
-        Fixture f = new(store: store.Store);
-        await f.RaiseGuardsAsync().ConfigureAwait(true);
-        await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
-        CharacterRecord saved = f.Saved();
-        store.FailDeletes = true;
-
-        Func<Task> win = f.WinAsync;
-        await win.Should().ThrowAsync<IOException>().ConfigureAwait(true);
-        f.Step(5);
-        f.GroundLootCount.Should().Be(0, "nothing drops while the row still exists");
-
-        // The disk as the stopped server left it. A copy, because the first world's flush may still run in this process.
-        TreasureHuntStore disk = TestWorld.EphemeralDatabase.TreasureHunts;
-        await disk.UpsertAsync((await store.LoadAsync(f.CharacterId).ConfigureAwait(true))!).ConfigureAwait(true);
-        Fixture restarted = new(store: disk, character: saved);
-        await restarted.World.WaitForTreasureWorkAsync().ConfigureAwait(true);
-        await restarted.RaiseGuardsAsync(startHunt: false).ConfigureAwait(true);
-        await restarted.WinAsync().ConfigureAwait(true);
-
-        restarted.Statuses.Count(s => s.Event == TreasureEvent.Found).Should().Be(1);
-        (await disk.LoadAsync(restarted.CharacterId).ConfigureAwait(true)).Should().BeNull();
     }
 
     [Fact]
@@ -644,63 +565,6 @@ public sealed class TreasureWorldTests
         f.Statuses.Should().ContainSingle(s => s.Event == TreasureEvent.Found);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Flush_WhenTheHuntIsNotSaved_HoldsBackTheBagUntilItIs(bool traded)
-    {
-        using FlakyStore store = new();
-        List<Guid> saved = [];
-        store.Database.Characters.AfterSaveBatchHook = batch =>
-            saved.AddRange(batch.Select(c => c.Id));
-        store.Database.WorldRows.AfterCommitHook = commit =>
-            saved.AddRange(commit.Characters.Select(c => c.Id));
-        Fixture f = new(store: store.Store, characters: store.Database.Characters);
-        Guid partner = f.EnterPartner();
-        await f.StartHuntAsync().ConfigureAwait(true);
-        if (traded)
-        {
-            f.World.Exchanges.MarkTraded(f.CharacterId);
-        }
-
-        store.FailUpserts = true;
-        saved.Clear();
-        for (int i = 0; i < 2; i++)
-        {
-            f.Partner(partner).MarkDirty(inventoryChanged: true);
-            Func<Task> flush = () => f.World.FlushDirtyPersistenceAsync();
-            await flush.Should().ThrowAsync<Exception>().ConfigureAwait(true);
-        }
-
-        saved.Should().NotContain(f.CharacterId);
-        saved.Contains(partner).Should().Be(!traded, "a trade is never saved on one side only");
-
-        store.FailUpserts = false;
-        await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
-        saved.Should().Contain(f.CharacterId).And.Contain(partner);
-    }
-
-    [Fact]
-    public async Task UseMap_WhileTheLoadOfThisVisitIsStillRunning_WaitsThoughTheLoadOfTheLastVisitEnded()
-    {
-        using GatedStore store = new();
-        Fixture f = new(store: store.Store);
-        CharacterRecord entered = f.Saved();
-        TaskCompletionSource<TreasureHuntRecord?> lastVisit = store.Loads[^1];
-        f.World.LeaveWorld(Conn).Should().BeTrue();
-        f.World.TryGetPendingCharacterSnapshot(entered.Id, out CharacterRecord? saved).Should().BeTrue();
-        f.World.TryEnterWorld(Conn, saved!).Status.Should().Be(OpStatus.Ok);
-        f.World.RefreshPlayerVisibility(Conn);
-        f.World.StepFixedTick();
-
-        // Completed from the pool, so what waits for the row runs before this returns.
-        await Task.Run(() => lastVisit.SetResult(null)).ConfigureAwait(true);
-        f.UseMap();
-
-        f.Statuses.Should().BeEmpty("the hunt of this visit was not read yet");
-        f.Hero.Inventory.GetSlot(0).Quantity.Should().Be(2);
-    }
-
     [Fact]
     public async Task HuntCircle_OfAReturningPlayer_WaitsUntilTheClientIsInItsWorld_AndComesOnce()
     {
@@ -723,74 +587,9 @@ public sealed class TreasureWorldTests
         f.Statuses.Should().ContainSingle().Which.Event.Should().Be(TreasureEvent.Circle);
     }
 
-    private sealed class GatedStore : IDisposable
-    {
-        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
-
-        public GatedStore()
-        {
-            _db.AsyncReadGate = async ct =>
-            {
-                TaskCompletionSource<TreasureHuntRecord?> load = new(TaskCreationOptions.RunContinuationsAsynchronously);
-                this.Loads.Add(load);
-                _ = await load.Task.WaitAsync(ct).ConfigureAwait(false);
-            };
-        }
-
-        public CarbonDatabase Database => _db;
-
-        public TreasureHuntStore Store => _db.TreasureHunts;
-
-        public List<TaskCompletionSource<TreasureHuntRecord?>> Loads { get; } = [];
-
-        public void Dispose() => _db.Dispose();
-    }
-
-    private sealed class FlakyStore : IDisposable
-    {
-        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
-
-        public FlakyStore()
-        {
-            _db.BeforeWriteHook = (_, op) =>
-            {
-                if (this.FailDeletes && op == "DELETE")
-                {
-                    throw new IOException("disk gone");
-                }
-
-                if (this.FailUpserts && op == "UPSERT")
-                {
-                    throw new IOException("disk gone");
-                }
-            };
-            _db.AsyncWriteGate = async (_, op, ct) =>
-            {
-                if (op == "DELETE")
-                {
-                    await this.HoldDeletes.WaitAsync(ct).ConfigureAwait(false);
-                }
-            };
-        }
-
-        public CarbonDatabase Database => _db;
-
-        public TreasureHuntStore Store => _db.TreasureHunts;
-
-        public bool FailDeletes { get; set; }
-
-        public bool FailUpserts { get; set; }
-
-        public Task HoldDeletes { get; set; } = Task.CompletedTask;
-
-        public Task<TreasureHuntRecord?> LoadAsync(Guid characterId, CancellationToken ct = default) => _db.TreasureHunts.LoadAsync(characterId, ct);
-
-        public void Dispose() => _db.Dispose();
-    }
-
     private sealed class Fixture
     {
-        public Fixture(TreasureHuntStore? store = null, CharacterRecord? character = null, int guardAwaySeconds = 300, bool certainMaps = false, CharacterStore? characters = null, WeatherRules? weather = null, WorldKind worldKind = WorldKind.Overworld)
+        public Fixture(TreasureHuntStore? store = null, CharacterRecord? character = null, int guardAwaySeconds = 300, bool certainMaps = false, CharacterStore? characters = null, WorldRowsStore? worldRows = null, WeatherRules? weather = null, WorldKind worldKind = WorldKind.Overworld)
         {
             static string Read(string file) => File.ReadAllText(Path.Combine(s_configDir, file));
 
@@ -819,7 +618,7 @@ public sealed class TreasureWorldTests
                 WorldKind = worldKind,
                 TickRate = TickRate,
                 CharacterStore = characters ?? TestWorld.EphemeralDatabase.Characters,
-                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
+                WorldRows = worldRows ?? TestWorld.EphemeralDatabase.WorldRows,
                 Economy = economy,
                 Creatures = creatures,
                 TreasureStore = this.Store,

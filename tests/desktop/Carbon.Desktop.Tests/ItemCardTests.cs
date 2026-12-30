@@ -1,14 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Items.Inventory;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Items.Exchange;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Items.Traders;
 using Carbon.Desktop.Abstractions.Auction;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Social;

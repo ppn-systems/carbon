@@ -6,13 +6,13 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
+using Carbon.Desktop.VectorArt.Interface;
 using Carbon.Graphics.Animation.Directions;
+using Carbon.Graphics.Batching.ArtPixels;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Items.Containers;
 using Carbon.Items.Enhancement;
-using Carbon.Graphics.Batching.ArtPixels;
-using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.Inventory;
 

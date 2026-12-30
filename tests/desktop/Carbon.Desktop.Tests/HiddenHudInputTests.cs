@@ -1,14 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Tests.Fakes;
 using System;
-using Carbon.Configuration.Modding;
 using System.Collections.Generic;
 using System.IO;
-using System.Reflection;
 using System.Numerics;
+using System.Reflection;
+using Carbon.Configuration.Modding;
 using Carbon.Contracts.Entities.Death;
 using Carbon.Contracts.Social.GuildWars;
 using Carbon.Desktop.Abstractions.Localization;
@@ -16,10 +13,13 @@ using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.GuildWars;
 using Carbon.Desktop.Hud.Banners;
+using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Composition;
+using Carbon.Desktop.Hud.GuildWars;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Scenes;
-using Carbon.Desktop.Hud.GuildWars;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using NSubstitute;

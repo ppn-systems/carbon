@@ -4,9 +4,9 @@ using System;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Desktop.Hud.Mail;
 
 namespace Carbon.Desktop.Hud.Elements;
 

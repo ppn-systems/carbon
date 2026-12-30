@@ -14,8 +14,8 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks.Balloons;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Worlds;
-using FluentAssertions;
 using Carbon.Progression.Actors;
+using FluentAssertions;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;

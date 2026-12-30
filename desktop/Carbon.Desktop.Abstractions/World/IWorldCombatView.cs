@@ -3,9 +3,9 @@
 using System.Collections.Generic;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common.Characters;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Simulation.ECS;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Abstractions.World;
 

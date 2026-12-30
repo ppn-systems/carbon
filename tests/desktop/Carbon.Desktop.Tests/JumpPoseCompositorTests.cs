@@ -4,9 +4,9 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Poses;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.VectorArt.Animation.Poses;
 
 namespace Carbon.Desktop.Tests;
 

@@ -1,14 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Numerics;
 using System;
-using Carbon.Graphics.Batching.Common;
-using Carbon.Desktop.Hud.Social;
+using System.Numerics;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Parties;
+using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.Targeting;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 
 namespace Carbon.Desktop.Hud.Elements;

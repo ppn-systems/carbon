@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Gameplay.Input;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Items.Traders;
@@ -10,6 +9,7 @@ using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Abstractions.World.Treasure;
+using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Treasure;
 using Carbon.Desktop.Hud.Auction;
 using Carbon.Desktop.Hud.Composition;

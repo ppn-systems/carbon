@@ -1,18 +1,21 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
-using System.Threading;
 using System.Linq;
 using System.Numerics;
 using System.Text.Json.Nodes;
+using System.Threading;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Audio;
+using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Audio;
 using Carbon.Graphics.Audio.Backend;
@@ -20,13 +23,10 @@ using Carbon.Graphics.Audio.Catalog;
 using Carbon.Graphics.Audio.Decoding;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
-using Carbon.Testing;
 using Carbon.Maps.Props;
-using System.Collections.Generic;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Hud.Settings;
 
 namespace Carbon.Desktop.Tests;
 

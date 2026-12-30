@@ -48,7 +48,7 @@ public sealed class AuctionStore
             return Task.CompletedTask;
         }
 
-        return _database.WriteAsync("auction_listings", "UPDATE", nowUnixMs, static (tx, now) =>
+        return _database.WriteAsync(nowUnixMs, static (tx, now) =>
         {
             TableSet<long, AuctionListing> listings = tx.Table<long, AuctionListing>();
             TableSet<long, AuctionClaim> claims = tx.Table<long, AuctionClaim>();
@@ -203,10 +203,8 @@ public sealed class AuctionStore
 
     /// <summary>Deletes closed listings and collected claims older than <paramref name="finishedBeforeUnixMs"/>.</summary>
     public Task SweepAsync(long finishedBeforeUnixMs, CancellationToken ct = default) =>
-        _database.WriteAsync("auction_listings", "DELETE", (db: _database, finishedBeforeUnixMs), static (tx, state) =>
+        _database.WriteAsync(finishedBeforeUnixMs, static (tx, before) =>
         {
-            state.db.ThrowIfTableBlocked("auction_claims", "DELETE");
-            long before = state.finishedBeforeUnixMs;
             TableSet<long, AuctionListing> listings = tx.Table<long, AuctionListing>();
             for (byte s = StateSold; s <= StateCancelled; s++)
             {
@@ -238,26 +236,9 @@ public sealed class AuctionStore
     {
         ArgumentNullException.ThrowIfNull(commit);
 
-        return _database.WriteAsync("auction_listings", "COMMIT", (store: this, commit), static (tx, state) =>
+        return _database.WriteAsync((store: this, commit), static (tx, state) =>
         {
             AuctionCommit c = state.commit;
-            state.store._database.ThrowIfTableBlocked(
-                c.Kind == AuctionRequestKind.Claim ? "auction_claims" : "auction_listings",
-                c.Kind == AuctionRequestKind.Create ? "INSERT" : "UPDATE");
-            if (c.Kind == AuctionRequestKind.Buy && c.SellerProceeds > 0L)
-            {
-                state.store._database.ThrowIfTableBlocked("auction_claims", "INSERT");
-            }
-
-            if (c.Kind == AuctionRequestKind.Cancel)
-            {
-                state.store._database.ThrowIfTableBlocked("auction_claims", "INSERT");
-            }
-
-            if (c.Character is not null)
-            {
-                state.store._database.ThrowIfTableBlocked("characters", "UPDATE");
-            }
 
             TableSet<long, AuctionListing> listings = tx.Table<long, AuctionListing>();
             TableSet<long, AuctionClaim> claims = tx.Table<long, AuctionClaim>();

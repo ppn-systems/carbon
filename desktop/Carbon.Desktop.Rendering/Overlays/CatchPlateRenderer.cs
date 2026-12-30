@@ -3,8 +3,9 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Adventures.Fishing;
-using Carbon.Desktop.Abstractions.World.Fishing;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Fishing;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Fishing;
@@ -16,7 +17,6 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Definitions;
-using Carbon.Desktop.Abstractions.Localization;
 
 namespace Carbon.Desktop.Rendering.Overlays;
 

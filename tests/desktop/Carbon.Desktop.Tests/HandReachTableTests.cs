@@ -54,7 +54,6 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -196,6 +195,7 @@ public sealed class HandReachTableTests
         private readonly int _x;
         private readonly int _y;
         private readonly ReplicatedWorld _replicated;
+        private readonly CarbonDatabase _db;
 
         public Scene(Between between)
         {
@@ -203,14 +203,14 @@ public sealed class HandReachTableTests
             _economy = GameEconomy.LoadFromDirectory(config);
             _rules = FarmingRules.LoadFromJson(File.ReadAllText(Path.Combine(config, "farming.json")));
             GameplayEntropy entropy = new(GameplayKey.FromBytes([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]), bootSalt: 1UL, tickRate: 30);
-            Carbon.Application.Data.CarbonDatabase db = Carbon.Application.Data.CarbonDatabase.CreateInMemory();
+            _db = CarbonDatabase.CreateInMemory();
             _world = TestWorld.Create(_sinks, d => (d with
             {
                 Economy = _economy,
-                FarmPlots = db.FarmPlots,
+                FarmPlots = _db.FarmPlots,
                 Farming = _rules,
                 FarmingOdds = FarmingRules.LoadOdds(File.ReadAllText(Path.Combine(config, "farming_odds.json"))),
-            }).WithBounties(db.Bounties, entropy, BountyBoardPolicy.Default));
+            }).WithBounties(_db.Bounties, entropy, BountyBoardPolicy.Default));
 
             Vector2 spawn = _world.DefaultSpawnWorldPosition;
             CharacterRecord hero = new(
@@ -233,7 +233,11 @@ public sealed class HandReachTableTests
 
         public StationSession Stations { get; }
 
-        public void Dispose() => _session.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        public void Dispose()
+        {
+            _session.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            _db.Dispose();
+        }
 
         private PlayerState Hero
         {

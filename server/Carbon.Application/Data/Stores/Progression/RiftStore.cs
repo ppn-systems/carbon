@@ -28,7 +28,7 @@ public sealed class RiftStore
 
     /// <summary>Saves rift progress monotonically so a late write never lowers best tier or daily reward count.</summary>
     public Task SaveAsync(Guid characterId, RiftProgressRecord progress, CancellationToken ct = default) =>
-        _database.WriteAsync("rift_progress", "UPSERT", (characterId, progress), static (tx, state) =>
+        _database.WriteAsync((characterId, progress), static (tx, state) =>
         {
             TableSet<Guid, RiftProgress> table = tx.Table<Guid, RiftProgress>();
             if (!table.TryFindByKey(state.characterId, out RiftProgress row))

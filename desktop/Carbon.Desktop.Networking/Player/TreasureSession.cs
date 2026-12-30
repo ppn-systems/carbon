@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Diagnostics.CodeAnalysis;
 using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Adventures.Treasure.C2S;
 using Carbon.Contracts.Adventures.Treasure.S2C;

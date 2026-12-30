@@ -1,21 +1,21 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Hud.ItemCells;
-using Carbon.Desktop.Hud.Minimap;
-using Carbon.Maps.Landmarks.Outposts;
 using System.Globalization;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Commands;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Contracts.Social.Parties;
-using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Chat.Autocomplete;
+using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Festivals;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Hud.Minimap;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Maps.Landmarks.Outposts;
 
 namespace Carbon.Desktop.Hud.Chat;
 

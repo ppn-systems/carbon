@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Rendering.World.Actors.Motion;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.World.Actors.Motion;
 using Carbon.Desktop.VectorArt.Animation;
 
 namespace Carbon.Desktop.Rendering.World.Actors;

@@ -4,13 +4,13 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Streaming;
-using Carbon.Contracts.Common.Worlds;
 
 namespace Carbon.Desktop.Rendering.World.Structures;
 

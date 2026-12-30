@@ -46,7 +46,7 @@ public sealed class AccountStore
     public Task<bool> TryCreateAsync(AccountRecord account, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(account);
-        return _database.WriteAsync("accounts", "INSERT", account, static (tx, acc) =>
+        return _database.WriteAsync(account, static (tx, acc) =>
         {
             TableSet<Guid, Account> table = tx.Table<Guid, Account>();
             if (table.TryFindByUniqueIndex(Account.IndexByNormalizedUsername, acc.NormalizedUsername, out _) ||
@@ -71,7 +71,7 @@ public sealed class AccountStore
 
     /// <summary>Updates the ban flag for <paramref name="accountId"/>.</summary>
     public Task<bool> SetBannedAsync(Guid accountId, bool isBanned, CancellationToken ct = default) =>
-        _database.WriteAsync("accounts", "UPDATE", (accountId, isBanned), static (tx, state) =>
+        _database.WriteAsync((accountId, isBanned), static (tx, state) =>
         {
             TableSet<Guid, Account> table = tx.Table<Guid, Account>();
             if (!table.TryFindByKey(state.accountId, out Account row))
@@ -87,7 +87,7 @@ public sealed class AccountStore
     public Task<bool> SetRoleAsync(Guid accountId, string roleId, CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(roleId);
-        return _database.WriteAsync("accounts", "UPDATE", (accountId, roleId: roleId.Trim()), static (tx, state) =>
+        return _database.WriteAsync((accountId, roleId: roleId.Trim()), static (tx, state) =>
         {
             TableSet<Guid, Account> table = tx.Table<Guid, Account>();
             if (!table.TryFindByKey(state.accountId, out Account row))
@@ -107,9 +107,8 @@ public sealed class AccountStore
         ArgumentNullException.ThrowIfNull(expected);
         ArgumentNullException.ThrowIfNull(verifier);
 
-        return _database.WriteAsync("accounts", "UPDATE", (db: _database, accountId, expected: expected.Stored, next: verifier.Stored), static (tx, state) =>
+        return _database.WriteAsync((accountId, expected: expected.Stored, next: verifier.Stored), static (tx, state) =>
         {
-            state.db.ThrowIfTableBlocked("remember_tokens", "DELETE");
             TableSet<Guid, Account> accounts = tx.Table<Guid, Account>();
             if (!accounts.TryFindByKey(state.accountId, out Account row) ||
                 !string.Equals(row.PasswordVerifier, state.expected, StringComparison.Ordinal))
@@ -131,7 +130,7 @@ public sealed class AccountStore
         ArgumentNullException.ThrowIfNull(expected);
         ArgumentNullException.ThrowIfNull(renewed);
 
-        return _database.WriteAsync("accounts", "UPDATE", (accountId, expected: expected.Stored, next: renewed.Stored), static (tx, state) =>
+        return _database.WriteAsync((accountId, expected: expected.Stored, next: renewed.Stored), static (tx, state) =>
         {
             TableSet<Guid, Account> accounts = tx.Table<Guid, Account>();
             if (!accounts.TryFindByKey(state.accountId, out Account row) ||

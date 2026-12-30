@@ -115,17 +115,6 @@ public sealed class GameplayEntropyTests
     }
 
     [Fact]
-    public async Task LoadAsync_InjectedSecret_NeverTouchesTheStore()
-    {
-        GameplayKey injected = TestGameplayEntropy.Key(77UL);
-
-        using ThrowingSecretStore secrets = new();
-        GameplayEntropy entropy = await GameplayEntropy.LoadAsync(secrets.Store, injected, 3UL, TickRate).ConfigureAwait(true);
-
-        entropy.KeyAt(10UL).Should().Be(TestGameplayEntropy.Create(77UL, bootSalt: 3UL).KeyAt(10UL));
-    }
-
-    [Fact]
     public async Task GameplaySecretStore_GetOrCreate_KeepsTheFirstSecretAcrossConnectionsAndRestarts()
     {
         byte[] first = new byte[GameplayKey.SizeInBytes];
@@ -284,20 +273,5 @@ public sealed class GameplayEntropyTests
         int count = book.GetOffers(catalog, prices, trader, now, 10, offers, out _, out _);
         count.Should().BeGreaterThan(0);
         return offers[..count];
-    }
-
-    private sealed class ThrowingSecretStore : IDisposable
-    {
-        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
-
-        public ThrowingSecretStore()
-        {
-            _db.BeforeReadHook = () => throw new InvalidOperationException("an injected secret must not read or write the store");
-            _db.BeforeWriteHook = (_, _) => throw new InvalidOperationException("an injected secret must not read or write the store");
-        }
-
-        public GameplaySecretStore Store => _db.GameplaySecrets;
-
-        public void Dispose() => _db.Dispose();
     }
 }

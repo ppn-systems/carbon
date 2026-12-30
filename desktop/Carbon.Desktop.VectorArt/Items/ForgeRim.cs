@@ -2,9 +2,9 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.VectorArt.Items;
 

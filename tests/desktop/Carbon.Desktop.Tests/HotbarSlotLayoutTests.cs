@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.ItemCells;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using FluentAssertions;

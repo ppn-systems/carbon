@@ -1,15 +1,15 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Rendering.World.Actors.Motion;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Actors.Motion;
+using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Poses;
+using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Graphics.Batching.Common;
-using Carbon.Desktop.VectorArt.Animation.Poses;
-using Carbon.Desktop.Rendering.World.Actors;
 
 namespace Carbon.Desktop.Tests;
 

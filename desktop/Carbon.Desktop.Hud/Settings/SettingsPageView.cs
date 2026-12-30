@@ -3,10 +3,10 @@
 using System.Numerics;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Skin;
-using Carbon.Graphics.Windowing.Input;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Graphics.Windowing.Input;
 
 namespace Carbon.Desktop.Hud.Settings;
 

@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Localization;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Desktop.Abstractions.Identity;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Graphics.Windowing.Input;

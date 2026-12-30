@@ -4,13 +4,13 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Bosses;
 using Carbon.Desktop.Hud.Clock;
 using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Desktop.Hud.StatusEffects;
 using Carbon.Desktop.Hud.Treasure;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Desktop.Hud.Inventory;
 
 namespace Carbon.Desktop.Hud.Elements;
 

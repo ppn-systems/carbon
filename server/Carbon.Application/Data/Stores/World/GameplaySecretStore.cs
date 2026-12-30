@@ -24,7 +24,7 @@ public sealed class GameplaySecretStore
         }
 
         byte[] candidateBytes = candidate.ToArray();
-        return _database.WriteAsync("gameplay_secret", "INSERT", candidateBytes, static (tx, secret) =>
+        return _database.WriteAsync(candidateBytes, static (tx, secret) =>
         {
             TableSet<int, GameplaySecret> table = tx.Table<int, GameplaySecret>();
             if (table.TryFindByKey(1, out GameplaySecret existing))

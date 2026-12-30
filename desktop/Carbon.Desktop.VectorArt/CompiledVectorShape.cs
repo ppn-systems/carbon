@@ -3,8 +3,8 @@
 using System.Numerics;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.VectorArt;
 

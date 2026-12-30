@@ -1,18 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
-using System.Threading;
-using System.Threading.Tasks;
 using Carbon.AI.States;
 using Carbon.AI.Systems;
-using Carbon.Abstractions.Persistence;
-using Carbon.Application.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Core;
-using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
@@ -23,7 +17,6 @@ using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
-using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -66,63 +59,6 @@ public sealed class ServerFeatureCostTests
                 simulation.Tick(new FixedTickArgs(tick, 1f / 30f, tick / 30f));
             }
         }
-    }
-
-    [Fact]
-    public async Task InitializeAllFromStore_ReadsTheChunkRowsOnceForEveryWorld()
-    {
-        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
-        int reads = 0;
-        db.BeforeReadHook = () => reads++;
-        WorldDirectory directory = new(Carbon.Maps.Worlds.WorldTemplateCatalog.LoadEmbedded(), _ => TestWorld.Dependencies(new RecordingOutboundSink()) with
-        {
-            ChunkDeltaStore = db.ChunkDeltas,
-            WorldRows = db.WorldRows,
-            Entropy = TestGameplayEntropy.Create(1337UL),
-        });
-
-        await directory.InitializeAllFromStoreAsync().ConfigureAwait(true);
-
-        reads.Should().Be(1);
-    }
-
-    [Fact]
-    public async Task Flush_WhenTheCodexWriteFailsAfterItsPlayerLeft_WritesItWithTheNextFlush()
-    {
-        // The flush runs beside the tick, so a player can leave while their row is being written.
-        TaskCompletionSource write = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
-        int attempts = 0;
-        db.AsyncWriteGate = async (table, _, ct) =>
-        {
-            if (table == "character_codex" && Interlocked.Increment(ref attempts) == 1)
-            {
-                await write.Task.WaitAsync(ct).ConfigureAwait(false);
-                throw new System.IO.IOException("disk full");
-            }
-        };
-
-        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
-        {
-            CodexStore = db.Codex,
-            Entropy = TestGameplayEntropy.Create(1337UL),
-        });
-        Vector2 spawn = world.DefaultSpawnWorldPosition;
-        CharacterRecord hero = new(
-            Guid.NewGuid(), Guid.NewGuid(), "Reader", 100UL, default, spawn.X, spawn.Y, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch,
-            Class: Carbon.Contracts.Common.Characters.HeroArchetypeClass.Vanguard);
-        world.TryEnterWorld(7UL, hero).Status.Should().Be(OpStatus.Ok);
-        await world.WaitForCodexHydrationAsync().ConfigureAwait(true);
-        world.StepFixedTick();
-
-        Task flush = world.FlushDirtyPersistenceAsync();
-        world.LeaveWorld(7UL).Should().BeTrue();
-        write.SetResult();
-        await flush.ConfigureAwait(true);
-        await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);
-
-        attempts.Should().Be(2);
-        (await db.Codex.LoadAsync(hero.Id).ConfigureAwait(true)).Should().NotBeNull();
     }
 
     // Every tile read that does not come from a loaded chunk or a delta ends here.

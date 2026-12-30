@@ -48,6 +48,7 @@ internal sealed class QuestWorldFixture
         TestSinks? sink = null,
         QuestCatalog? quests = null,
         CharacterStore? characters = null,
+        WorldRowsStore? worldRows = null,
         string worldId = "overworld",
         GameEconomy? economy = null,
         CharacterQuest quest = default)
@@ -58,7 +59,7 @@ internal sealed class QuestWorldFixture
         {
             TileSize = TileSize,
             CharacterStore = characters ?? TestWorld.EphemeralDatabase.Characters,
-            WorldRows = characters?.Database.WorldRows ?? TestWorld.EphemeralDatabase.WorldRows,
+            WorldRows = worldRows ?? TestWorld.EphemeralDatabase.WorldRows,
             Quests = quests ?? d.Quests,
             WorldId = worldId,
             WorldKind = worldId == "skyhaven" ? WorldKind.TownHub : WorldKind.Overworld,

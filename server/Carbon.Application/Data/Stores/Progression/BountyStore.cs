@@ -18,8 +18,6 @@ public sealed class BountyStore
 
     internal BountyStore(CarbonDatabase database) => _database = database;
 
-    internal CarbonDatabase Database => _database;
-
     /// <summary>Loads the bounty board state for <paramref name="characterId"/>.</summary>
     public Task<BountyBoardState?> LoadBoardAsync(Guid characterId, CancellationToken ct = default)
     {
@@ -50,12 +48,12 @@ public sealed class BountyStore
             return Task.CompletedTask;
         }
 
-        return _database.WriteAsync("bounty_boards", "UPSERT", boards, WriteBatch, ct);
+        return _database.WriteAsync(boards, WriteBatch, ct);
     }
 
     /// <summary>Removes stored boards that hold no active contract.</summary>
     public Task ForgetBoardsWithoutContractAsync(CancellationToken ct = default) =>
-        _database.WriteAsync("bounty_boards", "DELETE", static tx =>
+        _database.WriteAsync(static tx =>
             _ = tx.Table<Guid, BountyBoard>().ExecuteDelete(static (in row) => !row.SlotIndex.HasValue), ct);
 
     internal static void WriteBatch(DatabaseTransaction tx, IReadOnlyList<BountyBoardRecord> boards)

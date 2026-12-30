@@ -1,21 +1,21 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Tests.Fakes;
-using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
-using System.Diagnostics;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Testing;
-using Carbon.Application.Data;
-using Carbon.Contracts.Common.Characters;
+using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
+using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Maps.Building;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Economy;
 using Carbon.Items.Containers;
 using Carbon.Progression.Characters;
+using Carbon.Testing;
 using FluentAssertions;
 
 namespace Carbon.Desktop.Tests.Live;
@@ -71,11 +71,13 @@ internal sealed class LiveWorld : IAsyncDisposable
 
     public GameEconomy Economy => _server.Economy;
 
-    public static async Task<LiveWorld> StartAsync(Action<CarbonDatabase>? configureDatabase = null)
+    public CarbonDatabase Database => _server.Database;
+
+    public static async Task<LiveWorld> StartAsync()
     {
         // Here and not in LiveServer: a test that brings limits of its own starts the server alone.
         RequestLimits.ApplyTheHosts();
-        return new(await LiveServer.StartAsync(configureDatabase).ConfigureAwait(true));
+        return new(await LiveServer.StartAsync().ConfigureAwait(true));
     }
 
     public LiveServer Server => _server;

@@ -5,10 +5,10 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.World;
+using Carbon.Application.Data.Stores.Economy;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Economy.Auction;
 using Carbon.Economy.Config;
-using Carbon.Application.Data.Stores.Economy;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.Auction;

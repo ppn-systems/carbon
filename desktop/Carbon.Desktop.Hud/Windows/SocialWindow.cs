@@ -1,18 +1,18 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Ui.Controls;
-using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Social.Guilds;
 using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Social;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Social.Guilds;
 
 namespace Carbon.Desktop.Hud.Windows;
 

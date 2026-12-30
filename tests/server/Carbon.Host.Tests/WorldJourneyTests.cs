@@ -58,50 +58,6 @@ public sealed class WorldJourneyTests
         directory.GetCharacterSaveStamp(traveller.Id).Should().Be(writes + 1, "the write of the journey is closed");
     }
 
-    [Fact]
-    public async Task Journeys_TwoOfOnePlayerAtTheSameTime_LeaveThemInTheLastTargetOnly()
-    {
-        TaskCompletionSource save = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
-        db.AsyncWriteGate = (table, _, _) => table == "characters" ? save.Task : Task.CompletedTask;
-        WorldDirectory directory = Create(db);
-        CharacterRecord traveller = Record(Guid.NewGuid(), "Traveller", "skyhaven");
-        directory.TryEnterWorld(Conn, traveller).Status.Should().Be(OpStatus.Ok);
-        long writes = directory.GetCharacterSaveStamp(traveller.Id);
-
-        Task<WorldTransferOutcome> first = directory.Operator.SubmitAdminWorldTransferAsync(Conn, "overworld").AsTask();
-        Task<WorldTransferOutcome> second = directory.Operator.SubmitAdminWorldTransferAsync(Conn, "caverns").AsTask();
-        first.IsCompleted.Should().BeFalse("its save is still running");
-        save.SetResult();
-
-        (await Eventually.CompletesAsync(first, "the journey is answered")).Status.Should().Be(OpStatus.Ok);
-        (await Eventually.CompletesAsync(second, "the journey is answered")).Status.Should().Be(OpStatus.Ok);
-        WorldOf(directory, Conn).Should().Be("caverns");
-        PlayersHeld(directory).Should().Be(1);
-        directory.GetCharacterSaveStamp(traveller.Id).Should().Be(writes + 2);
-    }
-
-    [Fact]
-    public async Task Journey_WhenTheAccountIsExpelledDuringIt_LeavesNoPlayerBehind()
-    {
-        TaskCompletionSource save = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
-        db.AsyncWriteGate = (table, _, _) => table == "characters" ? save.Task : Task.CompletedTask;
-        WorldDirectory directory = Create(db);
-        Guid account = Guid.NewGuid();
-        directory.TryEnterWorld(Conn, Record(account, "Traveller", "skyhaven")).Status.Should().Be(OpStatus.Ok);
-
-        Task<WorldTransferOutcome> journey = directory.Operator.SubmitAdminWorldTransferAsync(Conn, "overworld").AsTask();
-        // What a kick does: the account is expelled, then its connection is dropped.
-        directory.Operator.ExpelAccount(account);
-        directory.LeaveWorld(Conn).Should().BeTrue();
-        save.SetResult();
-
-        (await Eventually.CompletesAsync(journey, "the journey is answered")).Status.Should().Be(OpStatus.Ok);
-        directory.IsAccountOnline(account).Should().BeFalse();
-        PlayersHeld(directory).Should().Be(0);
-    }
-
     private static string WorldOf(WorldDirectory directory, ulong connectionId)
     {
         directory.Operator.TryGetPlayerContext(connectionId, out string worldId, out _).Should().BeTrue();

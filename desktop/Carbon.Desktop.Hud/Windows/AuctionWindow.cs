@@ -1,20 +1,20 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Common;
-using Carbon.Graphics.Windowing.Input;
-using Carbon.Desktop.Ui.Controls;
-using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Auctions;
-using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.Auction;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Auction;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Graphics.Windowing.Input;
 using Carbon.Maps.Building;
 using Carbon.Progression.Actors;
 

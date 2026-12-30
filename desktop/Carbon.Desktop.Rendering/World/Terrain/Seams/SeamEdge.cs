@@ -1,8 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Maps.Biomes;
-
 using Carbon.Desktop.Rendering.World.Terrain.Shores;
+using Carbon.Maps.Biomes;
 
 namespace Carbon.Desktop.Rendering.World.Terrain.Seams;
 

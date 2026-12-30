@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Rift;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Rift;
 using FluentAssertions;

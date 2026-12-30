@@ -1,18 +1,18 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.Elements;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Maps.Building;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.Land;
+using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
@@ -22,10 +22,10 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
+using Carbon.Progression.Actors;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Tests;
 

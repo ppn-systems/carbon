@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Common;
-using Carbon.Graphics.Fonts.Rendering;
 using System;
 using System.Numerics;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Layout;
+using Carbon.Graphics.Fonts.Rendering;
 
 namespace Carbon.Desktop.Hud.Auction;
 

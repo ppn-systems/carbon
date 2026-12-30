@@ -18,8 +18,7 @@ public sealed class BagRefillLiveTests
     [Fact]
     public async Task Reconnect_WhoseBagRequestGetsNoAnswer_KeepsTheBagAndAsksAgainUntilItHasIt()
     {
-        CharacterStoreSpy? store = null;
-        LiveWorld live = await LiveWorld.StartAsync(inner => store = new CharacterStoreSpy(inner)).ConfigureAwait(true);
+        LiveWorld live = await LiveWorld.StartAsync().ConfigureAwait(true);
         await using (live.ConfigureAwait(true))
         {
             uint log = live.Item("wood_log");
@@ -36,10 +35,11 @@ public sealed class BagRefillLiveTests
 
             // What the server holds changes while the client is away.
             await live.Worlds.FlushDirtyPersistenceAsync().ConfigureAwait(true);
-            CharacterRecord record = store!.LastSaved!;
+            Carbon.Abstractions.Persistence.AccountRecord? account = await live.Database.Accounts.FindByUsernameAsync("alice").ConfigureAwait(true);
+            CharacterRecord record = (await live.Database.Characters.ListByAccountAsync(account!.Id).ConfigureAwait(true))[0];
             InventoryContainer changed = new(PlayerInventoryLayout.TotalCapacity);
             changed.SetSlot(3, new ItemSlot(stone, 2));
-            await store.SaveBatchAsync([record with { InventoryBlob = InventoryBinaryCodec.Serialize(changed) }]).ConfigureAwait(true);
+            await live.Database.Characters.SaveBatchAsync([record with { InventoryBlob = InventoryBinaryCodec.Serialize(changed) }]).ConfigureAwait(true);
 
             await live.UntilAsync(() => requests == 1, "the client is back and asks for its bag").ConfigureAwait(true);
             hero.Count(log).Should().Be(7, "the old bag stays until a whole list has arrived");

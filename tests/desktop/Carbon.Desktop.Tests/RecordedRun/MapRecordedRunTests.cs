@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -15,6 +13,8 @@ using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Items.Inventory.S2C;
+using Carbon.Contracts.Maps.Building;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Core;

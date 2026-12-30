@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Diagnostics.CodeAnalysis;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Shrines;

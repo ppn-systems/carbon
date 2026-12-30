@@ -28,7 +28,7 @@ public sealed class TowerStore
 
     /// <summary>Records the highest cleared floor monotonically.</summary>
     public Task SaveHighestFloorAsync(Guid characterId, int floor, CancellationToken ct = default) =>
-        _database.WriteAsync("tower_progress", "UPSERT", (characterId, floor), static (tx, state) =>
+        _database.WriteAsync((characterId, floor), static (tx, state) =>
         {
             TableSet<Guid, TowerProgress> table = tx.Table<Guid, TowerProgress>();
             if (table.TryFindByKey(state.characterId, out TowerProgress row))
@@ -53,7 +53,7 @@ public sealed class TowerStore
 
     /// <summary>Atomically claims a weekly milestone bit if not yet claimed for <paramref name="week"/>.</summary>
     public Task<bool> TryClaimAsync(Guid characterId, int week, int milestoneBit, CancellationToken ct = default) =>
-        _database.WriteAsync("tower_progress", "UPDATE", (characterId, week, milestoneBit), static (tx, state) =>
+        _database.WriteAsync((characterId, week, milestoneBit), static (tx, state) =>
         {
             TableSet<Guid, TowerProgress> table = tx.Table<Guid, TowerProgress>();
             if (!table.TryFindByKey(state.characterId, out TowerProgress row))
@@ -86,7 +86,7 @@ public sealed class TowerStore
 
     /// <summary>Releases a milestone bit when a claim roll-back occurs.</summary>
     public Task ReleaseClaimAsync(Guid characterId, int week, int milestoneBit, CancellationToken ct = default) =>
-        _database.WriteAsync("tower_progress", "UPDATE", (characterId, week, milestoneBit), static (tx, state) =>
+        _database.WriteAsync((characterId, week, milestoneBit), static (tx, state) =>
         {
             TableSet<Guid, TowerProgress> table = tx.Table<Guid, TowerProgress>();
             if (table.TryFindByKey(state.characterId, out TowerProgress row) && row.Week == state.week)

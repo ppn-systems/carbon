@@ -5,20 +5,20 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Rendering.Composition;
-using FluentAssertions;
-using Xunit;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.Rendering.Composition;
 using Carbon.Desktop.Scenes;
+using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Graphics.Fonts.TrueType;
 using Carbon.Prediction.Reconciliation;
 using Carbon.Progression.Skills;
-using Carbon.Desktop.VectorArt.Compilation;
+using FluentAssertions;
+using Xunit;
 
 namespace Carbon.Desktop.Tests;
 

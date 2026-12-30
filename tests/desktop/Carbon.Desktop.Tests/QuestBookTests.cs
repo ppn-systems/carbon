@@ -1,26 +1,26 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Tests.Fakes;
 using System.Linq;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Quests;
+using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Composition;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Fonts.Atlases;
+using Carbon.Graphics.Fonts.Model;
+using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.OpenGL.Textures;
-using Carbon.Graphics.Fonts.Atlases;
-using Carbon.Graphics.Fonts.Model;
-using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Progression.Quests;
 using Carbon.Testing;
 using FluentAssertions;

@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Host.Networking.Sinks;
-using Carbon.Desktop.Tests.Fakes;
 using System;
 using Carbon.Abstractions.Auction;
 using Carbon.Contracts.Items.Auctions.S2C;
 using Carbon.Desktop.Networking.Auction;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Host.Networking.Sinks;
 using Carbon.Items.Containers;
 using Xunit;
 

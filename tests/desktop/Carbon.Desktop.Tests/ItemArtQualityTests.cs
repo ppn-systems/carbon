@@ -7,10 +7,10 @@ using System.Linq;
 using System.Text.Json;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Items.Catalog;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.Hud.ItemCells;
 
 namespace Carbon.Desktop.Tests;
 

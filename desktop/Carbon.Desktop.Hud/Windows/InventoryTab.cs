@@ -1,17 +1,17 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Ui.Controls;
-using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Desktop.VectorArt.Items;
 using Carbon.Items.Definitions;
 
 namespace Carbon.Desktop.Hud.Windows;

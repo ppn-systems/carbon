@@ -1,18 +1,18 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Ui.Menu.Widgets;
 using System;
-using Carbon.Desktop.Abstractions.Session;
-using Silk.NET.Input;
-using Carbon.Graphics.Windowing.Abstractions;
-using Carbon.Graphics.Windowing.Input;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Graphics.Windowing.Abstractions;
+using Carbon.Graphics.Windowing.Input;
+using Silk.NET.Input;
 
 namespace Carbon.Desktop.Hud.Windows;
 

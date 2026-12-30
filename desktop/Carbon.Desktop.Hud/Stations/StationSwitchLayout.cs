@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Ui.Skin;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Economy.Vendor;
+using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Stations;
 

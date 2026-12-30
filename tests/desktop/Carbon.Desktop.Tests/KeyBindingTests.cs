@@ -1,8 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Menu;
-using Carbon.Desktop.Ui.Skin;
-using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -12,9 +9,12 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Input;
+using Carbon.Desktop.Menu;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Configuration;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
 using NSubstitute;

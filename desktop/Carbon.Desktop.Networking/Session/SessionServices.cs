@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Hud;
@@ -26,7 +27,6 @@ using Carbon.Desktop.Networking.World;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Structures;
 using Nalix.SDK.Transport;
-using System;
 
 namespace Carbon.Desktop.Networking.Session;
 

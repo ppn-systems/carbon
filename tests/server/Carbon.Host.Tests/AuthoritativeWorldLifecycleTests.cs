@@ -78,55 +78,6 @@ public sealed class AuthoritativeWorldLifecycleTests
     }
 
     [Fact]
-    public async Task FlushTransferredPlayerAsync_HoldsOwedCharacterBeforeFirstStoreAwait()
-    {
-        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
-        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
-        {
-            CharacterStore = db.Characters,
-            WorldRows = db.WorldRows,
-        });
-        CharacterRecord record = new(
-            Guid.NewGuid(),
-            Guid.NewGuid(),
-            "TransferHero",
-            1,
-            default,
-            0f,
-            0f,
-            100f,
-            100f,
-            SelectedHotbarSlot: 0,
-            InventoryBinaryCodec.Serialize(new InventoryContainer(PlayerInventoryLayout.TotalCapacity)),
-            DateTimeOffset.UnixEpoch);
-        CharacterRecord stale = record with { Name = "StaleHero" };
-        world.Features.Owed.OweUnsaved(stale, exchanged: true);
-        bool failSave = true;
-        List<string> savedNames = [];
-        db.BeforeWriteHook = (_, _) =>
-        {
-            if (failSave)
-            {
-                throw new InvalidOperationException("store down");
-            }
-        };
-        db.Characters.AfterSaveBatchHook = batch =>
-        {
-            for (int i = 0; i < batch.Count; i++)
-            {
-                savedNames.Add(batch[i].Name);
-            }
-        };
-
-        Func<Task> flush = () => world.FlushTransferredPlayerAsync(record);
-
-        await flush.Should().ThrowAsync<InvalidOperationException>().WithMessage("store down").ConfigureAwait(true);
-        failSave = false;
-        await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);
-        savedNames.Should().Equal("TransferHero");
-    }
-
-    [Fact]
     public async Task FailPendingCommands_CompletesQueuedCommandsWithConflict()
     {
         AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink());

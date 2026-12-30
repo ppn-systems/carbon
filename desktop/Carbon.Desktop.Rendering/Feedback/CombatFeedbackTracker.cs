@@ -4,13 +4,13 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.Events;
-using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Desktop.Abstractions.Audio;
-using Carbon.Desktop.Rendering.Effects;
 
 namespace Carbon.Desktop.Rendering.Feedback;
 

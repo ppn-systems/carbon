@@ -29,7 +29,7 @@ public sealed class TreasureHuntStore
     public Task UpsertAsync(TreasureHuntRecord record, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(record);
-        return _database.WriteAsync("treasure_hunts", "UPSERT", record, static (tx, r) =>
+        return _database.WriteAsync(record, static (tx, r) =>
         {
             tx.Table<Guid, TreasureHunt>().Upsert(new TreasureHunt
             {
@@ -46,7 +46,7 @@ public sealed class TreasureHuntStore
 
     /// <summary>Deletes the treasure hunt for <paramref name="characterId"/>.</summary>
     public Task DeleteAsync(Guid characterId, CancellationToken ct = default) =>
-        _database.WriteAsync("treasure_hunts", "DELETE", characterId, static (tx, id) =>
+        _database.WriteAsync(characterId, static (tx, id) =>
         {
             _ = tx.Table<Guid, TreasureHunt>().Delete(id);
         }, ct);

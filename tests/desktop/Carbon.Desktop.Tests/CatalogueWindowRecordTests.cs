@@ -5,8 +5,8 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Inventory;
-using Carbon.Items.Catalog;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Items.Catalog;
 using FluentAssertions;
 using Xunit;
 

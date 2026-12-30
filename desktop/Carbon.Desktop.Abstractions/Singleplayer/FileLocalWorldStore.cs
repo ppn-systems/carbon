@@ -8,9 +8,9 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using Carbon.Configuration.Files;
+using Carbon.Configuration.Ini;
 using Carbon.Contracts.Common.Sidecar;
 using Carbon.Economy.Rules;
-using Carbon.Configuration.Ini;
 
 namespace Carbon.Desktop.Abstractions.Singleplayer;
 

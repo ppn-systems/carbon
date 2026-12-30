@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
@@ -8,6 +7,7 @@ using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Chat.S2C;
 using Carbon.Contracts.Social.Commands.S2C;
 using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Networking.Chat;
 using Carbon.Desktop.Networking.Session;
 using FluentAssertions;

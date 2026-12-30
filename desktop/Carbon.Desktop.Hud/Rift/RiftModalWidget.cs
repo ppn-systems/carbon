@@ -11,13 +11,13 @@ using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
-using Carbon.Items.Definitions;
-using Carbon.Items.Rift;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Items.Definitions;
+using Carbon.Items.Rift;
 
 namespace Carbon.Desktop.Hud.Rift;
 

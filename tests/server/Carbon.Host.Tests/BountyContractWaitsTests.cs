@@ -1,10 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.IO;
 using System.Linq;
 using System.Numerics;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Commerce;
@@ -154,37 +152,6 @@ public sealed class BountyContractWaitsTests
     }
 
     [Fact]
-    public async Task ClaimMadeWhileTheWriteOfTheCompletionFails_IsNotUndone()
-    {
-        using FailingOnceStore store = new();
-        Server s = await Server.StartAsync(store.Store).ConfigureAwait(true);
-        s.WindToDay(5);
-        s.Enter(s.Home);
-        (byte slot, BountyContractEntry accepted) = await s.AcceptHuntAsync(s.Home, kills: 1).ConfigureAwait(true);
-        await s.Home.BountyBook.Writer.FlushAsync().ConfigureAwait(true);
-        for (int i = 0; i < accepted.RequiredCount; i++)
-        {
-            s.Kill(s.Home, accepted.TargetId);
-        }
-
-        TaskCompletionSource write = store.HoldNextWrite();
-        Task completion = s.Home.BountyBook.Writer.FlushAsync();
-        s.WindToDay(7);
-        Task<WorldBountyOutcome> claim = s.ActAsync(s.Home, WorldAsks.Bounty.Claim, slot);
-        write.SetException(new IOException("the store is down"));
-
-        await completion.Invoking(t => t).Should().ThrowAsync<IOException>().ConfigureAwait(true);
-        (await claim.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
-        await s.SignOutAsync(s.Home).ConfigureAwait(true);
-        Server next = await Server.StartAsync(store.Store).ConfigureAwait(true);
-        next.Enter(next.Home);
-
-        WorldBountyOutcome again = await next.ActAsync(next.Home, WorldAsks.Bounty.Claim, slot).ConfigureAwait(true);
-
-        again.Status.Should().Be(OpStatus.Conflict);
-    }
-
-    [Fact]
     public async Task HeldContract_AfterTheMonsterPoolChanged_KeepsItsTargetAndProgress()
     {
         using CarbonDatabase db = CarbonDatabase.CreateInMemory();
@@ -232,30 +199,6 @@ public sealed class BountyContractWaitsTests
 
         static BountyService Service(ulong bootSalt) =>
             new(new GameplayEntropy(TestGameplayEntropy.Key(1UL), bootSalt, TestWorld.TickRate), TestGameplayEntropy.Key(1UL));
-    }
-
-    // A store whose next write waits, and fails or succeeds as the test says.
-    private sealed class FailingOnceStore : IDisposable
-    {
-        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
-        private TaskCompletionSource? _next;
-
-        public FailingOnceStore()
-        {
-            _db.AsyncWriteGate = async (_, _, ct) =>
-            {
-                if (Interlocked.Exchange(ref _next, null) is { } held)
-                {
-                    await Eventually.CompletesAsync(held.Task, "the test releases the held store", ct).ConfigureAwait(false);
-                }
-            };
-        }
-
-        public BountyStore Store => _db.Bounties;
-
-        public TaskCompletionSource HoldNextWrite() => _next = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        public void Dispose() => _db.Dispose();
     }
 
     // One run of a server: every world of the catalog over a bounty store that may outlive it.

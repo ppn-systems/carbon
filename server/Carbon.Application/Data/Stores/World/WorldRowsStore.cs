@@ -18,41 +18,13 @@ public sealed class WorldRowsStore
 
     internal WorldRowsStore(CarbonDatabase database) => _database = database;
 
-    /// <summary>Optional test hook invoked after a world-rows commit completes.</summary>
-    internal Action<WorldRowsCommit>? AfterCommitHook { get; set; }
-
     /// <summary>Writes all rows belonging to a world save atomically.</summary>
     public Task CommitAsync(WorldRowsCommit commit, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(commit);
 
-        Task write = _database.WriteAsync("world_rows", "COMMIT", (db: _database, commit), static (tx, state) =>
+        return _database.WriteAsync(commit, static (tx, c) =>
         {
-            WorldRowsCommit c = state.commit;
-            if (c.Removed.Count > 0)
-            {
-                state.db.ThrowIfTableBlocked("farm_plots", "DELETE");
-            }
-
-            if (c.Plots.Count > 0)
-            {
-                state.db.ThrowIfTableBlocked("farm_plots", "INSERT");
-            }
-
-            if (c.Chunks.Count > 0)
-            {
-                state.db.ThrowIfTableBlocked("world_chunk_deltas", "INSERT");
-            }
-
-            if (c.Boards.Count > 0)
-            {
-                state.db.ThrowIfTableBlocked("bounty_boards", "INSERT");
-            }
-
-            if (c.Characters.Count > 0)
-            {
-                state.db.ThrowIfTableBlocked("characters", "UPDATE");
-            }
 
             TableSet<ulong, FarmPlot> plots = tx.Table<ulong, FarmPlot>();
             for (int i = 0; i < c.Removed.Count; i++)
@@ -109,18 +81,5 @@ public sealed class WorldRowsStore
                 CharacterStore.WriteBatch(tx, c.Characters, ignoreMissing: true);
             }
         }, ct);
-
-        if (this.AfterCommitHook is { } hook)
-        {
-            return this.AwaitAndNotifyAsync(write, commit, hook);
-        }
-
-        return write;
-    }
-
-    private async Task AwaitAndNotifyAsync(Task write, WorldRowsCommit commit, Action<WorldRowsCommit> hook)
-    {
-        await write.ConfigureAwait(false);
-        hook(commit);
     }
 }

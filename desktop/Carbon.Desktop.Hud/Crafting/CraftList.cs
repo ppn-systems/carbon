@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Items.Crafting;
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Ui.Controls;
+using Carbon.Items.Crafting;
 
 namespace Carbon.Desktop.Hud.Crafting;
 

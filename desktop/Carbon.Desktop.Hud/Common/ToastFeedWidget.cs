@@ -2,12 +2,12 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Desktop.Abstractions.Hud;
 
 namespace Carbon.Desktop.Hud.Common;
 

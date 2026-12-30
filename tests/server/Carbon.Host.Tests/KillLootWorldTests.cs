@@ -16,11 +16,11 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Progression.Achievements;
+using Carbon.Simulation.ECS;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Progression.Achievements;
-using Carbon.Simulation.ECS;
 
 namespace Carbon.Host.Tests;
 

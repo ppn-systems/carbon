@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Hud.Rift;
 using Carbon.Desktop.Ui.Controls;
-using Carbon.Desktop.Hud.Minimap.Pins;
 
 namespace Carbon.Desktop.Hud.Minimap.WorldMap;
 

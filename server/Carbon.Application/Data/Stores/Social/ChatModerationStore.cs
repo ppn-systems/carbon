@@ -38,7 +38,7 @@ public sealed class ChatModerationStore
     public Task SaveAsync(ChatModerationRecord record, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(record);
-        return _database.WriteAsync("chat_moderation", "UPSERT", record, static (tx, r) =>
+        return _database.WriteAsync(record, static (tx, r) =>
         {
             tx.Table<Guid, ChatModeration>().Upsert(new ChatModeration
             {

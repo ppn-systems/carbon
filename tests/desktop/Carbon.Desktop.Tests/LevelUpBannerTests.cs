@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Hud.Banners;
+using Carbon.Desktop.Hud.Elements;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.Hud.Banners;
 
 namespace Carbon.Desktop.Tests;
 

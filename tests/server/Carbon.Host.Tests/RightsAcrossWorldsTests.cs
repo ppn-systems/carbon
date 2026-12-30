@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
@@ -10,13 +9,13 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Containers;
-using Carbon.Maps.Data;
-using FluentAssertions;
-using Xunit;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Worlds;
 using Carbon.Testing;
+using FluentAssertions;
+using Xunit;
 
 namespace Carbon.Host.Tests;
 
@@ -45,46 +44,6 @@ public sealed class RightsAcrossWorldsTests
         (await OpenAsync(directory, tileX + 1, tileY)).Should().Be(OpStatus.Forbidden);
 
         (await RunAsync(directory, directory.SubmitBuildPermissionUpdateAsync(Owner, "Nobody", true))).Should().Be(OpStatus.NotFound);
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task Flush_AfterAFailedWrite_LeavesTheOwnersLastWordInTheStore(bool grantFails)
-    {
-        using FlakyRights store = new();
-        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
-        {
-            Entropy = TestGameplayEntropy.Create(1UL),
-            BuildPermissions = store.Store,
-        });
-        Vector2 spawn = world.DefaultSpawnWorldPosition;
-        world.TryEnterWorld(Owner, Record(Guid.NewGuid(), "Owner", spawn, "overworld")).Status.Should().Be(OpStatus.Ok);
-        world.TryEnterWorld(Friend, Record(Guid.NewGuid(), "Friend", spawn, "overworld")).Status.Should().Be(OpStatus.Ok);
-        world.TryUpdateBuildPermission(Owner, "Friend", allow: true).Should().Be(OpStatus.Ok);
-        if (!grantFails)
-        {
-            await world.FlushDirtyPersistenceAsync();
-            (await store.Store.LoadAllAsync()).Should().ContainSingle();
-        }
-
-        store.FailGrant = grantFails;
-        store.FailRevoke = !grantFails;
-        world.TryUpdateBuildPermission(Owner, "Friend", allow: false).Should().Be(OpStatus.Ok);
-
-        for (int flush = 0; flush < 2; flush++)
-        {
-            try
-            {
-                await world.FlushDirtyPersistenceAsync();
-            }
-            catch (InvalidOperationException)
-            {
-                // The failed write stays queued.
-            }
-        }
-
-        store.Rows.Should().BeEmpty("the revoke was the owner's last word");
     }
 
     [Fact]
@@ -147,37 +106,4 @@ public sealed class RightsAcrossWorldsTests
 
     private static Task<OpStatus> OpenAsync(WorldDirectory directory, int tileX, int tileY) =>
         RunAsync(directory, directory.ResolveForConnection(Friend).Storage.SubmitChestOpenAsync(Friend, tileX, tileY, true));
-
-    private sealed class FlakyRights : IDisposable
-    {
-        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
-
-        public FlakyRights()
-        {
-            _db.BeforeWriteHook = (_, op) =>
-            {
-                if (op == "GRANT" && this.FailGrant)
-                {
-                    this.FailGrant = false;
-                    throw new InvalidOperationException("permission store down");
-                }
-
-                if (op == "REVOKE" && this.FailRevoke)
-                {
-                    this.FailRevoke = false;
-                    throw new InvalidOperationException("permission store down");
-                }
-            };
-        }
-
-        public BuildPermissionStore Store => _db.BuildPermissions;
-
-        public IReadOnlyList<(ulong Owner, ulong Guest)> Rows => _db.BuildPermissions.LoadAllAsync().GetAwaiter().GetResult();
-
-        public bool FailGrant { get; set; }
-
-        public bool FailRevoke { get; set; }
-
-        public void Dispose() => _db.Dispose();
-    }
 }

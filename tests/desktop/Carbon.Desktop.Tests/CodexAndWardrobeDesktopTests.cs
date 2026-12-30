@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
 using Carbon.Configuration.Catalog;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Codex;
 using Carbon.Desktop.Hud.Codex;

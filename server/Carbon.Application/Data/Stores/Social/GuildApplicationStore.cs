@@ -43,18 +43,11 @@ public sealed class GuildApplicationStore
         }));
     }
 
-    internal Action<GuildApplicationRecord>? OnUpsertApplication { get; set; }
-
-    internal Action<Guid, Guid>? OnDeleteApplication { get; set; }
-
-    internal Action<Guid>? OnDeleteApplicationsForCharacter { get; set; }
-
     /// <summary>Upserts a guild application.</summary>
     public Task UpsertGuildApplicationAsync(GuildApplicationRecord application, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(application);
-        this.OnUpsertApplication?.Invoke(application);
-        return _database.WriteAsync("guild_applications", "UPSERT", application, static (tx, app) =>
+        return _database.WriteAsync(application, static (tx, app) =>
         {
             TableSet<ulong, GuildApplication> table = tx.Table<ulong, GuildApplication>();
             if (table.TryFindByUniqueIndex(
@@ -78,10 +71,8 @@ public sealed class GuildApplicationStore
     }
 
     /// <summary>Deletes one guild application.</summary>
-    public Task DeleteGuildApplicationAsync(Guid guildId, Guid characterId, CancellationToken ct = default)
-    {
-        this.OnDeleteApplication?.Invoke(guildId, characterId);
-        return _database.WriteAsync("guild_applications", "DELETE", (guildId, characterId), static (tx, pair) =>
+    public Task DeleteGuildApplicationAsync(Guid guildId, Guid characterId, CancellationToken ct = default) =>
+        _database.WriteAsync((guildId, characterId), static (tx, pair) =>
         {
             TableSet<ulong, GuildApplication> table = tx.Table<ulong, GuildApplication>();
             if (table.TryFindByUniqueIndex(
@@ -90,15 +81,11 @@ public sealed class GuildApplicationStore
                 _ = table.Delete(existing.Id);
             }
         }, ct);
-    }
 
     /// <summary>Deletes all guild applications submitted by <paramref name="characterId"/>.</summary>
-    public Task DeleteGuildApplicationsForCharacterAsync(Guid characterId, CancellationToken ct = default)
-    {
-        this.OnDeleteApplicationsForCharacter?.Invoke(characterId);
-        return _database.WriteAsync("guild_applications", "DELETE", characterId, static (tx, id) =>
+    public Task DeleteGuildApplicationsForCharacterAsync(Guid characterId, CancellationToken ct = default) =>
+        _database.WriteAsync(characterId, static (tx, id) =>
         {
             _ = tx.Table<ulong, GuildApplication>().ExecuteDeleteByIndex(GuildApplication.IndexByCharacterId, id);
         }, ct);
-    }
 }

@@ -1,29 +1,29 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Rendering.World.Actors.Motion;
 using System;
 using System.IO;
 using System.Numerics;
 using System.Text.Json;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Audio;
 using Carbon.Desktop.Networking.Player;
-using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Actors.Motion;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 using Carbon.Testing;
 using FluentAssertions;
-using Xunit;
-using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Desktop.VectorArt.Animation;
 using NSubstitute;
-using Carbon.Items.Containers;
-using Carbon.Items.Catalog;
-using Carbon.Desktop.Audio;
-using Carbon.Desktop.Abstractions.World;
+using Xunit;
 
 namespace Carbon.Desktop.Tests;
 

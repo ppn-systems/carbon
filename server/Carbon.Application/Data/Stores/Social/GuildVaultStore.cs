@@ -50,7 +50,6 @@ public sealed class GuildVaultStore
     public Task<IReadOnlyList<GuildVaultLogEntry>> LoadLogAsync(Guid guildId, int limit, CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
-        _database.BeforeTaggedReadHook?.Invoke("guild_vault_log", "log");
         return Task.FromResult<IReadOnlyList<GuildVaultLogEntry>>(_database.Read((guildId, limit), static (snap, state) =>
         {
             List<GuildVaultLog> rows = [];
@@ -76,11 +75,6 @@ public sealed class GuildVaultStore
     public Task<int> CountWithdrawalsAsync(Guid guildId, Guid characterId, long sinceUnixMs, CancellationToken ct = default)
     {
         ct.ThrowIfCancellationRequested();
-        if (_database.BeforeTaggedReadHook is { } hook)
-        {
-            hook("guild_vault_log", characterId.ToString("N"));
-        }
-
         return Task.FromResult(_database.Read((guildId, characterId, sinceUnixMs), static (snap, state) =>
         {
             int count = 0;
@@ -118,18 +112,8 @@ public sealed class GuildVaultStore
     {
         ArgumentNullException.ThrowIfNull(commit);
 
-        return _database.WriteAsync("guild_vault_log", "COMMIT", (db: _database, commit), static (tx, state) =>
+        return _database.WriteAsync(commit, static (tx, c) =>
         {
-            GuildVaultCommit c = state.commit;
-            state.db.ThrowIfTableBlocked("characters", "UPDATE");
-            for (int i = 0; i < c.Slots.Count; i++)
-            {
-                state.db.ThrowIfTableBlocked("guild_vault_slots", c.Slots[i].Item.IsEmpty ? "DELETE" : "INSERT");
-            }
-
-            state.db.ThrowIfTableBlocked("guilds", "UPDATE");
-            state.db.ThrowIfTableBlocked("guild_vault_log", "INSERT");
-            state.db.ThrowIfTableBlocked("guild_vault_log", "DELETE");
 
             TableSet<Guid, Guild> guilds = tx.Table<Guid, Guild>();
             if (!guilds.TryFindByKey(c.GuildId, out Guild guild))

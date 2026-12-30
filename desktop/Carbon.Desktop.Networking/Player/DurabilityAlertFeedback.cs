@@ -5,8 +5,8 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Desktop.Abstractions.Events;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Localization;
 
 namespace Carbon.Desktop.Networking.Player;
 

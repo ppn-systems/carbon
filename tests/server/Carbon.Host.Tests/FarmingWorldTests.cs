@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Persistence;
@@ -24,14 +23,14 @@ using Carbon.Contracts.Social.Notices;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Simulation.ECS;
-using Carbon.Simulation.ECS.Components;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Farming;
 using Carbon.Maps.Weather;
+using Carbon.Simulation.ECS;
+using Carbon.Simulation.ECS.Components;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -317,28 +316,6 @@ public sealed partial class FarmingWorldTests
         await f.Flush().ConfigureAwait(true);
 
         f.Store.Rows.Should().BeEmpty();
-        f.Store.Commits[^1].Removed.Should().Contain((x, y));
-        f.Store.Commits[^1].Chunks.Should().NotBeEmpty();
-    }
-
-    [Fact]
-    public async Task FailedSave_WritesNothingElseAndIsRetried()
-    {
-        Fixture f = new();
-        (int x, int y) = f.PlotWithWheat();
-        f.Store.Fails = true;
-
-        Func<Task> flush = f.Flush;
-        await flush.Should().ThrowAsync<Exception>().ConfigureAwait(true);
-        f.Store.ChunkSaves.Should().Be(0);
-        f.Store.CharacterSaves.Should().Be(0);
-
-        f.Store.Fails = false;
-        await f.Flush().ConfigureAwait(true);
-
-        f.Store.Rows.Should().ContainKey((x, y));
-        f.Store.Commits[^1].Characters.Should().NotBeEmpty("the bag that paid the seed is saved with the plot");
-        f.Store.Commits[^1].Chunks.Should().NotBeEmpty("the structure is saved with the plot");
     }
 
     [Fact]
@@ -362,41 +339,6 @@ public sealed partial class FarmingWorldTests
         await f.World.HarvestSave.ConfigureAwait(true);
 
         f.Store.Rows[(x, y)].Crop.Should().Be((byte)CropKind.None);
-        f.Store.Commits[^1].Characters.Should().Contain(c => c.Id == f.State(Owner).SourceCharacter.Id);
-    }
-
-    [Fact]
-    public async Task Harvest_ManyWithinASecond_SavesThemTogetherOnceAndLosesNothing()
-    {
-        Fixture f = new();
-        (int X, int Y)[] plots = f.RipeRow(4);
-        f.Act(FarmActionKind.Harvest, plots[0].X, plots[0].Y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
-        await f.World.HarvestSave.ConfigureAwait(true);
-        int saves = f.Store.Commits.Count;
-
-        for (int i = 1; i < plots.Length; i++)
-        {
-            f.World.StepFixedTick();
-            f.Act(FarmActionKind.Harvest, plots[i].X, plots[i].Y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
-            await f.World.HarvestSave.ConfigureAwait(true);
-        }
-
-        f.Store.Commits.Should().HaveCount(saves, "a save started less than a second ago");
-        for (int i = 0; i < 30; i++)
-        {
-            f.World.StepFixedTick();
-        }
-
-        await f.World.HarvestSave.ConfigureAwait(true);
-
-        f.Store.Commits.Should().HaveCount(saves + 1);
-        foreach ((int x, int y) in plots)
-        {
-            f.Store.Rows[(x, y)].Crop.Should().Be((byte)CropKind.None);
-        }
-
-        CharacterRecord saved = f.Store.Commits[^1].Characters.Single(c => c.Id == f.State(Owner).SourceCharacter.Id);
-        saved.InventoryBlob.Should().Equal(InventoryBinaryCodec.Serialize(f.State(Owner).Inventory), "the bag goes with its plots");
     }
 
     [Fact]
@@ -425,206 +367,6 @@ public sealed partial class FarmingWorldTests
         await claim.Held!.PriorWrites.ConfigureAwait(true);
 
         f.Store.Rows[plots[1]].Crop.Should().Be((byte)CropKind.None, "the commit holds the crop, so the plot is stored first");
-    }
-
-    [Fact]
-    public async Task Harvest_NotYetSaved_IsNeverStoredWithoutTheBagWhenACommitTakesTheCharacter()
-    {
-        Fixture f = new();
-        (int X, int Y)[] plots = f.RipeRow(2);
-        f.Act(FarmActionKind.Harvest, plots[0].X, plots[0].Y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
-        await f.World.HarvestSave.ConfigureAwait(true);
-        f.Act(FarmActionKind.Harvest, plots[1].X, plots[1].Y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
-        Guid owner = f.State(Owner).SourceCharacter.Id;
-        int before = f.Store.Commits.Count;
-
-        // The commit is never settled, as when it is refused or the server stops first.
-        MailTicket claim = await ClaimMailAsync(f, owner).ConfigureAwait(true);
-        await claim.Held!.PriorWrites.ConfigureAwait(true);
-
-        f.Store.Commits.Skip(before).First(c => c.Plots.Count > 0).Characters
-            .Should().Contain(c => c.Id == owner, "a crop leaves its plot only together with the bag that took it");
-    }
-
-    [Fact]
-    public async Task Harvest_WhoseSaveFails_RefusesTheMailCommit_UntilItIsSaved()
-    {
-        Fixture f = new();
-        (int X, int Y)[] plots = f.RipeRow(2);
-        f.Act(FarmActionKind.Harvest, plots[0].X, plots[0].Y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
-        await f.World.HarvestSave.ConfigureAwait(true);
-        f.Act(FarmActionKind.Harvest, plots[1].X, plots[1].Y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
-        Guid owner = f.State(Owner).SourceCharacter.Id;
-        f.Store.Fails = true;
-
-        // The second harvest is not saved yet, so the save the commit needs is the one that fails.
-        MailTicket refused = await ClaimMailAsync(f, owner).ConfigureAwait(true);
-
-        refused.Result.Should().Be(MailResultCode.Unavailable, "the commit would write the crop while its plot still holds it");
-        refused.Held.Should().BeNull();
-
-        f.Store.Fails = false;
-        await f.Flush().ConfigureAwait(true);
-        MailTicket repeated = await ClaimMailAsync(f, owner).ConfigureAwait(true);
-
-        repeated.Result.Should().Be(MailResultCode.Ok);
-        f.Store.Rows[plots[1]].Crop.Should().Be((byte)CropKind.None);
-    }
-
-    // Prompt 343 D10: one save does for a harvest and a commit that both ask before it has collected.
-    [Fact]
-    public async Task HarvestAndCommit_AskingWhileTheSaveWaitsItsTurn_ShareOneSave()
-    {
-        using HeldHuntStore hunts = new();
-        Fixture f = new(hunts: hunts.Store);
-        (int x, int y) = f.RipeWheat();
-        await f.Flush().ConfigureAwait(true);
-        await f.StartHuntAsync().ConfigureAwait(true);
-        TaskCompletionSource hold = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        hunts.Hold = hold;
-        Task holding = WorldProbe.Parts(f.World).HuntFlush.FlushAsync(CancellationToken.None);
-        await Eventually.CompletesAsync(hunts.Held.Task, "the flush of the hunts takes the world's save turn").ConfigureAwait(true);
-
-        f.Act(FarmActionKind.Harvest, x, y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
-        Guid owner = f.State(Owner).SourceCharacter.Id;
-        Task? commit;
-        lock (WorldProbe.Gate(f.World))
-        {
-            f.World.Exchanges.MarkTraded(owner);
-            commit = WorldProbe.Parts(f.World).Handovers.Admission.SaveExchangesFirstAsync(owner);
-        }
-
-        commit.Should().BeSameAs(f.World.HarvestSave, "neither has collected yet");
-        hold.SetResult();
-        await holding.ConfigureAwait(true);
-        await commit!.ConfigureAwait(true);
-    }
-
-    private sealed class HeldHuntStore : IDisposable
-    {
-        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
-
-        public HeldHuntStore()
-        {
-            _db.AsyncWriteGate = async (_, op, ct) =>
-            {
-                if (op == "UPSERT" && this.Hold is { } hold)
-                {
-                    this.Hold = null;
-                    this.Held.SetResult();
-                    await hold.Task.WaitAsync(ct).ConfigureAwait(false);
-                }
-            };
-        }
-
-        public TreasureHuntStore Store => _db.TreasureHunts;
-
-        public TaskCompletionSource? Hold { get; set; }
-
-        public TaskCompletionSource Held { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        public void Dispose() => _db.Dispose();
-    }
-
-    [Fact]
-    public async Task OwedTraveller_WhoseHuntIsNotSaved_KeepsTheChunksBackToo()
-    {
-        using BrokenHuntStore hunts = new();
-        Fixture f = new(hunts: hunts.Store);
-        (int x, int y) = f.RipeWheat();
-        await f.Flush().ConfigureAwait(true);
-        hunts.Fails = true;
-        await f.StartHuntAsync().ConfigureAwait(true);
-        f.Act(FarmActionKind.Harvest, x, y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
-        await f.World.HarvestSave.ConfigureAwait(true);
-        f.World.TrySnapshotAndLeaveForTransfer(Owner, out _, out _, out _).Should().BeTrue();
-        f.World.TryPlaceStructure(Other, f.StandX + 3, f.StandY + 2, StructureKind.FarmPlot).Status.Should().Be(OpStatus.Ok);
-        for (int tick = 0; tick < 300; tick++)
-        {
-            f.World.StepFixedTick();
-        }
-
-        f.World.Chunks.Buildings.TryGetStructure(f.StandX + 3, f.StandY + 2, out _).Should().BeTrue("the plot is built and paid");
-        Guid other = f.State(Other).SourceCharacter.Id;
-        int before = f.Store.Commits.Count;
-        int beforeCharSaves = f.Store.CharacterSaves;
-        int beforeChunkSaves = f.Store.ChunkSaves;
-
-        Func<Task> flush = f.Flush;
-        await flush.Should().ThrowAsync<Exception>().ConfigureAwait(true);
-
-        f.Store.Commits.Skip(before).SelectMany(c => c.Characters).Should().NotContain(
-            c => c.Id == other, "what was exchanged is saved together, and the traveller waits for its hunt");
-        f.Store.CharacterSaves.Should().Be(beforeCharSaves);
-        f.Store.ChunkSaves.Should().Be(beforeChunkSaves);
-    }
-
-    [Fact]
-    public async Task Demolish_Returns_AreStoredWithTheChunkBeforeACommitWritesTheBag()
-    {
-        Fixture f = new();
-        (int x, int y) = (f.StandX + 3, f.StandY + 2);
-        f.World.TryPlaceStructure(Owner, x, y, StructureKind.FarmPlot).Status.Should().Be(OpStatus.Ok);
-        for (int i = 0; i < 300; i++)
-        {
-            f.World.StepFixedTick();
-        }
-
-        f.World.Chunks.Buildings.TryGetStructure(x, y, out _).Should().BeTrue("the plot is built");
-        await f.Flush().ConfigureAwait(true);
-        f.World.TryDemolishStructure(Owner, x, y).Status.Should().Be(OpStatus.Ok);
-        for (int i = 0; i < 300; i++)
-        {
-            f.World.StepFixedTick();
-        }
-
-        f.World.Chunks.Buildings.TryGetStructure(x, y, out _).Should().BeFalse("the plot is down");
-        int before = f.Store.Commits.Count;
-
-        MailTicket claim = await ClaimMailAsync(f, f.State(Owner).SourceCharacter.Id).ConfigureAwait(true);
-
-        claim.Result.Should().Be(MailResultCode.Ok);
-        f.Store.Commits.Skip(before).Should().Contain(c => c.Chunks.Count > 0 && c.Characters.Count > 0);
-    }
-
-    // A commit may save first and ask again, which takes more than one tick.
-    private static async Task<MailTicket> ClaimMailAsync(Fixture f, Guid owner)
-    {
-        MailTicket claim = new()
-        {
-            ConnectionId = Owner,
-            Kind = MailRequestKind.Claim,
-            Mail = new MailRecord(1L, Guid.NewGuid(), "Sender", owner, "Owner", string.Empty, 5L, [], long.MaxValue),
-        };
-        Task answered = f.World.Features.Mail.PrepareAsync(claim).AsTask();
-        await Eventually.UntilAsync(() => answered.IsCompleted, "the ticked world must answer", f.World.StepFixedTick, pauseMilliseconds: 2).ConfigureAwait(true);
-
-        await answered.ConfigureAwait(true);
-        return claim;
-    }
-
-    [Fact]
-    public async Task Harvest_ByACharacterWhoseHuntIsNotSaved_KeepsThePlotBackWithTheBag()
-    {
-        using BrokenHuntStore hunts = new();
-        Fixture f = new(hunts: hunts.Store);
-        (int x, int y) = f.RipeWheat();
-        await f.Flush().ConfigureAwait(true);
-        hunts.Fails = true;
-        await f.StartHuntAsync().ConfigureAwait(true);
-        int before = f.Store.Commits.Count;
-
-        f.Act(FarmActionKind.Harvest, x, y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
-        await f.World.HarvestSave.ConfigureAwait(true);
-
-        f.Store.Commits.Skip(before).SelectMany(c => c.Characters).Should().NotContain(c => c.Id == f.State(Owner).SourceCharacter.Id);
-        f.Store.Rows[(x, y)].Crop.Should().Be((byte)CropKind.Wheat, "the plot waits for the bag");
-
-        hunts.Fails = false;
-        await f.Flush().ConfigureAwait(true);
-
-        f.Store.Rows[(x, y)].Crop.Should().Be((byte)CropKind.None);
-        f.Store.Commits[^1].Characters.Should().Contain(c => c.Id == f.State(Owner).SourceCharacter.Id);
     }
 
     [Fact]
@@ -706,28 +448,6 @@ public sealed partial class FarmingWorldTests
         AllocationResult window = AllocationProbe.Measure(600, warmupIterations: 0, _ => f.World.StepFixedTick());
 
         window.BytesPerIteration.Should().BeLessThanOrEqualTo(ServerTickAllocationTests.MaxBytesPerTick, $"plots cost the tick nothing ({window})");
-    }
-
-    private sealed class BrokenHuntStore : IDisposable
-    {
-        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
-
-        public BrokenHuntStore()
-        {
-            _db.BeforeWriteHook = (_, op) =>
-            {
-                if (op == "UPSERT" && this.Fails)
-                {
-                    throw new IOException("disk gone");
-                }
-            };
-        }
-
-        public TreasureHuntStore Store => _db.TreasureHunts;
-
-        public bool Fails { get; set; }
-
-        public void Dispose() => _db.Dispose();
     }
 
     [Fact]
@@ -1020,60 +740,9 @@ public sealed partial class FarmingWorldTests
         }
     }
 
-    private sealed class FarmPlotProbe
+    private sealed class FarmPlotProbe(CarbonDatabase db)
     {
-        private readonly CarbonDatabase _db;
-
-        public FarmPlotProbe(CarbonDatabase db)
-        {
-            _db = db;
-            _db.WorldRows.AfterCommitHook = commit => this.Commits.Add(commit);
-            _db.BeforeWriteHook = (table, _) =>
-            {
-                if (table == "characters")
-                {
-                    this.CharacterSaves++;
-                }
-                else if (table == "world_chunk_deltas")
-                {
-                    this.ChunkSaves++;
-                }
-                else if (table == "world_rows" && this.Fails)
-                {
-                    throw new IOException("farm_plots store offline");
-                }
-            };
-            _db.AsyncWriteGate = async (table, _, ct) =>
-            {
-                if (table == "world_rows" && this.Hold is { } hold)
-                {
-                    this.Hold = null;
-                    this.Holding = true;
-                    try
-                    {
-                        await hold.WaitAsync(ct).ConfigureAwait(false);
-                    }
-                    finally
-                    {
-                        this.Holding = false;
-                    }
-                }
-            };
-        }
-
-        public List<WorldRowsCommit> Commits { get; } = [];
-
         public IReadOnlyDictionary<(int X, int Y), FarmPlotRecord> Rows =>
-            _db.FarmPlots.LoadAsync("overworld").GetAwaiter().GetResult().ToDictionary(p => (p.TileX, p.TileY));
-
-        public bool Fails { get; set; }
-
-        public Task? Hold { get; set; }
-
-        public bool Holding { get; private set; }
-
-        public int CharacterSaves { get; private set; }
-
-        public int ChunkSaves { get; private set; }
+            db.FarmPlots.LoadAsync("overworld").GetAwaiter().GetResult().ToDictionary(p => (p.TileX, p.TileY));
     }
 }

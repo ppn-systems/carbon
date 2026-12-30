@@ -3,11 +3,11 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.VectorArt.Biomes;
+using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Noise;
-using Carbon.Desktop.VectorArt.Rendering;
 
 namespace Carbon.Desktop.Rendering.World.Terrain;
 

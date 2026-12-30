@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,6 +8,7 @@ using Carbon.Contracts.Entities.Attacks;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Assets.Decoders;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Device;

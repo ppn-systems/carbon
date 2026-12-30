@@ -1,19 +1,19 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Settings;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Common.Sidecar;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Scenes;
-using FluentAssertions;
-using Silk.NET.Input;
-using NSubstitute;
 using Carbon.Graphics.Windowing.Input;
-using System;
+using FluentAssertions;
+using NSubstitute;
+using Silk.NET.Input;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;

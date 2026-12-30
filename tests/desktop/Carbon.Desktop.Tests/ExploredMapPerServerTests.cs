@@ -11,11 +11,11 @@ using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Menu;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Camera;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using Carbon.Desktop.Tests.Fakes;
 
 namespace Carbon.Desktop.Tests;
 

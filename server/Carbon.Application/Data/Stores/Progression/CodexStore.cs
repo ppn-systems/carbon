@@ -30,7 +30,7 @@ public sealed class CodexStore
     public Task UpsertAsync(CharacterCodexRecord record, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(record);
-        return _database.WriteAsync("character_codex", "UPSERT", record, static (tx, r) =>
+        return _database.WriteAsync(record, static (tx, r) =>
         {
             tx.Table<Guid, CharacterCodex>().Upsert(new CharacterCodex
             {

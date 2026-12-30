@@ -2,10 +2,10 @@
 
 using System.Linq;
 using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.VectorArt.Items;
 using Carbon.Items.Definitions;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.VectorArt.Items;
 
 namespace Carbon.Desktop.Tests;
 

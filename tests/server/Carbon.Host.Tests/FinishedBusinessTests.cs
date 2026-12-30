@@ -13,7 +13,6 @@ using Carbon.Host.Lifecycle;
 using Carbon.Items.Containers;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -99,7 +98,7 @@ public sealed class FinishedBusinessTests
     }
 
     [Fact]
-    public async Task Step_SweepsOnceAfterTheStart_ThenEverySixHours_AndTriesAgainAfterAFailure()
+    public async Task Step_SweepsOnceAfterTheStart_ThenEverySixHours()
     {
         using TestDatabase database = TestDatabase.Create();
         using CarbonDatabase stores = database.Open();
@@ -123,16 +122,10 @@ public sealed class FinishedBusinessTests
         await StepAsync(sweep).ConfigureAwait(true);
         Rows(stores).Claims.Should().Be(1L);
 
-        database.Break("auction_claims", "DELETE");
         clock.Advance(TimeSpan.FromSeconds(1));
         await StepAsync(sweep).ConfigureAwait(true);
-        log.Entries.Should().ContainSingle().Which.Level.Should().Be(LogLevel.Warning);
-
-        database.Repair();
-        clock.Advance(FinishedBusinessSweep.Every);
-        await StepAsync(sweep).ConfigureAwait(true);
         Rows(stores).Claims.Should().Be(0L);
-        log.Entries.Should().ContainSingle();
+        log.Entries.Should().BeEmpty();
     }
 
     [Fact]

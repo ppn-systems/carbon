@@ -73,22 +73,12 @@ public sealed class GuildStore
         }));
     }
 
-    internal Action<GuildRecord>? OnSaveGuild { get; set; }
-
-    internal Action<Guid>? OnDeleteGuild { get; set; }
-
     /// <summary>Upserts a guild and replaces its member list in one transaction.</summary>
     public Task SaveGuildAsync(GuildRecord guild, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(guild);
-        this.OnSaveGuild?.Invoke(guild);
-        return _database.WriteAsync("guilds", "UPSERT", (db: _database, guild), static (tx, state) =>
+        return _database.WriteAsync(guild, static (tx, g) =>
         {
-            GuildRecord g = state.guild;
-            if (g.Members.Count > 0)
-            {
-                state.db.ThrowIfTableBlocked("guild_members", "INSERT");
-            }
 
             TableSet<Guid, GuildTable> guilds = tx.Table<Guid, GuildTable>();
             if (guilds.TryFindByKey(g.GuildId, out GuildTable existing))
@@ -134,10 +124,8 @@ public sealed class GuildStore
     }
 
     /// <summary>Deletes a guild along with its members, applications, vault slots, and vault log.</summary>
-    public Task DeleteGuildAsync(Guid guildId, CancellationToken ct = default)
-    {
-        this.OnDeleteGuild?.Invoke(guildId);
-        return _database.WriteAsync("guilds", "DELETE", guildId, static (tx, id) =>
+    public Task DeleteGuildAsync(Guid guildId, CancellationToken ct = default) =>
+        _database.WriteAsync(guildId, static (tx, id) =>
         {
             _ = tx.Table<Guid, GuildMemberTable>().ExecuteDeleteByIndex(GuildMemberTable.IndexByGuildId, id);
             _ = tx.Table<ulong, GuildApplication>().ExecuteDeleteByIndex(GuildApplication.IndexByGuildId, id);
@@ -145,5 +133,4 @@ public sealed class GuildStore
             _ = tx.Table<ulong, GuildVaultLog>().ExecuteDeleteByIndex(GuildVaultLog.IndexByGuildId, id);
             _ = tx.Table<Guid, GuildTable>().Delete(id);
         }, ct);
-    }
 }

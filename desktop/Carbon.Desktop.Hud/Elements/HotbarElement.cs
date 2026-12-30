@@ -1,18 +1,17 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.Common;
+using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Sprites;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Graphics.Batching.Sprites;
-
-using System.Numerics;
-using Carbon.Desktop.VectorArt.Items;
 namespace Carbon.Desktop.Hud.Elements;
 
 /// <summary>Vitals and the nine-slot hotbar (bottom centre).</summary>

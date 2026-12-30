@@ -5,8 +5,8 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Input;
 using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Input;
 
 namespace Carbon.Desktop.Gameplay.Input;
 

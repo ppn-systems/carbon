@@ -4,15 +4,15 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Adventures.Fishing.C2S;
-using Carbon.Desktop.Networking.Player;
-using Carbon.Testing;
 using Carbon.Desktop.Abstractions.World.Fishing;
+using Carbon.Desktop.Networking.Player;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.Fishing;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 

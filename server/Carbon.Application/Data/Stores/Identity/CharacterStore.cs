@@ -20,11 +20,6 @@ public sealed class CharacterStore
 
     internal CharacterStore(CarbonDatabase database) => _database = database;
 
-    /// <summary>Optional test hook invoked after <see cref="SaveBatchAsync"/> writes characters.</summary>
-    internal CarbonDatabase Database => _database;
-
-    internal Action<IReadOnlyList<CharacterRecord>>? AfterSaveBatchHook { get; set; }
-
     /// <summary>Lists all characters belonging to <paramref name="accountId"/> ordered by name.</summary>
     public Task<IReadOnlyList<CharacterRecord>> ListByAccountAsync(Guid accountId, CancellationToken ct = default)
     {
@@ -70,7 +65,7 @@ public sealed class CharacterStore
     public Task<bool> TryCreateAsync(CharacterRecord character, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(character);
-        return _database.WriteAsync("characters", "INSERT", character, static (tx, c) =>
+        return _database.WriteAsync(character, static (tx, c) =>
         {
             TableSet<Guid, Character> table = tx.Table<Guid, Character>();
             string normalized = c.Name.ToLowerInvariant();
@@ -94,28 +89,15 @@ public sealed class CharacterStore
             return Task.CompletedTask;
         }
 
-        Task write = _database.WriteAsync("characters", "UPDATE", characters, static (tx, batch) =>
+        return _database.WriteAsync(characters, static (tx, batch) =>
             WriteBatch(tx, batch, ignoreMissing: true), ct);
-
-        if (this.AfterSaveBatchHook is { } hook)
-        {
-            return this.AwaitAndNotifyAsync(write, characters, hook);
-        }
-
-        return write;
-    }
-
-    private async Task AwaitAndNotifyAsync(Task write, List<CharacterRecord> characters, Action<IReadOnlyList<CharacterRecord>> hook)
-    {
-        await write.ConfigureAwait(false);
-        hook(characters);
     }
 
     /// <summary>Marks a one-life character's death day irreversibly (ADR-202 D10).</summary>
     public Task EndLifeAsync(LifeEnd life, CancellationToken ct = default)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(life.Day, 1);
-        return _database.WriteAsync("characters", "UPDATE", life, static (tx, end) =>
+        return _database.WriteAsync(life, static (tx, end) =>
         {
             TableSet<Guid, Character> table = tx.Table<Guid, Character>();
             if (!table.TryFindByKey(end.CharacterId, out Character row) || row.LifeEndedDay > 0)

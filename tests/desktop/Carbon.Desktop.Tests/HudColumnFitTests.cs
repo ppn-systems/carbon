@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Inventory;
 using FluentAssertions;
 using Xunit;

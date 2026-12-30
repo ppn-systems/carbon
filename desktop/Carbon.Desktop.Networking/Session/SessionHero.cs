@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Contracts.Entities.Duels;
 using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Configuration;
@@ -7,7 +8,6 @@ using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Crafting;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.World;
-using System;
 
 namespace Carbon.Desktop.Networking.Session;
 

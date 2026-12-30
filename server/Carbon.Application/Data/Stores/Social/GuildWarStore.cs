@@ -44,7 +44,7 @@ public sealed class GuildWarStore
 
     /// <summary>Inserts a war result and awards renown to both guilds in one transaction.</summary>
     public Task SaveResultAsync(GuildWarResultRecord result, CancellationToken ct = default) =>
-        _database.WriteAsync("guild_war_results", "INSERT", result, static (tx, r) =>
+        _database.WriteAsync(result, static (tx, r) =>
         {
             _ = tx.Table<Guid, GuildWarResult>().Insert(new GuildWarResult
             {

@@ -33,7 +33,7 @@ public sealed class BuildPermissionStore
 
     /// <summary>Grants build permission from <paramref name="ownerId"/> to <paramref name="guestId"/>.</summary>
     public Task GrantAsync(ulong ownerId, ulong guestId, CancellationToken ct = default) =>
-        _database.WriteAsync("build_permissions", "INSERT", (ownerId, guestId), static (tx, pair) =>
+        _database.WriteAsync((ownerId, guestId), static (tx, pair) =>
         {
             TableSet<ulong, BuildPermission> table = tx.Table<ulong, BuildPermission>();
             if (!table.TryFindByUniqueIndex(BuildPermission.IndexByOwnerIdAndGuestId, (pair.ownerId, pair.guestId), out _))
@@ -44,7 +44,7 @@ public sealed class BuildPermissionStore
 
     /// <summary>Revokes build permission from <paramref name="ownerId"/> to <paramref name="guestId"/>.</summary>
     public Task RevokeAsync(ulong ownerId, ulong guestId, CancellationToken ct = default) =>
-        _database.WriteAsync("build_permissions", "DELETE", (ownerId, guestId), static (tx, pair) =>
+        _database.WriteAsync((ownerId, guestId), static (tx, pair) =>
         {
             TableSet<ulong, BuildPermission> table = tx.Table<ulong, BuildPermission>();
             if (table.TryFindByUniqueIndex(BuildPermission.IndexByOwnerIdAndGuestId, (pair.ownerId, pair.guestId), out BuildPermission row))

@@ -10,8 +10,8 @@ using Carbon.Desktop.Networking.Player;
 using Carbon.Economy.Vendor;
 using Carbon.Items.Crafting;
 using Carbon.Items.Repair;
-using Carbon.Progression.Actors;
 using Carbon.Maps.Building;
+using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Networking.World;
 

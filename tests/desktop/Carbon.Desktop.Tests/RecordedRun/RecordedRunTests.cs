@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Items.Inventory;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.IO;
 using System.Linq;
@@ -16,6 +14,8 @@ using Carbon.Contracts.Entities.Attacks.S2C;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Contracts.Entities.Skills.S2C;
+using Carbon.Contracts.Items.Inventory;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Session;

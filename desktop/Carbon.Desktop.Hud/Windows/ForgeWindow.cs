@@ -1,22 +1,22 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Audio;
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Hud;
 using System;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Stations;
-using Carbon.Graphics.Batching.Common;
+using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.VectorArt.Items;
-using Carbon.Graphics.Batching;
 using Carbon.Economy.Vendor;
+using Carbon.Graphics.Batching;
+using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Windows;
 

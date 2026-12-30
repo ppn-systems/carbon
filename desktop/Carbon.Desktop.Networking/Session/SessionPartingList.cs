@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Numerics;
+using Carbon.Contracts.Maps.Travel;
 using Carbon.Desktop.Networking.Achievements;
 using Carbon.Desktop.Networking.Auction;
 using Carbon.Desktop.Networking.Bounties;
@@ -20,9 +23,6 @@ using Carbon.Desktop.Networking.Smelting;
 using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Networking.Storage;
 using Carbon.Desktop.Networking.World;
-using System.Numerics;
-using Carbon.Contracts.Maps.Travel;
-using System;
 
 namespace Carbon.Desktop.Networking.Session;
 

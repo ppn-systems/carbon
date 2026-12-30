@@ -5,11 +5,6 @@ using System.IO;
 using System.Numerics;
 using System.Text.Json.Nodes;
 using Carbon.Desktop.Rendering.Common;
-using Carbon.Maps.Streaming;
-using Carbon.Maps.Hydrology;
-using Carbon.Maps.Generators;
-using Carbon.Maps.Data;
-using Carbon.Maps.Biomes;
 using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
@@ -19,6 +14,11 @@ using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Maps.Biomes;
+using Carbon.Maps.Data;
+using Carbon.Maps.Generators;
+using Carbon.Maps.Hydrology;
+using Carbon.Maps.Streaming;
 
 namespace Carbon.ScreenshotTool.Sheets;
 

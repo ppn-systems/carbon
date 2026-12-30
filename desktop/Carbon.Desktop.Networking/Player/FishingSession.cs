@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.World.Fishing;
 using System;
 using System.Numerics;
 using System.Threading;
@@ -9,6 +8,7 @@ using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Adventures.Fishing.S2C;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Fishing;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Items.Containers;
 using Carbon.Maps.Hydrology;

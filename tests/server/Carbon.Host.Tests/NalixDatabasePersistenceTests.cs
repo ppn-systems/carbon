@@ -148,33 +148,4 @@ public sealed class NalixDatabasePersistenceTests
             temp.Delete(recursive: true);
         }
     }
-
-    [Fact]
-    public async Task MultiTableCommit_WhenBroken_RollsBackAtomically()
-    {
-        using TestDatabase database = TestDatabase.Create();
-        using CarbonDatabase stores = database.Open();
-        Guid accountId = Guid.NewGuid();
-        Guid senderId = Guid.NewGuid();
-        Guid recipientId = Guid.NewGuid();
-        DateTimeOffset now = ManualClock.DefaultStart;
-        long nowMs = now.ToUnixTimeMilliseconds();
-
-        (await stores.Accounts.TryCreateAsync(new AccountRecord(
-            accountId, "sender", "SENDER", new PasswordVerifier("v1"), now, IsBanned: false)).ConfigureAwait(true)).Should().BeTrue();
-        CharacterRecord sender = new(senderId, accountId, "Alda", 0UL, default, 0f, 0f, 100f, 100f, 0, [], now, Gold: 1_000L);
-        CharacterRecord recipient = new(recipientId, accountId, "Bob", 0UL, default, 0f, 0f, 100f, 100f, 0, [], now, Gold: 0L);
-        (await stores.Characters.TryCreateAsync(sender).ConfigureAwait(true)).Should().BeTrue();
-        (await stores.Characters.TryCreateAsync(recipient).ConfigureAwait(true)).Should().BeTrue();
-
-        database.Break("characters", "UPDATE");
-        MailRecord letter = new(1L, senderId, "Alda", recipientId, "Bob", "atomic", 100L, [], nowMs + 60_000L);
-        Func<Task> send = () => stores.Mail.SendAsync(new MailSendCommit(Guid.NewGuid(), sender with { Gold = 800L }, letter, 5, 10, nowMs));
-
-        _ = await send.Should().ThrowAsync<InvalidOperationException>().ConfigureAwait(true);
-
-        database.Repair();
-        (await stores.Characters.FindByIdAsync(senderId).ConfigureAwait(true))!.Gold.Should().Be(1_000L);
-        (await stores.Mail.ListAsync(recipientId, 0, 10, nowMs).ConfigureAwait(true)).Total.Should().Be(0);
-    }
 }

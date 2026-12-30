@@ -25,7 +25,7 @@ public sealed class RememberTokenStore
         ArgumentOutOfRangeException.ThrowIfLessThan(keepPerAccount, 1);
 
         long createdAtMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        return _database.WriteAsync("remember_tokens", "INSERT", (record, keepPerAccount, createdAtMs), static (tx, state) =>
+        return _database.WriteAsync((record, keepPerAccount, createdAtMs), static (tx, state) =>
         {
             TableSet<ulong, RememberToken> table = tx.Table<ulong, RememberToken>();
             _ = table.Insert(new RememberToken
@@ -76,7 +76,7 @@ public sealed class RememberTokenStore
 
     /// <summary>Deletes a single remember token by hash.</summary>
     public Task<bool> DeleteAsync(Bytes32 tokenHash, CancellationToken ct = default) =>
-        _database.WriteAsync("remember_tokens", "DELETE", tokenHash, static (tx, hash) =>
+        _database.WriteAsync(tokenHash, static (tx, hash) =>
         {
             TableSet<ulong, RememberToken> table = tx.Table<ulong, RememberToken>();
             return table.TryFindByUniqueIndex(RememberToken.IndexByTokenHash, hash, out RememberToken row) &&
@@ -85,6 +85,6 @@ public sealed class RememberTokenStore
 
     /// <summary>Revokes every remember token belonging to <paramref name="accountId"/>.</summary>
     public Task<int> RevokeAccountAsync(Guid accountId, CancellationToken ct = default) =>
-        _database.WriteAsync("remember_tokens", "DELETE", accountId, static (tx, id) =>
+        _database.WriteAsync(accountId, static (tx, id) =>
             tx.Table<ulong, RememberToken>().ExecuteDeleteByIndex(RememberToken.IndexByAccountId, id), ct);
 }

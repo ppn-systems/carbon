@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Combat.War;
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
+using Carbon.Combat.War;
 using Carbon.Contracts.Social.GuildWars;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.GuildWars;

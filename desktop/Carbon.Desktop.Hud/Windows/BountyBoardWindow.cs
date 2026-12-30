@@ -1,18 +1,18 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Diagnostics;
 using System.Numerics;
+using Carbon.Contracts.Maps.Building;
+using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Bounties;
-using Carbon.Desktop.Hud.Common;
-using Carbon.Maps.Building;
 using Carbon.Desktop.Hud.Bounties;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Maps.Building;
 
 namespace Carbon.Desktop.Hud.Windows;
 

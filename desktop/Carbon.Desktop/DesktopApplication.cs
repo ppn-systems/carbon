@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
@@ -20,6 +21,7 @@ using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.Singleplayer;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Scenes.Director;
@@ -28,8 +30,6 @@ using Carbon.Graphics.Windowing.Window;
 using Nalix.Codec.DataFrames;
 using Nalix.Framework.Memory.Objects;
 using StbImageSharp;
-using Carbon.Desktop.Abstractions.Configuration.Servers;
-using Carbon.Desktop.VectorArt;
 
 namespace Carbon.Desktop;
 

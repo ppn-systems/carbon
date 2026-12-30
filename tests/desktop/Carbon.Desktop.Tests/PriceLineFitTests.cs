@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Character.Skills;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -9,17 +8,18 @@ using Carbon.Contracts.Entities.Growth;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Auction;
 using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Character.Skills;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Crafting;
-using Carbon.Desktop.Hud.LuckyWheel;
 using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Hud.LuckyWheel;
 using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.Social.Tabs;
 using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Hud.Trade;
-using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Layout;

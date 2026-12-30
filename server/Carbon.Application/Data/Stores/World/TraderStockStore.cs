@@ -42,7 +42,7 @@ public sealed class TraderStockStore
             return Task.CompletedTask;
         }
 
-        return _database.WriteAsync("trader_stock", "UPSERT", sales, static (tx, items) =>
+        return _database.WriteAsync(sales, static (tx, items) =>
         {
             TableSet<long, TraderStock> table = tx.Table<long, TraderStock>();
             for (int i = 0; i < items.Count; i++)

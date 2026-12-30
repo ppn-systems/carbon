@@ -1,23 +1,23 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Ui.Controls;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Sources;
-using Carbon.Desktop.Hud.Crafting;
-using Carbon.Items.Containers;
-using Carbon.Items.Rift;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Sources;
+using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Ui.Controls;
+using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
-using NSubstitute;
+using Carbon.Items.Rift;
 using Carbon.Testing;
 using FluentAssertions;
+using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;

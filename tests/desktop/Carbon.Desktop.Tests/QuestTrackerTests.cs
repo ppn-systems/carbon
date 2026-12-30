@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Progression.Quests;
 using Carbon.Desktop.Abstractions.World.Quests;
 using Carbon.Desktop.Hud.Quests;
 using Carbon.Items.Catalog;
+using Carbon.Progression.Quests;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

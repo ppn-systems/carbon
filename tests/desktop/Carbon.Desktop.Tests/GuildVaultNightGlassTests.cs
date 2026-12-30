@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Social;
 using System.Numerics;
 using Carbon.Contracts.Social.GuildVault;
+using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Ui.Skin;

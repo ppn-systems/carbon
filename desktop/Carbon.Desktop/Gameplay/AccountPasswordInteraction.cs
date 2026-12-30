@@ -3,8 +3,8 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Contracts.Identity.Passwords;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Hud.Windows;

@@ -1,22 +1,22 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Linq;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Tests.Fakes;
-using Carbon.Graphics.Batching.Common;
-using FluentAssertions;
-using Xunit;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Traders;
 using Carbon.Contracts.Items.Traders.S2C;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud.Trade;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Controls;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using FluentAssertions;
+using Xunit;
 
 namespace Carbon.Desktop.Tests;
 

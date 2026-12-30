@@ -150,15 +150,6 @@ public sealed class CarbonDatabase : IDisposable
     /// <summary>Gets the world settings store.</summary>
     public WorldSettingsStore WorldSettings { get; }
 
-    /// <summary>Optional test-only hook invoked before a write transaction touches <c>(table, operation)</c>.</summary>
-    internal Action<string, string>? BeforeWriteHook { get; set; }
-
-    /// <summary>Optional test-only hook invoked after a write transaction commits <c>(table, operation)</c>.</summary>
-    internal Action<string, string>? AfterWriteHook { get; set; }
-
-    /// <summary>Optional test-only async gate invoked before a write transaction commits.</summary>
-    internal Func<string, string, CancellationToken, Task>? AsyncWriteGate { get; set; }
-
     /// <summary>Opens or creates a durable <c>Nalix.Database</c> in <paramref name="directoryPath"/>.</summary>
     public static CarbonDatabase OpenDirectory(string directoryPath, TimeProvider? time = null)
     {
@@ -242,30 +233,13 @@ public sealed class CarbonDatabase : IDisposable
     internal LogSequenceNumber CreateSnapshot(bool pruneWalSegments = true) =>
         _dataSource.CreateSnapshot(pruneWalSegments);
 
-    /// <summary>Optional hook for fault-injection tests before any synchronous or asynchronous read executes.</summary>
-    internal Action? BeforeReadHook { get; set; }
-
-    /// <summary>Optional tagged hook for fault-injection tests targeting a specific logical read (table, tag).</summary>
-    internal Action<string, string>? BeforeTaggedReadHook { get; set; }
-
-    /// <summary>Optional async gate for tests to delay reads.</summary>
-    internal Func<CancellationToken, Task>? AsyncReadGate { get; set; }
-
     internal TResult Read<TResult>(Func<ReadOnlySnapshot, TResult> reader)
     {
         this.ThrowIfDisposed();
-        this.BeforeReadHook?.Invoke();
         return _dataSource.Read(reader);
     }
 
     internal TResult Read<TState, TResult>(TState state, Func<ReadOnlySnapshot, TState, TResult> reader)
-    {
-        this.ThrowIfDisposed();
-        this.BeforeReadHook?.Invoke();
-        return _dataSource.Read(state, reader);
-    }
-
-    internal TResult ReadDirect<TState, TResult>(TState state, Func<ReadOnlySnapshot, TState, TResult> reader)
     {
         this.ThrowIfDisposed();
         return _dataSource.Read(state, reader);
@@ -275,52 +249,25 @@ public sealed class CarbonDatabase : IDisposable
         TState state, Func<ReadOnlySnapshot, TState, TResult> reader, CancellationToken ct = default)
     {
         this.ThrowIfDisposed();
-        this.BeforeReadHook?.Invoke();
-        if (this.AsyncReadGate is { } gate)
-        {
-            return this.ReadGatedAsync(gate, state, reader, ct);
-        }
-
-        return Task.FromResult(_dataSource.Read(state, reader));
+        return ct.IsCancellationRequested
+            ? Task.FromCanceled<TResult>(ct)
+            : Task.FromResult(_dataSource.Read(state, reader));
     }
 
-    private async Task<TResult> ReadGatedAsync<TState, TResult>(
-        Func<CancellationToken, Task> gate,
-        TState state,
-        Func<ReadOnlySnapshot, TState, TResult> reader,
-        CancellationToken ct)
-    {
-        await gate(ct).ConfigureAwait(false);
-        this.ThrowIfDisposed();
-        this.BeforeReadHook?.Invoke();
-        return _dataSource.Read(state, reader);
-    }
-
-    /// <summary>Optional hook for fault-injection tests to fail specific table/operation writes.</summary>
-    internal Action<string, string>? TableBlockHook { get; set; }
-
-    internal Task WriteAsync(string table, string operation, Action<DatabaseTransaction> command, CancellationToken ct = default)
+    internal Task WriteAsync(Action<DatabaseTransaction> command, CancellationToken ct = default)
     {
         this.ThrowIfDisposed();
-        if (_partition is { } partition)
-        {
-            return this.WritePartitionAsync(partition, table, operation, command, ct);
-        }
-
-        return this.AsyncWriteGate is { } gate
-            ? this.WriteInMemoryAsync(gate, table, operation, command, ct)
-            : this.WriteInMemorySync(table, operation, command, ct);
+        return _partition is { } partition
+            ? this.WritePartitionAsync(partition, command, ct)
+            : this.WriteInMemorySync(command, ct);
     }
 
-    private Task WriteInMemorySync(string table, string operation, Action<DatabaseTransaction> command, CancellationToken ct)
+    private Task WriteInMemorySync(Action<DatabaseTransaction> command, CancellationToken ct)
     {
         try
         {
             ct.ThrowIfCancellationRequested();
-            this.TableBlockHook?.Invoke(table, operation);
-            this.BeforeWriteHook?.Invoke(table, operation);
             _ = _dataSource.ExecuteTransaction(command);
-            this.AfterWriteHook?.Invoke(table, operation);
             return Task.CompletedTask;
         }
         catch (OperationCanceledException oce) when (oce.CancellationToken == ct)
@@ -331,62 +278,28 @@ public sealed class CarbonDatabase : IDisposable
         {
             return Task.FromException(ex);
         }
-    }
-
-    private async Task WriteInMemoryAsync(
-        Func<string, string, CancellationToken, Task> gate,
-        string table,
-        string operation,
-        Action<DatabaseTransaction> command,
-        CancellationToken ct)
-    {
-        await gate(table, operation, ct).ConfigureAwait(false);
-        ct.ThrowIfCancellationRequested();
-        this.TableBlockHook?.Invoke(table, operation);
-        this.BeforeWriteHook?.Invoke(table, operation);
-        _ = _dataSource.ExecuteTransaction(command);
-        this.AfterWriteHook?.Invoke(table, operation);
     }
 
     private async Task WritePartitionAsync(
-        DatabasePartition partition, string table, string operation, Action<DatabaseTransaction> command, CancellationToken ct)
-    {
-        if (this.AsyncWriteGate is { } gate)
-        {
-            await gate(table, operation, ct).ConfigureAwait(false);
-        }
-
-        this.TableBlockHook?.Invoke(table, operation);
-        this.BeforeWriteHook?.Invoke(table, operation);
-
+        DatabasePartition partition, Action<DatabaseTransaction> command, CancellationToken ct) =>
         _ = await partition.ExecuteAsync(command, ct).ConfigureAwait(false);
-        this.AfterWriteHook?.Invoke(table, operation);
-    }
 
     internal Task WriteAsync<TState>(
-        string table, string operation, TState state, Action<DatabaseTransaction, TState> command, CancellationToken ct = default)
+        TState state, Action<DatabaseTransaction, TState> command, CancellationToken ct = default)
     {
         this.ThrowIfDisposed();
-        if (_partition is { } partition)
-        {
-            return this.WritePartitionAsync(partition, table, operation, state, command, ct);
-        }
-
-        return this.AsyncWriteGate is { } gate
-            ? this.WriteInMemoryAsync(gate, table, operation, state, command, ct)
-            : this.WriteInMemorySync(table, operation, state, command, ct);
+        return _partition is { } partition
+            ? this.WritePartitionAsync(partition, state, command, ct)
+            : this.WriteInMemorySync(state, command, ct);
     }
 
     private Task WriteInMemorySync<TState>(
-        string table, string operation, TState state, Action<DatabaseTransaction, TState> command, CancellationToken ct)
+        TState state, Action<DatabaseTransaction, TState> command, CancellationToken ct)
     {
         try
         {
             ct.ThrowIfCancellationRequested();
-            this.TableBlockHook?.Invoke(table, operation);
-            this.BeforeWriteHook?.Invoke(table, operation);
             _ = _dataSource.ExecuteTransaction(state, command);
-            this.AfterWriteHook?.Invoke(table, operation);
             return Task.CompletedTask;
         }
         catch (OperationCanceledException oce) when (oce.CancellationToken == ct)
@@ -399,61 +312,26 @@ public sealed class CarbonDatabase : IDisposable
         }
     }
 
-    private async Task WriteInMemoryAsync<TState>(
-        Func<string, string, CancellationToken, Task> gate,
-        string table,
-        string operation,
-        TState state,
-        Action<DatabaseTransaction, TState> command,
-        CancellationToken ct)
-    {
-        await gate(table, operation, ct).ConfigureAwait(false);
-        ct.ThrowIfCancellationRequested();
-        this.TableBlockHook?.Invoke(table, operation);
-        this.BeforeWriteHook?.Invoke(table, operation);
-        _ = _dataSource.ExecuteTransaction(state, command);
-        this.AfterWriteHook?.Invoke(table, operation);
-    }
-
     private async Task WritePartitionAsync<TState>(
-        DatabasePartition partition, string table, string operation, TState state, Action<DatabaseTransaction, TState> command, CancellationToken ct)
-    {
-        if (this.AsyncWriteGate is { } gate)
-        {
-            await gate(table, operation, ct).ConfigureAwait(false);
-        }
-
-        this.TableBlockHook?.Invoke(table, operation);
-        this.BeforeWriteHook?.Invoke(table, operation);
-
+        DatabasePartition partition, TState state, Action<DatabaseTransaction, TState> command, CancellationToken ct) =>
         _ = await partition.ExecuteAsync(state, command, ct).ConfigureAwait(false);
-        this.AfterWriteHook?.Invoke(table, operation);
-    }
 
     internal Task<TResult> WriteAsync<TState, TResult>(
-        string table, string operation, TState state, Func<DatabaseTransaction, TState, TResult> command, CancellationToken ct = default)
+        TState state, Func<DatabaseTransaction, TState, TResult> command, CancellationToken ct = default)
     {
         this.ThrowIfDisposed();
-        if (_partition is { } partition)
-        {
-            return this.WritePartitionAsync(partition, table, operation, state, command, ct);
-        }
-
-        return this.AsyncWriteGate is { } gate
-            ? this.WriteInMemoryAsync(gate, table, operation, state, command, ct)
-            : this.WriteInMemorySync(table, operation, state, command, ct);
+        return _partition is { } partition
+            ? this.WritePartitionAsync(partition, state, command, ct)
+            : this.WriteInMemorySync(state, command, ct);
     }
 
     private Task<TResult> WriteInMemorySync<TState, TResult>(
-        string table, string operation, TState state, Func<DatabaseTransaction, TState, TResult> command, CancellationToken ct)
+        TState state, Func<DatabaseTransaction, TState, TResult> command, CancellationToken ct)
     {
         try
         {
             ct.ThrowIfCancellationRequested();
-            this.TableBlockHook?.Invoke(table, operation);
-            this.BeforeWriteHook?.Invoke(table, operation);
             TResult result = _dataSource.ExecuteTransaction(state, command, out _);
-            this.AfterWriteHook?.Invoke(table, operation);
             return Task.FromResult(result);
         }
         catch (OperationCanceledException oce) when (oce.CancellationToken == ct)
@@ -466,41 +344,12 @@ public sealed class CarbonDatabase : IDisposable
         }
     }
 
-    private async Task<TResult> WriteInMemoryAsync<TState, TResult>(
-        Func<string, string, CancellationToken, Task> gate,
-        string table,
-        string operation,
-        TState state,
-        Func<DatabaseTransaction, TState, TResult> command,
-        CancellationToken ct)
-    {
-        await gate(table, operation, ct).ConfigureAwait(false);
-        ct.ThrowIfCancellationRequested();
-        this.TableBlockHook?.Invoke(table, operation);
-        this.BeforeWriteHook?.Invoke(table, operation);
-        TResult result = _dataSource.ExecuteTransaction(state, command, out _);
-        this.AfterWriteHook?.Invoke(table, operation);
-        return result;
-    }
-
     private async Task<TResult> WritePartitionAsync<TState, TResult>(
-        DatabasePartition partition, string table, string operation, TState state, Func<DatabaseTransaction, TState, TResult> command, CancellationToken ct)
+        DatabasePartition partition, TState state, Func<DatabaseTransaction, TState, TResult> command, CancellationToken ct)
     {
-        if (this.AsyncWriteGate is { } gate)
-        {
-            await gate(table, operation, ct).ConfigureAwait(false);
-        }
-
-        this.TableBlockHook?.Invoke(table, operation);
-        this.BeforeWriteHook?.Invoke(table, operation);
-
         (_, TResult result) = await partition.ExecuteAsync(state, command, ct).ConfigureAwait(false);
-        this.AfterWriteHook?.Invoke(table, operation);
         return result;
     }
-
-    internal void ThrowIfTableBlocked(string table, string operation) =>
-        this.TableBlockHook?.Invoke(table, operation);
 
     private void ThrowIfDisposed() =>
         ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) != 0, this);

@@ -3,10 +3,12 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Batching.Procedural;
+using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Compilation;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
@@ -17,8 +19,6 @@ using Carbon.Maps.Streaming;
 using Carbon.Maps.Worlds;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.Rendering.World.Terrain;
-using Carbon.Desktop.Rendering.World.Structures;
 
 namespace Carbon.Desktop.Tests;
 

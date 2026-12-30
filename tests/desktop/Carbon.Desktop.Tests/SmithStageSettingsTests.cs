@@ -1,15 +1,15 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Items.Enchanting;
-using Carbon.Desktop.Rendering.Effects;
 using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Effects.Forge;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
+using Carbon.Items.Enchanting;
 using FluentAssertions;
 using Xunit;
 

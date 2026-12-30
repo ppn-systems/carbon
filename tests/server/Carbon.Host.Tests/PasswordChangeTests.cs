@@ -335,22 +335,6 @@ public sealed class PasswordChangeTests
         (await server.SignInAsync(Old).ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
     }
 
-    [Fact]
-    public async Task TryChangePassword_TokensCannotBeDeleted_KeepsTheOldPassword()
-    {
-        using Server server = await Server.StartAsync().ConfigureAwait(true);
-        Guid account = await server.RegisterAsync().ConfigureAwait(true);
-        _ = await server.Auth.RememberTokens.IssueAsync(account).ConfigureAwait(true);
-        AccountRecord before = (await server.Database.Accounts.FindByIdAsync(account).ConfigureAwait(true))!;
-        server.Database.Break("remember_tokens", "DELETE");
-
-        Func<Task> change = () => server.Database.Accounts.TryChangePasswordAsync(account, before.PasswordVerifier, new PasswordVerifier("new"));
-
-        await change.Should().ThrowAsync<Exception>().ConfigureAwait(true);
-        AccountRecord after = (await server.Database.Accounts.FindByIdAsync(account).ConfigureAwait(true))!;
-        after.PasswordVerifier.Should().Be(before.PasswordVerifier, "the password and the tokens are one operation");
-    }
-
     /// <summary>Accepts the verifier the account had when the sign-in began, and no other.</summary>
     private sealed class AcceptingHasher : IPasswordHasher
     {

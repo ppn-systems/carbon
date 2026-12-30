@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Ui.Controls;
 using System;
 using Carbon.Contracts.Items.Mail;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Mail;

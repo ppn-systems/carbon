@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Simulation.Clock;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -18,18 +16,18 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Creatures;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Economy;
 using Carbon.Host;
-using Carbon.Host.Networking;
 using Carbon.Host.Configuration;
-using Carbon.Host.Configuration.Reload;
-using Carbon.Host.Configuration.Snapshots;
-using Carbon.Application.Data;
 using Carbon.Host.Launch;
+using Carbon.Host.Networking;
 using Carbon.Host.Security;
+using Carbon.Host.Tests;
+using Carbon.Simulation.Clock;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -38,7 +36,6 @@ using Nalix.Environment.IO;
 using Nalix.Hosting;
 using Nalix.Runtime.Options;
 using Xunit;
-using Carbon.Host.Tests;
 
 namespace Carbon.Desktop.Tests;
 
@@ -141,8 +138,10 @@ public sealed class SharedAddressLiveTests
 
         public static async Task<Host> StartAsync(TokenBucketOptions limits)
         {
-            Host host = new(limits);
-            host._database = CarbonDatabase.CreateInMemory();
+            Host host = new(limits)
+            {
+                _database = CarbonDatabase.CreateInMemory(),
+            };
             host._auth = new TestAccounts(host._database.Accounts, host._database.Characters, host.Hasher, rememberTokens: host._database.RememberTokens);
             for (int i = 0; i < Players; i++)
             {

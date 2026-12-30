@@ -3,8 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using FluentAssertions;
-using Xunit;
+using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Biomes;
 using Carbon.Graphics.Batching.Procedural;
@@ -12,7 +11,8 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
-using Carbon.Desktop.Rendering.World.Terrain;
+using FluentAssertions;
+using Xunit;
 
 namespace Carbon.Desktop.Tests;
 

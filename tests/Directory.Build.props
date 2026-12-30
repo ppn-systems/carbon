@@ -52,9 +52,9 @@
         <Using Include="Carbon.Application.Data.Stores.Identity" />
         <Using Include="Carbon.Application.Data.Stores.Progression" />
         <Using Include="Carbon.Application.Data.Stores.Social" />
-        <Using Include="Carbon.Application.Data.Stores.World" />
     </ItemGroup>
     <ItemGroup Condition="'$(MSBuildProjectName)' == 'Carbon.Host.Tests'">
+        <Using Include="Carbon.Application.Data.Stores.World" />
         <Using Include="Carbon.Host.Configuration.Reload" />
         <Using Include="Carbon.Host.Configuration.Streaming" />
         <Using Include="Carbon.Host.Launch" />

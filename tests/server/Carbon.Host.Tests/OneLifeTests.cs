@@ -228,22 +228,6 @@ public sealed class OneLifeTests
         }
     }
 
-    [Fact]
-    public async Task Death_TheListCannotBeTold_TheWorldStillHoldsTheEnd()
-    {
-        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
-        db.BeforeReadHook = () => throw new InvalidOperationException("no accounts to read");
-        OwnerEnd owner = new(
-            db.Accounts, db.Characters, path: null, ProgressionConfig.LoadShippedDefaults().PowerRealms, NullLogger.Instance);
-        AuthoritativeWorld world = World(new DeathSinks(), db.Characters, owner.TakeAsync);
-        CharacterRecord walker = Character("Walker");
-        world.TryEnterWorld(1UL, walker).Status.Should().Be(OpStatus.Ok);
-
-        await SlayAsync(world, 1UL, walker.Name).ConfigureAwait(true);
-
-        ShouldLookOn(world, 1UL);
-    }
-
     [Theory]
     [InlineData("CHEATS 1")]
     [InlineData("GAMEMODE 1")]

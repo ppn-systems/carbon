@@ -1,20 +1,20 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.Minimap;
-using Carbon.Maps.Building;
 using System;
 using System.Numerics;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Travel;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Travel;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Travel;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Maps.Building;
 
 namespace Carbon.Desktop.Hud.Windows;
 

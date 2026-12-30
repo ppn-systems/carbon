@@ -7,12 +7,12 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Interface;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
-using Carbon.Desktop.VectorArt.Interface;
 
 namespace Carbon.Desktop.Hud.Inventory;
 

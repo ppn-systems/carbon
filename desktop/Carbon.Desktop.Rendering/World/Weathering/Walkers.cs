@@ -8,9 +8,9 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
-using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.World.Weathering;
 

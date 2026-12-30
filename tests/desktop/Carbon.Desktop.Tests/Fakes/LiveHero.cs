@@ -1,37 +1,31 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Simulation.Clock;
 using System;
-using System.IO;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Creatures;
-using Carbon.Application.Data;
-using Carbon.Application.Data.Stores.Identity;
 using Carbon.Application.Identity;
 using Carbon.Application.World;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Common.Worlds;
-using Carbon.Host.Configuration;
+using Carbon.Creatures;
+using Carbon.Abstractions.Persistence;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Live;
 using Carbon.Economy;
-using Carbon.Host.Networking;
 using Carbon.Host.Configuration;
-using Carbon.Host.Configuration.Reload;
-using Carbon.Host.Configuration.Snapshots;
 using Carbon.Host.Launch;
+using Carbon.Host.Networking;
 using Carbon.Host.Security;
-using Carbon.Items.Catalog;
+using Carbon.Host.Tests;
 using Carbon.Items.Containers;
 using Carbon.Progression.Characters;
+using Carbon.Simulation.Clock;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Hosting;
-using Carbon.Host.Tests;
 
 namespace Carbon.Desktop.Tests.Fakes;
 
@@ -105,7 +99,7 @@ internal sealed class LiveHero : IAsyncDisposable
         await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 
         MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, CharacterName = "hero" }, new PathOptions());
-        LiveHero hero = new(dbPath, database, auth, world, app, client);
+        LiveHero hero = new(database, auth, world, app, client);
         Guid id = await LiveHeroClient.CreateCharacterAsync(client, tcpPort, "player", "hero").ConfigureAwait(true);
 
         CharacterRecord record = (await characters.FindByIdAsync(id).ConfigureAwait(true))!;

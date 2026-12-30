@@ -37,17 +37,12 @@ public sealed class FriendStore
         }, ct);
     }
 
-    internal Action<FriendRecord, FriendRecord>? OnAddFriendship { get; set; }
-
-    internal Action<Guid, Guid>? OnRemoveFriendship { get; set; }
-
     /// <summary>Upserts a mutual friendship between <paramref name="a"/> and <paramref name="b"/> in one transaction.</summary>
     public Task AddFriendshipAsync(FriendRecord a, FriendRecord b, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(a);
         ArgumentNullException.ThrowIfNull(b);
-        this.OnAddFriendship?.Invoke(a, b);
-        return _database.WriteAsync("friends", "UPSERT", (a, b), static (tx, pair) =>
+        return _database.WriteAsync((a, b), static (tx, pair) =>
         {
             TableSet<ulong, Friend> table = tx.Table<ulong, Friend>();
             UpsertSide(table, pair.a.FriendId, pair.b.FriendId, pair.b.FriendName);
@@ -56,16 +51,13 @@ public sealed class FriendStore
     }
 
     /// <summary>Removes both directions of a friendship between <paramref name="a"/> and <paramref name="b"/>.</summary>
-    public Task RemoveFriendshipAsync(Guid a, Guid b, CancellationToken ct = default)
-    {
-        this.OnRemoveFriendship?.Invoke(a, b);
-        return _database.WriteAsync("friends", "DELETE", (a, b), static (tx, pair) =>
+    public Task RemoveFriendshipAsync(Guid a, Guid b, CancellationToken ct = default) =>
+        _database.WriteAsync((a, b), static (tx, pair) =>
         {
             TableSet<ulong, Friend> table = tx.Table<ulong, Friend>();
             DeleteSide(table, pair.a, pair.b);
             DeleteSide(table, pair.b, pair.a);
         }, ct);
-    }
 
     private static void UpsertSide(TableSet<ulong, Friend> table, Guid characterId, Guid friendId, string friendName)
     {

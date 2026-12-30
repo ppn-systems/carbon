@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Numerics;
 using Carbon.Desktop.Input;
 using Carbon.ScreenshotTool.Drivers;
-using System.Numerics;
 
 namespace Carbon.ScreenshotTool.Previews;
 

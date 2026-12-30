@@ -2,8 +2,8 @@
 
 using System;
 using System.Linq;
-using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Items.Auctions;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Hud.Auction;

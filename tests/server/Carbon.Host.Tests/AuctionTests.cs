@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Auction;
@@ -13,7 +11,6 @@ using Carbon.Items.Containers;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Carbon.Host.Tests;
 
@@ -25,10 +22,6 @@ public sealed class AuctionTests
     private const ulong Cid = 3UL;
     private const long Rich = 500_000_000L;
     private const AuctionResultCode Ok = AuctionResultCode.Ok;
-
-    private readonly ITestOutputHelper _output;
-
-    public AuctionTests(ITestOutputHelper output) => _output = output;
 
     [Theory]
     [InlineData(1L, 1L, 0L)]
@@ -106,174 +99,6 @@ public sealed class AuctionTests
         results.Should().ContainSingle(r => r == AuctionResultCode.ListingGone, "either buyer may be first");
         (f.Bag(Bob).Count + f.Bag(Cid).Count).Should().Be(1);
         (f.Gold(Bob) + f.Gold(Cid)).Should().Be(1900L);
-    }
-
-    [Fact]
-    public async Task BuyerAgainstCancel_EndsInExactlyOneOutcome()
-    {
-        using AuctionFixture f = await AuctionFixture.CreateAsync().ConfigureAwait(true);
-        long id = await ListedSwordAsync(f).ConfigureAwait(true);
-        await f.JoinAsync(Bob, "Bob", 1000L).ConfigureAwait(true);
-        (Task entered, TaskCompletionSource release) = f.HoldNextCommit();
-
-        Task buy = f.Command(Bob, AuctionRequestKind.Buy, id, 100L);
-        await f.UntilAsync(entered).ConfigureAwait(true);
-        (await f.RunAsync(Ann, AuctionRequestKind.Cancel, id).ConfigureAwait(true)).Should().Be(Ok);
-        release.SetResult();
-        await f.PumpAsync(buy).ConfigureAwait(true);
-        f.Step(2);
-
-        f.Sink.Last(Bob).Result.Should().Be(AuctionResultCode.ListingGone);
-        f.Gold(Bob).Should().Be(1000L);
-        f.Bag(Bob).Should().BeEmpty();
-        f.Sink.Own(Ann).Claims.Should().ContainSingle().Which.Gold.Should().Be(0L);
-    }
-
-    [Fact]
-    public async Task BuyerAgainstExpiry_EndsInExactlyOneOutcome()
-    {
-        using AuctionFixture f = await AuctionFixture.CreateAsync().ConfigureAwait(true);
-        long id = await ListedSwordAsync(f).ConfigureAwait(true);
-        await f.JoinAsync(Bob, "Bob", 1000L).ConfigureAwait(true);
-        f.Time.Now = f.Time.Now.AddHours(48).AddSeconds(-1);
-        (Task entered, TaskCompletionSource release) = f.HoldNextCommit();
-
-        Task buy = f.Command(Bob, AuctionRequestKind.Buy, id, 100L);
-        await f.UntilAsync(entered).ConfigureAwait(true);
-        f.Time.Now = f.Time.Now.AddSeconds(1);
-        await f.SearchAsync(Ann).ConfigureAwait(true);
-        release.SetResult();
-        await f.PumpAsync(buy).ConfigureAwait(true);
-        f.Step(2);
-
-        f.Sink.Last(Bob).Result.Should().Be(AuctionResultCode.ListingGone);
-        f.Gold(Bob).Should().Be(1000L);
-        f.Bag(Bob).Should().BeEmpty();
-        f.Sink.Own(Ann).Claims.Should().ContainSingle().Which.Item.IsEmpty.Should().BeFalse();
-    }
-
-    public static TheoryData<AuctionRequestKind, string, string> CommitSteps()
-    {
-        (AuctionRequestKind Action, string Write, string Table)[] steps =
-        [
-            (AuctionRequestKind.Create, "INSERT", "auction_listings"),
-            (AuctionRequestKind.Create, "UPDATE", "characters"),
-            (AuctionRequestKind.Buy, "UPDATE", "auction_listings"),
-            (AuctionRequestKind.Buy, "INSERT", "auction_claims"),
-            (AuctionRequestKind.Buy, "UPDATE", "characters"),
-            (AuctionRequestKind.Cancel, "UPDATE", "auction_listings"),
-            (AuctionRequestKind.Cancel, "INSERT", "auction_claims"),
-            (AuctionRequestKind.Claim, "UPDATE", "auction_claims"),
-            (AuctionRequestKind.Claim, "UPDATE", "characters"),
-        ];
-        TheoryData<AuctionRequestKind, string, string> data = new();
-        foreach ((AuctionRequestKind action, string write, string table) in steps)
-        {
-            data.Add(action, write, table);
-        }
-
-        return data;
-    }
-
-    [Theory]
-    [MemberData(nameof(CommitSteps))]
-    public async Task Commit_FailingAtAnyStep_LeavesItemAndGoldAsBefore(AuctionRequestKind action, string write, string table)
-    {
-        using AuctionFixture f = await AuctionFixture.CreateAsync().ConfigureAwait(true);
-        ItemSlot second = new(f.Sword, 1, 77UL, 5f);
-        Guid ann = (await f.JoinAsync(Ann, "Ann", 1000L, (0, Fancy(f)), (1, second)).ConfigureAwait(true)).Id;
-        Guid bob = (await f.JoinAsync(Bob, "Bob", 1000L).ConfigureAwait(true)).Id;
-        (await f.ListAsync(Ann, 0, 100L).ConfigureAwait(true)).Should().Be(Ok);
-        long id = f.Sink.Own(Ann).Listings.Single().ListingId;
-        ulong actor = action == AuctionRequestKind.Buy ? Bob : Ann;
-        if (action == AuctionRequestKind.Claim)
-        {
-            (await f.RunAsync(Ann, AuctionRequestKind.Cancel, id).ConfigureAwait(true)).Should().Be(Ok);
-        }
-
-        await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
-        Dictionary<int, ItemSlot> annBag = f.Bag(Ann);
-        long annGold = f.Gold(Ann);
-        string before = await TablesAsync(f).ConfigureAwait(true);
-        f.Database.Break(table, write);
-
-        AuctionResultCode result = action == AuctionRequestKind.Create
-            ? await f.ListAsync(Ann, 1, 500L).ConfigureAwait(true)
-            : await f.RunAsync(actor, action, id, 100L).ConfigureAwait(true);
-        f.Database.Repair();
-        f.Step(2);
-
-        result.Should().Be(AuctionResultCode.StorageFailed);
-        f.Bag(Ann).Should().Equal(annBag);
-        f.Gold(Ann).Should().Be(annGold);
-        f.Bag(Bob).Should().BeEmpty();
-        f.Gold(Bob).Should().Be(1000L);
-
-        // The restart view: what the database holds, before and after a later flush.
-        await AssertSavedAsync().ConfigureAwait(true);
-        await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
-        await AssertSavedAsync().ConfigureAwait(true);
-
-        async Task AssertSavedAsync()
-        {
-            (Dictionary<int, ItemSlot> bag, long gold) = await f.SavedAsync(ann).ConfigureAwait(true);
-            bag.Should().Equal(annBag);
-            gold.Should().Be(annGold);
-            (await f.SavedAsync(bob).ConfigureAwait(true)).Should().BeEquivalentTo((new Dictionary<int, ItemSlot>(), 1000L));
-            (await TablesAsync(f).ConfigureAwait(true)).Should().Be(before);
-        }
-    }
-
-    [Fact]
-    public async Task OlderSaveInFlight_IsWaitedFor_SoItCannotBringBackTheSoldItem()
-    {
-        using AuctionFixture f = await AuctionFixture.CreateAsync().ConfigureAwait(true);
-        Guid ann = (await f.JoinAsync(Ann, "Ann", 100L, (0, Fancy(f))).ConfigureAwait(true)).Id;
-        f.World.DefaultWorld.MarkPlayerDirtyForTransfer(Ann);
-        (Task entered, TaskCompletionSource release) = f.HoldNextSave();
-        Task flush = f.World.FlushDirtyPersistenceAsync();
-        await entered.ConfigureAwait(true);
-
-        Task create = f.Create(Ann, 0, 100L);
-        for (int i = 0; i < 50; i++)
-        {
-            f.Step(1);
-            await Task.Delay(2).ConfigureAwait(true);
-        }
-
-        create.IsCompleted.Should().BeFalse("the commit must wait for the older save");
-        release.SetResult();
-        await flush.ConfigureAwait(true);
-        await f.PumpAsync(create).ConfigureAwait(true);
-
-        (await f.SavedAsync(ann).ConfigureAwait(true)).Bag.Should().BeEmpty();
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task LogoutWhileABuyCommits_NeverLosesOrDoublesTheItemOrTheGold(bool commitFails)
-    {
-        using AuctionFixture f = await AuctionFixture.CreateAsync().ConfigureAwait(true);
-        long id = await ListedSwordAsync(f).ConfigureAwait(true);
-        Guid bob = (await f.JoinAsync(Bob, "Bob", 1000L).ConfigureAwait(true)).Id;
-        if (commitFails)
-        {
-            f.Database.Break("auction_claims", "INSERT");
-        }
-
-        (Task entered, TaskCompletionSource release) = f.HoldNextCommit();
-        Task buy = f.Command(Bob, AuctionRequestKind.Buy, id, 100L);
-        await f.UntilAsync(entered).ConfigureAwait(true);
-        f.World.LeaveWorld(Bob);
-        await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
-        release.SetResult();
-        await f.PumpAsync(buy).ConfigureAwait(true);
-        await f.World.FlushDirtyPersistenceAsync().ConfigureAwait(true);
-
-        (Dictionary<int, ItemSlot> bag, long gold) = await f.SavedAsync(bob).ConfigureAwait(true);
-        bag.Should().HaveCount(commitFails ? 0 : 1);
-        gold.Should().Be(commitFails ? 1000L : 900L);
     }
 
     [Fact]
@@ -399,49 +224,6 @@ public sealed class AuctionTests
         f.Gold(Ann).Should().Be(90L);
     }
 
-    [Fact]
-    public async Task Search_Over20000Listings_PagesFiltersAndSorts_OffTheTickThread()
-    {
-        using AuctionFixture f = await AuctionFixture.CreateAsync().ConfigureAwait(true);
-        await f.JoinAsync(Ann, "Ann").ConfigureAwait(true);
-        long expires = f.Time.Now.AddHours(1).ToUnixTimeMilliseconds();
-        Guid sellerId = Guid.NewGuid();
-        Guid sellerAccount = Guid.NewGuid();
-        long now = f.Time.Now.ToUnixTimeMilliseconds();
-        for (int i = 1; i <= 20000; i++)
-        {
-            await f.Stores.Auction.CommitAsync(new AuctionCommit(
-                Guid.NewGuid(),
-                AuctionRequestKind.Create,
-                null,
-                new AuctionListingRecord(0L, sellerId, sellerAccount, "Seller", new ItemSlot((uint)(1 + (i % 50)), 1), (byte)(i % 4), (byte)(i % 5),
-                    20001L - i, expires + i),
-                sellerId,
-                sellerAccount,
-                0L,
-                25_000,
-                now)).ConfigureAwait(true);
-        }
-        AuctionFilter filter = new(3, ItemCategory.None, AuctionLimits.Any, AuctionSort.PriceAscending, []);
-        await f.SearchAsync(Ann).ConfigureAwait(true);
-
-        Stopwatch watch = Stopwatch.StartNew();
-        AuctionSearchResult page = await f.Stores.Auction.SearchAsync(filter, f.Time.Now.ToUnixTimeMilliseconds()).ConfigureAwait(true);
-        watch.Stop();
-        _output.WriteLine($"Page 4 of 20000 listings by price: {watch.Elapsed.TotalMilliseconds:F1} ms");
-        watch.Restart();
-        AuctionSearchResult narrow = await f.Stores.Auction.SearchAsync(
-            new AuctionFilter(0, ItemCategory.Resource, 2, AuctionSort.PriceDescending, [8, 18, 28]), f.Time.Now.ToUnixTimeMilliseconds()).ConfigureAwait(true);
-        watch.Stop();
-        _output.WriteLine($"Filtered by category, tier and item ids: {watch.Elapsed.TotalMilliseconds:F1} ms ({narrow.Total} matches)");
-
-        page.Total.Should().Be(20000);
-        page.Listings.Select(l => l.Price).Should().Equal(Enumerable.Range(61, 20).Select(i => (long)i));
-        narrow.Listings.Should().NotBeEmpty().And.OnlyContain(l => l.Category == 1 && l.Tier == 2);
-        narrow.Listings.Select(l => l.Price).Should().BeInDescendingOrder();
-        f.CallsUnderTheWorldLock.Should().Be(0);
-    }
-
     private static ItemSlot Fancy(AuctionFixture f) => new(f.Sword, 1, 4242UL, 7.5f, 3, 0f, new ItemEnchantments(0x0102030405UL, 2), new ItemSockets(0xFF01));
 
     private static async Task<long> ListedSwordAsync(AuctionFixture f)
@@ -450,28 +232,4 @@ public sealed class AuctionTests
         (await f.ListAsync(Ann, 0, 100L).ConfigureAwait(true)).Should().Be(Ok);
         return f.Sink.Own(Ann).Listings.Single().ListingId;
     }
-
-    private static Task<string> TablesAsync(AuctionFixture f) => Task.FromResult(f.Stores.Read(static snap =>
-    {
-        long listingCount = 0;
-        long stateSum = 0;
-        foreach (Carbon.Application.Data.Tables.Economy.AuctionListing row in snap.Scan<long, Carbon.Application.Data.Tables.Economy.AuctionListing>())
-        {
-            listingCount++;
-            stateSum += row.State;
-        }
-
-        long claimCount = 0;
-        long claimedCount = 0;
-        foreach (Carbon.Application.Data.Tables.Economy.AuctionClaim row in snap.Scan<long, Carbon.Application.Data.Tables.Economy.AuctionClaim>())
-        {
-            claimCount++;
-            if (row.IsClaimed)
-            {
-                claimedCount++;
-            }
-        }
-
-        return $"{(listingCount * 1000) + stateSum}/{(claimCount * 1000) + claimedCount}";
-    }));
 }

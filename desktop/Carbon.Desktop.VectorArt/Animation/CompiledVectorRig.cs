@@ -5,10 +5,10 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Desktop.VectorArt.Animation.Poses.Arrivals;
+using Carbon.Desktop.VectorArt.Characters;
+using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.VectorArt.Animation;
 

@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -12,6 +11,7 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.CaptureHooks;
@@ -34,9 +34,9 @@ using Carbon.ScreenshotTool;
 using Carbon.ScreenshotTool.Drivers;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;
+using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;

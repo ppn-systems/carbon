@@ -1,10 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Abstractions.World.Sinks;
-using Carbon.Desktop.Networking.Core;
-using Carbon.Simulation.Clock;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -15,11 +10,14 @@ using System.Numerics;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Application.Data;
+using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.World;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Identity.Characters;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
@@ -27,6 +25,7 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Configuration;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.World;
@@ -34,13 +33,11 @@ using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.VectorArt;
 using Carbon.Economy;
 using Carbon.Graphics.Batching.Procedural;
-using Carbon.Host.Networking;
-using Carbon.Host.Tests;
 using Carbon.Host.Configuration;
-using Carbon.Host.Configuration.Reload;
-using Carbon.Host.Configuration.Snapshots;
 using Carbon.Host.Launch;
+using Carbon.Host.Networking;
 using Carbon.Host.Security;
+using Carbon.Host.Tests;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
@@ -50,6 +47,7 @@ using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Simulation.Clock;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -152,6 +150,7 @@ public sealed class MultiplayerSessionTests
         try
         {
             using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+            CharacterStore characters = db.Characters;
             Pbkdf2PasswordHasher hasher = new();
             using TestAccounts authService = new(db.Accounts, db.Characters, hasher, rememberTokens: db.RememberTokens);
             SessionTransportRegistry transportRegistry = new();

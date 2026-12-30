@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Common.Worlds;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Desktop.Abstractions.Chat;
@@ -18,17 +18,18 @@ using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Abstractions.World.Smelting;
+using Carbon.Desktop.Audio;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Audio;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.Scenes.Abstractions;
 using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Abstractions;
@@ -40,11 +41,10 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Progression.Skills;
 using Carbon.Testing;
-using Carbon.Graphics.OpenGL.Device;
-using Silk.NET.OpenGL;
 using FluentAssertions;
 using NSubstitute;
 using Silk.NET.Input;
+using Silk.NET.OpenGL;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;

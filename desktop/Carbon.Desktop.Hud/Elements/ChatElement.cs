@@ -1,12 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Chat;
-using Carbon.Graphics.Batching.Sprites;
-
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Chat;
+using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.Desktop.Hud.Elements;
 
 /// <summary>The chat panel at the bottom-left (ADR-058).</summary>

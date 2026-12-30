@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Progression.Characters;
 using System;
 using Carbon.Contracts.Entities.Growth;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Progression.Characters;
 using Carbon.Progression.Config;
 
 namespace Carbon.Desktop.Hud.Character;

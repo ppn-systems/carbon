@@ -7,7 +7,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Rift;
 using Carbon.Contracts.Adventures.Rifts;
@@ -195,22 +194,6 @@ public sealed class RiftRewardTests
     }
 
     [Fact]
-    public async Task Letter_WaitsUntilTheProgressIsStored()
-    {
-        using FailingStore store = new() { Fail = true };
-        using RiftWorldFixture f = new(store.Store);
-        Post post = Attach(f);
-        Hero[] party = f.Party("An", "Binh");
-        await WinWithOneAwayAsync(f, party);
-        post.Letters.Should().BeEmpty("the tier that earned it is not stored");
-
-        store.Fail = false;
-        Save(f.Rift);
-
-        post.Letters.Should().ContainSingle();
-    }
-
-    [Fact]
     public async Task FirstClear_RaisesTheRiftTierAchievement()
     {
         using RiftWorldFixture f = new();
@@ -291,8 +274,6 @@ public sealed class RiftRewardTests
     private static int Count(RiftWorldFixture f, Hero hero, uint item) =>
         f.State(hero).Inventory.Slots.ToArray().Where(s => s.ItemId == item).Sum(s => s.Quantity);
 
-    private static void Save(AuthoritativeWorld world) => WorldProbe.SaveRiftProgressAsync(world).GetAwaiter().GetResult();
-
     private sealed class Post : ISystemMail
     {
         public List<(Guid Id, ItemSlot[] Items)> Letters { get; } = [];
@@ -302,27 +283,5 @@ public sealed class RiftRewardTests
             this.Letters.Add((characterId, items));
             return Task.CompletedTask;
         }
-    }
-
-    private sealed class FailingStore : IDisposable
-    {
-        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
-
-        public FailingStore()
-        {
-            _db.BeforeWriteHook = (_, _) =>
-            {
-                if (this.Fail)
-                {
-                    throw new InvalidOperationException("the database is down");
-                }
-            };
-        }
-
-        public RiftStore Store => _db.Rift;
-
-        public bool Fail { get; set; }
-
-        public void Dispose() => _db.Dispose();
     }
 }

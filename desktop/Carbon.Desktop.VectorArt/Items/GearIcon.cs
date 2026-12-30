@@ -2,9 +2,9 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Items.Enchanting;
-using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.Desktop.VectorArt.Items;
 

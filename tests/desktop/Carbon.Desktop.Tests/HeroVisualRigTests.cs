@@ -3,12 +3,12 @@
 using System;
 using System.IO;
 using System.Text.Json;
-using FluentAssertions;
-using Xunit;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Progression.Races;
 using Carbon.Desktop.VectorArt.Compilation;
+using Carbon.Progression.Races;
+using FluentAssertions;
+using Xunit;
 
 namespace Carbon.Desktop.Tests;
 

@@ -3,14 +3,14 @@
 using System;
 using Carbon.Contracts.Entities.Death;
 using Carbon.Contracts.Items.Exchange;
+using Carbon.Desktop.Abstractions.Auction;
+using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.Auction;
-using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
+using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Items.Containers;
 using NSubstitute;

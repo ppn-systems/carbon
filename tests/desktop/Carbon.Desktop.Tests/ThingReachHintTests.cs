@@ -2,8 +2,8 @@
 
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Contracts.Maps.Shrines;
 using Carbon.Contracts.Maps.Building;
+using Carbon.Contracts.Maps.Shrines;
 using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Abstractions.World.Travel;
 using Carbon.Desktop.Gameplay.Interaction;
