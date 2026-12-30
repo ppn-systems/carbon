@@ -1,7 +1,7 @@
 # ADR-216: The same three levels in the client's projects
 
 - **Date**: 2026-12-30
-- **Status**: Proposed
+- **Status**: Accepted (the owner accepted it on 2026-12-30)
 - **Builds on**: [ADR-215](ADR-215-shared-types-below-the-features.md), [ADR-111](ADR-111-world-features-as-classes.md)
 - **Scope**: `desktop/`, `tests/architecture`
 
