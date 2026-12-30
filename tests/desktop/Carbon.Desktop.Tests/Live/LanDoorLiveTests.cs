@@ -52,7 +52,7 @@ public sealed class LanDoorLiveTests : IDisposable
         LocalWorld world = new(new PathOptions());
         await using (world.ConfigureAwait(true))
         {
-            using Process host = this.Start(world, port);
+            this.Start(world, port);
             LiveHeroClient owner = this.NewClient("owner", port);
             LiveHeroClient guest = this.NewClient("friend", port);
             await using (owner.ConfigureAwait(true))
@@ -112,7 +112,7 @@ public sealed class LanDoorLiveTests : IDisposable
         LocalWorld world = new(new PathOptions());
         await using (world.ConfigureAwait(true))
         {
-            using Process host = this.Start(world, port);
+            this.Start(world, port);
             LiveHeroClient owner = this.NewClient("owner", port);
             LiveHeroClient guest = this.NewClient("friend", port);
             await using (owner.ConfigureAwait(true))
@@ -281,11 +281,10 @@ public sealed class LanDoorLiveTests : IDisposable
         await this.UntilAsync(() => guest.Count(gift) == had + 1, "the gift arrives").ConfigureAwait(true);
     }
 
-    private Process Start(LocalWorld world, ushort port)
+    private void Start(LocalWorld world, ushort port)
     {
         Process host = RealLocalHost.Start(_directory, port, Secret, "--singleplayer");
         world.Listen(world.Adopt(host, _directory), port);
-        return host;
     }
 
     private LiveHeroClient NewClient(string name, ushort port)

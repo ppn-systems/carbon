@@ -30,7 +30,11 @@ internal static class RealLocalHost
         start.ArgumentList.Add(mode);
 
         // Nalix keeps server.ini and its keys under the user profile.
+        start.Environment["NALIX_CONFIG_PATH"] = Path.Combine(directory, "server.ini");
         start.Environment["HOME"] = directory;
+        start.Environment["USERPROFILE"] = directory;
+        start.Environment["APPDATA"] = directory;
+        start.Environment["LOCALAPPDATA"] = directory;
         start.Environment["XDG_CONFIG_HOME"] = directory;
         start.Environment["XDG_DATA_HOME"] = directory;
         start.Environment["CARBON_SINGLEPLAYER"] = "1";

@@ -84,7 +84,7 @@ public sealed class LinkCutLiveTests(ITestOutputHelper output)
                 hero.Client.Bag.TryMoveInventorySlot(3, 5).Should().BeTrue();
                 await live.UntilAsync(() => live.Server.Sent.Contains(typeof(MoveInventorySlot)), "the act reaches the server").ConfigureAwait(true);
                 // Arrived is not applied: the handler queues the move after that, so ticks and saves go on until the stored bag has it.
-                Carbon.Abstractions.Persistence.AccountRecord? account = await live.Database.Accounts.FindByUsernameAsync("alice").ConfigureAwait(true);
+                Carbon.Abstractions.Persistence.AccountRecord? account = await live.Database.Accounts.FindByUsernameAsync("ACCOUNT0").ConfigureAwait(true);
                 Guid characterId = (await live.Database.Characters.ListByAccountAsync(account!.Id).ConfigureAwait(true))[0].Id;
                 bool moved = false;
                 await Eventually.UntilAsync(
