@@ -37,11 +37,11 @@ internal static class WaystoneDestinationSigns
         }
         else if (sign == MapMarkKind.Village)
         {
-            LandmarkGlyphs.DrawVillage(batch, center, MapLandmarkKind.RiverVillage, Cell);
+            LandmarkGlyphs.Draw(batch, center, MapLandmarkKind.RiverVillage, Cell);
         }
         else if (sign == MapMarkKind.CaveEntrance)
         {
-            LandmarkGlyphs.DrawCaveEntrance(batch, center, Cell);
+            LandmarkGlyphs.Draw(batch, center, MapLandmarkKind.CaveEntrance, Cell);
         }
         else
         {
