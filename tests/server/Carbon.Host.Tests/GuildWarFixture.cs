@@ -22,7 +22,6 @@ using Carbon.Application.World.War;
 using Carbon.Combat.War;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Worlds;
 using Carbon.Simulation.ECS.Components;

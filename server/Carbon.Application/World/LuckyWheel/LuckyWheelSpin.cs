@@ -7,7 +7,6 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Adventures.LuckyWheel;
 using Carbon.Contracts.Common;
 using Carbon.Economy.LuckyWheel;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
 namespace Carbon.Application.World.LuckyWheel;

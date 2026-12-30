@@ -17,7 +17,6 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
 using Carbon.Economy.Enchanting;
 using Carbon.Economy.Gems;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Storage;

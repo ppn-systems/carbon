@@ -5,7 +5,6 @@ using System;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Economy;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Testing;

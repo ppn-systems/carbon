@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Core;
-using Carbon.Items.Catalog;
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
@@ -10,6 +9,7 @@ using Carbon.Application.World.Commands;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Traders;
 using Carbon.Economy.Trading;
+using Carbon.Items.Containers;
 
 namespace Carbon.Application.World.Commerce;
 

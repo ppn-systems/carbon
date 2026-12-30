@@ -17,7 +17,6 @@ using Carbon.Contracts.Maps.Chunks.S2C;
 using Carbon.Creatures;
 using Carbon.Economy.Enchanting;
 using Carbon.Economy.Gems;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Biomes;

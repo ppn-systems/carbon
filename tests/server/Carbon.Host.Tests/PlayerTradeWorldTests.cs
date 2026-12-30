@@ -18,7 +18,6 @@ using Carbon.Economy;
 using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Testing;

@@ -13,7 +13,6 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Items.Catalog;
 using Carbon.Economy.Currency;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;

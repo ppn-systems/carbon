@@ -30,7 +30,6 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;

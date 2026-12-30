@@ -14,7 +14,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Economy.Bounties;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Testing;
 using FluentAssertions;

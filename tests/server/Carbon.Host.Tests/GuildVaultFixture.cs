@@ -22,7 +22,6 @@ using Carbon.Economy;
 using Carbon.Economy.Config;
 using Carbon.Economy.Vault;
 using Carbon.Infrastructure.Persistence;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Worlds;
 using Carbon.Testing;

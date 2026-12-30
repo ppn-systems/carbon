@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Contracts.Items.Smelting;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Maps.Building.Furnaces;

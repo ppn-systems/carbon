@@ -12,7 +12,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;

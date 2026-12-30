@@ -30,7 +30,7 @@ public sealed class EquipmentLevelRequirementTests
         InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
         inv.SetSlot(9, new ItemSlot(helmet, 1, 0UL, 220f));
 
-        PlayerInventoryLayout.TryMoveOrEquipSlot(s_rules, inv, 9, PlayerInventoryLayout.HeadSlot).Should().BeTrue();
+        InventorySlotRules.TryMoveOrEquipSlot(s_rules, inv, 9, PlayerInventoryLayout.HeadSlot).Should().BeTrue();
         inv.GetSlot(PlayerInventoryLayout.HeadSlot).ItemId.Should().Be(helmet);
     }
 

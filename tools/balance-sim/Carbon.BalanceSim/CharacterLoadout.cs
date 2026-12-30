@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Entities.Growth;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Progression.Characters;

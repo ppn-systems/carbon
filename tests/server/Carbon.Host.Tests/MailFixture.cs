@@ -17,7 +17,6 @@ using Carbon.Contracts.Items.Mail;
 using Carbon.Economy;
 using Carbon.Host.Tests.Fakes;
 using Carbon.Infrastructure.Persistence;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Worlds;
 using Carbon.Survival.Config;

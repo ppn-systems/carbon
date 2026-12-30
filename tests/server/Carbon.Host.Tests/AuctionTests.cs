@@ -9,7 +9,6 @@ using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Inventory;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Testing;
 using FluentAssertions;

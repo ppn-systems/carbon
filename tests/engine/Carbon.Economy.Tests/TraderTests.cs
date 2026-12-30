@@ -8,7 +8,6 @@ using Carbon.Contracts.Items.Traders;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Trading;
 using Carbon.Economy.Vendor;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Primitives.Random;

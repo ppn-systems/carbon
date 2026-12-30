@@ -9,7 +9,6 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Creatures.Components;
 using Carbon.Maps.Biomes;

@@ -5,7 +5,6 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Trade;

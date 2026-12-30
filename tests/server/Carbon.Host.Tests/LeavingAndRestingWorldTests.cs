@@ -13,7 +13,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Contracts.Entities.Vitals;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;

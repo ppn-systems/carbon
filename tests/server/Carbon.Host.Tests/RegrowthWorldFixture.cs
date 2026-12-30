@@ -14,7 +14,6 @@ using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Chunks.S2C;
 using Carbon.Infrastructure.Persistence;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;

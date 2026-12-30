@@ -7,7 +7,6 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Ui.Controls;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using static Carbon.Desktop.Hud.Crafting.ForgeAnvilLayout;
 

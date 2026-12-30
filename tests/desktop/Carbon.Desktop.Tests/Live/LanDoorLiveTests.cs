@@ -18,7 +18,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.Singleplayer;
-using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 using Carbon.Maps.Building.Structures;
 using Carbon.Testing;
 using FluentAssertions;

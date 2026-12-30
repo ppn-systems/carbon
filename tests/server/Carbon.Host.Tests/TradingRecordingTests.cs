@@ -19,7 +19,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Economy;
 using Carbon.Economy.Trading;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Generators;

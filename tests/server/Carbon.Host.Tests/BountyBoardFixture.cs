@@ -11,7 +11,6 @@ using Carbon.Application.World.Core;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Items.Catalog;
 using Carbon.Primitives.Random;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;

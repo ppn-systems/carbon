@@ -8,7 +8,6 @@ using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Adventures.Fishing.S2C;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Networking.Player;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;

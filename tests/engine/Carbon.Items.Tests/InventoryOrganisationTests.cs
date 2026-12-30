@@ -23,7 +23,7 @@ public sealed class InventoryOrganisationTests
         InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
         inv.SetSlot(9, new ItemSlot(StarterGameCatalog.WoodLog, 40, FreshnessSeconds: 0f));
 
-        PlayerInventoryLayout.TrySplitStack(s_rules, inv, 9, 20, 15).Should().BeTrue();
+        InventorySlotRules.TrySplitStack(s_rules, inv, 9, 20, 15).Should().BeTrue();
 
         inv.GetSlot(9).Quantity.Should().Be(25);
         inv.GetSlot(20).Should().Be(new ItemSlot(StarterGameCatalog.WoodLog, 15));
@@ -37,7 +37,7 @@ public sealed class InventoryOrganisationTests
         inv.SetSlot(9, new ItemSlot(StarterGameCatalog.BerryHerb, 10, FreshnessSeconds: 50f));
         inv.SetSlot(10, new ItemSlot(StarterGameCatalog.BerryHerb, 5, FreshnessSeconds: 300f));
 
-        PlayerInventoryLayout.TrySplitStack(s_rules, inv, 9, 10, 4).Should().BeTrue();
+        InventorySlotRules.TrySplitStack(s_rules, inv, 9, 10, 4).Should().BeTrue();
 
         inv.GetSlot(9).Quantity.Should().Be(6);
         inv.GetSlot(10).Quantity.Should().Be(9);
@@ -54,7 +54,7 @@ public sealed class InventoryOrganisationTests
         InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
         inv.SetSlot(9, new ItemSlot(StarterGameCatalog.WoodLog, 10));
 
-        PlayerInventoryLayout.TrySplitStack(s_rules, inv, 9, 12, quantity).Should().BeFalse();
+        InventorySlotRules.TrySplitStack(s_rules, inv, 9, 12, quantity).Should().BeFalse();
 
         inv.GetSlot(9).Quantity.Should().Be(10);
         inv.GetSlot(12).IsEmpty.Should().BeTrue();
@@ -71,12 +71,12 @@ public sealed class InventoryOrganisationTests
         inv.SetSlot(12, new ItemSlot(StarterGameCatalog.WoodLog, 4, UpgradeLevel: 1));
         ItemSlot[] before = inv.Slots.ToArray();
 
-        PlayerInventoryLayout.TrySplitStack(s_rules, inv, 9, 10, 2).Should().BeFalse("the target holds another item");
-        PlayerInventoryLayout.TrySplitStack(s_rules, inv, 9, 11, 3).Should().BeFalse("the target stack has room for 2, not 3");
-        PlayerInventoryLayout.TrySplitStack(s_rules, inv, 12, 13, 2).Should().BeFalse("enhanced items never stack");
-        PlayerInventoryLayout.TrySplitStack(s_rules, inv, 9, PlayerInventoryLayout.HeadSlot, 2).Should().BeFalse("splits stay in the bag");
-        PlayerInventoryLayout.TrySplitStack(s_rules, inv, 9, 9, 2).Should().BeFalse();
-        PlayerInventoryLayout.TrySplitStack(s_rules, inv, 14, 15, 1).Should().BeFalse("the source is empty");
+        InventorySlotRules.TrySplitStack(s_rules, inv, 9, 10, 2).Should().BeFalse("the target holds another item");
+        InventorySlotRules.TrySplitStack(s_rules, inv, 9, 11, 3).Should().BeFalse("the target stack has room for 2, not 3");
+        InventorySlotRules.TrySplitStack(s_rules, inv, 12, 13, 2).Should().BeFalse("enhanced items never stack");
+        InventorySlotRules.TrySplitStack(s_rules, inv, 9, PlayerInventoryLayout.HeadSlot, 2).Should().BeFalse("splits stay in the bag");
+        InventorySlotRules.TrySplitStack(s_rules, inv, 9, 9, 2).Should().BeFalse();
+        InventorySlotRules.TrySplitStack(s_rules, inv, 14, 15, 1).Should().BeFalse("the source is empty");
 
         inv.Slots.ToArray().Should().Equal(before);
     }
@@ -162,9 +162,9 @@ public sealed class InventoryOrganisationTests
         inv.SetSlot(10, new ItemSlot(s_bloodAmulet, 1));
         inv.SetSlot(11, new ItemSlot(StarterGameCatalog.LeatherCap, 1, 0, 120f));
 
-        PlayerInventoryLayout.CanAcceptSlotItem(s_rules, PlayerInventoryLayout.Accessory2Slot, new ItemSlot(s_slimeRing, 1)).Should().BeTrue();
-        PlayerInventoryLayout.TryMoveOrEquipSlot(s_rules, inv, 11, PlayerInventoryLayout.Accessory1Slot).Should().BeFalse("a helmet is not an accessory");
-        PlayerInventoryLayout.TryMoveOrEquipSlot(s_rules, inv, 9, PlayerInventoryLayout.HeadSlot).Should().BeFalse("a ring is not a helmet");
+        InventorySlotRules.CanAcceptSlotItem(s_rules, PlayerInventoryLayout.Accessory2Slot, new ItemSlot(s_slimeRing, 1)).Should().BeTrue();
+        InventorySlotRules.TryMoveOrEquipSlot(s_rules, inv, 11, PlayerInventoryLayout.Accessory1Slot).Should().BeFalse("a helmet is not an accessory");
+        InventorySlotRules.TryMoveOrEquipSlot(s_rules, inv, 9, PlayerInventoryLayout.HeadSlot).Should().BeFalse("a ring is not a helmet");
 
     }
 

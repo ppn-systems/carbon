@@ -9,7 +9,6 @@ using Carbon.Contracts.Items.Smelting;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Furnaces;

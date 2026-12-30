@@ -11,7 +11,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Economy;
 using Carbon.Items.Definitions;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enhancement;
 using Carbon.Testing;

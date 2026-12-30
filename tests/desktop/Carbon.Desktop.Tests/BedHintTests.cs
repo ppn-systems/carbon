@@ -15,7 +15,6 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud.Targeting;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Beds;

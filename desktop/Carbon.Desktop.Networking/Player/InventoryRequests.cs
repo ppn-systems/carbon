@@ -76,8 +76,8 @@ internal sealed class InventoryRequests(
             ItemSlot src = _bag.Container.GetSlot(fromSlot);
             ItemSlot dst = _bag.Container.GetSlot(toSlot);
             if (src.IsEmpty ||
-                !PlayerInventoryLayout.CanAcceptSlotItem(_items.Rules, toSlot, in src) ||
-                !PlayerInventoryLayout.CanAcceptSlotItem(_items.Rules, fromSlot, in dst))
+                !InventorySlotRules.CanAcceptSlotItem(_items.Rules, toSlot, in src) ||
+                !InventorySlotRules.CanAcceptSlotItem(_items.Rules, fromSlot, in dst))
             {
                 return false;
             }

@@ -9,7 +9,6 @@ using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
 using Carbon.Application.World;
-using Carbon.Items.Catalog;
 using Carbon.Application.World.Players;
 using Carbon.Economy.Loot;
 using Carbon.Infrastructure.Persistence;

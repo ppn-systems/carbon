@@ -14,7 +14,6 @@ using Carbon.Contracts.Common.Characters;
 using Carbon.Application.World;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Economy;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Progression.Characters;
 using FluentAssertions;

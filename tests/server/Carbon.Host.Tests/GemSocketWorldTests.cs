@@ -17,7 +17,6 @@ using Carbon.Economy;
 using Carbon.Economy.Gems;
 using Carbon.Economy.Gems.Drilling;
 using Carbon.Infrastructure.Persistence;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Progression.Achievements;
 using Carbon.Testing;

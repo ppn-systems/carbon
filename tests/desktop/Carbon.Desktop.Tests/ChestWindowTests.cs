@@ -12,7 +12,6 @@ using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Networking.Storage;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;

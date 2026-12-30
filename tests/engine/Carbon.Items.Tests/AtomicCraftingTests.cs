@@ -99,19 +99,19 @@ public sealed class AtomicCraftingTests
 
     // The server crafts within the bag: the equipment slots stay outside the limit.
     private static bool TryCraftInBag(InventoryContainer bag, CraftingRecipe recipe, int maxStack) =>
-        RecipeMatcher.TryCraft(bag, recipe, new FixedStackSizeProvider(maxStack), CraftContext.Unrestricted, Catalog.PlayerInventoryLayout.BagLimit).IsOk;
+        RecipeMatcher.TryCraft(bag, recipe, new FixedStackSizeProvider(maxStack), CraftContext.Unrestricted, Containers.PlayerInventoryLayout.BagLimit).IsOk;
 
     [Fact]
     public void TryCraftInBag_NeverConsumesUpgradedGearOrTouchesEquipmentSlots()
     {
-        InventoryContainer bag = new(Catalog.PlayerInventoryLayout.TotalCapacity);
+        InventoryContainer bag = new(Containers.PlayerInventoryLayout.TotalCapacity);
         bag.SetSlot(0, new ItemSlot(Log, 1, UpgradeLevel: 3));
         CraftingRecipe recipe = SawRecipe() with { Byproducts = null };
 
         TryCraftInBag(bag, recipe, 10).Should().BeFalse("an upgraded stack is not a crafting ingredient");
         bag.GetSlot(0).UpgradeLevel.Should().Be(3);
 
-        for (int i = 1; i < Catalog.PlayerInventoryLayout.BagLimit; i++)
+        for (int i = 1; i < Containers.PlayerInventoryLayout.BagLimit; i++)
         {
             bag.SetSlot(i, new ItemSlot(Sword, 1, InstanceId: (ulong)i));
         }
@@ -120,7 +120,7 @@ public sealed class AtomicCraftingTests
         TryCraftInBag(bag, recipe, 10).Should().BeFalse("the bag is full and the equipment slots are off-limits");
         bag.CountItem(Log).Should().Be(2, "the upgraded one is not counted");
         bag.GetSlot(0).Quantity.Should().Be(1);
-        bag.GetSlot(Catalog.PlayerInventoryLayout.HeadSlot).IsEmpty.Should().BeTrue();
+        bag.GetSlot(Containers.PlayerInventoryLayout.HeadSlot).IsEmpty.Should().BeTrue();
     }
 
     [Fact]

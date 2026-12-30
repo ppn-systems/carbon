@@ -18,7 +18,6 @@ using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using FluentAssertions;
 using Xunit;

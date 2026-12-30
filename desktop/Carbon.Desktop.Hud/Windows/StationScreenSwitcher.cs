@@ -3,7 +3,6 @@
 using System;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Stations;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Windows;

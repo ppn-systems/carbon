@@ -1,5 +1,4 @@
 # ADR-217: the pairs of areas of Carbon.Items that still name each other. The list only shrinks.
-Catalog <> Containers
 Catalog <> Crafting
 Catalog <> Enchanting
 Catalog <> Enhancement

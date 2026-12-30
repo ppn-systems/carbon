@@ -16,7 +16,6 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Worlds;
 using Carbon.Testing;

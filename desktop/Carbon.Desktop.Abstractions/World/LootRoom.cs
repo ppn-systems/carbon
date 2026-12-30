@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Abstractions.World;

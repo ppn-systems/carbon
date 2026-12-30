@@ -112,9 +112,9 @@ public sealed class InventoryCodecAndCatalogTests
         inv.SetSlot(10, new ItemSlot(StarterGameCatalog.WoodLog, 5));
 
         ItemSlot logSlot = inv.GetSlot(10);
-        PlayerInventoryLayout.CanAcceptSlotItem(s_rules, PlayerInventoryLayout.HeadSlot, in logSlot).Should().BeFalse();
+        InventorySlotRules.CanAcceptSlotItem(s_rules, PlayerInventoryLayout.HeadSlot, in logSlot).Should().BeFalse();
 
-        PlayerInventoryLayout.TryMoveOrEquipSlot(s_rules, inv, 9, PlayerInventoryLayout.HeadSlot).Should().BeTrue();
+        InventorySlotRules.TryMoveOrEquipSlot(s_rules, inv, 9, PlayerInventoryLayout.HeadSlot).Should().BeTrue();
         inv.GetSlot(PlayerInventoryLayout.HeadSlot).ItemId.Should().Be(StarterGameCatalog.IronHelmet);
 
         ItemSlot helmet = inv.GetSlot(PlayerInventoryLayout.HeadSlot);

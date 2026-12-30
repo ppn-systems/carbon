@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Contracts.Items.Exchange;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
 namespace Carbon.Economy.Trading;

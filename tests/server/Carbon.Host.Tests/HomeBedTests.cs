@@ -15,7 +15,6 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Travel;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Infrastructure.Persistence;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;

@@ -15,7 +15,6 @@ using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Desktop.Networking.PlayerTrade;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Testing;
 using FluentAssertions;

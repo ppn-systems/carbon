@@ -11,7 +11,6 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Items.Mail;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Handover;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Simulation.World;

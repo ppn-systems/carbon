@@ -14,7 +14,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Containers;
-using Carbon.Items.Catalog;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

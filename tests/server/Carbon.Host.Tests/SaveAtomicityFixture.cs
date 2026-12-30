@@ -32,7 +32,6 @@ using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
-using Carbon.Items.Catalog;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;

@@ -10,7 +10,6 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Application.World.Commands;
 using Carbon.Contracts.Common;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Caverns;

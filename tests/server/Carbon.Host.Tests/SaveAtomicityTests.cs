@@ -17,7 +17,6 @@ using Carbon.Application.World.Codex;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Mail;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Placement;
 using Carbon.Testing;

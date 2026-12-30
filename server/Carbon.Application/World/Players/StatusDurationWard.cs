@@ -4,7 +4,6 @@ using System;
 using Carbon.Application.World.Core;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Data.Registry;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;

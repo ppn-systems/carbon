@@ -17,7 +17,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;

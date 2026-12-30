@@ -3,7 +3,6 @@
 using System;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Economy.Vendor;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 

@@ -14,7 +14,6 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Common.Worlds;
-using Carbon.Items.Catalog;
 using Carbon.Economy;
 using Carbon.Items.Containers;
 using Carbon.Simulation.ECS.Components;

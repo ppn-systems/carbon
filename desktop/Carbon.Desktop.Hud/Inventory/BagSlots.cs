@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Inventory;

@@ -2,7 +2,6 @@
 
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 

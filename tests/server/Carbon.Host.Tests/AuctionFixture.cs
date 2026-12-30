@@ -17,7 +17,6 @@ using Carbon.Contracts.Items.Inventory;
 using Carbon.Economy;
 using Carbon.Economy.Auction;
 using Carbon.Infrastructure.Persistence;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Worlds;
 using Carbon.Survival.Config;

@@ -3,7 +3,6 @@
 using System;
 using System.Threading;
 using Carbon.Desktop.Networking.Core;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Networking.Player;

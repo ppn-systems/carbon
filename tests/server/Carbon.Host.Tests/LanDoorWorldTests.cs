@@ -19,7 +19,6 @@ using Carbon.Host.Lifecycle;
 using Carbon.Host.Networking;
 using Carbon.Testing;
 using Carbon.Infrastructure.Configuration;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;

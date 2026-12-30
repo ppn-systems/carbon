@@ -6,7 +6,6 @@ using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;

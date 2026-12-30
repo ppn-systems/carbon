@@ -16,7 +16,6 @@ using Carbon.Contracts.Common;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Containers;
-using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;

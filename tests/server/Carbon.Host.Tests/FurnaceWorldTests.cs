@@ -17,7 +17,6 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Placement;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Structures;

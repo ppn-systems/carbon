@@ -31,7 +31,6 @@ using Carbon.Maps.Weather;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Testing;
-using Carbon.Items.Catalog;
 using FluentAssertions;
 using static Carbon.Testing.TestWorld;
 

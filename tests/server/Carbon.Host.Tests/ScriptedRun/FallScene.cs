@@ -32,7 +32,6 @@ using Carbon.Creatures.Spawning;
 using Carbon.Economy;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;

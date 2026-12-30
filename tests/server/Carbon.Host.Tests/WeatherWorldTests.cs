@@ -19,7 +19,6 @@ using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Economy;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;

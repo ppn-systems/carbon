@@ -3,7 +3,6 @@
 using System;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Attacks;
-using Carbon.Items.Catalog;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;

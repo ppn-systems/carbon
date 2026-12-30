@@ -306,7 +306,7 @@ public sealed class SlotCommandTests
                 slot.Quantity.Should().Be(1, $"slot {i} holds a non-stackable item");
             }
 
-            PlayerInventoryLayout.CanAcceptSlotItem(h.Rules, i, in slot).Should().BeTrue($"slot {i} must accept {slot.ItemId}");
+            InventorySlotRules.CanAcceptSlotItem(h.Rules, i, in slot).Should().BeTrue($"slot {i} must accept {slot.ItemId}");
             if (i >= PlayerInventoryLayout.BagLimit)
             {
                 h.Rules.Items.TryGet(slot.ItemId, out ItemArchetype? def).Should().BeTrue();

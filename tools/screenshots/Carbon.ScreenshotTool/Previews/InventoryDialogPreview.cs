@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Items.Catalog;
 using System;
 using System.Numerics;
 using Carbon.Items.Containers;

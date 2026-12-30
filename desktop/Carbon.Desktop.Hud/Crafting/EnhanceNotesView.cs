@@ -12,7 +12,6 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using static Carbon.Desktop.Hud.Crafting.ForgeAnvilLayout;
 

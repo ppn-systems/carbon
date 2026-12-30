@@ -30,7 +30,6 @@ using Carbon.Economy.Trading;
 using Carbon.Economy.Vault;
 using Carbon.Host.Tests.Fakes;
 using Carbon.Infrastructure.Persistence;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;

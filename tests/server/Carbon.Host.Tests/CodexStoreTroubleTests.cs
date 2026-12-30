@@ -9,7 +9,6 @@ using Carbon.Application.World;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Testing;
 using FluentAssertions;
