@@ -22,7 +22,8 @@ An area is a namespace directly under the project's root namespace; what is nest
   fewer.
 - **D2 — Each project has its own names and its own list.** The guard takes a project's root namespace, its shared area,
   its composition area and its list of pairs. A list says nothing about another project.
-- **D3 — `Carbon.Desktop.Networking`.** The shared area is `Core`, the composition is `Session`.
+- **D3 — `Carbon.Desktop.Networking`.** The shared area is `Core`, the composition is `Session`. `Core` holds what a
+  feature sends and waits with, what it takes, shows and forgets, and the replicated world with its figures and inbox.
 - **D4 — A project joins with a prompt of its own.** `Carbon.Desktop.Hud` and `Carbon.Desktop.Rendering` follow.
 
 ## Alternatives considered
