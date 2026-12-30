@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Host.Lifecycle;
+namespace Carbon.Host.Lifecycle.Ticking;
 
 /// <summary>How a tick run ended; <see cref="HostExitCodes"/> says which code the host then ends with.</summary>
 internal enum WorldTickStopReason

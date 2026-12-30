@@ -7,7 +7,7 @@ using System.Linq;
 using System.Numerics;
 using System.Text.Json;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Statuses;

@@ -6,7 +6,7 @@ using Carbon.Items.Catalog;
 using Carbon.Progression.Config;
 using Carbon.Progression.Races;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Accounts;
 
 /// <summary>What a new character is made of, as the worlds have it now.</summary>
 internal sealed record NewCharacterContent(

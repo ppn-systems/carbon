@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading.Tasks;
-using Carbon.Abstractions.World.Commerce;
+using Carbon.Abstractions.World.Commerce.Forge;
 using Carbon.Contracts.Items.Forge;
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Players;
 
 /// <summary>What a player asks of the work on an item: the forge, repair, enchanting and sockets.</summary>
 public interface IWorldForgeService

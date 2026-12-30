@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 
-namespace Carbon.Abstractions.World.Snapshots;
+namespace Carbon.Abstractions.World.Snapshots.Player;
 
 /// <summary>
 /// One active status effect of the local player, dispatched as <c>StatusEffectsChangedEvent</c> to the owner only (ADR-029 D9).

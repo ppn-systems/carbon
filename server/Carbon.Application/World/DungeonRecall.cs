@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Players;
 using Carbon.Application.World.Core.Spatial;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Death;

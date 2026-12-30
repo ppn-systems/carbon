@@ -2,7 +2,7 @@
 
 using System.Threading.Tasks;
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Lifecycle;
 
 /// <summary>A request that is finished in the world that prepared it, wherever its sender is by then.</summary>
 /// <typeparam name="TTicket">The ticket itself.</typeparam>

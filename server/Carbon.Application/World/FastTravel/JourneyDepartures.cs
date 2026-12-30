@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Travel;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Players.Activities;
 using Carbon.Contracts.Common;

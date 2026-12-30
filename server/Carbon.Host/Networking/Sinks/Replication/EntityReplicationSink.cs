@@ -4,14 +4,14 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Sinks;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Entities;
 using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Entities.Vitals.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Replication;
 
 /// <summary>Spawns, despawns, movement and worn gear.</summary>
 internal sealed class EntityReplicationSink : IEntityReplicationSink

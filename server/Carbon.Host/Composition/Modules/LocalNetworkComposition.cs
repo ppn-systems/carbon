@@ -8,13 +8,14 @@ using Carbon.Application.Identity.Guests;
 using Carbon.Contracts.Common.Discovery;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Host.Launch;
-using Carbon.Host.Lifecycle;
+using Carbon.Host.Launch.Settings;
+using Carbon.Host.Lifecycle.Singleplayer;
 using Carbon.Host.Networking;
 using Microsoft.Extensions.Logging;
 using Nalix.Environment.Configuration;
 using Nalix.Network.Options;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Modules;
 
 /// <summary>Builds what opens and shuts a local world.</summary>
 internal static class LocalNetworkComposition

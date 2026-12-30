@@ -3,7 +3,7 @@
 using System;
 using System.Globalization;
 
-namespace Carbon.Host.Launch;
+namespace Carbon.Host.Launch.Parsing;
 
 /// <summary>
 /// The third source of a launch: the arguments of <c>Carbon.Host</c> (ADR-064, ADR-069), over the variables. An argument is

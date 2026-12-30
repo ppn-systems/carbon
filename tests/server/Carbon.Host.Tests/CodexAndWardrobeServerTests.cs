@@ -2,7 +2,8 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.Persistence.Progression;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World.Codex;
 using Carbon.Application.World;

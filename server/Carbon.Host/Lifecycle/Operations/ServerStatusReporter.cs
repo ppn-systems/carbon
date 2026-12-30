@@ -4,11 +4,12 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Carbon.Abstractions.Commands;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Lifecycle;
+using Carbon.Host.Lifecycle.Ticking;
 using Carbon.Simulation.Clock;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Lifecycle;
+namespace Carbon.Host.Lifecycle.Operations;
 
 /// <summary>
 /// Says how the server is doing: a line in the log every minute, a warning when ticks or saves go wrong and the answer to

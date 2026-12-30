@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Parties;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Parties;
 using Carbon.Application.World.Players;

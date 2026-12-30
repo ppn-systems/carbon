@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Environment;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Players.Ports;
 using Carbon.Application.World.Replication;

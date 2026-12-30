@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.World;
 using Carbon.Application.World;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props;

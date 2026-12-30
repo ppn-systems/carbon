@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.World.Persistence.Handover;
 using Carbon.Economy.Trading;
 

@@ -2,7 +2,7 @@
 
 using System.Threading.Tasks;
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Travel;
 
 /// <summary>What a player asks of portals and waystones.</summary>
 public interface IWorldTravelService

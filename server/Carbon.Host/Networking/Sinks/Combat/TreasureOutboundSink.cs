@@ -2,13 +2,13 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Sinks.Combat;
 using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Adventures.Treasure.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Combat;
 
 /// <summary>A player's own treasure hunt (ADR-088).</summary>
 internal sealed class TreasureOutboundSink : ITreasureOutboundSink

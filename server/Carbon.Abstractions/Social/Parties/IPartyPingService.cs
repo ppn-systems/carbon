@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Social.Parties;
 
-namespace Carbon.Abstractions.Social;
+namespace Carbon.Abstractions.Social.Parties;
 
 /// <summary>A player's pings for the party (ADR-122 D4).</summary>
 public interface IPartyPingService

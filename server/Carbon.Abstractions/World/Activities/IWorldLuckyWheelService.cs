@@ -2,7 +2,7 @@
 
 using System.Threading.Tasks;
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Activities;
 
 /// <summary>The lucky wheel of one world (ADR-082).</summary>
 public interface IWorldLuckyWheelService

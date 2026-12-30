@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Lifecycle;
+namespace Carbon.Host.Lifecycle.Shutdown;
 
 /// <summary>
 /// Monitors parent client liveness (<c>--parent-pid</c> and redirected <c>stdin</c> EOF) in sidecar mode (ADR-064),

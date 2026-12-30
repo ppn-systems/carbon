@@ -237,7 +237,7 @@ public sealed class AoiReplicatorTests
         h.Simulation.Entities.SetHealth(mob, new Carbon.Simulation.ECS.Components.HealthComponent(12f, 100f));
         h.Simulation.MarkDirty(mob, EntityDirtyMask.Health);
 
-        h.Changes.TryGetRow(mob, MobNetId, out Carbon.Abstractions.World.Snapshots.EntityDeltaEntry row).Should().BeTrue();
+        h.Changes.TryGetRow(mob, MobNetId, out Carbon.Abstractions.World.Snapshots.Entities.EntityDeltaEntry row).Should().BeTrue();
         row.CurrentHealth.Should().Be(12f);
     }
 

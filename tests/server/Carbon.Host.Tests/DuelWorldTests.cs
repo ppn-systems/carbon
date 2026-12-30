@@ -7,7 +7,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Players;
 
 /// <summary>
 /// Port for resetting per-connection AoI visibility state after initial world entry or zone transfer replies flush.

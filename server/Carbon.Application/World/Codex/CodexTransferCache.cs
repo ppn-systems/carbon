@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Progression;
 using Carbon.Application.World.Core.Persistence;
 
 namespace Carbon.Application.World.Codex;

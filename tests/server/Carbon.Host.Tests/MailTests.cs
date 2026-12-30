@@ -8,7 +8,7 @@ using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Mail;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Mail;

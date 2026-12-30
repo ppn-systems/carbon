@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using Carbon.Application.Data.Stores.Economy;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Lifecycle;
+namespace Carbon.Host.Lifecycle.Shutdown;
 
 /// <summary>
 /// Asks the auction to delete what ended 7 days ago or earlier, once after the start and then every 6 hours,

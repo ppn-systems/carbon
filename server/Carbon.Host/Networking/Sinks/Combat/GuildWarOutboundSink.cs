@@ -2,13 +2,13 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World.Sinks;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Sinks.Combat;
+using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Contracts.Social.GuildWars.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Combat;
 
 /// <summary>Guild wars (ADR-097): a status per change and one a second while a war runs.</summary>
 internal sealed class GuildWarOutboundSink : IGuildWarOutboundSink

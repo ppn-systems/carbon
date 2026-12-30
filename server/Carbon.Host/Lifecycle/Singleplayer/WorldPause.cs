@@ -1,9 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Host.Lifecycle.Ticking;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Lifecycle;
+namespace Carbon.Host.Lifecycle.Singleplayer;
 
 /// <summary>
 /// The pause of a local world (ADR-199). Any thread asks; the tick loop takes a <see cref="TickVerdict"/> once per period.

@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Text.Json;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Lifecycle;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.Bounties;
 using Carbon.Application.World;

@@ -5,11 +5,11 @@ using System.Linq;
 using Carbon.Abstractions.Configuration;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
-using Carbon.Host.Launch;
+using Carbon.Host.Launch.Parsing;
 using Carbon.Items.Catalog;
 using Carbon.Simulation.Clock;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Accounts;
 
 /// <summary>
 /// Refuses the Debug overrides that only the loaded gameplay content can judge: a status effect or an item it does not

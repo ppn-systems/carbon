@@ -3,10 +3,14 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Net.Sockets;
+using Carbon.Host.Composition.Accounts;
+using Carbon.Host.Composition.Commands;
+using Carbon.Host.Composition.Modules;
 using Carbon.Host.Launch;
 using Carbon.Host.Lifecycle;
+using Carbon.Host.Lifecycle.Shutdown;
 using Carbon.Host.Networking;
-using Carbon.Host.Networking.Sinks;
+using Carbon.Host.Networking.Sinks.Social;
 using Microsoft.Extensions.Logging;
 using Nalix.Environment.Configuration;
 using Nalix.Environment.IO;
@@ -14,7 +18,7 @@ using Nalix.Hosting;
 using Nalix.Network.Options;
 using Nalix.Observability;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Steps;
 
 /// <summary>Builds the network app over everything a packet can reach; nothing listens yet.</summary>
 internal static class NetworkStep

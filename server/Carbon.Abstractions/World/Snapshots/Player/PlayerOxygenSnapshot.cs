@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 
-namespace Carbon.Abstractions.World.Snapshots;
+namespace Carbon.Abstractions.World.Snapshots.Player;
 
 /// <summary>The local player's swim state and oxygen (ADR-032 D12), sent to the owner only.</summary>
 /// <param name="SwimState">0 walking, 1 wading, 2 swimming, 3 diving.</param>

@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Carbon.Abstractions.Chat;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Parties;
 using Carbon.Application.Parties;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Contracts.Social.Parties;

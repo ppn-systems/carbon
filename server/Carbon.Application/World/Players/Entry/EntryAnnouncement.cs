@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Lifecycle;
 
 namespace Carbon.Application.World.Players.Entry;
 

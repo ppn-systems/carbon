@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Lifecycle;
 
 /// <summary>
 /// Immutable zero-allocation value-type payload describing a domain world lifecycle event (ADR-069).

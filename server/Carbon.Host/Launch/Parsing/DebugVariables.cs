@@ -10,7 +10,7 @@ using Carbon.Economy.Seasons;
 using Carbon.Items.Rift;
 #endif
 
-namespace Carbon.Host.Launch;
+namespace Carbon.Host.Launch.Parsing;
 
 /// <summary>
 /// The developer's <c>CARBON_DEBUG_*</c> variables, for the screenshot tool. Read by Debug builds only; a wrong one

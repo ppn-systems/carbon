@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Entities;
 using Carbon.Contracts.Entities.Presence.S2C;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Replication;
 
 /// <summary>Writes a spawn, and the worn-armour fields that two packets share, into a leased packet.</summary>
 internal static class EntityPackets

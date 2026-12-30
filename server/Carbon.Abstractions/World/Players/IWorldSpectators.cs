@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Players;
 
 /// <summary>Who only looks on because their character's one life ended (ADR-202 D11).</summary>
 public interface IWorldSpectators

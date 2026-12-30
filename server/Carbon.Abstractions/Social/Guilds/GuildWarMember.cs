@@ -3,7 +3,7 @@
 using System;
 using Carbon.Contracts.Social.Guilds;
 
-namespace Carbon.Abstractions.Social;
+namespace Carbon.Abstractions.Social.Guilds;
 
 /// <summary>An online guild member as the guild war sees them (ADR-097).</summary>
 /// <param name="CharacterId">Character id.</param>

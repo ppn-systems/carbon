@@ -2,7 +2,7 @@
 
 using Carbon.Abstractions.Chat;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Modules;
 
 /// <summary>The three parts of chat that players' packets reach.</summary>
 internal sealed record ChatRequestPorts(IChatService Lines, IChatBlockRequests Blocks, IOfferAnswers Offers);

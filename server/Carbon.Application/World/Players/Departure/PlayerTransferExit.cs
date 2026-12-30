@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.World.Players.Ports;
 using Carbon.Simulation.World;
 

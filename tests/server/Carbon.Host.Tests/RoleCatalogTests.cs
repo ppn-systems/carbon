@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Permissions;
 using Carbon.Application.Identity.Guests;
 using Carbon.Application.Permissions;
-using Carbon.Host.Lifecycle;
+using Carbon.Host.Lifecycle.Shutdown;
 using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Security;

@@ -2,7 +2,7 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Entities;
 using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Host.Networking.Columns;
 using Nalix.Abstractions.Networking;
@@ -11,7 +11,7 @@ using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Objects;
 using Nalix.Framework.Memory.Pools;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Replication;
 
 /// <summary>
 /// Which way a delta batch goes: datagrams where the connection has them, its stream otherwise. The rows are copied into

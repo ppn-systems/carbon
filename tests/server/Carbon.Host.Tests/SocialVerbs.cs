@@ -3,6 +3,7 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Parties;
 using Carbon.Contracts.Social.GuildVault.C2S;
 using Carbon.Economy.Vault;
 using Carbon.Items.Containers;

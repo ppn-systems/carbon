@@ -7,8 +7,8 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.Social.Guilds;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Progression.Achievements;
@@ -132,7 +132,7 @@ internal sealed class GuildWarRecord : ISystemNoticeService
         ulong tick = _fixture.Field.CurrentTick;
         for (; _statuses < _fixture.Sink.GuildWarStatuses.Count; _statuses++)
         {
-            (ulong connection, Carbon.Abstractions.World.Snapshots.GuildWarStatusSnapshot status) = _fixture.Sink.GuildWarStatuses[_statuses];
+            (ulong connection, Carbon.Abstractions.World.Snapshots.Combat.GuildWarStatusSnapshot status) = _fixture.Sink.GuildWarStatuses[_statuses];
             this.Line(string.Create(CultureInfo.InvariantCulture, $"status {tick} {this.NameOf(connection)} {status}"));
         }
 

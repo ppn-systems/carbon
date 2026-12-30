@@ -2,8 +2,8 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Abstractions.Social;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.Social.Guilds;
+using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Application.World.Core.Time;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;

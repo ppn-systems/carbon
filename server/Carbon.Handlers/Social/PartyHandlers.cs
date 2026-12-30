@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Abstractions.Session;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Parties;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.Parties.C2S;
 using Nalix.Abstractions.Networking.Packets;

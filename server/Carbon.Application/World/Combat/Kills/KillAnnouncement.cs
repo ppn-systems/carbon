@@ -3,6 +3,7 @@
 using System.Collections.Frozen;
 using System.Globalization;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Lifecycle;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Core.Persistence;
 using Carbon.Application.World.Players;

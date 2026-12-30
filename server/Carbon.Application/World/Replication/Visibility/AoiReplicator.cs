@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Entities;
 using Carbon.Application.World.Core.Spatial;
 using Carbon.Application.World.Players.Ports;
 using Carbon.Application.World.Replication.Messages.Scene;

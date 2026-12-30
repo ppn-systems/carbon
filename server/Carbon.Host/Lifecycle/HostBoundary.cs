@@ -3,6 +3,7 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Host.Composition;
+using Carbon.Host.Composition.Steps;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Lifecycle;

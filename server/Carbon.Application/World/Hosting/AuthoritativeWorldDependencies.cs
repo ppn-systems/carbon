@@ -2,8 +2,8 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.World.Lifecycle;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.Data.Stores.Identity;
 using Carbon.Application.Data.Stores.Progression;

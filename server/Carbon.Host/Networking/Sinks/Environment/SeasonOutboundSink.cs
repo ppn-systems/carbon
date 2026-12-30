@@ -2,13 +2,13 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Sinks.Environment;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Maps.Environment.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Environment;
 
 /// <summary>The seasonal event that runs (ADR-109).</summary>
 internal sealed class SeasonOutboundSink : ISeasonOutboundSink

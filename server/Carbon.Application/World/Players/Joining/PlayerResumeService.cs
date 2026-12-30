@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using System.Threading;
 using Carbon.Abstractions.World;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Environment;
 using Carbon.Application.World.Players.Entry;
 using Carbon.Application.World.Players.Linger;
 using Carbon.Contracts.Identity.Characters;

@@ -2,16 +2,16 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World;
-using Carbon.Abstractions.World.Sinks;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Sinks.Environment;
+using Carbon.Abstractions.World.Snapshots.Environment;
+using Carbon.Abstractions.World.Travel;
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Contracts.Maps.Environment.S2C;
 using Carbon.Contracts.Maps.Travel.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Environment;
 
 /// <summary>The sky and zone transfers.</summary>
 internal sealed class WorldEnvironmentSink : IWorldEnvironmentSink

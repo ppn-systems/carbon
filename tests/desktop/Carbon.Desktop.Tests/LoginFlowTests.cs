@@ -22,6 +22,7 @@ using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Economy;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Host.Launch;
+using Carbon.Host.Launch.Settings;
 using Carbon.Host.Networking;
 using Carbon.Host.Security;
 using Carbon.Host.Tests;
@@ -234,7 +235,7 @@ public sealed class LoginFlowTests : IDisposable
                 new Pbkdf2PasswordHasher(),
                 rememberTokens: db.RememberTokens);
             SessionTransportRegistry transportRegistry = new();
-            WorldSinks outboundSink = global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
+            WorldSinks outboundSink = global::Carbon.Host.Composition.Steps.WireStep.CreateSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
             HostRuntimeOptions file = new() { WorldSeed = 1337UL };
             ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
             WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(outboundSink, d => d with

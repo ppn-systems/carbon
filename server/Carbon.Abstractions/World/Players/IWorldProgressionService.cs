@@ -2,7 +2,7 @@
 
 using System.Threading.Tasks;
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Players;
 
 /// <summary>What a player asks of their own growth: points, skills and their bar.</summary>
 public interface IWorldProgressionService

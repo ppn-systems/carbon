@@ -3,7 +3,7 @@
 using Carbon.Abstractions.Commands;
 using Carbon.Application.Commands;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Commands;
 
 /// <summary>What the operator's commands reach.</summary>
 internal sealed record CommandOperations(StopCountdown Countdown, IServerStatusPort Status, IServerBackupPort Backup);

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Abstractions.World.Snapshots;
+namespace Carbon.Abstractions.World.Snapshots.Entities;
 
 /// <summary>
 /// Forge level and packed <c>EnchantGlow</c> of each worn armour piece, replicated to other players so they see the forge

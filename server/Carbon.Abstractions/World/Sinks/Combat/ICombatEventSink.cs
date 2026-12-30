@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Contracts.Entities.Presence;
 
-namespace Carbon.Abstractions.World.Sinks;
+namespace Carbon.Abstractions.World.Sinks.Combat;
 
 /// <summary>
 /// Outbound sink for combat hits, skill cast VFX, and monster attack phases.

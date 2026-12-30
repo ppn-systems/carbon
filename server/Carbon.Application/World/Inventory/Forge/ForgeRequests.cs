@@ -2,7 +2,8 @@
 
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
-using Carbon.Abstractions.World.Commerce;
+using Carbon.Abstractions.World.Commerce.Forge;
+using Carbon.Abstractions.World.Players;
 using Carbon.Application.World.Commands;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Economy.Enchanting;

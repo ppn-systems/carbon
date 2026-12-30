@@ -10,7 +10,7 @@ using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Pools;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Social;
 
 /// <summary>Achievements and titles (ADR-108).</summary>
 internal sealed class AchievementOutboundSink : IAchievementOutboundSink

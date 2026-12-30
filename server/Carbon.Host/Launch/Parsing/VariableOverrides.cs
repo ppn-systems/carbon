@@ -3,9 +3,10 @@
 using System;
 using System.Globalization;
 using Carbon.Contracts.Common.Sidecar;
+using Carbon.Host.Launch.Settings;
 using Carbon.Simulation.Clock;
 
-namespace Carbon.Host.Launch;
+namespace Carbon.Host.Launch.Parsing;
 
 /// <summary>The second source of a launch: the operator's <c>CARBON_*</c> variables, over the file.</summary>
 internal static class VariableOverrides

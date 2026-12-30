@@ -5,8 +5,9 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Carbon.Abstractions.Configuration;
+using Carbon.Host.Launch;
 
-namespace Carbon.Host.Launch;
+namespace Carbon.Host.Launch.Parsing;
 
 /// <summary>The three small languages of the Debug variables that dress a new character.</summary>
 internal static class DebugGearWords

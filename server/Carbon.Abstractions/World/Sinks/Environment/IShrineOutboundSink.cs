@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Maps.Shrines;
 
-namespace Carbon.Abstractions.World.Sinks;
+namespace Carbon.Abstractions.World.Sinks.Environment;
 
 /// <summary>Outbound sink for: prayers at shrines (ADR-126).</summary>
 public interface IShrineOutboundSink

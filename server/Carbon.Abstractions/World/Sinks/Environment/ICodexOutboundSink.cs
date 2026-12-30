@@ -3,7 +3,7 @@
 using Carbon.Abstractions.World.Codex;
 using Carbon.Contracts.Adventures.Codex;
 
-namespace Carbon.Abstractions.World.Sinks;
+namespace Carbon.Abstractions.World.Sinks.Environment;
 
 /// <summary>
 /// Outbound sink for Codex snapshots and scalar-only live discovery/kill progress notifications (ADR-079, ISP).

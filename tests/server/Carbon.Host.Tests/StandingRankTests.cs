@@ -3,7 +3,7 @@
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Contracts.Social.Commands;
 using Carbon.Host.Tests.Fakes;
 using FluentAssertions;

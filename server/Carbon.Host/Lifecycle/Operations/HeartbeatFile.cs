@@ -3,9 +3,10 @@
 using System;
 using System.Globalization;
 using System.IO;
+using Carbon.Host.Lifecycle.Ticking;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Lifecycle;
+namespace Carbon.Host.Lifecycle.Operations;
 
 /// <summary>
 /// The file the container's health check reads. It is rewritten only after the tick counter moved, so a stuck world lets it

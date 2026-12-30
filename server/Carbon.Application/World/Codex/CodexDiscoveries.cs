@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Progression;
 using Carbon.Application.World.Core.Combat;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Players.Activities;

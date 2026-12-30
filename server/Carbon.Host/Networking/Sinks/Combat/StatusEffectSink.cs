@@ -2,8 +2,8 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World.Sinks;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Sinks.Combat;
+using Carbon.Abstractions.World.Snapshots.Player;
 using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Host.Networking.Rows;
@@ -12,7 +12,7 @@ using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Objects;
 using Nalix.Framework.Memory.Pools;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Combat;
 
 /// <summary>The status effects of a player (ADR-029).</summary>
 internal sealed class StatusEffectSink : IStatusEffectSink

@@ -4,8 +4,9 @@ using Carbon.Abstractions.Achievements;
 using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Parties;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Modules;
 
 /// <summary>The services around the worlds that players' packets reach.</summary>
 internal sealed record CommunityParts(

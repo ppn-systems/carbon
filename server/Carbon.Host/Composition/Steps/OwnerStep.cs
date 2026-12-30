@@ -8,7 +8,7 @@ using Carbon.Host.Identity;
 using Microsoft.Extensions.Logging;
 using Nalix.Environment.Configuration;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Steps;
 
 /// <summary>Creates the accounts of the listed owners of a public server.</summary>
 internal static class OwnerStep

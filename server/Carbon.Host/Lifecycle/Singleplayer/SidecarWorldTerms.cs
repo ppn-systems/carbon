@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Common.Sidecar;
 
-namespace Carbon.Host.Lifecycle;
+namespace Carbon.Host.Lifecycle.Singleplayer;
 
 /// <summary>What the local world the control channel speaks for was made with.</summary>
 /// <param name="DefaultGameMode">The mode of the world (ADR-078).</param>

@@ -3,6 +3,7 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Building;
 using Carbon.Application.World.Commands;
 
 namespace Carbon.Application.World.Creative;

@@ -9,7 +9,7 @@ using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.World.Admin;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Environment;
 using Carbon.Application.Commands.Binding;
 using Carbon.Application.Commands.Resolution;
 using Carbon.Contracts.Common;

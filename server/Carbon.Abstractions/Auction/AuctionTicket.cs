@@ -2,7 +2,7 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Lifecycle;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Items.Containers;
 

@@ -2,11 +2,13 @@
 
 using System.Threading;
 using Carbon.Application.Commands.Orders;
-using Carbon.Handlers.Commands;
+using Carbon.Handlers.Session;
+using Carbon.Host.Composition.Accounts;
+using Carbon.Host.Composition.Commands;
 using Microsoft.Extensions.Logging;
 using Nalix.Hosting;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Bindings;
 
 /// <summary>Maps the slash commands a player sends.</summary>
 internal static class CommandHandlerBindings

@@ -3,7 +3,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Progression;
 using Carbon.Application.Data.Tables.Progression;
 using Nalix.Database;
 

@@ -5,7 +5,7 @@ using System.Threading;
 using Carbon.Application.Commands;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Lifecycle;
+namespace Carbon.Host.Lifecycle.Shutdown;
 
 /// <summary>
 /// The one request to stop the host, and the SIGTERM registration that raises it. Registered before the stores are opened

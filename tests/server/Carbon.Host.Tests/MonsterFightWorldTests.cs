@@ -2,9 +2,9 @@
 
 using System;
 using System.Numerics;
-using Carbon.Abstractions.Persistence;
 using Carbon.AI.Components;
 using Carbon.AI.Threat;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Attacks;

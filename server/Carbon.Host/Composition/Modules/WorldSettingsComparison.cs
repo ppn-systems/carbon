@@ -3,9 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.World;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Modules;
 
 /// <summary>One pass over the worlds of this server and the rows the database keeps of them (ADR-175 D1).</summary>
 /// <param name="Differing">Each world that would grow from other values than its row, with every value that differs.</param>

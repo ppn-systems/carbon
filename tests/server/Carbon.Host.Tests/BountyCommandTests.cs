@@ -4,7 +4,7 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World.Commerce;
+using Carbon.Abstractions.World.Commerce.Trading;
 using Carbon.Application.World.Rift.Rewards;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Common;

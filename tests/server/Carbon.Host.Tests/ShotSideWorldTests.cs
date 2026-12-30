@@ -3,7 +3,7 @@
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Entities;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Duels;

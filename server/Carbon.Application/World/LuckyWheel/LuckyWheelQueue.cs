@@ -2,7 +2,7 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Activities;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Core;
 using Carbon.Contracts.Adventures.LuckyWheel;

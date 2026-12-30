@@ -9,7 +9,7 @@ using Carbon.Contracts.Social.Notices;
 using Carbon.Host.Networking;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Lifecycle;
+namespace Carbon.Host.Lifecycle.Singleplayer;
 
 /// <summary>
 /// What the owner of a local world asks about its door (ADR-203 D1, D7): open it, shut it, send a guest out. Every change

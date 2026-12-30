@@ -2,7 +2,7 @@
 
 using System.Threading.Tasks;
 
-namespace Carbon.Abstractions.Social;
+namespace Carbon.Abstractions.Social.Friends;
 
 /// <summary>What a player asks about friends (ADR-060). A refusal goes back to the sender as a system notice.</summary>
 public interface IFriendService

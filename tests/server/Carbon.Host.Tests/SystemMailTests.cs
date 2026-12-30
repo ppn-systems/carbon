@@ -16,7 +16,7 @@ public sealed class SystemMailTests
     public async Task Deliver_PutsANamelessLetterInTheInbox_WhichCanBeClaimed()
     {
         using MailFixture f = await MailFixture.CreateAsync().ConfigureAwait(true);
-        Carbon.Abstractions.Persistence.CharacterRecord ann = await f.JoinAsync(1UL, "Ann").ConfigureAwait(true);
+        Carbon.Abstractions.Persistence.Identity.CharacterRecord ann = await f.JoinAsync(1UL, "Ann").ConfigureAwait(true);
         ItemSlot wood = new(f.Wood, 5);
 
         await f.PumpAsync(f.Mail.Letters.DeliverAsync(ann.Id, ann.Name, [wood])).ConfigureAwait(true);

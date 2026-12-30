@@ -2,9 +2,12 @@
 
 using System.Threading.Tasks;
 using Carbon.Host.Lifecycle;
+using Carbon.Host.Lifecycle.Operations;
+using Carbon.Host.Lifecycle.Shutdown;
+using Carbon.Host.Lifecycle.Ticking;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Steps;
 
 /// <summary>The last step: serves and ticks until the host is stopped.</summary>
 internal static class RunStep

@@ -3,8 +3,8 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.Persistence.Progression;
+using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Application.Persistence;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Core;

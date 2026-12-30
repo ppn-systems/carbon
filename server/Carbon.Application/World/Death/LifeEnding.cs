@@ -2,7 +2,7 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.Data.Stores.Identity;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Players.Activities;

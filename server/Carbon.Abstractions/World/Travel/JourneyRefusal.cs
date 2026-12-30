@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Travel;
 
 /// <summary>Why a world does not take a journey that an operator may otherwise order (ADR-137).</summary>
 public enum JourneyRefusal : byte

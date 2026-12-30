@@ -4,19 +4,22 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Friends;
+using Carbon.Abstractions.Social.Guilds;
+using Carbon.Abstractions.Social.Vault;
 using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Social.Friends;
 using Carbon.Contracts.Social.Friends.S2C;
-using Carbon.Contracts.Social.Guilds;
-using Carbon.Contracts.Social.Guilds.S2C;
 using Carbon.Contracts.Social.GuildVault;
 using Carbon.Contracts.Social.GuildVault.S2C;
+using Carbon.Contracts.Social.Guilds;
+using Carbon.Contracts.Social.Guilds.S2C;
 using Carbon.Host.Networking.Rows;
 using Carbon.Items.Containers;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Social;
 
 /// <summary>Friends, guilds (ADR-060) and the guild vault (ADR-085).</summary>
 internal sealed class SocialOutboundSink : ISocialOutboundSink

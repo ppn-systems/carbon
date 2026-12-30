@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Environment;
 using Carbon.Contracts.Items.Storage;
 
-namespace Carbon.Abstractions.World.Sinks;
+namespace Carbon.Abstractions.World.Sinks.Environment;
 
 /// <summary>Outbound push for storage chests (ADR-072).</summary>
 public interface IChestOutboundSink

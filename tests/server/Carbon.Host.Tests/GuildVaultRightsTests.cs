@@ -2,9 +2,9 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Social;
-using Carbon.Contracts.Social.Guilds;
+using Carbon.Abstractions.Social.Vault;
 using Carbon.Contracts.Social.GuildVault;
+using Carbon.Contracts.Social.Guilds;
 using Carbon.Economy.Vault;
 using Carbon.Items.Containers;
 using FluentAssertions;

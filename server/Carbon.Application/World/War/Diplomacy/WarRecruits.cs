@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Lifecycle;
 using Carbon.Application.World.Core.Spatial;
 
 namespace Carbon.Application.World.War.Diplomacy;

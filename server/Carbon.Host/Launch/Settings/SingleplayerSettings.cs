@@ -3,7 +3,7 @@
 using Carbon.Contracts.Common.Sidecar;
 using Carbon.Economy.Rules;
 
-namespace Carbon.Host.Launch;
+namespace Carbon.Host.Launch.Settings;
 
 /// <summary>What only a local singleplayer world has (ADR-064): a launch says it, the file never does.</summary>
 public sealed record SingleplayerSettings

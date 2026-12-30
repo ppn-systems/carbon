@@ -4,6 +4,7 @@ using System;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Host.Lifecycle.Ticking;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Lifecycle;

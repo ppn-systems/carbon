@@ -2,7 +2,7 @@
 
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Travel;
 using Carbon.Contracts.Common;
 
 namespace Carbon.Application.World.Core.Spatial;

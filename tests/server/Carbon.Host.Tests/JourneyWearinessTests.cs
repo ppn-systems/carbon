@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading.Tasks;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Travel;
 using Carbon.Contracts.Maps.Travel;
 using Carbon.Items.Containers;
 using Carbon.Testing;

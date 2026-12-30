@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Friends;
 using Carbon.Application.Persistence;
 using Carbon.Application.Social.State;
 using Carbon.Contracts.Social.Notices;

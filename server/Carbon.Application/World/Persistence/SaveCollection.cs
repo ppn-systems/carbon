@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Persistence.Characters;
 using Carbon.Application.World.Persistence.Handover;

@@ -10,7 +10,7 @@ using Carbon.Host.Networking.Rows;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Social;
 
 /// <summary>Mail (ADR-110): one pooled packet per recipient.</summary>
 internal sealed class MailOutboundSink : IMailOutboundSink

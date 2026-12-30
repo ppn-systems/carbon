@@ -3,7 +3,7 @@
 using System;
 using System.Globalization;
 using Carbon.Abstractions.World.Admin;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Environment;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Weather;
 using Carbon.Contracts.Common;

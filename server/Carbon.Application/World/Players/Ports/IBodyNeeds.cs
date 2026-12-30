@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.World.Snapshots.Player;
 using Carbon.Contracts.Entities.Vitals;
 using Carbon.Simulation.ECS;
 using Carbon.Survival.Components;

@@ -5,7 +5,7 @@ using Carbon.Application.Identity.Security;
 using Carbon.Application.Permissions;
 using Carbon.Host.Networking;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Commands;
 
 /// <summary>Who may give a command, and what is done to an account.</summary>
 internal sealed record CommandAccounts(

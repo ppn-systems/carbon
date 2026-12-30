@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Entities.Death;
 
-namespace Carbon.Abstractions.World.Snapshots;
+namespace Carbon.Abstractions.World.Snapshots.Player;
 
 /// <summary>A player's death (ADR-031), pushed to that player only. Ids only: the client localizes the text.</summary>
 /// <param name="Cause">What killed the player.</param>

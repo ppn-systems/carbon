@@ -2,7 +2,7 @@
 
 using System;
 
-namespace Carbon.Abstractions.Social;
+namespace Carbon.Abstractions.Social.Guilds;
 
 /// <summary>A guild as the guild war names it (ADR-097).</summary>
 public readonly record struct GuildWarGuild(Guid GuildId, string Name, string Tag);

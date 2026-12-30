@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.Social.Guilds;
 using Carbon.Application.World.Core.Time;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Players.Steps;

@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Sinks.Environment;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.Building.S2C;
@@ -13,7 +13,7 @@ using Carbon.Contracts.Maps.Harvesting.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Environment;
 
 /// <summary>Changes of the map.</summary>
 internal sealed class WorldMutationSink : IWorldMutationSink

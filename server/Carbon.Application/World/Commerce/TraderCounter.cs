@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Abstractions.World;
-using Carbon.Abstractions.World.Commerce;
+using Carbon.Abstractions.World.Commerce.Trading;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;

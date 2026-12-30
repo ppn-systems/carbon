@@ -11,7 +11,7 @@ using Carbon.Contracts.Social.Notices.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Social;
 
 /// <summary>Chat (ADR-058): one pooled packet per send, shared by every recipient of that send.</summary>
 internal sealed class ChatOutboundSink : IChatOutboundSink

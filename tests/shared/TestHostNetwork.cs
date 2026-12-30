@@ -9,11 +9,14 @@ using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Parties;
 using Carbon.Application.Identity.Guests;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Host;
-using Carbon.Host.Composition;
+using Carbon.Host.Composition.Accounts;
+using Carbon.Host.Composition.Commands;
+using Carbon.Host.Composition.Modules;
 using Carbon.Host.Configuration;
 using Carbon.Host.Networking;
 using Microsoft.Extensions.Logging;
@@ -30,7 +33,7 @@ namespace Carbon.Testing;
 /// nothing.
 /// </summary>
 internal sealed record TestHostNetwork(
-    global::Carbon.Host.Launch.ListenerSettings Listeners,
+    global::Carbon.Host.Launch.Settings.ListenerSettings Listeners,
     AccountServices Accounts,
     WorldDirectory World,
     SessionTransportRegistry Transports)

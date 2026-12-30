@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Maps.Travel;
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Travel;
 
 /// <summary>One destination a waystone lists (ADR-126 D6).</summary>
 /// <param name="Id">Id the client travels by.</param>

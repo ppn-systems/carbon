@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Social.Guilds;
 
-namespace Carbon.Abstractions.Social;
+namespace Carbon.Abstractions.Social.Guilds;
 
 /// <summary>A guild as one member sees it (the body of a <c>GuildChangedEvent</c>, ADR-060, ADR-066). Empty name: in no guild.</summary>
 /// <param name="Name">Guild name, or empty.</param>

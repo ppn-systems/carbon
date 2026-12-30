@@ -14,6 +14,7 @@ using Carbon.Desktop.Networking.Session;
 using Carbon.Economy;
 using Carbon.Host.Configuration;
 using Carbon.Host.Launch;
+using Carbon.Host.Launch.Settings;
 using Carbon.Host.Networking;
 using Carbon.Host.Security;
 using Carbon.Host.Tests;
@@ -55,7 +56,7 @@ public sealed class EnterWorldWalletResetTests
         HostRuntimeOptions file = new() { WorldSeed = 1337UL };
         ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
         string configDirectory = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
-        WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
+        WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Host.Composition.Steps.WireStep.CreateSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
         {
             WorldSeed = file.WorldSeed,
             TickRate = FixedTickClock.WorldTickRate,

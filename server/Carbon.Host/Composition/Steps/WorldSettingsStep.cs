@@ -4,13 +4,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.World;
 using Carbon.Application.Data.Stores.World;
+using Carbon.Host.Composition.Modules;
 using Carbon.Host.Lifecycle;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Worlds;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Steps;
 
 /// <summary>
 /// Holds what every stored world would be built from against what the database keeps (ADR-175 D1), before anything reads or

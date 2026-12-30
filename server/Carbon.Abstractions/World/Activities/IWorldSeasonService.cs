@@ -2,7 +2,7 @@
 
 using System.Threading.Tasks;
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Activities;
 
 /// <summary>What a player asks of the seasonal event of one world (ADR-109). The administrator's switch is on <c>IWorldAdminService</c>.</summary>
 public interface IWorldSeasonService

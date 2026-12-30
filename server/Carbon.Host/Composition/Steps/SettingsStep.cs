@@ -2,11 +2,12 @@
 
 using System;
 using Carbon.Host.Launch;
+using Carbon.Host.Launch.Settings;
 using Carbon.Host.Lifecycle;
 using Nalix.Environment.Configuration;
 using Nalix.Hosting;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Steps;
 
 /// <summary>The first step: the file, the variables and the arguments, read into <see cref="HostSettings"/>.</summary>
 internal static class SettingsStep

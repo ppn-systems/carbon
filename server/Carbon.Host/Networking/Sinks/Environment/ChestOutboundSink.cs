@@ -2,8 +2,8 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World.Sinks;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Sinks.Environment;
+using Carbon.Abstractions.World.Snapshots.Environment;
 using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Items.Storage;
 using Carbon.Contracts.Items.Storage.S2C;
@@ -12,7 +12,7 @@ using Carbon.Maps.Building.Storage;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Environment;
 
 /// <summary>Storage chests (ADR-072) and the nearby chests (ADR-123).</summary>
 internal sealed class ChestOutboundSink : IChestOutboundSink

@@ -3,7 +3,7 @@
 using System.Numerics;
 using Carbon.Contracts.Common;
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Players;
 
 /// <summary>What a player steers with: movement and attacks, taken up by the next tick.</summary>
 public interface IWorldInputService

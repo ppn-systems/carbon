@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.World.Commerce;
+using Carbon.Abstractions.World.Commerce.Trading;
 using Carbon.Abstractions.World.Sinks;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Environment;
 using Carbon.Application.World.Replication.Messages.Inventory;
 
 namespace Carbon.Application.World.Replication.Sending;

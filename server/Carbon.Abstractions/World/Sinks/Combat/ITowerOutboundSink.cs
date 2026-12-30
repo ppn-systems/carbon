@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Combat;
 
-namespace Carbon.Abstractions.World.Sinks;
+namespace Carbon.Abstractions.World.Sinks.Combat;
 
 /// <summary>Outbound sink for: tower runs (ADR-095).</summary>
 public interface ITowerOutboundSink

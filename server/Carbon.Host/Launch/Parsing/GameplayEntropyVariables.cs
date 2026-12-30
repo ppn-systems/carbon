@@ -2,9 +2,10 @@
 
 using System;
 using System.Globalization;
+using Carbon.Host.Launch.Settings;
 using Carbon.Primitives.Random;
 
-namespace Carbon.Host.Launch;
+namespace Carbon.Host.Launch.Parsing;
 
 /// <summary>
 /// The gameplay secret, boot salt and key rotation period (ADR-026). A malformed secret or salt fails the boot instead of

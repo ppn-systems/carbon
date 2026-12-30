@@ -2,7 +2,7 @@
 
 using System;
 
-namespace Carbon.Abstractions.Social;
+namespace Carbon.Abstractions.Social.Parties;
 
 /// <summary>
 /// Who is in whose party (ADR-101), across every world. Safe to call from the world tick: it never takes a world lock

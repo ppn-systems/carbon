@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Lifecycle;
 
 /// <summary>
 /// Whether the server refuses newcomers because it is about to stop: sign-ins and new tower, rift, war, duel and defence

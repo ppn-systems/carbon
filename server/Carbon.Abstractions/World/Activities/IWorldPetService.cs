@@ -3,7 +3,7 @@
 using System.Threading.Tasks;
 using Carbon.Creatures.Pets;
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Activities;
 
 /// <summary>The pets of one world (ADR-104).</summary>
 public interface IWorldPetService

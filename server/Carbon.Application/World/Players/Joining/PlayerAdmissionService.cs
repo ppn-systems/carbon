@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using System.Threading;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Players.Entry;
 using Carbon.Application.World.Players.Gear;

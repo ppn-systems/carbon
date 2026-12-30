@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Entities.Pets;
 
-namespace Carbon.Abstractions.World.Snapshots;
+namespace Carbon.Abstractions.World.Snapshots.Entities;
 
 /// <summary>The owner's view of their stable (ADR-104 D7).</summary>
 public readonly record struct PetStatusSnapshot(

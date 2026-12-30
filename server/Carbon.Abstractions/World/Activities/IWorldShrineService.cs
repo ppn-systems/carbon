@@ -2,7 +2,7 @@
 
 using System.Threading.Tasks;
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Activities;
 
 /// <summary>The shrines of one world (ADR-126).</summary>
 public interface IWorldShrineService

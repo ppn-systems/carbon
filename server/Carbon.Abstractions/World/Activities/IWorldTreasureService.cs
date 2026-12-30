@@ -2,7 +2,7 @@
 
 using System.Threading.Tasks;
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Activities;
 
 /// <summary>The treasure hunts of one world (ADR-088).</summary>
 public interface IWorldTreasureService

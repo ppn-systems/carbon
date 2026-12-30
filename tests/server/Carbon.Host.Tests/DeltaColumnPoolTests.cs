@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Entities;
 using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Host.Networking.Columns;
-using Carbon.Host.Networking.Sinks;
+using Carbon.Host.Networking.Sinks.Replication;
 using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Framework.Memory.Objects;

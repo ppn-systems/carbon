@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Friends;
 using Carbon.Application.Data.Tables.Identity;
 using Carbon.Application.Data.Tables.Social;
 using Nalix.Database;

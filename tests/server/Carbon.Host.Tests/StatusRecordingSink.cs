@@ -3,7 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Combat;
+using Carbon.Abstractions.World.Snapshots.Entities;
+using Carbon.Abstractions.World.Snapshots.Player;
 using Carbon.Testing;
 
 namespace Carbon.Host.Tests;

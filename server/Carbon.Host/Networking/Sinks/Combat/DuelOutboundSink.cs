@@ -2,13 +2,13 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World.Sinks;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Sinks.Combat;
+using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Contracts.Entities.Duels.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Combat;
 
 /// <summary>Duels (ADR-084): a status per change and one a second while a duel runs.</summary>
 internal sealed class DuelOutboundSink : IDuelOutboundSink

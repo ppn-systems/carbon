@@ -6,7 +6,7 @@ using Carbon.Application.Chat;
 using Carbon.Application.World;
 using Carbon.Host.Configuration;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Commands;
 
 /// <summary>What the commands read and change of the game.</summary>
 internal sealed record CommandWorld(

@@ -2,8 +2,8 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.World.Snapshots.Player;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players.Ports;
 using Carbon.Contracts.Common;

@@ -3,7 +3,7 @@
 using System;
 using Carbon.Social;
 
-namespace Carbon.Abstractions.Social;
+namespace Carbon.Abstractions.Social.Friends;
 
 /// <summary>One saved friend of a character (ADR-060, ADR-066). Friendships are stored once per side.</summary>
 /// <param name="FriendId">The friend's character id.</param>

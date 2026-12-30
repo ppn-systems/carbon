@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 
-namespace Carbon.Abstractions.Social;
+namespace Carbon.Abstractions.Social.Guilds;
 
 /// <summary>The Guild chat channel's recipients (ADR-060): chat asks, guilds answer. Thread-safe.</summary>
 public interface IGuildChannel

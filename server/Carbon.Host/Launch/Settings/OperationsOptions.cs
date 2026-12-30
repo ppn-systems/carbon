@@ -2,11 +2,11 @@
 
 using System;
 using System.Linq;
-using Carbon.Host.Lifecycle;
-
+using Carbon.Host.Launch.Parsing;
+using Carbon.Host.Lifecycle.Shutdown;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Launch;
+namespace Carbon.Host.Launch.Settings;
 
 /// <summary>What the person running the server sets through the environment: logging, the stop notice and backups.</summary>
 internal sealed record OperationsOptions

@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.Achievements;
 using Carbon.Abstractions.Chat;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Guilds;
 using Carbon.Application.Achievements.State;
 using Carbon.Contracts.Adventures.Achievements;
 using Carbon.Contracts.Social.Notices;

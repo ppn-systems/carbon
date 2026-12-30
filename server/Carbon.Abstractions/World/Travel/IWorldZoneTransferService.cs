@@ -4,7 +4,7 @@ using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Travel;
 
 /// <summary>
 /// Administrative cross-world player transfer service implemented only by multi-world coordinators (LSP / ISP, ADR-065).

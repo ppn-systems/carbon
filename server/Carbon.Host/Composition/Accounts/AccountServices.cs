@@ -7,7 +7,7 @@ using Carbon.Application.Identity.Passwords;
 using Carbon.Application.Identity.Security;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Accounts;
 
 /// <summary>The services behind the ways into an account, one each.</summary>
 internal sealed record AccountServices(

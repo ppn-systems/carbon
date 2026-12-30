@@ -2,14 +2,14 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World.Sinks;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Sinks.Combat;
+using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Contracts.Adventures.Towers.S2C;
-using Carbon.Handlers.Items;
+using Carbon.Handlers.Adventures;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Combat;
 
 /// <summary>Tower runs (ADR-095).</summary>
 internal sealed class TowerOutboundSink : ITowerOutboundSink

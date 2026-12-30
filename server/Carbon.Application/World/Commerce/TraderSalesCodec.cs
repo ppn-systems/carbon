@@ -2,7 +2,7 @@
 
 using System;
 using System.Buffers.Binary;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.World;
 using Carbon.Economy.Trading;
 
 namespace Carbon.Application.World.Commerce;

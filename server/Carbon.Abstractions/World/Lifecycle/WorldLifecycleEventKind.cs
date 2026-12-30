@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Lifecycle;
 
 /// <summary>
 /// Domain lifecycle events emitted by an authoritative world (ADR-069).

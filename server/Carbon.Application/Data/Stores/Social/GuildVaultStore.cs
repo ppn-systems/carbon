@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Vault;
 using Carbon.Application.Data.Stores.Identity;
 using Carbon.Application.Data.Tables.Social;
 using Carbon.Contracts.Social;

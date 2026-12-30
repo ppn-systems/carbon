@@ -4,7 +4,7 @@ using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Permissions;
 using Carbon.Host.Networking;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Accounts;
 
 /// <summary>What a connection signs in through and what is remembered about it.</summary>
 internal sealed record SignInParts(

@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Application.Commands.Audit;
 using Carbon.Application.Commands.Binding;

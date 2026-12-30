@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Guilds;
 using Carbon.Application.World.Core.Time;
 using Carbon.Combat.War;
 using Carbon.Contracts.Social.GuildWars;

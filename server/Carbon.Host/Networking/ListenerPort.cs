@@ -19,17 +19,14 @@ internal sealed record ListenerPort(SocketType Type, ushort Port, string Setting
             return true;
         }
 
-        return Socket.OSSupportsIPv6 &&
-            IsEndpointTaken(new IPEndPoint(IPAddress.IPv6Any, this.Port), this.Type, dualMode: true);
+        return Socket.OSSupportsIPv6 && IsEndpointTaken(new IPEndPoint(IPAddress.IPv6Any, this.Port), this.Type, dualMode: true);
     }
 
     private static bool IsEndpointTaken(IPEndPoint endpoint, SocketType type, bool dualMode)
     {
-        using Socket socket = new(
-            endpoint.AddressFamily,
-            type,
-            type == SocketType.Stream ? ProtocolType.Tcp : ProtocolType.Udp);
+        using Socket socket = new(endpoint.AddressFamily, type, type == SocketType.Stream ? ProtocolType.Tcp : ProtocolType.Udp);
         socket.ExclusiveAddressUse = true;
+
         if (dualMode)
         {
             socket.DualMode = true;
@@ -40,8 +37,7 @@ internal sealed record ListenerPort(SocketType Type, ushort Port, string Setting
             socket.Bind(endpoint);
             return false;
         }
-        catch (SocketException refused) when (refused.SocketErrorCode == SocketError.AddressAlreadyInUse ||
-            refused.SocketErrorCode == SocketError.AccessDenied)
+        catch (SocketException refused) when (refused.SocketErrorCode == SocketError.AddressAlreadyInUse || refused.SocketErrorCode == SocketError.AccessDenied)
         {
             return true;
         }

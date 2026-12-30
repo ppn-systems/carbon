@@ -2,13 +2,13 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World.Sinks;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Sinks.Combat;
+using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Contracts.Adventures.WorldBosses.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Combat;
 
 /// <summary>The world boss (ADR-102): one status a second while a turn shows.</summary>
 internal sealed class WorldBossOutboundSink : IWorldBossOutboundSink

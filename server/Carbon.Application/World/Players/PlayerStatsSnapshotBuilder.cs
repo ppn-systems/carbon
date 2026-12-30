@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Player;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Core.Combat;
 using Carbon.Application.World.Core.Time;

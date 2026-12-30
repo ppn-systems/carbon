@@ -2,7 +2,7 @@
 
 using System.Numerics;
 using System.Threading;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Players;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players.Gear;
 using Carbon.Contracts.Common;

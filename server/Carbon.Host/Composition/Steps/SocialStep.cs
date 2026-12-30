@@ -4,10 +4,10 @@ using System.Threading.Tasks;
 using Carbon.Application.Chat;
 using Carbon.Application.Social;
 using Carbon.Application.World;
-using Carbon.Host.Networking.Sinks;
+using Carbon.Host.Networking.Sinks.Social;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Steps;
 
 /// <summary>Builds friends and guilds, loads them and hands the guild wars their rosters.</summary>
 internal static class SocialStep

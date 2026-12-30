@@ -6,7 +6,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using Carbon.Contracts.Common.Discovery;
-using Carbon.Host.Lifecycle;
+using Carbon.Host.Lifecycle.Singleplayer;
 using Carbon.Host.Networking;
 using Carbon.Testing;
 using FluentAssertions;

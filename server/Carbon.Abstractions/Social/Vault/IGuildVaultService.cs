@@ -2,7 +2,7 @@
 
 using System.Threading.Tasks;
 
-namespace Carbon.Abstractions.Social;
+namespace Carbon.Abstractions.Social.Vault;
 
 /// <summary>
 /// What is asked of a guild's vault (ADR-085), one method per verb. Each completes when its reply is queued, which is

@@ -3,7 +3,7 @@
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Identity.Characters;
 
-namespace Carbon.Abstractions.World.Snapshots;
+namespace Carbon.Abstractions.World.Snapshots.Entities;
 
 /// <summary>
 /// Snapshot sent by the authoritative simulation when an entity enters a player's Area of Interest.

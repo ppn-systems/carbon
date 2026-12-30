@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.Data.Tables.Identity;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Progression.Quests;

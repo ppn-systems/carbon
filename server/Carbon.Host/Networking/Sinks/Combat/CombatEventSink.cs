@@ -4,8 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World.Sinks;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Sinks.Combat;
+using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Contracts.Entities.Attacks.S2C;
 using Carbon.Contracts.Entities.Presence;
@@ -17,7 +17,7 @@ using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Pools;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Combat;
 
 /// <summary>Hits, casts, acts and attack phases; hits go by datagram when the player has one.</summary>
 internal sealed class CombatEventSink : ICombatEventSink

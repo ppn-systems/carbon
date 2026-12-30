@@ -7,9 +7,10 @@ using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Players;
 using Carbon.Application.Identity.Guests;
 using Carbon.Handlers.Identity;
-using Carbon.Host.Composition;
+using Carbon.Host.Composition.Accounts;
 using NSubstitute;
 using Nalix.Abstractions.Networking;
 

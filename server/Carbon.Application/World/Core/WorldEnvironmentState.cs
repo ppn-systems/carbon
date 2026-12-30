@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Environment;
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Contracts.Maps.Environment.S2C;
 using Carbon.Creatures.Spawning.Config;

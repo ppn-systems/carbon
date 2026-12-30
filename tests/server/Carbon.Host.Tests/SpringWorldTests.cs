@@ -4,7 +4,7 @@ using System;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Application.World.Admin.Navigation;
 using Carbon.Application.World.Players;

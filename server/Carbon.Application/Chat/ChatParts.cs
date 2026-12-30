@@ -2,7 +2,8 @@
 
 using System;
 using Carbon.Abstractions.Chat;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Guilds;
+using Carbon.Abstractions.Social.Parties;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.Chat.Moderation;

@@ -3,7 +3,7 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Testing;

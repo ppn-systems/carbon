@@ -3,7 +3,7 @@
 using System.Linq;
 using Carbon.Contracts.Config.Documents.S2C;
 using Carbon.Economy;
-using Carbon.Host.Composition;
+using Carbon.Host.Composition.Steps;
 using Carbon.Host.Configuration;
 using FluentAssertions;
 using Xunit;

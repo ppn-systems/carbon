@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.StatusEffects;

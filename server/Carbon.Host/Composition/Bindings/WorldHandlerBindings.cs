@@ -1,34 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World;
-using Carbon.Handlers.Bounties;
-using Carbon.Handlers.Creative;
-using Carbon.Handlers.Duels;
-using Carbon.Handlers.Entities;
-using Carbon.Handlers.Farming;
-using Carbon.Handlers.Fishing;
-using Carbon.Handlers.Harvest;
+using Carbon.Handlers.Adventures;
+using Carbon.Handlers.Economy;
 using Carbon.Handlers.Items;
-using Carbon.Handlers.LuckyWheel;
-using Carbon.Handlers.Maps;
-using Carbon.Handlers.Pets;
-using Carbon.Handlers.PlayerTrade;
-using Carbon.Handlers.Progression;
-using Carbon.Handlers.Quests;
-using Carbon.Handlers.Rift;
-using Carbon.Handlers.Seasons;
-using Carbon.Handlers.Shrines;
-using Carbon.Handlers.Sleep;
-using Carbon.Handlers.Smelting;
-using Carbon.Handlers.Storage;
-using Carbon.Handlers.Survival;
-using Carbon.Handlers.Tower;
-using Carbon.Handlers.Traders;
-using Carbon.Handlers.Treasure;
+using Carbon.Handlers.Items.Forge;
+using Carbon.Handlers.World.Environment;
+using Carbon.Handlers.World.Player;
 using Carbon.Host.Networking;
 using Nalix.Hosting;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Bindings;
 
 /// <summary>Maps what a player in a world reaches, each handler class over the one port it needs.</summary>
 internal static class WorldHandlerBindings

@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Guilds;
 using Carbon.Application.World.Core.Time;
 using Carbon.Application.World.War.Arena;
 using Carbon.Application.World.War.Matches;

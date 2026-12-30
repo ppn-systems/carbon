@@ -3,6 +3,7 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Activities;
 using Carbon.Combat.War;
 using Carbon.Contracts.Common;
 

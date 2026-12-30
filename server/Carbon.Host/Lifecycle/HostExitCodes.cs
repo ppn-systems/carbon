@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Host.Lifecycle.Ticking;
 
 namespace Carbon.Host.Lifecycle;
 

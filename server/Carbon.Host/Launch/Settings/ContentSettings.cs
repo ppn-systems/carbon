@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Host.Launch;
+namespace Carbon.Host.Launch.Settings;
 
 /// <summary>The folders the gameplay content is read from, and whether it is watched.</summary>
 public sealed record ContentSettings

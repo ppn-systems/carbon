@@ -5,9 +5,10 @@ using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Lifecycle;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Lifecycle;
+namespace Carbon.Host.Lifecycle.Shutdown;
 
 /// <summary>The last save of a stopping world, tried again within its budget (ADR-128).</summary>
 internal sealed class ShutdownSave(

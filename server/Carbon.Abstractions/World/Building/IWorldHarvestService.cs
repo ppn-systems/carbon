@@ -2,7 +2,7 @@
 
 using System.Threading.Tasks;
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Building;
 
 /// <summary>Harvesting the natural props of one world.</summary>
 public interface IWorldHarvestService

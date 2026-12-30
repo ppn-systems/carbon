@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Vault;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;

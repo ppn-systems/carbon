@@ -2,7 +2,7 @@
 
 using System;
 
-namespace Carbon.Abstractions.Social;
+namespace Carbon.Abstractions.Social.Parties;
 
 /// <summary>One member of a party.</summary>
 /// <param name="CharacterId">The character.</param>

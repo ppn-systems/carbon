@@ -2,7 +2,7 @@
 
 using System.Threading.Tasks;
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Lifecycle;
 
 /// <summary>
 /// The world half of a step that is prepared, committed outside the world and then finished (ADR-085 D5, ADR-086 D7,

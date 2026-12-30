@@ -5,12 +5,12 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.Data.Stores.Identity;
 using Carbon.Progression.Config;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Lifecycle;
+namespace Carbon.Host.Lifecycle.Singleplayer;
 
 /// <summary>
 /// Whether the owner of a local world has lost their one life, and the file beside the world that says so to the list of

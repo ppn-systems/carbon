@@ -3,8 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World.Sinks;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Sinks.Economy;
+using Carbon.Abstractions.World.Snapshots.Environment;
 using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Items.Forge.S2C;
@@ -17,7 +17,7 @@ using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Objects;
 using Nalix.Framework.Memory.Pools;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Economy;
 
 /// <summary>Wallets, traders and forge news.</summary>
 internal sealed class CommerceOutboundSink : ICommerceOutboundSink

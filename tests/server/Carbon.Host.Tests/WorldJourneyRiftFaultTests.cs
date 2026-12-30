@@ -6,7 +6,7 @@ using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Travel;
 using Carbon.Application.Parties.State;
 using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Core;

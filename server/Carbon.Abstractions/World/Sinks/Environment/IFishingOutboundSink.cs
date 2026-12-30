@@ -4,7 +4,7 @@ using System;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Simulation.Fishing;
 
-namespace Carbon.Abstractions.World.Sinks;
+namespace Carbon.Abstractions.World.Sinks.Environment;
 
 /// <summary>Outbound sink for: casts, to their angler (ADR-083) and to those who see them (ADR-153).</summary>
 public interface IFishingOutboundSink

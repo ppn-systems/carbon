@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Maps.Farming;
 using Carbon.Host.Composition;
+using Carbon.Host.Composition.Steps;
 using Carbon.Host.Configuration;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;

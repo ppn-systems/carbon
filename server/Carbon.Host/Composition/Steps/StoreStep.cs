@@ -7,7 +7,7 @@ using Carbon.Application.Data;
 using Carbon.Host.Launch;
 using Carbon.Host.Lifecycle;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Steps;
 
 /// <summary>Locks a local world, opens its database and checks that the database fits this server and these settings.</summary>
 internal static class StoreStep

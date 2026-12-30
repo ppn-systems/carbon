@@ -3,9 +3,9 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.Social;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.Social.Guilds;
+using Carbon.Abstractions.World.Lifecycle;
 using Carbon.Application.Data.Stores.Social;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Core.Combat;

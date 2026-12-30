@@ -3,7 +3,7 @@
 using System.Threading.Tasks;
 using Carbon.Contracts.Maps.Farming.S2C;
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Building;
 
 /// <summary>The farm plots of one world (ADR-103).</summary>
 public interface IWorldFarmingService

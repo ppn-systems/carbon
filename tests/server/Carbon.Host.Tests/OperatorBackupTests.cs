@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Host.Configuration;
-using Carbon.Host.Lifecycle;
+using Carbon.Host.Lifecycle.Operations;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;

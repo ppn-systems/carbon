@@ -2,7 +2,7 @@
 
 using System;
 
-namespace Carbon.Abstractions.Social;
+namespace Carbon.Abstractions.Social.Guilds;
 
 /// <summary>A war that was fought to its end (ADR-097 D9), kept for the daily limits.</summary>
 /// <param name="WarId">Unique id.</param>

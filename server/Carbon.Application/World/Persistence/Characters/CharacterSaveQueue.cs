@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.Data.Stores.Identity;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Players.Ports;

@@ -9,12 +9,14 @@ using Carbon.Application.Data;
 using Carbon.Application.Social;
 using Carbon.Application.World;
 using Carbon.Host.Configuration;
-using Carbon.Host.Launch;
-using Carbon.Host.Lifecycle;
+using Carbon.Host.Launch.Settings;
+using Carbon.Host.Lifecycle.Operations;
+using Carbon.Host.Lifecycle.Shutdown;
+using Carbon.Host.Lifecycle.Ticking;
 using Carbon.Simulation.Clock;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Steps;
 
 /// <summary>Builds the countdown, the status reports, the heartbeat, the backups and the sweep.</summary>
 internal static class MonitoringStep

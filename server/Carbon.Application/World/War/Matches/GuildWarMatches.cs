@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Guilds;
 using Carbon.Application.World.Core.Time;
 using Carbon.Combat.War;
 using Carbon.Maps.War;

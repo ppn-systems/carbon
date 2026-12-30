@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Lifecycle;
 using Carbon.Application.Data;
 using Carbon.Application.Identity.Guests;
 using Carbon.Application.Permissions;
@@ -14,12 +14,13 @@ using Carbon.Contracts.Common.Sidecar;
 using Carbon.Economy.Rules;
 using Carbon.Host.Configuration;
 using Carbon.Host.Launch;
-using Carbon.Host.Lifecycle;
+using Carbon.Host.Launch.Settings;
+using Carbon.Host.Lifecycle.Singleplayer;
 using Carbon.Host.Networking;
 using Carbon.Simulation.Clock;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Steps;
 
 /// <summary>Builds the worlds of the catalogue with what they are born with.</summary>
 internal static class WorldStep

@@ -10,13 +10,16 @@ using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Scripting;
 using Carbon.Economy;
 using Carbon.Economy.Rules;
+using Carbon.Host.Composition.Accounts;
+using Carbon.Host.Composition.Modules;
 using Carbon.Host.Configuration;
 using Carbon.Host.Launch;
+using Carbon.Host.Launch.Settings;
 using Carbon.Host.Lifecycle;
 using Carbon.Progression.Achievements;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Steps;
 
 /// <summary>Reads every config document the server runs with, so that a file it does not accept stops the start here.</summary>
 internal static class ContentStep

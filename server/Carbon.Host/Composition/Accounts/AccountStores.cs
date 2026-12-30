@@ -2,7 +2,7 @@
 
 using Carbon.Application.Data.Stores.Identity;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Accounts;
 
 /// <summary>Where accounts, their characters and their remembered sign-ins are kept.</summary>
 internal sealed record AccountStores(AccountStore Accounts, CharacterStore Characters, RememberTokenStore RememberTokens);

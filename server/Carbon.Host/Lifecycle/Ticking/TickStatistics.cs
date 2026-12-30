@@ -5,7 +5,7 @@ using System.Threading;
 using Carbon.Abstractions.World;
 using Carbon.Primitives.Time;
 
-namespace Carbon.Host.Lifecycle;
+namespace Carbon.Host.Lifecycle.Ticking;
 
 /// <summary>
 /// Times of the last minute's ticks and of the saves. The tick thread records into fixed buffers without allocating;

@@ -2,6 +2,7 @@
 
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Guilds;
 using Carbon.Application.Social.State;
 using Carbon.Contracts.Social.Guilds;
 

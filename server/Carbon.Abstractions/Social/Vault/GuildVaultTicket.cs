@@ -3,12 +3,12 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Lifecycle;
 using Carbon.Contracts.Social.GuildVault;
 using Carbon.Economy.Vault;
 using Carbon.Items.Containers;
 
-namespace Carbon.Abstractions.Social;
+namespace Carbon.Abstractions.Social.Vault;
 
 /// <summary>
 /// One vault operation between the social side and the world (ADR-085 D5): the request, filled in by the world tick with

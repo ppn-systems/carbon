@@ -3,7 +3,7 @@
 using System;
 using Carbon.Contracts.Social.GuildVault;
 
-namespace Carbon.Abstractions.Social;
+namespace Carbon.Abstractions.Social.Vault;
 
 /// <summary>One vault log line (ADR-085 D6).</summary>
 /// <param name="CharacterId">Who did it.</param>

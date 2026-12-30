@@ -8,7 +8,7 @@ using Carbon.Abstractions.Commands;
 using Carbon.Host.Configuration;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Lifecycle;
+namespace Carbon.Host.Lifecycle.Operations;
 
 /// <summary>
 /// Writes one database backup at a time, on demand (<c>/backup</c>) and on a schedule, off the tick. One that has begun

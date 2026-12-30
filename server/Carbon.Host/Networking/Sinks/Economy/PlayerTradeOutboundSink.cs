@@ -2,8 +2,8 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World.Commerce;
-using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Commerce.Trading;
+using Carbon.Abstractions.World.Sinks.Economy;
 using Carbon.Contracts.Items.Exchange;
 using Carbon.Contracts.Items.Exchange.S2C;
 using Carbon.Host.Networking.Rows;
@@ -11,7 +11,7 @@ using Carbon.Items.Containers;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Economy;
 
 /// <summary>Trades between players (ADR-059): pooled invites and trade states.</summary>
 internal sealed class PlayerTradeOutboundSink : IPlayerTradeOutboundSink

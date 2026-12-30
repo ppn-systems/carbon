@@ -11,7 +11,7 @@ using Nalix.Codec.Pooling;
 using Nalix.Environment.Datagrams;
 using Nalix.Framework.Memory.Pools;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Replication;
 
 /// <summary>Cuts a delta batch into datagrams that the transport carries whole, and queues them.</summary>
 internal static class EntityDeltaDatagrams

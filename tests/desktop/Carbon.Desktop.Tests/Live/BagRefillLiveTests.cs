@@ -2,7 +2,7 @@
 
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Contracts.Items.Inventory.C2S;
 using Carbon.Items.Containers;
 using Carbon.Testing;
@@ -35,7 +35,7 @@ public sealed class BagRefillLiveTests
 
             // What the server holds changes while the client is away.
             await live.Worlds.FlushDirtyPersistenceAsync().ConfigureAwait(true);
-            Carbon.Abstractions.Persistence.AccountRecord? account = await live.Database.Accounts.FindByUsernameAsync("ACCOUNT0").ConfigureAwait(true);
+            Carbon.Abstractions.Persistence.Identity.AccountRecord? account = await live.Database.Accounts.FindByUsernameAsync("ACCOUNT0").ConfigureAwait(true);
             CharacterRecord record = (await live.Database.Characters.ListByAccountAsync(account!.Id).ConfigureAwait(true))[0];
             InventoryContainer changed = new(PlayerInventoryLayout.TotalCapacity);
             changed.SetSlot(3, new ItemSlot(stone, 2));

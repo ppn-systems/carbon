@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Host.Launch;
+using Carbon.Host.Launch.Settings;
+
+namespace Carbon.Host.Launch.Parsing;
 
 /// <summary>The first source of a launch: the operator's file.</summary>
 internal static class FileLaunch

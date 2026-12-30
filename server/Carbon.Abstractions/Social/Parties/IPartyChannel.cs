@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 
-namespace Carbon.Abstractions.Social;
+namespace Carbon.Abstractions.Social.Parties;
 
 /// <summary>The Party chat channel's recipients (ADR-101): chat asks, parties answer. Thread-safe.</summary>
 public interface IPartyChannel

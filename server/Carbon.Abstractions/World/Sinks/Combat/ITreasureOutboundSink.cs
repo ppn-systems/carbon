@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Adventures.Treasure;
 
-namespace Carbon.Abstractions.World.Sinks;
+namespace Carbon.Abstractions.World.Sinks.Combat;
 
 /// <summary>Outbound sink for: a player's own treasure hunt (ADR-088).</summary>
 public interface ITreasureOutboundSink

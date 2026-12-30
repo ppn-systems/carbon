@@ -3,7 +3,7 @@
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Building;
 
 /// <summary>What a player asks of creative mode.</summary>
 public interface IWorldCreativeService

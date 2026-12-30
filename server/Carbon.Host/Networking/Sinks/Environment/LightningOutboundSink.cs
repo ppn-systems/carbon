@@ -2,12 +2,12 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Sinks.Environment;
 using Carbon.Contracts.Maps.Environment.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Environment;
 
 /// <summary>Warnings of lightning (ADR-091).</summary>
 internal sealed class LightningOutboundSink : ILightningOutboundSink

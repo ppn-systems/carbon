@@ -3,7 +3,7 @@
 using System.Threading.Tasks;
 using Carbon.Combat.War;
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Activities;
 
 /// <summary>Guild war requests (ADR-097), applied on the next world tick. Refusals go to the sender as a status.</summary>
 public interface IWorldGuildWarService

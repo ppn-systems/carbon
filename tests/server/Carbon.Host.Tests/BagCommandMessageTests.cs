@@ -2,7 +2,7 @@
 
 using System;
 using System.Linq;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;

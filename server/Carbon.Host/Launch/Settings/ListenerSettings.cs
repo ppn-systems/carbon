@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Host.Launch;
+namespace Carbon.Host.Launch.Settings;
 
 /// <summary>Where the server listens. A value left <see langword="null"/> is the one of the network's own section.</summary>
 public sealed record ListenerSettings

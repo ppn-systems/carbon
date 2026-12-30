@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Application.World.Rift.Rewards;
 using Carbon.Application.World.Rift.Runs;
 using Carbon.Contracts.Adventures.Rifts;

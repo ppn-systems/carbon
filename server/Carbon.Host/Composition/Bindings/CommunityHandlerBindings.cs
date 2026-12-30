@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Handlers.Chat;
-using Carbon.Handlers.Items;
+using Carbon.Handlers.Economy;
 using Carbon.Handlers.Social;
+using Carbon.Host.Composition.Modules;
 using Carbon.Host.Networking;
 using Nalix.Hosting;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Bindings;
 
 /// <summary>Maps what reaches the services around the worlds.</summary>
 internal static class CommunityHandlerBindings

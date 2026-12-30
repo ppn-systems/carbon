@@ -3,7 +3,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Persistence.Handover;

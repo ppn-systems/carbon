@@ -5,7 +5,7 @@ using System.Threading;
 using Carbon.Contracts.Common.Discovery;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Lifecycle;
+namespace Carbon.Host.Lifecycle.Singleplayer;
 
 /// <summary>
 /// Calls an open world to the networks near it, at once and then every <see cref="LanCall.Interval"/> (ADR-203 D10).

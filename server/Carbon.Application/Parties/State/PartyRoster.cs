@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Parties;
 
 namespace Carbon.Application.Parties.State;
 

@@ -3,14 +3,14 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Sinks.Environment;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Adventures.Fishing.S2C;
 using Carbon.Simulation.Fishing;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Environment;
 
 /// <summary>Casts, to their angler (ADR-083) and to those who see them (ADR-153).</summary>
 internal sealed class FishingOutboundSink : IFishingOutboundSink

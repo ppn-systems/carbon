@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Player;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Maps.Days;

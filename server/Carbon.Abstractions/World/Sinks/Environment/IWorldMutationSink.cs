@@ -4,7 +4,7 @@ using System;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Farming;
 
-namespace Carbon.Abstractions.World.Sinks;
+namespace Carbon.Abstractions.World.Sinks.Environment;
 
 /// <summary>
 /// Outbound sink for replicated world prop, structure, and construction site state changes.

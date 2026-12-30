@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Vault;
 using Carbon.Contracts.Social.GuildVault;
 using Carbon.Economy.Vault;
 

@@ -12,7 +12,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Identity.SignIn.C2S;
 using Carbon.Contracts.Identity.Tokens.C2S;
-using Carbon.Handlers.Internal;
 using Carbon.Handlers.Session;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Packets;

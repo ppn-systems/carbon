@@ -3,7 +3,7 @@
 using System;
 using Carbon.Social;
 
-namespace Carbon.Abstractions.Social;
+namespace Carbon.Abstractions.Social.Guilds;
 
 /// <summary>A pending join application submitted by a character to a guild (ADR-066).</summary>
 /// <param name="GuildId">Target guild id.</param>

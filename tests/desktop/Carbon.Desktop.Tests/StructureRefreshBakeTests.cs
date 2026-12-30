@@ -18,6 +18,7 @@ using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Host.Configuration;
 using Carbon.Host.Launch;
+using Carbon.Host.Launch.Settings;
 using Carbon.Host.Networking;
 using Carbon.Host.Security;
 using Carbon.Host.Tests;
@@ -46,7 +47,7 @@ public sealed class StructureRefreshBakeTests
             using CarbonDatabase database = CarbonDatabase.CreateInMemory();
             using TestAccounts auth = new(database.Accounts, database.Characters, new Pbkdf2PasswordHasher(), rememberTokens: database.RememberTokens);
             SessionTransportRegistry registry = new();
-            WorldSinks sink = global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
+            WorldSinks sink = global::Carbon.Host.Composition.Steps.WireStep.CreateSinks(new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
             ushort tcpPort = FreeTcpPort();
             HostRuntimeOptions file = new();
             ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = FreeUdpPort() };

@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Travel;
 using Carbon.Application.World.Core.Spatial;
 using Carbon.Application.World.War.Diplomacy;
 using Carbon.Contracts.Common;

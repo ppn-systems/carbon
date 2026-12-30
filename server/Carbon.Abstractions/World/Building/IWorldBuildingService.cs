@@ -3,7 +3,7 @@
 using System.Threading.Tasks;
 using Carbon.Contracts.Maps.Building;
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Building;
 
 /// <summary>What a player asks of the structures of the world.</summary>
 public interface IWorldBuildingService

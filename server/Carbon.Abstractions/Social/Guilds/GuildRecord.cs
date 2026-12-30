@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Social.Guilds;
 
-namespace Carbon.Abstractions.Social;
+namespace Carbon.Abstractions.Social.Guilds;
 
 /// <summary>A saved guild and its members (ADR-060, ADR-066).</summary>
 /// <param name="GuildId">Guild id.</param>

@@ -2,9 +2,9 @@
 
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Activities;
 using Carbon.Abstractions.World.Admin;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Application.World;
 using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Adventures.LuckyWheel;

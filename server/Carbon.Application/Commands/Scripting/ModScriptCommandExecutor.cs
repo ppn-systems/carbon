@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.World.Admin;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Environment;
 using Carbon.Application.Modding;
 using Carbon.Configuration.Modding.Scripting;
 using Carbon.Configuration.Modding.Scripting.Model;

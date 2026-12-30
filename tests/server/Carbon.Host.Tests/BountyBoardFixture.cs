@@ -3,8 +3,8 @@
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World.Commerce;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.World.Commerce.Trading;
 using Carbon.Application.Bounties;
 using Carbon.Application.World;
 using Carbon.Application.World.Core.Spatial;

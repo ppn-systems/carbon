@@ -3,8 +3,8 @@
 using System;
 using System.Linq;
 using System.Numerics;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.World.Snapshots.Player;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Death;

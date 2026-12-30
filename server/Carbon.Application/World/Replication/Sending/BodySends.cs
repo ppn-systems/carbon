@@ -2,7 +2,8 @@
 
 using System.Runtime.InteropServices;
 using Carbon.Abstractions.World.Sinks;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Combat;
+using Carbon.Abstractions.World.Snapshots.Entities;
 using Carbon.Application.World.Replication.Messages.Combat;
 using Carbon.Application.World.Replication.Messages.Inventory;
 using Carbon.Application.World.Replication.Messages.Player;

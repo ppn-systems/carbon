@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Common;
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Travel;
 
 /// <summary>Result of a waystone command.</summary>
 /// <param name="Status">Whether it succeeded.</param>

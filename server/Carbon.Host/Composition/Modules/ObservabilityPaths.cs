@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Modules;
 
 /// <summary>Where a dedicated server keeps its observability key and recorded metric history (ADR-190).</summary>
 /// <param name="PrivateKeyPath">File holding the 32-byte hex key (<c>observability.private</c>).</param>

@@ -2,11 +2,11 @@
 
 using System;
 using System.Linq;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Player;
 using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Host.Networking.Rows;
-using Carbon.Host.Networking.Sinks;
+using Carbon.Host.Networking.Sinks.Replication;
 using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Framework.Memory.Objects;

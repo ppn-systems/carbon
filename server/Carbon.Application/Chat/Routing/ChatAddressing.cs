@@ -1,7 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Guilds;
+using Carbon.Abstractions.Social.Parties;
 using Carbon.Application.Chat.Notices;
 using Carbon.Application.Social.State;
 using Carbon.Application.World.Core.Text;

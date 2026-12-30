@@ -8,7 +8,7 @@ using Carbon.Abstractions.World.Admin;
 using Carbon.Contracts.Common.Sidecar;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Lifecycle;
+namespace Carbon.Host.Lifecycle.Singleplayer;
 
 /// <summary>
 /// Processes line-oriented singleplayer sidecar control commands (the door to the local network, the pause, Allow Cheats

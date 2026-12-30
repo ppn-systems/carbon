@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Common.Seasons;
 
-namespace Carbon.Abstractions.World.Sinks;
+namespace Carbon.Abstractions.World.Sinks.Environment;
 
 /// <summary>Outbound sink for: the seasonal event that runs (ADR-109).</summary>
 public interface ISeasonOutboundSink

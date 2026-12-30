@@ -3,6 +3,7 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Building;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Construction.Doors;
 using Carbon.Application.World.Construction.Placement;

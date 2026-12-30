@@ -3,10 +3,14 @@
 using System;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Host.Networking;
-using Carbon.Host.Networking.Sinks;
+using Carbon.Host.Networking.Sinks.Combat;
+using Carbon.Host.Networking.Sinks.Economy;
+using Carbon.Host.Networking.Sinks.Environment;
+using Carbon.Host.Networking.Sinks.Replication;
+using Carbon.Host.Networking.Sinks.Social;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Steps;
 
 /// <summary>Builds the way out to the players, before there is a world to use it.</summary>
 internal static class WireStep

@@ -5,7 +5,7 @@ using Carbon.Application.World.Entropy;
 using Carbon.Host.Launch;
 using Carbon.Simulation.Clock;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Steps;
 
 /// <summary>Loads what gameplay rolls are keyed with, once the database has been found to fit the worlds.</summary>
 internal static class EntropyStep

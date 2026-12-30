@@ -2,10 +2,12 @@
 
 using System;
 using Carbon.Abstractions.World;
-using Carbon.Host.Lifecycle;
+using Carbon.Host.Lifecycle.Shutdown;
+using Carbon.Host.Lifecycle.Singleplayer;
+using Carbon.Host.Lifecycle.Ticking;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Steps;
 
 /// <summary>Builds the tick runner over the worlds.</summary>
 internal static class TickStep

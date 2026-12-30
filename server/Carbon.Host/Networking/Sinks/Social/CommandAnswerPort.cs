@@ -6,7 +6,7 @@ using Carbon.Abstractions.Commands;
 using Carbon.Contracts.Social.Commands;
 using Nalix.Abstractions.Networking;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Social;
 
 /// <summary>Answers the request a command came in, so the client matches the answer to it.</summary>
 internal sealed class CommandAnswerPort : ICommandAnswerPort

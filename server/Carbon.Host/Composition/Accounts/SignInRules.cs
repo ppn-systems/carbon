@@ -2,10 +2,10 @@
 
 using System;
 using Carbon.Abstractions.Identity;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Lifecycle;
 using Carbon.Application.Identity.Security;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Accounts;
 
 /// <summary>What every way into an account obeys.</summary>
 internal sealed record SignInRules(

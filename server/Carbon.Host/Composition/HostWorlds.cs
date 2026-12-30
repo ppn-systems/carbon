@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Lifecycle;
 using Carbon.Application.Identity.Guests;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
@@ -18,7 +18,7 @@ internal sealed record HostWorlds
 
     public required SharedWorldState Shared { get; init; }
 
-    public required Lifecycle.OwnerEnd OwnerEnd { get; init; }
+    public required Lifecycle.Singleplayer.OwnerEnd OwnerEnd { get; init; }
 
     public required ShutdownDoors Doors { get; init; }
 

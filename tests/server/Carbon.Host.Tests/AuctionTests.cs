@@ -4,7 +4,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Auction;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Items.Containers;

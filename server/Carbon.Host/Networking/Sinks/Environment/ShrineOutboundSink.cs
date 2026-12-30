@@ -2,13 +2,13 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Sinks.Environment;
 using Carbon.Contracts.Maps.Shrines;
 using Carbon.Contracts.Maps.Shrines.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Environment;
 
 /// <summary>Prayers at shrines (ADR-126).</summary>
 internal sealed class ShrineOutboundSink : IShrineOutboundSink

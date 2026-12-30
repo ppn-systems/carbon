@@ -5,7 +5,7 @@ using Carbon.Abstractions.World.Sinks;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Entities.Skills;
 
-namespace Carbon.Abstractions.World.Snapshots;
+namespace Carbon.Abstractions.World.Snapshots.Player;
 
 /// <summary>
 /// Immutable per-player vitals, traits, and binary progression payload

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Host.Launch;
+namespace Carbon.Host.Launch.Settings;
 
 /// <summary>Who is an owner, and how many accounts an address may register.</summary>
 public sealed record AccountSettings

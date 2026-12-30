@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Entities.Pets;
 
-namespace Carbon.Abstractions.World.Snapshots;
+namespace Carbon.Abstractions.World.Snapshots.Entities;
 
 /// <summary>One pet of a <see cref="PetStatusSnapshot"/>.</summary>
 public readonly record struct PetSlotSnapshot(

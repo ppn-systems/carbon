@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Vault;
 using Carbon.Application.Data.Stores.Social;
 using Carbon.Contracts.Social;
 using Microsoft.Extensions.Logging;

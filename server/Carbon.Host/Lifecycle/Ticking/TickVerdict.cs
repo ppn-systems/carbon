@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Host.Lifecycle;
+namespace Carbon.Host.Lifecycle.Ticking;
 
 /// <summary>What the tick loop does with one period of its timer.</summary>
 internal enum TickVerdict

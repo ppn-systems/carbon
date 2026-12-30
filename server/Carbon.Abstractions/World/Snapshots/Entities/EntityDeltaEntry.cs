@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 
-namespace Carbon.Abstractions.World.Snapshots;
+namespace Carbon.Abstractions.World.Snapshots.Entities;
 
 /// <summary>
 /// Per-entity delta slice collected inside a tick's AoI snapshot batch.

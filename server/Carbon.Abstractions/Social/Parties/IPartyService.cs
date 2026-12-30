@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Abstractions.Social;
+namespace Carbon.Abstractions.Social.Parties;
 
 /// <summary>A player's party requests (ADR-101).</summary>
 public interface IPartyService

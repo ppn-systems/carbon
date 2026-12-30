@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Lifecycle;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.Data.Stores.World;
 using Carbon.Application.World.Actors;

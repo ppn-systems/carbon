@@ -6,7 +6,7 @@ using System.IO;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.Chat;
 using Carbon.Application.Commands;
 using Carbon.Application.Commands.BuiltIn;

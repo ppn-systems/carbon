@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 using Carbon.Items.Containers;
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Players;
 
 /// <summary>
 /// Role-segregated player inventory, hotbar, crafting, forge enhancement, and drop port (ISP).

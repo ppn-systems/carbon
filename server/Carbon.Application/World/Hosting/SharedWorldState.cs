@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Concurrent;
 using Carbon.Abstractions.Chat;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Parties;
 using Carbon.Abstractions.World;
 using Carbon.Application.Achievements;
 using Carbon.Application.Achievements.State;

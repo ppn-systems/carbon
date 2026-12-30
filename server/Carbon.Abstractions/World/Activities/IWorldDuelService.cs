@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using Carbon.Combat.Duels;
 using Carbon.Contracts.Entities.Duels;
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Activities;
 
 /// <summary>Duel requests, applied on the next world tick (ADR-084).</summary>
 public interface IWorldDuelService

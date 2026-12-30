@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using System.Threading;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Parties;
 using Carbon.Application.World.Players;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;

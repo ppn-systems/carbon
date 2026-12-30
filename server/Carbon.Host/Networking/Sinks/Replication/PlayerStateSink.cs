@@ -3,7 +3,7 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Sinks;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Player;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Entities.Death.S2C;
@@ -21,7 +21,7 @@ using Nalix.Codec.Pooling;
 using Nalix.Framework.Memory.Objects;
 using Nalix.Framework.Memory.Pools;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Replication;
 
 /// <summary>What one player's own state shows.</summary>
 internal sealed class PlayerStateSink : IPlayerStateSink

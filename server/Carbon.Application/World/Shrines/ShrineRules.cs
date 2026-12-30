@@ -2,7 +2,7 @@
 
 using System;
 using System.Globalization;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Players.Ports;
 using Carbon.Application.World.StatusEffects;

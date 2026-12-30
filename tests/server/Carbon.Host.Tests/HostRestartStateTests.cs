@@ -10,7 +10,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Contracts.Adventures.Quests.C2S;
 using Carbon.Contracts.Adventures.Quests.S2C;
 using Carbon.Contracts.Common;

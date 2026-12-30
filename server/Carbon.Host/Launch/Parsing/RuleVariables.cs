@@ -4,7 +4,7 @@ using System;
 using System.Linq;
 using Carbon.Economy.Rules;
 
-namespace Carbon.Host.Launch;
+namespace Carbon.Host.Launch.Parsing;
 
 /// <summary>
 /// The <c>CARBON_SINGLEPLAYER_*</c> variables of the world's rules (ADR-202 D1). A word that is not on its list stops the

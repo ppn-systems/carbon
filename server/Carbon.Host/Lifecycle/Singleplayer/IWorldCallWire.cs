@@ -2,7 +2,7 @@
 
 using System;
 
-namespace Carbon.Host.Lifecycle;
+namespace Carbon.Host.Lifecycle.Singleplayer;
 
 /// <summary>Where the calls of an open world go out (ADR-203 D10).</summary>
 internal interface IWorldCallWire : IDisposable

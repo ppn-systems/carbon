@@ -4,10 +4,11 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
 using Carbon.Application.World;
+using Carbon.Host.Composition.Modules;
 using Carbon.Host.Lifecycle;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Steps;
 
 /// <summary>Loads the stored state of every world, then puts the developer's overrides on it.</summary>
 internal static class WorldBootStep

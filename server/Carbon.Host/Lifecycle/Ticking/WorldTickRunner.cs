@@ -4,10 +4,12 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
+using Carbon.Host.Lifecycle.Shutdown;
+using Carbon.Host.Lifecycle.Singleplayer;
 using Carbon.Primitives.Time;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Lifecycle;
+namespace Carbon.Host.Lifecycle.Ticking;
 
 /// <summary>
 /// Drives the authoritative fixed-tick simulation loop and periodic write-behind database flushes.

@@ -3,7 +3,7 @@
 using System;
 using System.Globalization;
 using System.Text;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Progression;
 using Carbon.Progression.Achievements;
 
 namespace Carbon.Application.Achievements.State;

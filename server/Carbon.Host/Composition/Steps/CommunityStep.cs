@@ -10,10 +10,12 @@ using Carbon.Application.Mail.Delivery;
 using Carbon.Application.Parties;
 using Carbon.Application.Social;
 using Carbon.Application.World;
-using Carbon.Host.Networking.Sinks;
+using Carbon.Host.Composition.Modules;
+using Carbon.Host.Networking.Sinks.Economy;
+using Carbon.Host.Networking.Sinks.Social;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Steps;
 
 /// <summary>Builds the services around the worlds in the order they need each other and fills the worlds' late slots.</summary>
 internal static class CommunityStep

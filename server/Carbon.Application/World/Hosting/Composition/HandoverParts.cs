@@ -4,7 +4,7 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Auction;
 using Carbon.Abstractions.Mail;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Vault;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Persistence.Characters;
 using Carbon.Application.World.Persistence.Handover;

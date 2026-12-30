@@ -28,7 +28,7 @@ using Carbon.Contracts.Maps.Environment;
 using Carbon.Contracts.Social.Commands;
 using Carbon.Contracts.Social.GuildWars;
 using Carbon.Creatures.Components;
-using Carbon.Host.Composition;
+using Carbon.Host.Composition.Commands;
 using Carbon.Host.Configuration;
 using Carbon.Host.Security;
 using Carbon.Host.Tests.Fakes;

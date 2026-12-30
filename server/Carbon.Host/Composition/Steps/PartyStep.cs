@@ -2,9 +2,9 @@
 
 using Carbon.Application.Chat;
 using Carbon.Application.Parties;
-using Carbon.Host.Networking.Sinks;
+using Carbon.Host.Networking.Sinks.Social;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Steps;
 
 /// <summary>Builds the parties and gives the worlds their roster.</summary>
 internal static class PartyStep

@@ -2,11 +2,11 @@
 
 using System.Collections.Generic;
 using System.Threading;
-using Carbon.Host.Launch;
+using Carbon.Host.Launch.Settings;
 using Nalix.Abstractions.Middleware;
 using Nalix.Abstractions.Networking.Packets;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Modules;
 
 /// <summary>Where the server listens and how its packets are taken.</summary>
 /// <param name="Listeners">The ports.</param>

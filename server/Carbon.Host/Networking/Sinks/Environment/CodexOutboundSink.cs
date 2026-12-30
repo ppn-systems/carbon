@@ -3,13 +3,13 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Codex;
-using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Sinks.Environment;
 using Carbon.Contracts.Adventures.Codex;
 using Carbon.Contracts.Adventures.Codex.S2C;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Environment;
 
 /// <summary>What a player has discovered.</summary>
 internal sealed class CodexOutboundSink : ICodexOutboundSink

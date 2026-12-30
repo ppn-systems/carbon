@@ -2,14 +2,14 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World.Sinks;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Sinks.Environment;
+using Carbon.Abstractions.World.Snapshots.Environment;
 using Carbon.Contracts.Items.Smelting.S2C;
 using Carbon.Maps.Building.Furnaces;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Environment;
 
 /// <summary>Furnace windows (ADR-053): one pooled status per watching player.</summary>
 internal sealed class FurnaceOutboundSink : IFurnaceOutboundSink

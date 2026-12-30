@@ -2,7 +2,7 @@
 
 using System.Threading.Tasks;
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Activities;
 
 /// <summary>The quest requests of one world (ADR-107, ADR-121).</summary>
 public interface IWorldQuestService

@@ -9,7 +9,7 @@ using Carbon.Abstractions.Permissions;
 using Carbon.Contracts.Social.Commands;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Lifecycle;
+namespace Carbon.Host.Lifecycle.Operations;
 
 /// <summary>
 /// Interactive dedicated-server <c>stdin</c> command loop (ADR-065). Never started in singleplayer mode and exits

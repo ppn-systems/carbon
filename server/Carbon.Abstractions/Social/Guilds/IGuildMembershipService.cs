@@ -2,7 +2,7 @@
 
 using System.Threading.Tasks;
 
-namespace Carbon.Abstractions.Social;
+namespace Carbon.Abstractions.Social.Guilds;
 
 /// <summary>Changes of membership and rank (ADR-060). A refusal goes back as a system notice.</summary>
 public interface IGuildMembershipService

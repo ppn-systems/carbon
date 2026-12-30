@@ -4,7 +4,7 @@ using Carbon.Application.Chat;
 using Carbon.Application.Chat.Moderation;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Steps;
 
 /// <summary>Builds chat.</summary>
 internal static class ChatStep

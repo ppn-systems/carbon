@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Abstractions.Chat;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Parties;
 using Carbon.Application.Parties.State;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.Parties;

@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 
-namespace Carbon.Abstractions.Social;
+namespace Carbon.Abstractions.Social.Vault;
 
 /// <summary>A guild's saved level, donated gold and occupied vault slots (ADR-085 D10).</summary>
 /// <param name="Level">1-based level.</param>

@@ -7,6 +7,7 @@ using Carbon.Abstractions.Modding;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Admin;
+using Carbon.Abstractions.World.Travel;
 using Carbon.Application.Data.Stores.Identity;
 using Carbon.Application.Identity.Security;
 using Carbon.Application.Modding;

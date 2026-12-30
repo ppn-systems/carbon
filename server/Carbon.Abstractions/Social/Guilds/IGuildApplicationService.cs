@@ -2,7 +2,7 @@
 
 using System.Threading.Tasks;
 
-namespace Carbon.Abstractions.Social;
+namespace Carbon.Abstractions.Social.Guilds;
 
 /// <summary>Applications to join a guild (ADR-066). A refusal goes back as a system notice.</summary>
 public interface IGuildApplicationService

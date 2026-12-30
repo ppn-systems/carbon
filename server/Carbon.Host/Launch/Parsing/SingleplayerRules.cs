@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Host.Launch;
+namespace Carbon.Host.Launch.Parsing;
 
 /// <summary>
 /// What a singleplayer world is (ADR-064), settled after the last source, so it does not matter which one asked for it: no

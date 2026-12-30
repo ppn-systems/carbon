@@ -2,13 +2,13 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Sinks.Economy;
 using Carbon.Contracts.Adventures.Quests.S2C;
 using Carbon.Progression.Quests;
 using Nalix.Abstractions.Networking;
 using Nalix.Codec.Pooling;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Economy;
 
 /// <summary>A player's own place in the quest chain (ADR-107).</summary>
 internal sealed class QuestOutboundSink : IQuestOutboundSink

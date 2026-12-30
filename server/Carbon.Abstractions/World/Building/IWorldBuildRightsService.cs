@@ -2,7 +2,7 @@
 
 using System.Threading.Tasks;
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Building;
 
 /// <summary>What a player asks about who may build on their land.</summary>
 public interface IWorldBuildRightsService

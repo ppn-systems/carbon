@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Auction;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Lifecycle;
 using Carbon.Application.Data.Stores.Economy;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Economy.Auction;

@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Social.Guilds;
 
-namespace Carbon.Abstractions.Social;
+namespace Carbon.Abstractions.Social.Guilds;
 
 /// <summary>One page of the ranked guild directory projected for outbound sending (ADR-066).</summary>
 /// <param name="Page">Zero-based page index.</param>

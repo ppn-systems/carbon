@@ -2,8 +2,8 @@
 
 using System;
 using System.Numerics;
-using Carbon.Abstractions.World.Snapshots;
 using Carbon.AI.Components;
+using Carbon.Abstractions.World.Snapshots.Entities;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures.Components;

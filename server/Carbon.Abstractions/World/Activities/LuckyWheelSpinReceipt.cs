@@ -4,7 +4,7 @@ using System;
 using Carbon.Contracts.Adventures.LuckyWheel;
 using Carbon.Contracts.Common;
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Activities;
 
 /// <summary>
 /// Outcome of one <see cref="IWorldLuckyWheelService.SubmitLuckyWheelSpinAsync"/> submission (ADR-082).

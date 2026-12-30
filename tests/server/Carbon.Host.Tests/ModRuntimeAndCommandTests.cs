@@ -214,8 +214,8 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
         WorldScriptObserver adapter = new(runtime, ctx, () => 10UL, new ModScriptRolls(TestGameplayEntropy.Create(77UL)));
 
         // Filtered out when level < 5
-        adapter.OnWorldEvent(new Abstractions.World.WorldLifecycleEvent(
-            Abstractions.World.WorldLifecycleEventKind.PlayerJoined,
+        adapter.OnWorldEvent(new Carbon.Abstractions.World.Lifecycle.WorldLifecycleEvent(
+            Carbon.Abstractions.World.Lifecycle.WorldLifecycleEventKind.PlayerJoined,
             "skyhaven",
             IsNight: false,
             IsBloodMoon: false,
@@ -225,8 +225,8 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
         ctx.Replies.Should().BeEmpty();
 
         // Delivered when player world and level satisfy conditions
-        adapter.OnWorldEvent(new Abstractions.World.WorldLifecycleEvent(
-            Abstractions.World.WorldLifecycleEventKind.PlayerJoined,
+        adapter.OnWorldEvent(new Carbon.Abstractions.World.Lifecycle.WorldLifecycleEvent(
+            Carbon.Abstractions.World.Lifecycle.WorldLifecycleEventKind.PlayerJoined,
             "skyhaven",
             IsNight: false,
             IsBloodMoon: false,

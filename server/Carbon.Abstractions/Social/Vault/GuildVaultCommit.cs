@@ -2,9 +2,9 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 
-namespace Carbon.Abstractions.Social;
+namespace Carbon.Abstractions.Social.Vault;
 
 /// <summary>Everything one vault operation changes, saved in one transaction (ADR-085 D5).</summary>
 /// <param name="OperationId">Unique id; tells a lost commit answer apart from a failed commit.</param>

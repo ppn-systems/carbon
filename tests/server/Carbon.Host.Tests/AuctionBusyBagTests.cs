@@ -2,11 +2,11 @@
 
 using System.Linq;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Vault;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Duels;
-using Carbon.Application.World.Players;
 using Carbon.Application.World.PlayerTrade;
+using Carbon.Application.World.Players;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Exchange;
 using Carbon.Economy.Vault;

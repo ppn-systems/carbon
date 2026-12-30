@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Entities.Vitals;
 
-namespace Carbon.Abstractions.World.Snapshots;
+namespace Carbon.Abstractions.World.Snapshots.Player;
 
 /// <summary>
 /// Survival needs of the local player carried inside <see cref="PlayerStatsSnapshot"/>.

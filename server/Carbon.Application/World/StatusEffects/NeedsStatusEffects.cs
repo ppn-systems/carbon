@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Player;
 using Carbon.Application.World.Players.Ports;
 using Carbon.Combat.Statuses;
 using Carbon.Simulation.ECS;

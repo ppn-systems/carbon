@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Carbon.Abstractions.Social;
+namespace Carbon.Abstractions.Social.Guilds;
 
 /// <summary>
 /// What the guild war asks of the guilds (ADR-097). Thread-safe; an implementation never calls into a world, so a world

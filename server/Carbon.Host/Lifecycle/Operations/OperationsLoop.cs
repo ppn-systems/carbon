@@ -4,9 +4,10 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Application.Commands;
+using Carbon.Host.Lifecycle.Shutdown;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Lifecycle;
+namespace Carbon.Host.Lifecycle.Operations;
 
 /// <summary>Once a second, beside the tick: the stop countdown, the status reports, the heartbeat, the scheduled backup and the sweep.</summary>
 internal static class OperationsLoop

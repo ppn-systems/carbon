@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.World;
 using Carbon.Host.Launch;
+using Carbon.Host.Launch.Settings;
 using Carbon.Host.Networking;
 using Carbon.Host.Security;
 using Carbon.Host.Tests;
@@ -44,7 +45,7 @@ internal sealed class RefusingHost : IAsyncDisposable
         CharacterStore characters = database.Characters;
         TestAccounts auth = new(database.Accounts, characters, new Pbkdf2PasswordHasher());
         SessionTransportRegistry registry = new();
-        WorldSinks sink = global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
+        WorldSinks sink = global::Carbon.Host.Composition.Steps.WireStep.CreateSinks(new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
         ushort tcpPort = FreeTcpPort();
         HostRuntimeOptions file = new();
         ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = FreeUdpPort() };

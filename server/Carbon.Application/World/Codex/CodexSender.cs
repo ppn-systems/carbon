@@ -3,7 +3,7 @@
 using System;
 using System.Threading;
 using Carbon.Abstractions.World.Codex;
-using Carbon.Abstractions.World.Sinks;
+using Carbon.Abstractions.World.Sinks.Environment;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Players.Activities;
 using Carbon.Application.World.Players.Ports;

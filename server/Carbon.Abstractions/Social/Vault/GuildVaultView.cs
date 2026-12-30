@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using Carbon.Contracts.Social.GuildVault;
 using Carbon.Economy.Vault;
 
-namespace Carbon.Abstractions.Social;
+namespace Carbon.Abstractions.Social.Vault;
 
 /// <summary>What one <c>GuildVaultChangedEvent</c> packet says (ADR-085 D9). <see cref="SlotCount"/> 0 carries no vault.</summary>
 /// <param name="Result">Outcome.</param>

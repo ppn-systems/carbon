@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Guilds;
 using Carbon.Application.Social.Applications;
 using Carbon.Application.Social.Membership;
 using Carbon.Application.Social.State;

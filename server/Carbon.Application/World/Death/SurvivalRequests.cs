@@ -4,6 +4,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Players;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Players;

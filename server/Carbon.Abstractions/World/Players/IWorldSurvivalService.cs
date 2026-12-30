@@ -3,7 +3,7 @@
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Players;
 
 /// <summary>What a player asks about their own body: resting and coming back from death.</summary>
 public interface IWorldSurvivalService

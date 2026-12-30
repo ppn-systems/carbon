@@ -58,5 +58,6 @@
         <Using Include="Carbon.Host.Configuration.Reload" />
         <Using Include="Carbon.Host.Configuration.Streaming" />
         <Using Include="Carbon.Host.Launch" />
+        <Using Include="Carbon.Host.Launch.Settings" />
     </ItemGroup>
 </Project>

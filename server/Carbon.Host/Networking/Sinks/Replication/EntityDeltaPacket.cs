@@ -4,7 +4,7 @@ using System;
 using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Host.Networking.Columns;
 
-namespace Carbon.Host.Networking.Sinks;
+namespace Carbon.Host.Networking.Sinks.Replication;
 
 /// <summary>Puts a head and its columns into a leased delta packet, and takes them out again.</summary>
 internal static class EntityDeltaPacket

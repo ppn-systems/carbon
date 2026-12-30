@@ -1,8 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World;
-using Carbon.Handlers.Configuration;
 using Carbon.Handlers.Identity;
+using Carbon.Handlers.Session;
+using Carbon.Host.Composition.Accounts;
+using Carbon.Host.Composition.Commands;
 using Carbon.Host.Configuration;
 using Carbon.Host.Networking;
 using Microsoft.Extensions.Logging;
@@ -10,7 +12,7 @@ using Nalix.Abstractions.Networking;
 using Nalix.Framework.Injection;
 using Nalix.Hosting;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Bindings;
 
 /// <summary>Maps what a connection reaches before it is in a world: sign-in, characters and config.</summary>
 internal static class AccountHandlerBindings

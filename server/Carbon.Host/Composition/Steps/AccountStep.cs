@@ -5,11 +5,12 @@ using Carbon.Application.Identity.Characters;
 using Carbon.Application.Identity.Passwords;
 using Carbon.Application.Identity.Security;
 using Carbon.Application.World;
+using Carbon.Host.Composition.Accounts;
 using Carbon.Host.Launch;
 using Carbon.Host.Security;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Steps;
 
 /// <summary>Builds sign-in, registration, characters and password change over one throttle and one hashing gate.</summary>
 internal static class AccountStep

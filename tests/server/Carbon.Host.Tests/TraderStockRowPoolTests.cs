@@ -2,11 +2,11 @@
 
 using System;
 using System.Linq;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Environment;
 using Carbon.Contracts.Items.Traders;
 using Carbon.Contracts.Items.Traders.S2C;
 using Carbon.Host.Networking.Rows;
-using Carbon.Host.Networking.Sinks;
+using Carbon.Host.Networking.Sinks.Economy;
 using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Framework.Memory.Objects;

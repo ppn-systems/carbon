@@ -3,7 +3,7 @@
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Worlds;
 
-namespace Carbon.Abstractions.World;
+namespace Carbon.Abstractions.World.Travel;
 
 /// <summary>
 /// Result of attempting to transfer an active player across world zones via a portal or airship dock (ADR-050).

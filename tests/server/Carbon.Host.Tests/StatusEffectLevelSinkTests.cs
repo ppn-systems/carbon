@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Linq;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Player;
 using Carbon.Contracts.Entities.Attacks.S2C;
 using Carbon.Contracts.Entities.Vitals.S2C;
-using Carbon.Host.Networking.Sinks;
+using Carbon.Host.Networking.Sinks.Combat;
 using FluentAssertions;
 using Xunit;
 

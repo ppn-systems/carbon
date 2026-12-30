@@ -6,8 +6,8 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using Carbon.Handlers.World.Player;
 using FluentAssertions;
-using Carbon.Handlers.Maps;
 using Xunit;
 
 namespace Carbon.Architecture.Tests;

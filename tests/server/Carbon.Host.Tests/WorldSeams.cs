@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Parties;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Bounties;
@@ -222,7 +222,7 @@ internal static class WorldSeams
             world.Features.TokenDrop.TryDropLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
     }
 
-    internal static void SetHomeRecallCallback(this AuthoritativeWorld world, Func<ulong, Task<Carbon.Abstractions.World.WorldTransferOutcome>> callback) =>
+    internal static void SetHomeRecallCallback(this AuthoritativeWorld world, Func<ulong, Task<Carbon.Abstractions.World.Travel.WorldTransferOutcome>> callback) =>
         world.Features.JourneyDepartures.SetCallback(departure => callback(departure.ConnectionId));
 
     internal static bool IsBagFrozen(this AuthoritativeWorld world, ulong connectionId) => world.Features.BagLocks.IsBagFrozen(connectionId);

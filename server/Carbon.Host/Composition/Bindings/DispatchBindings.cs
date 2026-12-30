@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Host.Launch;
+using Carbon.Host.Launch.Settings;
 using Microsoft.Extensions.Logging;
 using Nalix.Abstractions.Middleware;
 using Nalix.Abstractions.Networking.Packets;
@@ -10,7 +10,7 @@ using Nalix.Hosting.Protocols;
 using Nalix.Network.Options;
 using Nalix.Runtime.Middleware.Standard;
 
-namespace Carbon.Host.Composition;
+namespace Carbon.Host.Composition.Bindings;
 
 /// <summary>How packets come in: the middleware every packet passes and the listeners.</summary>
 internal static class DispatchBindings

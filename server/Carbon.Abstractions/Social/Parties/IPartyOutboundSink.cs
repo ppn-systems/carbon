@@ -3,7 +3,7 @@
 using System;
 using Carbon.Contracts.Social.Parties;
 
-namespace Carbon.Abstractions.Social;
+namespace Carbon.Abstractions.Social.Parties;
 
 /// <summary>Sends party state (ADR-101) with pooled packets.</summary>
 public interface IPartyOutboundSink

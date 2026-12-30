@@ -4,7 +4,7 @@ using System;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Travel;
 using Carbon.Application.World;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Players;

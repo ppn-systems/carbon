@@ -2,7 +2,7 @@
 
 using Carbon.Items.Containers;
 
-namespace Carbon.Abstractions.Social;
+namespace Carbon.Abstractions.Social.Vault;
 
 /// <summary>One vault slot (ADR-085). An empty <paramref name="Item"/> clears the slot when written.</summary>
 /// <param name="Slot">Zero-based vault slot.</param>

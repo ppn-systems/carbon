@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Guilds;
 using Carbon.Application.Social.Directory;
 using Carbon.Application.Social.Guilds;
 using Carbon.Application.Social.State;

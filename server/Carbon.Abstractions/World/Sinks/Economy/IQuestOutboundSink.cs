@@ -2,7 +2,7 @@
 
 using Carbon.Progression.Quests;
 
-namespace Carbon.Abstractions.World.Sinks;
+namespace Carbon.Abstractions.World.Sinks.Economy;
 
 /// <summary>Outbound sink for: a player's own place in the quest chain (ADR-107).</summary>
 public interface IQuestOutboundSink

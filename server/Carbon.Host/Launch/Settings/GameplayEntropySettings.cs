@@ -2,7 +2,7 @@
 
 using Carbon.Primitives.Random;
 
-namespace Carbon.Host.Launch;
+namespace Carbon.Host.Launch.Settings;
 
 /// <summary>What gameplay rolls are keyed with (ADR-026).</summary>
 public sealed record GameplayEntropySettings
