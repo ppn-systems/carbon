@@ -6,12 +6,11 @@ using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 
-namespace Carbon.Desktop.Rendering.Water;
+namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>
 /// The light a diver carries (ADR-032 D13): a cold glow around the local player, fading in as they go under, and a

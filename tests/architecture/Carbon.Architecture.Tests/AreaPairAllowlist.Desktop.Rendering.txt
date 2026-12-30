@@ -8,16 +8,11 @@ Feedback <> World
 Feedback <> World.Props
 Overlays <> World
 Overlays <> World.Passes
-Water <> World.Terrain
 World <> World.Actors
 World <> World.Festivals
 World <> World.Passes
 World <> World.Structures
-World.Actors <> World.Boats
-World.Actors <> World.Festivals
-World.Actors <> World.Fishing
 World.Actors <> World.Passes
-World.Actors <> World.Weathering
 World.Flight <> World.Structures
 World.Passes <> World.Props
 World.Passes <> World.SeaPlaces

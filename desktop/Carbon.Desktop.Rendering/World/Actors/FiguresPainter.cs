@@ -5,7 +5,6 @@ using System.Runtime.InteropServices;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Feedback;
-using Carbon.Desktop.Rendering.World.Festivals;
 using Carbon.Desktop.Rendering.World.Passes;
 using Carbon.Graphics.Batching.Geometry;
 

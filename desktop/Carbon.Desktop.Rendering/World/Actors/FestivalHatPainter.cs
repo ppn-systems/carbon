@@ -3,7 +3,7 @@
 using System.Numerics;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Festivals;
 using Carbon.Desktop.Rendering.World.Passes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
@@ -11,7 +11,7 @@ using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
-namespace Carbon.Desktop.Rendering.World.Festivals;
+namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>The hats the monsters of a festival wear.</summary>
 internal sealed class FestivalHatPainter(LoadedArt art)

@@ -4,13 +4,12 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Streaming;
 
-namespace Carbon.Desktop.Rendering.World.Boats;
+namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>
 /// Whether somebody is on board (ADR-094): the item they hold is a boat and the water under them floats it, which the

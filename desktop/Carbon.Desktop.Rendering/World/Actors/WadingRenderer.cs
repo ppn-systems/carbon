@@ -11,7 +11,7 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 
-namespace Carbon.Desktop.Rendering.World.Terrain;
+namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>
 /// Puts actors in the water: the rig sinks by up to <see cref="MaxSinkFraction"/> of its height, the part of it under

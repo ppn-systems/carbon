@@ -6,7 +6,7 @@ using Carbon.Desktop.Rendering.Common;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Streaming;
 
-namespace Carbon.Desktop.Rendering.World.Weathering;
+namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>
 /// How hard the wind pushes a cape: a turn of its spring toward the east, more in a gust, never more than nine degrees,

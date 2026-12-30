@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Fishing;
 
-namespace Carbon.Desktop.Rendering.World.Fishing;
+namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>Another angler as they stand, for whoever draws their cast or makes room for it (ADR-153).</summary>
 internal static class SeenAngler

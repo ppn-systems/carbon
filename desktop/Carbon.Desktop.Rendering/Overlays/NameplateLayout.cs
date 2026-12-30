@@ -7,7 +7,6 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;
-using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Building;
 using Carbon.Progression.Actors;

@@ -7,7 +7,6 @@ using Carbon.Contracts.Entities.Attacks;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Rendering;
@@ -16,7 +15,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 
-namespace Carbon.Desktop.Rendering.Water;
+namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>
 /// The lights creatures and villagers carry on their own bodies (the <c>lights</c> of their art file): collected for those in
