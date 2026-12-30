@@ -55,7 +55,7 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
     [Fact]
     public void ServerGameConfig_LoadsCrimsonRelicsOverlaysAcrossAllDomains()
     {
-        string repoRoot = FindRepoRoot();
+        string repoRoot = RepositoryPaths.Root;
         string baseConfigDir = Path.Combine(repoRoot, "resources", "config");
         string exampleModsDir = Path.Combine(repoRoot, "examples", "mods");
 
@@ -82,7 +82,7 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
     [Fact]
     public async Task ModCommands_ListModsExecuteCustomCommandAndBlockBuiltInShadowing()
     {
-        string repoRoot = FindRepoRoot();
+        string repoRoot = RepositoryPaths.Root;
         string baseConfigDir = Path.Combine(repoRoot, "resources", "config");
         string exampleModsDir = Path.Combine(repoRoot, "examples", "mods");
 
@@ -235,22 +235,5 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
             PlayerName: "Bob",
             PlayerLevel: 5));
         ctx.Replies.Should().ContainSingle().Which.Should().Be((5UL, "Welcome Bob to skyhaven!"));
-    }
-
-    private static string FindRepoRoot()
-    {
-        string dir = AppContext.BaseDirectory;
-        while (!string.IsNullOrEmpty(dir))
-        {
-            if (Directory.Exists(Path.Combine(dir, "resources", "config")) &&
-                Directory.Exists(Path.Combine(dir, "examples", "mods")))
-            {
-                return dir;
-            }
-
-            dir = Directory.GetParent(dir)?.FullName ?? string.Empty;
-        }
-
-        throw new DirectoryNotFoundException("Could not locate Carbon repository root.");
     }
 }

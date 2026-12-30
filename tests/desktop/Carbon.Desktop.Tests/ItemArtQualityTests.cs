@@ -8,6 +8,7 @@ using System.Text.Json;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Items.Catalog;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.Hud.ItemCells;
@@ -77,7 +78,7 @@ public sealed class ItemArtQualityTests
     [Fact]
     public void AllItems_GripAndScale_UnchangedFromBaseline()
     {
-        string repoRoot = DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory);
+        string repoRoot = RepositoryPaths.Root;
         using JsonDocument baseline = JsonDocument.Parse(File.ReadAllText(
             Path.Combine(repoRoot, "tests", "desktop", "Carbon.Desktop.Tests", "TestData", "item_art_baseline.json")));
         Dictionary<string, ItemArt> current = LoadItemArt().ToDictionary(a => a.Id, StringComparer.Ordinal);
@@ -100,7 +101,7 @@ public sealed class ItemArtQualityTests
 
     private static List<ItemArt> LoadItemArt()
     {
-        string repoRoot = DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory);
+        string repoRoot = RepositoryPaths.Root;
         Dictionary<string, ItemCategory> categories = ItemRules.LoadShippedDefaults().Items.All.ToArray()
             .ToDictionary(i => i.Code, i => i.Category, StringComparer.Ordinal);
 

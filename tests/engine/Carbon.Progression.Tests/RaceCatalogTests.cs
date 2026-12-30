@@ -8,6 +8,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Races;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Progression.Config;
@@ -26,7 +27,7 @@ public sealed class RaceCatalogTests
     [Fact]
     public void LoadShippedDefaults_ShippedFile_MatchesResourcesConfig()
     {
-        RaceCatalog onDisk = RaceCompiler.LoadFromJson(FindRepoFile("resources/config/races.json"));
+        RaceCatalog onDisk = RaceCompiler.LoadFromJson(File.ReadAllText(RepositoryPaths.ConfigFile("races.json")));
 
         onDisk.Races.Select(r => r.Id).Should().Equal(s_shipped.Races.Select(r => r.Id), "the embedded copy is the build-time races.json");
     }
@@ -181,15 +182,4 @@ public sealed class RaceCatalogTests
 
     private static RaceCatalog Catalog(params string[] races) =>
         RaceCompiler.LoadFromJson($$"""{"schemaVersion":1,"races":[{{string.Join(',', races)}}]}""");
-
-    private static string FindRepoFile(string relative)
-    {
-        DirectoryInfo? dir = new(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, relative)))
-        {
-            dir = dir.Parent;
-        }
-
-        return File.ReadAllText(Path.Combine(dir!.FullName, relative));
-    }
 }

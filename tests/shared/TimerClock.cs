@@ -17,13 +17,20 @@ internal sealed class TimerClock(DateTimeOffset start) : TimeProvider
     private readonly Channel<bool> _armed = Channel.CreateUnbounded<bool>();
     private DateTimeOffset _now = start;
 
-    public override DateTimeOffset GetUtcNow() => _now;
+    public override DateTimeOffset GetUtcNow()
+    {
+        lock (_timers)
+        {
+            return _now;
+        }
+    }
 
     public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
     {
-        ManualTimer timer = new(callback, state, _now + dueTime);
+        ManualTimer timer;
         lock (_timers)
         {
+            timer = new(callback, state, _now + dueTime);
             _timers.Add(timer);
         }
 
@@ -36,14 +43,15 @@ internal sealed class TimerClock(DateTimeOffset start) : TimeProvider
 
     public void Advance(TimeSpan by)
     {
-        _now += by;
         ManualTimer[] due;
         lock (_timers)
         {
+            _now += by;
             due = [.. _timers.Where(t => t.Due <= _now)];
             _ = _timers.RemoveAll(t => t.Due <= _now);
         }
 
+        // Outside the lock: a callback may ask the clock, or wait for a thread that does.
         foreach (ManualTimer timer in due)
         {
             timer.Fire();

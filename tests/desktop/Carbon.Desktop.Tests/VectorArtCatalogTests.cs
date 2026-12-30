@@ -7,6 +7,7 @@ using System.Linq;
 using System.Numerics;
 using System.Text.Json;
 using Carbon.Contracts.Maps.Building;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Combat.Statuses.Config;
@@ -30,7 +31,7 @@ public sealed class VectorArtCatalogTests
         string? artRoot = VectorArtValidator.TryFindArtRootDirectory();
         artRoot.Should().NotBeNull("resources/art/catalog.cvg.json must exist in repository or build output");
 
-        string repoRoot = DesktopTestPaths.FindRepoRoot(artRoot!);
+        string repoRoot = RepositoryPaths.Root;
         Directory.Exists(Path.Combine(repoRoot, "resources", "sprites")).Should().BeFalse("deprecated PNG sprite folder must be absent");
         Directory.Exists(Path.Combine(repoRoot, "resources", "vector-art")).Should().BeFalse("duplicate vector-art folder must not exist");
 
@@ -107,7 +108,7 @@ public sealed class VectorArtCatalogTests
     [Fact]
     public void All_CvgJson_Art_Polygons_Are_Convex_And_All_Items_And_Monster_Animations_Exist()
     {
-        string repoRoot = DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory);
+        string repoRoot = RepositoryPaths.Root;
         string artRoot = Path.Combine(repoRoot, "resources", "art");
         string[] allCvgFiles = Directory.GetFiles(artRoot, "*.cvg.json", SearchOption.AllDirectories);
         allCvgFiles.Should().NotBeEmpty();

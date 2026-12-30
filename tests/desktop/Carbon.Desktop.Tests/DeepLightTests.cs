@@ -22,6 +22,7 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -195,7 +196,7 @@ public sealed class DeepLightTests
     [InlineData("\"radius\": 10, \"intensity\": 0.5, \"breathSeconds\": -1")]
     public void CompileRig_ALightOutsideItsRange_IsRefused(string fields)
     {
-        string source = Path.Combine(RepoRoot(), "resources", "art", "monsters", "drift_jelly.cvg.json");
+        string source = Path.Combine(RepositoryPaths.Root, "resources", "art", "monsters", "drift_jelly.cvg.json");
         string text = File.ReadAllText(source);
         int lights = text.IndexOf("\"lights\"", StringComparison.Ordinal);
         int end = text.IndexOf(']', lights);
@@ -358,17 +359,6 @@ public sealed class DeepLightTests
 
     private static RemoteEntityView Monster(ulong id, ushort archetype, Vector2 facing) =>
         new(id, EntityKind.Monster, "creature", default, default, 9f, 100f, 100f, archetype, facing);
-
-    private static string RepoRoot()
-    {
-        DirectoryInfo? dir = new(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Carbon.slnx")))
-        {
-            dir = dir.Parent;
-        }
-
-        return dir?.FullName ?? throw new InvalidOperationException("Repository root not found.");
-    }
 
     // Land to x = 5, deep water from x = 9.
     private static ChunkWorld2D CreateSea(float shallow = 0.15f)

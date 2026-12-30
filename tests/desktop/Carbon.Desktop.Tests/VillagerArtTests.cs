@@ -59,7 +59,7 @@ public sealed class VillagerArtTests
     [Fact]
     public void Npcs_EveryOneHasARigOfItsOwnAndEveryRigAnNpc()
     {
-        using JsonDocument npcs = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoRoot(), "resources", "config", "npcs.json")));
+        using JsonDocument npcs = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepositoryPaths.Root, "resources", "config", "npcs.json")));
         using JsonDocument catalog = JsonDocument.Parse(File.ReadAllText(Path.Combine(ArtRoot(), "catalog.cvg.json")));
         Dictionary<int, string> rigs = catalog.RootElement.GetProperty("npcs").EnumerateArray()
             .ToDictionary(e => e.GetProperty("archetypeId").GetInt32(), e => e.GetProperty("file").GetString()!);
@@ -429,15 +429,4 @@ public sealed class VillagerArtTests
     private static CompiledVectorRig Compile(string file) => RigCompiler.Compile(file, "t", 1, "#FFFFFF");
 
     private static string ArtRoot() => VectorArtValidator.TryFindArtRootDirectory() ?? throw new InvalidOperationException("art root not found");
-
-    internal static string RepoRoot()
-    {
-        DirectoryInfo? dir = new(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Carbon.slnx")))
-        {
-            dir = dir.Parent;
-        }
-
-        return dir?.FullName ?? throw new InvalidOperationException("Repository root not found.");
-    }
 }

@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.Abstractions.Identity;
@@ -18,7 +19,6 @@ using Carbon.Desktop.Scenes;
 using Carbon.Graphics.Fonts.TrueType;
 using Carbon.Prediction.Reconciliation;
 using Carbon.Progression.Skills;
-using Carbon.Desktop.VectorArt.Compilation;
 
 namespace Carbon.Desktop.Tests;
 
@@ -41,7 +41,7 @@ public sealed class DesktopArchitectureTests
     [Fact]
     public void ItemIconsAndWearBars_AreDrawnByTheItemParts()
     {
-        string hud = Path.Combine(DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory), "desktop", "Carbon.Desktop.Hud");
+        string hud = Path.Combine(RepositoryPaths.Root, "desktop", "Carbon.Desktop.Hud");
         string[] found = [.. Directory.EnumerateFiles(hud, "*.cs", SearchOption.AllDirectories)
             .Select(path => (Name: Path.GetRelativePath(hud, path).Replace('\\', '/'), Path: path))
             .Where(static file => !file.Name.StartsWith("ItemCells/", StringComparison.Ordinal) && !file.Name.StartsWith("obj/", StringComparison.Ordinal))
@@ -112,8 +112,7 @@ public sealed class DesktopArchitectureTests
             .Should().Contain(p => p.ParameterType == typeof(IVectorArtLibrary));
 
         // Script folder strictly holds run-server.ps1 & run-client.ps1 only.
-        string? artRoot = VectorArtValidator.TryFindArtRootDirectory();
-        string repoRoot = DesktopTestPaths.FindRepoRoot(artRoot!);
+        string repoRoot = RepositoryPaths.Root;
 
         Type[] abstractionTypes = [.. typeof(IWorldSession).Assembly.GetTypes().Where(static t => !IsCompilerOrCoverageType(t))];
         abstractionTypes.Select(static t => t.Namespace ?? string.Empty)
@@ -136,7 +135,7 @@ public sealed class DesktopArchitectureTests
     [Fact]
     public void Desktop_Assemblies_Have_Zero_Root_Files_And_No_Domain_Duplication()
     {
-        string repoRoot = DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory);
+        string repoRoot = RepositoryPaths.Root;
         string[] guardedProjects =
         [
             Path.Combine(repoRoot, "desktop", "Carbon.Desktop.Abstractions"),

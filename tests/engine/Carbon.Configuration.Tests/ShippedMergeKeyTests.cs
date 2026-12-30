@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Text.Json.Nodes;
 using Carbon.Configuration.Merging;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -139,7 +140,7 @@ public sealed class ShippedMergeKeyTests
     [InlineData("spawning", "landBossLairs", "monster", "moss_colossus")]
     public void Overlay_NamingAFuelOrALairAsTheDocumentDoes_ChangesThenRemovesThatOne(string document, string array, string key, string fallback)
     {
-        byte[] shipped = File.ReadAllBytes(Path.Combine(ConfigDirectory(), document + ".json"));
+        byte[] shipped = File.ReadAllBytes(Path.Combine(RepositoryPaths.ConfigDirectory, document + ".json"));
         JsonArray before = JsonNode.Parse(shipped)![array]!.AsArray();
         string named = before.Any(e => (string?)e![key] == fallback) ? fallback : (string)before[0]![key]!;
 
@@ -174,7 +175,7 @@ public sealed class ShippedMergeKeyTests
     private static bool Behaves(string array, Step[] route, string key)
     {
         string document = array[..array.IndexOf(':', StringComparison.Ordinal)];
-        byte[] shipped = File.ReadAllBytes(Path.Combine(ConfigDirectory(), document + ".json"));
+        byte[] shipped = File.ReadAllBytes(Path.Combine(RepositoryPaths.ConfigDirectory, document + ".json"));
         JsonArray before = At(JsonNode.Parse(shipped)!, route);
         JsonObject first = before.OfType<JsonObject>().First();
 
@@ -239,7 +240,7 @@ public sealed class ShippedMergeKeyTests
     private static Dictionary<string, List<Step[]>> Shipped()
     {
         Dictionary<string, List<Step[]>> found = new(StringComparer.Ordinal);
-        foreach (string file in Directory.GetFiles(ConfigDirectory(), "*.json"))
+        foreach (string file in Directory.GetFiles(RepositoryPaths.ConfigDirectory, "*.json"))
         {
             Walk(Path.GetFileNameWithoutExtension(file), JsonNode.Parse(File.ReadAllBytes(file)), [], found);
         }
@@ -278,20 +279,6 @@ public sealed class ShippedMergeKeyTests
                 route.RemoveAt(route.Count - 1);
             }
         }
-    }
-
-    private static string ConfigDirectory()
-    {
-        for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-        {
-            string candidate = Path.Combine(dir.FullName, "resources", "config");
-            if (Directory.Exists(candidate))
-            {
-                return candidate;
-            }
-        }
-
-        throw new DirectoryNotFoundException("resources/config not found above the test output directory.");
     }
 
     private readonly record struct Step(string? Property, int Index);

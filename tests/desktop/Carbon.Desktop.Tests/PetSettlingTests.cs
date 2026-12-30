@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -121,8 +120,8 @@ public sealed class PetSettlingTests
     [Fact]
     public void Every_tameable_species_has_a_rest_and_a_shake_clip()
     {
-        using JsonDocument pets = JsonDocument.Parse(File.ReadAllText(Path.Combine(ConfigDirectory(), "pets.json")));
-        using JsonDocument monsters = JsonDocument.Parse(File.ReadAllText(Path.Combine(ConfigDirectory(), "monsters.json")));
+        using JsonDocument pets = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepositoryPaths.ConfigDirectory, "pets.json")));
+        using JsonDocument monsters = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepositoryPaths.ConfigDirectory, "monsters.json")));
         string[] species = [.. pets.RootElement.GetProperty("species").EnumerateArray().Select(s => s.GetProperty("monster").GetString()!)];
         species.Should().NotBeEmpty();
 
@@ -137,7 +136,7 @@ public sealed class PetSettlingTests
     [Fact]
     public void Over_ReduceMotion_HoldsTheSittingPoseAndLeavesTheShakeOut()
     {
-        using JsonDocument monsters = JsonDocument.Parse(File.ReadAllText(Path.Combine(ConfigDirectory(), "monsters.json")));
+        using JsonDocument monsters = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepositoryPaths.ConfigDirectory, "monsters.json")));
         CompiledVectorRig wolf = Rig(monsters, "frost_wolf");
         MonsterClip standing = new("idle", 1f, false);
 
@@ -225,17 +224,6 @@ public sealed class PetSettlingTests
 
     private static PetView Told(uint serial, PetResult result, ulong body) =>
         PetView.Empty with { Serial = serial, Result = result, ActiveNetworkId = body };
-
-    private static string ConfigDirectory()
-    {
-        DirectoryInfo? at = new(AppContext.BaseDirectory);
-        while (at is not null && !File.Exists(Path.Combine(at.FullName, "resources", "config", "pets.json")))
-        {
-            at = at.Parent;
-        }
-
-        return Path.Combine(at!.FullName, "resources", "config");
-    }
 
     private static CompiledVectorRig Rig(JsonDocument monsters, string id)
     {

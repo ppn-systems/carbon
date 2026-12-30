@@ -64,6 +64,7 @@ using Carbon.Items.Sockets;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Storage;
 using Carbon.Progression.Quests;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -93,7 +94,7 @@ public sealed partial class OutboundSinkBytesTests
     {
         string[] actual = [.. SendEverything().Select(send => $"{send.Packet}: {send.Hex}")];
 
-        string[] stored = File.ReadAllLines(Path.Combine(RepositoryLayout(), "tests", "server", "Carbon.Host.Tests", "OutboundSinkBytes.txt"));
+        string[] stored = File.ReadAllLines(Path.Combine(RepositoryPaths.Root, "tests", "server", "Carbon.Host.Tests", "OutboundSinkBytes.txt"));
 
         actual.Should().Equal(stored, "packets and their bytes stay identical");
     }
@@ -102,7 +103,7 @@ public sealed partial class OutboundSinkBytesTests
     public void EveryServerPacket_LeasedByASink_HasAStoredLine()
     {
         HashSet<string> leased = [.. Directory
-            .GetFiles(Path.Combine(RepositoryLayout(), "server", "Carbon.Host", "Networking"), "*.cs", SearchOption.AllDirectories)
+            .GetFiles(Path.Combine(RepositoryPaths.Root, "server", "Carbon.Host", "Networking"), "*.cs", SearchOption.AllDirectories)
             .SelectMany(file => LeasedType().Matches(File.ReadAllText(file)).Select(match => match.Groups[1].Value))];
 
         SendEverything().Select(send => send.Packet).Should().Contain(leased, "a packet without a line is not pinned");
@@ -412,17 +413,6 @@ public sealed partial class OutboundSinkBytesTests
             1L, true, 2f, (WeatherKind)1, 0.5f, 3UL, (NightEventKind)1, (NightEventPhase)1, 2, true)));
         pin("WorldZoneTransferredEvent", () => environment.SendWorldZoneTransferredEvent(Connection, new WorldTransferOutcome(
             (OpStatus)1, "overworld", (WorldKind)1, "procedural", 2UL, 32f, 0.02f, 3f, 4f, 5UL, 6UL)));
-    }
-
-    private static string RepositoryLayout()
-    {
-        DirectoryInfo? directory = new(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Carbon.slnx")))
-        {
-            directory = directory.Parent;
-        }
-
-        return directory?.FullName ?? throw new InvalidOperationException("Carbon.slnx not found above the test output.");
     }
 
     [GeneratedRegex(@"PacketFactory<(\w+)>\.Acquire\(\)", RegexOptions.CultureInvariant)]

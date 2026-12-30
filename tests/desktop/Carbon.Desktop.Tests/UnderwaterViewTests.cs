@@ -314,7 +314,8 @@ public sealed class UnderwaterViewTests
     [Fact]
     public void BaseHero_HasTheSwimAndDiveClipsTheRendererAsksFor()
     {
-        using JsonDocument rig = JsonDocument.Parse(File.ReadAllText(Path.Combine(FindRepoRoot(), "resources", "art", "characters", "base_hero.cvg.json")));
+        string hero = Path.Combine(RepositoryPaths.Root, "resources", "art", "characters", "base_hero.cvg.json");
+        using JsonDocument rig = JsonDocument.Parse(File.ReadAllText(hero));
         JsonElement animations = rig.RootElement.GetProperty("animations");
 
         foreach (SwimState state in new[] { SwimState.Swimming, SwimState.Diving })
@@ -411,16 +412,5 @@ public sealed class UnderwaterViewTests
         }
 
         return world;
-    }
-
-    private static string FindRepoRoot()
-    {
-        DirectoryInfo? dir = new(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Carbon.slnx")))
-        {
-            dir = dir.Parent;
-        }
-
-        return dir?.FullName ?? throw new InvalidOperationException("Repository root not found.");
     }
 }

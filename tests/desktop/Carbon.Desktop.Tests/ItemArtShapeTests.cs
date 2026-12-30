@@ -11,6 +11,7 @@ using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -255,5 +256,5 @@ public sealed class ItemArtShapeTests
     private static string Id(string file) => Path.GetFileName(file)[..^".cvg.json".Length];
 
     private static string ItemDirectory() =>
-        Path.Combine(DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory), "resources", "art", "items");
+        Path.Combine(RepositoryPaths.Root, "resources", "art", "items");
 }

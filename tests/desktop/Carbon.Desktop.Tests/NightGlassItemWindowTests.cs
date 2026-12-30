@@ -10,6 +10,7 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -189,7 +190,7 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
     [Fact]
     public void TradeWindow_DrawsStringsWithAWidthAndPaletteColoursOnly()
     {
-        string folder = Path.Combine(DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory), "desktop", "Carbon.Desktop.Hud", "Trade");
+        string folder = Path.Combine(RepositoryPaths.Root, "desktop", "Carbon.Desktop.Hud", "Trade");
 
         foreach (string file in Directory.GetFiles(folder, "*.cs"))
         {

@@ -33,6 +33,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -162,7 +163,7 @@ public sealed class FireLightTests
     [Fact]
     public void EveryStructureWithALightRadius_HasAStationLight()
     {
-        string file = Path.Combine(DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory), "resources", "config", "structures.json");
+        string file = Path.Combine(RepositoryPaths.Root, "resources", "config", "structures.json");
         using JsonDocument document = JsonDocument.Parse(File.ReadAllText(file));
         List<StructureKind> shining = [];
         Collect(document.RootElement, shining);
@@ -320,7 +321,7 @@ public sealed class FireLightTests
 
         ground.Should().Contain(v => IsFlame(v), "the ground of the sky draws the flames");
         overlay.Should().NotContain(v => IsFlame(v));
-        string root = DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory);
+        string root = RepositoryPaths.Root;
         string hub = await File.ReadAllTextAsync(Path.Combine(root, "desktop", "Carbon.Desktop.Rendering", "World", "WorldSceneRenderer.cs"), CancellationToken.None);
         string land = await File.ReadAllTextAsync(Path.Combine(root, "desktop", "Carbon.Desktop.Rendering", "World", "Passes", "LandPass.cs"), CancellationToken.None);
         land.Should().Contain("sky.Ground.Draw(");
@@ -332,7 +333,7 @@ public sealed class FireLightTests
     [Fact]
     public void FlameColours_AreUsedByNoOtherArt()
     {
-        string root = DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory);
+        string root = RepositoryPaths.Root;
         List<string> spellings = [];
         foreach (ColorRgba c in FlamePalette.Colors)
         {

@@ -46,7 +46,7 @@ public sealed class PetWindowTextTests
         string longestState = s_states
             .Select(state => GameText.Get("pets.state." + state)).MaxBy(word => Width(font, word, UiMetrics.CaptionScale))!;
         string standing = GameText.Format("pets.standing", new TextArg("level", 30), new TextArg("state", longestState));
-        string pets = File.ReadAllText(Path.Combine(DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory), "resources", "config", "pets.json"));
+        string pets = File.ReadAllText(Path.Combine(RepositoryPaths.Root, "resources", "config", "pets.json"));
         using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(pets);
         foreach (System.Text.Json.JsonElement species in document.RootElement.GetProperty("species").EnumerateArray())
         {

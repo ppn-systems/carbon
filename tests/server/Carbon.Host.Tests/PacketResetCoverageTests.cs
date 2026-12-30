@@ -7,6 +7,7 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
+using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions;
 using Nalix.Abstractions.Primitives;
@@ -227,21 +228,10 @@ public sealed partial class PacketResetCoverageTests
 
     private static string ReadSinkSource() =>
         string.Concat(Directory.GetFiles(
-            Path.Combine(RepositoryRoot(), "server", "Carbon.Host", "Networking", "Sinks"),
+            Path.Combine(RepositoryPaths.Root, "server", "Carbon.Host", "Networking", "Sinks"),
             "*.cs",
             SearchOption.TopDirectoryOnly)
             .Select(File.ReadAllText));
-
-    private static string RepositoryRoot()
-    {
-        DirectoryInfo? directory = new(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Carbon.slnx")))
-        {
-            directory = directory.Parent;
-        }
-
-        return directory?.FullName ?? throw new InvalidOperationException("Carbon.slnx not found above the test output.");
-    }
 
     [GeneratedRegex(@"PacketFactory<(\w+)>\.Acquire\(\)", RegexOptions.CultureInvariant)]
     private static partial Regex RentedType();

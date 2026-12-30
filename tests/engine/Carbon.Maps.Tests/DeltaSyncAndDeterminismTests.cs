@@ -25,7 +25,7 @@ public sealed partial class DeltaSyncAndDeterminismTests
         // Sin/Cos/Log/Exp/Pow/Atan come from the platform math library and may differ in the last bit between
         // x64, ARM64 and WebAssembly; server and client would then generate different worlds. Use
         // DeterministicMath or exact tables instead. (+ - * / Sqrt Abs Floor Min Max are exact everywhere.)
-        string root = FindMapsSource();
+        string root = Path.Combine(RepositoryPaths.Root, "engine", "Carbon.Maps");
         string[] offenders =
         [
             .. Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)
@@ -164,19 +164,6 @@ public sealed partial class DeltaSyncAndDeterminismTests
 
     [GeneratedRegex(@"\bMathF?\.(Sin|Cos|Tan|Asin|Acos|Atan|Atan2|Log|Log2|Log10|Exp|Pow|Cbrt|Sinh|Cosh|Tanh)\s*\(")]
     private static partial Regex BannedMath();
-
-    private static string FindMapsSource()
-    {
-        DirectoryInfo? dir = new(AppContext.BaseDirectory);
-        while (dir != null && !Directory.Exists(Path.Combine(dir.FullName, "engine", "Carbon.Maps")))
-        {
-            dir = dir.Parent;
-        }
-
-        return dir == null
-            ? throw new DirectoryNotFoundException("engine/Carbon.Maps not found above the test directory.")
-            : Path.Combine(dir.FullName, "engine", "Carbon.Maps");
-    }
 
     private static (int X, int Y) FindDestructibleProp(ChunkWorld2D world)
     {

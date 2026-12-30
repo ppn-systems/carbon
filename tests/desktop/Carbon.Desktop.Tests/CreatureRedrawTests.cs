@@ -15,6 +15,7 @@ using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -240,20 +241,6 @@ public sealed class CreatureRedrawTests
         WorldActorRenderer.StillOverlay(feel).Should().Be((RigOverlay)expected);
     }
 
-    private static string ShippedConfig(string file)
-    {
-        for (string? dir = AppContext.BaseDirectory; dir is not null; dir = Directory.GetParent(dir)?.FullName)
-        {
-            string candidate = Path.Combine(dir, "resources", "config", file);
-            if (File.Exists(candidate))
-            {
-                return candidate;
-            }
-        }
-
-        throw new FileNotFoundException(file);
-    }
-
     private static string Family(string? id) => id is null ? "" : id[..(id.IndexOf('_', StringComparison.Ordinal) + 1)];
 
     [Theory]
@@ -297,7 +284,7 @@ public sealed class CreatureRedrawTests
 
     private static string[] BossRigFiles()
     {
-        using JsonDocument config = JsonDocument.Parse(File.ReadAllText(ShippedConfig("monsters.json")));
+        using JsonDocument config = JsonDocument.Parse(File.ReadAllText(RepositoryPaths.ConfigFile("monsters.json")));
         using JsonDocument catalog = Read("catalog.cvg.json");
         HashSet<int> bosses = [.. config.RootElement.GetProperty("monsters").EnumerateArray()
             .Where(static m => m.TryGetProperty("isBoss", out JsonElement boss) && boss.GetBoolean())

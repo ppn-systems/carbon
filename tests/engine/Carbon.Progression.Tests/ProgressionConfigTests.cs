@@ -40,7 +40,7 @@ public sealed class ProgressionConfigTests
     [InlineData("tierMultipliers")]
     public void LoadFromJson_SkillTrainingSetToNull_IsRefusedByName(string section)
     {
-        JsonObject root = JsonNode.Parse(File.ReadAllText(Path.Combine(FindConfigDirectory(), "progression.json")))!.AsObject();
+        JsonObject root = JsonNode.Parse(File.ReadAllText(Path.Combine(RepositoryPaths.ConfigDirectory, "progression.json")))!.AsObject();
         JsonObject parent = section == "skillTraining" ? root : root["skillTraining"]!.AsObject();
         parent[section] = null;
 
@@ -52,7 +52,7 @@ public sealed class ProgressionConfigTests
     [Fact]
     public void LoadShippedDefaults_ShippedFile_MatchesResourcesConfig()
     {
-        string shipped = File.ReadAllText(Path.Combine(FindConfigDirectory(), "progression.json"));
+        string shipped = File.ReadAllText(Path.Combine(RepositoryPaths.ConfigDirectory, "progression.json"));
         ProgressionConfig fromDisk = ProgressionConfig.LoadFromJson(shipped);
 
         fromDisk.MaxLevel.Should().Be(s_config.MaxLevel);
@@ -65,7 +65,7 @@ public sealed class ProgressionConfigTests
     [Fact]
     public void ShippedFile_AttributeCostsRealmsAndKillRewards_AreWhatTheConfigEvaluates()
     {
-        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(Path.Combine(FindConfigDirectory(), "progression.json")));
+        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepositoryPaths.ConfigDirectory, "progression.json")));
         JsonElement root = document.RootElement;
 
         foreach (PrimaryAttributeId attribute in s_attributes)
@@ -359,7 +359,7 @@ public sealed class ProgressionConfigTests
     [InlineData("\"attack\": 1,", "\"attack\": 0.5,")]
     public void LoadFromJson_InvalidValue_Throws(string find, string replace)
     {
-        string json = File.ReadAllText(Path.Combine(FindConfigDirectory(), "progression.json")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        string json = File.ReadAllText(RepositoryPaths.ConfigFile("progression.json")).Replace("\r\n", "\n", StringComparison.Ordinal);
         json.Should().Contain(find, "the test edits a known line of the shipped file");
         string broken = json.Replace(find, replace, StringComparison.Ordinal);
 
@@ -390,7 +390,7 @@ public sealed class ProgressionConfigTests
     [InlineData("powerRealms", "tiers")]
     public void LoadFromJson_MissingCurveOrRealms_IsRefusedInsteadOfFilledFromCode(string section, string? entry)
     {
-        JsonObject root = JsonNode.Parse(File.ReadAllText(Path.Combine(FindConfigDirectory(), "progression.json")))!.AsObject();
+        JsonObject root = JsonNode.Parse(File.ReadAllText(Path.Combine(RepositoryPaths.ConfigDirectory, "progression.json")))!.AsObject();
         JsonObject parent = entry is null ? root : root[section]!.AsObject();
         parent.Remove(entry ?? section).Should().BeTrue();
 
@@ -406,7 +406,7 @@ public sealed class ProgressionConfigTests
     [InlineData("singleplayerKillWorldBossFactor")]
     public void LoadFromJson_NegativeSingleplayerKillTuning_IsRefusedByName(string key)
     {
-        JsonObject root = JsonNode.Parse(File.ReadAllText(Path.Combine(FindConfigDirectory(), "progression.json")))!.AsObject();
+        JsonObject root = JsonNode.Parse(File.ReadAllText(Path.Combine(RepositoryPaths.ConfigDirectory, "progression.json")))!.AsObject();
         root["skillTraining"]!.AsObject()[key] = -1;
 
         Action load = () => ProgressionConfig.LoadFromJson(root.ToJsonString());
@@ -450,22 +450,5 @@ public sealed class ProgressionConfigTests
         after.Evasion.Should().BeGreaterThanOrEqualTo(before.Evasion, because);
         after.HealthRegenPerSecond.Should().BeGreaterThanOrEqualTo(before.HealthRegenPerSecond, because);
         after.ManaRegenPerSecond.Should().BeGreaterThanOrEqualTo(before.ManaRegenPerSecond, because);
-    }
-
-    internal static string FindConfigDirectory()
-    {
-        DirectoryInfo? dir = new(AppContext.BaseDirectory);
-        while (dir is not null)
-        {
-            string candidate = Path.Combine(dir.FullName, "resources", "config");
-            if (File.Exists(Path.Combine(candidate, "progression.json")))
-            {
-                return candidate;
-            }
-
-            dir = dir.Parent;
-        }
-
-        throw new DirectoryNotFoundException("resources/config/progression.json not found above the test output directory.");
     }
 }

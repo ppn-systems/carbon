@@ -311,7 +311,8 @@ public sealed class QuestRuleTests
         Enumerable.Range(0, chain.Count).Should().OnlyContain(i => rules.NoticeArgs(i).Length == 1);
         foreach (string language in new[] { "en", "vi" })
         {
-            string text = File.ReadAllText(Path.Combine(RepositoryRoot(), "resources", "localization", $"{language}.ini")).ReplaceLineEndings("\n");
+            string file = Path.Combine(RepositoryPaths.Root, "resources", "localization", $"{language}.ini");
+            string text = File.ReadAllText(file).ReplaceLineEndings("\n");
             for (int i = 0; i < chain.Count; i++)
             {
                 text.Should().Contain($"\n{chain[i].Id}.title = ").And.Contain($"\n{chain[i].Id}.goal = ").And.Contain($"\n{chain[i].Id}.text = ");
@@ -355,17 +356,6 @@ public sealed class QuestRuleTests
         }
 
         value.Should().BeInRange(budget * 0.85d, budget * 1.15d);
-    }
-
-    private static string RepositoryRoot()
-    {
-        DirectoryInfo? directory = new(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "AGENTS.md")))
-        {
-            directory = directory.Parent;
-        }
-
-        return directory?.FullName ?? throw new InvalidOperationException("repository root not found");
     }
 
     private static QuestRules Compile(QuestCatalog chain) =>

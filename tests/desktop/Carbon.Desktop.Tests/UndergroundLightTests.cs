@@ -14,6 +14,7 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -46,7 +47,7 @@ public sealed class UndergroundLightTests
     public void A_soul_flame_and_its_light_have_one_colour()
     {
         string source = Path.Combine(
-            DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory), "resources", "art", "props", "soul_brazier.cvg.json");
+            RepositoryPaths.Root, "resources", "art", "props", "soul_brazier.cvg.json");
         CompiledPropLight light = PropArtCompiler.Compile(source).Light!.Value;
         Span<ColorRgba> layers = stackalloc ColorRgba[4];
 

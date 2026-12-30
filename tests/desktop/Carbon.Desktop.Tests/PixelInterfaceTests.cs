@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -45,7 +46,7 @@ public sealed partial class PixelInterfaceTests
     [Fact]
     public void FiguresAndItems_AreDrawnOnTheGridByInterfaceArtOnly()
     {
-        string desktop = Path.Combine(DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory), "desktop");
+        string desktop = Path.Combine(RepositoryPaths.Root, "desktop");
         string[] roots = ["Carbon.Desktop.Hud", "Carbon.Desktop.Ui", "Carbon.Desktop"];
 
         string[] offenders = [.. roots

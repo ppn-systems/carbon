@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text.Json;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -18,7 +19,7 @@ namespace Carbon.Desktop.Tests;
 /// </summary>
 public sealed class ItemCatalogConsistencyTests
 {
-    private static readonly string s_repoRoot = DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory);
+    private static readonly string s_repoRoot = RepositoryPaths.Root;
 
     [Fact]
     public void Items_EveryItem_HasIconArtWithMatchingIdAndName()

@@ -214,7 +214,7 @@ public sealed class LoginFlowTests : IDisposable
     [Fact]
     public void ShippedServerList_LoadsAndNamesEveryServer()
     {
-        string path = Path.Combine(FindRepoRoot(), "resources", "client", ServerDirectory.FileName);
+        string path = Path.Combine(RepositoryPaths.Root, "resources", "client", ServerDirectory.FileName);
 
         ServerDirectory servers = ServerDirectory.FromIni(IniDocument.Load(path), "127.0.0.1", 57207);
 
@@ -323,19 +323,6 @@ public sealed class LoginFlowTests : IDisposable
 
     private static RememberedAccount SampleAccount(string username) =>
         new(username, "127.0.0.1", 57207, new Bytes32(Csprng.GetBytes(Bytes32.Size)), new DateTimeOffset(2026, 12, 27, 0, 0, 0, TimeSpan.Zero));
-
-    private static string FindRepoRoot()
-    {
-        for (DirectoryInfo? dir = new(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
-        {
-            if (File.Exists(Path.Combine(dir.FullName, "Carbon.slnx")))
-            {
-                return dir.FullName;
-            }
-        }
-
-        throw new InvalidOperationException("Repository root not found.");
-    }
 
     private static ushort AllocateFreeTcpPort()
     {

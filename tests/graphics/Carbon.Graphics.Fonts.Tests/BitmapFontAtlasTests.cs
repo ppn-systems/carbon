@@ -74,14 +74,7 @@ public sealed class BitmapFontAtlasTests
     public void Bake_WithRepositoryThaleahFont_ProducesAllPrintableAsciiGlyphs()
     {
         // Arrange
-        DirectoryInfo? dir = new(AppContext.BaseDirectory);
-        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "resources", "fonts")))
-        {
-            dir = dir.Parent;
-        }
-
-        dir.Should().NotBeNull("test must locate repository resources/fonts directory");
-        string fontsDir = Path.Combine(dir!.FullName, "resources", "fonts");
+        string fontsDir = Path.Combine(RepositoryPaths.Root, "resources", "fonts");
         string[] fontFiles = Directory.GetFiles(fontsDir);
         string interPath = fontFiles.Should().ContainSingle(path => string.Equals(Path.GetFileName(path), "inter_medium.ttf", StringComparison.OrdinalIgnoreCase),
             "inter_medium.ttf is the primary UI font").Which;

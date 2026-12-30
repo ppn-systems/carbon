@@ -7,6 +7,7 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 using Carbon.Physics.Obstacles;
+using Carbon.Testing;
 using Xunit;
 
 namespace Carbon.Maps.Tests;
@@ -119,7 +120,7 @@ public sealed class SwimmingTests
     [Fact]
     public void LoadFromJson_ShippedDocument_MatchesTheDefaults()
     {
-        string json = System.IO.File.ReadAllText(System.IO.Path.Combine(FindRepoRoot(), "resources", "config", "water.json"));
+        string json = System.IO.File.ReadAllText(System.IO.Path.Combine(RepositoryPaths.Root, "resources", "config", "water.json"));
 
         Assert.Equal(WaterRules.Default, WaterRules.LoadFromJson(json));
     }
@@ -170,16 +171,5 @@ public sealed class SwimmingTests
         }
 
         return world;
-    }
-
-    private static string FindRepoRoot()
-    {
-        System.IO.DirectoryInfo? dir = new(System.AppContext.BaseDirectory);
-        while (dir is not null && !System.IO.File.Exists(System.IO.Path.Combine(dir.FullName, "Carbon.slnx")))
-        {
-            dir = dir.Parent;
-        }
-
-        return dir?.FullName ?? throw new System.InvalidOperationException("Repository root not found.");
     }
 }

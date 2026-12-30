@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
@@ -10,6 +9,7 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -34,7 +34,7 @@ public sealed class ElementZoneTests
     public void An_attack_that_burns_freezes_or_poisons_has_a_sheet_that_does()
     {
         Dictionary<string, Element> wanted = new() { ["burning"] = Element.Fire, ["frostbite"] = Element.Frost, ["poisoned"] = Element.Venom };
-        string path = Path.Combine(DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory), "resources", "config", "monsters.json");
+        string path = Path.Combine(RepositoryPaths.Root, "resources", "config", "monsters.json");
         using JsonDocument document = JsonDocument.Parse(File.ReadAllText(path), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
 
         List<string> wrong = [];

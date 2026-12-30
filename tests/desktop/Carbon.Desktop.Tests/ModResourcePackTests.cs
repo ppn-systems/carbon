@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Audio.Decoding;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using Carbon.Desktop.Hud.Chat.Autocomplete;
@@ -41,7 +42,7 @@ public sealed class ModResourcePackTests : IDisposable
     [Fact]
     public void CrimsonRelicsOverlays_LoadLocalizationAndVectorArtWithoutBreakingBaseAssets()
     {
-        string repoRoot = FindRepoRoot();
+        string repoRoot = RepositoryPaths.Root;
         string exampleModsDir = Path.Combine(repoRoot, "examples", "mods");
         string baseLocDir = Path.Combine(repoRoot, "resources", "localization");
         string baseArtDir = Path.Combine(repoRoot, "resources", "art");
@@ -96,7 +97,7 @@ public sealed class ModResourcePackTests : IDisposable
     [Fact]
     public void CommandFeedbackFormatter_FormatsModListAndModScriptMessagesInEnAndVi()
     {
-        string repoRoot = FindRepoRoot();
+        string repoRoot = RepositoryPaths.Root;
         LocaleCatalog catalog = LocaleCatalog.Load(Path.Combine(repoRoot, "resources", "localization"));
         ILocalizer prev = GameText.Current;
         try
@@ -181,22 +182,5 @@ public sealed class ModResourcePackTests : IDisposable
         public bool TryLoadClip(string file, out PcmClip clip) => _clips.TryGetValue(file, out clip!);
 
         public IPcmSource? OpenStream(string file) => null;
-    }
-
-    private static string FindRepoRoot()
-    {
-        string dir = AppContext.BaseDirectory;
-        while (!string.IsNullOrEmpty(dir))
-        {
-            if (Directory.Exists(Path.Combine(dir, "resources", "config")) &&
-                Directory.Exists(Path.Combine(dir, "examples", "mods")))
-            {
-                return dir;
-            }
-
-            dir = Directory.GetParent(dir)?.FullName ?? string.Empty;
-        }
-
-        throw new DirectoryNotFoundException("Could not locate Carbon repository root.");
     }
 }

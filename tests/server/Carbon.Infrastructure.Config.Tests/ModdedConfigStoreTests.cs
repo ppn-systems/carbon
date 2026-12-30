@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using Carbon.Configuration.Modding;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -37,7 +38,7 @@ public sealed class ModdedConfigStoreTests : IDisposable
     [Fact]
     public void Load_AppliesCrimsonRelicsModOverlayOntoRepoResourcesConfig()
     {
-        string repoRoot = FindRepoRoot();
+        string repoRoot = RepositoryPaths.Root;
         string baseConfigDir = Path.Combine(repoRoot, "resources", "config");
         string exampleModsDir = Path.Combine(repoRoot, "examples", "mods");
 
@@ -85,7 +86,7 @@ public sealed class ModdedConfigStoreTests : IDisposable
     public void Reload_UpdatesLoadedModsWhenScriptOnlyModChangesWithoutConfigDiff()
     {
         _configDir.Write("items.json", """{"version":1,"items":[{"id":1,"code":"wood_axe","baseDamage":12}]}""");
-        string repoRoot = FindRepoRoot();
+        string repoRoot = RepositoryPaths.Root;
         ModPack scriptOnlyMod = new(
             ModManifest.LoadFromJson("""{"id":"script_only","name":"Script Only","version":"1.0.0"}"""),
             repoRoot,
@@ -113,22 +114,5 @@ public sealed class ModdedConfigStoreTests : IDisposable
         public IReadOnlyList<ModPack> Current { get; set; } = [];
 
         public IReadOnlyList<ModPack> Discover() => this.Current;
-    }
-
-    private static string FindRepoRoot()
-    {
-        string dir = AppContext.BaseDirectory;
-        while (!string.IsNullOrEmpty(dir))
-        {
-            if (Directory.Exists(Path.Combine(dir, "resources", "config")) &&
-                Directory.Exists(Path.Combine(dir, "examples", "mods")))
-            {
-                return dir;
-            }
-
-            dir = Directory.GetParent(dir)?.FullName ?? string.Empty;
-        }
-
-        throw new DirectoryNotFoundException("Could not locate Carbon repository root.");
     }
 }

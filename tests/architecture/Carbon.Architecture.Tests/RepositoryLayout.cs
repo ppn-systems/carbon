@@ -7,6 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Xml.Linq;
+using Carbon.Testing;
 
 namespace Carbon.Architecture.Tests;
 
@@ -36,11 +37,10 @@ internal static class RepositoryLayout
     /// <summary>Layer folders that hold production code, as defined in AGENTS.md.</summary>
     public static readonly IReadOnlyList<string> Layers = ["contracts", "engine", "graphics", "server", "desktop", "wasm"];
 
-    private static readonly Lazy<string> s_root = new(FindRoot);
     private static readonly Lazy<IReadOnlyList<ProductionProject>> s_projects = new(DiscoverProjects);
     private static readonly Lazy<IReadOnlyList<(ProductionProject Project, Assembly Assembly)>> s_assemblies = new(LoadAssemblies);
 
-    public static string Root => s_root.Value;
+    public static string Root => RepositoryPaths.Root;
 
     public static IReadOnlyList<ProductionProject> Projects => s_projects.Value;
 
@@ -171,22 +171,6 @@ internal static class RepositoryLayout
     {
         string relative = Path.GetRelativePath(projectDirectory, path).Replace('\\', '/');
         return relative.StartsWith("obj/", StringComparison.Ordinal) || relative.StartsWith("bin/", StringComparison.Ordinal);
-    }
-
-    private static string FindRoot()
-    {
-        DirectoryInfo? cursor = new(AppContext.BaseDirectory);
-        while (cursor is not null)
-        {
-            if (File.Exists(Path.Combine(cursor.FullName, "AGENTS.md")) && File.Exists(Path.Combine(cursor.FullName, "Carbon.slnx")))
-            {
-                return cursor.FullName;
-            }
-
-            cursor = cursor.Parent;
-        }
-
-        throw new DirectoryNotFoundException("Could not locate the Carbon repository root (AGENTS.md + Carbon.slnx) above " + AppContext.BaseDirectory);
     }
 
     private static IReadOnlyList<ProductionProject> DiscoverProjects()

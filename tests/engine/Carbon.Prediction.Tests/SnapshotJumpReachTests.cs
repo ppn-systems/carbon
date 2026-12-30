@@ -6,6 +6,7 @@ using System.Linq;
 using System.Text.Json;
 using Carbon.Prediction.Remote;
 using Carbon.Simulation.ECS.Systems;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -65,14 +66,7 @@ public sealed class SnapshotJumpReachTests
 
     private static JsonElement Read(string file)
     {
-        DirectoryInfo? directory = new(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "resources", "config", file)))
-        {
-            directory = directory.Parent;
-        }
-
-        directory.Should().NotBeNull($"resources/config/{file} ships with the repository");
-        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(Path.Combine(directory.FullName, "resources", "config", file)));
+        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(RepositoryPaths.ConfigFile(file)));
         return document.RootElement.Clone();
     }
 }

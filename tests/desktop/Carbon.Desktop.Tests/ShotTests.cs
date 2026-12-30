@@ -378,7 +378,7 @@ public sealed class ShotTests
     }
 
     private static string Config(string file) =>
-        File.ReadAllText(Path.Combine(DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory), "resources", "config", file));
+        File.ReadAllText(Path.Combine(RepositoryPaths.Root, "resources", "config", file));
 
     private static void Collect(JsonElement element, string key, List<ushort> into)
     {

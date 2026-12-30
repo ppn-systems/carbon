@@ -11,6 +11,7 @@ using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Vertices;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -22,7 +23,7 @@ public sealed class VillagerSettingTests
     [Fact]
     public void FestivalDecorations_StandOnNoPersonStructureOrPropOfTheHub()
     {
-        string resources = Path.Combine(VillagerArtTests.RepoRoot(), "resources");
+        string resources = Path.Combine(RepositoryPaths.Root, "resources");
         using JsonDocument festival = JsonDocument.Parse(File.ReadAllText(Path.Combine(resources, "config", "festival.json")));
         using JsonDocument map = JsonDocument.Parse(File.ReadAllText(Path.Combine(resources, "maps", "skyhaven.json")));
         JsonElement hub = map.RootElement;

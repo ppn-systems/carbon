@@ -8,6 +8,7 @@ using System.Text.RegularExpressions;
 using Carbon.Primitives.Buffers;
 using Carbon.Primitives.Math;
 using Carbon.Primitives.Random;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -18,14 +19,7 @@ public sealed partial class PrimitivesTests
     [Fact]
     public void PrimitivesSource_UsesNoPlatformDependentMath()
     {
-        DirectoryInfo? dir = new(AppContext.BaseDirectory);
-        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "engine", "Carbon.Primitives")))
-        {
-            dir = dir.Parent;
-        }
-
-        dir.Should().NotBeNull();
-        string root = Path.Combine(dir!.FullName, "engine", "Carbon.Primitives");
+        string root = Path.Combine(RepositoryPaths.Root, "engine", "Carbon.Primitives");
         string[] offenders =
         [
             .. Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)

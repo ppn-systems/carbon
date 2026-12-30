@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Configuration;
-using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
@@ -11,6 +10,7 @@ using Carbon.Desktop.Abstractions.World.Codex;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Biomes;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -66,24 +66,11 @@ public sealed class CodexAndWardrobeDesktopTests
     [Fact]
     public void SyncedMonsterCatalog_ParsesShippedMonstersJson()
     {
-        string? dir = AppContext.BaseDirectory;
-        string? path = null;
-        while (dir is not null)
-        {
-            string candidate = Path.Combine(dir, "resources", "config", "monsters.json");
-            if (File.Exists(candidate))
-            {
-                path = candidate;
-                break;
-            }
+        string path = RepositoryPaths.ConfigFile("monsters.json");
 
-            dir = Directory.GetParent(dir)?.FullName;
-        }
-
-        path.Should().NotBeNull();
         ConfigCatalog catalog = new(
             1u,
-            [new ConfigCatalogEntry("monsters", 1UL, 0u, File.ReadAllBytes(path!))]);
+            [new ConfigCatalogEntry("monsters", 1UL, 0u, File.ReadAllBytes(path))]);
 
         SyncedMonsterCatalog synced = new();
         synced.Apply(catalog).Should().BeTrue();

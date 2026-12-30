@@ -9,6 +9,7 @@ using System.Text.Json;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -36,7 +37,7 @@ public sealed class HotbarSlotLayoutTests
             ItemRules.LoadShippedDefaults().Items.All.ToArray().Where(a => a.MaxDurability > 0f).Select(a => a.Code),
             StringComparer.Ordinal);
 
-        string repoRoot = DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory);
+        string repoRoot = RepositoryPaths.Root;
         List<string> overlapping = [];
         int checkedIcons = 0;
         foreach (string file in Directory.GetFiles(Path.Combine(repoRoot, "resources", "art", "items"), "*.cvg.json"))

@@ -15,6 +15,7 @@ Historical records, completed execution prompts, audit snapshots, and an index o
 - `execution/0100_0200/` — Prompts `101` through `200` (all merged).
 - `execution/0200_0300/` — Prompts `201` through `300` (all merged).
 - `execution/0300_0400/` — Prompts `301` through `400` (all merged).
+- `execution/0400_0500/` — Prompts `401` and later (all merged).
 
 ## Superseded & Retired ADR Decisions
 
