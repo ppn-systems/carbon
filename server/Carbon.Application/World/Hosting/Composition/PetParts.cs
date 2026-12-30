@@ -35,9 +35,11 @@ internal sealed class PetParts
             built.Ground.Clock, built.Dependencies.TickRate);
         this.PetStep = new Pets.PetStep(
             built.Creature.CreatureContent.Pets, built.Ground.Players, built.Ground.Simulation,
-            new Pets.PetKeeper(this.PetSpawner, built.Hand.Vehicles, built.Character.Changes, built.Ground.Time, built.Ground.Traits.IsArena),
-            new Pets.PetUpkeep(petVitals, built.Character.Changes, built.Ground.Clock, built.Dependencies.TickRate),
-            petFight, petTraits, new Pets.PetStatusReport(built.Ground.Time, built.Ground.Outbound));
+            new Pets.PetOwnerTurn(
+                built.Ground.Simulation,
+                new Pets.PetKeeper(this.PetSpawner, built.Hand.Vehicles, built.Character.Changes, built.Ground.Time, built.Ground.Traits.IsArena),
+                new Pets.PetUpkeep(petVitals, built.Character.Changes, built.Ground.Clock, built.Dependencies.TickRate),
+                petFight, petTraits, new Pets.PetStatusReport(built.Ground.Time, built.Ground.Outbound)));
     }
 
     internal PetAttention PetAttention { get; }
