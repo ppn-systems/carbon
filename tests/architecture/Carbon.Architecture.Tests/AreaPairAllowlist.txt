@@ -54,7 +54,6 @@ World.Death <> World.Rift
 World.Death <> World.StatusEffects
 World.Defence <> World.Farming
 World.Defence <> World.Persistence
-World.Duels <> World.Players
 World.Farming <> World.Persistence
 World.FastTravel <> World.Players
 World.Loot <> World.Players

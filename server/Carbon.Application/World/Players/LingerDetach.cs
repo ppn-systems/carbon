@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Duels;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.PlayerTrade;
 using Carbon.Maps.Streaming;
@@ -13,7 +12,7 @@ namespace Carbon.Application.World.Players;
 /// <summary>Cuts a player who lingers (ADR-124) off from their connection.</summary>
 internal sealed class LingerDetach(
     PlayerTradeService trade,
-    DuelService duels,
+    IDuelExits duels,
     PlayerRest rest,
     PlayerMeals meals,
     WorldSimulation simulation,

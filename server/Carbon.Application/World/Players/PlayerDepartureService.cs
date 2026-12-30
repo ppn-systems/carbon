@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Duels;
 using Carbon.Application.World.PlayerTrade;
 using Carbon.Simulation.World;
 
@@ -10,7 +9,7 @@ namespace Carbon.Application.World.Players;
 internal sealed class PlayerDepartureService(
     PlayerRegistry players,
     PlayerTradeService trade,
-    DuelService duels,
+    IDuelExits duels,
     DepartureRecord record,
     DepartureCleanup cleanup,
     ConnectionRelease release,

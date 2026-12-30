@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.World.Duels;
 using Carbon.Application.World.FastTravel;
 using Carbon.Simulation.World;
 
@@ -13,7 +12,7 @@ namespace Carbon.Application.World.Players;
 internal sealed class PlayerTransferExit(
     PlayerRegistry players,
     TravelRules travel,
-    DuelService duels,
+    IDuelExits duels,
     WorldSimulation simulation,
     PlayerDepartureService departure,
     DepartureRecord record,
