@@ -2,8 +2,9 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Hud.Minimap.Markers;
 using Carbon.Desktop.Hud.Minimap.Pins;
-using Carbon.Desktop.Hud.Minimap.WorldMap;
+using Carbon.Desktop.Hud.Minimap.WorldMap.Marks;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Desktop.VectorArt.Interface;

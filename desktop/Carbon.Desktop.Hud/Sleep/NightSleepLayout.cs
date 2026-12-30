@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Sleep;

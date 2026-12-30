@@ -4,8 +4,8 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Hud.Common.Frames;
+using Carbon.Desktop.Hud.ItemCells.Cards;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;
 

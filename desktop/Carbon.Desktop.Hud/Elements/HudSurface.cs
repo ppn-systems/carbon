@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Toasts;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Windowing.Abstractions;
 

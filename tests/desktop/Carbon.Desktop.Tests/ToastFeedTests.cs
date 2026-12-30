@@ -2,7 +2,7 @@
 
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Toasts;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Fonts.Rendering;

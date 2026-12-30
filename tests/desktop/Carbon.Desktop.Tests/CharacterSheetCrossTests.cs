@@ -6,6 +6,7 @@ using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Character.Attributes;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Testing;

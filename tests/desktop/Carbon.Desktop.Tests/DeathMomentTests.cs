@@ -10,6 +10,7 @@ using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Elements.Bars;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Skin;

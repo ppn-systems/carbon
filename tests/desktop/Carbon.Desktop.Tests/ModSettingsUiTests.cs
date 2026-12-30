@@ -17,6 +17,8 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Hud.Settings.Mods;
+using Carbon.Desktop.Hud.Settings.Pages;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;

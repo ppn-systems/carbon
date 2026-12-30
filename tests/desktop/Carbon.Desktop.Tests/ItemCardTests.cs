@@ -16,7 +16,7 @@ using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Hud.Auction;
-using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Hud.ItemCells.Cards;
 using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Desktop.Hud.Storage;

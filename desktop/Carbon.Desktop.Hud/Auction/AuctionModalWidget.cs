@@ -3,7 +3,10 @@
 using System;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Hud.Auction.Browsing;
+using Carbon.Desktop.Hud.Auction.Selling;
 using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Controls.Text;
 using Carbon.Desktop.Ui.Skin;

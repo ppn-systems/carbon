@@ -5,7 +5,7 @@ using System.Globalization;
 using Carbon.Contracts.Items.Mail;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Hud.Inventory.Bags;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Mail;

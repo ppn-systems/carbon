@@ -369,7 +369,7 @@ public sealed partial class WorldGameplaySceneInputTests
                 _fake.Inventory[0] = new ItemSlot(160U, 1);
                 this.Press(Key.E);
                 _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeTrue();
-                Carbon.Desktop.Hud.Common.PlayerModalLayout layout = Carbon.Desktop.Hud.Common.PlayerModalTabs.ComputeCompactLayout(1280, 720);
+                Carbon.Desktop.Hud.Common.Frames.PlayerModalLayout layout = Carbon.Desktop.Hud.Common.Frames.PlayerModalTabs.ComputeCompactLayout(1280, 720);
                 return over == Over.BesideWindow ? s_beside : Centre(Carbon.Desktop.Hud.Inventory.InventoryModalLayout.GetSlotRect(in layout, 0));
             case Over.WorldMap:
                 this.Press(Key.M);

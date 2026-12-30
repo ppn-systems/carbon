@@ -14,6 +14,7 @@ using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Gameplay.Targeting;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Elements.Notices;
 using Carbon.Desktop.Hud.Invitations;
 using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Desktop.Hud.Targeting;

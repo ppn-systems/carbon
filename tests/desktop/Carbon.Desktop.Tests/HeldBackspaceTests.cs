@@ -4,7 +4,7 @@ using System;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Abstractions.Mail;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Tests.Fakes;

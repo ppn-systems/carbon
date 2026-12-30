@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Profiles;
-using Carbon.Desktop.Hud.Quests;
+using Carbon.Desktop.Hud.Quests.Presentation;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Characters;

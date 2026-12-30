@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Items.Mail;
 using Carbon.Desktop.Abstractions.Mail;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;

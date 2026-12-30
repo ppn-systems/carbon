@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Hud.ItemCells.Cards;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Controls.Layout;
 using Carbon.Desktop.Ui.Fonts;

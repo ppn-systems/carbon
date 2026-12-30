@@ -8,7 +8,7 @@ using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Singleplayer.Storage;
-using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.Hud.Minimap.Exploration;
 using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Tests.Fakes;

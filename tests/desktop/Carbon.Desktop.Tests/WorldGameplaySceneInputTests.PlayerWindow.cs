@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Items.Catalog;

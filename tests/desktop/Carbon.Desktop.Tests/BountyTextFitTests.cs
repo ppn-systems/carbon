@@ -4,6 +4,7 @@ using System.Linq;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Bounties;
+using Carbon.Desktop.Hud.Bounties.Rendering;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;

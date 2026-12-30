@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Hud.Crafting;
+using Carbon.Desktop.Hud.Crafting.Recipes;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Controls.Text;
 using Carbon.Items.Containers;

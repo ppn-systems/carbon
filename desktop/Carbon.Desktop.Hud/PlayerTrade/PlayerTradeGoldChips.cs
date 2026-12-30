@@ -5,7 +5,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Ui.Controls.Layout;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.Ui.Skin.Elements;

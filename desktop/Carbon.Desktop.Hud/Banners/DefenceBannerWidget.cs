@@ -6,6 +6,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Toasts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;

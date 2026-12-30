@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Configuration.Input;
+using Carbon.Desktop.Hud.Settings.Pages;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Controls.Layout;
 using Carbon.Desktop.Ui.Skin;

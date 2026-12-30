@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.StatusEffects;

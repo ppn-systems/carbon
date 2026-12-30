@@ -2,9 +2,11 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Hud.Codex;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Codex.Bestiary;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Hud.ItemCells.Stage;
+using Carbon.Desktop.Hud.Quests.Presentation;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Compiled;

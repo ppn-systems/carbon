@@ -6,7 +6,7 @@ using Carbon.Contracts.Maps.Travel;
 using Carbon.Contracts.Maps.Travel.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Configuration.Profiles;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Travel;

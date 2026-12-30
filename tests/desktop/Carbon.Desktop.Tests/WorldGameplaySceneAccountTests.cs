@@ -7,13 +7,14 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Identity.Passwords;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Hud.Settings.Pages;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Testing;
 using FluentAssertions;
-using Nalix.Abstractions.Primitives;
 using NSubstitute;
+using Nalix.Abstractions.Primitives;
 using Silk.NET.Input;
 using Xunit;
 

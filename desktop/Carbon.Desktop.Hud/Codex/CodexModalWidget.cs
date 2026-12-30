@@ -6,6 +6,8 @@ using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Hud.Codex.Bestiary;
+using Carbon.Desktop.Hud.Codex.Compendium;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Fonts;

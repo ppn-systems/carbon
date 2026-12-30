@@ -11,7 +11,7 @@ namespace Carbon.Desktop.Hud.Trade;
 /// What the mouse does in the trader window (ADR-025 D18), apart from hit-testing: a click on a good adds a unit to the cart
 /// (Shift: 5); a click on a bag item moves a unit to the basket (Shift: the whole stack); dragging a bag item onto the
 /// "To sell" card moves the whole stack; −/+ adjust a line (Shift: by 10); Clear returns a side; only Buy and Sell send
-/// anything. Kept apart from <see cref="Windows.TradeWindow"/> so it can be driven without a window.
+/// anything. Kept apart from <see cref="Windows.Stations.TradeWindow"/> so it can be driven without a window.
 /// </summary>
 /// <param name="basket">The staged basket and cart.</param>
 /// <param name="time">The clock a double click is told by.</param>

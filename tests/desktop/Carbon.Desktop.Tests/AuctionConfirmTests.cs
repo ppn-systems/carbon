@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Hud.Auction;
+using Carbon.Desktop.Hud.Auction.Selling;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Input;

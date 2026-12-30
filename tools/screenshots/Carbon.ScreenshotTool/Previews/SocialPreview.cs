@@ -6,7 +6,7 @@ using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Social;
-using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.Windows.Menus;
 using Carbon.Desktop.Networking.Social;
 
 namespace Carbon.ScreenshotTool.Previews;

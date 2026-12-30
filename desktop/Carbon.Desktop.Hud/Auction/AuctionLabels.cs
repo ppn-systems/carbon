@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Hud.Auction.Browsing;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Auction;

@@ -15,7 +15,7 @@ using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Gameplay.Treasure;
 using Carbon.Desktop.Hud.Chat;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Input;

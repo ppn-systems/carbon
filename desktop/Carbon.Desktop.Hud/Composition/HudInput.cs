@@ -5,8 +5,10 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.Elements.Bars;
+using Carbon.Desktop.Hud.Windows.Menus;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Windowing.Input;
 

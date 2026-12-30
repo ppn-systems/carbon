@@ -8,7 +8,8 @@ using Carbon.Desktop.Gameplay.Parties;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.Elements.Trackers;
+using Carbon.Desktop.Hud.Windows.Menus;
 using Carbon.Desktop.Input;
 
 namespace Carbon.Desktop.Gameplay.Input;

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Hud.ItemCells.Cards;
 using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Skin;

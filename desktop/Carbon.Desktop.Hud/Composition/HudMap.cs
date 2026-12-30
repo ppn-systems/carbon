@@ -2,11 +2,13 @@
 
 using System;
 using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Toasts;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.Hud.Minimap.Exploration;
+using Carbon.Desktop.Hud.Minimap.Markers;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
-using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.Windows.Menus;
 
 namespace Carbon.Desktop.Hud.Composition;
 

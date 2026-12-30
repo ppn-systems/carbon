@@ -12,7 +12,7 @@ using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Hud.Settings.Mods;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Menu.ModPacks;
 using Carbon.Desktop.Scenes;

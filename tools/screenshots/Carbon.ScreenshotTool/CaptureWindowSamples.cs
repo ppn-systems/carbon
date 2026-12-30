@@ -17,7 +17,7 @@ using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.Hud.Minimap.Exploration;
 using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Desktop.Networking.Bounties;

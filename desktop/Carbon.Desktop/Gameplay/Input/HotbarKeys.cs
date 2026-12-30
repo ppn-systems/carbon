@@ -2,7 +2,7 @@
 
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.Windows.PlayerTabs;
 using Carbon.Desktop.Input;
 
 namespace Carbon.Desktop.Gameplay.Input;

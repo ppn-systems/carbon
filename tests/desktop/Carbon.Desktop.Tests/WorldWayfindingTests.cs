@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Bosses;
 using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.Hud.Minimap.Markers;
 using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Building.Structures;

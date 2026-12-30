@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.Scenes.Loading;
 using Carbon.Desktop.Tests.Fakes;

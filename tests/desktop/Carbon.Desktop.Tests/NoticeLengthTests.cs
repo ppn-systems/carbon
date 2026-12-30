@@ -10,7 +10,7 @@ using Carbon.Contracts.Maps.Travel;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Localization.Text;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Toasts;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;

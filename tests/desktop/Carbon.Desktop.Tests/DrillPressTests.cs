@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Crafting;
+using Carbon.Desktop.Hud.Crafting.Drilling;
 using FluentAssertions;
 using Xunit;
 

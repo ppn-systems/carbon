@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Labels;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Controls.Layout;
 using Carbon.Desktop.Ui.Skin;

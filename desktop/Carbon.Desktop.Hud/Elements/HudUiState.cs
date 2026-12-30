@@ -14,6 +14,7 @@ using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Duels;
 using Carbon.Desktop.Hud.Inventory;

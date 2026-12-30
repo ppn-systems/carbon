@@ -18,6 +18,7 @@ using Carbon.Desktop.Audio;
 using Carbon.Desktop.Audio.Environment;
 using Carbon.Desktop.Audio.Tracking;
 using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Hud.Settings.Pages;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Audio;
 using Carbon.Graphics.Audio.Backend;

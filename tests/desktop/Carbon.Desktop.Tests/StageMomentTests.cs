@@ -2,6 +2,7 @@
 
 using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Hud.ItemCells.Stage;
 using FluentAssertions;
 using Xunit;
 

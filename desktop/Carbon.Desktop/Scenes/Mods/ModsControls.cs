@@ -3,7 +3,7 @@
 using System;
 using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Hud.Settings.Mods;
 using Carbon.Desktop.Scenes.Browsing;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Desktop.Ui.Skin;

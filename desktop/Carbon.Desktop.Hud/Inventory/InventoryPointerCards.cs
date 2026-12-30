@@ -2,8 +2,9 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Configuration.Profiles;
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Hud.Common.Frames;
+using Carbon.Desktop.Hud.Inventory.Catalog;
+using Carbon.Desktop.Hud.ItemCells.Cards;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;
 

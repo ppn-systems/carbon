@@ -3,7 +3,7 @@
 using System.Numerics;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Character.Skills;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Ui.Skin.Panels;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;

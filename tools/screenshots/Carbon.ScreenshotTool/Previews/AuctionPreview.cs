@@ -7,6 +7,7 @@ using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Auctions.S2C;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Hud.Auction;
+using Carbon.Desktop.Hud.Auction.Browsing;
 using Carbon.Desktop.Networking.Auction;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;

@@ -11,6 +11,7 @@ using Carbon.Creatures.Definitions;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Codex;
+using Carbon.Desktop.Hud.Codex.Bestiary;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Networking.Codex;
 using Carbon.Desktop.Networking.Configuration;

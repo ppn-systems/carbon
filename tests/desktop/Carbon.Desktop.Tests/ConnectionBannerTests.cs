@@ -2,7 +2,7 @@
 
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Banners;
-using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Elements.Notices;
 using FluentAssertions;
 using Xunit;
 

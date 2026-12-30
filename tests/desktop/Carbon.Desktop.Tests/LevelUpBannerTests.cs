@@ -3,7 +3,7 @@
 using Carbon.Desktop.Abstractions.Configuration.Input;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Banners;
-using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Elements.Notices;
 using FluentAssertions;
 using Xunit;
 

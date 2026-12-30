@@ -4,6 +4,7 @@ using System.IO;
 using Carbon.Creatures.Definitions;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Codex;
+using Carbon.Desktop.Hud.Codex.Bestiary;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Testing;

@@ -12,7 +12,7 @@ using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Assets;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Desktop.Abstractions.Singleplayer.Storage;
-using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Hud.Settings.Mods;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Scenes.Frame;
 using Carbon.Desktop.Scenes.Mods;

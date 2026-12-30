@@ -6,6 +6,7 @@ using System.Numerics;
 using System.Text;
 using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Graphics.Batching.Common;

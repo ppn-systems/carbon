@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Graphics.Batching.Common;
 

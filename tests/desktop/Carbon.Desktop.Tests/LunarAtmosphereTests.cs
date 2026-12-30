@@ -6,7 +6,7 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Banners;
-using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Elements.Notices;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Composition;

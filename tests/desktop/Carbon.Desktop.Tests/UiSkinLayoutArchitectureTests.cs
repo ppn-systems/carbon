@@ -5,7 +5,7 @@ using System.IO;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Hud.Character;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Elements;

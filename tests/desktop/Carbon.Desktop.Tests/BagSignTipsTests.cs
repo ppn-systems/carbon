@@ -3,6 +3,7 @@
 using System;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Hud.Inventory.Bags;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;

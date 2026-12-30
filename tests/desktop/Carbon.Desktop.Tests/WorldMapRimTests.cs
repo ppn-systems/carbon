@@ -2,6 +2,8 @@
 
 using System.Numerics;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
+using Carbon.Desktop.Hud.Minimap.WorldMap.Marks;
+using Carbon.Desktop.Hud.Minimap.WorldMap.Painters;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;

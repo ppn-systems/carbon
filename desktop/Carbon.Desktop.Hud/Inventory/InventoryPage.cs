@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
+using Carbon.Desktop.Hud.Inventory.Catalog;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;
 

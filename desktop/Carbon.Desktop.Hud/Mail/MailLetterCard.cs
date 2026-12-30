@@ -5,7 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Items.Mail;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Mail;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Ui.Controls.Text;
 using Carbon.Desktop.Ui.Skin;

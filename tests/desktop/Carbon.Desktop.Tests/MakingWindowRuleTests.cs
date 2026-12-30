@@ -3,7 +3,8 @@
 using System;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Hud.Crafting;
+using Carbon.Desktop.Hud.Crafting.Enhancing;
+using Carbon.Desktop.Hud.Crafting.Forge;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Tests.Fakes;

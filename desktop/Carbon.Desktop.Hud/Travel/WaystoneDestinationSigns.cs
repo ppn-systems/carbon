@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Maps.Travel;
 using Carbon.Desktop.Hud.Minimap.Pins;
-using Carbon.Desktop.Hud.Minimap.WorldMap;
+using Carbon.Desktop.Hud.Minimap.WorldMap.Marks;
 using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Hud.Travel;

@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Hud.Banners;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Party;
 using Carbon.Desktop.VectorArt;

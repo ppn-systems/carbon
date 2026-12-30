@@ -29,7 +29,7 @@ using Carbon.Desktop.Abstractions.World.Farming;
 using Carbon.Desktop.Abstractions.World.Interaction;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Gameplay.Interaction;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Labels;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Networking.Core;

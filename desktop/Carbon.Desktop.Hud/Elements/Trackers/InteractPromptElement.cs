@@ -1,0 +1,49 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using Carbon.Contracts.Maps.Days;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Hud.Targeting;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Rendering;
+
+namespace Carbon.Desktop.Hud.Elements.Trackers;
+
+/// <summary>The interact-key prompt by its one target (doors, traders, forges, ground drops).</summary>
+internal sealed class InteractPromptElement(HudSurface surface) : HudElementView
+{
+    private readonly InteractionPromptWidget _widget = new();
+
+    /// <summary>Gets the room the prompt takes on the canvas; empty when none shows.</summary>
+    internal RectangleF Bounds(IWorldReadModel world, BitmapFont font) =>
+        this.TryGetPrompt(world, out InteractionPrompt onCanvas) ? _widget.Bounds(font, in onCanvas) : default;
+
+    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
+    {
+        if (this.TryGetPrompt(f.World, out InteractionPrompt onCanvas))
+        {
+            _widget.DrawSkin(spriteBatch, f.Skin, f.Font, in onCanvas);
+        }
+    }
+
+    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
+    {
+        if (this.TryGetPrompt(f.World, out InteractionPrompt onCanvas))
+        {
+            _widget.DrawText(spriteBatch, f.Fonts.Ui, in onCanvas);
+        }
+    }
+
+    // While the night is offered the interact key sleeps, so no other thing claims it (ADR-200 D5).
+    private bool TryGetPrompt(IWorldReadModel world, out InteractionPrompt onCanvas)
+    {
+        if (!surface.State.Windows.HasOpen && world.Pose.Sleep.Night.State != NightSleepState.Offered && surface.State.InteractPrompt is InteractionPrompt prompt)
+        {
+            onCanvas = prompt.OnCanvas(surface.Resources.UiScale);
+            return true;
+        }
+
+        onCanvas = default;
+        return false;
+    }
+}

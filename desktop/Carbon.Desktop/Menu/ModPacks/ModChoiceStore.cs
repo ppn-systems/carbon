@@ -7,7 +7,7 @@ using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Assets;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Hud.Settings.Mods;
 using Carbon.Desktop.VectorArt;
 
 namespace Carbon.Desktop.Menu.ModPacks;

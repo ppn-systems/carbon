@@ -2,6 +2,8 @@
 
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Inventory;
+using Carbon.Desktop.Hud.Auction.Browsing;
+using Carbon.Desktop.Hud.Auction.Selling;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Controls.Layout;
 using Carbon.Desktop.Ui.Controls.Text;

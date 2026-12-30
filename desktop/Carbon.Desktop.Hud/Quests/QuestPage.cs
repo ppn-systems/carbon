@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Hud.ItemCells.Stage;
+using Carbon.Desktop.Hud.Quests.Presentation;
 using Carbon.Progression.Quests;
 
 namespace Carbon.Desktop.Hud.Quests;

@@ -58,9 +58,9 @@ public sealed partial class ServerAuthorityTests
         "desktop/Carbon.Desktop.Networking/World/HeroBlowNotices.cs|ToolUsagePolicy",
         "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.cs|WorldProgression",
         "desktop/Carbon.Desktop.Rendering/Effects/ActionVfxRenderer.cs|StarterGameCatalog",
-        "desktop/Carbon.Desktop.Hud/Crafting/EnhancePlanner.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Hud/Inventory/HeroFigure.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Hud/Common/PlayerModalTabs.cs|SkillCatalog",
+        "desktop/Carbon.Desktop.Hud/Crafting/Enhancing/EnhancePlanner.cs|ItemEnhancementPolicy",
+        "desktop/Carbon.Desktop.Hud/Inventory/Bags/HeroFigure.cs|ItemEnhancementPolicy",
+        "desktop/Carbon.Desktop.Hud/Common/Frames/PlayerModalTabs.cs|SkillCatalog",
 
         // MOVED, not new: the worn items with a shape of their own, read before by ModularCharacterOverlays.
 
@@ -68,9 +68,9 @@ public sealed partial class ServerAuthorityTests
         // MOVED, not new (ADR-020): the +N stat multiplier and effective max durability that the old tooltip builder and
         // hotbar read are now read by the item card and the item cell. Same calls. Audit SA-1: sync the enhancement curve
         // from the server and drop these entries.
-        "desktop/Carbon.Desktop.Hud/ItemCells/ItemCard.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Hud/ItemCells/ItemCardDetails.cs|ItemEnhancementPolicy",
-        "desktop/Carbon.Desktop.Hud/ItemCells/ItemCardStats.cs|ItemEnhancementPolicy",
+        "desktop/Carbon.Desktop.Hud/ItemCells/Cards/ItemCard.cs|ItemEnhancementPolicy",
+        "desktop/Carbon.Desktop.Hud/ItemCells/Cards/ItemCardDetails.cs|ItemEnhancementPolicy",
+        "desktop/Carbon.Desktop.Hud/ItemCells/Cards/ItemCardStats.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Hud/ItemCells/ItemCellState.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Hud/ItemCells/ItemWear.cs|ItemEnhancementPolicy",
 
@@ -82,10 +82,10 @@ public sealed partial class ServerAuthorityTests
 
         // MOVED, not new (ADR-217): the calls that read the item tables left ItemEnhancementPolicy for a class of their
         // own. Same files, same calls.
-        "desktop/Carbon.Desktop.Hud/Crafting/EnhancePlanner.cs|ItemEnhancementRules",
-        "desktop/Carbon.Desktop.Hud/Crafting/ForgeEligibility.cs|ItemEnhancementRules",
-        "desktop/Carbon.Desktop.Hud/ItemCells/ItemCardDetails.cs|ItemEnhancementRules",
-        "desktop/Carbon.Desktop.Hud/ItemCells/ItemCardStats.cs|ItemEnhancementRules",
+        "desktop/Carbon.Desktop.Hud/Crafting/Enhancing/EnhancePlanner.cs|ItemEnhancementRules",
+        "desktop/Carbon.Desktop.Hud/Crafting/Forge/ForgeEligibility.cs|ItemEnhancementRules",
+        "desktop/Carbon.Desktop.Hud/ItemCells/Cards/ItemCardDetails.cs|ItemEnhancementRules",
+        "desktop/Carbon.Desktop.Hud/ItemCells/Cards/ItemCardStats.cs|ItemEnhancementRules",
         "desktop/Carbon.Desktop.Hud/ItemCells/ItemWear.cs|ItemEnhancementRules",
         "desktop/Carbon.Desktop.Networking/Crafting/AnvilChecks.cs|ItemEnhancementRules",
     };

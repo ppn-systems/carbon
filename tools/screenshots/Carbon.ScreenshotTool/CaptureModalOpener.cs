@@ -4,7 +4,7 @@ using System;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Menu.ModPacks;

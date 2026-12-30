@@ -4,7 +4,7 @@ using System.Numerics;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.StatusEffects;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.StatusEffects;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Graphics.Batching.Common;

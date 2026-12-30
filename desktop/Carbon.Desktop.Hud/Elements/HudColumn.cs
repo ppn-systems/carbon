@@ -3,7 +3,7 @@
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Bosses;
 using Carbon.Desktop.Hud.Clock;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.WorldMap;

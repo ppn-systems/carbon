@@ -5,6 +5,8 @@ using System.Diagnostics;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Settings.Mods;
+using Carbon.Desktop.Hud.Settings.Pages;
 using Carbon.Desktop.Ui.Menu.Widgets.Emblems;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.Ui.Skin.Panels;

@@ -23,7 +23,7 @@ using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Gameplay.Interaction;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Menu;

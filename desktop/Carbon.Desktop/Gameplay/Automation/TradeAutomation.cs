@@ -5,8 +5,8 @@ using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Gameplay.Trade;
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.Common.Labels;
+using Carbon.Desktop.Hud.Windows.Stations;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 

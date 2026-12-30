@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.Configuration.Input;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Codex;
 using Carbon.Desktop.Hud.Codex;
+using Carbon.Desktop.Hud.Codex.Compendium;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Biomes;
 using FluentAssertions;

@@ -3,7 +3,7 @@
 using System;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Labels;
 using Carbon.Economy.Vendor;
 using Carbon.Maps.Building;
 

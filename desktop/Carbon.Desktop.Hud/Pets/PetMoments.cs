@@ -3,7 +3,7 @@
 using System;
 using Carbon.Contracts.Entities.Pets;
 using Carbon.Desktop.Abstractions.World.Pets;
-using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Hud.ItemCells.Stage;
 
 namespace Carbon.Desktop.Hud.Pets;
 

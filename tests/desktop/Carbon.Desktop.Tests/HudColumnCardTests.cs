@@ -4,7 +4,7 @@ using System;
 using Carbon.Contracts.Adventures.WorldBosses;
 using Carbon.Desktop.Hud.Bosses;
 using Carbon.Desktop.Hud.Bounties;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.StatusEffects;

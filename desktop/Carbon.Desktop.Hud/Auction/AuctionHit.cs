@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Carbon.Contracts.Items.Auctions;
+using Carbon.Desktop.Hud.Auction.Browsing;
 using Carbon.Desktop.Ui.Controls;
 
 namespace Carbon.Desktop.Hud.Auction;

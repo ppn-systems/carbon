@@ -8,7 +8,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Banners;
-using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Elements.Notices;
 using Carbon.Desktop.Networking.Player.Combat;
 using FluentAssertions;
 using Xunit;

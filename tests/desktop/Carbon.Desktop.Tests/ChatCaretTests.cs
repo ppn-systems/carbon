@@ -4,6 +4,8 @@ using System;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Chat.Autocomplete;
+using Carbon.Desktop.Hud.Chat.Input;
+using Carbon.Desktop.Hud.Chat.Messages;
 using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
 using Silk.NET.Input;

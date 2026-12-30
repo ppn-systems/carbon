@@ -1,7 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Crafting;
+using Carbon.Desktop.Hud.Crafting.Enchanting;
+using Carbon.Desktop.Hud.Crafting.Enhancing;
+using Carbon.Desktop.Hud.Crafting.Forge;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Hud.Trade;

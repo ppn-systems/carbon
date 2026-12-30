@@ -17,6 +17,7 @@ using Carbon.Desktop.Gameplay.Duels;
 using Carbon.Desktop.Gameplay.Parties;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Elements.Notices;
 using Carbon.Desktop.Hud.Invitations;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Tests.Fakes;

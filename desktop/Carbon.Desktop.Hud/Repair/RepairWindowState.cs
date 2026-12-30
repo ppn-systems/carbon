@@ -17,7 +17,7 @@ namespace Carbon.Desktop.Hud.Repair;
 /// <summary>
 /// The repair window's state and rules (ADR-028; split from <see cref="RepairModalWidget"/>, which only draws it): which
 /// venue it is open for, the damaged items listed and the selected one, the scroll, the click handling, and the repair
-/// request with its anvil animation. Needs no GL context; the <see cref="Windows.RepairWindow"/> owns it.
+/// request with its anvil animation. Needs no GL context; the <see cref="Windows.Stations.RepairWindow"/> owns it.
 /// </summary>
 public sealed class RepairWindowState
 {

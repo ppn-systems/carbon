@@ -3,7 +3,6 @@
 using System;
 using System.Linq;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Character.Skills;
 using Carbon.Economy;
 using Carbon.Items.Catalog;

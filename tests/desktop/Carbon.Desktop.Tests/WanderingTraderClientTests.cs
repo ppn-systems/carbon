@@ -10,7 +10,7 @@ using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Chat.Messages;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Trade;
 using Carbon.Maps.Settlements;
