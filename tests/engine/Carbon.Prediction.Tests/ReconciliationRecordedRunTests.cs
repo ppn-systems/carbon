@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Physics.Obstacles;
-using Carbon.Physics.Raycast;
 using Carbon.Physics.Shapes;
 using Carbon.Prediction.Reconciliation;
 using Carbon.Simulation.Clock;

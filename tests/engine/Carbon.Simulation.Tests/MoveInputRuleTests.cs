@@ -2,7 +2,6 @@
 
 using System.Numerics;
 using Carbon.Physics.Obstacles;
-using Carbon.Physics.Raycast;
 using Carbon.Physics.Shapes;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Movement;

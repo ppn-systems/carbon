@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Projectiles;
 using Carbon.Physics.Obstacles;
-using Carbon.Physics.Raycast;
 using Carbon.Physics.Shapes;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;

@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Maps.Navigation;
 using Carbon.Physics.Obstacles;
-using Carbon.Physics.Raycast;
 using Carbon.Physics.Shapes;
 using Carbon.Testing;
 

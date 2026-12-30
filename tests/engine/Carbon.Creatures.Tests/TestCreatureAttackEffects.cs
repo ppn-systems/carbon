@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Combat.Attacks;
 using Carbon.Combat.Damage;
+using Carbon.Physics.Obstacles;
 using Carbon.Physics.Raycast;
 using Carbon.Physics.Shapes;
 using Carbon.Simulation.ECS;

@@ -2,7 +2,7 @@
 
 using System.Numerics;
 
-namespace Carbon.Physics.Raycast;
+namespace Carbon.Physics.Obstacles;
 
 /// <summary>
 /// Contains detailed geometric intersection information from a 2D raycast query.

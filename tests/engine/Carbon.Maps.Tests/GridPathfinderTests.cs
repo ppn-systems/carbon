@@ -7,7 +7,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Navigation;
 using Carbon.Maps.Streaming;
-using Carbon.Physics.Raycast;
+using Carbon.Physics.Obstacles;
 using Carbon.Physics.Shapes;
 using Xunit;
 

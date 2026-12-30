@@ -188,12 +188,12 @@ public sealed class PredictionModuleTests
             return false;
         }
 
-        public bool RaycastSight(in Ray2D ray, out Carbon.Physics.Raycast.RaycastHit2D hit)
+        public bool RaycastSight(in Ray2D ray, out Carbon.Physics.Obstacles.RaycastHit2D hit)
         {
             hit = default;
             return false;
         }
 
-        public bool RaycastWay(in Ray2D ray, uint terrainMask, out Carbon.Physics.Raycast.RaycastHit2D hit) => this.RaycastSight(in ray, out hit);
+        public bool RaycastWay(in Ray2D ray, uint terrainMask, out Carbon.Physics.Obstacles.RaycastHit2D hit) => this.RaycastSight(in ray, out hit);
     }
 }
