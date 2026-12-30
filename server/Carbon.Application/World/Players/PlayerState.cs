@@ -13,6 +13,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Progression.Characters;
 using Carbon.Maps.Hydrology;
+using Carbon.Progression.Config;
 using Carbon.Progression.Quests;
 using Carbon.Simulation.ECS;
 using Carbon.Survival.Stamina;

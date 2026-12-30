@@ -3,9 +3,8 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Entities.Growth;
-using Carbon.Progression.Config;
 
-namespace Carbon.Progression.Characters;
+namespace Carbon.Progression.Config;
 
 /// <summary>
 /// The price of attribute steps and how far the power realm of a hero lets an attribute go (ADR-080, ADR-081).

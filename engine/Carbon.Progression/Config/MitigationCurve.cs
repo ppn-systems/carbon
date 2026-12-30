@@ -4,7 +4,7 @@ using System;
 using System.IO;
 using System.Text.Json.Serialization;
 
-namespace Carbon.Progression.Characters;
+namespace Carbon.Progression.Config;
 
 /// <summary>
 /// Diminishing-returns curve that turns a rating (defense, magic resist, evasion) into a fraction:

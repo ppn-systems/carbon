@@ -1,2 +1,0 @@
-# ADR-217: the pairs of areas of Carbon.Progression that still name each other. The list only shrinks.
-Characters <> Config

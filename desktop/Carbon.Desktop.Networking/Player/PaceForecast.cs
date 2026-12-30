@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Progression.Characters;
+using Carbon.Progression.Config;
 using Carbon.Simulation.ECS.Systems;
 using Carbon.Survival.Components;
 using Carbon.Survival.Systems;

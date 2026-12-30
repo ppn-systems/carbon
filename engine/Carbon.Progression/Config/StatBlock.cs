@@ -2,7 +2,7 @@
 
 using System.IO;
 
-namespace Carbon.Progression.Characters;
+namespace Carbon.Progression.Config;
 
 /// <summary>
 /// One set of character stat contributions from <c>progression.json</c>: the level-1 base, the per-level growth, or

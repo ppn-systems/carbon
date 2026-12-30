@@ -19,7 +19,6 @@ using Carbon.Progression.Characters;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 using Carbon.Items.Catalog.Tools;
-using Carbon.Progression.Config;
 using Carbon.Progression.Skills;
 
 namespace Carbon.BalanceSim;
@@ -29,7 +28,7 @@ namespace Carbon.BalanceSim;
 /// <see cref="ToolUsagePolicy.EvaluateCombatStrike"/>, character stats from <see cref="CharacterStatCalculator"/>,
 /// monster stats from <see cref="MonsterScaling"/> and <see cref="MonsterRankPolicy"/>, monster armor through the real
 /// <see cref="ArmorDamageMitigation"/> on a probe entity, and the character's defense through
-/// <see cref="MitigationConfig.Mitigate"/>.
+/// <see cref="MitigationRules.Mitigate"/>.
 /// </summary>
 internal sealed class CombatModel
 {

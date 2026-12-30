@@ -2,9 +2,8 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Progression.Config;
 
-namespace Carbon.Progression.Characters;
+namespace Carbon.Progression.Config;
 
 /// <summary>
 /// The Power (SM) each monster stage stands for, and the stage a hero's Power is equal to (ADR-080). Built once from the

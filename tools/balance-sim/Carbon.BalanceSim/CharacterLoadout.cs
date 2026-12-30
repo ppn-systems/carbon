@@ -40,7 +40,7 @@ internal sealed class CharacterLoadout
         this.Power = power;
     }
 
-    /// <summary>Gets or sets the equivalent monster stage (<see cref="Carbon.Progression.Characters.PowerStageCurve.GetEquivalentStage"/>).</summary>
+    /// <summary>Gets or sets the equivalent monster stage (<see cref="Carbon.Progression.Config.PowerStageCurve.GetEquivalentStage"/>).</summary>
     public int Level { get; set; }
 
     /// <summary>Gets or sets the character's cumulative combat Power (SM, ADR-080).</summary>
@@ -166,7 +166,7 @@ internal sealed class CharacterLoadout
 
     /// <summary>
     /// Resets and allocates attributes for a character whose Power (SM) and earned Potential (TN) match
-    /// <see cref="Carbon.Progression.Characters.PowerStageCurve.GetStagePowerThreshold"/> at <see cref="Level"/> (or an explicit <paramref name="power"/>).
+    /// <see cref="Carbon.Progression.Config.PowerStageCurve.GetStagePowerThreshold"/> at <see cref="Level"/> (or an explicit <paramref name="power"/>).
     /// </summary>
     /// <param name="config">Progression rules.</param>
     /// <param name="split">Target TN share per attribute id (0..8).</param>

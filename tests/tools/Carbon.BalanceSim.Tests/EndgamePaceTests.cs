@@ -47,7 +47,7 @@ public sealed class EndgamePaceTests
         BalanceProfile profile = BalanceProfile.Fast;
         SimulationResult run = new ProgressionSimulator(content, profile).Run();
         EndgamePace pace = Pace(content, profile, out _);
-        Carbon.Progression.Characters.PowerStageCurve curve = content.Progression.StagePower;
+        Carbon.Progression.Config.PowerStageCurve curve = content.Progression.StagePower;
 
         double above = pace.Hours(curve.GetStagePowerThreshold(profile.TargetLevel), curve.GetStagePowerThreshold(profile.TargetLevel + 1)) * run.HoursPerHuntingHour;
 
@@ -60,7 +60,7 @@ public sealed class EndgamePaceTests
     {
         BalanceContent content = s_content.Value;
         EndgamePace pace = Pace(content, BalanceProfile.Fast, out _);
-        Carbon.Progression.Characters.PowerStageCurve curve = content.Progression.StagePower;
+        Carbon.Progression.Config.PowerStageCurve curve = content.Progression.StagePower;
         ulong from = curve.GetStagePowerThreshold(200);
         ulong middle = curve.GetStagePowerThreshold(201);
         ulong to = curve.GetStagePowerThreshold(202);

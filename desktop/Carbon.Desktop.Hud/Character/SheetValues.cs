@@ -3,6 +3,7 @@
 using System.Collections.Immutable;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Progression.Characters;
+using Carbon.Progression.Config;
 
 namespace Carbon.Desktop.Hud.Character;
 
