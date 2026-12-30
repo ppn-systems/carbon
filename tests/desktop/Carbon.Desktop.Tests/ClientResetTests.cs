@@ -14,6 +14,7 @@ using Carbon.Contracts.Maps.Travel.S2C;
 using Carbon.Contracts.Social.GuildWars;
 using Carbon.Contracts.Social.GuildWars.S2C;
 using Carbon.Desktop.Networking.Configuration;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.World;
 using FluentAssertions;

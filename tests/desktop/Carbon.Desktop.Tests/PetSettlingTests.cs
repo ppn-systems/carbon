@@ -11,7 +11,7 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.Pets;
-using Carbon.Desktop.Networking.Replication;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Graphics.Animation.Directions;

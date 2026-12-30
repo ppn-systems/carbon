@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Seasons;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Commerce;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

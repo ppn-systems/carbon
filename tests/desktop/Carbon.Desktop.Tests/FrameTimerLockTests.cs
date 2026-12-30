@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Crafting;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Session;

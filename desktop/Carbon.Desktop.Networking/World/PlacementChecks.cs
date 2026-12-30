@@ -4,8 +4,8 @@ using System;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Bosses;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Player;
-using Carbon.Desktop.Networking.Session;
 using Carbon.Maps.Building.Structures;
 
 namespace Carbon.Desktop.Networking.World;

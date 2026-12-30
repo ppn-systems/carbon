@@ -5,7 +5,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;

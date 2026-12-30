@@ -3,8 +3,8 @@
 using System;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Pets;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Player;
-using Carbon.Desktop.Networking.Session;
 
 namespace Carbon.Desktop.Networking.Replication;
 

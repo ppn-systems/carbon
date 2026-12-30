@@ -10,7 +10,7 @@ using Carbon.Contracts.Config.ModAssets.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Connection;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Maps.Worlds;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;

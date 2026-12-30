@@ -8,7 +8,7 @@ using Carbon.Configuration.Modding.Assets;
 using Carbon.Configuration.Sync;
 using Carbon.Contracts.Config.ModAssets.C2S;
 using Carbon.Contracts.Config.ModAssets.S2C;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;
 using Nalix.SDK.Transport;

@@ -4,7 +4,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Nalix.Abstractions.Networking.Protocols;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 using Nalix.Codec.ProtocolFrames;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;

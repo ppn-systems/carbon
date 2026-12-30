@@ -5,6 +5,7 @@ using System.Threading;
 using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Contracts.Identity.Characters.S2C;
+using Carbon.Desktop.Networking.Core;
 
 namespace Carbon.Desktop.Networking.Player;
 
@@ -21,7 +22,7 @@ internal sealed class LocalPlayerState(Lock gate)
     public HeroNeeds Needs { get; } = new();
 
     /// <summary>Gets how the own hero rests (ADR-206).</summary>
-    public Replication.RestPosture Rest { get; } = new();
+    public RestPosture Rest { get; } = new();
 
     public SkillWaits Waits { get; } = new(gate);
 

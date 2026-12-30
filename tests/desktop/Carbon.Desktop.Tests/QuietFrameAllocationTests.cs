@@ -18,6 +18,7 @@ using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Text;
 using Carbon.Desktop.Networking.Configuration;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Mail;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;

@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Items.Inventory.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Items.Containers;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;

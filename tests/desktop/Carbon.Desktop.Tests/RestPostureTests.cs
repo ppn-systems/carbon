@@ -5,7 +5,7 @@ using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Networking.Replication;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using FluentAssertions;

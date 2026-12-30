@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Items.Catalog;
 using Carbon.Simulation.ECS.Systems;
 

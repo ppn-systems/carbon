@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 
