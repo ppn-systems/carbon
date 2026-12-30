@@ -79,7 +79,7 @@ internal sealed class CommandParts
                 built.Ground.ChunkWorld, built.Hand.PropBlow, built.Hand.PropNotice),
             built.Ground.Commands);
         this.ChunkDeltas = new Replication.ChunkDeltaServer(
-            built.Gate, built.Ground.ChunkWorld, built.Settlement.VillageSites, built.Settlement.Sites, built.Ground.Flusher, built.Ground.ChunkReach,
+            built.Gate, built.Ground.ChunkWorld, built.Settlement.VillageSites, built.Settlement.Sites, built.Ground.DirtyChunks, built.Ground.ChunkReach,
             new Replication.ChunkRefusalLog(built.Ground.Logger, built.Ground.Clock, built.Dependencies.TickRate));
     }
 

@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Persistence;
 using Carbon.Maps.Building.Defence;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
@@ -16,7 +15,7 @@ namespace Carbon.Application.World.Defence;
 /// it mirrors so that no lookup scans them. Call under the world lock.
 /// </summary>
 internal sealed class RaidMarks(
-    ChunkWorld2D chunkWorld, WorldPersistenceFlusher flusher, DefenceGrounds grounds, DefenceRules rules, IWorldClock clock,
+    ChunkWorld2D chunkWorld, DirtyChunks unsaved, DefenceGrounds grounds, DefenceRules rules, IWorldClock clock,
     ushort tickRate)
 {
     private readonly Dictionary<(int X, int Y, ulong OwnerId), DefenceMark> _marks = new();
@@ -28,7 +27,7 @@ internal sealed class RaidMarks(
         if (chunkWorld.TryGetDelta(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY), out ChunkDelta? delta) && delta is not null)
         {
             delta.Battle.SetDefenceMark(Chunk2D.ToLocalCoord(tileX), Chunk2D.ToLocalCoord(tileY), in mark);
-            flusher.MarkTileDirty(tileX, tileY);
+            unsaved.MarkTileDirty(tileX, tileY);
         }
     }
 

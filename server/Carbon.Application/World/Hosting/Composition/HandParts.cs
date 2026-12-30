@@ -20,12 +20,12 @@ internal sealed class HandParts
     public HandParts(WorldBlueprint built)
     {
         this.Reach = new Construction.TileReach(built.Ground.Players, built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.StructureCatalog, built.Dependencies.TileSize);
-        this.PropNotice = new(built.Ground.Outbound, built.Ground.Area.AppendTileRecipients, built.Ground.Flusher.MarkTileDirty);
+        this.PropNotice = new(built.Ground.Outbound, built.Ground.Area.AppendTileRecipients, built.Ground.DirtyChunks.MarkTileDirty);
         this.Trees = new TreeGround(built.Ground.ChunkWorld, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate);
         TilePresence presence = new(built.Ground.Players, built.Ground.Simulation, built.Dependencies.TileSize);
         this.PropRegrowth = new PropRegrowth(
             built.Ground.ChunkWorld, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate, presence, this.PropNotice,
-            built.Ground.Flusher.MarkTileDirty);
+            built.Ground.DirtyChunks.MarkTileDirty);
         this.PropScenes = new PropDebugScenes(built.Ground.ChunkWorld, this.Trees);
         this.Gear = new WornGear(built.Character.DerivedStats, built.Ground.Simulation, built.Character.Updates);
         this.Wear = new EquipmentWearService(built.Ground.Tables, built.Ground.Outbound, built.Ground.BagReplicator, built.Character.Changes, this.Gear);
@@ -45,7 +45,7 @@ internal sealed class HandParts
             : 1f;
         this.Motherlodes.Payout.UseBlessing(Blessing);
         PropStrikeService strikes = new(
-            new PropDamage(built.Ground.ChunkWorld, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate, built.Ground.Flusher.DirtyChunks),
+            new PropDamage(built.Ground.ChunkWorld, built.Ground.Tables, built.Ground.Clock, built.Dependencies.TickRate, built.Ground.DirtyChunks.Keys),
             built.Ground.Tables,
             this.Wear,
             reward,

@@ -2,7 +2,6 @@
 
 using System.Numerics;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Actors;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Data;
@@ -15,13 +14,13 @@ namespace Carbon.Application.World.Replication;
 internal sealed class WorldPopulation(
     VillagePopulation villages,
     GeneratedSiteStreamer sites,
-    WorldPersistenceFlusher flusher,
+    DirtyChunks unsaved,
     float tileSize) : IGroundPopulation
 {
     public void PopulateAround(Vector2 worldPos)
     {
         villages.PopulateAround(worldPos, radius: 2);
         (int centerChunkX, int centerChunkY) = TileSpace.ChunkOf(worldPos, tileSize);
-        _ = sites.EnsureAround(centerChunkX, centerChunkY, WorldDefaults.StreamChunkRadius, flusher.DirtyChunks);
+        _ = sites.EnsureAround(centerChunkX, centerChunkY, WorldDefaults.StreamChunkRadius, unsaved.Keys);
     }
 }

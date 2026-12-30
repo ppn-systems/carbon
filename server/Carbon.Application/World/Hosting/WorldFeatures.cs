@@ -322,6 +322,9 @@ internal sealed class WorldFeatures
     public required WorldEnvironmentState Environment { get; init; }
     public FarmFields? Fields { get; init; }
     public required WorldPersistenceFlusher Flusher { get; init; }
+
+    /// <summary>Gets the chunks changed since the last save took them.</summary>
+    public required Core.DirtyChunks DirtyChunks { get; init; }
     public required FurnaceHand FurnaceHand { get; init; }
     public required FurnaceRebuild FurnaceRebuild { get; init; }
     public required FurnaceWatchers FurnaceWatchers { get; init; }

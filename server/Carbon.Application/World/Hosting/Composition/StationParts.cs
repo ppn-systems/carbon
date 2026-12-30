@@ -27,11 +27,11 @@ internal sealed class StationParts
         this.TraderSales = new TraderSalesLedger(traderBook, built.Dependencies.TraderStock);
         FurnaceTiles furnaceTiles = new(built.Ground.ChunkWorld);
         FurnaceReach furnaceReach = new(built.Ground.LivingPlayers, built.Ground.ChunkWorld, built.Ground.BuildRights.Table, furnaceTiles);
-        this.BurningFurnaces = new BurningFurnaces(built.Ground.ChunkWorld, built.Ground.Area, built.Ground.Outbound, built.Ground.Flusher);
+        this.BurningFurnaces = new BurningFurnaces(built.Ground.ChunkWorld, built.Ground.Area, built.Ground.Outbound, built.Ground.DirtyChunks);
         this.FurnaceWatchers = new FurnaceWatchers(furnaceReach, furnaceTiles, built.Ground.Players, this.BurningFurnaces, built.Ground.Tables, built.Ground.Outbound, built.Dependencies.TickRate);
-        FurnaceChanges furnaceChanges = new(this.FurnaceWatchers, built.Ground.Flusher);
-        this.FurnaceSpill = new(furnaceTiles, built.Ground.ChunkWorld, built.Creature.GroundLoot, built.Dependencies.TileSize, built.Ground.Flusher);
-        this.FurnaceRebuild = new FurnaceRebuild(built.Ground.ChunkWorld, this.BurningFurnaces, this.FurnaceSpill, built.Ground.Tables, built.Ground.Flusher);
+        FurnaceChanges furnaceChanges = new(this.FurnaceWatchers, built.Ground.DirtyChunks);
+        this.FurnaceSpill = new(furnaceTiles, built.Ground.ChunkWorld, built.Creature.GroundLoot, built.Dependencies.TileSize, built.Ground.DirtyChunks);
+        this.FurnaceRebuild = new FurnaceRebuild(built.Ground.ChunkWorld, this.BurningFurnaces, this.FurnaceSpill, built.Ground.Tables, built.Ground.DirtyChunks);
         this.FurnaceHand = new FurnaceHand(
             furnaceReach, this.FurnaceSpill, this.BurningFurnaces, furnaceChanges, built.Ground.Tables, built.Ground.BagReplicator, built.Character.BagExchanges.WithChunkLocked);
         this.FurnaceRound = new FurnaceRound(
@@ -48,7 +48,7 @@ internal sealed class StationParts
             this.SeaLock,
             built.Dependencies.WorldId);
         this.ChestWindows = new ChestWindows(built.Ground.Players, chestAccess, chestHalves, built.Ground.Outbound);
-        this.ChestContents = new ChestContents(built.Ground.ChunkWorld, chestHalves, this.ChestWindows, built.Ground.Flusher.MarkTileDirty);
+        this.ChestContents = new ChestContents(built.Ground.ChunkWorld, chestHalves, this.ChestWindows, built.Ground.DirtyChunks.MarkTileDirty);
         this.ChestSpill = new ChestSpill(this.ChestContents, this.ChestWindows, chestHalves, built.Creature.GroundLoot, built.Dependencies.TileSize);
         this.VillageChests = new VillageChestStock(this.ChestContents, built.Ground.Tables, built.Ground.Entropy, built.Ground.Clock);
         NearbyChests nearby = new(

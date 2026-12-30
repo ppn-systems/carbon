@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Persistence;
 using System.Collections.Generic;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Smelting;
@@ -18,13 +17,13 @@ namespace Carbon.Application.World.Smelting;
 /// after a base defence battle (ADR-096 D4). Call under the world lock.
 /// </summary>
 internal sealed class FurnaceRebuild(
-    ChunkWorld2D chunkWorld, BurningFurnaces burning, FurnaceSpill spill, WorldTables tables, WorldPersistenceFlusher flusher)
+    ChunkWorld2D chunkWorld, BurningFurnaces burning, FurnaceSpill spill, WorldTables tables, DirtyChunks unsaved)
 {
     private readonly ChunkWorld2D _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
     private readonly BurningFurnaces _burning = burning ?? throw new ArgumentNullException(nameof(burning));
     private readonly FurnaceSpill _spill = spill ?? throw new ArgumentNullException(nameof(spill));
     private readonly WorldTables _tables = tables ?? throw new ArgumentNullException(nameof(tables));
-    private readonly WorldPersistenceFlusher _flusher = flusher ?? throw new ArgumentNullException(nameof(flusher));
+    private readonly DirtyChunks _unsaved = unsaved ?? throw new ArgumentNullException(nameof(unsaved));
     private readonly List<long> _stale = new(8);
 
     /// <summary>Rebuilds the burning and stocked furnaces from the loaded chunk deltas.</summary>
@@ -90,7 +89,7 @@ internal sealed class FurnaceRebuild(
             _burning.Activate(key, in state);
         }
 
-        _flusher.MarkTileDirty(tileX, tileY);
+        _unsaved.MarkTileDirty(tileX, tileY);
     }
 
     private static long KeyIn(ChunkDelta delta, int localIndex) =>

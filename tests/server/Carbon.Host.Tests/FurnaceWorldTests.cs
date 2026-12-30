@@ -334,13 +334,13 @@ public sealed class FurnaceWorldTests
             FurnaceTiles tiles = new(world.Chunks);
             float tileSize = 32f;
             FurnaceReach reach = new(new LivingPlayers(world.Players, world.Simulation), world.Chunks, new BuildPermissionTable(), tiles);
-            BurningFurnaces burning = new(world.Chunks, new AreaOfInterest(world.Players, world.Simulation, outbound, 1000f, tileSize), outbound, parts.Flusher);
+            BurningFurnaces burning = new(world.Chunks, new AreaOfInterest(world.Players, world.Simulation, outbound, 1000f, tileSize), outbound, parts.DirtyChunks);
             WorldTables tables = parts.Tables;
             FurnaceWatchers watchers = new(reach, tiles, world.Players, burning, tables, outbound, 30);
-            FurnaceSpill spill = new(tiles, world.Chunks, parts.GroundLoot, tileSize, parts.Flusher);
+            FurnaceSpill spill = new(tiles, world.Chunks, parts.GroundLoot, tileSize, parts.DirtyChunks);
             FurnaceMoveProbe probe = new();
             probe.Hand = new FurnaceHand(
-                reach, spill, burning, new FurnaceChanges(watchers, parts.Flusher), tables, new BagReplicator(outbound),
+                reach, spill, burning, new FurnaceChanges(watchers, parts.DirtyChunks), tables, new BagReplicator(outbound),
                 _ => probe.Mark(world, burning, watchers, outbound, tileX, tileY));
             return probe;
         }

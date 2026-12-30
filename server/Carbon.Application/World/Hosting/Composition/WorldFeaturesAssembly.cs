@@ -192,6 +192,7 @@ internal static class WorldFeaturesAssembly
         EnchantWork = built.Command.EnchantWork,
         SocketWork = built.Command.SocketWork,
         DrillWork = built.Command.DrillWork,
+        DirtyChunks = built.Ground.DirtyChunks,
         Environment = built.Ground.Environment,
         Fields = built.Field.Fields,
         Flusher = built.Ground.Flusher,
