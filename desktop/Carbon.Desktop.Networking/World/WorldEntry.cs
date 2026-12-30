@@ -10,7 +10,6 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Networking.Bounties;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Connection;
-using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Identity;
 using Carbon.Desktop.Networking.Player;
 using Nalix.SDK.Options;

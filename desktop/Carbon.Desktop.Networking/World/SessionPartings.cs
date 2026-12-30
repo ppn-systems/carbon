@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 
-namespace Carbon.Desktop.Networking.Core;
+namespace Carbon.Desktop.Networking.World;
 
 /// <summary>
 /// Who forgets when: one line for each thing kept, naming the partings it is forgotten at and how. A parting runs the

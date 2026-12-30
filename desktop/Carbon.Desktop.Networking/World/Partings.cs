@@ -2,7 +2,7 @@
 
 using System;
 
-namespace Carbon.Desktop.Networking.Core;
+namespace Carbon.Desktop.Networking.World;
 
 /// <summary>Every way a session parts from what it holds. The set is closed: a way in or out names one of these.</summary>
 [Flags]

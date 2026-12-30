@@ -5,7 +5,7 @@ using System.Numerics;
 using System.Threading;
 using Carbon.Desktop.Abstractions.World.Seasons;
 
-namespace Carbon.Desktop.Networking.Core;
+namespace Carbon.Desktop.Networking.Commerce;
 
 /// <summary>The fireworks still on screen. A fixed ring: a new one replaces the oldest, and nothing allocates.</summary>
 internal sealed class FireworkShow

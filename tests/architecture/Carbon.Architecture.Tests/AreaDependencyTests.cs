@@ -123,6 +123,7 @@ public sealed class AreaDependencyTests
         string pair = $"{Sample(rules, "A")} <> {Sample(rules, "B")}";
 
         Assert.Equal([pair], StalePairs(Uses(rules, Cycle(rules).Take(1)), [pair]));
+        Assert.Empty(StalePairs(Uses(rules, Cycle(rules)), [pair]));
     }
 
     [Theory]

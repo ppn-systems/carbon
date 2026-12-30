@@ -9,7 +9,7 @@ namespace Carbon.Desktop.Networking.Core;
 /// <summary>
 /// One part of the client session: the packets it takes, and what it takes over when the config changes.
 /// A feature overrides what concerns it and is named once, in <c>SessionFeatures</c>; when it forgets is
-/// listed in <see cref="SessionPartings"/>.
+/// listed in <c>SessionPartings</c>.
 /// </summary>
 internal abstract class SessionFeature
 {
