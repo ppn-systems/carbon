@@ -6,7 +6,6 @@ Carbon.Application.Identity.AccountRegistration
 Carbon.Application.Identity.AccountSignIn
 Carbon.Application.Identity.PasswordChangeService
 Carbon.Application.Social.SocialParts
-Carbon.Application.World.Admin.WorldAdminNavigationService
 Carbon.Application.World.Hosting.WorldDebugStaging
 Carbon.Application.World.Hosting.WorldReload
 Carbon.Application.World.Outposts.OutpostGarrisons
