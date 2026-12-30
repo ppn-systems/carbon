@@ -22,7 +22,7 @@ internal sealed class CodexLoader(
     CodexTransferCache cache,
     CodexDiscoveries discoveries,
     CodexSender sender,
-    ILogger? logger)
+    ILogger? logger) : ICodexHydration
 {
     private readonly List<Task> _pendingHydrations = [];
 

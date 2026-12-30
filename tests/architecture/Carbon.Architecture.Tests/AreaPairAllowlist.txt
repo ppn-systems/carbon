@@ -31,7 +31,6 @@ World.Bouts <> World.Needs
 World.Caverns <> World.Combat
 World.Caverns <> World.Storage
 World.Codex <> World.Persistence
-World.Codex <> World.Players
 World.Combat <> World.Commerce
 World.Combat <> World.Death
 World.Combat <> World.Needs

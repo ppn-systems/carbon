@@ -3,7 +3,6 @@
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Application.World.Codex;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Treasure;
 
@@ -18,7 +17,7 @@ internal sealed class PlayerWelcome(
     IWorldClock clock,
     INightHours night,
     IWorldEnvironmentSink sink,
-    CodexLoader codex,
+    ICodexHydration codex,
     HuntLoads hunts,
     EntryAnnouncement announcement)
 {

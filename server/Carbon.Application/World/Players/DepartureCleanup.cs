@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Codex;
 using Carbon.Application.World.Pets;
 using Carbon.Application.World.Treasure;
 using Carbon.Application.World.War;
@@ -14,7 +13,7 @@ internal sealed class DepartureCleanup(
     RunningHunts hunts,
     TreasurePrize prizes,
     IBountyArrivals bounties,
-    CodexSaver codexSaver,
+    ICodexKeeping codexSaver,
     PetSpawner pets,
     Spectators spectators)
 {

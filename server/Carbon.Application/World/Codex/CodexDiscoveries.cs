@@ -15,7 +15,7 @@ namespace Carbon.Application.World.Codex;
 /// biome or item of a read codex (ADR-108). Called only under the world lock.
 /// </summary>
 internal sealed class CodexDiscoveries(
-    CodexSender sender, CodexCatalogMetadata metadata, Action<PlayerState, AchievementDeed, uint> discovered)
+    CodexSender sender, CodexCatalogMetadata metadata, Action<PlayerState, AchievementDeed, uint> discovered) : ICodexDiscovery
 {
     /// <summary>Marks what entering shows, the spawn biome and the carried items, without announcing it.</summary>
     public void SeedEntryStateLocked(PlayerState player, BiomeKind spawnBiome)

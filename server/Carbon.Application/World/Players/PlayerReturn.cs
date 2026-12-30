@@ -2,7 +2,6 @@
 
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Application.World.Codex;
 using Carbon.Application.World.Core;
 
 namespace Carbon.Application.World.Players;
@@ -12,7 +11,7 @@ internal sealed class PlayerReturn(
     WorldEnvironmentState environment,
     IWorldClock clock,
     IWorldEnvironmentSink sink,
-    CodexSender codex)
+    ICodexResend codex)
 {
     /// <summary>Reads the sky. Under the world lock.</summary>
     public WorldEnvironmentSnapshot ReadSkyLocked() => environment.Snapshot(clock.CurrentTick);

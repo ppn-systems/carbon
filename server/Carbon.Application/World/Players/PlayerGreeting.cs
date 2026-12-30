@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Codex;
 using Carbon.Application.World.Quests;
 using Carbon.Application.World.Shrines;
 using Carbon.Maps.Biomes;
@@ -10,8 +9,8 @@ namespace Carbon.Application.World.Players;
 /// <summary>What the features of a world say to a player who has just been listed. Under the world lock.</summary>
 internal sealed class PlayerGreeting(
     IBountyArrivals bounties,
-    CodexSaver codexSaver,
-    CodexDiscoveries codex,
+    ICodexKeeping codexSaver,
+    ICodexDiscovery codex,
     QuestEntry quests,
     ShrineService shrines)
 {

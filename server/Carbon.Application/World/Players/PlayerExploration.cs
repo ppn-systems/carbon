@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Application.World.Codex;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Quests;
 using Carbon.Application.World.Replication;
@@ -16,7 +15,7 @@ namespace Carbon.Application.World.Players;
 internal sealed class PlayerExploration(
     WorldTraits traits,
     ChunkWorld2D chunkWorld,
-    CodexDiscoveries codex,
+    ICodexDiscovery codex,
     QuestGoals quests,
     WorldPopulation population,
     float tileSize)

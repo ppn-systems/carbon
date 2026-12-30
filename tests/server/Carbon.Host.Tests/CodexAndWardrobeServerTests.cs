@@ -2,6 +2,7 @@
 
 using System;
 using System.Threading.Tasks;
+using Carbon.Application.World.Players;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;

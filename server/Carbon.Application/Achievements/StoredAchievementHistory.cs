@@ -5,6 +5,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Codex;
+using Carbon.Application.World.Players;
 using Carbon.Creatures.Definitions;
 using Carbon.Progression.Achievements;
 

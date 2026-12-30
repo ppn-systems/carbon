@@ -20,7 +20,7 @@ internal sealed class CodexSaver(
     ICodexStore? store,
     CodexTransferCache cache,
     CodexLoader loader,
-    ILogger? logger)
+    ILogger? logger) : ICodexKeeping
 {
     // Characters whose snapshot in the cache this world still has to write, under gate.
     private readonly HashSet<Guid> _toWrite = [];

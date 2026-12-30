@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Maps.Biomes;
 
-namespace Carbon.Application.World.Codex;
+namespace Carbon.Application.World.Players;
 
 /// <summary>
 /// Encapsulated per-player Codex domain aggregate backed by pre-allocated fixed arrays
