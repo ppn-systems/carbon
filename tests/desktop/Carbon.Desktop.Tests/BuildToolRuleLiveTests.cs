@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Maps.Building;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Maps.Building.Construction;
 using Carbon.Desktop.Abstractions.World.Construction;
 using System;

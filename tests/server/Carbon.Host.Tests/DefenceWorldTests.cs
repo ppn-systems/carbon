@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World;
+using Carbon.Application.World.Grounds;
 using Carbon.Application.World.Players;
 using Carbon.Abstractions.Persistence;
 using System;
@@ -10,7 +11,6 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Adventures.Defence;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Application.World.Defence;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Containers;
 using Carbon.Items.Catalog;

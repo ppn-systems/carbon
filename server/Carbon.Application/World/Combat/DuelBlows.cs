@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Players;
 using Carbon.Progression.Characters;
 using Carbon.Simulation.ECS;

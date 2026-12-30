@@ -4,6 +4,7 @@ using Carbon.Application.World.Combat;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Death;
+using Carbon.Application.World.Defence;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Replication;

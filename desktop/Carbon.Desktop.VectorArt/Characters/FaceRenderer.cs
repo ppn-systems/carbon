@@ -60,7 +60,7 @@ internal static class FaceRenderer
         FaceBrush brush = new(batch, turn, head.Place(s_faceMiddle), turned.Place(s_faceMiddle), pixel);
 
         // #266: brows in a darkened hair colour, so light hair never merges with the eye whites.
-        ColorRgba browCol = HitFlash.Apply(Mix(hairMain, RigInk.Outline, 0.55f), hitFlash);
+        ColorRgba browCol = HitFlash.Apply(ColorRgba.MixKeepingAlpha(hairMain, RigInk.Outline, 0.55f), hitFlash);
         if (isSouth)
         {
             Vector2 leftEye = head.Place(new Vector2(-2.5f, -26.0f));
@@ -127,7 +127,8 @@ internal static class FaceRenderer
             int pw = w >= 4 ? w - 2 : w - 1;
             float pupilLeft = w >= 4 ? left + pixel : (lookX >= 0f ? left + pixel : left);
             shapes[0] = EyeShape.Rect(new Vector2(left, top), new Vector2(w * pixel, h * pixel), HitFlash.Apply(new ColorRgba(248, 250, 252, 255), hitFlash));
-            shapes[1] = EyeShape.Rect(new Vector2(pupilLeft, top), new Vector2(pw * pixel, h * pixel), HitFlash.Apply(Mix(iris, RigInk.Outline, 0.45f), hitFlash));
+            shapes[1] = EyeShape.Rect(new Vector2(pupilLeft, top), new Vector2(pw * pixel, h * pixel),
+                HitFlash.Apply(ColorRgba.MixKeepingAlpha(iris, RigInk.Outline, 0.45f), hitFlash));
             if (pw < 2 || h < 3)
             {
                 return 2;
@@ -225,10 +226,4 @@ internal static class FaceRenderer
     private static float Snap(float v, float pixel) => MathF.Round(v / pixel) * pixel;
 
     private static Vector2 Snap(Vector2 v, float pixel) => new(Snap(v.X, pixel), Snap(v.Y, pixel));
-
-    private static ColorRgba Mix(ColorRgba a, ColorRgba b, float t) => new(
-        (byte)(a.R + ((b.R - a.R) * t)),
-        (byte)(a.G + ((b.G - a.G) * t)),
-        (byte)(a.B + ((b.B - a.B) * t)),
-        a.A);
 }

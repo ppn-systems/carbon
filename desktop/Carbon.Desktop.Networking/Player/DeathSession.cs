@@ -7,7 +7,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Death;
 using Carbon.Contracts.Entities.Death.S2C;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 

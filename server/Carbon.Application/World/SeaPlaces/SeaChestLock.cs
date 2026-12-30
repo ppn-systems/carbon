@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Contracts.Maps.Building;
 using System;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Storage;
@@ -12,8 +13,12 @@ namespace Carbon.Application.World.SeaPlaces;
 /// the first fall, and shut again once those hours are over, until the guards fall again. The time of the fall is the
 /// chest's own fill time, saved with its chunk, so a restart changes nothing. Call under the world lock.
 /// </summary>
-internal sealed class SeaChestLock(ChestHalvesReader halves, WorldTables tables, TimeProvider time)
+internal sealed class SeaChestLock(ChestHalvesReader halves, WorldTables tables, TimeProvider time) : IChestLock
 {
+    /// <inheritdoc />
+    public StructureKind Seals => StructureKind.SeaChest;
+
+    /// <inheritdoc />
     public bool IsShut(int tileX, int tileY)
     {
         if (tables.Treasure?.Settings.SeaPlaces is not { } settings ||

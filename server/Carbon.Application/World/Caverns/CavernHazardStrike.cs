@@ -2,12 +2,12 @@
 
 using System;
 using System.Numerics;
-using Carbon.Application.World.Combat;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Death;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Replication;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Entities.Death;

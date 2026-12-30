@@ -56,17 +56,7 @@ internal static class NightVeil
 
         // A crescent: the moon, and the sky laid over part of it.
         batch.FillCircle(moon, 22f, s_moon.WithAlphaFactor(seen), segments: 40);
-        batch.FillCircle(moon + new Vector2(10f, -6f), 20f, Under(shade, glow), segments: 40);
-    }
-
-    // The sky's colour where the glow lies on it, so the hidden part of the moon does not show as a disc.
-    private static ColorRgba Under(ColorRgba sky, ColorRgba glow)
-    {
-        float part = glow.A / 255f;
-        return new ColorRgba(
-            (byte)(sky.R + ((glow.R - sky.R) * part)),
-            (byte)(sky.G + ((glow.G - sky.G) * part)),
-            (byte)(sky.B + ((glow.B - sky.B) * part)),
-            sky.A);
+        // The sky's colour where the glow lies on it, so the hidden part of the moon does not show as a disc.
+        batch.FillCircle(moon + new Vector2(10f, -6f), 20f, ColorRgba.MixKeepingAlpha(shade, glow, glow.A / 255f), segments: 40);
     }
 }

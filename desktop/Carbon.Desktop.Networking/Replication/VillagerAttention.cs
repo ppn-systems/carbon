@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Maps.Building;
 
 namespace Carbon.Desktop.Networking.Replication;

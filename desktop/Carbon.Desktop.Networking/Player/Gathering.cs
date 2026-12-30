@@ -4,7 +4,7 @@ using System;
 using System.Diagnostics;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Maps.Props;
 
 namespace Carbon.Desktop.Networking.Player;

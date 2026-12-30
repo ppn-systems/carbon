@@ -12,16 +12,18 @@ namespace Carbon.Desktop.Hud.Minimap.WorldMap;
 internal readonly struct WorldMapLayout
 {
     public const int PinIconCount = 5;
-    public const int LegendRowCount = 24;
     public const float LegendRowHeight = 16f;
     public const float StatusHeight = 26f;
 
-    private const int LegendColumnRows = (LegendRowCount + 1) / 2;
     private const float LegendColumnWidth = 150f;
 
     private const float ToolSize = 28f;
     private const float ToolGap = 4f;
     private const float FilterWidth = 68f;
+
+    public static int LegendRowCount => WorldMapLegend.RowCount;
+
+    private static int LegendColumnRows => (LegendRowCount + 1) / 2;
 
     public readonly RectangleF Window;
     public readonly RectangleF CloseButton;

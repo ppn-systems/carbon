@@ -149,7 +149,7 @@ public sealed class ForgeEnhancementVfx
     {
         byte after = this.Turned(this.PlayingOutcome);
         return this.PlayingOutcome == EnhancementOutcome.Success && after >= EnhancementTierStyles.MaxLevel
-            ? SmithMath.Blend(ForgePalette.Fire, EnhancementTierStyles.Get(after).Accent, SmithMath.Share(_timeline.Time, 0.2f, 0.6f))
+            ? ColorRgba.MixKeepingAlpha(ForgePalette.Fire, EnhancementTierStyles.Get(after).Accent, SmithMath.Share(_timeline.Time, 0.2f, 0.6f))
             : ForgePalette.Fire;
     }
 

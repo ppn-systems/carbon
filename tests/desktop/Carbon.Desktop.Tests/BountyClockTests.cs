@@ -3,8 +3,8 @@
 using System.Threading;
 using Carbon.Contracts.Maps.Environment.S2C;
 using Carbon.Desktop.Networking.Bounties;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Replication;
-using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.World;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;

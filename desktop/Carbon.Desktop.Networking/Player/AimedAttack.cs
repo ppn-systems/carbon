@@ -3,8 +3,7 @@
 using System;
 using System.Diagnostics;
 using System.Numerics;
-using Carbon.Desktop.Networking.Replication;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 
 namespace Carbon.Desktop.Networking.Player;
 

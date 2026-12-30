@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Application.World.Combat;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Creatures.Pets;
@@ -16,13 +15,13 @@ namespace Carbon.Application.World.Pets;
 internal sealed class PetBite
 {
     private readonly Entity[] _target = new Entity[1];
-    private readonly MonsterDamage _monsters;
+    private readonly IPetStrikes _monsters;
     private readonly WorldTables _tables;
     private readonly PetSlow _slow;
     private readonly IWorldClock _clock;
     private readonly ushort _tickRate;
 
-    public PetBite(MonsterDamage monsters, WorldTables tables, PetSlow slow, IWorldClock clock, ushort tickRate)
+    public PetBite(IPetStrikes monsters, WorldTables tables, PetSlow slow, IWorldClock clock, ushort tickRate)
     {
         _monsters = monsters;
         _tables = tables;

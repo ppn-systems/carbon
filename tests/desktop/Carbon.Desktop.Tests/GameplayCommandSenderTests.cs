@@ -12,7 +12,7 @@ using Carbon.Contracts.Items.Inventory.C2S;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Building.C2S;
 using Carbon.Contracts.Maps.Travel.C2S;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 using FluentAssertions;
 using Nalix.Abstractions.Networking.Datagrams;
 using Nalix.Abstractions.Networking.Packets;

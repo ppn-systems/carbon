@@ -27,7 +27,7 @@ internal sealed class OutpostParts
             built.Ground.ChunkWorld, built.Station.ChestContents, built.Ground.Players, tileSize);
         OutpostFreedNews news = new(
             built.Ground.Players, built.Ground.Simulation, built.Character.PlayerDeeds, built.Character.Chat, settings, tileSize);
-        OutpostFall fall = new(this.Garrisons, this.Spoils, built.Ground.ChunkWorld, built.Ground.Flusher, news);
+        OutpostFall fall = new(this.Garrisons, this.Spoils, built.Ground.ChunkWorld, built.Ground.DirtyChunks, news);
         this.Banners = new OutpostBanners(
             this.Garrisons, fall, built.Ground.ChunkWorld, built.Character.Chat, built.Ground.Clock, built.Dependencies.TickRate);
     }

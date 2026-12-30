@@ -1,8 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Death;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
+using Carbon.Application.World.Replication;
 using Carbon.Contracts.Entities.Death;
 using Carbon.Progression.Characters;
 using Carbon.Simulation.ECS;

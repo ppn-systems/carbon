@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Application.World.Acts;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.AI.Components;
 using Carbon.Combat.Statuses;

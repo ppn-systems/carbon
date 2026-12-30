@@ -31,7 +31,7 @@ internal static class BossArrival
     {
         float grown = ArrivalCurves.EaseOut(ArrivalCurves.Share(subject.Seconds, 0f, tell));
         float alpha = 1f - ArrivalCurves.Share(subject.Seconds, thump, thump + ThumpDustSeconds);
-        ColorRgba shadow = ArrivalCurves.Mix(subject.Ground.Colour, ArrivalCurves.Darken(subject.Ground.Colour, 0.72f), 0.75f);
+        ColorRgba shadow = ColorRgba.MixKeepingAlpha(subject.Ground.Colour, ArrivalCurves.Darken(subject.Ground.Colour, 0.72f), 0.75f);
         ArrivalCurves.DitheredPool(subject.Radius * 2f * grown * alpha, shadow, ref cells);
 
         if (subject.Seconds >= tell + 0.2f)

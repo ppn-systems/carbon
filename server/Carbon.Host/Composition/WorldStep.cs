@@ -2,11 +2,11 @@
 
 using Carbon.Abstractions.World;
 using System;
-using Carbon.Application.Chat;
 using Carbon.Application.Identity;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Application.World.Bounties;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Common.Sidecar;

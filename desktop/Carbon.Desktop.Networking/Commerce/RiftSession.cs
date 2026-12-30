@@ -8,7 +8,7 @@ using Carbon.Contracts.Adventures.Rifts.C2S;
 using Carbon.Contracts.Adventures.Rifts.S2C;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Rifts;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;
 using Nalix.SDK.Transport;

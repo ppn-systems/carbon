@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Application.World.Persistence;
+using Carbon.Application.World.Core;
 using Carbon.Maps.Landmarks.Outposts;
 using Carbon.Maps.Streaming;
 
@@ -12,7 +12,7 @@ internal sealed class OutpostFall(
     OutpostGarrisons garrisons,
     OutpostSpoils spoils,
     ChunkWorld2D chunkWorld,
-    WorldPersistenceFlusher flusher,
+    DirtyChunks unsaved,
     OutpostFreedNews news)
 {
     /// <summary>Frees the place, once.</summary>
@@ -38,7 +38,7 @@ internal sealed class OutpostFall(
         const int Reach = OutpostLayouts.Reach;
         foreach ((int dx, int dy) in (ReadOnlySpan<(int, int)>)[(-Reach, -Reach), (Reach, -Reach), (-Reach, Reach), (Reach, Reach)])
         {
-            flusher.MarkTileDirty(site.TileX + dx, site.TileY + dy);
+            unsaved.MarkTileDirty(site.TileX + dx, site.TileY + dy);
         }
     }
 }

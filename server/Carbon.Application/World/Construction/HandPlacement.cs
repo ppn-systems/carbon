@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Props;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Definitions;

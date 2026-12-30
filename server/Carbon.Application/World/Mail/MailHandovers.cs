@@ -7,7 +7,6 @@ using System.Numerics;
 using Carbon.Abstractions.Mail;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Needs;
-using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Items.Mail;
 using Carbon.Economy.Currency;

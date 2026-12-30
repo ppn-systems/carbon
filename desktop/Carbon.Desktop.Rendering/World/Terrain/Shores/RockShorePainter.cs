@@ -50,7 +50,7 @@ internal static class RockShorePainter
 
         // A bright rim along the far side of the top, the top over it, then the side that drops into the water and the
         // end that looks east.
-        ColorRgba rim = TerrainSurface.Lerp(rock.Lit, s_sun, 0.55f);
+        ColorRgba rim = ColorRgba.MixOpaque(rock.Lit, s_sun, 0.55f);
         brush.Strip(along + 1, length - 3, 1, 5, rim);
         brush.Strip(along + 3, length - 7, 1, 6, rim);
         brush.Strip(along, length, 1, 3, rock.Lit);

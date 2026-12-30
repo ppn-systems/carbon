@@ -4,6 +4,7 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Application.Social;
+using Carbon.Application.World.Core;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Notices;
 

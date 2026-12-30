@@ -24,9 +24,6 @@ public sealed class SpringSites : PlaceSites
     /// <summary>The least distance from the first spawn in tiles.</summary>
     public const int SpawnClearance = 200;
 
-    /// <summary>The least distance from a shrine, a balloon, a cave's mouth, an outpost, an inn and a lighthouse in tiles.</summary>
-    public const int SiteClearance = 48;
-
     private const int Margin = 80;
     private const int PadReach = 8;
     private const int SnowReach = 12;

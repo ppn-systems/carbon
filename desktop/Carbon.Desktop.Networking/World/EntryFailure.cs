@@ -3,7 +3,7 @@
 using System;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 using Nalix.SDK.Options;
 
 namespace Carbon.Desktop.Networking.World;

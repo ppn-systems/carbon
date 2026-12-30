@@ -7,6 +7,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.Bounties;
 using Carbon.Application.World;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Maps.Building;
@@ -71,7 +72,7 @@ internal sealed class BountyBoardFixture
 
     public RecordingOutboundSink Sink { get; } = new();
 
-    public Carbon.Application.World.Loot.GroundLootBook Loot => _world.LyingLoot;
+    public GroundLootBook Loot => _world.LyingLoot;
 
     public PlayerState Hero
     {

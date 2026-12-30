@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Application.World.Core;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Construction;
@@ -22,8 +23,8 @@ namespace Carbon.Application.World.Persistence;
 /// </summary>
 internal sealed class WorldPersistenceFlusher
 {
-    private readonly HashSet<long> _dirtyChunks = new();
     private readonly HashSet<long> _savingChunks = new();
+    private readonly HashSet<long> _dirtyChunks;
     private readonly BuildRights? _buildRights;
     private readonly ChunkWorld2D _chunkWorld;
     private readonly IChunkDeltaStore _chunkDeltaStore;
@@ -41,6 +42,7 @@ internal sealed class WorldPersistenceFlusher
         IBuildPermissionStore? buildPermissionStore,
         string worldId,
         WorldRowsSaver rows,
+        DirtyChunks unsaved,
         FarmPlotBook? farm = null,
         BuildRights? buildRights = null,
         CharacterWriteLedger? writes = null)
@@ -48,6 +50,7 @@ internal sealed class WorldPersistenceFlusher
         _writes = writes ?? new CharacterWriteLedger();
         _buildRights = buildRights;
         _farm = farm;
+        _dirtyChunks = (unsaved ?? throw new ArgumentNullException(nameof(unsaved))).Keys;
         _rows = rows ?? throw new ArgumentNullException(nameof(rows));
         _chunkWorld = chunkWorld ?? throw new ArgumentNullException(nameof(chunkWorld));
         _chunkDeltaStore = chunkDeltaStore ?? throw new ArgumentNullException(nameof(chunkDeltaStore));
@@ -55,9 +58,6 @@ internal sealed class WorldPersistenceFlusher
         _buildPermissionStore = buildPermissionStore;
         _worldId = worldId ?? throw new ArgumentNullException(nameof(worldId));
     }
-
-    /// <summary>Gets the packed keys of chunks changed since the last flush (shared with the services that edit chunks).</summary>
-    public HashSet<long> DirtyChunks => _dirtyChunks;
 
     /// <summary>Counts the changed chunks the store does not hold yet, those being saved included. Call under the world lock.</summary>
     public int CountUnsavedChunksLocked()
@@ -70,10 +70,6 @@ internal sealed class WorldPersistenceFlusher
 
         return count;
     }
-
-    /// <summary>Marks the chunk holding a tile for the next flush.</summary>
-    public void MarkTileDirty(int tileX, int tileY) =>
-        _ = _dirtyChunks.Add(Chunk2D.PackKey(Chunk2D.ToChunkCoord(tileX), Chunk2D.ToChunkCoord(tileY)));
 
     /// <summary>Moves every dirty row (with the characters <paramref name="characters"/> snapshots) into a new batch. Call under the world lock.</summary>
     public FlushBatch CollectLocked(

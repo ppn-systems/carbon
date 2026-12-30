@@ -9,7 +9,7 @@ using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Guilds.C2S;
 using Carbon.Contracts.Social.Guilds.S2C;
 using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 

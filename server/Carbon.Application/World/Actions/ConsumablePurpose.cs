@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Application.World.Combat;
 using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;

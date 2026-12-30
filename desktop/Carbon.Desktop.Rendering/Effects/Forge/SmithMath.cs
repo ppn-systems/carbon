@@ -20,15 +20,5 @@ internal static class SmithMath
 
     public static float EaseOut(float x) => 1f - ((1f - x) * (1f - x));
 
-    public static ColorRgba Blend(ColorRgba from, ColorRgba to, float share)
-    {
-        float k = Math.Clamp(share, 0f, 1f);
-        return new ColorRgba(
-            (byte)(from.R + ((to.R - from.R) * k)),
-            (byte)(from.G + ((to.G - from.G) * k)),
-            (byte)(from.B + ((to.B - from.B) * k)),
-            from.A);
-    }
-
     public static ColorRgba Fade(ColorRgba color, float alpha) => color.WithAlpha((byte)(color.A * Math.Clamp(alpha, 0f, 1f)));
 }

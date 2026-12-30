@@ -25,9 +25,9 @@ internal readonly struct HeatShade : ICellShade
         float reach = _heat * (cells.MaxDepth + 2.5f);
         float here = reach - (cells.DepthAt(column, row) - 1);
         return here <= 0f ? color
-            : here < 1f ? SmithMath.Blend(color, ForgePalette.EmberDeep, 0.85f)
-            : here < 2.2f ? SmithMath.Blend(color, ForgePalette.Ember, 0.92f)
-            : here < 3.6f ? SmithMath.Blend(color, ForgePalette.Fire, 0.95f)
-            : SmithMath.Blend(color, ForgePalette.FireCore, 0.95f);
+            : here < 1f ? ColorRgba.MixKeepingAlpha(color, ForgePalette.EmberDeep, 0.85f)
+            : here < 2.2f ? ColorRgba.MixKeepingAlpha(color, ForgePalette.Ember, 0.92f)
+            : here < 3.6f ? ColorRgba.MixKeepingAlpha(color, ForgePalette.Fire, 0.95f)
+            : ColorRgba.MixKeepingAlpha(color, ForgePalette.FireCore, 0.95f);
     }
 }

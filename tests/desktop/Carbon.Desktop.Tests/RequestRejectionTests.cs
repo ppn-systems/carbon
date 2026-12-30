@@ -2,6 +2,7 @@
 
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Player;
 using System.Collections.Generic;
 using System;

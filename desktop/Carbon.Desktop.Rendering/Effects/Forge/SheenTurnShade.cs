@@ -34,7 +34,7 @@ internal readonly struct SheenTurnShade : ICellShade
 
         ColorRgba turned = _new.KindAt(column, row) == CellKind.Empty ? color : _new.ColorAt(column, row);
         return behind < 3f && kind == CellKind.Body
-            ? SmithMath.Blend(turned, ForgePalette.GoldPale, behind < 1.5f ? 0.9f : 0.5f)
+            ? ColorRgba.MixKeepingAlpha(turned, ForgePalette.GoldPale, behind < 1.5f ? 0.9f : 0.5f)
             : turned;
     }
 }

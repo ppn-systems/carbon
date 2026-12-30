@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.World.Construction;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;

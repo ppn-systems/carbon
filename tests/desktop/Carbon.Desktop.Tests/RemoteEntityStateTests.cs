@@ -9,7 +9,7 @@ using Carbon.Contracts.Entities.Attacks.S2C;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Networking.Replication;
+using Carbon.Desktop.Networking.Core;
 
 namespace Carbon.Desktop.Tests;
 
