@@ -96,7 +96,7 @@ public sealed class SocialServiceTests
     [Fact]
     public async Task FriendRequest_WhenAListIsFull_IsRefused()
     {
-        Carbon.Application.Social.SocialStores store = TestWorld.EphemeralDatabase.Social;
+        SocialStores store = TestWorld.EphemeralDatabase.Social;
         Guid annId = Guid.NewGuid();
         for (int i = 0; i < SocialLimits.MaxFriends; i++)
         {
@@ -251,7 +251,7 @@ public sealed class SocialServiceTests
     [Fact]
     public async Task GuildInvite_WhenTheGuildIsFull_IsRefused()
     {
-        Carbon.Application.Social.SocialStores store = TestWorld.EphemeralDatabase.Social;
+        SocialStores store = TestWorld.EphemeralDatabase.Social;
         Guid annId = Guid.NewGuid();
         List<GuildMember> members = [new(annId, "Ann", GuildRank.Leader)];
         for (int i = 1; i < SocialLimits.MaxGuildMembers; i++)
@@ -702,7 +702,7 @@ public sealed class SocialServiceTests
         private readonly CarbonDatabase? _ownedDatabase;
         private readonly Dictionary<ulong, (Guid Id, string Name)> _players = [];
 
-        private Harness(SocialRules rules, Carbon.Application.Social.SocialStores store, CarbonDatabase? ownedDatabase, long cost, Guid annId, Guid bobId, Guid cidId, ILogger? logger, CharacterStore? characters)
+        private Harness(SocialRules rules, SocialStores store, CarbonDatabase? ownedDatabase, long cost, Guid annId, Guid bobId, Guid cidId, ILogger? logger, CharacterStore? characters)
         {
             _ownedDatabase = ownedDatabase;
             this.Store = store;
@@ -718,7 +718,7 @@ public sealed class SocialServiceTests
             this.Enter(Cid);
         }
 
-        public Carbon.Application.Social.SocialStores Store { get; }
+        public SocialStores Store { get; }
 
         public RecordingChatSink ChatSink { get; } = new();
 
@@ -734,7 +734,7 @@ public sealed class SocialServiceTests
 
         public SocialParts Social { get; }
 
-        public static Harness Create(SocialRules? rules = null, Carbon.Application.Social.SocialStores? store = null, long cost = 0, Guid? annId = null, Guid? bobId = null, Guid? cidId = null, ILogger? logger = null, CharacterStore? characters = null)
+        public static Harness Create(SocialRules? rules = null, SocialStores? store = null, long cost = 0, Guid? annId = null, Guid? bobId = null, Guid? cidId = null, ILogger? logger = null, CharacterStore? characters = null)
         {
             CarbonDatabase? owned = store is null ? CarbonDatabase.CreateInMemory() : null;
             return new(rules ?? new SocialRules(), store ?? owned!.Social, owned, cost, annId ?? Guid.NewGuid(), bobId ?? Guid.NewGuid(), cidId ?? Guid.NewGuid(), logger, characters);

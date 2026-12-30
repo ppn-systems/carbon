@@ -247,7 +247,7 @@ public sealed class QuestRuleTests
         CharacterRecord hero = QuestWorldFixture.NewHero(s_economy, 0, 0, QuestWorldFixture.QuestAt(2)) with { AccountId = account };
         (await characters.TryCreateAsync(hero).ConfigureAwait(true)).Should().BeTrue();
 
-        QuestWorldFixture first = new(hero, characters: characters);
+        QuestWorldFixture first = new(hero, characters: characters, worldRows: stores.WorldRows);
         first.Kill(101);
         first.Kill(101);
         first.World.TryTrackQuest(Conn, tracked: false).Should().Be(OpStatus.Ok);
@@ -255,7 +255,7 @@ public sealed class QuestRuleTests
         CharacterRecord saved = (await characters.FindByIdAsync(hero.Id).ConfigureAwait(true))!;
         saved.Quest.Should().Be(QuestWorldFixture.QuestAt(2, progress: 2L, hidden: true));
 
-        QuestWorldFixture second = new(saved, characters: characters);
+        QuestWorldFixture second = new(saved, characters: characters, worldRows: stores.WorldRows);
         for (int i = 0; i < 3; i++)
         {
             second.Kill(101);
@@ -266,7 +266,7 @@ public sealed class QuestRuleTests
         CharacterRecord paid = (await characters.FindByIdAsync(hero.Id).ConfigureAwait(true))!;
         paid.Quest.Should().Be(QuestWorldFixture.QuestAt(3, accepted: false, hidden: true));
 
-        QuestWorldFixture third = new(paid, characters: characters);
+        QuestWorldFixture third = new(paid, characters: characters, worldRows: stores.WorldRows);
         third.World.TryTurnInQuest(Conn, 0UL).Should().Be(OpStatus.NotFound);
         third.Hero.Wallet.Gold.Should().Be(paid.Gold);
     }

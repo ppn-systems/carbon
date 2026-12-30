@@ -41,22 +41,11 @@ public sealed class SingleplayerHostAuthTests
     [Fact]
     public async Task Singleplayer_AutoProvisionsLocalAccountOnFirstLoginAndReusesOnSecond()
     {
-        AccountRecord? stored = null;
-        AccountStore accounts = TestWorld.EphemeralDatabase.Accounts;
-        accounts.FindByUsernameAsync("LOCAL", Arg.Any<CancellationToken>())
-            .Returns(_ => Task.FromResult(stored));
-        accounts.FindStoredByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult(stored));
-        accounts.TryCreateAsync(Arg.Any<AccountRecord>(), Arg.Any<CancellationToken>())
-            .Returns(call =>
-            {
-                stored = call.Arg<AccountRecord>();
-                return Task.FromResult(true);
-            });
-
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
         using TestAccounts auth = new(
-            accounts,
-            TestWorld.EphemeralDatabase.Characters,
-            Substitute.For<IPasswordHasher>(),
+            db.Accounts,
+            db.Characters,
+            new Carbon.Host.Security.Pbkdf2PasswordHasher(),
             door: new WorldDoor(localWorld: true),
             secret: EphemeralSecret);
 
@@ -67,6 +56,7 @@ public sealed class SingleplayerHostAuthTests
         first.AccountId.Should().NotBeEmpty();
         second.Status.Should().Be(AuthStatus.Ok);
         second.AccountId.Should().Be(first.AccountId);
+        AccountRecord? stored = await db.Accounts.FindByUsernameAsync("LOCAL").ConfigureAwait(true);
         stored.Should().NotBeNull();
         stored!.Username.Should().Be("local");
     }
@@ -77,18 +67,18 @@ public sealed class SingleplayerHostAuthTests
     [InlineData("", EphemeralSecret)]
     public async Task Singleplayer_RejectsWrongSecretOrUsername(string username, string secret)
     {
-        AccountStore accounts = TestWorld.EphemeralDatabase.Accounts;
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
         using TestAccounts auth = new(
-            accounts,
-            TestWorld.EphemeralDatabase.Characters,
-            Substitute.For<IPasswordHasher>(),
+            db.Accounts,
+            db.Characters,
+            new Carbon.Host.Security.Pbkdf2PasswordHasher(),
             door: new WorldDoor(localWorld: true),
             secret: EphemeralSecret);
 
         AuthOutcome outcome = await auth.SignIn.LoginAsync(username, secret, WireProtocol.Version, "127.0.0.1").ConfigureAwait(true);
 
         outcome.Status.Should().Be(AuthStatus.InvalidCredentials);
-        await accounts.DidNotReceiveWithAnyArgs().TryCreateAsync(default!, default).ConfigureAwait(true);
+        (await db.Accounts.FindByUsernameAsync("LOCAL").ConfigureAwait(true)).Should().BeNull();
     }
 
     [Fact]
@@ -262,20 +252,11 @@ public sealed class SingleplayerHostAuthTests
     public async Task Singleplayer_SupportsSecretsOver256Bytes()
     {
         string longSecret = new('K', 320);
-        AccountRecord? stored = null;
-        AccountStore accounts = TestWorld.EphemeralDatabase.Accounts;
-        accounts.FindByUsernameAsync("LOCAL", Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult(stored));
-        accounts.FindStoredByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => Task.FromResult(stored));
-        accounts.TryCreateAsync(Arg.Any<AccountRecord>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            stored = call.Arg<AccountRecord>();
-            return Task.FromResult(true);
-        });
-
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
         using TestAccounts auth = new(
-            accounts,
-            TestWorld.EphemeralDatabase.Characters,
-            Substitute.For<IPasswordHasher>(),
+            db.Accounts,
+            db.Characters,
+            new Carbon.Host.Security.Pbkdf2PasswordHasher(),
             door: new WorldDoor(localWorld: true),
             secret: longSecret);
 
