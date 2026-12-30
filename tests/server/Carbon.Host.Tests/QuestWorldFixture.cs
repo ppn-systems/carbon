@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Application.World.Core;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Creatures.Definitions;
 using Carbon.Abstractions.Persistence;

@@ -4,12 +4,14 @@ using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.Persistence;
 
+using Carbon.Application.World.Players;
+
 namespace Carbon.Application.World.Persistence;
 
 /// <summary>
 /// Who exchanged items with something saved apart from their bag, and whether that is saved yet. Call under the world lock.
 /// </summary>
-internal sealed class CharacterExchanges
+internal sealed class CharacterExchanges : IExchangeMarks
 {
     /// <summary>Characters that traded and are not yet part of a save batch with their partner (ADR-059 D4).</summary>
     private readonly HashSet<Guid> _traded = [];

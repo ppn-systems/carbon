@@ -5,6 +5,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
+using Carbon.Application.World.Core;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
@@ -23,6 +24,7 @@ using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Creatures;
 using Carbon.Items.Catalog;
+using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
@@ -42,16 +44,11 @@ namespace Carbon.Application.World;
 /// </summary>
 public sealed class AuthoritativeWorld
 {
-    /// <summary>Chunks streamed around each player, on each axis (the client requests the same ring).</summary>
-    internal const int StreamChunkRadius = 2;
-
     /// <summary>
     /// Chunks around its own chunk a player may request, on each axis (audit SA-10): the stream radius plus one chunk of
     /// slack for the client's predicted position and requests in flight across a chunk boundary or a teleport.
     /// </summary>
-    internal const int ChunkRequestReach = StreamChunkRadius + 1;
-
-    internal const float DefaultEntityRadius = 7f;
+    internal const int ChunkRequestReach = WorldDefaults.StreamChunkRadius + 1;
 
     private readonly Lock _gate = new();
 
@@ -341,8 +338,8 @@ public sealed class AuthoritativeWorld
     public byte GetZoneTier(float positionX, float positionY) =>
         WorldProgression.GetZoneTier(
             this.WorldSeed,
-            (int)MathF.Floor(positionX / this.TileSize),
-            (int)MathF.Floor(positionY / this.TileSize));
+            TileSpace.TileOf(positionX, this.TileSize),
+            TileSpace.TileOf(positionY, this.TileSize));
 
     /// <summary>Gets the doors a stopping server closes.</summary>
     internal ShutdownDoors Doors => _parts.ShutdownDoors;
@@ -645,9 +642,7 @@ public sealed class AuthoritativeWorld
     public bool IsRiftWorld => _parts.Traits.IsRift;
 
     /// <summary>Gets the world spawn tile coordinate.</summary>
-    public (int TileX, int TileY) SpawnTile => (
-        (int)MathF.Floor(_parts.ChunkWorld.SpawnWorldPosition.X / this.TileSize),
-        (int)MathF.Floor(_parts.ChunkWorld.SpawnWorldPosition.Y / this.TileSize));
+    public (int TileX, int TileY) SpawnTile => TileSpace.TileOf(_parts.ChunkWorld.SpawnWorldPosition, this.TileSize);
 
     /// <inheritdoc cref="Construction.BuildRightsRequests.Load"/>
     public void LoadBuildPermissions(IReadOnlyList<(ulong OwnerId, ulong GuestId)> grants) => _parts.BuildRightsRequests.Load(grants);

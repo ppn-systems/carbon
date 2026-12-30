@@ -3,8 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.World.Duels;
-using Carbon.Application.World.FastTravel;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Players;
@@ -12,8 +10,8 @@ namespace Carbon.Application.World.Players;
 /// <summary>Takes a player out of this world into another one, with their record (ADR-050). Call under the world lock.</summary>
 internal sealed class PlayerTransferExit(
     PlayerRegistry players,
-    TravelRules travel,
-    DuelService duels,
+    IRecordHolds travel,
+    IDuelExits duels,
     WorldSimulation simulation,
     PlayerDepartureService departure,
     DepartureRecord record,

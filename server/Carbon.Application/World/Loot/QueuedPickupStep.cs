@@ -12,7 +12,7 @@ namespace Carbon.Application.World.Loot;
 
 /// <summary>The ground loot a player asks for, and the step that picks it up.</summary>
 internal sealed class QueuedPickupStep(
-    GroundLootPickupService lootPickup, PlayerActs acts, WorldSimulation simulation, Lock gate, PlayerRegistry players)
+    GroundLootPickupService lootPickup, PlayerActs acts, WorldSimulation simulation, Lock gate, PlayerRegistry players) : IQueuedPickups
 {
     /// <summary>Keeps what a living player wants to pick up until the next tick.</summary>
     public OpStatus Wish(ulong connectionId, ulong lootNetworkId)

@@ -44,8 +44,7 @@ internal sealed class VillagePopulation
     /// <summary>Peoples the loaded chunks within <paramref name="radius"/> chunks of a position.</summary>
     public void PopulateAround(Vector2 worldCenter, int radius)
     {
-        int centerCx = Chunk2D.ToChunkCoord((int)MathF.Floor(worldCenter.X / _tileSize));
-        int centerCy = Chunk2D.ToChunkCoord((int)MathF.Floor(worldCenter.Y / _tileSize));
+        (int centerCx, int centerCy) = TileSpace.ChunkOf(worldCenter, _tileSize);
 
         for (int dy = -radius; dy <= radius; dy++)
         {

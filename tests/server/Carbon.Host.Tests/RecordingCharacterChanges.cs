@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 
 namespace Carbon.Host.Tests;

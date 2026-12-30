@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Application.World.Caverns;
-using Carbon.Application.World.Loot;
 
 namespace Carbon.Application.World.Players;
 
@@ -16,8 +14,8 @@ internal sealed class PlayerPreparationStep(
     WornGear gear,
     PlayerMovementStep movement,
     PlayerRecovery recovery,
-    CavernHazardStep cavernHazards,
-    QueuedPickupStep pickups)
+    ICavernHazards cavernHazards,
+    IQueuedPickups pickups)
 {
     /// <summary>Readies the players one by one.</summary>
     public void StepLocked(float dt)

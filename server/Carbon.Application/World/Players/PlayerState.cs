@@ -1,15 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Acts;
 using System;
 using System.Numerics;
-using Carbon.Application.World.Pets;
 using Carbon.Creatures.Pets;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Codex;
-using Carbon.Application.World.Construction;
-using Carbon.Application.World.Fishing;
 using Carbon.Contracts.Maps.Days;
 using Carbon.Contracts.Entities.Vitals;
 using Carbon.Economy.Currency;
@@ -56,13 +51,13 @@ internal sealed class PlayerState
     public CharacterShrines Shrines { get; set; }
 
     /// <summary>Gets or sets the prayer in progress, or <see langword="null"/>.</summary>
-    public Shrines.ShrinePrayer? Prayer { get; set; }
+    public Players.ShrinePrayer? Prayer { get; set; }
 
     /// <summary>Gets or sets the soak in a hot spring being counted (ADR-213), or <see langword="null"/>.</summary>
-    public Springs.SpringSoak? Soak { get; set; }
+    public SpringSoak? Soak { get; set; }
 
     /// <summary>Gets or sets the journey being prepared (ADR-187), or <see langword="null"/>.</summary>
-    public FastTravel.PreparingJourney? Journey { get; set; }
+    public Players.PreparingJourney? Journey { get; set; }
 
     public InventoryContainer Inventory { get; }
 
@@ -133,7 +128,7 @@ internal sealed class PlayerState
     public bool MustLeaveAtOnce { get; set; }
 
     /// <summary>Gets or sets this player's place in a bout, a duel (ADR-084) or a guild war (ADR-097); <see langword="null"/> otherwise.</summary>
-    public Bouts.BoutFighter? Bout { get; set; }
+    public Players.BoutFighter? Bout { get; set; }
 
     /// <summary>Gets or sets the earliest tick at which a subterranean floor trap may next trigger on this player (ADR-077).</summary>
     public long NextTrapTriggerTick { get; set; }
@@ -274,7 +269,7 @@ internal sealed class PlayerState
     public ulong DozedSinceTick { get; set; }
 
     /// <summary>Gets or sets what was last told of this player's rest (ADR-206 D4).</summary>
-    public Needs.ToldRest ToldRest { get; set; }
+    public Players.ToldRest ToldRest { get; set; }
 
     /// <summary>Gets or sets the anchor of the bed slept in; meaningless unless sleeping.</summary>
     public int RestBedTileX { get; set; }

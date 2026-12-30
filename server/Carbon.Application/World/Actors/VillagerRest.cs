@@ -48,10 +48,8 @@ internal sealed class VillagerRest
             }
 
             Vector2 position = entities.GetTransform(villager).Position;
-            bool loaded = _chunkWorld.Chunks.TryGet(
-                Chunk2D.ToChunkCoord((int)MathF.Floor(position.X / _tileSize)),
-                Chunk2D.ToChunkCoord((int)MathF.Floor(position.Y / _tileSize)),
-                out _);
+            (int chunkX, int chunkY) = TileSpace.ChunkOf(position, _tileSize);
+            bool loaded = _chunkWorld.Chunks.TryGet(chunkX, chunkY, out _);
             if (loaded == !entities.HasComponent<Dormant>(villager))
             {
                 continue;

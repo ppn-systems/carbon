@@ -13,7 +13,7 @@ namespace Carbon.Application.World.Construction;
 /// whenever the work at hand ends the next frame is taken up, and a builder who goes leaves none behind. Called only
 /// under the world lock.
 /// </summary>
-internal sealed class BuildOrders(ConstructionEngine building, ConstructionFeed feed, PlayerRegistry players)
+internal sealed class BuildOrders(ConstructionEngine building, ConstructionFeed feed, PlayerRegistry players) : IBuildEnd
 {
     /// <summary>
     /// Gets whether an order for the work on <paramref name="anchorX"/>, <paramref name="anchorY"/> fits: it does unless

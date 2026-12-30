@@ -13,7 +13,7 @@ using System.Threading;
 namespace Carbon.Application.World.Codex;
 
 /// <summary>What a player is sent about their codex (ADR-079): the whole of it, and each step of progress.</summary>
-internal sealed class CodexSender(Lock gate, ICodexOutboundSink sink, OutboundTickBuffer outbound, CodexCatalogMetadata metadata)
+internal sealed class CodexSender(Lock gate, ICodexOutboundSink sink, OutboundTickBuffer outbound, CodexCatalogMetadata metadata) : ICodexResend
 {
     /// <summary>Sends the codex of a player a new connection took over (ADR-124 D6); a load under way sends it itself.</summary>
     public void Resend(PlayerState player)

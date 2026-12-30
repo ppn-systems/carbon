@@ -107,8 +107,7 @@ internal sealed class WorldRaycast
     private bool CastTiles<TBarrier>(in Ray2D ray, ref TBarrier barrier, ref RaycastHit2D bestHit, ref float bestDist)
         where TBarrier : struct, IRayBarrier, allows ref struct
     {
-        int tx = (int)MathF.Floor(ray.Origin.X / _tileSize);
-        int ty = (int)MathF.Floor(ray.Origin.Y / _tileSize);
+        (int tx, int ty) = TileSpace.TileOf(ray.Origin, _tileSize);
         int prevTx = tx;
         int prevTy = ty;
 

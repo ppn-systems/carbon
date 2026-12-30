@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Application.World.Admin;
+using Carbon.Application.World.Core;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Players;

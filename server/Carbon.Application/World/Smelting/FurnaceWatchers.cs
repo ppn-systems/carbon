@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Application.World.Core;
 using Carbon.Maps.Data;
 using System.Collections.Generic;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
@@ -25,7 +25,7 @@ internal sealed class FurnaceWatchers(
     BurningFurnaces burning,
     WorldTables tables,
     OutboundTickBuffer outbound,
-    ushort tickRate)
+    ushort tickRate) : IContainerViews
 {
     private readonly FurnaceReach _reach = reach ?? throw new ArgumentNullException(nameof(reach));
     private readonly FurnaceTiles _tiles = tiles ?? throw new ArgumentNullException(nameof(tiles));

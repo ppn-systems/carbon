@@ -3,11 +3,12 @@
 using System;
 using System.Numerics;
 using Carbon.Application.World.Commands;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Maps.Data;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Acts;
@@ -117,5 +118,5 @@ internal sealed class PlayerActs
         return slot < state.Inventory.Capacity ? (ushort)state.Inventory.GetSlot(slot).ItemId : (ushort)0;
     }
 
-    private Vector2 CentreOf(int tileX, int tileY) => new((tileX + 0.5f) * _tileSize, (tileY + 0.5f) * _tileSize);
+    private Vector2 CentreOf(int tileX, int tileY) => TileSpace.Middle(tileX, tileY, _tileSize);
 }

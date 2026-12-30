@@ -6,6 +6,8 @@ using Carbon.Contracts.Social.Notices;
 using Carbon.Economy.Trading;
 using Carbon.Primitives.Time;
 
+using Carbon.Application.World.Players;
+
 namespace Carbon.Application.World.PlayerTrade;
 
 /// <summary>
@@ -13,7 +15,7 @@ namespace Carbon.Application.World.PlayerTrade;
 /// in at most one. Only touched under the world lock.
 /// </summary>
 /// <param name="tickRate">World ticks per second.</param>
-internal sealed class PlayerTradeTable(ushort tickRate)
+internal sealed class PlayerTradeTable(ushort tickRate) : ITradeLocks
 {
     /// <summary>Seconds a request waits for an answer.</summary>
     public const int RequestTimeoutSeconds = OfferLifetimes.TradeSeconds;
@@ -93,4 +95,6 @@ internal sealed class PlayerTradeTable(ushort tickRate)
             _ = map.Remove(connectionId);
         }
     }
+
+    bool ITradeLocks.IsTrading(ulong connectionId) => this.TryGet(connectionId, out _);
 }

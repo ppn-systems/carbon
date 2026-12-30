@@ -2,6 +2,7 @@
 
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Construction;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.StatusEffects;
@@ -62,11 +63,11 @@ internal sealed class CreatureParts
 
     internal GroundLootService GroundLoot { get; }
 
-    internal Hosting.Late<Combat.MonsterStrikes> LateStrikes { get; }
+    internal Core.Late<Combat.MonsterStrikes> LateStrikes { get; }
 
-    internal Hosting.Late<AoiReplicator> LateReplication { get; }
+    internal Core.Late<AoiReplicator> LateReplication { get; }
 
-    internal Hosting.Late<StatusEffectService> LateStatuses { get; }
+    internal Core.Late<StatusEffectService> LateStatuses { get; }
 
     internal FrozenDictionary<ushort, string> MonsterIdByArchetype { get; }
 

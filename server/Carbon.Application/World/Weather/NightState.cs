@@ -1,8 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Creatures;
+
+using Carbon.Application.World.Players;
 
 namespace Carbon.Application.World.Weather;
 
@@ -14,7 +16,7 @@ internal sealed class NightState(
     CreatureSystems creatures,
     WorldLifecycleEventBuffer lifecycleEvents,
     string worldId,
-    Func<bool> hasObserver)
+    Func<bool> hasObserver) : INightHours
 {
     /// <summary>Gets whether it is night, as the monsters see it.</summary>
     public bool IsNight => creatures.Spawner.IsNight;

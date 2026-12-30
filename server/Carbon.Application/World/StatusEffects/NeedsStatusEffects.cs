@@ -9,13 +9,15 @@ using Carbon.Simulation.World;
 using Carbon.Survival.Components;
 using Carbon.Survival.Config;
 
+using Carbon.Application.World.Players;
+
 namespace Carbon.Application.World.StatusEffects;
 
 /// <summary>
 /// The effects that are not applied but follow from the needs (ADR-029 D2): hungry, starving, tired and well fed. They
 /// have no timer and are never in a buffer. Called only from inside the world lock.
 /// </summary>
-internal sealed class NeedsStatusEffects(WorldSimulation simulation, StatusEffectService statusEffects)
+internal sealed class NeedsStatusEffects(WorldSimulation simulation, StatusEffectService statusEffects) : INeedsEffects
 {
     /// <summary>Gets the health regeneration multiplier of the well-fed buff, 1 without it.</summary>
     public float HealthRegenMultiplier(Entity entity, NeedsConfig needsConfig) =>

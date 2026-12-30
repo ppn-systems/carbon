@@ -1,14 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using System;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Needs;
-using Carbon.Application.World.Persistence;
-using Carbon.Application.World.Progression;
-using Carbon.Application.World.StatusEffects;
 using Carbon.Economy.Config;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
@@ -18,7 +14,6 @@ using Carbon.Progression.Characters;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
-using Carbon.Application.World.Replication;
 
 namespace Carbon.Application.World.Players;
 
@@ -33,9 +28,9 @@ internal sealed class PlayerEntryService
     private readonly WorldSimulation _simulation;
     private readonly WorldTables _tables;
     private readonly DerivedStats _derived;
-    private readonly NeedsService _needs;
-    private readonly StatusEffectService _statusEffects;
-    private readonly BagReplicator _replicator;
+    private readonly IBodyNeeds _needs;
+    private readonly IStatusBoard _statusEffects;
+    private readonly IBagUpdates _replicator;
 
     /// <summary>Initializes a new instance of the <see cref="PlayerEntryService"/> class.</summary>
     /// <param name="simulation">World simulation (the player entity's health and needs).</param>
@@ -48,9 +43,9 @@ internal sealed class PlayerEntryService
         WorldSimulation simulation,
         WorldTables tables,
         DerivedStats derived,
-        NeedsService needs,
-        StatusEffectService statusEffects,
-        BagReplicator replicator)
+        IBodyNeeds needs,
+        IStatusBoard statusEffects,
+        IBagUpdates replicator)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));
@@ -139,7 +134,7 @@ internal sealed class PlayerEntryService
             Power = startPower,
             Potential = character.Potential,
             Stats = stats,
-            BlindnessWard = StatusEffects.StatusDurationWard.ResolveBlindnessReduction(inventory, selectedSlot, itemRules.Items),
+            BlindnessWard = Players.StatusDurationWard.ResolveBlindnessReduction(inventory, selectedSlot, itemRules.Items),
             CurrentMana = startMana,
             CurrentStamina = startStamina,
             IsStatsDirty = true,

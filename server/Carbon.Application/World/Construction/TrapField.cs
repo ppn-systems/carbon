@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 
 namespace Carbon.Application.World.Construction;
 
@@ -17,9 +17,7 @@ internal sealed class TrapField(BuildingGrid buildings, StructureCatalog catalog
     /// <summary>Gets the whole trap under a world position: its tile and its damage.</summary>
     public bool TryGetAt(Vector2 position, out int tileX, out int tileY, out float damage)
     {
-        float invTile = 1f / tileSize;
-        tileX = (int)MathF.Floor(position.X * invTile);
-        tileY = (int)MathF.Floor(position.Y * invTile);
+        (tileX, tileY) = TileSpace.TileOf(position, tileSize);
         if (buildings.TryGetStructure(tileX, tileY, out StructureTile tile) &&
             tile.IsOccupied &&
             !tile.IsDestroyed &&

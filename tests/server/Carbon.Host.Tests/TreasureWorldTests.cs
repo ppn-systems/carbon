@@ -22,7 +22,6 @@ using Carbon.Application.World;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Statuses;
-using Carbon.Application.World.Treasure;
 using Carbon.Creatures;
 using Carbon.Economy;
 using Carbon.Creatures.Scaling;

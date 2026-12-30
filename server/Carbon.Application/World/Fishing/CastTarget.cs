@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Maps.Data;
 using Carbon.Physics.Raycast;
-using System;
 using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Fishing;
@@ -17,7 +17,7 @@ internal sealed class CastTarget(ChunkWorld2D chunkWorld, float tileSize)
     /// <summary>The answer to a cast from <paramref name="from"/> at this tile.</summary>
     public OpStatus JudgeLocked(FishingTable table, Vector2 from, int tileX, int tileY)
     {
-        Vector2 target = new((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize);
+        Vector2 target = TileSpace.Middle(tileX, tileY, tileSize);
         if (!table.IsInReach(from, target, tileSize))
         {
             return OpStatus.OutOfRange;
@@ -34,5 +34,5 @@ internal sealed class CastTarget(ChunkWorld2D chunkWorld, float tileSize)
 
     /// <summary>The biome under the fisher's feet, which decides what can bite.</summary>
     public BiomeKind BiomeUnder(Vector2 position) =>
-        chunkWorld.Chunks.LoadTile((int)MathF.Floor(position.X / tileSize), (int)MathF.Floor(position.Y / tileSize)).Biome;
+        chunkWorld.Chunks.LoadTile(TileSpace.TileOf(position.X, tileSize), TileSpace.TileOf(position.Y, tileSize)).Biome;
 }

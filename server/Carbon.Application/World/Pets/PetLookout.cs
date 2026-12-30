@@ -1,7 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
+using Carbon.Application.World.Players;
+using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Creatures.Pets;
@@ -70,8 +71,7 @@ internal sealed class PetLookout
 
     private Vector2? NearestOre(Vector2 from)
     {
-        int centerX = (int)MathF.Floor(from.X / _tileSize);
-        int centerY = (int)MathF.Floor(from.Y / _tileSize);
+        (int centerX, int centerY) = TileSpace.TileOf(from, _tileSize);
         Vector2? best = null;
         int bestSq = int.MaxValue;
         for (int dy = -PetHabits.ProspectTiles; dy <= PetHabits.ProspectTiles; dy++)
@@ -82,7 +82,7 @@ internal sealed class PetLookout
                 if (distanceSq < bestSq && _chunkWorld.Props.TryPeekPropAt(centerX + dx, centerY + dy, out MapProp prop) && IsOre(prop.Type))
                 {
                     bestSq = distanceSq;
-                    best = new Vector2((centerX + dx + 0.5f) * _tileSize, (centerY + dy + 0.5f) * _tileSize);
+                    best = TileSpace.Middle(centerX + dx, centerY + dy, _tileSize);
                 }
             }
         }

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+
 namespace Carbon.Application.World.Hosting.Composition;
 
 /// <summary>Takes the parts out of the areas that made them.</summary>

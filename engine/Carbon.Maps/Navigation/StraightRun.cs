@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 
@@ -23,11 +24,11 @@ public static class StraightRun
         float tile = chunks.TileSize;
         TileWalkabilityGrid grid = chunks.NavGrid;
         int steps = (int)MathF.Ceiling(Vector2.Distance(from, to) / (tile * 0.25f));
-        (int x, int y) = ((int)MathF.Floor(from.X / tile), (int)MathF.Floor(from.Y / tile));
+        (int x, int y) = TileSpace.TileOf(from, tile);
         for (int i = 1; i <= steps; i++)
         {
             Vector2 at = Vector2.Lerp(from, to, i / (float)steps);
-            (int nextX, int nextY) = ((int)MathF.Floor(at.X / tile), (int)MathF.Floor(at.Y / tile));
+            (int nextX, int nextY) = TileSpace.TileOf(at, tile);
             if (nextX == x && nextY == y)
             {
                 continue;

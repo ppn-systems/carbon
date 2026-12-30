@@ -4,7 +4,6 @@ using System.Numerics;
 using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Death;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Entities.Death;
 using Carbon.Simulation.World;

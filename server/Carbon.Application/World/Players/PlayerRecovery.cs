@@ -1,8 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Enchanting;
-using Carbon.Application.World.Needs;
-using Carbon.Application.World.StatusEffects;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
@@ -15,12 +12,12 @@ namespace Carbon.Application.World.Players;
 /// Call under the world lock.
 /// </summary>
 internal sealed class PlayerRecovery(
-    SelfMendingGear mending,
+    IGearMending mending,
     WorldSimulation simulation,
-    NeedsActivityReport activity,
-    StatusEffectService statusEffects,
-    RoomComfort comfort,
-    PlayerMeals meals)
+    IActivityReport activity,
+    IStatusBoard statusEffects,
+    IRoomComfort comfort,
+    IMealStop meals)
 {
     /// <summary>Runs after the move, which says whether the player sprints.</summary>
     public void StepLocked(PlayerState state, float dt, bool isSprinting)

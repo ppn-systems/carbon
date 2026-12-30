@@ -13,7 +13,6 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Treasure;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;

@@ -3,6 +3,7 @@
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Commerce;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Defence;
 using Carbon.Application.World.Pets;
 using Carbon.Application.World.Replication;
@@ -24,7 +25,7 @@ internal sealed class SettlementParts
             built.Ground.ChunkWorld, villages, built.Ground.Flusher.DirtyChunks, (tx, ty, role, sx, sy, seeded) => built.Station.VillageChests.SeedLocked(tx, ty, role, sx, sy, seeded));
         this.VillagerRest = new VillagerRest(built.Ground.Simulation, built.Ground.ChunkWorld, built.Dependencies.TileSize);
         this.VillagerSpawner = new VillagerSpawner(
-            built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.Ids, built.Ground.Npcs, this.VillagerRest, built.Dependencies.TileSize, new VillagerBody(AuthoritativeWorld.DefaultEntityRadius, WorldLayers.Npc, built.Dependencies.TickRate));
+            built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.Ids, built.Ground.Npcs, this.VillagerRest, built.Dependencies.TileSize, new VillagerBody(WorldDefaults.DefaultEntityRadius, WorldLayers.Npc, built.Dependencies.TickRate));
         VillagerPlacer villagerPlacer = new(built.Ground.ChunkWorld, built.Ground.ActorsByNetworkId, built.Dependencies.TileSize);
         VillagerStaffing villagerStaffing = new(villagerPlacer, this.VillagerSpawner);
         VillagePopulation villagePopulation = new(built.Ground.ChunkWorld, this.VillageSites, villagerPlacer, this.VillagerSpawner, built.Dependencies.TileSize);
@@ -72,7 +73,7 @@ internal sealed class SettlementParts
             skyhaven.Populate();
         }
         this.PetIdentities = new Pets.PetIdentities(built.Creature.MonsterIdByArchetype, built.Creature.CreatureCatalog, built.Creature.CreatureContent.Pets);
-        EntityPicture picture = new(built.Ground.Simulation, AuthoritativeWorld.DefaultEntityRadius, new SpawnIdentityLookup(built.Ground.Players, built.Ground.ActorsByNetworkId, new LootSpawnIdentity(built.Creature.LyingLoot, built.Ground.Tables, built.Ground.Clock, built.Ground.Players.GetNetworkIdOfCharacter, built.Dependencies.TickRate), built.Hand.Projectiles, built.Ground.Tables, this.PetIdentities.TryResolve).Resolve);
+        EntityPicture picture = new(built.Ground.Simulation, WorldDefaults.DefaultEntityRadius, new SpawnIdentityLookup(built.Ground.Players, built.Ground.ActorsByNetworkId, new LootSpawnIdentity(built.Creature.LyingLoot, built.Ground.Tables, built.Ground.Clock, built.Ground.Players.GetNetworkIdOfCharacter, built.Dependencies.TickRate), built.Hand.Projectiles, built.Ground.Tables, this.PetIdentities.TryResolve).Resolve);
         this.TickChanges = new TickChanges(built.Ground.Simulation, picture);
         this.Replication = new AoiReplicator(built.Ground.Simulation, built.Ground.Outbound, built.Ground.Visibility, picture, this.TickChanges, new ShotSides(built.Hand.Projectiles, built.Ground.Players));
         built.Creature.LateReplication.Set(this.Replication);

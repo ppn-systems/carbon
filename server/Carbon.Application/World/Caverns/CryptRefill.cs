@@ -3,10 +3,11 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Storage;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Application.World.Caverns;
@@ -67,8 +68,7 @@ internal sealed class CryptRefill
         }
 
         long due = _time.GetUtcNow().ToUnixTimeMilliseconds() - (long)(hours * 3_600_000d);
-        int homeX = (int)MathF.Floor(home.X / _chunkWorld.TileSize);
-        int homeY = (int)MathF.Floor(home.Y / _chunkWorld.TileSize);
+        (int homeX, int homeY) = TileSpace.TileOf(home, _chunkWorld.TileSize);
         int radius = (int)CryptBossLock.RadiusTiles;
         _refilled.Clear();
         for (int dy = -radius; dy <= radius; dy++)

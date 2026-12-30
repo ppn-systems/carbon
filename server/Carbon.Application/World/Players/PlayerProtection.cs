@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Hosting;
-using Carbon.Application.World.StatusEffects;
+using Carbon.Application.World.Core;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Simulation.ECS.Components;
@@ -14,7 +13,7 @@ namespace Carbon.Application.World.Players;
 /// The protection after standing up (ADR-124 D1-D4): a tick deadline on the player, a buff the owner sees and a mark
 /// that keeps monsters off. Called only under the world lock.
 /// </summary>
-internal sealed class PlayerProtection(WorldSimulation simulation, StatusEffectService statusEffects, ushort tickRate, IWorldClock clock)
+internal sealed class PlayerProtection(WorldSimulation simulation, IStatusBoard statusEffects, ushort tickRate, IWorldClock clock)
 {
     /// <summary>
     /// Protects for <paramref name="seconds"/>; 0 takes the length of the <c>protected</c> status, which is that of a

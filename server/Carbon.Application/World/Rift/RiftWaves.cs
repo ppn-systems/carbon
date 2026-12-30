@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Arenas;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Monsters;
 using Carbon.Contracts.Entities.Presence;
@@ -8,7 +9,6 @@ using Carbon.Economy.Rift;
 using Carbon.Items.Rift;
 using Carbon.Maps.Rift;
 using Carbon.Primitives.Random;
-using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.Rift;
 

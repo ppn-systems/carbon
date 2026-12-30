@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Construction;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -194,8 +194,7 @@ internal sealed class OutpostGarrisons(
             }
 
             Vector2 position = simulation.Entities.GetTransform(pair.Value.Entity).Position;
-            int x = (int)MathF.Floor(position.X / tileSize);
-            int y = (int)MathF.Floor(position.Y / tileSize);
+            (int x, int y) = TileSpace.TileOf(position, tileSize);
             (int firstX, int firstY) = OutpostResolver.CellOfTile(x - reach, y - reach);
             (int lastX, int lastY) = OutpostResolver.CellOfTile(x + reach, y + reach);
             for (int cellY = firstY; cellY <= lastY; cellY++)
@@ -217,7 +216,7 @@ internal sealed class OutpostGarrisons(
         OutpostTiming timing = new(
             settings.RaiseTiles, settings.ViewTiles, settings.LeaveTiles, SimulationTicks.CutOff(settings.RefillSeconds, tickRate));
         OutpostState state = new(timing, raising.RollSize(in site, clock.CurrentTick), chunkWorld.HasFallen(site.TileX, site.TileY));
-        OutpostPlace place = new(site, new Vector2((site.TileX + 0.5f) * tileSize, (site.TileY + 0.5f) * tileSize), state);
+        OutpostPlace place = new(site, TileSpace.Middle(site.TileX, site.TileY, tileSize), state);
         _places.Add(TileKey.Pack(site.TileX, site.TileY), place);
         _order.Add(place);
     }

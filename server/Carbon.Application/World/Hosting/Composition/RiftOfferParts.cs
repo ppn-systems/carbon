@@ -2,6 +2,7 @@
 
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Arenas;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Rift;
 
 namespace Carbon.Application.World.Hosting.Composition;

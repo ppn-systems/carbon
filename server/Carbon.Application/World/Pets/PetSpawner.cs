@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Creatures.Pets;
 using Carbon.Simulation.ECS;
@@ -11,7 +11,7 @@ using Carbon.Simulation.World;
 namespace Carbon.Application.World.Pets;
 
 /// <summary>Puts a pet into the world beside its owner and takes it out again. Call under the world lock.</summary>
-internal sealed class PetSpawner
+internal sealed class PetSpawner : IPetWithdrawal
 {
     private readonly WorldSimulation _simulation;
     private readonly NetworkIds _ids;

@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Arenas;
+using Carbon.Application.World.Core;
 using Carbon.Creatures;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Entropy;

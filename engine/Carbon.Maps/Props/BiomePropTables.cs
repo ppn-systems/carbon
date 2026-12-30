@@ -2,6 +2,8 @@
 
 using System;
 using Carbon.Maps.Biomes;
+using System.Numerics;
+using Carbon.Maps.Data;
 
 namespace Carbon.Maps.Props;
 
@@ -89,7 +91,8 @@ public static class BiomePropTables
     public static MapProp CreatePlantedTree(MapPropKind type, int localX, int localY, int worldTileX, int worldTileY, float tileSize)
     {
         PropRule rule = TryGetTreeRule(type, out PropRule found) ? found : new PropRule(type, 1f, 24f, true, 0x2D6A4FFF, 0x7C4A26FF);
-        return MapProp.Create(type, localX, localY, (worldTileX + 0.5f) * tileSize, (worldTileY + 0.5f) * tileSize, rule.Radius, rule.IsSolid, rule.Primary, rule.Secondary);
+        Vector2 middle = TileSpace.Middle(worldTileX, worldTileY, tileSize);
+        return MapProp.Create(type, localX, localY, middle.X, middle.Y, rule.Radius, rule.IsSolid, rule.Primary, rule.Secondary);
     }
 
     private static PropRule Ore(MapPropKind type, float roll, float radius, uint a, uint b) => new(type, roll, radius, true, a, b);

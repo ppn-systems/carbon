@@ -9,6 +9,7 @@ using Carbon.Application.World.Construction;
 using Carbon.Maps.Building.Defence;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
@@ -38,8 +39,7 @@ internal sealed class RaidSiege(
             }
 
             Vector2 position = simulation.Entities.GetTransform(monster).Position;
-            int tileX = (int)MathF.Floor(position.X / tileSize);
-            int tileY = (int)MathF.Floor(position.Y / tileSize);
+            (int tileX, int tileY) = TileSpace.TileOf(position, tileSize);
             float damage = SiegeRules.StructureDamage(meta.AttackDamage);
             if (DefencePlots.IsBeside(battle.PostX, battle.PostY, tileX, tileY))
             {
@@ -66,7 +66,7 @@ internal sealed class RaidSiege(
         return brain.State == AiState.Chase && brain.TargetEntity.IsValid && simulation.Entities.IsAlive(brain.TargetEntity) &&
             simulation.Entities.HasTransform(brain.TargetEntity)
                 ? simulation.Entities.GetTransform(brain.TargetEntity).Position
-                : new Vector2((battle.PostX + 0.5f) * tileSize, (battle.PostY + 0.5f) * tileSize);
+                : TileSpace.Middle(battle.PostX, battle.PostY, tileSize);
     }
 
     private bool TryStrike(int tileX, int tileY, float damage) =>

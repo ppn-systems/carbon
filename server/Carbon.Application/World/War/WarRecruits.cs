@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 
 namespace Carbon.Application.World.War;
 

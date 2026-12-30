@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Maps.Caverns.Kinds;
+using Carbon.Maps.Data;
 
 namespace Carbon.Maps.Caverns;
 
@@ -30,8 +31,8 @@ internal static class CavernSafeWays
         for (int i = 0; i < props.Count; i++)
         {
             CavernPropEntry entry = props[i];
-            int x = (int)MathF.Floor(entry.Prop.WorldPositionX / tileSize) - site.TileX + CavernPocketPlan.HalfExtent;
-            int y = (int)MathF.Floor(entry.Prop.WorldPositionY / tileSize) - site.TileY + CavernPocketPlan.HalfExtent;
+            int x = TileSpace.TileOf(entry.Prop.WorldPositionX, tileSize) - site.TileX + CavernPocketPlan.HalfExtent;
+            int y = TileSpace.TileOf(entry.Prop.WorldPositionY, tileSize) - site.TileY + CavernPocketPlan.HalfExtent;
             if ((uint)x >= Grid || (uint)y >= Grid)
             {
                 continue;

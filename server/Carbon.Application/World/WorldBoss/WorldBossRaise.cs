@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.AI.Components;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures;

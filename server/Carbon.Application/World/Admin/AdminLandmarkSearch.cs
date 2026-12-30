@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using System.Threading;
 using Carbon.Abstractions.World.Admin;
+using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 
 namespace Carbon.Application.World.Admin;
@@ -42,6 +43,6 @@ internal sealed class AdminLandmarkSearch(
     private (int X, int Y) OriginTileLocked(ulong actorConnId)
     {
         Vector2 origin = targets.OriginLocked(actorConnId);
-        return ((int)MathF.Floor(origin.X / tileSize), (int)MathF.Floor(origin.Y / tileSize));
+        return TileSpace.TileOf(origin, tileSize);
     }
 }

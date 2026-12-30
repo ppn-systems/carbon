@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Maps.Data;
 
 namespace Carbon.Maps.Props;
 
@@ -42,7 +43,7 @@ public static class ToolReach
 
         for (int i = 0; i < points.Length; i++)
         {
-            tiles[i] = ((int)MathF.Floor(points[i].X / tileSize), (int)MathF.Floor(points[i].Y / tileSize));
+            tiles[i] = TileSpace.TileOf(points[i], tileSize);
         }
     }
 
@@ -53,7 +54,7 @@ public static class ToolReach
     /// <param name="tileSize">World units per tile.</param>
     public static bool IsWithin(Vector2 playerPos, int tileX, int tileY, float tileSize)
     {
-        Vector2 tileCentre = new((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize);
+        Vector2 tileCentre = TileSpace.Middle(tileX, tileY, tileSize);
         return Vector2.DistanceSquared(playerPos, tileCentre) <= Px * Px;
     }
 }

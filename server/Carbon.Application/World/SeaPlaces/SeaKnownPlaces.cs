@@ -75,8 +75,7 @@ internal sealed class SeaKnownPlaces(
                 }
 
                 Vector2 position = simulation.Entities.GetTransform(pair.Value.Entity).Position;
-                int x = (int)MathF.Floor(position.X / tileSize);
-                int y = (int)MathF.Floor(position.Y / tileSize);
+                (int x, int y) = TileSpace.TileOf(position, tileSize);
                 (int firstX, int firstY) = sites.CellOfTile(x - reach, y - reach);
                 (int lastX, int lastY) = sites.CellOfTile(x + reach, y + reach);
                 for (int cellY = firstY; cellY <= lastY; cellY++)
@@ -86,7 +85,7 @@ internal sealed class SeaKnownPlaces(
                         if (sites.TryPeekCell(cellX, cellY, out PlaceSite site) &&
                             !_places.ContainsKey(TileKey.Pack(site.TileX, site.TileY)))
                         {
-                            SeaPlace place = new(sites, site, new Vector2((site.TileX + 0.5f) * tileSize, (site.TileY + 0.5f) * tileSize));
+                            SeaPlace place = new(sites, site, TileSpace.Middle(site.TileX, site.TileY, tileSize));
                             _places.Add(TileKey.Pack(site.TileX, site.TileY), place);
                             _order.Add(place);
                         }

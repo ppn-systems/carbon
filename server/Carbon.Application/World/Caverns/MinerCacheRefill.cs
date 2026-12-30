@@ -3,11 +3,12 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Storage;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 
@@ -35,7 +36,7 @@ internal sealed class MinerCacheRefill(
     /// <summary>Takes note of a cache, and fills it when the world has just laid it.</summary>
     public void OnCacheLocked(int tileX, int tileY, bool isNew)
     {
-        if (_known.Add(((long)tileX << 32) | (uint)tileY))
+        if (_known.Add(TileKey.Pack(tileX, tileY)))
         {
             _caches.Add((tileX, tileY));
         }
@@ -72,7 +73,7 @@ internal sealed class MinerCacheRefill(
     private bool IsAnyoneNear(int tileX, int tileY)
     {
         float tile = chunkWorld.TileSize;
-        Vector2 cache = new((tileX + 0.5f) * tile, (tileY + 0.5f) * tile);
+        Vector2 cache = TileSpace.Middle(tileX, tileY, tile);
         float reach = NobodyWithinTiles * tile;
         foreach (KeyValuePair<ulong, PlayerState> pair in players)
         {

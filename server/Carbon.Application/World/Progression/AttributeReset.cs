@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Combat;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
@@ -10,7 +11,6 @@ using Carbon.Progression.Skills;
 using Carbon.Simulation.World;
 using System;
 using Carbon.Application.World.Codex;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Replication;
 using System.Numerics;

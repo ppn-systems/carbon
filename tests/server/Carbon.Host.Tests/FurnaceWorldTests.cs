@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Smelting;
 using System.Collections.Generic;
 using System.Threading.Tasks;

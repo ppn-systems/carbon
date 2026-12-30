@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Carbon.Contracts.Common.Worlds;
+using Carbon.Maps.Data;
 
 namespace Carbon.Application.World.Treasure;
 
@@ -14,8 +15,5 @@ internal sealed class HuntingGround(WorldKind worldKind, string worldId, float t
 
     public float TileSize => tileSize;
 
-    public Vector2 CentreOf(int tileX, int tileY) => new((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize);
-
-    public (int X, int Y) TileAt(Vector2 position) =>
-        ((int)float.Floor(position.X / tileSize), (int)float.Floor(position.Y / tileSize));
+    public Vector2 CentreOf(int tileX, int tileY) => TileSpace.Middle(tileX, tileY, tileSize);
 }

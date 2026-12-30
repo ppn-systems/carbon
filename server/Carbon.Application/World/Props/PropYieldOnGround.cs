@@ -2,13 +2,14 @@
 
 using System;
 using System.Numerics;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Entropy;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Harvesting;
+using Carbon.Maps.Data;
 using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Application.World.Props;
@@ -60,7 +61,7 @@ internal sealed class PropYieldOnGround
         HarvestYield yield = PropYield.Resolve(
             _tables.ItemRules, _tables.PropHarvest, trees, in prop, in harvester, _entropy.KeyAt(tick), tick, drops);
 
-        Vector2 centre = new((prop.TileX + 0.5f) * _tileSize, (prop.TileY + 0.5f) * _tileSize);
+        Vector2 centre = TileSpace.Middle(prop.TileX, prop.TileY, _tileSize);
         for (int i = 0; i < yield.DropCount; i++)
         {
             ItemSlot item = drops[i].Item;

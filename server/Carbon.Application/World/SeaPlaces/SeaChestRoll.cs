@@ -2,10 +2,11 @@
 
 using System;
 using Carbon.Application.World.Combat;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Creatures;
 using Carbon.Economy.Loot;
 using Carbon.Maps.Building.Storage;
+using Carbon.Maps.Data;
 using Carbon.Primitives.Random;
 
 namespace Carbon.Application.World.SeaPlaces;
@@ -31,7 +32,7 @@ internal sealed class SeaChestRoll(IGameplayEntropy entropy, WorldTables tables,
         }
 
         ushort level = (ushort)Math.Clamp(creatures.Spawner.GetAreaLevel(place.Centre), 1, ushort.MaxValue);
-        ulong sourceId = ((ulong)(uint)x << 32) | (uint)y;
+        ulong sourceId = (ulong)TileKey.Pack(x, y);
         DeterministicRandom random = LootRoller.CreateRandom(entropy.KeyAt(tick), tick, sourceId);
         LootContext context = new(level, level, IsElite: true); // Gold is certain, not a per-kill chance.
         LootPityState pity = default;

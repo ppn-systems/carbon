@@ -1,11 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Application.World.Hosting;
-using Carbon.Application.World.Replication;
-using Carbon.Application.World.Stamina;
-using Carbon.Application.World.StatusEffects;
-using Carbon.Application.World.Water;
+using Carbon.Application.World.Core;
 using Carbon.Simulation.Networking;
 
 namespace Carbon.Application.World.Players;
@@ -13,11 +9,11 @@ namespace Carbon.Application.World.Players;
 /// <summary>What one player is told about the world and about themself in a tick. Call under the world lock.</summary>
 internal sealed class PlayerReport(
     IWorldClock clock,
-    AoiReplicator replication,
-    PlayerUpdateReplicator updates,
-    OwnerStatusSync statuses,
-    OxygenService oxygen,
-    StaminaService stamina)
+    IWorldViews replication,
+    IPlayerUpdates updates,
+    IOwnerStatusSync statuses,
+    IAirSync oxygen,
+    IStaminaPool stamina)
 {
     private const ulong StatsPeriodTicks = 10UL;
 

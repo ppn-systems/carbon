@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Duels;
-using Carbon.Application.World.Needs;
-using Carbon.Application.World.PlayerTrade;
+using Carbon.Application.World.Core;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
@@ -12,10 +10,10 @@ namespace Carbon.Application.World.Players;
 
 /// <summary>Cuts a player who lingers (ADR-124) off from their connection.</summary>
 internal sealed class LingerDetach(
-    PlayerTradeService trade,
-    DuelService duels,
-    PlayerRest rest,
-    PlayerMeals meals,
+    ITradeExits trade,
+    IDuelExits duels,
+    ISleepEnd rest,
+    IMealStop meals,
     WorldSimulation simulation,
     ConnectionRelease release,
     ChunkWorld2D chunkWorld)
@@ -43,7 +41,7 @@ internal sealed class LingerDetach(
         release.ReleaseLocked(state, connectionId);
         chunkWorld.UpdateAroundPosition(
             simulation.Entities.GetTransform(state.Entity).Position,
-            chunkRadius: AuthoritativeWorld.StreamChunkRadius,
+            chunkRadius: WorldDefaults.StreamChunkRadius,
             evictionRadius: 8,
             stream: lingerId);
     }

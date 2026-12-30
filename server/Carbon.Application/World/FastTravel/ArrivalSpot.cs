@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Application.World.FastTravel;
@@ -40,7 +41,7 @@ internal sealed class ArrivalSpot(ChunkWorld2D chunkWorld, float tileSize)
         position = default;
         return false;
 
-        Vector2 CentreOf(int x, int y) => new((x + 0.5f) * tileSize, (y + 0.5f) * tileSize);
+        Vector2 CentreOf(int x, int y) => TileSpace.Middle(x, y, tileSize);
     }
 
     /// <summary>
@@ -49,8 +50,8 @@ internal sealed class ArrivalSpot(ChunkWorld2D chunkWorld, float tileSize)
     /// </summary>
     public bool TryStandOn(int fromX, int fromY, int tileX, int tileY, out Vector2 position)
     {
-        Vector2 from = new((fromX + 0.5f) * tileSize, (fromY + 0.5f) * tileSize);
-        position = new Vector2((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize);
+        Vector2 from = TileSpace.Middle(fromX, fromY, tileSize);
+        position = TileSpace.Middle(tileX, tileY, tileSize);
         return this.IsFree(tileX, tileY) && chunkWorld.Hand.ReachesTile(from, tileX, tileY, s_beside);
     }
 

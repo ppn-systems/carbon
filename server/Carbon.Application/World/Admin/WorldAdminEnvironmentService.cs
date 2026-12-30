@@ -4,7 +4,7 @@ using System;
 using System.Globalization;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Weather;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Environment;

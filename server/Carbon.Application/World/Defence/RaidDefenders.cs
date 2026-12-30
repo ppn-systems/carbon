@@ -7,6 +7,7 @@ using Carbon.Application.World.Players;
 using Carbon.Maps.Building.Defence;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Defence;
@@ -29,7 +30,7 @@ internal sealed class RaidDefenders(
 
         Vector2 position = simulation.Entities.GetTransform(player.Entity).Position;
         return DefencePlots.IsPresent(
-            rules, postX, postY, (int)MathF.Floor(position.X / tileSize), (int)MathF.Floor(position.Y / tileSize));
+            rules, postX, postY, TileSpace.TileOf(position.X, tileSize), TileSpace.TileOf(position.Y, tileSize));
     }
 
     /// <summary>Gets the highest power among those who hold the plot of a post, and never less than the one given.</summary>

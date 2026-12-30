@@ -6,7 +6,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
-using Carbon.Application.World.Combat;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Cooldowns;
 using Carbon.Contracts.Common;

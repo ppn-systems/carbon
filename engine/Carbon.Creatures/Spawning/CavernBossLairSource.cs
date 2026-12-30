@@ -38,7 +38,7 @@ public sealed class CavernBossLairSource : ILairSource
     {
         if (_sites.TryGetPocketGrandHall(cellX, cellY, out (int TileX, int TileY) bossTile, out _))
         {
-            anchor = new Vector2((bossTile.TileX + 0.5f) * _tileSize, (bossTile.TileY + 0.5f) * _tileSize);
+            anchor = TileSpace.Middle(bossTile.TileX, bossTile.TileY, _tileSize);
             return true;
         }
 

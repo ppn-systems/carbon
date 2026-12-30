@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Entities.Presence;
@@ -11,7 +12,6 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
-using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.Rift;
 

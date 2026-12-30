@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Actors;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures.Components;
 using Carbon.Simulation.ECS;

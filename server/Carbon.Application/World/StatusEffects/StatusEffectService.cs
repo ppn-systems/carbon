@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Application.World.Core;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Entities.Presence;
@@ -12,6 +13,8 @@ using Carbon.Simulation.World;
 using Carbon.Survival.Components;
 using Carbon.Survival.Config;
 
+using Carbon.Application.World.Players;
+
 namespace Carbon.Application.World.StatusEffects;
 
 /// <summary>
@@ -19,7 +22,7 @@ namespace Carbon.Application.World.StatusEffects;
 /// <see cref="StatusEffectSystem"/> inside the world tick, and every way an effect is put on or taken off it. Called only
 /// from inside the world lock.
 /// </summary>
-internal sealed class StatusEffectService
+internal sealed class StatusEffectService : IStatusBoard
 {
     private readonly WorldSimulation _simulation;
     private readonly ushort _tickRate;

@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Pets;
@@ -32,13 +31,6 @@ internal sealed class PetStable : IWorldPetService, IWorldCommandHandler
         _rules = rules;
         _bag = bag;
         _changes = changes;
-    }
-
-    /// <summary>Gives a player entering the world the stable saved with their character.</summary>
-    public static void AdmitLocked(PlayerState state, byte[]? stable)
-    {
-        state.Pets = PetRoster.Deserialize(stable);
-        state.Companion.News.Restate(!state.Pets.IsEmpty);
     }
 
     /// <summary>Summons, dismisses, feeds or releases a pet; takes the world lock. Used by the tick and tests.</summary>

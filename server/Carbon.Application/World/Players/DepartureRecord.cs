@@ -3,9 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.World.Combat;
-using Carbon.Application.World.Needs;
-using Carbon.Application.World.Persistence;
+using Carbon.Application.World.Core;
 
 namespace Carbon.Application.World.Players;
 
@@ -14,11 +12,11 @@ namespace Carbon.Application.World.Players;
 /// departure; what ran before the snapshot stays before it. Call under the world lock.
 /// </summary>
 internal sealed class DepartureRecord(
-    PlayerRest rest,
+    ISleepEnd rest,
     AbilityCooldowns cooldowns,
     CooldownLedger cooldownLedger,
-    CharacterSaveQueue saves,
-    OwedCharacters owed,
+    ILeavingSaves saves,
+    ICharacterDebts owed,
     ushort tickRate,
     TimeProvider time)
 {

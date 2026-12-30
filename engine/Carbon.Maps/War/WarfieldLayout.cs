@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Maps.Data;
 
 namespace Carbon.Maps.War;
 
@@ -58,7 +59,7 @@ public static class WarfieldLayout
     /// <summary>Gets the world position of the middle of a flag's tile.</summary>
     public static Vector2 GetFlagCentre(int arena, int flag, float tileSize) => Centre(GetFlagTile(arena, flag), tileSize);
 
-    private static Vector2 Centre((int X, int Y) tile, float tileSize) => new((tile.X + 0.5f) * tileSize, (tile.Y + 0.5f) * tileSize);
+    private static Vector2 Centre((int X, int Y) tile, float tileSize) => TileSpace.Middle(tile.X, tile.Y, tileSize);
 
     /// <summary>Gets whether a tile is walkable floor of any arena.</summary>
     public static bool IsFloor(int tileX, int tileY)

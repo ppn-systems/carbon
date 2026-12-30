@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Items.Catalog;
@@ -16,7 +16,7 @@ namespace Carbon.Application.World.Boats;
 /// Boats (ADR-094). Whether a player is on board is derived from the server's own selected hotbar slot and the depth
 /// under them, never from anything the client says. Called only under the world lock.
 /// </summary>
-internal sealed class BoatService
+internal sealed class BoatService : IBoatRiding
 {
     private const float BoatWearPeriodSeconds = 60f;
 

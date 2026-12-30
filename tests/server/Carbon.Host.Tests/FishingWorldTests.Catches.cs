@@ -3,6 +3,7 @@
 using System;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Actors;
+using Carbon.Application.World.Players;
 using Carbon.Progression.Quests;
 using Carbon.Progression.Actors;
 using Carbon.Contracts.Entities.Presence;
@@ -13,7 +14,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Codex;
-using Carbon.Application.World.Fishing;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Fishing;

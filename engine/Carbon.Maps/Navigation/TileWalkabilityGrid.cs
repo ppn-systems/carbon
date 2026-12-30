@@ -159,15 +159,11 @@ public sealed class TileWalkabilityGrid : ITileWalkabilityGrid
     /// <returns><c>true</c> when the move is allowed.</returns>
     public bool CanStep(Vector2 from, Vector2 to, uint terrainMask)
     {
-        int fromX = this.TileAt(from.X);
-        int fromY = this.TileAt(from.Y);
-        int toX = this.TileAt(to.X);
-        int toY = this.TileAt(to.Y);
+        (int fromX, int fromY) = TileSpace.TileOf(from, _ground.TileSize);
+        (int toX, int toY) = TileSpace.TileOf(to, _ground.TileSize);
         int apart = Math.Max(Math.Abs(toX - fromX), Math.Abs(toY - fromY));
         return apart == 0 || (apart == 1 && this.CanTraverse(fromX, fromY, toX, toY, terrainMask));
     }
-
-    private int TileAt(float coordinate) => (int)MathF.Floor(coordinate / _ground.TileSize);
 
     /// <summary>
     /// Evaluates whether a collider with <paramref name="terrainMask"/> (see <see cref="TerrainMask"/>) may move

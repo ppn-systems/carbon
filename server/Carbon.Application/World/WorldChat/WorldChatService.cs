@@ -2,9 +2,8 @@
 
 using System.Runtime.InteropServices;
 using Carbon.Application.World.Commands;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Progression;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Social.Notices;
@@ -21,7 +20,7 @@ namespace Carbon.Application.World.WorldChat;
 /// Chat (ADR-058): answers Nearby lookups, charges World-line diamond fees (and the guild founding gold, ADR-060) on the
 /// tick and stages the system lines the tick itself produces. Chat routing lives in ChatRouter, outside the world lock.
 /// </summary>
-internal sealed class WorldChatService : IClosesWithWorld
+internal sealed class WorldChatService : IPlayerNotices, IClosesWithWorld
 {
     /// <summary>Radius (world units) around a spawned boss whose players get a <see cref="SystemNoticeKind.BossSpawned"/> line.</summary>
     public const float BossNoticeRadius = 1600f;

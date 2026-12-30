@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Contracts.Common;
 using Carbon.Maps.War;
 

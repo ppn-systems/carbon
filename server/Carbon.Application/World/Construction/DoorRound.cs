@@ -7,6 +7,7 @@ using System.Runtime.InteropServices;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Construction;
@@ -50,7 +51,6 @@ internal sealed class DoorRound
     public void Step()
     {
         _actors.Clear();
-        float invTile = 1f / _tileSize;
         foreach (KeyValuePair<ulong, PlayerState> kvp in _players)
         {
             PlayerState state = kvp.Value;
@@ -62,8 +62,8 @@ internal sealed class DoorRound
             Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
             _actors.Add(new DoorActor(
                 StructureOwners.OwnerIdOf(state.SourceCharacter.Id),
-                (int)MathF.Floor(pos.X * invTile),
-                (int)MathF.Floor(pos.Y * invTile),
+                TileSpace.TileOf(pos.X, _tileSize),
+                TileSpace.TileOf(pos.Y, _tileSize),
                 pos.X,
                 pos.Y));
         }

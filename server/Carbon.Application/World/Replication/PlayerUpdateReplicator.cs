@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.WorldChat;
@@ -14,7 +14,7 @@ namespace Carbon.Application.World.Replication;
 /// <summary>
 /// Stages what a player changed in the tick's buffers: the slots and stats for the player and the look for those nearby.
 /// </summary>
-internal sealed class PlayerUpdateReplicator
+internal sealed class PlayerUpdateReplicator : IPlayerUpdates
 {
     private readonly OutboundTickBuffer _outbound;
     private readonly AreaOfInterest _area;

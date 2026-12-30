@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Numerics;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Storage;
 using Carbon.Economy.Treasure;
 using Carbon.Maps.Building.Storage;
+using Carbon.Maps.Data;
 
 namespace Carbon.Application.World.SeaPlaces;
 
@@ -37,6 +37,6 @@ internal sealed class SeaChestFill(
 
         chests.SeedLootIfEmptyLocked(x, y, held[..count], now);
         chests.StampLocked(x, y, now);
-        burst.Pay(gold, new Vector2((x + 0.5f) * tileSize, (y + 0.5f) * tileSize), settings);
+        burst.Pay(gold, TileSpace.Middle(x, y, tileSize), settings);
     }
 }

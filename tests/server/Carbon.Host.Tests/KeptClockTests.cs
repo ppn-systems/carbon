@@ -7,6 +7,7 @@ using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Entropy;
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Infrastructure.Persistence;

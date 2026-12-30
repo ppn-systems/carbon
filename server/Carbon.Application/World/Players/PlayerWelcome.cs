@@ -3,10 +3,7 @@
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Application.World.Codex;
-using Carbon.Application.World.Hosting;
-using Carbon.Application.World.Treasure;
-using Carbon.Application.World.Weather;
+using Carbon.Application.World.Core;
 
 namespace Carbon.Application.World.Players;
 
@@ -17,10 +14,10 @@ namespace Carbon.Application.World.Players;
 internal sealed class PlayerWelcome(
     WorldEnvironmentState environment,
     IWorldClock clock,
-    NightState night,
+    INightHours night,
     IWorldEnvironmentSink sink,
-    CodexLoader codex,
-    HuntLoads hunts,
+    ICodexHydration codex,
+    IHuntHydration hunts,
     EntryAnnouncement announcement)
 {
     /// <summary>What the sky was when the player entered.</summary>

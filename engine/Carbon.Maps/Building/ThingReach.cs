@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Maps.Data;
 
 namespace Carbon.Maps.Building;
 
@@ -21,13 +22,13 @@ public readonly record struct ThingReach(float Tiles, ReachMeasure Measure)
     {
         if (this.Measure == ReachMeasure.TileSquare)
         {
-            int dx = (int)MathF.Floor(playerPos.X / tileSize) - tileX;
-            int dy = (int)MathF.Floor(playerPos.Y / tileSize) - tileY;
+            int dx = TileSpace.TileOf(playerPos.X, tileSize) - tileX;
+            int dy = TileSpace.TileOf(playerPos.Y, tileSize) - tileY;
             return Math.Abs(dx) <= this.Tiles && Math.Abs(dy) <= this.Tiles;
         }
 
         float max = this.Tiles * tileSize;
-        return Vector2.DistanceSquared(playerPos, new Vector2((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize)) <= max * max;
+        return Vector2.DistanceSquared(playerPos, TileSpace.Middle(tileX, tileY, tileSize)) <= max * max;
     }
 
     /// <summary>Gets the longest straight line in world units from the middle of the thing's tile to a player it covers.</summary>

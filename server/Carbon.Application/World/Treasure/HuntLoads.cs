@@ -18,7 +18,7 @@ internal sealed class HuntLoads(
     RunningHunts hunts,
     TreasureStatuses statuses,
     HuntingGround ground,
-    ILogger logger)
+    ILogger logger) : IHuntHydration
 {
     /// <summary>Loads the entering character's hunt. Call outside the world lock.</summary>
     public void StartLoad(ulong connectionId, PlayerState state)

@@ -1,10 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Boats;
-using Carbon.Application.World.Mounts;
-using Carbon.Application.World.Needs;
-using Carbon.Application.World.Stamina;
-using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Statuses;
 using Carbon.Maps.Hydrology;
 using Carbon.Simulation.ECS.Systems;
@@ -19,12 +14,12 @@ namespace Carbon.Application.World.Players;
 /// </summary>
 internal sealed class PlayerMovementStep(
     WorldSimulation simulation,
-    StatusEffectService statusEffects,
-    PlayerRest rest,
-    BoatService boats,
-    MountService mounts,
-    StaminaService stamina,
-    NeedsService needs)
+    IStatusBoard statusEffects,
+    ISleepEnd rest,
+    IBoatRiding boats,
+    IMountRiding mounts,
+    IStaminaPool stamina,
+    IBodyNeeds needs)
 {
     /// <summary>Queues the move and spends the stamina.</summary>
     /// <returns>Whether the player sprints this tick.</returns>

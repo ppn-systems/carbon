@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Duels;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Maps.Travel;
@@ -14,7 +14,7 @@ namespace Carbon.Application.World.FastTravel;
 /// Call under the world lock.
 /// </summary>
 internal sealed class TravelRules(
-    CharacterSaveHolds holds, IWorldClock clock, ushort tickRate, bool isWarWorld, TravelWeariness weariness)
+    CharacterSaveHolds holds, IWorldClock clock, ushort tickRate, bool isWarWorld, TravelWeariness weariness) : IRecordHolds
 {
     /// <summary>
     /// Gets whether the player's record stays in this world whatever the journey, an operator's too: a commit holds it

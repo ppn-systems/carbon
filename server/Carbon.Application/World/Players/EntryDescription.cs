@@ -2,10 +2,12 @@
 
 using System.Numerics;
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Contracts.Common;
 using Carbon.Progression.Serialization;
 using Carbon.Simulation.World;
+
+using Carbon.Maps.Generators;
 
 namespace Carbon.Application.World.Players;
 
@@ -23,7 +25,7 @@ internal sealed class EntryDescription(
             OpStatus.Ok,
             state.Session.PlayerNetworkId,
             surface.Seed,
-            AuthoritativeWorld.GeneratorVersion,
+            ProceduralWorldGenerator.GeneratorVersion,
             surface.TileSize,
             surface.Frequency,
             position.X,

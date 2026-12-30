@@ -4,6 +4,7 @@ using System;
 using System.Globalization;
 using System.Numerics;
 using Carbon.Abstractions.World.Admin;
+using Carbon.Application.World.Core;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures;
@@ -11,6 +12,7 @@ using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 
@@ -48,10 +50,10 @@ internal sealed class AdminSummons(
         if ((req.IntArg1 & 1L) != 0)
         {
             float tileX = (req.IntArg1 & 2L) != 0
-                ? MathF.Floor(origin.X / tileSize) + req.FloatArg0
+                ? TileSpace.TileOf(origin.X, tileSize) + req.FloatArg0
                 : req.FloatArg0;
             float tileY = (req.IntArg1 & 4L) != 0
-                ? MathF.Floor(origin.Y / tileSize) + req.FloatArg1
+                ? TileSpace.TileOf(origin.Y, tileSize) + req.FloatArg1
                 : req.FloatArg1;
             if (AdminTileLimits.Refuse(tileX, tileY) is { } refused)
             {

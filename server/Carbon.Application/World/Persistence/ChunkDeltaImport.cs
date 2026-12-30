@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Construction;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Smelting;
 using Carbon.Application.World.Storage;
 using Carbon.Maps.Streaming;
@@ -86,7 +86,7 @@ internal sealed class ChunkDeltaImport(
     public Vector2 GrowSpawnLocked()
     {
         Vector2 spawn = chunkWorld.SpawnWorldPosition;
-        chunkWorld.UpdateAroundPosition(spawn, chunkRadius: AuthoritativeWorld.StreamChunkRadius, evictionRadius: 8);
+        chunkWorld.UpdateAroundPosition(spawn, chunkRadius: WorldDefaults.StreamChunkRadius, evictionRadius: 8);
         return spawn;
     }
 

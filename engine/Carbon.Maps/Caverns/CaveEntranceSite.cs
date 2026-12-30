@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Data;
 
 namespace Carbon.Maps.Caverns;
 
@@ -28,9 +29,9 @@ public readonly record struct CaveEntranceSite(
 
     /// <summary>Computes the world-space landing position when descending into the cavern.</summary>
     public (float X, float Y) GetUndergroundLandingPosition(float tileSize) =>
-        ((this.TileX + 0.5f) * tileSize, (this.TileY + 1.25f) * tileSize);
+        (TileSpace.Middle(this.TileX, tileSize), (this.TileY + 1.25f) * tileSize);
 
     /// <summary>Computes the world-space return position on the Overworld in front of the cave mouth.</summary>
     public (float X, float Y) GetSurfaceReturnPosition(float tileSize) =>
-        ((this.TileX + 0.5f) * tileSize, (this.TileY + 1.35f) * tileSize);
+        (TileSpace.Middle(this.TileX, tileSize), (this.TileY + 1.35f) * tileSize);
 }

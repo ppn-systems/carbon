@@ -23,7 +23,7 @@ internal static class MotherlodeMass
         CavernPropLook look = CavernPropLook.Of(ore);
         MapProp mass = MapProp.Create(
             MapPropKind.Motherlode, Chunk2D.ToLocalCoord(worldX), Chunk2D.ToLocalCoord(worldY),
-            (worldX + 0.5f) * tileSize, (worldY + 0.5f) * tileSize, Radius, true, look.Primary, look.Secondary, 1f) with
+            TileSpace.Middle(worldX, tileSize), TileSpace.Middle(worldY, tileSize), Radius, true, look.Primary, look.Secondary, 1f) with
         {
             Destructibility = PropDestructibility.Create(
                 vein.MaxDurability * VeinsPerStage * MotherlodeStages.Count, vein.HarvestTier),

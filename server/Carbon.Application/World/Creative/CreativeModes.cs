@@ -10,7 +10,7 @@ using Carbon.Progression.Modes;
 namespace Carbon.Application.World.Creative;
 
 /// <summary>Who plays in Creative Mode in one world (ADR-078): on entry, by command and when the cheat lock moves.</summary>
-internal sealed class CreativeModes(Lock gate, PlayerRegistry players, CreativeAccess access, CreativeSwitch change)
+internal sealed class CreativeModes(Lock gate, PlayerRegistry players, CreativeAccess access, CreativeSwitch change) : IModeEntry
 {
     /// <summary>Puts an entering player where the policy says. Called under the world lock.</summary>
     public void EnterLocked(ulong connectionId, PlayerState state) =>

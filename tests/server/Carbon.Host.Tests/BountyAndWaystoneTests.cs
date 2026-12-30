@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Core;
+using Carbon.Application.World.Players;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity.Characters;
@@ -14,7 +16,6 @@ using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World;
 using Carbon.Application.World.FastTravel;
-using Carbon.Application.World.StatusEffects;
 using Carbon.Economy;
 using Carbon.Infrastructure.Persistence.Schema;
 using Carbon.Infrastructure.Persistence.Sql;

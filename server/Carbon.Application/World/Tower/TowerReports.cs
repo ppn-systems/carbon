@@ -2,10 +2,10 @@
 
 using System;
 using Carbon.Abstractions.World.Snapshots;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Replication;
 using Carbon.Contracts.Adventures.Towers;
 using Carbon.Contracts.Common;
-using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.Tower;
 

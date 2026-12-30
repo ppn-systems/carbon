@@ -2,10 +2,10 @@
 
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Social;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Combat.War;
 using Carbon.Contracts.Social.GuildWars;
-using Carbon.Application.World.Hosting;
 
 namespace Carbon.Application.World.War;
 

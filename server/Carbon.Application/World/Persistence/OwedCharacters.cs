@@ -12,7 +12,7 @@ namespace Carbon.Application.World.Persistence;
 /// The characters that left this world and whose save it still owes: each is committed with what it exchanged items with,
 /// so its bag never runs ahead of that (ADR-103 D9). Until then no other world saves it. Call under the world lock.
 /// </summary>
-internal sealed class OwedCharacters
+internal sealed class OwedCharacters : ICharacterDebts
 {
     private readonly FarmPlotBook? _plots;
     private readonly CharacterSaveHolds _holds;

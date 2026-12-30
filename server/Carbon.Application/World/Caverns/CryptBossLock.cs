@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Actors;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Maps.Data;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
@@ -28,7 +29,7 @@ internal sealed class CryptBossLock(
     /// </summary>
     public bool IsLocked(int tileX, int tileY)
     {
-        Vector2 center = new((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize);
+        Vector2 center = TileSpace.Middle(tileX, tileY, tileSize);
         float radius = RadiusTiles * tileSize;
         simulation.Overlaps.Circle(center, radius, _overlapScratch, out int count, monsterLayer);
 

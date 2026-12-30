@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Entities.Vitals;
 using Carbon.Maps.Building.Rooms;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 
@@ -15,7 +15,7 @@ namespace Carbon.Application.World.Needs;
 /// Rooms (ADR-092, ADR-125): the player's current room sets a rest and mood bonus, and a bedroom adds to the rest bonus of
 /// whoever sleeps in its bed. Nothing else.
 /// </summary>
-internal sealed class RoomComfort
+internal sealed class RoomComfort : IRoomComfort
 {
     private RoomCosinessIndex? _cosiness;
     private readonly WorldSimulation _simulation;
@@ -48,7 +48,7 @@ internal sealed class RoomComfort
         _cosiness ??= new RoomCosinessIndex(_chunkWorld.Buildings, _chunkWorld.Records);
         Vector2 pos = _simulation.Entities.GetTransform(state.Entity).Position;
         StructureCatalog catalog = _catalog;
-        byte level = _cosiness.Get((int)MathF.Floor(pos.X / _tileSize), (int)MathF.Floor(pos.Y / _tileSize), catalog).Level;
+        byte level = _cosiness.Get(TileSpace.TileOf(pos.X, _tileSize), TileSpace.TileOf(pos.Y, _tileSize), catalog).Level;
         float restBonus = catalog.Rules.Cosiness.RestBonusOf(level);
         if (state.RestMode == RestMode.SleepingComfortable && this.IsBedroomLocked(state))
         {

@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 using Carbon.Application.World.Actors;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Contracts.Adventures.WorldBosses;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Economy.WorldBoss;

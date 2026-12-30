@@ -2,7 +2,6 @@
 
 using Carbon.Contracts.Entities.Attacks;
 using System.Linq;
-using Carbon.Application.World.Bouts;
 using Carbon.Application.World.Players;
 using Carbon.Abstractions.Persistence;
 using Carbon.Combat.Statuses;

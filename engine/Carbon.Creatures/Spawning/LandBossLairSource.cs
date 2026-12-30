@@ -149,7 +149,7 @@ public sealed class LandBossLairSource : ILairSource
         return (tx, ty);
     }
 
-    private Vector2 CentreOf(int tx, int ty) => new((tx + 0.5f) * _world.TileSize, (ty + 0.5f) * _world.TileSize);
+    private Vector2 CentreOf(int tx, int ty) => TileSpace.Middle(tx, ty, _world.TileSize);
 
     private bool IsUnbuilt(int tx, int ty) =>
         !_world.Buildings.TryGetStructure(tx, ty, out _) &&

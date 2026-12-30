@@ -3,8 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Entropy;
-using Carbon.Application.World.Hosting;
 using Carbon.Economy.WorldBoss;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
@@ -46,7 +46,7 @@ internal sealed class WorldBossSpotSearch(ChunkWorld2D chunkWorld, GameplayEntro
     public (int X, int Y) Tile => _tile;
 
     /// <summary>Gets the middle of the spot's tile.</summary>
-    public Vector2 Spot => new((_tile.X + 0.5f) * tileSize, (_tile.Y + 0.5f) * tileSize);
+    public Vector2 Spot => TileSpace.Middle(_tile.X, _tile.Y, tileSize);
 
     /// <summary>Starts the search of <paramref name="turn"/>, if it is not the one running.</summary>
     public void Start(long turn)
@@ -180,7 +180,7 @@ internal sealed class WorldBossSpotSearch(ChunkWorld2D chunkWorld, GameplayEntro
         int tx = (int)MathF.Floor((origin.X / tileSize) + (MathF.Cos(angle) * tiles));
         int ty = (int)MathF.Floor((origin.Y / tileSize) + (MathF.Sin(angle) * tiles));
         tile = (tx, ty);
-        float away = Vector2.Distance(new Vector2((tx + 0.5f) * tileSize, (ty + 0.5f) * tileSize), origin) / tileSize;
+        float away = Vector2.Distance(TileSpace.Middle(tx, ty, tileSize), origin) / tileSize;
 
         // The leash may take the boss that far from the spot, and the safe margin of a village starts there.
         return away >= min && away <= max &&

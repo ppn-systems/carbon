@@ -13,7 +13,7 @@ internal sealed class QuestEntry(
     QuestRules rules,
     QuestJournal journal,
     QuestAcceptance acceptance,
-    QuestStoredBest storedBest)
+    QuestStoredBest storedBest) : IQuestArrival
 {
     /// <summary>Places the quest by its saved id (ADR-121 D5) and tells the state.</summary>
     public void EnterLocked(PlayerState state)

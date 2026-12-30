@@ -2,7 +2,7 @@
 
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.World.Actors;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;

@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
 using Carbon.Maps.Building.Rooms;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
@@ -22,8 +22,7 @@ internal sealed class KitchenBonus(ChunkWorld2D chunkWorld, WorldSimulation simu
         }
 
         Vector2 pos = simulation.Entities.GetTransform(eater).Position;
-        int tx = (int)MathF.Floor(pos.X / tileSize);
-        int ty = (int)MathF.Floor(pos.Y / tileSize);
+        (int tx, int ty) = TileSpace.TileOf(pos, tileSize);
         return RoomRoleClassifier.Classify(chunkWorld.Buildings, tx, ty).Role == RoomRole.Kitchen ? KitchenRestoreScale : 1f;
     }
 }

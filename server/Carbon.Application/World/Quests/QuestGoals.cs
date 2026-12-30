@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Progression;
 using Carbon.Progression.Quests;
 
 namespace Carbon.Application.World.Quests;
@@ -14,7 +13,7 @@ internal sealed class QuestGoals(
     QuestRules rules,
     QuestJournal journal,
     DerivedStats derived,
-    bool isRiftWorld)
+    bool isRiftWorld) : IDeedCounts
 {
     /// <summary>
     /// The single place a deed of a player is announced to the quests. It allocates nothing; another listener of the same

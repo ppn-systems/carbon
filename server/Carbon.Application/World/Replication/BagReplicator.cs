@@ -11,7 +11,7 @@ namespace Carbon.Application.World.Replication;
 /// Tells a player what changed in their bag and their purse: one message per changed slot and one for the balances, staged
 /// into the buffer of the tick. No other class makes these messages. Call under the world lock. It allocates nothing.
 /// </summary>
-internal sealed class BagReplicator(OutboundTickBuffer outbound)
+internal sealed class BagReplicator(OutboundTickBuffer outbound) : IBagUpdates
 {
     /// <summary>Stages each slot that differs from <paramref name="before"/>, the copy taken before the change.</summary>
     /// <returns>How many slots changed.</returns>

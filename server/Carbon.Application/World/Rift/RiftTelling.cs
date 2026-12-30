@@ -7,7 +7,7 @@ using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.World.Snapshots;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social.Notices;

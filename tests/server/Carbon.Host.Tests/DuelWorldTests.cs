@@ -14,7 +14,6 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Application.World.Pairs;
 using Carbon.Application.World.Duels;
-using Carbon.Application.World.Fishing;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Simulation.World;
 using Carbon.Application.World.Players;

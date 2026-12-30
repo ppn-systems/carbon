@@ -3,7 +3,6 @@
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Deeds;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Parties;
 using Carbon.Application.World.Players;
 using Carbon.Progression.Quests;

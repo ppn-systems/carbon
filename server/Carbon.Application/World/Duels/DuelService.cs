@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Core;
 using Carbon.Combat.Duels;
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Pairs;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
@@ -19,7 +19,7 @@ namespace Carbon.Application.World.Duels;
 /// pair, and a player is in at most one. From acceptance each side holds the values it had (<see cref="DuelFighter"/>),
 /// and every end puts them back. Damage between fighters is resolved by the world.
 /// </summary>
-internal sealed class DuelService : IClosesWithWorld, IWorldDuelService
+internal sealed class DuelService : IDuelExits, IClosesWithWorld, IWorldDuelService
 {
     private readonly WorldCommandQueue _commands = new();
     private readonly Func<WorldCommand, WorldMutationOutcome> _execute;

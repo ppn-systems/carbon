@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 
 namespace Carbon.Application.World.Progression;
 
 /// <summary>Once a second, moves a training skill on by the time that passed. Call under the world lock.</summary>
-internal sealed class SkillTrainingPulse(SkillTrainingService training, TimeProvider time, IWorldClock clock, ushort tickRate)
+internal sealed class SkillTrainingPulse(SkillTrainingService training, TimeProvider time, IWorldClock clock, ushort tickRate) : ISkillPulse
 {
     /// <summary>Advances one player's training.</summary>
     public void StepLocked(PlayerState state)

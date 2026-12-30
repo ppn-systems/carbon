@@ -25,13 +25,10 @@ internal ref struct NearbyTrunks
     /// <summary>Starts a walk over the chunks under the area from <paramref name="min"/> to <paramref name="max"/>.</summary>
     public NearbyTrunks(ChunkStreamer chunks, float tileSize, Vector2 min, Vector2 max)
     {
-        float chunkSizeWorld = Chunk2D.Size * tileSize;
         _chunks = chunks;
-        _minChunkX = (int)MathF.Floor(min.X / chunkSizeWorld);
-        _maxChunkX = (int)MathF.Floor(max.X / chunkSizeWorld);
-        _maxChunkY = (int)MathF.Floor(max.Y / chunkSizeWorld);
+        (_minChunkX, _chunkY) = TileSpace.ChunkOf(min, tileSize);
+        (_maxChunkX, _maxChunkY) = TileSpace.ChunkOf(max, tileSize);
         _chunkX = _minChunkX;
-        _chunkY = (int)MathF.Floor(min.Y / chunkSizeWorld);
     }
 
     /// <summary>Gets the trunks of the next loaded chunk.</summary>

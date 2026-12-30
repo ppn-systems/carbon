@@ -4,7 +4,7 @@ using System;
 using System.Globalization;
 using System.Numerics;
 using Carbon.Abstractions.World.Admin;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;

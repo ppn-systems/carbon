@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Duels;
-using Carbon.Application.World.PlayerTrade;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Players;
@@ -9,8 +7,8 @@ namespace Carbon.Application.World.Players;
 /// <summary>Takes a player out of the world. Call under the world lock.</summary>
 internal sealed class PlayerDepartureService(
     PlayerRegistry players,
-    PlayerTradeService trade,
-    DuelService duels,
+    ITradeExits trade,
+    IDuelExits duels,
     DepartureRecord record,
     DepartureCleanup cleanup,
     ConnectionRelease release,

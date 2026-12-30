@@ -1,11 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Core;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Raycast;
 using System;
 using System.Numerics;
-using Carbon.Application.World.Bouts;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Hitboxes;
 using Carbon.Items.Containers;

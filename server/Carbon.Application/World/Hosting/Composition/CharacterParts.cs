@@ -149,9 +149,9 @@ internal sealed class CharacterParts
 
     internal CraftingVenueQuery Venues { get; }
 
-    internal Hosting.Late<Combat.MonsterDeath> LateDeaths { get; }
+    internal Core.Late<Combat.MonsterDeath> LateDeaths { get; }
 
-    internal Hosting.Late<Persistence.SaveSoon> LateSaves { get; }
+    internal Core.Late<Persistence.SaveSoon> LateSaves { get; }
 
     internal MonsterHitStatuses MonsterHits { get; }
 

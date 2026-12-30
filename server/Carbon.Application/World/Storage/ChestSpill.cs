@@ -68,7 +68,7 @@ internal sealed class ChestSpill(
     {
         if (_contents.TryRemove(tileX, tileY, out ChestState? chest))
         {
-            Vector2 center = new((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize);
+            Vector2 center = TileSpace.Middle(tileX, tileY, tileSize);
             ReadOnlySpan<StoredItemSlot> slots = chest!.Slots;
             for (int s = 0; s < slots.Length; s++)
             {

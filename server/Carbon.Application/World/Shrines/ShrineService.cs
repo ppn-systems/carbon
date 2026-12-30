@@ -7,8 +7,8 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Acts;
 using Carbon.Application.World.Construction;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Duels;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
@@ -27,7 +27,7 @@ namespace Carbon.Application.World.Shrines;
 /// Prayers at <see cref="MapPropKind.AncientShrine"/> props (ADR-126): the server reads the prop from its own terrain,
 /// times the prayer on the tick and gives one blessing by biome. Everything runs under the world lock.
 /// </summary>
-internal sealed class ShrineService
+internal sealed class ShrineService : IShrineSnapshots
 {
     private const long SecondsPerDay = 86_400L;
 

@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.World;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Hosting;
 using Carbon.Maps.Worlds;
 using Microsoft.Extensions.Logging;

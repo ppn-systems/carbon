@@ -6,6 +6,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Commands;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Pairs;
 using Carbon.Application.World.Parties;
@@ -62,7 +63,7 @@ internal sealed class GroundParts
 
         this.Shared = built.Dependencies.Shared;
         this.PartyShare = new PartyShare(this.Shared.Parties);
-        this.Notices = new Hosting.NoticeBoard(this.Shared.Notices);
+        this.Notices = new Core.NoticeBoard(this.Shared.Notices);
         this.Generator = WorldTerrain.Generator(built.Dependencies, this.Traits.IsCavern ? this.Shared.CaveEntrances.Find(built.Dependencies.WorldSeed, built.Dependencies.Frequency, built.Dependencies.TileSize) : null);
         this.ChunkWorld = WorldTerrain.Ground(this.Generator, built.Dependencies);
         this.ChunkWorld.Water.Rules = built.Dependencies.Water;
@@ -88,7 +89,7 @@ internal sealed class GroundParts
         this.Area = new AreaOfInterest(this.Players, this.Simulation, this.Outbound, built.Dependencies.TileSize * 24f, built.Dependencies.TileSize);
         this.NpcReach = new Actors.NpcReach(this.Simulation, this.ActorsByNetworkId, this.Npcs, WorldLayers.Npc, this.ChunkWorld.Hand);
         this.Occupancy = new Construction.TileOccupancy(this.Players, this.Simulation, this.ActorsByNetworkId, built.Dependencies.TileSize);
-        this.Cooldowns = new Combat.AbilityCooldowns(this.Simulation, this.Clock);
+        this.Cooldowns = new Core.AbilityCooldowns(this.Simulation, this.Clock);
         this.CooldownLedger = this.Shared.Cooldowns;
     }
 
@@ -116,9 +117,9 @@ internal sealed class GroundParts
 
     internal WorldCommandQueue Commands { get; }
 
-    internal Combat.CooldownLedger CooldownLedger { get; }
+    internal Core.CooldownLedger CooldownLedger { get; }
 
-    internal Combat.AbilityCooldowns Cooldowns { get; }
+    internal Core.AbilityCooldowns Cooldowns { get; }
 
     internal DebugArrival DebugArrival { get; }
 
@@ -140,7 +141,7 @@ internal sealed class GroundParts
 
     internal ILogger Logger { get; }
 
-    internal Hosting.NoticeBoard Notices { get; }
+    internal Core.NoticeBoard Notices { get; }
 
     internal Actors.NpcReach NpcReach { get; }
 

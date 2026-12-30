@@ -5,6 +5,7 @@ using System.Numerics;
 using System.Threading;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Travel;
 
@@ -51,8 +52,7 @@ internal sealed class BalloonArrivals(Lock gate, ChunkWorld2D chunkWorld, (int X
     {
         lock (gate)
         {
-            int x = (int)MathF.Floor(place.X / chunkWorld.TileSize);
-            int y = (int)MathF.Floor(place.Y / chunkWorld.TileSize);
+            (int x, int y) = TileSpace.TileOf(place, chunkWorld.TileSize);
             return _spot.TryStandOn(x, y, x, y, out position) || _spot.TryFind(x, y, out position);
         }
     }

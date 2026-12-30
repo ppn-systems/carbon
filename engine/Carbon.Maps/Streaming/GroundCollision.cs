@@ -42,8 +42,7 @@ internal sealed class GroundCollision
         int minTileY = (int)MathF.Floor((position.Y - radius) / _tileSize);
         int maxTileY = (int)MathF.Floor((position.Y + radius) / _tileSize);
 
-        int currentTileX = (int)MathF.Floor(position.X / _tileSize);
-        int currentTileY = (int)MathF.Floor(position.Y / _tileSize);
+        (int currentTileX, int currentTileY) = TileSpace.TileOf(position, _tileSize);
         MapTile currentTile = _ground.PeekTile(currentTileX, currentTileY);
         byte currentHeight = _surface.HeightLevelAt(position, currentTileX, currentTileY, currentTile.HeightLevel);
         bool inChamferCutaway = currentHeight != currentTile.HeightLevel;

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Application.World.Replication;
+using Carbon.Application.World.Core;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 
@@ -11,7 +11,7 @@ namespace Carbon.Application.World.Players;
 internal sealed class LingerReattach(
     LingerService linger,
     ChunkWorld2D chunkWorld,
-    AoiReplicator replication,
+    IWorldViews replication,
     WorldSimulation simulation)
 {
     /// <summary>Rebinds the player and answers where they stand.</summary>
@@ -22,7 +22,7 @@ internal sealed class LingerReattach(
         replication.Track(connectionId);
 
         Vector2 position = simulation.Entities.GetTransform(state.Entity).Position;
-        chunkWorld.UpdateAroundPosition(position, chunkRadius: AuthoritativeWorld.StreamChunkRadius, evictionRadius: 8, stream: connectionId);
+        chunkWorld.UpdateAroundPosition(position, chunkRadius: WorldDefaults.StreamChunkRadius, evictionRadius: 8, stream: connectionId);
         return position;
     }
 }

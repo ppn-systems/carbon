@@ -3,6 +3,7 @@
 using Carbon.Application.World.Combat;
 using System;
 using System.Collections.Generic;
+using Carbon.Application.World.Players;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Creatures.Definitions;

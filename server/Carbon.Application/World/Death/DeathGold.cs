@@ -3,10 +3,9 @@
 using System;
 using System.Numerics;
 using Carbon.Application.World.Commerce;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Progression;
 using Carbon.Application.World.Replication;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Death;

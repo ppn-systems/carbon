@@ -1,10 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using System;
 using System.Collections.Generic;
-using Carbon.Application.World.Combat;
-using Carbon.Application.World.Needs;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Data.Registry;
 using Carbon.Simulation.ECS.Components;
@@ -22,7 +20,7 @@ namespace Carbon.Application.World.Players;
 internal sealed class PlayerStatsSnapshotBuilder
 {
     private readonly WorldSimulation _simulation;
-    private readonly NeedsService _needs;
+    private readonly IBodyNeeds _needs;
     private readonly AbilityCooldowns _cooldowns;
     private readonly ushort _tickRate;
     private readonly WorldTables _tables;
@@ -35,7 +33,7 @@ internal sealed class PlayerStatsSnapshotBuilder
     /// <param name="tables">The tables as they are when read.</param>
     public PlayerStatsSnapshotBuilder(
         WorldSimulation simulation,
-        NeedsService needs,
+        IBodyNeeds needs,
         AbilityCooldowns cooldowns,
         ushort tickRate,
         WorldTables tables)

@@ -6,7 +6,7 @@ using System.Linq;
 using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.AI.Systems;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Actors;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Building;

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Maps.Hydrology;
 using Carbon.Simulation.World;
@@ -8,7 +8,7 @@ using Carbon.Simulation.World;
 namespace Carbon.Application.World.Needs;
 
 /// <summary>Tells the needs step what a player does now. Call under the world lock.</summary>
-internal sealed class NeedsActivityReport(WorldSimulation simulation, NeedsService needs, IWorldClock clock, ushort tickRate)
+internal sealed class NeedsActivityReport(WorldSimulation simulation, NeedsService needs, IWorldClock clock, ushort tickRate) : IActivityReport
 {
     private const float FightingWindowSeconds = 6f;
 

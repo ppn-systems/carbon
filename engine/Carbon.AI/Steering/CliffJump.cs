@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.AI.Systems;
+using Carbon.Maps.Data;
 using Carbon.Maps.Navigation;
 using Carbon.Maps.Topography;
 using Carbon.Simulation.ECS.Systems;
@@ -29,13 +30,11 @@ internal sealed class CliffJump
         }
 
         Vector2 position = context.Position;
-        int curX = (int)MathF.Floor(position.X / _tileSize);
-        int curY = (int)MathF.Floor(position.Y / _tileSize);
+        (int curX, int curY) = TileSpace.TileOf(position, _tileSize);
         Vector2 dir = Vector2.Normalize(velocity);
         float southCliffAllowance = dir.Y > 0f ? dir.Y * TopographyRules.CliffFaceHeight : 0f;
         Vector2 probe = position + (dir * (context.EntityRadius + (_tileSize * 0.45f) + southCliffAllowance));
-        int aheadX = (int)MathF.Floor(probe.X / _tileSize);
-        int aheadY = (int)MathF.Floor(probe.Y / _tileSize);
+        (int aheadX, int aheadY) = TileSpace.TileOf(probe, _tileSize);
         byte curHeight = terrain.BaseGrid.GetSurfaceHeightLevel(position.X, position.Y, _tileSize);
         byte aheadHeight = terrain.BaseGrid.GetSurfaceHeightLevel(probe.X, probe.Y, _tileSize);
         if (curHeight == aheadHeight || Math.Abs(curHeight - aheadHeight) > 1)

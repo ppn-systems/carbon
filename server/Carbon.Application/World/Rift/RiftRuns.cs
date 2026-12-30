@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Items.Rift;
+using Carbon.Maps.Data;
 using Carbon.Maps.Rift;
 
 namespace Carbon.Application.World.Rift;
@@ -33,7 +34,7 @@ internal sealed class RiftRuns(float tileSize)
     public Vector2 EntryOf(int zone, int room, int seat)
     {
         (int x, int y) = RiftArenaLayout.GetEntryTile(zone, room, seat);
-        return new Vector2((x + 0.5f) * tileSize, (y + 0.5f) * tileSize);
+        return TileSpace.Middle(x, y, tileSize);
     }
 
     /// <summary>Takes a free zone for a run whose members are still on the way.</summary>
@@ -112,5 +113,5 @@ internal sealed class RiftRuns(float tileSize)
     }
 
     public bool TryGetRoomAt(Vector2 position, out int zone, out int room) =>
-        RiftArenaLayout.TryGetRoom((int)MathF.Floor(position.X / tileSize), (int)MathF.Floor(position.Y / tileSize), out zone, out room);
+        RiftArenaLayout.TryGetRoom(TileSpace.TileOf(position.X, tileSize), TileSpace.TileOf(position.Y, tileSize), out zone, out room);
 }

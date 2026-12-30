@@ -3,18 +3,19 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Storage;
+using Carbon.Maps.Data;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Storage;
 
 /// <summary>The totals of the chests in reach, pushed while a crafting or build window is open (ADR-123).</summary>
-internal sealed class StorageWatchers
+internal sealed class StorageWatchers : IContainerViews
 {
     /// <summary>The most items one totals push lists.</summary>
     public const int MaxStorageEntries = 256;
@@ -51,6 +52,8 @@ internal sealed class StorageWatchers
 
     /// <summary>Forgets a leaving player.</summary>
     public void RemoveLocked(ulong connectionId) => _ = _watchers.Remove(connectionId);
+
+    void IContainerViews.Remove(ulong connectionId) => this.RemoveLocked(connectionId);
 
     /// <summary>Starts, changes or stops the pushes to a player.</summary>
     public OpStatus WatchLocked(ulong connectionId, StorageWatchPurpose purpose)
@@ -140,7 +143,7 @@ internal sealed class StorageWatchers
         // A building window measures Storeroom chests from the player: the site is not chosen yet.
         Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
         ChestReach reach = purpose == StorageWatchPurpose.Building
-            ? _goods.SearchFromSiteLocked(state, (int)MathF.Floor(position.X / _tileSize), (int)MathF.Floor(position.Y / _tileSize))
+            ? _goods.SearchFromSiteLocked(state, TileSpace.TileOf(position.X, _tileSize), TileSpace.TileOf(position.Y, _tileSize))
             : _goods.SearchFromStationLocked(state);
         _goods.AddTotalsLocked(in reach, _totals);
 

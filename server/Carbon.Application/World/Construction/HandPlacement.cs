@@ -8,6 +8,7 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Definitions;
 using Carbon.Items.Harvesting;
 using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Data;
 
 namespace Carbon.Application.World.Construction;
 
@@ -27,7 +28,7 @@ internal sealed class HandPlacement(BuildActors actors, TileReach reach, Sapling
         }
 
         StructureKind type = (StructureKind)archetype.PlaceableStructureType;
-        (int x, int y) = reach.TileAt(state.PendingAttackAim);
+        (int x, int y) = TileSpace.TileOf(state.PendingAttackAim, reach.TileSize);
         if (string.Equals(archetype.Code, PropYield.SaplingCode, StringComparison.Ordinal))
         {
             return saplings.PlantSapling(state, x, y) == OpStatus.Ok;

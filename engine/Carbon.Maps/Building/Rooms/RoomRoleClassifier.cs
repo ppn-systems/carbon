@@ -5,6 +5,7 @@ using System.Buffers;
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 
 namespace Carbon.Maps.Building.Rooms;
 
@@ -180,7 +181,7 @@ public static class RoomRoleClassifier
 
     private static bool TryMarkVisited(int x, int y, long[] keys, byte[] occupied, int mask)
     {
-        long packed = ((long)x << 32) | (uint)y;
+        long packed = TileKey.Pack(x, y);
         int slot = ((x * 73856093) ^ (y * 19349663)) & mask;
 
         while (true)

@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Maps.Caverns.Kinds;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 
@@ -19,7 +19,7 @@ internal sealed class CavernHazardStep(
     ChunkWorld2D chunkWorld,
     WorldSimulation simulation,
     CavernHazardStrike strike,
-    MineStrength strength)
+    MineStrength strength) : ICavernHazards
 {
     /// <summary>Checks one player; only a dungeon has hazards.</summary>
     public void StepLocked(PlayerState state)
@@ -34,8 +34,7 @@ internal sealed class CavernHazardStep(
         }
 
         Vector2 pos = simulation.Entities.GetTransform(state.Entity).Position;
-        int tileX = (int)MathF.Floor(pos.X / tileSize);
-        int tileY = (int)MathF.Floor(pos.Y / tileSize);
+        (int tileX, int tileY) = TileSpace.TileOf(pos, tileSize);
         if (tileX == state.LastSafeHazardTileX && tileY == state.LastSafeHazardTileY)
         {
             return;

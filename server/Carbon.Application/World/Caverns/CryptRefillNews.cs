@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.WorldChat;
 using Carbon.Contracts.Social.Notices;
+using Carbon.Maps.Data;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Caverns;
@@ -32,7 +33,7 @@ internal sealed class CryptRefillNews(PlayerRegistry players, WorldSimulation si
             Vector2 position = _simulation.Entities.GetTransform(pair.Value.Entity).Position;
             for (int i = 0; i < chests.Count; i++)
             {
-                Vector2 chest = new((chests[i].X + 0.5f) * tileSize, (chests[i].Y + 0.5f) * tileSize);
+                Vector2 chest = TileSpace.Middle(chests[i].X, chests[i].Y, tileSize);
                 if (Vector2.DistanceSquared(position, chest) <= reach * reach)
                 {
                     _notices.QueueSystemNoticeLocked(pair.Key, SystemNoticeKind.CryptChestRefilled, []);

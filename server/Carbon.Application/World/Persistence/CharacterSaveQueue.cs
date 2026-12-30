@@ -19,7 +19,7 @@ internal sealed class CharacterSaveQueue(
     CharacterExchanges exchanges,
     WorldSimulation simulation,
     CharacterWriteLedger writes,
-    TimeProvider time)
+    TimeProvider time) : ILeavingSaves
 {
     private readonly Dictionary<Guid, CharacterRecord> _dirty = new();
 

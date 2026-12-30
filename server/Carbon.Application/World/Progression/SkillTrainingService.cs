@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using System;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
@@ -13,7 +13,7 @@ namespace Carbon.Application.World.Progression;
 /// <summary>
 /// Timed skill mastery &amp; Diamond skip lifecycle on the server (ADR-080). Called only under the world lock.
 /// </summary>
-internal sealed class SkillTrainingService
+internal sealed class SkillTrainingService : ISkillCatchUp
 {
     private readonly DerivedStats _derived;
     private readonly WorldTables _tables;

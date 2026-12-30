@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.StatusEffects;
@@ -20,7 +20,7 @@ namespace Carbon.Application.World.Mounts;
 /// Mounts (ADR-105). Whether a player is riding is derived from the server's own selected hotbar slot, the ground under
 /// them and their status effects, never from anything the client says. Called only under the world lock.
 /// </summary>
-internal sealed class MountService
+internal sealed class MountService : IMountRiding
 {
     private const float MountWearPeriodSeconds = 60f;
     private const float DuelUnsaddledSeconds = 3600f;

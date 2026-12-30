@@ -3,10 +3,11 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Application.World.Hosting;
+using Carbon.Application.World.Core;
 using Carbon.Economy.Loot;
 using Carbon.Items.Components;
 using Carbon.Items.Containers;
+using Carbon.Maps.Data;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
@@ -130,13 +131,12 @@ internal sealed class GroundLootBook
     /// <summary>Gets whether a stack rests on the given world tile.</summary>
     public bool HasLootAtTile(int tileX, int tileY, float tileSize)
     {
-        Vector2 tileCenter = new((tileX + 0.5f) * tileSize, (tileY + 0.5f) * tileSize);
+        Vector2 tileCenter = TileSpace.Middle(tileX, tileY, tileSize);
         this.Near(tileCenter, tileSize * 0.75f, TileQueryBuffer, _onTile);
-        float invTile = 1f / tileSize;
         for (int i = 0; i < _onTile.Count; i++)
         {
             Vector2 position = _onTile[i].Position;
-            if ((int)MathF.Floor(position.X * invTile) == tileX && (int)MathF.Floor(position.Y * invTile) == tileY)
+            if (TileSpace.TileOf(position.X, tileSize) == tileX && TileSpace.TileOf(position.Y, tileSize) == tileY)
             {
                 return true;
             }

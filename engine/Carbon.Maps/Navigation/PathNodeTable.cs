@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Maps.Data;
 
 namespace Carbon.Maps.Navigation;
 
@@ -54,7 +55,7 @@ internal sealed class PathNodeTable
     /// <returns><see langword="false"/> when the tile is new and the pool is full.</returns>
     public bool TryGetOrCreate(int x, int y, out int index)
     {
-        long key = ((long)x << 32) | (uint)y;
+        long key = TileKey.Pack(x, y);
         int slot = (int)(((ulong)key * 0x9E3779B97F4A7C15UL) >> 32) & _hashMask;
 
         while (true)

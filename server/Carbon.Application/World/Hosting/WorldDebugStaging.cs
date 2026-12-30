@@ -2,10 +2,10 @@
 
 using System;
 using System.Globalization;
-using System.Numerics;
 using System.Threading;
 using Carbon.Abstractions.Configuration;
 using Carbon.Application.World.Actors;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Farming;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Props;
@@ -71,7 +71,7 @@ internal sealed class WorldDebugStaging(
                 (spawnX, spawnY) = DebugSpawnResolver.Resolve(procGen, _chunkWorld.SpawnTile, overrides, out movesSpawn);
                 if (movesSpawn)
                 {
-                    _debugArrival.SpawnPosition = new Vector2((spawnX + 0.5f) * _tileSize, (spawnY + 0.5f) * _tileSize);
+                    _debugArrival.SpawnPosition = TileSpace.Middle(spawnX, spawnY, _tileSize);
                 }
             }
             else if (overrides.SpawnTile is (int tileX, int tileY))
@@ -79,7 +79,7 @@ internal sealed class WorldDebugStaging(
                 // A hand-crafted hub (Skyhaven, ADR-050) has no biomes or villages to search, but an exact tile still works.
                 (spawnX, spawnY) = (tileX, tileY);
                 movesSpawn = true;
-                _debugArrival.SpawnPosition = new Vector2((spawnX + 0.5f) * _tileSize, (spawnY + 0.5f) * _tileSize);
+                _debugArrival.SpawnPosition = TileSpace.Middle(spawnX, spawnY, _tileSize);
             }
 
             _debugArrival.StartLevel = overrides.StartLevel ?? 0;

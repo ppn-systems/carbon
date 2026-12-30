@@ -52,7 +52,7 @@ internal sealed class NearbyChests(
     public (int X, int Y) TileOfLocked(PlayerState state)
     {
         Vector2 position = _simulation.Entities.GetTransform(state.Entity).Position;
-        return ((int)MathF.Floor(position.X / tileSize), (int)MathF.Floor(position.Y / tileSize));
+        return TileSpace.TileOf(position, tileSize);
     }
 
     /// <summary>
