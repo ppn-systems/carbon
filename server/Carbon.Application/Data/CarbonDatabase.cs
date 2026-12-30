@@ -9,7 +9,6 @@ using Carbon.Application.Data.Stores.Identity;
 using Carbon.Application.Data.Stores.Progression;
 using Carbon.Application.Data.Stores.Social;
 using Carbon.Application.Data.Stores.World;
-using Carbon.Application.Social;
 using Nalix.Database;
 using Nalix.Database.Abstractions.Exceptions;
 using Nalix.Database.Abstractions.Primitives;
@@ -259,10 +258,10 @@ public sealed class CarbonDatabase : IDisposable
         this.ThrowIfDisposed();
         return _partition is { } partition
             ? this.WritePartitionAsync(partition, command, ct)
-            : this.WriteInMemorySync(command, ct);
+            : this.WriteInMemorySyncAsync(command, ct);
     }
 
-    private Task WriteInMemorySync(Action<DatabaseTransaction> command, CancellationToken ct)
+    private Task WriteInMemorySyncAsync(Action<DatabaseTransaction> command, CancellationToken ct)
     {
         try
         {
@@ -290,10 +289,10 @@ public sealed class CarbonDatabase : IDisposable
         this.ThrowIfDisposed();
         return _partition is { } partition
             ? this.WritePartitionAsync(partition, state, command, ct)
-            : this.WriteInMemorySync(state, command, ct);
+            : this.WriteInMemorySyncAsync(state, command, ct);
     }
 
-    private Task WriteInMemorySync<TState>(
+    private Task WriteInMemorySyncAsync<TState>(
         TState state, Action<DatabaseTransaction, TState> command, CancellationToken ct)
     {
         try
@@ -322,10 +321,10 @@ public sealed class CarbonDatabase : IDisposable
         this.ThrowIfDisposed();
         return _partition is { } partition
             ? this.WritePartitionAsync(partition, state, command, ct)
-            : this.WriteInMemorySync(state, command, ct);
+            : this.WriteInMemorySyncAsync(state, command, ct);
     }
 
-    private Task<TResult> WriteInMemorySync<TState, TResult>(
+    private Task<TResult> WriteInMemorySyncAsync<TState, TResult>(
         TState state, Func<DatabaseTransaction, TState, TResult> command, CancellationToken ct)
     {
         try
