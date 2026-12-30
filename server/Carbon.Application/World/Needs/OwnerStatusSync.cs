@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Needs;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Statuses;
 
-namespace Carbon.Application.World.StatusEffects;
+namespace Carbon.Application.World.Needs;
 
 /// <summary>Stages the list of effects the owner is shown. Call under the world lock.</summary>
 internal sealed class OwnerStatusSync(

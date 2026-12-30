@@ -5,6 +5,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Death;
+using Carbon.Application.World.Needs;
 using Carbon.Application.World.StatusEffects;
 
 namespace Carbon.Application.World.Hosting.Composition;
@@ -77,7 +78,7 @@ internal sealed class ConflictParts
                 built.Ground.Simulation, new Bouts.BoutPulse(built.Ground.Simulation, built.Character.CombatAnnouncer, defeat), built.Character.CombatAnnouncer,
                 this.Death, built.Hand.Oxygen),
             new MonsterPulses(built.Ground.Simulation, built.Ground.Players, this.Deaths, built.Character.CombatAnnouncer));
-        this.OwnerStatuses = new StatusEffects.OwnerStatusSync(
+        this.OwnerStatuses = new OwnerStatusSync(
             built.Character.StatusEffects, built.Character.NeedsStatuses, built.Character.Needs,
             new OwnerStatusList(built.Character.StatusEffects, built.Character.NeedsStatuses, built.Dependencies.TickRate),
             built.Ground.Outbound, built.Character.Changes);

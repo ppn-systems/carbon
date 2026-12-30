@@ -10,6 +10,5 @@ World.Death <> World.Rift
 World.Defence <> World.Farming
 World.Loot <> World.Replication
 World.Needs <> World.Springs
-World.Needs <> World.StatusEffects
 World.Replication <> World.WorldChat
 World.SeaPlaces <> World.Storage
