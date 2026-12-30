@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Pets;
 
 namespace Carbon.Application.World.Hosting.Composition;
@@ -20,10 +21,10 @@ internal sealed class PetParts
             petBag, built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Ground.Entropy, built.Ground.Clock, built.Character.PlayerDeeds, built.Character.Changes, built.Ground.Traits.IsArena);
         Pets.PetDistraction petDistraction = new(built.Ground.Simulation, built.Arena.LivingMonsters, built.Environment.BossFight, built.Ground.Clock, built.Dependencies.TickRate);
         Pets.PetTraits petTraits = new(
-            new Pets.PetFetch(built.Creature.LyingLoot, built.Arena.LootPickup, built.Ground.Clock, built.Dependencies.TileSize, AuthoritativeWorld.DefaultEntityRadius),
+            new Pets.PetFetch(built.Creature.LyingLoot, built.Arena.LootPickup, built.Ground.Clock, built.Dependencies.TileSize, WorldDefaults.DefaultEntityRadius),
             new Pets.PetLookout(built.Ground.Simulation, built.Arena.LivingMonsters, built.Ground.ChunkWorld, built.Dependencies.TileSize, WorldLayers.Monster),
             petDistraction, built.Ground.Clock, built.Dependencies.TickRate);
-        this.PetSpawner = new Pets.PetSpawner(built.Ground.Simulation, built.Ground.Ids, built.Settlement.PetIdentities, petDistraction, AuthoritativeWorld.DefaultEntityRadius);
+        this.PetSpawner = new Pets.PetSpawner(built.Ground.Simulation, built.Ground.Ids, built.Settlement.PetIdentities, petDistraction, WorldDefaults.DefaultEntityRadius);
         Pets.PetVitals petVitals = new(built.Ground.Simulation, built.Character.Changes);
         Pets.PetFight petFight = new(
             built.Ground.Simulation,

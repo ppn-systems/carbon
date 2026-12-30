@@ -188,7 +188,7 @@ internal sealed class WorldAdminNavigationService : IAdminAct
         }
 
         (target.LastStreamedChunkX, target.LastStreamedChunkY) = TileSpace.ChunkOf(destWorldPos, _tileSize);
-        _chunkWorld.UpdateAroundPosition(destWorldPos, chunkRadius: AuthoritativeWorld.StreamChunkRadius, evictionRadius: 8, stream: target.Session.ConnectionId);
+        _chunkWorld.UpdateAroundPosition(destWorldPos, chunkRadius: WorldDefaults.StreamChunkRadius, evictionRadius: 8, stream: target.Session.ConnectionId);
         _population.PopulateAround(destWorldPos);
         _characters.MarkDirty(target, inventoryChanged: false);
     }

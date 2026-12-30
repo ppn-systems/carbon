@@ -4,6 +4,7 @@ using System;
 using System.Linq;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
+using Carbon.Application.World.Core;
 using Carbon.Combat.Attacks;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Presence;

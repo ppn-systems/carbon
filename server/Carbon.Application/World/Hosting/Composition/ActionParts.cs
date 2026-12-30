@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Actions;
 using Carbon.Application.World.Players;
 
@@ -34,7 +35,7 @@ internal sealed class ActionParts
                 built.Dependencies.Weather, built.Ground.Rain, built.Ground.Simulation, built.Ground.Players, built.Ground.ChunkWorld,
                 new Weather.LightningPlayerBlow(built.Ground.Simulation, built.Ground.Clock, toll, built.Character.CombatAnnouncer),
                 new Weather.LightningMonsterBlow(built.Ground.Simulation, built.Character.CombatAnnouncer, built.Treasure.TreasureGuards, built.Conflict.Deaths, built.Environment.BossFight)));
-        Combat.ShotPath path = new(built.Ground.Simulation, AuthoritativeWorld.DefaultEntityRadius);
+        Combat.ShotPath path = new(built.Ground.Simulation, WorldDefaults.DefaultEntityRadius);
         Combat.ShotAfflictions afflictions = new(built.Character.StatusEffects, built.Ground.Entropy, built.Ground.Clock);
         this.ProjectileImpacts = new Combat.ShotImpacts(
             new Combat.ShotOnMonster(built.Ground.Players, built.Ground.Simulation, built.Character.MonsterDamage, afflictions),

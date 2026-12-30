@@ -7,6 +7,8 @@ using Carbon.Contracts.Common;
 using Carbon.Progression.Serialization;
 using Carbon.Simulation.World;
 
+using Carbon.Maps.Generators;
+
 namespace Carbon.Application.World.Players;
 
 /// <summary>The answer a player who entered gets. Under the world lock.</summary>
@@ -23,7 +25,7 @@ internal sealed class EntryDescription(
             OpStatus.Ok,
             state.Session.PlayerNetworkId,
             surface.Seed,
-            AuthoritativeWorld.GeneratorVersion,
+            ProceduralWorldGenerator.GeneratorVersion,
             surface.TileSize,
             surface.Frequency,
             position.X,

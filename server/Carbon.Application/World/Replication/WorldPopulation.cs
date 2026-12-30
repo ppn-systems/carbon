@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Actors;
 using Carbon.Maps.Landmarks;
@@ -21,6 +22,6 @@ internal sealed class WorldPopulation(
     {
         villages.PopulateAround(worldPos, radius: 2);
         (int centerChunkX, int centerChunkY) = TileSpace.ChunkOf(worldPos, tileSize);
-        _ = sites.EnsureAround(centerChunkX, centerChunkY, AuthoritativeWorld.StreamChunkRadius, flusher.DirtyChunks);
+        _ = sites.EnsureAround(centerChunkX, centerChunkY, WorldDefaults.StreamChunkRadius, flusher.DirtyChunks);
     }
 }

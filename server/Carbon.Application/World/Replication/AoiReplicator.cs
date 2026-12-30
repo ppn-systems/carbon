@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Application.World.Core;
 using Carbon.Combat.Statuses;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.Networking;

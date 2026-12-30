@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Application.World.Core;
 using Carbon.Combat.Attacks;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;

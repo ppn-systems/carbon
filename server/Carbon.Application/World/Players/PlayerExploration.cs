@@ -68,7 +68,7 @@ internal sealed class PlayerExploration(
 
         observer.LastStreamedChunkX = chunkX;
         observer.LastStreamedChunkY = chunkY;
-        chunkWorld.UpdateAroundPosition(position, chunkRadius: AuthoritativeWorld.StreamChunkRadius, evictionRadius: 8, stream: observer.Session.ConnectionId);
+        chunkWorld.UpdateAroundPosition(position, chunkRadius: WorldDefaults.StreamChunkRadius, evictionRadius: 8, stream: observer.Session.ConnectionId);
         return true;
     }
 }

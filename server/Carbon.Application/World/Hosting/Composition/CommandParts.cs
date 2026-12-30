@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Admin;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Creative;
 
 namespace Carbon.Application.World.Hosting.Composition;
@@ -12,7 +13,7 @@ internal sealed class CommandParts
     {
         Admin.BoutExits boutExits = new(built.Defence.Duels, built.Arena.Warfield);
         Creative.CreativeSwitch creativeSwitch = new(
-            built.Ground.Simulation, built.Character.DerivedStats, built.Character.CodexSender, built.Character.Changes, built.Character.AchievementRecorder, AuthoritativeWorld.DefaultEntityRadius, WorldLayers.Player);
+            built.Ground.Simulation, built.Character.DerivedStats, built.Character.CodexSender, built.Character.Changes, built.Character.AchievementRecorder, WorldDefaults.DefaultEntityRadius, WorldLayers.Player);
         Creative.CreativeAccess creativeAccess = new(
             built.Dependencies.SingleplayerMode,
             built.Dependencies.SingleplayerDefaultGameMode,

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Core;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
@@ -40,7 +41,7 @@ internal sealed class LingerDetach(
         release.ReleaseLocked(state, connectionId);
         chunkWorld.UpdateAroundPosition(
             simulation.Entities.GetTransform(state.Entity).Position,
-            chunkRadius: AuthoritativeWorld.StreamChunkRadius,
+            chunkRadius: WorldDefaults.StreamChunkRadius,
             evictionRadius: 8,
             stream: lingerId);
     }

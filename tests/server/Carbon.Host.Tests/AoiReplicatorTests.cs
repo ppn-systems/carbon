@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Replication.Messages;
-using Carbon.Application.World;
 using Carbon.Application.World.Replication;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Combat.Statuses;

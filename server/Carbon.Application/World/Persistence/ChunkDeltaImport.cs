@@ -86,7 +86,7 @@ internal sealed class ChunkDeltaImport(
     public Vector2 GrowSpawnLocked()
     {
         Vector2 spawn = chunkWorld.SpawnWorldPosition;
-        chunkWorld.UpdateAroundPosition(spawn, chunkRadius: AuthoritativeWorld.StreamChunkRadius, evictionRadius: 8);
+        chunkWorld.UpdateAroundPosition(spawn, chunkRadius: WorldDefaults.StreamChunkRadius, evictionRadius: 8);
         return spawn;
     }
 

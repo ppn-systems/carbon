@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Maps.Data;
 using Carbon.Simulation.World;

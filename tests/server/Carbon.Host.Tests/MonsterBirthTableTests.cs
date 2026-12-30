@@ -9,6 +9,7 @@ using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Stats;
 using Carbon.Contracts.Common;

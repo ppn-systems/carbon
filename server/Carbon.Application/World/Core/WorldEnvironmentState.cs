@@ -8,7 +8,7 @@ using Carbon.Maps.Generators;
 using Carbon.Primitives.Random;
 using Carbon.Abstractions.World.Snapshots;
 
-namespace Carbon.Application.World;
+namespace Carbon.Application.World.Core;
 
 /// <summary>
 /// Server-authoritative world day-time offset, freeze toggle, atmospheric weather, lunar cycle, and night event state (ADR-065, ADR-068).

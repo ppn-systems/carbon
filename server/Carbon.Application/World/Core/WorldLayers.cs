@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Application.World;
+namespace Carbon.Application.World.Core;
 
 /// <summary>The collision layer bits of the server's simulation, one per kind of entity.</summary>
 internal static class WorldLayers

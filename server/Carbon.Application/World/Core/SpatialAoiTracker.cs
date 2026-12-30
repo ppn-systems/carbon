@@ -8,7 +8,7 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Spatial;
 using Carbon.Simulation.World;
 
-namespace Carbon.Application.World;
+namespace Carbon.Application.World.Core;
 
 /// <summary>
 /// Tracks Area of Interest (AoI) visibility sets per connected session and computes entered/exited/visible

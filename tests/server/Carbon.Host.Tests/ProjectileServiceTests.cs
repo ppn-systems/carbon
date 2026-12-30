@@ -3,7 +3,6 @@
 using Carbon.Application.World.Core;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Application.World;
 using Carbon.Application.World.Projectiles;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Raycast;

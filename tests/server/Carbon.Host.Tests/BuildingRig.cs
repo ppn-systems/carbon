@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
-using Carbon.Application.World;
 using Carbon.Application.World.Caverns;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Core;

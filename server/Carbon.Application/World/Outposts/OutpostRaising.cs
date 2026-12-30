@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.AI.Threat;
 using Carbon.Application.World.Actors;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Entropy;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures;

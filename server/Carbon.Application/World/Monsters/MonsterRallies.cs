@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
