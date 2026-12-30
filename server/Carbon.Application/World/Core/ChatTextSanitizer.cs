@@ -4,7 +4,7 @@ using System;
 using System.Globalization;
 using System.Text;
 
-namespace Carbon.Application.Chat;
+namespace Carbon.Application.World.Core;
 
 /// <summary>
 /// Cleans player text before it is routed (ADR-058): Unicode NFC (so Vietnamese typed with combining marks counts and

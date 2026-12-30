@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace Carbon.Application.Chat;
+namespace Carbon.Application.World.Core;
 
 /// <summary>
 /// Masks listed words with asterisks (ADR-058): whole words only (a listed word inside a longer word is left alone),

@@ -3,6 +3,7 @@
 using System;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Entropy;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common.Sidecar;
@@ -73,7 +74,7 @@ public sealed record AuthoritativeWorldDependencies
     public required WorldSinks Sinks { get; init; }
 
     /// <summary>Gets the words a player-given waystone name may not contain (<c>chat.json</c>, ADR-126 D8).</summary>
-    public required Carbon.Application.Chat.ChatProfanityMask? NameMask { get; init; }
+    public required ChatProfanityMask? NameMask { get; init; }
 
     /// <summary>Gets the clock.</summary>
     public required TimeProvider Time { get; init; }

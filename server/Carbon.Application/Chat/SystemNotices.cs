@@ -4,6 +4,7 @@ using System;
 using System.Buffers;
 using System.Collections.Generic;
 using Carbon.Abstractions.Chat;
+using Carbon.Application.World.Core;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Notices;
 

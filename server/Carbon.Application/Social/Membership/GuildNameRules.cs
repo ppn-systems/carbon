@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Application.Chat;
+using Carbon.Application.World.Core;
 using Carbon.Contracts.Social;
 using Carbon.Social.Guilds;
 
