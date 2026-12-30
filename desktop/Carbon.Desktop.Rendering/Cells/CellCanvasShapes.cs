@@ -36,5 +36,5 @@ internal static class CellCanvasShapes
 
     /// <summary>Returns whether cell (x, y) is set at <paramref name="coverage"/> (0..1) of a 4 by 4 ordered dither.</summary>
     public static bool Dither(int x, int y, float coverage) =>
-        DitherOrder[(Math.Abs(y % 4) * 4) + Math.Abs(x % 4)] < coverage * 16f;
+        DitherOrder[((y & 3) * 4) + (x & 3)] < coverage * 16f;
 }
