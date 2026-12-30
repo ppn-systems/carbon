@@ -249,7 +249,6 @@ public sealed class GemSocketWorldTests
 
     private sealed class Fixture : IDisposable
     {
-        private readonly CarbonDatabase _stores;
         private readonly Guid _accountId = Guid.NewGuid();
         private readonly bool _ownsDatabase;
 
@@ -257,14 +256,13 @@ public sealed class GemSocketWorldTests
         {
             this.Database = database;
             _ownsDatabase = ownsDatabase;
-            _stores = stores;
             this.Economy = economy;
             this.Characters = database.Characters;
             this.World = TestWorld.Create(this.Sink, d => d with
             {
                 ChunkDeltaStore = stores.ChunkDeltas,
                 CharacterStore = this.Characters,
-                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
+                WorldRows = stores.WorldRows,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1UL),
             });
@@ -343,7 +341,6 @@ public sealed class GemSocketWorldTests
 
         public void Dispose()
         {
-            _stores.Dispose();
             if (_ownsDatabase)
             {
                 this.Database.Dispose();

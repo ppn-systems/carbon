@@ -24,7 +24,6 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -91,11 +90,20 @@ public sealed class ServerFeatureCostTests
     {
         // The flush runs beside the tick, so a player can leave while their row is being written.
         TaskCompletionSource write = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        CodexStore codex = TestWorld.EphemeralDatabase.Codex;
-        codex.UpsertAsync(Arg.Any<CharacterCodexRecord>(), Arg.Any<CancellationToken>()).Returns(write.Task, Task.CompletedTask);
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        int attempts = 0;
+        db.AsyncWriteGate = async (table, _, ct) =>
+        {
+            if (table == "character_codex" && Interlocked.Increment(ref attempts) == 1)
+            {
+                await write.Task.WaitAsync(ct).ConfigureAwait(false);
+                throw new System.IO.IOException("disk full");
+            }
+        };
+
         AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
         {
-            CodexStore = codex,
+            CodexStore = db.Codex,
             Entropy = TestGameplayEntropy.Create(1337UL),
         });
         Vector2 spawn = world.DefaultSpawnWorldPosition;
@@ -108,11 +116,12 @@ public sealed class ServerFeatureCostTests
 
         Task flush = world.FlushDirtyPersistenceAsync();
         world.LeaveWorld(7UL).Should().BeTrue();
-        write.SetException(new System.IO.IOException("disk full"));
+        write.SetResult();
         await flush.ConfigureAwait(true);
         await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);
 
-        await codex.Received(2).UpsertAsync(Arg.Is<CharacterCodexRecord>(r => r.CharacterId == hero.Id), Arg.Any<CancellationToken>()).ConfigureAwait(true);
+        attempts.Should().Be(2);
+        (await db.Codex.LoadAsync(hero.Id).ConfigureAwait(true)).Should().NotBeNull();
     }
 
     // Every tile read that does not come from a loaded chunk or a delta ends here.

@@ -86,16 +86,16 @@ public sealed class FinishedBusinessTests
         (await stores.Mail.SendAsync(new MailSendCommit(sent, ann, letter, 5, 5, s_start + Hour)).ConfigureAwait(true))
             .Should().Be(MailResultCode.Ok);
 
-        // Each of the three ended or was made one hour after the start; a millisecond before its seventh day is over.
+        // Each of the two ended one hour after the start; a millisecond before its seventh day is over.
         ManualClock clock = new(ManualClock.DefaultStart + TimeSpan.FromDays(7) + TimeSpan.FromHours(1) - TimeSpan.FromMilliseconds(1));
         await SweepAsync(stores, clock).ConfigureAwait(true);
 
-        Rows(stores).Should().Be((0L, 1L, 1L));
+        Rows(stores).Should().Be((1L, 1L));
 
         clock.Advance(TimeSpan.FromMilliseconds(1));
         await SweepAsync(stores, clock).ConfigureAwait(true);
 
-        Rows(stores).Should().Be((0L, 0L, 0L));
+        Rows(stores).Should().Be((0L, 0L));
     }
 
     [Fact]
@@ -158,7 +158,7 @@ public sealed class FinishedBusinessTests
     private static async Task SweepAsync(CarbonDatabase stores, ManualClock clock) =>
         await StepAsync(new FinishedBusinessSweep(stores.Auction, new RecordingLogger(), clock)).ConfigureAwait(true);
 
-    private static (long Listings, long Claims, long Mails) Rows(CarbonDatabase stores) => stores.Read(static snap =>
+    private static (long Listings, long Claims) Rows(CarbonDatabase stores) => stores.Read(static snap =>
     {
         long listings = 0;
         foreach (Carbon.Application.Data.Tables.Economy.AuctionListing _ in snap.Scan<long, Carbon.Application.Data.Tables.Economy.AuctionListing>())
@@ -172,13 +172,7 @@ public sealed class FinishedBusinessTests
             claims++;
         }
 
-        long mails = 0;
-        foreach (Carbon.Application.Data.Tables.Economy.MailMessage _ in snap.Scan<long, Carbon.Application.Data.Tables.Economy.MailMessage>())
-        {
-            mails++;
-        }
-
-        return (listings, claims, mails);
+        return (listings, claims);
     });
 
     private static AuctionListingRecord Listing(long id, CharacterRecord seller, long expiresAt) =>

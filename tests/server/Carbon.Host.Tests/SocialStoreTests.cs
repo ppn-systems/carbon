@@ -23,9 +23,15 @@ public sealed class SocialStoreTests
         using TestDatabase database = TestDatabase.Create();
         using CarbonDatabase stores = database.Open();
         (FriendStore friends, GuildStore guilds, GuildApplicationStore applications) = stores.Social;
+        AccountRecord parentAccount = new(Guid.NewGuid(), "social_acc", "SOCIAL_ACC", new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, IsBanned: false);
+        (await stores.Accounts.TryCreateAsync(parentAccount).ConfigureAwait(true)).Should().BeTrue();
         Guid ann = Guid.NewGuid();
         Guid bob = Guid.NewGuid();
         Guid cid = Guid.NewGuid();
+        foreach ((Guid id, string name) in new[] { (ann, "Ann"), (bob, "Bob"), (cid, "Cid") })
+        {
+            (await stores.Characters.TryCreateAsync(new CharacterRecord(id, parentAccount.Id, name, 100UL, TestLooks.Human, 0f, 0f, 1f, 1f, 0, [], DateTimeOffset.UnixEpoch, Class: (HeroArchetypeClass)0xFF)).ConfigureAwait(true)).Should().BeTrue();
+        }
 
         await friends.AddFriendshipAsync(new FriendRecord(ann, "Ann"), new FriendRecord(bob, "Bob")).ConfigureAwait(true);
         await friends.AddFriendshipAsync(new FriendRecord(ann, "Ann"), new FriendRecord(cid, "Cid")).ConfigureAwait(true);

@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Persistence;
@@ -90,8 +89,7 @@ public sealed class RememberTokenTests
         using Harness h = new();
         using TestAccounts auth = h.CreateService();
         RememberTokenIssue issued = await auth.RememberTokens.IssueAsync(h.Account.Id).ConfigureAwait(true);
-        h.Accounts.FindStoredByIdAsync(h.Account.Id, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<AccountRecord?>(h.Account with { IsBanned = true }));
+        (await h.Accounts.SetBannedAsync(h.Account.Id, isBanned: true).ConfigureAwait(true)).Should().BeTrue();
 
         AuthOutcome outcome = await auth.SignIn.LoginWithRememberTokenAsync(issued.Token, WireProtocol.Version).ConfigureAwait(true);
 
@@ -169,6 +167,7 @@ public sealed class RememberTokenTests
             tokenCopy = second.Token;
         }
 
+        database.Close();
         foreach (string file in Directory.GetFiles(database.Directory!, "*", SearchOption.AllDirectories))
         {
             (await File.ReadAllBytesAsync(file).ConfigureAwait(true)).AsSpan().IndexOf(tokenCopy.AsSpan()).Should().Be(-1, "the database holds only token hashes");

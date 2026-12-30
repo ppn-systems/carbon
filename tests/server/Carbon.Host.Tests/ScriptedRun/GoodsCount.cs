@@ -143,7 +143,7 @@ internal sealed class GoodsCount(TestDatabase database, CarbonDatabase stores, T
                 $"here seq={player!.Wallet.Sequence} locked={world.IsBagLocked(connection)}");
         }
 
-        using CarbonDatabase fresh = database.Open();
+        CarbonDatabase fresh = database.Database;
         CharacterRecord record = (await fresh.Characters.FindByIdAsync(id).ConfigureAwait(false))!;
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         if (!InventoryBinaryCodec.TryDeserializeInto(record.InventoryBlob, bag))

@@ -35,7 +35,6 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -332,8 +331,8 @@ public sealed partial class FarmingWorldTests
 
         Func<Task> flush = f.Flush;
         await flush.Should().ThrowAsync<Exception>().ConfigureAwait(true);
-        await f.Chunks.DidNotReceiveWithAnyArgs().SaveBatchAsync(default!, default).ConfigureAwait(true);
-        await f.Characters.DidNotReceiveWithAnyArgs().SaveBatchAsync(default!, default).ConfigureAwait(true);
+        f.Store.ChunkSaves.Should().Be(0);
+        f.Store.CharacterSaves.Should().Be(0);
 
         f.Store.Fails = false;
         await f.Flush().ConfigureAwait(true);
@@ -920,16 +919,6 @@ public sealed partial class FarmingWorldTests
         {
             await this.Flush().ConfigureAwait(true);
             List<CharacterRecord> heroes = [this.State(Owner).SourceCharacter, this.State(Other).SourceCharacter];
-            Dictionary<(int, int), ChunkDeltaRecord> chunks = [];
-            foreach (ChunkDeltaRecord record in this.Store.Commits.SelectMany(c => c.Chunks))
-            {
-                chunks[(record.ChunkX, record.ChunkY)] = record;
-            }
-
-            if (_stores is null)
-            {
-                _ = this.Chunks.LoadAllAsync(default).ReturnsForAnyArgs(Task.FromResult<IReadOnlyList<ChunkDeltaRecord>>([.. chunks.Values]));
-            }
 
             this.World = this.Create();
             await this.World.InitializeFromStoreAsync().ConfigureAwait(true);

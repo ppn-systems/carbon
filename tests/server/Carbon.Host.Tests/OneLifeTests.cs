@@ -76,8 +76,7 @@ public sealed class OneLifeTests
         List<LifeEnd> ends = [];
         (int Told, bool Saved) atTheWrite = default;
         AuthoritativeWorld world = null!;
-        CharacterRecord mortal = Character("Mortal");
-        _ = await stores.Characters.TryCreateAsync(mortal).ConfigureAwait(true);
+        CharacterRecord mortal = await StoredAsync(stores, "LOCAL", "Mortal").ConfigureAwait(true);
         world = World(sinks, stores.Characters, life =>
         {
             atTheWrite = (
@@ -100,8 +99,7 @@ public sealed class OneLifeTests
     {
         using CarbonDatabase stores = CarbonDatabase.CreateInMemory();
         AuthoritativeWorld world = World(new TestSinks(), stores.Characters);
-        CharacterRecord mortal = Character("Mortal");
-        _ = await stores.Characters.TryCreateAsync(mortal).ConfigureAwait(true);
+        CharacterRecord mortal = await StoredAsync(stores, "LOCAL", "Mortal").ConfigureAwait(true);
         world.TryEnterWorld(Conn, mortal).Status.Should().Be(OpStatus.Ok);
         await SlayAsync(world, Conn, "Mortal").ConfigureAwait(true);
 
@@ -121,8 +119,9 @@ public sealed class OneLifeTests
     {
         using CarbonDatabase stores = CarbonDatabase.CreateInMemory();
         AuthoritativeWorld world = World(new TestSinks(), stores.Characters);
-        CharacterRecord mortal = Character("Mortal") with { Diamonds = 100L };
-        _ = await stores.Characters.TryCreateAsync(mortal).ConfigureAwait(true);
+        CharacterRecord mortal = await StoredAsync(stores, "LOCAL", "Mortal").ConfigureAwait(true);
+        mortal = mortal with { Diamonds = 100L };
+        await stores.Characters.SaveBatchAsync([mortal]).ConfigureAwait(true);
         world.TryEnterWorld(Conn, mortal).Status.Should().Be(OpStatus.Ok);
         await SlayAsync(world, Conn, "Mortal").ConfigureAwait(true);
 
@@ -179,8 +178,7 @@ public sealed class OneLifeTests
     {
         using CarbonDatabase stores = CarbonDatabase.CreateInMemory();
         AuthoritativeWorld world = World(new TestSinks(), stores.Characters);
-        CharacterRecord mortal = Character("Mortal");
-        _ = await stores.Characters.TryCreateAsync(mortal).ConfigureAwait(true);
+        CharacterRecord mortal = await StoredAsync(stores, "LOCAL", "Mortal").ConfigureAwait(true);
         world.TryEnterWorld(Conn, mortal).Status.Should().Be(OpStatus.Ok);
         await SlayAsync(world, Conn, "Mortal").ConfigureAwait(true);
 

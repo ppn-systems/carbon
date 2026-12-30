@@ -116,11 +116,7 @@ internal sealed class HandoverWorld : IDisposable
         return world;
     }
 
-    public void Dispose()
-    {
-        _social?.Dispose();
-        this.Stores.Dispose();
-    }
+    public void Dispose() => _social?.Dispose();
 
     /// <summary>A name no other character of this database has.</summary>
     public string NextName(string prefix) => $"{prefix}{_connections + 1UL}";
@@ -275,7 +271,7 @@ internal sealed class HandoverWorld : IDisposable
         this.Stage = new ScriptStage(this.Clock, this.Directory.StepFixedTick, this.HasWaitingWork, _services.Flush);
         this.Stores.AsyncWriteGate = async (table, _, ct) =>
         {
-            if ((table is "auctions" or "mails" or "guild_vault_slots" or "guilds" or "guild_vault_log") && _commitRelease is { } commitRelease)
+            if ((table is "auction_listings" or "auction_claims" or "mails" or "guild_vault_slots" or "guilds" or "guild_vault_log") && _commitRelease is { } commitRelease)
             {
                 _commitRelease = null;
                 _commitEntered!.TrySetResult();

@@ -107,7 +107,7 @@ public sealed class HostRuntimeOptionsTests
                 iniPath,
                 $"""
                 [HostRuntime]
-                Directory = {dbDir}
+                DatabaseDirectory = {dbDir}
                 WorldSeed = 9876543210
                 TileSize = 16
                 Frequency = 0.0015

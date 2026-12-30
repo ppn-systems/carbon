@@ -655,6 +655,8 @@ public sealed class TreasureWorldTests
         List<Guid> saved = [];
         store.Database.Characters.AfterSaveBatchHook = batch =>
             saved.AddRange(batch.Select(c => c.Id));
+        store.Database.WorldRows.AfterCommitHook = commit =>
+            saved.AddRange(commit.Characters.Select(c => c.Id));
         Fixture f = new(store: store.Store, characters: store.Database.Characters);
         Guid partner = f.EnterPartner();
         await f.StartHuntAsync().ConfigureAwait(true);

@@ -279,6 +279,7 @@ public sealed class PasswordChangeHostTests
 
     private static void Configure(ProcessStartInfo start, TestDatabase database, string directory, ushort tcpPort)
     {
+        database.Close();
         start.FileName = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet";
         start.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "Carbon.Host.dll"));
         start.WorkingDirectory = directory;
@@ -289,6 +290,9 @@ public sealed class PasswordChangeHostTests
 
         // Nalix keeps server.ini and its keys under the user profile.
         start.Environment["HOME"] = directory;
+        start.Environment["USERPROFILE"] = directory;
+        start.Environment["APPDATA"] = directory;
+        start.Environment["LOCALAPPDATA"] = directory;
         start.Environment["XDG_CONFIG_HOME"] = directory;
         start.Environment["XDG_DATA_HOME"] = directory;
         start.Environment["CARBON_DB_DIR"] = database.Directory;

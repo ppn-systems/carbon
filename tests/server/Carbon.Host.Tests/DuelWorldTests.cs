@@ -606,7 +606,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
                 TickRate = TickRate,
                 ChunkDeltaStore = factory.ChunkDeltas,
                 CharacterStore = this.Characters,
-                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
+                WorldRows = factory.WorldRows,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
                 Creatures = TestCreatures.WithoutWanderers(),

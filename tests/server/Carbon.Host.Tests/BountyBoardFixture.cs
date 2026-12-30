@@ -24,7 +24,7 @@ using FluentAssertions;
 namespace Carbon.Host.Tests;
 
 /// <summary>A world with a bounty board next to one hero.</summary>
-internal sealed class BountyBoardFixture
+internal sealed class BountyBoardFixture : IDisposable
 {
     private const ulong Connection = 9UL;
 
@@ -32,6 +32,7 @@ internal sealed class BountyBoardFixture
     // day 1 is a kill contract that pays a ticket.
     private static readonly Guid s_heroId = new("00000003-0000-0000-0000-000000000000");
 
+    private readonly CarbonDatabase _database = CarbonDatabase.CreateInMemory();
     private readonly AuthoritativeWorld _world;
     private readonly int _tileX;
     private readonly int _tileY;
@@ -44,7 +45,7 @@ internal sealed class BountyBoardFixture
         {
             Economy = economy,
             Entropy = TestGameplayEntropy.Create(1UL),
-        }).WithBounties(TestWorld.EphemeralDatabase.Bounties, entropy, BountyBoardPolicy.Default));
+        }).WithBounties(_database.Bounties, entropy, BountyBoardPolicy.Default));
         this.Service = _world.Shared.Bounties!.Service;
 
         Vector2 spawn = _world.DefaultSpawnWorldPosition;
@@ -73,6 +74,8 @@ internal sealed class BountyBoardFixture
     public RecordingOutboundSink Sink { get; } = new();
 
     public GroundLootBook Loot => _world.LyingLoot;
+
+    public void Dispose() => _database.Dispose();
 
     public PlayerState Hero
     {

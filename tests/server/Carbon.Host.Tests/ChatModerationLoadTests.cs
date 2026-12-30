@@ -151,6 +151,7 @@ public sealed class ChatModerationLoadTests
         private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
         private readonly Channel<PendingLoad> _loads = Channel.CreateUnbounded<PendingLoad>();
         private readonly Channel<ChatModerationRecord> _saves = Channel.CreateUnbounded<ChatModerationRecord>();
+        private volatile bool _seeding;
 
         public GatedStore()
         {
@@ -161,23 +162,30 @@ public sealed class ChatModerationLoadTests
                     return;
                 }
 
-                this.GateNextLoad = false;
                 PendingLoad load = new();
                 _ = _loads.Writer.TryWrite(load);
                 ChatModerationRecord? row = await load.Task.WaitAsync(ct).ConfigureAwait(false);
                 if (row is not null)
                 {
-                    await _db.ChatModeration.SaveAsync(row, ct).ConfigureAwait(false);
+                    _seeding = true;
+                    try
+                    {
+                        await _db.ChatModeration.SaveAsync(row, ct).ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        _seeding = false;
+                    }
                 }
             };
             _db.AfterWriteHook = (table, _) =>
             {
-                if (table != "chat_moderation" || this.GateNextLoad)
+                if (table != "chat_moderation" || _seeding)
                 {
                     return;
                 }
 
-                ChatModerationRecord? saved = _db.Read(s_annId, static (snap, id) =>
+                ChatModerationRecord? saved = _db.ReadDirect(s_annId, static (snap, id) =>
                 {
                     if (!snap.TryFindByKey<Guid, Carbon.Application.Data.Tables.Social.ChatModeration>(id, out Carbon.Application.Data.Tables.Social.ChatModeration row))
                     {

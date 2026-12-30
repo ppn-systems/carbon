@@ -206,6 +206,7 @@ public sealed class ReportHostTests
 
     private static void Configure(ProcessStartInfo start, TestDatabase database, string directory, ushort tcpPort)
     {
+        database.Close();
         start.FileName = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet";
         start.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "Carbon.Host.dll"));
         start.WorkingDirectory = directory;

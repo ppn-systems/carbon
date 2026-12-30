@@ -1,9 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
-using Carbon.Abstractions.Security;
 using Carbon.Application.Identity;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -11,7 +9,6 @@ using Carbon.Items.Definitions;
 using Carbon.Items.Enhancement;
 using Carbon.Items.Serialization;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -63,7 +60,8 @@ public sealed class DebugStarterKitTests
     {
         using TestAccounts auth = NewAuth(DebugStarterKit.None);
 
-        CharacterCreateOutcome created = await auth.Characters.CreateCharacterAsync(Guid.NewGuid(), "plain", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
+        AuthOutcome reg = await auth.Registration.RegisterAsync("plain_u", "password123", Carbon.Contracts.Common.Wire.WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+        CharacterCreateOutcome created = await auth.Characters.CreateCharacterAsync(reg.AccountId, "plain", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
 
         created.Character!.Gold.Should().Be(0L);
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
@@ -76,7 +74,8 @@ public sealed class DebugStarterKitTests
 
     private static async Task<ItemSlot> CreateAndReadSlotAsync(TestAccounts auth, int slot)
     {
-        CharacterCreateOutcome created = await auth.Characters.CreateCharacterAsync(Guid.NewGuid(), "kit", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
+        AuthOutcome reg = await auth.Registration.RegisterAsync("kit_u", "password123", Carbon.Contracts.Common.Wire.WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+        CharacterCreateOutcome created = await auth.Characters.CreateCharacterAsync(reg.AccountId, "kit", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
         created.Succeeded.Should().BeTrue();
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         InventoryBinaryCodec.TryDeserializeInto(created.Character!.InventoryBlob, bag).Should().BeTrue();
@@ -84,5 +83,5 @@ public sealed class DebugStarterKitTests
     }
 
     private static TestAccounts NewAuth(DebugStarterKit kit) =>
-        new(hasher: Substitute.For<IPasswordHasher>(), debugKit: kit);
+        new(hasher: new Carbon.Host.Security.Pbkdf2PasswordHasher(), debugKit: kit);
 }

@@ -83,7 +83,7 @@ public sealed class WorldPersistenceFlushTests
             TileSize = TileSize,
             ChunkDeltaStore = stores.Chunks,
             CharacterStore = stores.Characters,
-            WorldRows = TestWorld.EphemeralDatabase.WorldRows,
+            WorldRows = stores.WorldRows,
             Entropy = TestGameplayEntropy.Create(1337UL),
             BuildPermissions = stores.Permissions,
         });
@@ -116,7 +116,7 @@ public sealed class WorldPersistenceFlushTests
 
         public FailOnceStores()
         {
-            _db.BeforeWriteHook = (table, _) =>
+            _db.TableBlockHook = (table, _) =>
             {
                 if (!this.ShouldFail)
                 {
@@ -175,6 +175,8 @@ public sealed class WorldPersistenceFlushTests
         public CharacterStore Characters => _db.Characters;
 
         public BuildPermissionStore Permissions => _db.BuildPermissions;
+
+        public WorldRowsStore WorldRows => _db.WorldRows;
 
         public List<(int X, int Y)> SavedChunks { get; } = [];
 

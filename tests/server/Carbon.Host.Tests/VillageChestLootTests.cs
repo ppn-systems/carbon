@@ -284,18 +284,16 @@ public sealed class VillageChestLootTests
     {
         private readonly Guid _accountId = Guid.NewGuid();
         private readonly AccountStore _accounts;
-        private readonly CarbonDatabase _stores;
 
         private Fixture(TestDatabase database, CarbonDatabase stores, GameEconomy economy)
         {
-            _stores = stores;
             this.Characters = database.Characters;
             _accounts = database.Accounts;
             this.World = TestWorld.Create(new RecordingOutboundSink(), d => d with
             {
                 ChunkDeltaStore = stores.ChunkDeltas,
                 CharacterStore = this.Characters,
-                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
+                WorldRows = stores.WorldRows,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
@@ -415,6 +413,8 @@ public sealed class VillageChestLootTests
             return (await pending.ConfigureAwait(true)).Status;
         }
 
-        public void Dispose() => _stores.Dispose();
+        public void Dispose()
+        {
+        }
     }
 }

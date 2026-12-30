@@ -627,7 +627,6 @@ public sealed class ChestServiceTests
     private sealed class Fixture : IDisposable
     {
         private readonly TestDatabase _database;
-        private readonly CarbonDatabase _stores;
         private readonly bool _ownsDb;
         private readonly Guid _accountId = Guid.NewGuid();
         private readonly AccountStore _accounts;
@@ -636,7 +635,6 @@ public sealed class ChestServiceTests
         private Fixture(TestDatabase database, bool ownsDb, CarbonDatabase stores, GameEconomy economy)
         {
             _database = database;
-            _stores = stores;
             _ownsDb = ownsDb;
             this.Economy = economy;
             _accounts = database.Accounts;
@@ -645,7 +643,7 @@ public sealed class ChestServiceTests
             {
                 ChunkDeltaStore = stores.ChunkDeltas,
                 CharacterStore = this.Characters,
-                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
+                WorldRows = stores.WorldRows,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
@@ -802,7 +800,6 @@ public sealed class ChestServiceTests
 
         public void Dispose()
         {
-            _stores.Dispose();
             if (_ownsDb)
             {
                 _database.Dispose();

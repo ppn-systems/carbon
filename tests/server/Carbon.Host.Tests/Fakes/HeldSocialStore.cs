@@ -77,7 +77,7 @@ internal sealed class HeldSocialStore : IDisposable
 
     /// <summary>What the store holds, past every failure and hold.</summary>
     public Task<IReadOnlyList<FriendRecord>> RowsAsync(Guid characterId) =>
-        _db.ReadAsync<Guid, IReadOnlyList<FriendRecord>>(characterId, static (snap, id) =>
+        Task.FromResult(_db.ReadDirect<Guid, IReadOnlyList<FriendRecord>>(characterId, static (snap, id) =>
         {
             List<FriendRecord> list = [];
             foreach (Application.Data.Tables.Social.Friend row in snap.QueryIndex<ulong, Application.Data.Tables.Social.Friend, Guid>(Application.Data.Tables.Social.Friend.IndexByCharacterId, id))
@@ -86,7 +86,7 @@ internal sealed class HeldSocialStore : IDisposable
             }
 
             return list;
-        });
+        }));
 
     public Task<IReadOnlyList<FriendRecord>> LoadFriendsAsync(Guid characterId, CancellationToken ct = default) =>
         _db.Friends.LoadFriendsAsync(characterId, ct);

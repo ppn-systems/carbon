@@ -30,7 +30,8 @@ public sealed class StoreRowsTests
     {
         using TestDatabase database = TestDatabase.Create();
         using CarbonDatabase stores = database.Open();
-        GuildRecord guild = Guild(Members(SocialLimits.MaxGuildMembers));
+        GuildMember[] members = await CreateMembersAsync(stores, SocialLimits.MaxGuildMembers).ConfigureAwait(true);
+        GuildRecord guild = Guild(members);
 
         await stores.Social.Guilds.SaveGuildAsync(guild).ConfigureAwait(true);
         await stores.Social.Guilds.SaveGuildAsync(guild).ConfigureAwait(true);
@@ -44,12 +45,13 @@ public sealed class StoreRowsTests
     {
         using TestDatabase database = TestDatabase.Create();
         using CarbonDatabase stores = database.Open();
-        GuildRecord before = Guild(Members(3));
+        GuildRecord before = Guild(await CreateMembersAsync(stores, 3).ConfigureAwait(true));
         await stores.Social.Guilds.SaveGuildAsync(before).ConfigureAwait(true);
         database.Break("guild_members", "INSERT");
 
+        GuildMember[] updatedMembers = await CreateMembersAsync(stores, SocialLimits.MaxGuildMembers, prefix: "NewMember").ConfigureAwait(true);
         await FluentActions.Awaiting(() => stores.Social.Guilds.SaveGuildAsync(
-                before with { Notice = "new", Members = Members(SocialLimits.MaxGuildMembers) }))
+                before with { Notice = "new", Members = updatedMembers }))
             .Should().ThrowAsync<Exception>();
 
         GuildRecord loaded = (await stores.Social.Guilds.LoadGuildsAsync().ConfigureAwait(true)).Should().ContainSingle().Subject;
@@ -114,8 +116,22 @@ public sealed class StoreRowsTests
 
     private static ItemSlot Item(uint id) => new(id, 1, id, 1f, 0, 0f);
 
-    private static GuildMember[] Members(int count) => [.. Enumerable.Range(0, count)
-        .Select(i => new GuildMember(Guid.NewGuid(), $"Member{i}", i == 0 ? GuildRank.Leader : GuildRank.Member, JoinedUnixSeconds: i))];
+    private static async Task<GuildMember[]> CreateMembersAsync(CarbonDatabase stores, int count, string prefix = "Member")
+    {
+        AccountRecord account = new(Guid.NewGuid(), $"{prefix}_acc", $"{prefix}_ACC".ToUpperInvariant(), new PasswordVerifier(string.Empty), s_time, IsBanned: false);
+        (await stores.Accounts.TryCreateAsync(account).ConfigureAwait(true)).Should().BeTrue();
+        GuildMember[] members = new GuildMember[count];
+        for (int i = 0; i < count; i++)
+        {
+            Guid id = Guid.NewGuid();
+            string name = $"{prefix}{i}";
+            CharacterRecord character = new(id, account.Id, name, 100UL, TestLooks.Human, 0f, 0f, 1f, 1f, 0, [], s_time, Class: (Carbon.Contracts.Common.Characters.HeroArchetypeClass)0xFF);
+            (await stores.Characters.TryCreateAsync(character).ConfigureAwait(true)).Should().BeTrue();
+            members[i] = new GuildMember(id, name, i == 0 ? GuildRank.Leader : GuildRank.Member, JoinedUnixSeconds: i);
+        }
+
+        return members;
+    }
 
     private static GuildRecord Guild(IReadOnlyList<GuildMember> members) => new(Guid.NewGuid(), "Rows", "RW", s_time, members);
 

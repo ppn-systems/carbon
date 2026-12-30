@@ -188,20 +188,18 @@ public sealed class HomeStructureTests
     private sealed class Fixture : IDisposable
     {
         private readonly TestDatabase _database;
-        private readonly CarbonDatabase _stores;
         private readonly bool _ownsDb;
 
         private Fixture(TestDatabase database, bool ownsDb, CarbonDatabase stores, GameEconomy economy)
         {
             _database = database;
             _ownsDb = ownsDb;
-            _stores = stores;
             this.Economy = economy;
             this.World = TestWorld.Create(this.Sink, d => d with
             {
                 ChunkDeltaStore = stores.ChunkDeltas,
                 CharacterStore = database.Characters,
-                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
+                WorldRows = stores.WorldRows,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
@@ -308,7 +306,6 @@ public sealed class HomeStructureTests
 
         public void Dispose()
         {
-            _stores.Dispose();
             if (_ownsDb)
             {
                 _database.Dispose();

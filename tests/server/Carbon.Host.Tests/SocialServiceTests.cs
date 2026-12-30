@@ -719,7 +719,7 @@ public sealed class SocialServiceTests
         await h.Social.Requests.GuildAsync(Bob, GuildVerb.Apply, null, null, "KN").ConfigureAwait(true);
         h.Leave(Bob);
         long seen = h.Time.Now.ToUnixTimeSeconds() + 60L;
-        (await db.Accounts.TryCreateAsync(new AccountRecord(accountId, "bob", "BOB", new PasswordVerifier(string.Empty), h.Time.Now, IsBanned: false)).ConfigureAwait(true)).Should().BeTrue();
+        (await db.Accounts.TryCreateAsync(new AccountRecord(accountId, "bob", "BOB", new Carbon.Abstractions.Security.PasswordVerifier(string.Empty), h.Time.Now, IsBanned: false)).ConfigureAwait(true)).Should().BeTrue();
         CharacterRecord row = new(bobId, accountId, "Bob", 0UL, default, 0f, 0f, 1f, 1f, 0, [], h.Time.Now, LastOnlineUtcMs: seen * 1000L);
         (await db.Characters.TryCreateAsync(row).ConfigureAwait(true)).Should().BeTrue();
 

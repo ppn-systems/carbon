@@ -274,7 +274,6 @@ internal sealed class RegrowthWorldFixture : IDisposable
 
     public void Dispose()
     {
-        _stores.Dispose();
         if (_ownsDatabase)
         {
             _database.Dispose();
@@ -289,7 +288,7 @@ internal sealed class RegrowthWorldFixture : IDisposable
             TickRate = TickRate,
             ChunkDeltaStore = stores.ChunkDeltas,
             CharacterStore = database.Characters,
-            WorldRows = TestWorld.EphemeralDatabase.WorldRows,
+            WorldRows = stores.WorldRows,
             Entropy = TestGameplayEntropy.Create(Seed),
             PropRegrowth = rules,
         });

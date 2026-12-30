@@ -31,7 +31,7 @@ public sealed class ChatServiceTests
     [Fact]
     public async Task SubmitAsync_World_ReachesEveryOnlinePlayer_WithTheCleanedLine()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
 
         await h.Router.SubmitAsync(Ann, ChatChannel.World, null, "  hello\u0007 world ").ConfigureAwait(true);
 
@@ -46,7 +46,7 @@ public sealed class ChatServiceTests
     [Fact]
     public async Task SubmitAsync_WhisperToOnlinePlayer_ReachesOnlyThem_AndEchoesToTheSender()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
 
         await h.Router.SubmitAsync(Ann, ChatChannel.Whisper, "bob", "psst").ConfigureAwait(true);
 
@@ -58,7 +58,7 @@ public sealed class ChatServiceTests
     [Fact]
     public async Task SubmitAsync_WhisperToOfflinePlayer_AnswersPlayerNotFound_AndSendsNothing()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
         h.Chat.Presence.OnPlayerLeft(Bob);
 
         await h.Router.SubmitAsync(Ann, ChatChannel.Whisper, "Bob", "are you there?").ConfigureAwait(true);
@@ -73,7 +73,7 @@ public sealed class ChatServiceTests
     [Fact]
     public async Task SubmitAsync_TooLongOrEmptyOrSystemChannel_IsRejected()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
 
         await h.Router.SubmitAsync(Ann, ChatChannel.World, null, new string('x', ChatLimits.MaxTextLength + 1)).ConfigureAwait(true);
         await h.Router.SubmitAsync(Ann, ChatChannel.Nearby, null, "\r\n\t").ConfigureAwait(true);
@@ -86,7 +86,7 @@ public sealed class ChatServiceTests
     [Fact]
     public async Task SubmitAsync_Guild_WithoutAGuildChannel_IsUnavailable()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
 
         await h.Router.SubmitAsync(Ann, ChatChannel.Guild, null, "hi guild").ConfigureAwait(true);
 
@@ -97,7 +97,7 @@ public sealed class ChatServiceTests
     [Fact]
     public async Task SubmitAsync_OverTheWorldLimit_IsRateLimited_ThenMuted_AndTheMuteIsSaved()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
 
         for (int i = 0; i < 4; i++)
         {
@@ -121,7 +121,7 @@ public sealed class ChatServiceTests
     [Fact]
     public async Task SubmitAsync_ListedWords_AreMasked()
     {
-        Harness h = Harness.Create(new ChatRules { MaskedWords = ["darn", "đéo"] });
+        using Harness h = Harness.Create(new ChatRules { MaskedWords = ["darn", "đéo"] });
 
         await h.Router.SubmitAsync(Ann, ChatChannel.Nearby, null, "Darn it, đéo biết, darned").ConfigureAwait(true);
 
@@ -131,7 +131,7 @@ public sealed class ChatServiceTests
     [Fact]
     public async Task SetBlockedAsync_BlockedSender_NeverReachesTheBlocker_OnWorldNearbyOrWhisper()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
         h.Nearby.Result = [Ann, Bob, Cid];
         await h.Chat.BlockLists.SetBlockedAsync(Bob, "ann", block: true).ConfigureAwait(true);
         h.Sink.Notices.Should().ContainSingle().Which.Should().BeEquivalentTo(new SentNotice([Bob], SystemNoticeKind.Blocked, ["Ann"], 0U));
@@ -154,7 +154,7 @@ public sealed class ChatServiceTests
     [Fact]
     public async Task SetBlockedAsync_IsSaved_AndRestoredOnTheNextLogin_ThenUnblockLiftsIt()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
         await h.Chat.BlockLists.SetBlockedAsync(Bob, "Ann", block: true).ConfigureAwait(true);
         (await h.Store.LoadAsync(s_bobId).ConfigureAwait(true))!.BlockedNames.Should().Equal("Ann");
 
@@ -175,7 +175,7 @@ public sealed class ChatServiceTests
     [Fact]
     public async Task SetBlockedAsync_UnknownName_AnswersPlayerNotFound()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
 
         await h.Chat.BlockLists.SetBlockedAsync(Ann, "Nobody", block: true).ConfigureAwait(true);
 
@@ -186,7 +186,7 @@ public sealed class ChatServiceTests
     [Fact]
     public async Task SubmitAsync_Nearby_SendsToThePlayersTheWorldFound()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
         h.Nearby.Result = [Ann, Cid];
 
         await h.Router.SubmitAsync(Ann, ChatChannel.Nearby, null, "anyone here?").ConfigureAwait(true);
@@ -198,7 +198,7 @@ public sealed class ChatServiceTests
     [Fact]
     public void Offer_AcceptedOnce_CallsTheFeature_AndASecondAnswerIsExpired()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
         List<bool> answers = [];
 
         uint id = h.Chat.Notices.Offer(Bob, SystemNoticeKind.TradeInvite, TimeSpan.FromSeconds(30), answers.Add, "Ann");
@@ -214,7 +214,7 @@ public sealed class ChatServiceTests
     [Fact]
     public void Offer_AnsweredByAnotherPlayer_OrAfterItsLifetime_IsIgnored()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
         List<bool> answers = [];
         uint id = h.Chat.Notices.Offer(Bob, SystemNoticeKind.FriendInvite, TimeSpan.FromSeconds(30), answers.Add, "Ann");
 
@@ -229,7 +229,7 @@ public sealed class ChatServiceTests
     [Fact]
     public void Offer_AnsweredAfterItsLifetime_AnswersOfferExpired()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
         List<bool> answers = [];
         uint id = h.Chat.Notices.Offer(Bob, SystemNoticeKind.FriendInvite, TimeSpan.FromSeconds(30), answers.Add, "Ann");
 
@@ -248,7 +248,7 @@ public sealed class ChatServiceTests
     [InlineData(ChatChannel.Party)]
     public async Task SubmitAsync_WhileMuted_IsRefusedOnEveryChannel(ChatChannel channel)
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
         h.Router = h.Chat.Router(h.Nearby, new EveryGroup(), new EveryGroup());
         h.Nearby.Result = [Bob];
         (await h.Chat.Moderator.MutePlayerAsync("Ann", TimeSpan.FromMinutes(1)).ConfigureAwait(true)).Should().BeTrue();
@@ -277,7 +277,7 @@ public sealed class ChatServiceTests
     [Fact]
     public void Announce_ReachesEveryone_AsAnAnnouncementNotice()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
 
         h.Chat.Notices.Announce("Server restarts in 5 minutes");
 
@@ -290,7 +290,7 @@ public sealed class ChatServiceTests
     [Fact]
     public async Task SubmitAsync_World_WithEnoughDiamonds_ChargesTheFeeExactlyOnce_AndSends()
     {
-        Harness h = Harness.WithFees(worldFee: 2, annDiamonds: 5);
+        using Harness h = Harness.WithFees(worldFee: 2, annDiamonds: 5);
 
         await h.Router.SubmitAsync(Ann, ChatChannel.World, null, "paid shout").ConfigureAwait(true);
 
@@ -303,7 +303,7 @@ public sealed class ChatServiceTests
     [Fact]
     public async Task SubmitAsync_World_WithTooFewDiamonds_SendsNothing_ChargesNothing_AndIsNotAViolation()
     {
-        Harness h = Harness.WithFees(worldFee: 2, annDiamonds: 1);
+        using Harness h = Harness.WithFees(worldFee: 2, annDiamonds: 1);
 
         for (int i = 0; i < 4; i++)
         {
@@ -321,7 +321,7 @@ public sealed class ChatServiceTests
     [Fact]
     public async Task SubmitAsync_World_RefusedByValidationRateLimitOrMute_ChargesNothing()
     {
-        Harness h = Harness.WithFees(worldFee: 1, annDiamonds: 100);
+        using Harness h = Harness.WithFees(worldFee: 1, annDiamonds: 100);
 
         await h.Router.SubmitAsync(Ann, ChatChannel.World, null, "\r\n").ConfigureAwait(true);
         await h.Router.SubmitAsync(Ann, ChatChannel.World, null, new string('x', ChatLimits.MaxTextLength + 1)).ConfigureAwait(true);
@@ -346,7 +346,7 @@ public sealed class ChatServiceTests
     [Fact]
     public async Task SubmitAsync_NearbyAndWhisper_AreFree()
     {
-        Harness h = Harness.WithFees(worldFee: 3, annDiamonds: 0);
+        using Harness h = Harness.WithFees(worldFee: 3, annDiamonds: 0);
         h.Nearby.Result = [Ann, Bob];
 
         await h.Router.SubmitAsync(Ann, ChatChannel.Nearby, null, "near").ConfigureAwait(true);
@@ -359,14 +359,16 @@ public sealed class ChatServiceTests
     [Fact]
     public void OnPlayerEntered_SendsTheWorldFee_OrZeroWithoutACollector()
     {
-        Harness.WithFees(worldFee: 2, annDiamonds: 0).Sink.Settings.Should().Equal((Ann, 2), (Bob, 2), (Cid, 2));
-        Harness.Create().Sink.Settings.Should().OnlyContain(s => s.Fee == 0);
+        using Harness withFees = Harness.WithFees(worldFee: 2, annDiamonds: 0);
+        withFees.Sink.Settings.Should().Equal((Ann, 2), (Bob, 2), (Cid, 2));
+        using Harness noFees = Harness.Create();
+        noFees.Sink.Settings.Should().OnlyContain(s => s.Fee == 0);
     }
 
     [Fact]
     public async Task BlockedListChangedEvent_IsSyncedOnWorldEntry_AndOnBlockUnblock()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
         h.Sink.BlockedLists.Should().Contain(b => b.ConnectionId == Ann && b.Names.Length == 0);
 
         await h.Chat.BlockLists.SetBlockedAsync(Ann, "Cid", block: true).ConfigureAwait(true);
@@ -452,8 +454,10 @@ public sealed class ChatServiceTests
         }
     }
 
-    private sealed class Harness
+    private sealed class Harness : IDisposable
     {
+        private readonly CarbonDatabase _database = CarbonDatabase.CreateInMemory();
+
         private Harness(ChatRules rules, bool withFees)
         {
             this.Chat = new ChatParts(rules, this.Sink, this.Store, this.Time, fees: withFees ? this.Wallet : null);
@@ -467,7 +471,9 @@ public sealed class ChatServiceTests
 
         public FakeNearby Nearby { get; } = new();
 
-        public ChatModerationStore Store { get; } = TestWorld.EphemeralDatabase.ChatModeration;
+        public ChatModerationStore Store => _database.ChatModeration;
+
+        public void Dispose() => _database.Dispose();
 
         public ManualClock Time { get; } = new(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
 

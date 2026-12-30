@@ -750,7 +750,7 @@ public sealed class TowerWorldTests
             };
             _db.BeforeWriteHook = (_, op) =>
             {
-                if (op == "CLAIM")
+                if (op == "UPDATE")
                 {
                     this.FailLoad |= this.FailLoadOnceClaimed;
                     if (this.FailClaim)

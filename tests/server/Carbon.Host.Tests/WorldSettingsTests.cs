@@ -137,13 +137,13 @@ public sealed class WorldSettingsTests
             string database = Path.Combine(directory.FullName, "db");
             (int first, string firstLog) = await VerifyBootAsync(directory.FullName, database, "1001").ConfigureAwait(true);
             first.Should().Be(0, "its log:\n{0}", firstLog);
-            byte[] before = await File.ReadAllBytesAsync(database).ConfigureAwait(true);
+            byte[] before = SnapshotDirectory(database);
 
             (int second, string secondLog) = await VerifyBootAsync(directory.FullName, database, "2002").ConfigureAwait(true);
 
             second.Should().Be((int)HostExitCode.TerrainMismatch, "its log:\n{0}", secondLog);
             secondLog.Should().Contain("world seed 1001, not 2002");
-            (await File.ReadAllBytesAsync(database).ConfigureAwait(true)).Should().Equal(before);
+            SnapshotDirectory(database).Should().Equal(before);
         }
         finally
         {
@@ -160,19 +160,33 @@ public sealed class WorldSettingsTests
             string database = Path.Combine(directory.FullName, "db");
             (int first, string firstLog) = await VerifyBootAsync(directory.FullName, database, "1001").ConfigureAwait(true);
             first.Should().Be(0, "its log:\n{0}", firstLog);
-            byte[] before = await File.ReadAllBytesAsync(database).ConfigureAwait(true);
+            byte[] before = SnapshotDirectory(database);
             string config = CopyOfTheConfig(directory.FullName, "\"frequency\": 0.0008", "\"frequency\": 0.0009");
 
             (int second, string secondLog) = await VerifyBootAsync(directory.FullName, database, "1001", config).ConfigureAwait(true);
 
             second.Should().Be((int)HostExitCode.TerrainMismatch, "its log:\n{0}", secondLog);
             secondLog.Should().Contain("overworld").And.Contain("frequency 0.0008, not 0.0009").And.Contain("worlds.json");
-            (await File.ReadAllBytesAsync(database).ConfigureAwait(true)).Should().Equal(before);
+            SnapshotDirectory(database).Should().Equal(before);
         }
         finally
         {
             directory.Delete(recursive: true);
         }
+    }
+
+    private static byte[] SnapshotDirectory(string directory)
+    {
+        using MemoryStream ms = new();
+        foreach (string file in Directory.GetFiles(directory, "*", SearchOption.AllDirectories).OrderBy(static f => f, StringComparer.Ordinal))
+        {
+            byte[] name = System.Text.Encoding.UTF8.GetBytes(Path.GetRelativePath(directory, file));
+            byte[] data = File.ReadAllBytes(file);
+            ms.Write(name);
+            ms.Write(data);
+        }
+
+        return ms.ToArray();
     }
 
     // The first world of worlds.json that holds the text is the overworld: Skyhaven has its own frequency.

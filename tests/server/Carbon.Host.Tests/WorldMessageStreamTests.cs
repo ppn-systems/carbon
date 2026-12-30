@@ -37,7 +37,6 @@ using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 using static Carbon.Testing.TestWorld;
 
@@ -65,8 +64,8 @@ public sealed partial class WorldMessageStreamTests
     public async Task ScriptedRun_ThroughTheWorldFeatures_SendsTheSameStreamEveryTime()
     {
         List<string> marks = [];
-        Run first = await PlayAsync(marks).ConfigureAwait(true);
-        Run second = await PlayAsync([]).ConfigureAwait(true);
+        using Run first = await PlayAsync(marks).ConfigureAwait(true);
+        using Run second = await PlayAsync([]).ConfigureAwait(true);
 
         string text = first.Sink.Text;
         if (Environment.GetEnvironmentVariable("CARBON_TRANSCRIPT_OUT") is { Length: > 0 } path)
@@ -157,12 +156,24 @@ public sealed partial class WorldMessageStreamTests
         return null;
     }
 
-    private sealed partial class Run(ManualClock clock)
+    private sealed partial class Run : IDisposable
     {
-        private readonly ManualClock _clock = clock;
-        private readonly CharacterStore _characters = TestWorld.EphemeralDatabase.Characters;
+        private readonly ManualClock _clock;
+        private readonly CarbonDatabase _db;
+        private readonly CharacterStore _characters;
+        private readonly List<IReadOnlyList<CharacterRecord>> _savedBatches = [];
         private int _guid;
         private int _savedCalls;
+
+        public Run(ManualClock clock)
+        {
+            _clock = clock;
+            _db = CarbonDatabase.CreateInMemory();
+            _characters = _db.Characters;
+            _characters.AfterSaveBatchHook = batch => _savedBatches.Add(batch);
+        }
+
+        public void Dispose() => _db.Dispose();
 
         public TranscriptSink Sink { get; } = new();
 
@@ -207,15 +218,11 @@ public sealed partial class WorldMessageStreamTests
 
         private void NoteSaved()
         {
-            object?[][] calls = [.. _characters.ReceivedCalls().Select(c => c.GetArguments())];
-            for (; _savedCalls < calls.Length; _savedCalls++)
+            for (; _savedCalls < _savedBatches.Count; _savedCalls++)
             {
-                if (calls[_savedCalls][0] is IReadOnlyList<CharacterRecord> batch)
+                foreach (CharacterRecord record in _savedBatches[_savedCalls].OrderBy(r => r.Id))
                 {
-                    foreach (CharacterRecord record in batch.OrderBy(r => r.Id))
-                    {
-                        this.Sink.Note("saved", record with { UpdatedAtUtc = default });
-                    }
+                    this.Sink.Note("saved", record with { UpdatedAtUtc = default });
                 }
             }
         }

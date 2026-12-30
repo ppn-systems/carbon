@@ -287,7 +287,7 @@ public sealed class ForgeEnhancementWorldTests
             {
                 ChunkDeltaStore = factory.ChunkDeltas,
                 CharacterStore = this.Characters,
-                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
+                WorldRows = factory.WorldRows,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(secret),
             });

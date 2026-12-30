@@ -46,7 +46,7 @@ public sealed class KillLootWorldTests
             {
                 ChunkDeltaStore = factory.ChunkDeltas,
                 CharacterStore = characters,
-                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
+                WorldRows = factory.WorldRows,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });

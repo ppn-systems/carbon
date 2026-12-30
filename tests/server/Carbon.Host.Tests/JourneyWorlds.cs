@@ -41,7 +41,8 @@ internal sealed class JourneyWorlds
                 NameMask = new ChatProfanityMask([]),
                 Creatures = TestCreatures.WithoutWanderers(),
             };
-            return (configure?.Invoke(dependencies) ?? dependencies).WithBounties(TestWorld.EphemeralDatabase.Bounties);
+            dependencies = dependencies.WithBounties(TestWorld.EphemeralDatabase.Bounties);
+            return configure?.Invoke(dependencies) ?? dependencies;
         });
 
     public RecordingOutboundSink Sink { get; } = new();

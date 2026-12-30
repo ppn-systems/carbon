@@ -59,7 +59,7 @@ internal sealed class QuestWorldFixture
         {
             TileSize = TileSize,
             CharacterStore = characters ?? TestWorld.EphemeralDatabase.Characters,
-            WorldRows = TestWorld.EphemeralDatabase.WorldRows,
+            WorldRows = characters?.Database.WorldRows ?? TestWorld.EphemeralDatabase.WorldRows,
             Quests = quests ?? d.Quests,
             WorldId = worldId,
             WorldKind = worldId == "skyhaven" ? WorldKind.TownHub : WorldKind.Overworld,

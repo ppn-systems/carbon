@@ -78,7 +78,7 @@ public sealed class CommandDispatcherTests
     [Fact]
     public void BuildCommandTree_FiltersStrictlyByCallerRolePermissions()
     {
-        DispatcherHarness h = DispatcherHarness.Create();
+        using DispatcherHarness h = DispatcherHarness.Create();
 
         string[] playerTree = h.Dispatcher.BuildCommandTree(h.PlayerCaller);
         playerTree.Should().Contain(e => e.StartsWith("help|", StringComparison.Ordinal));
@@ -95,7 +95,7 @@ public sealed class CommandDispatcherTests
     [Fact]
     public async Task Dispatcher_EnforcesRbacAntiEscalationBanRevocationAndReload()
     {
-        DispatcherHarness h = DispatcherHarness.Create();
+        using DispatcherHarness h = DispatcherHarness.Create();
 
         CommandOutcome denied = await h.Dispatcher.ExecuteAsync(h.PlayerCaller, "/tp 10 20").ConfigureAwait(true);
         denied.IsError.Should().BeTrue();
@@ -148,7 +148,7 @@ public sealed class CommandDispatcherTests
     [Fact]
     public async Task ConsoleCommandLoop_ExecutesCommandsAndExitsCleanlyOnEof()
     {
-        DispatcherHarness h = DispatcherHarness.Create();
+        using DispatcherHarness h = DispatcherHarness.Create();
         using StringReader input = new("/seed\n\n/stop\n");
         using StringWriter output = new();
         ServerConsoleCommandLoop loop = new(h.Dispatcher, h.Authorization, NullLogger.Instance, input, output);
@@ -160,9 +160,10 @@ public sealed class CommandDispatcherTests
         h.ShutdownRequested.Should().BeTrue();
     }
 
-    private sealed class DispatcherHarness
+    private sealed class DispatcherHarness : IDisposable
     {
         private DispatcherHarness(
+            CarbonDatabase database,
             CommandDispatcher dispatcher,
             RoleCommandAuthorization authorization,
             ConnectionRoleTracker roleTracker,
@@ -174,6 +175,7 @@ public sealed class CommandDispatcherTests
             CommandCaller ownerCaller,
             CommandCaller consoleCaller)
         {
+            this.Database = database;
             this.Dispatcher = dispatcher;
             this.Authorization = authorization;
             this.RoleTracker = roleTracker;
@@ -191,6 +193,7 @@ public sealed class CommandDispatcherTests
         public ConnectionRoleTracker RoleTracker { get; }
         public AccountStore Accounts { get; }
         public ICommandWorld World { get; private init; } = null!;
+        public CarbonDatabase Database { get; private init; } = null!;
         public RememberTokenStore RememberTokens { get; }
         public RecordingCommandSink OutboundSink { get; }
         public CommandCaller PlayerCaller { get; }
@@ -202,13 +205,16 @@ public sealed class CommandDispatcherTests
         public List<(Guid AccountId, ulong Kept)> DisconnectedAccounts { get; } = [];
         public bool ShutdownRequested { get; set; }
 
+        public void Dispose() => this.Database.Dispose();
+
         public static DispatcherHarness Create()
         {
+            CarbonDatabase database = CarbonDatabase.CreateInMemory();
             RoleCatalog catalog = RoleCatalog.CreateDefault();
             RoleCommandAuthorization auth = new(catalog);
             ConnectionRoleTracker tracker = new(auth);
-            AccountStore accounts = TestWorld.EphemeralDatabase.Accounts;
-            RememberTokenStore tokens = TestWorld.EphemeralDatabase.RememberTokens;
+            AccountStore accounts = database.Accounts;
+            RememberTokenStore tokens = database.RememberTokens;
             RecordingCommandSink sink = new();
 
             ICommandWorld world = Substitute.For<ICommandWorld>();
@@ -253,6 +259,7 @@ public sealed class CommandDispatcherTests
                 ServerLifecycle = new TestServerLifecyclePort(() => holder!),
             });
             holder = new DispatcherHarness(
+                database,
                 dispatcher,
                 auth,
                 tracker,

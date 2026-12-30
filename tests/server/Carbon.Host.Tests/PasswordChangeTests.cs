@@ -261,11 +261,12 @@ public sealed class PasswordChangeTests
         using CarbonDatabase db = CarbonDatabase.CreateInMemory();
         (await db.Accounts.TryCreateAsync(before).ConfigureAwait(true)).Should().BeTrue();
         IPasswordHasher hasher = Substitute.For<IPasswordHasher>();
-        hasher.Verify(Old, Arg.Any<PasswordVerifier>()).Returns(_ =>
+        hasher.Verify(Old, Arg.Is<PasswordVerifier>(v => v.Stored == string.Empty)).Returns(_ =>
         {
             db.Accounts.TryChangePasswordAsync(before.Id, new PasswordVerifier(string.Empty), new PasswordVerifier("changed")).GetAwaiter().GetResult();
             return PasswordCheck.Right;
         });
+        hasher.Verify(Old, Arg.Is<PasswordVerifier>(v => v.Stored == "changed")).Returns(PasswordCheck.Wrong);
         using TestAccounts auth = new(db.Accounts, db.Characters, hasher);
 
         AuthOutcome outcome = await auth.SignIn.LoginAsync(Username, Old, WireProtocol.Version, clientAddress: null).ConfigureAwait(true);

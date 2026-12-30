@@ -1,15 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.IO;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Host.Tests.Fakes;
-using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
-using NSubstitute.ExceptionExtensions;
 using Xunit;
 using static Carbon.Host.Tests.Fakes.SocialDesk;
 
@@ -23,9 +18,9 @@ public sealed class GuildStoreFailureTests
     [InlineData(GuildVerb.Disband)]
     public async Task EmptyingAGuild_WithAVaultThatCannotBeAsked_ChangesNothingAndAnswers(GuildVerb action)
     {
-        GuildVaultStore vault = TestWorld.EphemeralDatabase.GuildVault;
-        _ = vault.HasItemsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).ThrowsAsync(new IOException("the store is down"));
-        SocialDesk desk = new SocialDesk(vault: vault).EnterAll();
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        db.BeforeReadHook = () => throw new IOException("the store is down");
+        SocialDesk desk = new SocialDesk(vault: db.GuildVault).EnterAll();
         await desk.Social.Requests.GuildAsync(Ann, GuildVerb.Create, null, "Knights", "KN").ConfigureAwait(true);
 
         await desk.Social.Requests.GuildAsync(Ann, action, null).ConfigureAwait(true);

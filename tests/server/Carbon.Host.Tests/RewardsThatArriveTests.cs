@@ -33,6 +33,7 @@ public sealed class RewardsThatArriveTests
     public async Task BountyClaim_WithNoRoomForTheMoney_IsRefusedAndPaysAfterSpending(CurrencyKind currency)
     {
         (BountyBoardFixture board, byte slot, BountyContractTemplate contract) = await ReadyContractAsync(currency).ConfigureAwait(true);
+        using BountyBoardFixture _ = board;
         long amount = currency == CurrencyKind.Gold
             ? Math.Min(contract.RewardGold, s_economy.Config.Bounty.GetGoldCap(1))
             : contract.RewardDiamonds;
@@ -155,6 +156,7 @@ public sealed class RewardsThatArriveTests
     public async Task ClaimedContract_IsNamedByWhatItPaid(CurrencyKind currency, string named)
     {
         (BountyBoardFixture board, byte slot, BountyContractTemplate contract) = await ReadyContractAsync(currency).ConfigureAwait(true);
+        using BountyBoardFixture _ = board;
 
         (await board.ActAsync(WorldAsks.Bounty.Claim, slot).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
         board.Step();

@@ -31,7 +31,7 @@ using Xunit;
 namespace Carbon.Host.Tests;
 
 /// <summary>An outpost in a real world: its garrison, its banner and what stays freed (ADR-205 D4 to D7).</summary>
-public sealed class OutpostWorldTests
+public sealed class OutpostWorldTests : IDisposable
 {
     private const float TileSize = 32f;
     private const int Second = 30;
@@ -44,7 +44,9 @@ public sealed class OutpostWorldTests
     private static readonly GameEconomy s_economy =
         GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
 
-    private readonly Carbon.Application.Data.Stores.World.ChunkDeltaStore _deltas = TestWorld.EphemeralDatabase.ChunkDeltas;
+    private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
+
+    public void Dispose() => _db.Dispose();
 
     [Fact]
     public async Task PlayerComingNear_RaisesTheGarrisonAndItsNamedLeader_AndLeavingTakesThemAway()
@@ -352,7 +354,7 @@ public sealed class OutpostWorldTests
     {
         JourneyWorlds worlds = await JourneyWorlds.StartAsync(
             enters: (hero, _) => looksOn ? hero with { LifeEndedOnDay = 1 } : hero,
-            configure: d => d with { Economy = s_economy, Outposts = settings ?? s_settings, ChunkDeltaStore = _deltas, WorldRows = TestWorld.EphemeralDatabase.WorldRows })
+            configure: d => d with { Economy = s_economy, Outposts = settings ?? s_settings, ChunkDeltaStore = _db.ChunkDeltas, WorldRows = _db.WorldRows })
             .ConfigureAwait(true);
         IOutpostSites sites = (IOutpostSites)worlds.World.Chunks.Generator;
         OutpostSite site = Enumerable.Range(0, 8).Select(cell => sites.Outposts.GetCell(cell, 1)).First(found => found.Exists);

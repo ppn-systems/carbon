@@ -1,17 +1,17 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Identity;
-using Carbon.Abstractions.Security;
 using Carbon.Application.Identity;
+using Carbon.Contracts.Common.Wire;
+using Carbon.Contracts.Identity.SignIn;
+using Carbon.Host.Security;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enhancement;
 using Carbon.Items.Serialization;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -22,9 +22,11 @@ public sealed class AccountCharactersDebugStarterItemsTests
     [Fact]
     public async Task CreateCharacterAsync_WithDebugStarterItems_AddsThemToTheBagEnhancedAndFullyRepaired()
     {
-        using TestAccounts auth = new(hasher: Substitute.For<IPasswordHasher>(), debugKit: new DebugStarterKit { StarterItems = [new DebugStarterItem(StarterGameCatalog.IronSword, 1, 9), new DebugStarterItem(StarterGameCatalog.WoodLog, 40, 0)] });
+        using TestAccounts auth = new(hasher: new Pbkdf2PasswordHasher(), debugKit: new DebugStarterKit { StarterItems = [new DebugStarterItem(StarterGameCatalog.IronSword, 1, 9), new DebugStarterItem(StarterGameCatalog.WoodLog, 40, 0)] });
+        AuthOutcome reg = await auth.Registration.RegisterAsync("tester_u", "password123", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+        reg.Status.Should().Be(AuthStatus.Ok);
 
-        CharacterCreateOutcome result = await auth.Characters.CreateCharacterAsync(Guid.NewGuid(), "tester", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
+        CharacterCreateOutcome result = await auth.Characters.CreateCharacterAsync(reg.AccountId, "tester", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
 
         result.Succeeded.Should().BeTrue();
         InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);

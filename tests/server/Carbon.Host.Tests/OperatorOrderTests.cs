@@ -74,6 +74,8 @@ public sealed class OperatorOrderTests
     {
         using CarbonDatabase db = CarbonDatabase.CreateInMemory();
         int tokenDeletes = 0;
+        AccountRecord mallory = new(Guid.NewGuid(), "Mallory", "MALLORY", new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, false);
+        (await db.Accounts.TryCreateAsync(mallory).ConfigureAwait(true)).Should().BeTrue();
         db.BeforeWriteHook = (table, _) =>
         {
             if (table == "accounts")
@@ -88,8 +90,6 @@ public sealed class OperatorOrderTests
                 tokenDeletes++;
             }
         };
-        AccountRecord mallory = new(Guid.NewGuid(), "Mallory", "MALLORY", new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, false);
-        (await db.Accounts.TryCreateAsync(mallory).ConfigureAwait(true)).Should().BeTrue();
         using OrderDesk desk = new(db.Accounts, db.RememberTokens);
 
         CommandOutcome outcome = await desk.RunAsync(desk.Console, "/ban Mallory").ConfigureAwait(true);
