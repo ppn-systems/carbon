@@ -2,7 +2,7 @@
 
 using Carbon.Progression.Characters;
 
-namespace Carbon.Application.World.Combat;
+namespace Carbon.Application.World.Core;
 
 /// <summary>
 /// What a monster's attack is, read when the attack is made, so that it lands the same when the monster is gone by then:
