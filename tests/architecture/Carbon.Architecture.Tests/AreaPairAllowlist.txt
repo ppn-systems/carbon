@@ -16,8 +16,6 @@ World.Commands <> World.Death
 World.Construction <> World.Defence
 World.Construction <> World.Outposts
 World.Construction <> World.Props
-World.Construction <> World.Smelting
-World.Construction <> World.Storage
 World.Death <> World.Rift
 World.Death <> World.StatusEffects
 World.Defence <> World.Farming

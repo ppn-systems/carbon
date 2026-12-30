@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Core;
 using Carbon.Maps.Building.Structures;
 using System;
 using System.Numerics;
-using Carbon.Application.World.Construction;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Maps.Building;

@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Application.World.Caverns;
-using Carbon.Application.World.Construction;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.SeaPlaces;
 using Carbon.Contracts.Common;

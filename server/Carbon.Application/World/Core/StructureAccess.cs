@@ -4,7 +4,7 @@ using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 
-namespace Carbon.Application.World.Construction;
+namespace Carbon.Application.World.Core;
 
 /// <summary>Who may use what stands in a home: the one rule of storage chests and furnaces (ADR-072 D5).</summary>
 internal static class StructureAccess
