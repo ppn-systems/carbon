@@ -1,13 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Persistence;
-using Carbon.Application.World.PlayerTrade;
 using Carbon.Application.World.War;
 
 namespace Carbon.Application.World.Players;
 
 /// <summary>Whether a player's bag may change, and whether it may trade with a place saved apart from it. Call under the world lock.</summary>
-internal sealed class BagLocks(PlayerRegistry players, PlayerTradeTable trades, CharacterSaveHolds holds)
+internal sealed class BagLocks(PlayerRegistry players, ITradeLocks trades, CharacterSaveHolds holds)
 {
     /// <summary>Gets whether nothing in the bag may be used up or changed: a running trade, or a guild war.</summary>
     public bool IsBagFrozen(ulong connectionId) =>
@@ -28,6 +27,6 @@ internal sealed class BagLocks(PlayerRegistry players, PlayerTradeTable trades, 
     /// Gets whether the character trades or a commit holds its saves: it may then neither start a duel nor be taken to a war.
     /// </summary>
     public bool TradesOrIsHeld(ulong connectionId) =>
-        trades.TryGet(connectionId, out _) ||
+        trades.IsTrading(connectionId) ||
         (players.TryGetByConnection(connectionId, out PlayerState? state) && holds.IsHeld(state.SourceCharacter.Id));
 }
