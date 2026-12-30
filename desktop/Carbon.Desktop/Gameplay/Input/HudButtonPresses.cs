@@ -7,7 +7,7 @@ using Carbon.Desktop.Gameplay.Parties;
 using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Gameplay.Targeting;
 using Carbon.Desktop.Gameplay.Treasure;
-using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Ui.Skin;
 

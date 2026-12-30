@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Desktop.Rendering.Common;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
 

@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Maps.Environment;
-using Carbon.Desktop.Rendering.World.Underground;
+using Carbon.Desktop.Rendering.Common.Mines;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;
 

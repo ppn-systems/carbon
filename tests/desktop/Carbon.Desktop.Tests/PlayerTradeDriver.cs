@@ -5,7 +5,7 @@ using System;
 using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Gameplay.PlayerTrade;
-using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Input;
 
 namespace Carbon.Desktop.Tests;

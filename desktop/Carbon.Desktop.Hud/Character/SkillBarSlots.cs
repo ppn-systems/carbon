@@ -3,6 +3,7 @@
 using System;
 using Carbon.Data.Registry;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Progression.Skills;
 
 namespace Carbon.Desktop.Hud.Character;

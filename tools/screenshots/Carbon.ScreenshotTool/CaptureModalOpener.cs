@@ -2,8 +2,8 @@
 
 using System;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud;
-using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Menu.ModPacks;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Contracts.Entities.Presence;

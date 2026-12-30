@@ -1,100 +1,15 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Commands;
-using Carbon.Application.World.Players;
-using Carbon.Contracts.Common;
-using Carbon.Progression.Quests;
 
 namespace Carbon.Application.World.Quests;
 
-/// <summary>The four requests of a player about its quest (ADR-107, ADR-121): accept, turn in, skip, track. Queued for the tick, and run on it.</summary>
-internal sealed class QuestRequests(
-    Lock gate,
-    PlayerRegistry players,
-    BagLocks bags,
-    QuestRules rules,
-    QuestAcceptance acceptance,
-    QuestHandIn handIn,
-    QuestJournal journal,
-    WorldCommandQueue commands) : IWorldQuestService, IWorldCommandHandler
+/// <summary>The four requests of a player about its quest (ADR-107, ADR-121): queued for the tick, and run on it.</summary>
+internal sealed class QuestRequests(QuestChoices choices, WorldCommandQueue commands) : IWorldQuestService, IWorldCommandHandler
 {
-    /// <summary>Accepts the current quest; what the player already has counts at once.</summary>
-    public OpStatus TryAccept(ulong connectionId)
-    {
-        lock (gate)
-        {
-            if (!players.TryGetByConnection(connectionId, out PlayerState? state) || state.IsDead || state.IsCreative)
-            {
-                return OpStatus.Forbidden;
-            }
-
-            QuestVerdict verdict = QuestChainRules.MayAccept(rules.Catalog, state.Quest);
-            if (verdict != QuestVerdict.Allowed)
-            {
-                return verdict == QuestVerdict.ChainOver ? OpStatus.NotFound : OpStatus.Conflict;
-            }
-
-            acceptance.AcceptLocked(state);
-            return OpStatus.Ok;
-        }
-    }
-
-    /// <summary>Turns the accepted quest in; a talk quest beside its NPC (<paramref name="npcNetworkId"/>).</summary>
-    public OpStatus TryTurnIn(ulong connectionId, ulong npcNetworkId)
-    {
-        lock (gate)
-        {
-            if (!players.TryGetByConnection(connectionId, out PlayerState? state) || state.IsDead || state.IsCreative ||
-                bags.IsBagLocked(connectionId))
-            {
-                return OpStatus.Forbidden;
-            }
-
-            return handIn.TryHandInLocked(state, npcNetworkId);
-        }
-    }
-
-    /// <summary>Passes over the current quest when it needs other players; nothing is paid (ADR-121 D3).</summary>
-    public OpStatus TrySkip(ulong connectionId)
-    {
-        lock (gate)
-        {
-            if (!players.TryGetByConnection(connectionId, out PlayerState? state) || state.IsDead || state.IsCreative)
-            {
-                return OpStatus.Forbidden;
-            }
-
-            QuestVerdict verdict = QuestChainRules.MaySkip(rules.Catalog, state.Quest);
-            if (verdict != QuestVerdict.Allowed)
-            {
-                return verdict == QuestVerdict.ChainOver ? OpStatus.NotFound : OpStatus.Invalid;
-            }
-
-            journal.Write(state, state.Quest.PassOn(rules.Catalog));
-            return OpStatus.Ok;
-        }
-    }
-
-    /// <summary>Shows or hides the tracker line.</summary>
-    public OpStatus TryTrack(ulong connectionId, bool tracked)
-    {
-        lock (gate)
-        {
-            if (!players.TryGetByConnection(connectionId, out PlayerState? state))
-            {
-                return OpStatus.Forbidden;
-            }
-
-            journal.Write(state, state.Quest.Track(tracked));
-            return OpStatus.Ok;
-        }
-    }
-
-
     /// <inheritdoc/>
     public ReadOnlySpan<WorldCommandKind> Kinds =>
         [WorldCommandKind.QuestAccept, WorldCommandKind.QuestTurnIn, WorldCommandKind.QuestTrack, WorldCommandKind.QuestSkip];
@@ -117,9 +32,9 @@ internal sealed class QuestRequests(
 
     /// <inheritdoc/>
     public WorldMutationOutcome Run(in WorldCommand command) => new(
-        command.Kind == WorldCommandKind.QuestAccept ? this.TryAccept(command.ConnectionId)
-        : command.Kind == WorldCommandKind.QuestTurnIn ? this.TryTurnIn(command.ConnectionId, ((ulong)(uint)command.TileY << 32) | (uint)command.TileX)
-        : command.Kind == WorldCommandKind.QuestTrack ? this.TryTrack(command.ConnectionId, command.Arg0 != 0)
-        : this.TrySkip(command.ConnectionId),
+        command.Kind == WorldCommandKind.QuestAccept ? choices.TryAccept(command.ConnectionId)
+        : command.Kind == WorldCommandKind.QuestTurnIn ? choices.TryTurnIn(command.ConnectionId, ((ulong)(uint)command.TileY << 32) | (uint)command.TileX)
+        : command.Kind == WorldCommandKind.QuestTrack ? choices.TryTrack(command.ConnectionId, command.Arg0 != 0)
+        : choices.TrySkip(command.ConnectionId),
         0);
 }

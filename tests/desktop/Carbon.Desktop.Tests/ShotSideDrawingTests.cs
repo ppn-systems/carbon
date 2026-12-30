@@ -10,7 +10,7 @@ using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Rendering.World.Shots;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Simulation.World;

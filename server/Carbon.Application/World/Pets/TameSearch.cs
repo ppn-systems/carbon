@@ -1,16 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Abstractions.Social;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Parties;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Treasure;
 using Carbon.Contracts.Entities.Pets;
-using Carbon.Contracts.Entities.Presence;
-using Carbon.Creatures.Components;
 using Carbon.Creatures.Pets;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Raycast;
@@ -26,9 +22,7 @@ internal sealed class TameSearch
 {
     private readonly Entity[] _scratch = new Entity[32];
     private readonly WorldSimulation _simulation;
-    private readonly Dictionary<ulong, NpcActorProfile> _actorsByNetworkId;
-    private readonly LivingMonsters _monsters;
-    private readonly TreasureGuards _guards;
+    private readonly TameableBeasts _beasts;
     private readonly IWorldPhysics2D _physics;
     private readonly PartyShare _partyShare;
     private readonly float _tileSize;
@@ -36,18 +30,14 @@ internal sealed class TameSearch
 
     public TameSearch(
         WorldSimulation simulation,
-        Dictionary<ulong, NpcActorProfile> actorsByNetworkId,
-        LivingMonsters monsters,
-        TreasureGuards guards,
+        TameableBeasts beasts,
         IWorldPhysics2D physics,
         PartyShare partyShare,
         float tileSize,
         uint monsterLayer)
     {
         _simulation = simulation;
-        _actorsByNetworkId = actorsByNetworkId;
-        _monsters = monsters;
-        _guards = guards;
+        _beasts = beasts;
         _physics = physics;
         _partyShare = partyShare;
         _tileSize = tileSize;
@@ -67,12 +57,7 @@ internal sealed class TameSearch
         for (int i = 0; i < count; i++)
         {
             Entity candidate = _scratch[i];
-            if (!_monsters.Includes(candidate) ||
-                !_simulation.TryGetNetworkIdentity(candidate, out NetworkIdentity identity) ||
-                !_actorsByNetworkId.TryGetValue(identity.NetworkId, out NpcActorProfile meta) ||
-                meta.Rank >= MonsterRank.Elite || meta.IsBattleMonster || _guards.IsGuardLocked(identity.NetworkId) ||
-                !rules.TryGetTrait(meta.ArchetypeId, out _) ||
-                (_simulation.Entities.GetComponent<MonsterComponent>(candidate).Traits & MonsterTraits.Summoned) != 0)
+            if (!_beasts.TryGetLocked(candidate, rules, out ulong networkId, out NpcActorProfile meta))
             {
                 continue;
             }
@@ -99,7 +84,7 @@ internal sealed class TameSearch
             float distanceSq = Vector2.DistanceSquared(origin, position);
             if (distanceSq < bestSq)
             {
-                (best, bestSq) = (new TameFind(candidate, meta.ArchetypeId, identity.NetworkId, PetResult.None), distanceSq);
+                (best, bestSq) = (new TameFind(candidate, meta.ArchetypeId, networkId, PetResult.None), distanceSq);
             }
         }
 

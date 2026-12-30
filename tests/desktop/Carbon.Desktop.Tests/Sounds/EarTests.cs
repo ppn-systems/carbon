@@ -11,7 +11,7 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.Seasons;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Gameplay.Audio;
-using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Audio;
 using Carbon.Graphics.Audio.Catalog;

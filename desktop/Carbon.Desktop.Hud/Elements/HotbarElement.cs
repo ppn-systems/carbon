@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Windows;
 using System;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Inventory;

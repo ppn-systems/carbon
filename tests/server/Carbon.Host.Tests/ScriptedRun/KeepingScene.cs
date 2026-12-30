@@ -264,7 +264,7 @@ internal sealed class KeepingScene(TranscriptSink text, ManualClock clock, GameE
         characters.RefuseNext();
         WorldTickRunner runner = new(
             directory, NullLogger<WorldTickRunner>.Instance, static () => { }, flushEveryTicks: null,
-            finalSaveDelay: TimeSpan.FromMilliseconds(1));
+            lastSave: new ShutdownSave(directory, NullLogger<WorldTickRunner>.Instance, delay: TimeSpan.FromMilliseconds(1)));
         WorldTickStopReason reason = await runner.RunAsync(new CancellationToken(canceled: true)).ConfigureAwait(false);
         _services.Flush();
         text.Note($"stopped with held {reason}", directory.CountUnsaved());

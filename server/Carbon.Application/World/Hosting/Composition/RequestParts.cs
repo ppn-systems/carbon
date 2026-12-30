@@ -38,12 +38,8 @@ internal sealed class RequestParts
                 built.Ground.Players,
                 built.Ground.Simulation,
                 built.Character.AttributeAllocation,
-                built.Character.Updates,
-                built.Character.CombatAnnouncer,
-                built.Ground.Tables,
-                built.Character.Codex,
-                built.Character.Changes,
-                built.Ground.BagReplicator),
+                new Progression.ResetElixirs(built.Ground.Tables, built.Character.Codex, built.Character.Changes, built.Ground.BagReplicator),
+                new Progression.ResetNews(built.Ground.Simulation, built.Character.Updates, built.Character.CombatAnnouncer)),
             built.Ground.Commands);
         this.SurvivalRequests = new(
             built.Gate, built.Ground.Players, built.Ground.Simulation, built.Environment.Rest,

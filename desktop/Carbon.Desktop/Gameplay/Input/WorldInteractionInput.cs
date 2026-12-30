@@ -5,7 +5,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Trade;
-using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Input;
 
 namespace Carbon.Desktop.Gameplay.Input;

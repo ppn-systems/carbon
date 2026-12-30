@@ -7,6 +7,7 @@ using System.Numerics;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Ui.Controls;

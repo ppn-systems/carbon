@@ -17,7 +17,7 @@ internal sealed class ActionParts
 
         Combat.MonsterBlowReader blows = new(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.IncomingDamage, built.Creature.Creatures, built.Creature.CreatureCatalog);
         Combat.BlowToll toll = new(
-            built.Defence.Duels, built.Hand.Wear, built.Ground.Clock, built.Hand.Boats, built.Hand.Mounts, built.Environment.Interruption, built.Ground.ChunkWorld);
+            built.Defence.Duels, built.Hand.Wear, built.Ground.Clock, built.Hand.Boats, built.Hand.Unsaddling, built.Environment.Interruption, built.Ground.ChunkWorld);
         Combat.SurvivedBlow survived = new(
             built.Ground.Simulation,
             new Combat.LifeSteal(built.Ground.Simulation, built.Creature.Creatures),

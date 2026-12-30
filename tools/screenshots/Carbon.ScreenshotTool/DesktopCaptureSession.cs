@@ -8,7 +8,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.CaptureHooks;
-using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Diagnostics;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;

@@ -274,7 +274,7 @@ public sealed class OutpostWorldTests : IDisposable
 
     private static OutpostPlace Place(JourneyWorlds worlds, OutpostSite site)
     {
-        worlds.World.Outposts!.TryGet(site.TileX, site.TileY, out OutpostPlace? place).Should().BeTrue();
+        worlds.World.OutpostPlaces!.TryGet(site.TileX, site.TileY, out OutpostPlace? place).Should().BeTrue();
         return place!;
     }
 
@@ -330,7 +330,7 @@ public sealed class OutpostWorldTests : IDisposable
     {
         (JourneyWorlds worlds, OutpostSite site) = await this.ArriveAsync(looksOn: true).ConfigureAwait(true);
 
-        worlds.World.Outposts!.TryGet(site.TileX, site.TileY, out _).Should().BeFalse("who looks on finds no place (ADR-202 D11)");
+        worlds.World.OutpostPlaces!.TryGet(site.TileX, site.TileY, out _).Should().BeFalse("who looks on finds no place (ADR-202 D11)");
     }
 
     [Fact]

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Hud.Minimap;
 using Carbon.Maps.Landmarks.Outposts;
 using System.Globalization;
 using Carbon.Contracts.Social.Chat;
@@ -13,8 +15,6 @@ using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Chat.Autocomplete;
 using Carbon.Desktop.Hud.Festivals;
-using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.Villages;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Chat;

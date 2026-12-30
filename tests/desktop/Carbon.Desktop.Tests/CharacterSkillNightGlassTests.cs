@@ -3,6 +3,7 @@
 using Carbon.Desktop.Hud.Character.Skills;
 using System.Numerics;
 using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;

@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Hud;
-using Carbon.Desktop.Hud.Bounties;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.Bounties;
 using Carbon.Desktop.Hud.Inventory;
 using FluentAssertions;
 using Xunit;
@@ -14,7 +14,7 @@ namespace Carbon.Desktop.Tests;
 public sealed class HudColumnFitTests
 {
     private const float Recipe = 89f;
-    private static readonly float s_floor = HudColumnLayout.GetColumnFloor(1280, 720);
+    private static readonly float s_floor = HudColumn.GetColumnFloor(1280, 720);
 
     [Fact]
     public void Floor_IsAboveTheHotbar() => s_floor.Should().BeLessThan(HotbarWidget.PlateRect(1280, 720).Y);

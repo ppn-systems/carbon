@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Contracts.Maps.Building;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Building.Structures;

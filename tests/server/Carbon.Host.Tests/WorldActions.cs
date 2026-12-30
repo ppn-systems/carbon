@@ -124,15 +124,15 @@ internal static class WorldActions
     public static ValueTask<WorldMutationOutcome> SubmitQuestSkipAsync(this AuthoritativeWorld world, ulong connectionId) =>
         world.Features.QuestRequests.SubmitQuestSkipAsync(connectionId);
 
-    public static OpStatus TryAcceptQuest(this AuthoritativeWorld world, ulong connectionId) => world.Features.QuestRequests.TryAccept(connectionId);
+    public static OpStatus TryAcceptQuest(this AuthoritativeWorld world, ulong connectionId) => world.Features.QuestChoices.TryAccept(connectionId);
 
     public static OpStatus TryTurnInQuest(this AuthoritativeWorld world, ulong connectionId, ulong npcNetworkId) =>
-        world.Features.QuestRequests.TryTurnIn(connectionId, npcNetworkId);
+        world.Features.QuestChoices.TryTurnIn(connectionId, npcNetworkId);
 
     public static OpStatus TryTrackQuest(this AuthoritativeWorld world, ulong connectionId, bool tracked) =>
-        world.Features.QuestRequests.TryTrack(connectionId, tracked);
+        world.Features.QuestChoices.TryTrack(connectionId, tracked);
 
-    public static OpStatus TrySkipQuest(this AuthoritativeWorld world, ulong connectionId) => world.Features.QuestRequests.TrySkip(connectionId);
+    public static OpStatus TrySkipQuest(this AuthoritativeWorld world, ulong connectionId) => world.Features.QuestChoices.TrySkip(connectionId);
 
 
     public static ValueTask<WorldMutationOutcome> SubmitSeasonExchangeAsync(this AuthoritativeWorld world, ulong connectionId, ulong keeperNetworkId, ushort itemId, ushort quantity) =>

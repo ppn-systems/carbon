@@ -43,9 +43,9 @@ internal sealed class WorldTickOrder
             new("auction-commits", world.Auction.Commits.DrainLocked),
             new("mail-commits", world.Mail.Commits.DrainLocked),
             new("player-trade-commands", world.PlayerTrade.DrainLocked),
-            new("player-trade", world.PlayerTrade.TickLocked),
+            new("player-trade", world.TradeWatch.TickLocked),
             new("duel-commands", world.Duels.DrainLocked),
-            new("duels", world.Duels.TickLocked),
+            new("duels", world.DuelRounds.TickLocked),
             // The war is attached after the world is built.
             new("war-commands", () => world.Warfield.War?.Inbox.DrainLocked()),
             new("war", () => world.Warfield.War?.Round.TickLocked()),

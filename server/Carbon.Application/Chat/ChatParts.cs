@@ -85,5 +85,8 @@ public sealed class ChatParts
     /// <param name="guild">The Guild channel's recipients (ADR-060); without one a Guild line answers <c>GuildUnavailable</c>.</param>
     /// <param name="party">The Party channel's recipients (ADR-101); without one a Party line is refused.</param>
     public ChatRouter Router(INearbyPlayerQuery nearby, IGuildChannel? guild = null, IPartyChannel? party = null) =>
-        new(_rules, this.Roster, this.Notices, _toll, _audience, nearby, _evidence, guild, party);
+        new(
+            _rules, this.Roster, this.Notices, _toll,
+            new ChatAddressing(this.Roster, this.Notices, guild, party),
+            new ChatDelivery(_audience, nearby, _evidence, _rules.NearbyRadius));
 }

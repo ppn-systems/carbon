@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Graphics.Batching.Sprites;
 
@@ -16,10 +15,10 @@ public sealed class MinimapElement : HudElementView
     private readonly HudSurface _surface;
     private readonly MinimapRadarWidget _minimap;
     private readonly WorldExplorationTracker _exploration;
-    private readonly WorldMapWindow _worldMap;
+    private readonly IWorldMapOpener _worldMap;
     private readonly MinimapNavigationBanner _banner = new();
 
-    internal MinimapElement(HudSurface surface, MinimapRadarWidget minimap, WorldExplorationTracker exploration, WorldMapWindow worldMap)
+    internal MinimapElement(HudSurface surface, MinimapRadarWidget minimap, WorldExplorationTracker exploration, IWorldMapOpener worldMap)
     {
         _surface = surface;
         _minimap = minimap;
@@ -93,7 +92,7 @@ public sealed class MinimapElement : HudElementView
             _worldMap.OpenWorldMapModal(world);
             if (target.OtherWorldId is null)
             {
-                _worldMap.Map.Camera.Place(new Vector2(target.TileX, target.TileY));
+                _worldMap.CentreOn(new Vector2(target.TileX, target.TileY));
             }
             return true;
         }

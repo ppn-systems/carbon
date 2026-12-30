@@ -13,19 +13,18 @@ namespace Carbon.Application.World.Outposts;
 
 /// <summary>A player's blow on a war banner (ADR-205 D5). Call under the world lock.</summary>
 internal sealed class OutpostBanners(
-    OutpostGarrisons garrisons,
+    OutpostPlaces places,
     OutpostFall fall,
     ChunkWorld2D chunkWorld,
     WorldChatService notices,
-    IWorldClock clock,
-    ushort tickRate) : IBannerStrikes
+    WorldTicks ticks) : IBannerStrikes
 {
     private const int RefusalQuietSeconds = 4;
 
     /// <summary>Strikes the banner on the tile. <see langword="false"/> when the blow did nothing.</summary>
     public bool Strike(StructureStrikes strikes, PlayerState state, int tileX, int tileY, float damage)
     {
-        if (!garrisons.TryGet(tileX, tileY, out OutpostPlace? place) || !place!.State.BannerIsOpen)
+        if (!places.TryGet(tileX, tileY, out OutpostPlace? place) || !place!.State.BannerIsOpen)
         {
             this.Refuse(state);
             return false;
@@ -47,10 +46,10 @@ internal sealed class OutpostBanners(
 
     private void Refuse(PlayerState state)
     {
-        ulong tick = clock.CurrentTick;
+        ulong tick = ticks.Now;
         if (tick >= state.BannerRefusalQuietUntilTick)
         {
-            state.BannerRefusalQuietUntilTick = tick + SimulationTicks.CutOff(RefusalQuietSeconds, tickRate);
+            state.BannerRefusalQuietUntilTick = tick + SimulationTicks.CutOff(RefusalQuietSeconds, ticks.Rate);
             notices.QueueSystemNoticeLocked(state.Session.ConnectionId, SystemNoticeKind.BannerStillHeld, []);
         }
     }

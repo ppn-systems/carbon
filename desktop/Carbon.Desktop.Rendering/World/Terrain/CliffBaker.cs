@@ -2,9 +2,8 @@
 
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Terrain.Cliffs;
-using Carbon.Desktop.Rendering.World.Terrain.Shores;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;

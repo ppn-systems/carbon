@@ -4,6 +4,7 @@ using System;
 using System.Linq;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Quests;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.Quests;
 using Carbon.Desktop.Hud.Windows;

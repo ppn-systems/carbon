@@ -4,8 +4,9 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Gameplay.Audio;
 using Carbon.Desktop.Gameplay.Duels;
-using Carbon.Desktop.Hud;
-using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Hud.Composition;
+using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Rendering.Composition;
 using Carbon.Graphics.Batching.Camera;
 
 namespace Carbon.Desktop.Scenes.InWorld;

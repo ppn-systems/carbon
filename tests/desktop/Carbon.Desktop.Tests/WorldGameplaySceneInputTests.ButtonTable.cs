@@ -14,8 +14,8 @@ using Carbon.Desktop.Abstractions.World.GuildWars;
 using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Treasure;
-using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Duels;
 using Carbon.Desktop.Hud.GuildWars;
 using Carbon.Desktop.Hud.Invitations;
@@ -369,7 +369,7 @@ public sealed partial class WorldGameplaySceneInputTests
                 _fake.Inventory[0] = new ItemSlot(160U, 1);
                 this.Press(Key.E);
                 _scene.HudRenderer!.PlayerWindow.IsOpen.Should().BeTrue();
-                Carbon.Desktop.Hud.Character.PlayerModalLayout layout = Carbon.Desktop.Hud.Character.PlayerModalTabs.ComputeCompactLayout(1280, 720);
+                Carbon.Desktop.Hud.Common.PlayerModalLayout layout = Carbon.Desktop.Hud.Common.PlayerModalTabs.ComputeCompactLayout(1280, 720);
                 return over == Over.BesideWindow ? s_beside : Centre(Carbon.Desktop.Hud.Inventory.InventoryModalLayout.GetSlotRect(in layout, 0));
             case Over.WorldMap:
                 this.Press(Key.M);

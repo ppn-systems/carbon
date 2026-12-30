@@ -3,8 +3,8 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.World.Travel;
-using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Cells;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Streaming;
 

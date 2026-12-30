@@ -4,8 +4,8 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Gameplay.Duels;
 using Carbon.Desktop.Gameplay.GuildWars;
 using Carbon.Desktop.Gameplay.Parties;
-using Carbon.Desktop.Hud;
 using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Elements;
 
 namespace Carbon.Desktop.Gameplay.Input;
 

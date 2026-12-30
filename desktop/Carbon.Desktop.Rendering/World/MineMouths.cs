@@ -3,9 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Camera;
-using Carbon.Desktop.Rendering.World.Underground;
+using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Common.Mines;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Geometry;

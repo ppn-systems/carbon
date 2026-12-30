@@ -1,15 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
-using System.Collections.Generic;
-using System.Numerics;
 using Carbon.Application.World.Construction;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Players;
-using Carbon.Maps.Data;
-using Carbon.Maps.Landmarks;
 using Carbon.Maps.Landmarks.Outposts;
-using Carbon.Maps.Streaming;
 using Carbon.Primitives.Time;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
@@ -22,42 +15,31 @@ namespace Carbon.Application.World.Outposts;
 /// </summary>
 internal sealed class OutpostGarrisons(
     WorldSimulation simulation,
-    ChunkWorld2D chunkWorld,
-    PlayerRegistry players,
+    OutpostPlaces places,
+    OutpostCrowd crowd,
     OutpostRaising raising,
     OutpostDocument settings,
-    IWorldClock clock,
-    ushort tickRate,
-    float tileSize)
+    WorldTicks ticks)
 {
-    // Tiles beyond the layout within which a player counts as having fought at a fall.
-    private const int FightMarginTiles = 8;
-
     // How long the guards are seen running before they are gone.
     private const int FleeSeconds = 6;
-
-    private readonly Dictionary<long, OutpostPlace> _places = [];
-    private readonly List<OutpostPlace> _order = [];
 
     /// <summary>Gets or sets what mends a banner; the building rules are made after the outposts.</summary>
     public StructureStrikes? Strikes { get; set; }
 
-    /// <summary>Gets the place whose banner stands on the tile.</summary>
-    public bool TryGet(int tileX, int tileY, out OutpostPlace? place) => _places.TryGetValue(TileKey.Pack(tileX, tileY), out place);
-
     /// <summary>Counts the fallen every tick; once a second finds places and moves garrisons.</summary>
     public void StepLocked()
     {
-        ulong tick = clock.CurrentTick;
-        bool isNewSecond = (tick % tickRate) == 0UL;
+        ulong tick = ticks.Now;
+        bool isNewSecond = ticks.IsWholeSecond;
         if (isNewSecond)
         {
-            this.Discover();
+            places.Discover();
         }
 
-        for (int i = 0; i < _order.Count; i++)
+        for (int i = 0; i < places.Count; i++)
         {
-            OutpostPlace place = _order[i];
+            OutpostPlace place = places[i];
             if (place.State.IsOut)
             {
                 this.Count(place, tick);
@@ -68,7 +50,7 @@ internal sealed class OutpostGarrisons(
                 continue;
             }
 
-            float nearest = this.NearestTiles(place);
+            float nearest = crowd.NearestTiles(place);
             if (place.State.Status == OutpostStatus.Freed)
             {
                 if (place.Guards.Count > 0 && (tick >= place.GoneAtTick || nearest > settings.ViewTiles))
@@ -110,9 +92,9 @@ internal sealed class OutpostGarrisons(
     /// <summary>Names the leaders that came out this tick.</summary>
     public void NameLocked()
     {
-        for (int i = 0; i < _order.Count; i++)
+        for (int i = 0; i < places.Count; i++)
         {
-            raising.Name(_order[i]);
+            raising.Name(places[i]);
         }
     }
 
@@ -120,22 +102,7 @@ internal sealed class OutpostGarrisons(
     public void Rout(OutpostPlace place)
     {
         raising.Scatter(place);
-        place.GoneAtTick = clock.CurrentTick + SimulationTicks.CutOff(FleeSeconds, tickRate);
-    }
-
-    /// <summary>Adds every player at the place to those who fought there.</summary>
-    public void NoteFighters(OutpostPlace place)
-    {
-        float reach = (OutpostLayouts.Reach + FightMarginTiles) * tileSize;
-        foreach (KeyValuePair<ulong, PlayerState> pair in players)
-        {
-            PlayerState state = pair.Value;
-            if (!state.IsDead && simulation.Entities.HasTransform(state.Entity) &&
-                Vector2.DistanceSquared(simulation.Entities.GetTransform(state.Entity).Position, place.Centre) <= reach * reach)
-            {
-                _ = place.Fighters.Add(state.SourceCharacter.Id);
-            }
-        }
+        place.GoneAtTick = ticks.Now + SimulationTicks.CutOff(FleeSeconds, ticks.Rate);
     }
 
     // A monster of the garrison that is gone or dead was killed: only Withdraw takes one away, and it forgets them.
@@ -147,7 +114,7 @@ internal sealed class OutpostGarrisons(
             {
                 place.Guards.RemoveAt(i);
                 place.State.GuardFell(tick);
-                this.NoteFighters(place);
+                crowd.NoteFighters(place);
             }
         }
 
@@ -155,65 +122,11 @@ internal sealed class OutpostGarrisons(
         {
             place.Leader = Entity.Null;
             place.State.LeaderFell(tick);
-            this.NoteFighters(place);
+            crowd.NoteFighters(place);
         }
     }
 
     private bool IsGone(Entity monster) =>
         !simulation.Entities.IsAlive(monster) ||
         (simulation.Entities.HasHealth(monster) && simulation.Entities.GetHealth(monster).IsDead);
-
-    private float NearestTiles(OutpostPlace place)
-    {
-        float nearest = float.MaxValue;
-        foreach (KeyValuePair<ulong, PlayerState> pair in players)
-        {
-            if (simulation.Entities.HasTransform(pair.Value.Entity))
-            {
-                nearest = MathF.Min(
-                    nearest, Vector2.DistanceSquared(simulation.Entities.GetTransform(pair.Value.Entity).Position, place.Centre));
-            }
-        }
-
-        return nearest == float.MaxValue ? nearest : MathF.Sqrt(nearest) / tileSize;
-    }
-
-    // Only cells already resolved: the chunks that loaded around a player resolved theirs, so nothing is searched here.
-    private void Discover()
-    {
-        if (chunkWorld.Generator is not IOutpostSites { Outposts: { } outposts })
-        {
-            return;
-        }
-
-        int reach = settings.RaiseTiles;
-        foreach (KeyValuePair<ulong, PlayerState> pair in players)
-        {
-            if (!simulation.Entities.HasTransform(pair.Value.Entity))
-            {
-                continue;
-            }
-
-            Vector2 position = simulation.Entities.GetTransform(pair.Value.Entity).Position;
-            (int x, int y) = TileSpace.TileOf(position, tileSize);
-            foreach ((int cellX, int cellY) in OutpostResolver.Grid.CellsOver(GridRect.At(x, y).Grown(reach)))
-            {
-                if (outposts.TryPeekCell(cellX, cellY, out OutpostSite site) &&
-                    !_places.ContainsKey(TileKey.Pack(site.TileX, site.TileY)))
-                {
-                    this.Add(in site);
-                }
-            }
-        }
-    }
-
-    private void Add(in OutpostSite site)
-    {
-        OutpostTiming timing = new(
-            settings.RaiseTiles, settings.ViewTiles, settings.LeaveTiles, SimulationTicks.CutOff(settings.RefillSeconds, tickRate));
-        OutpostState state = new(timing, raising.RollSize(in site, clock.CurrentTick), chunkWorld.HasFallen(site.TileX, site.TileY));
-        OutpostPlace place = new(site, TileSpace.Middle(site.TileX, site.TileY, tileSize), state);
-        _places.Add(TileKey.Pack(site.TileX, site.TileY), place);
-        _order.Add(place);
-    }
 }

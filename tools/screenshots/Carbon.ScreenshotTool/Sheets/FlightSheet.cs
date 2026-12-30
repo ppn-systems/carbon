@@ -7,6 +7,7 @@ using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Desktop.Diagnostics;
 using Carbon.Desktop.Rendering.Cells;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Flight;
 using Carbon.Desktop.Rendering.World.Sky;
 using Carbon.Desktop.VectorArt;

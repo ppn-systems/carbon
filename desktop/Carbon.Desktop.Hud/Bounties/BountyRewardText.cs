@@ -4,6 +4,7 @@ using System;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Bounties;
+using Carbon.Desktop.Hud.Common;
 
 namespace Carbon.Desktop.Hud.Bounties;
 

@@ -3,8 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Rendering.Atmospherics;
-using Carbon.Desktop.Rendering.World.Terrain.Underground;
+using Carbon.Desktop.Rendering.Cells;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Caverns;

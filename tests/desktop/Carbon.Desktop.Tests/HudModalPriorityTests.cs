@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Composition;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Generators;
 using Carbon.Desktop.Abstractions.World;
@@ -20,8 +23,6 @@ using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Abstractions.World.Storage;
 using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Desktop.Hud;
-using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Gameplay.Input;

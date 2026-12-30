@@ -2,8 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Rendering.World.Structures;
-using Carbon.Desktop.Rendering.World.Weathering;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Biomes;
 using Carbon.Graphics.Batching.Common;

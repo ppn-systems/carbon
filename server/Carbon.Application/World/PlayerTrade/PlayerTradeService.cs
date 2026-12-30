@@ -26,7 +26,6 @@ internal sealed class PlayerTradeService : ITradeExits, IClosesWithWorld, IWorld
     private readonly Action<ulong, ulong, bool> _answer;
     private readonly PlayerRegistry _players;
     private readonly IWorldClock _clock;
-    private readonly TradePairCheck _pair;
     private readonly ChatInvitations _invitations;
     private readonly PlayerTradeAnnouncer _announcer;
     private readonly PlayerTradeTable _trades;
@@ -34,13 +33,12 @@ internal sealed class PlayerTradeService : ITradeExits, IClosesWithWorld, IWorld
     private readonly PlayerTradeWindow _window;
 
     public PlayerTradeService(
-        PlayerRegistry players, IWorldClock clock, PlayerTradeTable trades, TradePairCheck pair,
+        PlayerRegistry players, IWorldClock clock, PlayerTradeTable trades,
         PlayerTradeRequestRule requests, PlayerTradeWindow window, ChatInvitations invitations, PlayerTradeAnnouncer announcer)
     {
         _players = players;
         _clock = clock;
         _trades = trades;
-        _pair = pair;
         _requests = requests;
         _window = window;
         _invitations = invitations;
@@ -106,30 +104,6 @@ internal sealed class PlayerTradeService : ITradeExits, IClosesWithWorld, IWorld
         }
     }
 
-    /// <summary>
-    /// Expires unanswered requests and cancels trades whose players walked apart, died or entered combat. Call on the
-    /// tick, under the world lock. Allocation-free.
-    /// </summary>
-    public void TickLocked()
-    {
-        const int MostClosedPerTick = 16;
-        ulong now = _clock.CurrentTick;
-        int closed = 0;
-        for (int i = 0; i < _trades.Count && closed < MostClosedPerTick; i++)
-        {
-            ActivePlayerTrade trade = _trades[i];
-            PlayerTradeResult reason = this.CheckRunning(trade, now);
-            if (reason != PlayerTradeResult.None)
-            {
-                this.Close(trade, reason);
-                closed++;
-                i--;
-            }
-        }
-
-        _requests.Forget(now);
-    }
-
     /// <summary>Asks <paramref name="targetNetworkId"/> to trade. Call under the world lock.</summary>
     public PlayerTradeResult RequestLocked(ulong connectionId, ulong targetNetworkId)
     {
@@ -178,7 +152,7 @@ internal sealed class PlayerTradeService : ITradeExits, IClosesWithWorld, IWorld
             return PlayerTradeResult.None;
         }
 
-        PlayerTradeResult refusal = _pair.Check(requester, target, now);
+        PlayerTradeResult refusal = _requests.CheckAnswer(requester, target, now);
         if (refusal != PlayerTradeResult.None)
         {
             this.Close(trade, refusal);
@@ -215,12 +189,8 @@ internal sealed class PlayerTradeService : ITradeExits, IClosesWithWorld, IWorld
         return result == PlayerTradeResult.Completed ? PlayerTradeResult.None : result;
     }
 
-    private PlayerTradeResult CheckRunning(ActivePlayerTrade trade, ulong now) =>
-        trade.Agreement.Phase != PlayerTradePhase.Requested ? _pair.CheckAccepted(trade, now, out _, out _)
-        : trade.Agreement.HasRequestExpired(now) ? PlayerTradeResult.TimedOut
-        : PlayerTradeResult.None;
-
-    private void Close(ActivePlayerTrade trade, PlayerTradeResult result)
+    /// <summary>Ends a request or trade and tells both sides, once. Call under the world lock.</summary>
+    internal void Close(ActivePlayerTrade trade, PlayerTradeResult result)
     {
         // The invited player of an unanswered request also hears that it ended, so its notice goes away.
         if (_trades.TryClose(trade))

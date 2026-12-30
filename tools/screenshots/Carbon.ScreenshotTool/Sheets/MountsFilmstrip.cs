@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Actors.Motion;
 using System;
 using System.IO;
 using System.Numerics;
 using System.Text.Json.Nodes;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
@@ -205,7 +205,7 @@ internal sealed class MountsFilmstrip : IShowcaseSheet
                 break;
         }
 
-        ActorFeedbackRenderer.DrawContactShadow(geom, foot, mount.ShadowRadius);
+        ContactShadow.Draw(geom, foot, mount.ShadowRadius);
         MountPresenter.DrawBehind(geom, in scene);
         if (hero is not null)
         {

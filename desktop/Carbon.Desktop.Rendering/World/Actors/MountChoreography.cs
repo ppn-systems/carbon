@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Actors.Motion;
 using System;
 using System.Numerics;
@@ -9,7 +10,6 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt.Rendering;
-using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Graphics.Animation.Directions;
 
 namespace Carbon.Desktop.Rendering.World.Actors;

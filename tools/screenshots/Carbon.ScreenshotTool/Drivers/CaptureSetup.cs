@@ -2,7 +2,7 @@
 
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Composition;
 
 namespace Carbon.ScreenshotTool.Drivers;
 

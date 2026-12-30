@@ -1,14 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Hud.ItemCells;
 using System.Collections.Generic;
 using System.Linq;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;

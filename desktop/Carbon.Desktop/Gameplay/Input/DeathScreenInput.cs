@@ -4,8 +4,8 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud;
 using Carbon.Contracts.Entities.Death;
+using Carbon.Desktop.Hud.Composition;
 
 namespace Carbon.Desktop.Gameplay.Input;
 

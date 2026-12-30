@@ -61,8 +61,9 @@ internal sealed class BuildingRig
         ChestSpill chests = new(contents, windows, halves, loot.Drops, tileSize);
         DirtyChunks unsaved = new();
         WorldPersistenceFlusher flusher = new(
-            chunks, TestWorld.EphemeralDatabase.ChunkDeltas, TestWorld.EphemeralDatabase.Characters, null, "test",
-            new WorldRowsSaver(TestWorld.EphemeralDatabase.WorldRows, new CharacterWriteLedger(), "test", null, players), unsaved);
+            new ChunkRows(chunks, TestWorld.EphemeralDatabase.ChunkDeltas, unsaved, "test"),
+            new CharacterRows(TestWorld.EphemeralDatabase.Characters, new CharacterWriteLedger()),
+            new WorldRowsSaver(TestWorld.EphemeralDatabase.WorldRows, new CharacterWriteLedger(), "test", null, players), "test", null);
         FurnaceSpill furnaces = new(new FurnaceTiles(chunks), chunks, loot.Drops, tileSize, unsaved);
 
         // Nobody is in the registry, so no deed and no quest goal is ever told.

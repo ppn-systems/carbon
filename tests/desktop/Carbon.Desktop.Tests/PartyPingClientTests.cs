@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Composition;
+using Carbon.Desktop.Hud.Elements;
 using System;
 using System.Linq;
 using System.Numerics;
@@ -11,7 +13,6 @@ using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Trade;
-using Carbon.Desktop.Hud;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Networking.Parties;
 using Carbon.Desktop.VectorArt;

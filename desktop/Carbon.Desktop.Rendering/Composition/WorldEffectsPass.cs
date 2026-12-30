@@ -1,0 +1,179 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Maps.Building;
+using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Common.Mines;
+using Carbon.Desktop.Rendering.Composition.Passes;
+using Carbon.Desktop.Rendering.World;
+using Carbon.Desktop.Rendering.World.Flight;
+using Carbon.Desktop.Rendering.World.Frame;
+using Carbon.Desktop.Rendering.World.Underground;
+using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Rendering.Effects.Moments;
+using Carbon.Desktop.Rendering.Effects.Skills;
+using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Shots;
+using Carbon.Desktop.Rendering.World.Sky;
+using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Hydrology;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs;
+
+namespace Carbon.Desktop.Rendering.Composition;
+
+/// <summary>
+/// Draws the moments at a player's feet, and what hangs over the figures and canopies: the cave portals and balloons, the sky foreground of a
+/// town, the particles of the biome, debris, swing ribbons and the fishing line (SRP).
+/// </summary>
+internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky townSky, HeroSight sight, LoadedArt art)
+{
+    private readonly VisibleStructureEffectIndex _structureEffects = new(
+        StructureKind.CaveEntrance, StructureKind.CaveExit, StructureKind.AirshipBalloon,
+        StructureKind.HotSpring);
+    private readonly BiomeParticleField _biomeParticles = new();
+    private readonly AirshipBalloonRenderer _balloons = new();
+    private readonly BalloonCampRenderer _camps = new();
+
+    private readonly MomentEffects _moments = new();
+    private readonly ShotStage _shots = new();
+
+    /// <summary>Forgets the biome and the moments of the world left behind.</summary>
+    public void Reset()
+    {
+        _biomeParticles.Fade.Forget();
+        _moments.Breakthroughs.Reset();
+        _shots.Forget();
+    }
+
+    /// <summary>Draws what a moment paints on the ground, before the figures, and adds its light.</summary>
+    public void DrawGround(in WorldFrame frame, GeometryBatch batch, List<PointLight> lights)
+    {
+        this.Feel(in frame);
+        _moments.DrawGround(batch, frame.World, frame.Plain, lights, frame.Dt);
+        _ = _structureEffects.Refresh(frame.Chunks);
+        MineMouths.Draw(batch, frame.Chunks, _structureEffects.GetSpan(StructureKind.CaveEntrance), art.Library, frame.View);
+        _camps.Draw(
+            batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, frame.Chunks, frame.View, frame.Time, frame.Sky.Night,
+            frame.Feel.ReduceMotion || frame.Plain);
+        if (EffectLights.Allowed(frame.Plain, frame.Feel.ReduceFlashes))
+        {
+            CastLights.Collect(lights, frame.World);
+            FireworkLights.Collect(lights, frame.World);
+        }
+    }
+
+    public void Draw(in WorldFrame frame, GeometryBatch batch, List<PointLight> lights, HousesInView? houses)
+    {
+        this.Feel(in frame);
+        IWorldReadModel world = frame.World;
+        float tileSize = frame.TileSize;
+        _ = _structureEffects.Refresh(frame.Chunks);
+        bool collectLights = frame.Sky.Gloom > 0.02f;
+
+        if (world.WorldKind == Contracts.Common.Worlds.WorldKind.TownHub)
+        {
+            townSky.DrawAbove(batch, frame.Chunks, lights, world.Travel.Shrines);
+        }
+
+        // Ambient particles of the biome under the camera (BiomeParticles): none in town hubs or while submerged.
+        this.DrawBiomeParticles(in frame, batch, lights, houses);
+
+        _moments.DrawAir(batch);
+        _shots.Advance(world, frame.View, frame.Dt);
+        _shots.Draw(batch, lights, new ShotSettings(frame.Plain, frame.Feel.ReduceFlashes, frame.Feel.ReduceMotion));
+        feedback.DrawDebrisParticles(batch);
+        feedback.DrawLeaves(batch, world);
+        WorldActorRenderer.DrawActionTrails(batch, world, world, frame.Hero, frame.Feel.ReduceMotion, frame.Feel.ReduceFlashes);
+        MineMouths.Collect(lights, frame.Chunks, _structureEffects.GetSpan(StructureKind.CaveEntrance), frame.View, collectLights);
+        CaveExitDaylight.Draw(
+            batch, lights, _structureEffects.GetSpan(StructureKind.CaveExit), tileSize, frame.View,
+            frame.World.Sky.TimeHour ?? 12f, frame.Time, frame.Feel.ReduceMotion, collectLights);
+        BalloonSky air = new(
+            frame.Time, frame.Sky.Night, frame.Feel.ReduceMotion || frame.Plain, frame.Feel.ReduceFlashes, frame.Wind);
+        _balloons.Draw(batch, _structureEffects.GetSpan(StructureKind.AirshipBalloon), lights, tileSize, frame.View, in air, sight, art.Journeys.Flaring);
+        this.DrawSteam(in frame, batch);
+        foreach (PointLight glow in art.Journeys.Glows)
+        {
+            lights.Add(glow);
+        }
+    }
+
+    // Over the figures: Low and Reduce Motion keep a still pool.
+    private void DrawSteam(in WorldFrame frame, GeometryBatch batch)
+    {
+        if (frame.Plain || frame.Feel.ReduceMotion)
+        {
+            return;
+        }
+
+        float tileSize = frame.TileSize;
+        foreach ((int tx, int ty) in _structureEffects.GetSpan(StructureKind.HotSpring))
+        {
+            Vector2 corner = new(tx * tileSize, ty * tileSize);
+            if (frame.Chunks.Records.TryGetRecord(tx, ty, out StructureRecord record) && record.AnchorOffsetX == 0 && record.AnchorOffsetY == 0)
+            {
+                float seed = AmbientAnimator.Hash01(1847u, (tx * 7919) + ty);
+                SpringPainter.DrawSteam(batch, corner, tileSize / 32f, frame.Time, seed, frame.Wind);
+            }
+        }
+    }
+
+    // Cast effects hold their shape and only fade with Reduce Motion.
+    private void Feel(in WorldFrame frame)
+    {
+        _moments.ReduceMotion = frame.Feel.ReduceMotion;
+        _moments.ReduceFlashes = frame.Feel.ReduceFlashes;
+    }
+
+    // Drips in a cave, dust and wisps in a crypt, dust in the torch light of a tower.
+    private void DrawAirUnder(in WorldFrame frame, GeometryBatch batch, List<PointLight> lights)
+    {
+        Vector2 hero = frame.Hero / frame.TileSize;
+        UndergroundSpot spot = UndergroundPlaces.At(frame.Chunks.Generator, (int)MathF.Floor(hero.X), (int)MathF.Floor(hero.Y));
+        ParticleScene scene = new(
+            frame.Time, frame.View.Rect, frame.Quality, 0f, 0f, 1f, frame.Feel.ReduceMotion, frame.Sky.ReduceFlashes, frame.Wind, frame.LeafWind);
+        _biomeParticles.DrawUnder(batch, in scene, spot, lights);
+    }
+
+    private void DrawBiomeParticles(in WorldFrame frame, GeometryBatch batch, List<PointLight> lights, HousesInView? houses)
+    {
+        WaterView water = frame.World.LocalWater;
+        float outdoorOpacity = 1f - Math.Clamp(frame.Camera.InteriorBlend, 0f, 1f);
+        bool suppressed = !BiomeLook.Has(frame.World.WorldKind) ||
+            water.SwimState == SwimState.Diving ||
+            outdoorOpacity < 0.02f;
+        bool sampleDue = _biomeParticles.Advance(frame.Dt);
+        if (frame.World.WorldKind == WorldKind.Dungeon)
+        {
+            this.DrawAirUnder(in frame, batch, lights);
+            return;
+        }
+
+        if (suppressed)
+        {
+            return;
+        }
+
+        float tileSize = frame.TileSize;
+        if (sampleDue)
+        {
+            Vector2 centre = frame.Camera.Camera.Position;
+            int tx = (int)MathF.Floor(centre.X / tileSize);
+            int ty = (int)MathF.Floor(centre.Y / tileSize);
+            _biomeParticles.Fade.Observe(frame.Chunks.Generator.SampleTile(tx, ty).Biome);
+        }
+
+        ParticleScene scene = new(
+            frame.Time, frame.View.Rect, frame.Quality, frame.Sky.Night, frame.Sky.Rain, outdoorOpacity,
+            frame.Feel.ReduceMotion, frame.Sky.ReduceFlashes, frame.Wind, frame.LeafWind);
+        _biomeParticles.Draw(batch, in scene, lights, frame.Chunks.Buildings, tileSize, houses);
+    }
+}

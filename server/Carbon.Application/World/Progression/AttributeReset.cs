@@ -1,18 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
-using System.Numerics;
 using System.Threading;
-using Carbon.Application.World.Codex;
-using Carbon.Application.World.Core;
-using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
-using Carbon.Items.Catalog;
-using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
-using Carbon.Progression.Skills;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Progression;
@@ -23,12 +13,8 @@ internal sealed class AttributeReset(
     PlayerRegistry players,
     WorldSimulation simulation,
     AttributeAllocation attributes,
-    PlayerUpdateReplicator updates,
-    CombatAnnouncer announcer,
-    WorldTables tables,
-    CodexDiscoveries codex,
-    CharacterChanges changes,
-    BagReplicator replicator)
+    ResetElixirs elixirs,
+    ResetNews news)
 {
     /// <summary>Resets every spent attribute point; takes the world lock.</summary>
     public OpStatus TryCharacterRespec(ulong connectionId)
@@ -49,32 +35,9 @@ internal sealed class AttributeReset(
 
             ushort elixirSlot = ushort.MaxValue;
             uint elixirItemId = 0U;
-            if (!state.IsCreative)
+            if (!state.IsCreative && !elixirs.TryFind(state, out elixirSlot, out elixirItemId))
             {
-                int bagLimit = Math.Min(PlayerInventoryLayout.BagLimit, state.Inventory.Capacity);
-                ushort held = state.Session.SelectedHotbarSlot;
-                if (held < bagLimit && IsRespecElixirSlot(state.Inventory.GetSlot(held), out uint heldItemId))
-                {
-                    elixirSlot = held;
-                    elixirItemId = heldItemId;
-                }
-                else
-                {
-                    for (ushort i = 0; i < bagLimit; i++)
-                    {
-                        if (IsRespecElixirSlot(state.Inventory.GetSlot(i), out uint candidateId))
-                        {
-                            elixirSlot = i;
-                            elixirItemId = candidateId;
-                            break;
-                        }
-                    }
-                }
-
-                if (elixirSlot == ushort.MaxValue)
-                {
-                    return OpStatus.NotFound;
-                }
+                return OpStatus.NotFound;
             }
 
             OpStatus resetStatus = attributes.TryReset(state, out _);
@@ -85,31 +48,12 @@ internal sealed class AttributeReset(
 
             if (!state.IsCreative)
             {
-                _ = state.Inventory.TryConsumeOne(elixirSlot, out _);
-                codex.RecordItemDiscoveredLocked(state, elixirItemId);
-                changes.MarkDirty(state, inventoryChanged: true);
-                replicator.StageSlot(state, elixirSlot);
+                elixirs.Consume(state, elixirSlot, elixirItemId);
             }
 
-            if (simulation.Entities.HasTransform(state.Entity))
-            {
-                Vector2 pos = simulation.Entities.GetTransform(state.Entity).Position;
-                updates.StageEquipment(state, pos);
-                announcer.QueueSkillCast(pos, Vector2.UnitX, state.Session.PlayerNetworkId, (byte)SkillCatalog.VitalSurgeId);
-            }
-
-            updates.StageStats(state, leveledUp: false);
+            news.Show(state);
         }
 
         return OpStatus.Ok;
-
-        bool IsRespecElixirSlot(in ItemSlot slot, out uint itemId)
-        {
-            itemId = slot.ItemId;
-            return !slot.IsEmpty &&
-                   slot.Quantity > 0 &&
-                   tables.ItemRules.Items.TryGet(slot.ItemId, out ItemArchetype? def) &&
-                   def.ResetsAttributes;
-        }
     }
 }

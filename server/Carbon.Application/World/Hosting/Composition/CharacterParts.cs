@@ -101,14 +101,17 @@ internal sealed class CharacterParts
         this.QuestEntry = new Quests.QuestEntry(quests, questJournal, questAcceptance, this.QuestBest);
         QuestReward questReward = new(quests, built.Ground.Tables, built.Ground.RewardDelivery, this.Power, this.Updates, this.Chat);
         QuestHandIn questHandIn = new(quests, questReward, questJournal, this.Changes, built.Ground.NpcReach);
-        this.QuestRequests = new Quests.QuestRequests(built.Gate, built.Ground.Players, this.BagLocks, quests, questAcceptance, questHandIn, questJournal, built.Ground.Commands);
+        this.QuestChoices = new Quests.QuestChoices(built.Gate, built.Ground.Players, this.BagLocks, quests, questAcceptance, questHandIn, questJournal);
+        this.QuestRequests = new Quests.QuestRequests(this.QuestChoices, built.Ground.Commands);
 
         this.PlayerDeeds = new Deeds.PlayerDeeds(this.AchievementRecorder, this.QuestGoals);
         PlayerTrade.TradeAftermath tradeAftermath = new(this.DerivedStats, this.Changes, this.Exchanges, this.Updates, this.AchievementRecorder, built.Ground.Simulation);
         PlayerTradeAnnouncer tradeAnnouncer = new(built.Ground.Players, built.Ground.Outbound, built.Ground.Clock, built.Dependencies.TickRate);
         PlayerTradeSwap swap = new(built.Ground.Tables, built.Ground.BagReplicator, tradeAftermath.OnTradedLocked, built.Ground.Logger);
-        this.PlayerTrade = new PlayerTradeService(built.Ground.Players, built.Ground.Clock, this.TradeTable, tradePair, new PlayerTradeRequestRule(this.TradeTable, this.DuelTable, this.Blocks, tradePair, built.Dependencies.TickRate),
+        PlayerTradeRequestRule tradeRequests = new(this.TradeTable, this.DuelTable, this.Blocks, tradePair, built.Dependencies.TickRate);
+        this.PlayerTrade = new PlayerTradeService(built.Ground.Players, built.Ground.Clock, this.TradeTable, tradeRequests,
             new PlayerTradeWindow(this.TradeTable, built.Ground.Players, built.Ground.Clock, tradePair, swap, tradeAnnouncer), built.Ground.Invitations, tradeAnnouncer);
+        this.TradeWatch = new PlayerTradeWatch(this.PlayerTrade, this.TradeTable, tradePair, tradeRequests, built.Ground.Clock);
         this.HarvestAftermath = new Props.HarvestAftermath(this.Exchanges, this.AchievementRecorder, this.Power, this.Changes);
         this.BagExchanges = new Players.BagExchanges(this.Changes, this.Exchanges);
     }
@@ -196,6 +199,8 @@ internal sealed class CharacterParts
 
     internal QuestGoals QuestGoals { get; }
 
+    internal Quests.QuestChoices QuestChoices { get; }
+
     internal QuestRequests QuestRequests { get; }
 
     internal Rift.RiftLedger RiftLedger { get; }
@@ -209,6 +214,8 @@ internal sealed class CharacterParts
     internal Quests.StoredBests StoredBests { get; }
 
     internal PlayerTradeTable TradeTable { get; }
+
+    internal PlayerTradeWatch TradeWatch { get; }
 
     internal PlayerUpdateReplicator Updates { get; }
 }

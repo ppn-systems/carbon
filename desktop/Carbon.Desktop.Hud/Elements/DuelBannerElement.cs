@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Duels;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;

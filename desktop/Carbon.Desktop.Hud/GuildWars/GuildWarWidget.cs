@@ -7,6 +7,7 @@ using System.Numerics;
 using Carbon.Contracts.Social.GuildWars;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.GuildWars;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Text;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;

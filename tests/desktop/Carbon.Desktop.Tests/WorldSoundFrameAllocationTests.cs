@@ -12,7 +12,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Gameplay.Audio;
-using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Session;

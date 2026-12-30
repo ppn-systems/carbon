@@ -1,12 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
-using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
-using Carbon.Application.Social;
 using Carbon.Application.World.Core;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Notices;
@@ -25,33 +22,24 @@ public sealed class ChatRouter : IChatService
     private readonly ChatRoster _roster;
     private readonly SystemNotices _notices;
     private readonly ChatToll _toll;
-    private readonly ChatAudience _audience;
-    private readonly INearbyPlayerQuery _nearby;
-    private readonly IGuildChannel? _guild;
-    private readonly IPartyChannel? _party;
-    private readonly ChatEvidenceLog? _evidence;
+    private readonly ChatAddressing _addressing;
+    private readonly ChatDelivery _delivery;
 
     internal ChatRouter(
         ChatRules rules,
         ChatRoster roster,
         SystemNotices notices,
         ChatToll toll,
-        ChatAudience audience,
-        INearbyPlayerQuery nearby,
-        ChatEvidenceLog? evidence,
-        IGuildChannel? guild,
-        IPartyChannel? party)
+        ChatAddressing addressing,
+        ChatDelivery delivery)
     {
         _rules = rules;
         _mask = new ChatProfanityMask(rules.MaskedWords);
         _roster = roster;
         _notices = notices;
         _toll = toll;
-        _audience = audience;
-        _nearby = nearby ?? throw new ArgumentNullException(nameof(nearby));
-        _evidence = evidence;
-        _guild = guild;
-        _party = party;
+        _addressing = addressing;
+        _delivery = delivery;
     }
 
     /// <inheritdoc/>
@@ -69,90 +57,19 @@ public sealed class ChatRouter : IChatService
             return;
         }
 
-        if (!this.TryAddress(sender, channel, targetName, out List<ulong>? group, out ChatMember? target) ||
+        if (!_addressing.TryAddress(sender, channel, targetName, out List<ulong>? group, out ChatMember? target) ||
             !_toll.TryPassRateLimit(sender, channel))
         {
             return;
         }
 
         string line = _mask.Apply(clean);
-        if (channel == ChatChannel.World)
+        // ADR-058 D11: the fee is charged last, after every check that can refuse the line, and only then is it sent.
+        if (channel == ChatChannel.World && !await _toll.TryPayWorldFeeAsync(sender).ConfigureAwait(false))
         {
-            // ADR-058 D11: the fee is charged last, after every check that can refuse the line, and only then is it sent.
-            if (!await _toll.TryPayWorldFeeAsync(sender).ConfigureAwait(false))
-            {
-                return;
-            }
-
-            _evidence?.LineSent(sender.ConnectionId, channel, clean, Guid.Empty);
-            _audience.SendToAll(sender, line);
-        }
-        else if (channel == ChatChannel.Whisper)
-        {
-            bool delivered = !target!.IsBlocking(sender.Name);
-            _evidence?.LineSent(sender.ConnectionId, channel, clean, delivered ? target.CharacterId : Guid.Empty);
-            _audience.SendWhisper(sender, target, delivered, line);
-        }
-        else if (channel is ChatChannel.Guild or ChatChannel.Party)
-        {
-            _evidence?.LineSent(sender.ConnectionId, channel, clean, Guid.Empty);
-            _audience.SendToListed(channel, sender, group!, line);
-        }
-        else
-        {
-            List<ulong> nearby = new(16);
-            if (!await _nearby.CollectNearbyPlayersAsync(sender.ConnectionId, _rules.NearbyRadius, nearby).ConfigureAwait(false))
-            {
-                return;
-            }
-
-            _evidence?.LineSent(sender.ConnectionId, channel, clean, Guid.Empty);
-            _audience.SendToListed(channel, sender, nearby, line);
-        }
-    }
-
-    /// <summary>Finds whom the channel is for; a sender whose channel has nobody to reach is told why.</summary>
-    private bool TryAddress(ChatMember sender, ChatChannel channel, string? targetName, out List<ulong>? group, out ChatMember? target)
-    {
-        group = null;
-        target = null;
-        if (channel == ChatChannel.Guild)
-        {
-            // ADR-060: the Guild channel reaches the sender's online guild members; a player in no guild is told so.
-            group = new List<ulong>(16);
-            if (_guild?.TryCollectGuildRecipients(sender.ConnectionId, group) != true)
-            {
-                _notices.Tell(sender, SystemNoticeKind.GuildUnavailable);
-                return false;
-            }
+            return;
         }
 
-        if (channel == ChatChannel.Party)
-        {
-            group = new List<ulong>(8);
-            if (_party?.TryCollectPartyRecipients(sender.ConnectionId, group) != true)
-            {
-                _notices.Tell(sender, SystemNoticeKind.PartyRefused, string.Empty);
-                return false;
-            }
-        }
-
-        if (channel == ChatChannel.Whisper)
-        {
-            if (!ChatTextSanitizer.TryCleanName(targetName, ChatLimits.MaxNameLength, out string name) ||
-                !_roster.TryGetByName(name, out target))
-            {
-                _notices.Tell(sender, SystemNoticeKind.PlayerNotFound, SocialState.ShortName(targetName));
-                return false;
-            }
-
-            if (target == sender)
-            {
-                _notices.Tell(sender, SystemNoticeKind.MessageRejected);
-                return false;
-            }
-        }
-
-        return true;
+        await _delivery.DeliverAsync(sender, channel, clean, line, group, target).ConfigureAwait(false);
     }
 }

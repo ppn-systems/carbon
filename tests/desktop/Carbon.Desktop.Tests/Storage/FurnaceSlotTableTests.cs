@@ -4,7 +4,7 @@ using Carbon.Application.World.Smelting;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Smelting;
 using Carbon.Desktop.Abstractions.World.Smelting;
-using Carbon.Desktop.Hud.Smelting;
+using Carbon.Desktop.Hud.Windows;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Smelting;

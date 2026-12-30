@@ -3,6 +3,7 @@
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Pets;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Pets;
 
 namespace Carbon.Desktop.Hud.Elements;

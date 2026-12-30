@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Controls;
 using System.Collections.Generic;
 using System.IO;
@@ -12,7 +13,6 @@ using Carbon.Desktop.Hud.Crafting;
 using Carbon.Items.Containers;
 using Carbon.Items.Rift;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Items.Catalog;
 using Carbon.Items.Crafting;

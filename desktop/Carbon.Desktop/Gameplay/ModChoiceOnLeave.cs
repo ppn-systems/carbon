@@ -2,7 +2,7 @@
 
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Menu.ModPacks;
 

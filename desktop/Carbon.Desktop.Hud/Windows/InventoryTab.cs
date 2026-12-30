@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Graphics.Batching;
@@ -18,7 +18,7 @@ using Carbon.Items.Definitions;
 namespace Carbon.Desktop.Hud.Windows;
 
 /// <summary>The player window's Inventory tab, with the creative catalog (ADR-078).</summary>
-public sealed class InventoryTab : HudPlayerTab
+public sealed class InventoryTab : HudPlayerTab, IInventoryHand
 {
     private readonly HudSurface _surface;
     private readonly InventoryModalWidget _widget;
@@ -77,6 +77,8 @@ public sealed class InventoryTab : HudPlayerTab
 
     /// <summary>Gets the Creative Mode item catalog state (ADR-078).</summary>
     internal CreativeCatalogState Creative { get; } = new();
+
+    CreativeCatalogState IInventoryHand.Creative => this.Creative;
 
     internal override PlayerModalTab Tab => PlayerModalTab.Inventory;
 

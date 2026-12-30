@@ -28,21 +28,19 @@ internal sealed class DuelService : IDuelExits, IClosesWithWorld, IWorldDuelServ
     private readonly IWorldClock _clock;
     private readonly ChatInvitations _invitations;
     private readonly DuelAnnouncer _announcer;
-    private readonly DuelRing _ring;
     private readonly DuelTable _duels;
     private readonly DuelEnding _ending;
     private readonly DuelRequests _requests;
 
     public DuelService(
         PlayerRegistry players, IWorldClock clock, DuelTable duels, DuelRequests requests,
-        DuelEnding ending, DuelRing ring, ChatInvitations invitations, DuelAnnouncer announcer)
+        DuelEnding ending, ChatInvitations invitations, DuelAnnouncer announcer)
     {
         _players = players;
         _clock = clock;
         _duels = duels;
         _requests = requests;
         _ending = ending;
-        _ring = ring;
         _invitations = invitations;
         _announcer = announcer;
         _execute = this.Execute;
@@ -93,18 +91,6 @@ internal sealed class DuelService : IDuelExits, IClosesWithWorld, IWorldDuelServ
         }
 
         return action == DuelAction.Invite ? this.Invite(self, other) : _requests.Answer(self, other, action != DuelAction.Decline, _clock.CurrentTick);
-    }
-
-    /// <summary>Runs the clocks and the ring. Call on the tick, under the world lock. Allocation-free.</summary>
-    public void TickLocked()
-    {
-        ulong now = _clock.CurrentTick;
-        _requests.Forget(now);
-
-        for (int i = _duels.Count - 1; i >= 0; i--)
-        {
-            this.Advance(_duels[i], now);
-        }
     }
 
     /// <summary>A player leaves the world: a fight is lost by them, an invitation is withdrawn. Call under the world lock.</summary>
@@ -163,47 +149,6 @@ internal sealed class DuelService : IDuelExits, IClosesWithWorld, IWorldDuelServ
         }
 
         return result;
-    }
-
-    private void Advance(ActiveDuel duel, ulong now)
-    {
-        if (duel.Phase == DuelPhase.Invited)
-        {
-            if (now >= duel.PhaseEndTick)
-            {
-                _ending.Finish(duel, -1, DuelResult.Expired);
-            }
-
-            return;
-        }
-
-        int loser = _ring.Track(duel, now, out bool crossed);
-        if (loser >= 0)
-        {
-            _ending.Finish(duel, 1 - loser, DuelResult.None);
-            return;
-        }
-
-        if (crossed)
-        {
-            _announcer.Both(duel);
-        }
-
-        if (now >= duel.PhaseEndTick)
-        {
-            if (duel.Phase == DuelPhase.Fighting)
-            {
-                _ending.Finish(duel, -1, DuelResult.Draw);
-                return;
-            }
-
-            duel.StartFight(now);
-            _announcer.Both(duel);
-        }
-        else
-        {
-            _announcer.EverySecond(duel, now);
-        }
     }
 
     private WorldMutationOutcome Execute(WorldCommand command)

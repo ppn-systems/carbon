@@ -667,7 +667,7 @@ public sealed class AuthoritativeWorld
         {
             _parts.SaveQueue.AddUnsaved(_parts.Players.Everyone.Values, characters);
             characters.UnionWith(_parts.Owed.Ids);
-            return _parts.Flusher.CountUnsavedChunksLocked();
+            return _parts.ChunkRows.CountUnsavedLocked();
         }
     }
 

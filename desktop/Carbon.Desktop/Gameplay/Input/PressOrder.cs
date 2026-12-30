@@ -4,7 +4,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Trade;
-using Carbon.Desktop.Hud;
+using Carbon.Desktop.Hud.Composition;
 
 namespace Carbon.Desktop.Gameplay.Input;
 

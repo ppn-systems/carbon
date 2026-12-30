@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
@@ -237,7 +238,7 @@ internal sealed class WorldMapSidePanelPainter
     private static string FormatCoords(int x, int y)
     {
         Span<char> buffer = stackalloc char[32];
-        ReadOnlySpan<char> inner = MinimapRadarWidget.FormatCoordinates(x, y, buffer);
+        ReadOnlySpan<char> inner = TileCoordinateText.Format(x, y, buffer);
         return string.Concat("(", inner, ")");
     }
 }

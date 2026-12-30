@@ -2,8 +2,8 @@
 
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
+using Carbon.Desktop.Rendering.Composition;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.Rendering.World;
 using Carbon.Graphics.OpenGL.Abstractions;
 using FluentAssertions;
 using NSubstitute;
