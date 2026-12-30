@@ -25,7 +25,6 @@ using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using FluentAssertions;

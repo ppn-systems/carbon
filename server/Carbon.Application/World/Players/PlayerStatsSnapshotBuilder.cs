@@ -5,11 +5,11 @@ using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Data.Registry;
+using Carbon.Progression.Characters;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Progression.Skills;
-using Carbon.Progression.Serialization;
 
 namespace Carbon.Application.World.Players;
 

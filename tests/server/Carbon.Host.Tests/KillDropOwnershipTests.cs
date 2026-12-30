@@ -12,7 +12,6 @@ using Carbon.Economy;
 using Carbon.Economy.Currency;
 using Carbon.Items.Containers;
 using Carbon.Application.World.Entropy;
-using Carbon.Items.Catalog;
 using Carbon.Primitives.Random;
 using Carbon.Progression.Actors;
 using FluentAssertions;

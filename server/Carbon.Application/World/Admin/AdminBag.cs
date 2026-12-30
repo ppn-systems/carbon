@@ -8,7 +8,6 @@ using Carbon.Application.World.Core;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Simulation.World;

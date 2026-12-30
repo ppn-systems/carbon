@@ -16,14 +16,12 @@ using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Progression.Characters;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;
-using Carbon.Progression.Serialization;
 using Carbon.Testing;
 
 namespace Carbon.Host.Tests;

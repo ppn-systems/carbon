@@ -7,7 +7,6 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Items.Catalog;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;

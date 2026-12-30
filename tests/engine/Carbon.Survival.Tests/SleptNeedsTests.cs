@@ -16,7 +16,7 @@ public sealed class SleptNeedsTests
     [Fact]
     public void Pass_DrainsFoodAtASleepersRate_FillsRestAndRunsPoisonDown()
     {
-        NeedsComponent needs = NeedsComponent.CreateFull(s_config);
+        NeedsComponent needs = s_config.CreateFullNeeds();
         needs.Rest = 1f;
         needs.PoisonRemainingSeconds = 500f;
 
@@ -32,7 +32,7 @@ public sealed class SleptNeedsTests
     [Fact]
     public void Pass_OnAnEmptyStomach_StarvesNobody()
     {
-        NeedsComponent needs = NeedsComponent.CreateFull(s_config);
+        NeedsComponent needs = s_config.CreateFullNeeds();
         needs.Food = 0.1f;
         needs.StarvationTimer = 3f;
 

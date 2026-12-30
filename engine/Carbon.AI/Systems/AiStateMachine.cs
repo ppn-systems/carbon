@@ -3,6 +3,7 @@
 using System;
 using Carbon.AI.Components;
 using Carbon.AI.States;
+using Carbon.AI.Steering;
 
 namespace Carbon.AI.Systems;
 

@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Physics.Obstacles;
 using Carbon.Physics.Shapes;
 
 namespace Carbon.Physics.Raycast;

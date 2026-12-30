@@ -50,7 +50,7 @@ public static class CreativeBag
         }
 
         ItemSlot stack = items.FreshStack(itemId, Math.Clamp(quantity, 1, items.GetMaxStackSize(itemId)));
-        if (!PlayerInventoryLayout.CanAcceptSlotItem(items, slot, in stack))
+        if (!InventorySlotRules.CanAcceptSlotItem(items, slot, in stack))
         {
             return false;
         }

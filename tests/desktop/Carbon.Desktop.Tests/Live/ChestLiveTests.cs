@@ -5,7 +5,6 @@ using Carbon.Contracts.Items.Storage.C2S;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using FluentAssertions;
 using Xunit;

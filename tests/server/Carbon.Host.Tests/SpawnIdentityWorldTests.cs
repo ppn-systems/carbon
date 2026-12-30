@@ -8,7 +8,6 @@ using Carbon.Application.World;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using FluentAssertions;
 using Xunit;
 using Carbon.Abstractions.World.Snapshots;

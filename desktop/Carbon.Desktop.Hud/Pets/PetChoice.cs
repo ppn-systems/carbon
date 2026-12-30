@@ -6,7 +6,6 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Pets;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Rift;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Pets;

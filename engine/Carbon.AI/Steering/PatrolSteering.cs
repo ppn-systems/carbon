@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.AI.Systems;
 using Carbon.Maps.Data;
 using Carbon.Maps.Navigation;
 using Carbon.Primitives.Math;

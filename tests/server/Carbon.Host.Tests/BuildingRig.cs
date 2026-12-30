@@ -15,7 +15,6 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Smelting;
 using Carbon.Application.World.Storage;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;

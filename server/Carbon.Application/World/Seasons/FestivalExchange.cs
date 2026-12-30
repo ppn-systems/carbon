@@ -8,7 +8,6 @@ using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Economy.Seasons;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
 namespace Carbon.Application.World.Seasons;

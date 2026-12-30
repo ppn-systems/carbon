@@ -12,7 +12,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Races;
-using Carbon.Items.Serialization;
 using Carbon.Progression.Config;
 
 namespace Carbon.Application.Identity;

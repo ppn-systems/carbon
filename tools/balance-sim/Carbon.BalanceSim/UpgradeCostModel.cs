@@ -107,7 +107,7 @@ internal sealed class UpgradeCostModel(BalanceContent content, BalanceProfile pr
             {
                 ItemSlot item = work.GetSlot(0);
                 if (ItemEnhancementPolicy.GetUpgradeLevel(in item) >= ItemEnhancementPolicy.MaxUpgradeLevel ||
-                    !ItemEnhancementPolicy.TryGetStep(rules, in item, out EnhancementStep? step))
+                    !ItemEnhancementRules.TryGetStep(rules, in item, out EnhancementStep? step))
                 {
                     break;
                 }

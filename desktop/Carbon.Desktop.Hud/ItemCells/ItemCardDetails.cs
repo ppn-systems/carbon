@@ -11,7 +11,6 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Repair;
-using Carbon.Items.Sockets;
 using Carbon.Survival.Food;
 
 namespace Carbon.Desktop.Hud.ItemCells;
@@ -105,7 +104,7 @@ internal static class ItemCardDetails
         content.Group();
         if (def is { MaxDurability: > 0f })
         {
-            float max = MathF.Max(1f, Carbon.Items.Enhancement.ItemEnhancementPolicy.GetEffectiveMaxDurability(
+            float max = MathF.Max(1f, Carbon.Items.Catalog.ItemEnhancementRules.GetEffectiveMaxDurability(
                 rules, def, Carbon.Items.Enhancement.ItemEnhancementPolicy.GetUpgradeLevel(in item)));
             bool healthy = rules.Repair.Bands.Of(item.Durability, max) == DurabilityBand.Healthy;
             content.Stat(

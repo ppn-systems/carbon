@@ -24,8 +24,8 @@ using Carbon.Desktop.Networking.Bounties;
 using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.World;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Definitions;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 

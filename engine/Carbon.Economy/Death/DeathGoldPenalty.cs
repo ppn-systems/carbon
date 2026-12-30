@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Economy.Config;
 using Carbon.Primitives.Random;
 
 namespace Carbon.Economy.Death;

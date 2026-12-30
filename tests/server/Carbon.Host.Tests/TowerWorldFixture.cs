@@ -19,7 +19,6 @@ using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Tower;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Worlds;
 using Carbon.Progression.Actors;
 using Carbon.Progression.Quests;

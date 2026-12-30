@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Application.World.Core;
+using Carbon.Items.Crafting;
 using Carbon.Maps.Data;
 using System.Collections.Generic;
 using Carbon.Abstractions.World.Snapshots;
@@ -9,7 +10,6 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages;
 using Carbon.Contracts.Common;
-using Carbon.Items.Smelting;
 using Carbon.Maps.Building.Furnaces;
 
 namespace Carbon.Application.World.Smelting;

@@ -40,7 +40,7 @@ public sealed class ForgeEnhancerTests
         {
             (InventoryContainer bag, Wallet wallet) = Kit(level: 9, gold: 1_000_000);
             ItemSlot before = bag.GetSlot(TargetSlot);
-            ItemEnhancementPolicy.TryGetStep(Rules, in before, out EnhancementStep? step).Should().BeTrue();
+            ItemEnhancementRules.TryGetStep(Rules, in before, out EnhancementStep? step).Should().BeTrue();
             long fee = step!.Gold;
             int[] materialsBefore = CountMaterials(bag, step!);
             int wardsBefore = bag.CountItem(Ward);

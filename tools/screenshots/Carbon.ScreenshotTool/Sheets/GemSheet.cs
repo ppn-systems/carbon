@@ -5,7 +5,7 @@ using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Sockets;
+using Carbon.Items.Containers;
 
 namespace Carbon.ScreenshotTool.Sheets;
 

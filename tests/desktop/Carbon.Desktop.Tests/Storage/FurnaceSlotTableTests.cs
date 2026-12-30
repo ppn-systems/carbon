@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.World.Smelting;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Crafting;
 using Carbon.Items.Smelting;
 using Carbon.Maps.Building.Furnaces;
 using FluentAssertions;

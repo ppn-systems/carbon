@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Linq;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Items.Sets;
-using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 
 namespace Carbon.BalanceSim;

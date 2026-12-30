@@ -3,7 +3,6 @@
 using System;
 using Carbon.Contracts.Items.Exchange;
 using Carbon.Economy.Trading;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Testing;
 using FluentAssertions;

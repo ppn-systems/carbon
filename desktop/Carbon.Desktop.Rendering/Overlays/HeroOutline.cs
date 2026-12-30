@@ -10,7 +10,7 @@ using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Rendering.Overlays;
 

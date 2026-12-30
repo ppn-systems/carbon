@@ -2,8 +2,6 @@
 
 using System;
 using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
 
 namespace Carbon.Application.World.Players;
 

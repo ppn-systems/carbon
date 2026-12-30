@@ -3,13 +3,11 @@
 using System;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Attacks;
-using Carbon.Items.Catalog;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;

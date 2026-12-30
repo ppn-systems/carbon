@@ -159,7 +159,7 @@ public sealed class ForgeSeriesWindowTests : IDisposable
     private void Sword(byte level)
     {
         ItemSlot sword = new(StarterGameCatalog.IronSword, 1, UpgradeLevel: level);
-        ItemEnhancementPolicy.TryGetStep(_items.Rules, in sword, out EnhancementStep? step).Should().BeTrue();
+        ItemEnhancementRules.TryGetStep(_items.Rules, in sword, out EnhancementStep? step).Should().BeTrue();
         _world.Inventory[0] = sword;
         for (int i = 0; i < step!.Materials.Length; i++)
         {

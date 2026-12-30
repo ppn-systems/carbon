@@ -16,7 +16,6 @@ using Carbon.Economy;
 using Carbon.Host.Configuration;
 using Carbon.Infrastructure.Persistence.Sql;
 using Carbon.Infrastructure.Persistence.Sqlite;
-using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Hydrology;
 using Carbon.Infrastructure.Config;

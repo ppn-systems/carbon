@@ -3,7 +3,6 @@
 using System.Numerics;
 using Carbon.Combat.Attacks;
 using Carbon.Physics.Obstacles;
-using Carbon.Physics.Raycast;
 using Carbon.Physics.Shapes;
 using FluentAssertions;
 using Xunit;

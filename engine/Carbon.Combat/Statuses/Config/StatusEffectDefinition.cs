@@ -2,6 +2,7 @@
 
 using System;
 using System.Text.Json.Serialization;
+using Carbon.Combat.Components;
 using Carbon.Contracts.Entities.Presence;
 
 namespace Carbon.Combat.Statuses.Config;

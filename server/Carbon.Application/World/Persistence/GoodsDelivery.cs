@@ -8,9 +8,7 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Handover;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Persistence;

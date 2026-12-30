@@ -5,7 +5,7 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
 using Carbon.Primitives.Validation;
-using Carbon.Progression.Characters;
+using Carbon.Progression.Config;
 using Carbon.Progression.Serialization;
 using static Carbon.Progression.Races.RaceFields;
 

@@ -12,7 +12,6 @@ using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Infrastructure.Security;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using FluentAssertions;
 using Microsoft.Data.Sqlite;
 using Xunit;

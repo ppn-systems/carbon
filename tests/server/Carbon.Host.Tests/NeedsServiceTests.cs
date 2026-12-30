@@ -100,7 +100,7 @@ public sealed class NeedsServiceTests
     {
         Harness h = new();
         Entity player = h.Simulation.SpawnEntity(Vector2.Zero, 7f);
-        NeedsComponent starving = NeedsComponent.CreateFull(h.Needs.Config);
+        NeedsComponent starving = h.Needs.Config.CreateFullNeeds();
         starving.Food = 0f;
         h.Simulation.Entities.SetComponent(player, starving);
 

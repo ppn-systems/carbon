@@ -4,8 +4,6 @@ using System;
 using Carbon.Contracts.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
 using Carbon.Maps.Building.Storage;
 
 namespace Carbon.Items.Storage;

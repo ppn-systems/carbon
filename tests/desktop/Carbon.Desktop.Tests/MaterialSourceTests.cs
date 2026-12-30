@@ -14,7 +14,6 @@ using Carbon.Items.Containers;
 using Carbon.Items.Rift;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.ItemCells;
-using Carbon.Items.Catalog;
 using Carbon.Items.Crafting;
 using NSubstitute;
 using Carbon.Testing;

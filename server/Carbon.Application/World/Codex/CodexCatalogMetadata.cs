@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using Carbon.Application.World.Players;
 using Carbon.Creatures.Definitions;
 using Carbon.Economy.Loot;
-using Carbon.Items.Catalog;
+using Carbon.Items.Definitions;
 
 namespace Carbon.Application.World.Codex;
 

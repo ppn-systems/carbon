@@ -6,7 +6,7 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
-using Carbon.Physics.Raycast;
+using Carbon.Physics.Obstacles;
 using Carbon.Physics.Shapes;
 using Carbon.Testing;
 using Xunit;

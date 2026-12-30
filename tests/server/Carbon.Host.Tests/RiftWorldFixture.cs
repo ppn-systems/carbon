@@ -20,7 +20,6 @@ using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Rift;
-using Carbon.Items.Serialization;
 using Carbon.Maps.Rift;
 using Carbon.Maps.Worlds;
 using Carbon.Progression.Actors;

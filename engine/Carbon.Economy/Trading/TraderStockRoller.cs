@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Economy.Currency;
-using Carbon.Economy.Vendor;
 using Carbon.Items.Definitions;
 using Carbon.Primitives.Random;
 

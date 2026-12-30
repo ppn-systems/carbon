@@ -19,7 +19,6 @@ using Carbon.Contracts.Entities.Death;
 using Carbon.Contracts.Items.Exchange;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Travel;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Economy;
 using Carbon.Host.Lifecycle;

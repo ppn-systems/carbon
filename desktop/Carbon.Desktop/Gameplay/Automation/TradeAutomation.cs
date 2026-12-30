@@ -2,7 +2,6 @@
 
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Hud.Common;
-using Carbon.Items.Catalog;
 using System;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Trading;

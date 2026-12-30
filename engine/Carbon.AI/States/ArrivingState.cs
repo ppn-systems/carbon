@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.AI.Components;
-using Carbon.AI.Systems;
+using Carbon.AI.Steering;
 using Carbon.Simulation.Networking;
 
 namespace Carbon.AI.States;

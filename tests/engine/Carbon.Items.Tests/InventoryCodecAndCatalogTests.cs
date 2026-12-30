@@ -10,7 +10,6 @@ using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enhancement;
 using Carbon.Progression.Characters;
-using Carbon.Items.Serialization;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -18,7 +17,6 @@ using Carbon.Items.Catalog.Tools;
 using Carbon.Progression.Skills;
 using Carbon.Progression.Actors;
 using Carbon.Progression.Config;
-using Carbon.Progression.Serialization;
 
 namespace Carbon.Items.Tests;
 
@@ -114,9 +112,9 @@ public sealed class InventoryCodecAndCatalogTests
         inv.SetSlot(10, new ItemSlot(StarterGameCatalog.WoodLog, 5));
 
         ItemSlot logSlot = inv.GetSlot(10);
-        PlayerInventoryLayout.CanAcceptSlotItem(s_rules, PlayerInventoryLayout.HeadSlot, in logSlot).Should().BeFalse();
+        InventorySlotRules.CanAcceptSlotItem(s_rules, PlayerInventoryLayout.HeadSlot, in logSlot).Should().BeFalse();
 
-        PlayerInventoryLayout.TryMoveOrEquipSlot(s_rules, inv, 9, PlayerInventoryLayout.HeadSlot).Should().BeTrue();
+        InventorySlotRules.TryMoveOrEquipSlot(s_rules, inv, 9, PlayerInventoryLayout.HeadSlot).Should().BeTrue();
         inv.GetSlot(PlayerInventoryLayout.HeadSlot).ItemId.Should().Be(StarterGameCatalog.IronHelmet);
 
         ItemSlot helmet = inv.GetSlot(PlayerInventoryLayout.HeadSlot);
@@ -130,7 +128,7 @@ public sealed class InventoryCodecAndCatalogTests
         stats.MaxMana.Should().Be(s_progression.BaseStats.MaxMana, "level-ups grant attribute points rather than automatic mana");
         s_progression.Mitigation.Mitigate(100f, DamageKind.Physical, in stats, attackerLevel: 3).Should().BeInRange(25f, 99f, "armor mitigates part of a hit, never all of it");
 
-        ItemEnhancementPolicy.TryGetStep(s_rules, in upgraded, out EnhancementStep? step).Should().BeTrue();
+        ItemEnhancementRules.TryGetStep(s_rules, in upgraded, out EnhancementStep? step).Should().BeTrue();
         step!.FromLevel.Should().Be(5);
         step.MaterialSpan.ToArray().Should().Contain(m => m.ItemId == TestItemIds.IronIngot && m.Quantity > 0, "a tier-2 item spends iron ingots");
         step.SuccessPermille.Should().BeInRange(1, EnhancementStep.WeightTotal);

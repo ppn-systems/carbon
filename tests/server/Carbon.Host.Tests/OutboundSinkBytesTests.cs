@@ -59,8 +59,6 @@ using Carbon.Host.Networking;
 using Carbon.Host.Networking.Sinks;
 using Carbon.Host.Tests.Fakes;
 using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Storage;
 using Carbon.Progression.Quests;

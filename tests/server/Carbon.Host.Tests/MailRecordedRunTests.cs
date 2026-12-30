@@ -11,10 +11,7 @@ using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Items.Mail;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Enchanting;
-using Carbon.Items.Sockets;
 using Xunit;
 
 namespace Carbon.Host.Tests;

@@ -12,6 +12,7 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.Items.Containers;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -24,7 +25,6 @@ using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
-using Carbon.Items.Catalog;
 
 namespace Carbon.Desktop.Tests;
 

@@ -15,7 +15,6 @@ using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using FluentAssertions;
 using NSubstitute;

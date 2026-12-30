@@ -200,9 +200,9 @@ public sealed class EnhancementTableTests
     public void TryGetStep_NonGearOrMaxLevel_HasNoStep()
     {
         uint ore = s_rules.ItemCatalog.ResolveId("iron_ore");
-        ItemEnhancementPolicy.TryGetStep(s_rules, new Containers.ItemSlot(ore, 5), out _).Should().BeFalse("only gear with durability can be enhanced");
-        ItemEnhancementPolicy.TryGetStep(s_rules, new Containers.ItemSlot(StarterGameCatalog.IronSword, 1, UpgradeLevel: 10), out _).Should().BeFalse();
-        ItemEnhancementPolicy.TryGetStep(s_rules, new Containers.ItemSlot(StarterGameCatalog.IronSword, 1, UpgradeLevel: 9), out EnhancementStep? last).Should().BeTrue();
+        ItemEnhancementRules.TryGetStep(s_rules, new Containers.ItemSlot(ore, 5), out _).Should().BeFalse("only gear with durability can be enhanced");
+        ItemEnhancementRules.TryGetStep(s_rules, new Containers.ItemSlot(StarterGameCatalog.IronSword, 1, UpgradeLevel: 10), out _).Should().BeFalse();
+        ItemEnhancementRules.TryGetStep(s_rules, new Containers.ItemSlot(StarterGameCatalog.IronSword, 1, UpgradeLevel: 9), out EnhancementStep? last).Should().BeTrue();
         last!.FromLevel.Should().Be(9);
     }
 }

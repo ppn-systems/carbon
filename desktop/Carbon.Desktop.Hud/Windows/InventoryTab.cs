@@ -12,7 +12,6 @@ using Carbon.Desktop.Hud.Inventory;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Desktop.VectorArt.Items;
-using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 
 namespace Carbon.Desktop.Hud.Windows;

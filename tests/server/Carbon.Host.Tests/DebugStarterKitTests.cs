@@ -11,11 +11,9 @@ using Carbon.Application.Identity;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Items.Serialization;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using Carbon.Items.Enhancement;
 
 namespace Carbon.Host.Tests;
 
@@ -29,7 +27,7 @@ public sealed class DebugStarterKitTests
         using TestAccounts auth = NewAuth(new DebugStarterKit { ForgeKit = true, WornGear = true });
 
         ItemSlot sword = await CreateAndReadSlotAsync(auth, 2).ConfigureAwait(true);
-        float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(rules, rules.Items.TryGet(sword.ItemId, out ItemArchetype? def) ? def : null!, 8);
+        float max = ItemEnhancementRules.GetEffectiveMaxDurability(rules, rules.Items.TryGet(sword.ItemId, out ItemArchetype? def) ? def : null!, 8);
 
         sword.UpgradeLevel.Should().Be(8);
         sword.Durability.Should().BeApproximately(max * 0.4f, 0.01f, "worn gear starts at 40 % durability");
@@ -42,7 +40,7 @@ public sealed class DebugStarterKitTests
         using TestAccounts auth = NewAuth(new DebugStarterKit { ForgeKit = true, WornGearPercents = [25, 90] });
 
         ItemSlot sword = await CreateAndReadSlotAsync(auth, 2).ConfigureAwait(true);
-        float max = ItemEnhancementPolicy.GetEffectiveMaxDurability(rules, rules.Items.TryGet(sword.ItemId, out ItemArchetype? def) ? def : null!, 8);
+        float max = ItemEnhancementRules.GetEffectiveMaxDurability(rules, rules.Items.TryGet(sword.ItemId, out ItemArchetype? def) ? def : null!, 8);
 
         sword.Durability.Should().BeApproximately(max * 0.25f, 0.01f, "the only durable item takes the first percent");
     }

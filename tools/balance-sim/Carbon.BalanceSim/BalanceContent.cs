@@ -7,7 +7,7 @@ using System.Text;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Creatures;
-using Carbon.Creatures.Scaling;
+using Carbon.Creatures.Spawning;
 using Carbon.Economy;
 using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;

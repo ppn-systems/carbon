@@ -6,7 +6,6 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Crafting;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Maps.Generators;

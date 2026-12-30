@@ -129,7 +129,7 @@ public static class CharacterStatCalculator
         ItemSetBonus sets = rules.ItemSets.Sum(inventory);
 
         // ADR-093 D5: gem percentages add to the same totals as enchantments and set bonuses, never multiply them.
-        GemBonus gems = rules.Gems.Sum(rules, inventory, selectedHotbarSlot);
+        GemBonus gems = rules.Gems.Sum(rules.Items, inventory, selectedHotbarSlot);
         for (int slotIdx = PlayerInventoryLayout.HeadSlot; slotIdx <= PlayerInventoryLayout.Accessory2Slot && slotIdx < inventory.Capacity; slotIdx++)
         {
             ItemSlot armor = inventory.GetSlot(slotIdx);
@@ -138,7 +138,7 @@ public static class CharacterStatCalculator
                 continue;
             }
 
-            float upgMult = ItemEnhancementPolicy.GetStatMultiplier(rules, ItemEnhancementPolicy.GetUpgradeLevel(in armor));
+            float upgMult = ItemEnhancementRules.GetStatMultiplier(rules, ItemEnhancementPolicy.GetUpgradeLevel(in armor));
             hp += rules.GetArmorBonusHealth(armor.ItemId) * upgMult;
             mp += rules.GetArmorBonusMana(armor.ItemId) * upgMult;
             def += rules.GetArmorDefense(armor.ItemId) * upgMult * (1f + (
@@ -153,7 +153,7 @@ public static class CharacterStatCalculator
                 rules.Items.TryGet(held.ItemId, out ItemArchetype? heldDef) &&
                 heldDef.Category == ItemCategory.Weapon)
             {
-                float upgMult = ItemEnhancementPolicy.GetStatMultiplier(rules, ItemEnhancementPolicy.GetUpgradeLevel(in held));
+                float upgMult = ItemEnhancementRules.GetStatMultiplier(rules, ItemEnhancementPolicy.GetUpgradeLevel(in held));
                 hp += MathF.Max(0f, heldDef.BonusHealth) * upgMult;
                 mp += MathF.Max(0f, heldDef.BonusMana) * upgMult;
                 def += MathF.Max(0f, heldDef.ArmorDefense) * upgMult;

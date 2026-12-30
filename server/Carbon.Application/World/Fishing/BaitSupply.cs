@@ -4,7 +4,6 @@ using System;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Economy.Fishing;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
 namespace Carbon.Application.World.Fishing;

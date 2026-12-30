@@ -5,7 +5,7 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
 using Carbon.Contracts.Identity.Characters;
-using Carbon.Progression.Characters;
+using Carbon.Progression.Config;
 
 namespace Carbon.Progression.Races;
 

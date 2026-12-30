@@ -23,7 +23,6 @@ using Carbon.Desktop.Networking.Smelting;
 using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Networking.Storage;
 using Carbon.Desktop.Networking.World;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Structures;
 using Nalix.SDK.Transport;

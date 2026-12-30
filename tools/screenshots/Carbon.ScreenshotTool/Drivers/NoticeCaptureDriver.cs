@@ -4,7 +4,7 @@ using System;
 using Carbon.Contracts.Items.Smelting;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Smelting;
-using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 
 namespace Carbon.ScreenshotTool.Drivers;
 

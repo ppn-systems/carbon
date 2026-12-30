@@ -3,7 +3,6 @@
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Controls;
-using Carbon.Items.Catalog;
 using Carbon.Desktop.Abstractions.Session;
 using System;
 using System.Numerics;

@@ -4,10 +4,10 @@ using System;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Items.Forge.C2S;
 using Carbon.Desktop.Networking.Core;
-using Carbon.Items.Catalog;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Crafting;
 using Carbon.Economy.Enchanting;
+using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Networking.Crafting;
 

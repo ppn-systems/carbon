@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Social;
 using Carbon.Contracts.Social.GuildVault;
-using Carbon.Economy.Config;
 using Carbon.Economy.Vault;
 using Carbon.Social.Guilds;
 

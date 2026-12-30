@@ -881,7 +881,7 @@ public sealed class PrimaryActionTests
         h.Simulation.Entities.SetTransform(mob, new Transform2D(new Vector2(20f, 0f)));
         if (invulnerable)
         {
-            h.Simulation.Entities.SetComponent(mob, new Carbon.Combat.Components.CombatStateComponent(Carbon.Combat.Statuses.CrowdControlMask.Invulnerable));
+            h.Simulation.Entities.SetComponent(mob, new Carbon.Combat.Components.CombatStateComponent(Carbon.Combat.Components.CrowdControlMask.Invulnerable));
         }
 
         h.Player.PendingAttackAbility = AbilityInputEncoding.EncodeSkill(SkillCatalog.WhirlwindId);

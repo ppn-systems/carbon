@@ -24,7 +24,6 @@ using Carbon.Testing;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Progression.Quests;
 using Carbon.Progression.Skills;
-using Carbon.Progression.Serialization;
 
 namespace Carbon.Host.Tests;
 

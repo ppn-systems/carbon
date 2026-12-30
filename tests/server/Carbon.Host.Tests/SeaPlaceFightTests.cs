@@ -13,7 +13,6 @@ using Carbon.Items.Containers;
 using Carbon.Maps.Landmarks.Places;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Config;
-using Carbon.Progression.Serialization;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using FluentAssertions;

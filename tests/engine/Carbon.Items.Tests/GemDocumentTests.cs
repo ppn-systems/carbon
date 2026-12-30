@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using System.Text.Json.Nodes;
 using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Sockets;
 using FluentAssertions;

@@ -2,7 +2,6 @@
 
 using System.Text.Json.Serialization;
 using Carbon.Contracts.Entities.Growth;
-using Carbon.Progression.Characters;
 
 namespace Carbon.Progression.Config;
 

@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.IO;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Creatures.Definitions;
-using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Biomes;
 using Carbon.Progression.Actors;

@@ -25,7 +25,6 @@ using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Abstractions.World.Farming;
 using Carbon.Desktop.Abstractions.World.Repair;
 using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
@@ -98,7 +97,6 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     public bool TrySortInventory() => this.Record("Sort()");
 
     public bool TryDestroyInventoryItem(ushort slotIndex, int quantity) => this.Record($"Destroy({slotIndex},{quantity})");
-
 
     /// <summary>Gets or sets the death the death screen reads (ADR-031); <see langword="null"/> while alive.</summary>
     public DeathView? LocalDeath { get; set; }
@@ -271,8 +269,6 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
         System.Threading.Tasks.Task.CompletedTask;
 
     public bool TryDemolishStructure(Vector2 aimWorldPosition) => false;
-
-
 
     public string GetGuildTag(string playerName) => string.Empty;
 

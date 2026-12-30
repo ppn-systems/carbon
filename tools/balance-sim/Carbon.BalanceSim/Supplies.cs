@@ -4,7 +4,6 @@ using System;
 using System.Linq;
 using Carbon.Economy;
 using Carbon.Economy.Config.Modeling;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 

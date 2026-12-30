@@ -9,7 +9,7 @@ using Carbon.Economy.Loot;
 using Carbon.Economy.LuckyWheel;
 using Carbon.Economy.Trading;
 using Carbon.Economy.Treasure;
-using Carbon.Items.Catalog;
+using Carbon.Items.Definitions;
 using Carbon.Items.LuckyWheel;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Hydrology;

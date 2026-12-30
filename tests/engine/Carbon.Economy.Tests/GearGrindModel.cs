@@ -7,11 +7,9 @@ using System.Text.Json;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Economy.Config;
 using Carbon.Economy.Loot;
-using Carbon.Economy.Vendor;
-using Carbon.Items.Catalog;
+using Carbon.Economy.Trading;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
-using Carbon.Items.Smelting;
 using Carbon.Maps.Props;
 using Xunit;
 

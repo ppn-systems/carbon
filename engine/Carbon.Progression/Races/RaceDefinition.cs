@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 using System.Text.Json.Serialization;
-using Carbon.Progression.Characters;
+using Carbon.Progression.Config;
 
 namespace Carbon.Progression.Races;
 

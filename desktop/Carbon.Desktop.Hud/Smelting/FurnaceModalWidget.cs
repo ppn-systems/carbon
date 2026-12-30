@@ -13,7 +13,7 @@ using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Smelting;
+using Carbon.Items.Crafting;
 
 namespace Carbon.Desktop.Hud.Smelting;
 

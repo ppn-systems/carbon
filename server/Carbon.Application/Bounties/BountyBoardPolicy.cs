@@ -6,7 +6,6 @@ using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Creatures.Bounties;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Spawning.Config;
-using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 
 namespace Carbon.Application.Bounties;

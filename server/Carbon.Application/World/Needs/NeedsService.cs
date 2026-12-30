@@ -6,7 +6,6 @@ using System.Collections.Generic;
 using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Vitals;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Primitives.Random;
@@ -188,7 +187,7 @@ internal sealed class NeedsService : IBodyNeeds
         }
 
         ref NeedsComponent needs = ref _simulation.Entities.GetComponent<NeedsComponent>(entity);
-        NeedsComponent fresh = NeedsComponent.CreateFull(this.Config);
+        NeedsComponent fresh = this.Config.CreateFullNeeds();
         fresh.Food = MathF.Max(needs.Food, needs.FoodMax * RespawnFoodFraction);
         fresh.Hunger = this.Config.ClassifyHunger(fresh.FoodFraction);
         fresh.Activity = needs.Activity;
@@ -203,7 +202,7 @@ internal sealed class NeedsService : IBodyNeeds
     {
         ArgumentNullException.ThrowIfNull(character);
         NeedsConfig config = this.Config;
-        NeedsComponent needs = NeedsComponent.CreateFull(config);
+        NeedsComponent needs = config.CreateFullNeeds();
         if (config.RestEnabled && float.IsFinite(character.NeedsRest) && character.NeedsRest >= 0f)
         {
             needs.Rest = Math.Clamp(character.NeedsRest, 0f, needs.RestMax);
@@ -223,7 +222,7 @@ internal sealed class NeedsService : IBodyNeeds
 
     /// <summary>Gets the needs to persist (full needs when the entity has none).</summary>
     public NeedsComponent GetForPersistence(Entity entity) =>
-        _simulation.Entities.TryGetComponent(entity, out NeedsComponent needs) ? needs : NeedsComponent.CreateFull(this.Config);
+        _simulation.Entities.TryGetComponent(entity, out NeedsComponent needs) ? needs : this.Config.CreateFullNeeds();
 
     /// <summary>Gets the needs' movement speed multiplier (1 without needs).</summary>
     public float GetMoveScale(Entity entity) =>

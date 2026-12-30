@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Items.Containers;
-using Carbon.Items.Catalog;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
 using Carbon.Abstractions.World.Snapshots;

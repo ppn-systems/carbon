@@ -16,7 +16,6 @@ using Carbon.Contracts.Common.Characters;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Serialization;
 using Carbon.Simulation.World;
 using Carbon.Host.Tests.ScriptedRun;
 using Carbon.Testing;

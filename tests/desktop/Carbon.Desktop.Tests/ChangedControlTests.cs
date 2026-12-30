@@ -21,7 +21,6 @@ using Carbon.Economy.Gems;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Items.Containers;
-using Carbon.Items.Sockets;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;

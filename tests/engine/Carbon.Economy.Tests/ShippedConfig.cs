@@ -5,8 +5,8 @@ using System.IO;
 using Carbon.Economy.Config;
 using Carbon.Economy.Fishing;
 using Carbon.Economy.Loot;
-using Carbon.Items.Catalog;
 using Carbon.Items.Crafting;
+using Carbon.Items.Definitions;
 
 namespace Carbon.Economy.Tests;
 

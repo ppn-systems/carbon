@@ -7,7 +7,7 @@ using Carbon.Desktop.Hud.Smelting;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Items.Smelting;
+using Carbon.Items.Crafting;
 using FluentAssertions;
 using Xunit;
 

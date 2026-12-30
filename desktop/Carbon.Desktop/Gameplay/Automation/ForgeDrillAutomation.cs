@@ -7,7 +7,6 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Gameplay.Automation;

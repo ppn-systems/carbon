@@ -3,7 +3,7 @@
 namespace Carbon.Creatures.Scaling;
 
 /// <summary>
-/// Result of <see cref="MonsterScaling.Compute"/>: the effective level and stats of one monster instance.
+/// Result of <c>MonsterScaling.Compute</c>: the effective level and stats of one monster instance.
 /// </summary>
 /// <param name="Level">Integer monster level.</param>
 /// <param name="BandIndex">Index of the level band containing the distance (band count when beyond the last band).</param>

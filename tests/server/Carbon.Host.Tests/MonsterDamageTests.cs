@@ -20,7 +20,6 @@ using Carbon.Combat.Statuses;
 using Carbon.Creatures.Components;
 using Carbon.Items.Containers;
 using Carbon.Physics.Obstacles;
-using Carbon.Physics.Raycast;
 using Carbon.Physics.Shapes;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS;
