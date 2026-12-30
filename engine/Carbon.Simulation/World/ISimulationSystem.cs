@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Simulation.Clock;
-using Carbon.Simulation.World;
+using Carbon.Simulation.ECS.Systems;
 
-namespace Carbon.Simulation.ECS.Systems;
+namespace Carbon.Simulation.World;
 
 /// <summary>
 /// Contract for custom modular simulation systems registered on <see cref="WorldSimulation"/>.

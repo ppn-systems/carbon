@@ -30,8 +30,8 @@ using Carbon.Contracts.Entities.Death;
 using Carbon.Economy.Currency;
 using Carbon.Progression.Quests;
 using Carbon.Simulation.ECS;
-using Carbon.Simulation.ECS.Systems;
 using Carbon.Economy.Loot;
+using Carbon.Simulation.World;
 
 namespace Carbon.Host.Tests;
 

@@ -82,7 +82,7 @@ public sealed class AreaDependencyTests
         ["Carbon.Prediction"] = Engine("Carbon.Prediction"),
         ["Carbon.Primitives"] = Engine("Carbon.Primitives"),
         ["Carbon.Progression"] = Engine("Carbon.Progression", generated: Serialization),
-        ["Carbon.Simulation"] = Engine("Carbon.Simulation", pairs: true),
+        ["Carbon.Simulation"] = Engine("Carbon.Simulation"),
         ["Carbon.Social"] = Engine("Carbon.Social"),
         ["Carbon.Survival"] = Engine("Carbon.Survival", generated: Serialization),
     };
