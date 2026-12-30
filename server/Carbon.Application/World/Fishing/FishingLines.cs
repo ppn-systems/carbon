@@ -19,7 +19,7 @@ internal sealed class FishingLines(
     WorldSimulation simulation,
     WorldTables tables,
     BagLocks bags,
-    LineClock time,
+    WorldTicks ticks,
     LineNews news,
     BaitSupply bait)
 {
@@ -40,7 +40,7 @@ internal sealed class FishingLines(
     public void StartLocked(PlayerState state, FishingLine line, ulong waitTicks)
     {
         line.Phase = FishingPhase.Waiting;
-        line.BiteTick = time.Clock.CurrentTick + waitTicks;
+        line.BiteTick = ticks.Now + waitTicks;
         line.Still = new StandingStill(simulation.Entities.GetTransform(state.Entity).Position, simulation.Entities.GetHealth(state.Entity).Current);
         state.Fishing = line;
         news.ThrownLocked(state, in line);
@@ -65,19 +65,19 @@ internal sealed class FishingLines(
 
             ref FishingLine line = ref state.Fishing;
             line.Still.See(simulation.Entities.GetHealth(state.Entity).Current);
-            if (line.Phase == FishingPhase.Waiting && time.Clock.CurrentTick >= line.BiteTick)
+            if (line.Phase == FishingPhase.Waiting && ticks.Now >= line.BiteTick)
             {
                 line.Phase = FishingPhase.Bite;
-                line.BiteTick = time.Clock.CurrentTick;
+                line.BiteTick = ticks.Now;
                 bait.UseOneLocked(state, line.BaitId);
                 news.BitLocked(state, in line);
             }
-            else if (line.Phase == FishingPhase.Bite && tables.Fishing!.EndsBite(time.Clock.CurrentTick - line.BiteTick, time.TickRate))
+            else if (line.Phase == FishingPhase.Bite && tables.Fishing!.EndsBite(ticks.Now - line.BiteTick, ticks.Rate))
             {
                 this.EndLocked(state, FishingPhase.Missed);
             }
             else if (line.Phase == FishingPhase.Fighting &&
-                FishFightReferee.IsBehind(in line.Fight!.State, line.Fight.Elapsed(time.Clock.CurrentTick, time.TickRate)))
+                FishFightReferee.IsBehind(in line.Fight!.State, line.Fight.Elapsed(ticks.Now, ticks.Rate)))
             {
                 // ADR-208 D5: an angler who stops playing loses the fish.
                 this.EndLocked(state, FishingPhase.Lost);

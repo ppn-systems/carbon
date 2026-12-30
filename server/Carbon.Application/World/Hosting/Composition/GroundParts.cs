@@ -46,6 +46,7 @@ internal sealed class GroundParts
         this.LifecycleEvents = new();
         this.Ids = new(1000UL);
         this.Clock = new();
+        this.Ticks = new(this.Clock, built.Dependencies.TickRate);
 
         this.Logger = built.Dependencies.Logger;
         this.Npcs = built.Dependencies.Npcs;
@@ -111,6 +112,8 @@ internal sealed class GroundParts
     internal ChunkWorld2D ChunkWorld { get; }
 
     internal WorldTickClock Clock { get; }
+
+    internal WorldTicks Ticks { get; }
 
     internal CodexCatalogMetadata CodexMetadata { get; }
 
