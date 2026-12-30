@@ -3,6 +3,7 @@
 using System;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Death;
+using Carbon.Application.World.Needs;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Events;
@@ -10,7 +11,7 @@ using Carbon.Combat.Statuses;
 using Carbon.Simulation.World;
 using Carbon.Survival.Events;
 
-namespace Carbon.Application.World.Needs;
+namespace Carbon.Application.World.Hosting;
 
 /// <summary>
 /// The one reader of what a tick's needs step published: finished and stopped meals, changed needs, and the damage and the

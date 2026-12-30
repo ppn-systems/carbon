@@ -104,7 +104,7 @@ internal sealed class ConflictParts
 
     internal OwnerStatusSync OwnerStatuses { get; }
 
-    internal Needs.SurvivalEvents SurvivalEvents { get; }
+    internal SurvivalEvents SurvivalEvents { get; }
 
     // A world of one life that cannot store an end must not start: the fallen would come back.
     private static ILifeStore? LivesOf(AuthoritativeWorldDependencies dependencies) =>
