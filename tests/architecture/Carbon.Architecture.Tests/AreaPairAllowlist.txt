@@ -1,3 +1,2 @@
 # ADR-215 D4: areas of server/Carbon.Application that name each other. This list only gets shorter.
 World.Acts <> World.Commands
-World.Combat <> World.Pets

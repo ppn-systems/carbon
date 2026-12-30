@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Application.World.Pets;
 using System;
 using System.Numerics;
 using Carbon.AI.Threat;
@@ -30,7 +31,7 @@ internal sealed class MonsterDamage(
     Action<Entity> onMonsterKilled,
     IWorldClock clock,
     EnchantStrikeHooks? enchants = null,
-    MonsterDamagedHandler? onMonsterDamaged = null)
+    MonsterDamagedHandler? onMonsterDamaged = null) : IPetStrikes
 {
     private readonly WorldSimulation _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
     private readonly IWorldPhysics2D _worldPhysics = worldPhysics ?? throw new ArgumentNullException(nameof(worldPhysics));
