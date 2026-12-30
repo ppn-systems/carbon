@@ -16,7 +16,7 @@ namespace Carbon.Application.World.Loot;
 /// Items go into the bag, gold and diamond piles into the wallet. Called only under the world lock; allocation-free per
 /// tick.
 /// </summary>
-internal sealed class GroundLootPickupService
+internal sealed class GroundLootPickupService : ILootSweep
 {
     private readonly WorldSimulation _simulation;
     private readonly GroundLootBook _book;

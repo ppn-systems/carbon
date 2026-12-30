@@ -2,7 +2,6 @@
 
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Application.World.Loot;
 using Carbon.Application.World.Progression;
 using Carbon.Simulation.World;
 
@@ -18,7 +17,7 @@ internal sealed class PlayerUpkeepStep(
     WorldSimulation simulation,
     PlayerExploration exploration,
     HealthRegeneration regeneration,
-    GroundLootPickupService lootPickup,
+    ILootSweep lootPickup,
     SkillTrainingPulse training,
     WornGear gear)
 {
