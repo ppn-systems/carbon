@@ -9,7 +9,6 @@ using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
-using Carbon.Survival.Components;
 using Carbon.Survival.Config;
 
 namespace Carbon.Host.Tests;
@@ -27,7 +26,7 @@ internal sealed class StatusRig
         this.FromNeeds = new NeedsStatusEffects(this.Simulation, this.Service);
         this.OwnerList = new OwnerStatusList(this.Service, this.FromNeeds, TickRate);
         this.Player = this.Simulation.SpawnEntity(Vector2.Zero, radius: 8f);
-        this.Simulation.Entities.SetComponent(this.Player, NeedsComponent.CreateFull(this.Needs));
+        this.Simulation.Entities.SetComponent(this.Player, this.Needs.CreateFullNeeds());
         if (spawnBuffer)
         {
             _ = this.Service.Attach(this.Player);

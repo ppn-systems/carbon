@@ -84,7 +84,7 @@ public sealed class AreaDependencyTests
         ["Carbon.Progression"] = Engine("Carbon.Progression", pairs: true, generated: Serialization),
         ["Carbon.Simulation"] = Engine("Carbon.Simulation", pairs: true),
         ["Carbon.Social"] = Engine("Carbon.Social"),
-        ["Carbon.Survival"] = Engine("Carbon.Survival", pairs: true, generated: Serialization),
+        ["Carbon.Survival"] = Engine("Carbon.Survival", generated: Serialization),
     };
 
     private static readonly ConcurrentDictionary<string, IReadOnlySet<Use>> s_uses = new(StringComparer.Ordinal);

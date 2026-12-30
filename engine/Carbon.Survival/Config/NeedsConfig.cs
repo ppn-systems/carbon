@@ -209,6 +209,25 @@ public sealed class NeedsConfig
     }
 
     /// <summary>
+    /// Creates a fully fed and rested needs component at baseline mood.
+    /// </summary>
+    /// <returns>The initial component.</returns>
+    public NeedsComponent CreateFullNeeds() => new()
+    {
+        Food = this.FoodMax,
+        FoodMax = this.FoodMax,
+        Rest = this.RestMax,
+        RestMax = this.RestMax,
+        Mood = this.MoodBaseline,
+        Activity = NeedsActivity.Idle,
+        Hunger = HungerState.Fed,
+        Fatigue = RestState.Rested,
+        MoodBand = this.ClassifyMood(this.MoodBaseline),
+        MoveSpeedScale = 1f,
+        AttackSpeedScale = 1f,
+    };
+
+    /// <summary>
     /// Classifies a mood value into a <see cref="MoodState"/> band.
     /// </summary>
     /// <param name="mood">Mood value, 0..100.</param>

@@ -1,2 +1,0 @@
-# ADR-217: the pairs of areas of Carbon.Survival that still name each other. The list only shrinks.
-Components <> Config
