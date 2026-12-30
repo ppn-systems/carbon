@@ -15,7 +15,6 @@ Carbon.Application.World.Hosting.WorldReload
 Carbon.Application.World.Outposts.OutpostGarrisons
 Carbon.Application.World.Outposts.OutpostSpoils
 Carbon.Application.World.Persistence.WorldPersistenceFlusher
-Carbon.Application.World.Progression.AttributeReset
 Carbon.Configuration.Modding.ModPack
 Carbon.Creatures.Spawning.MonsterPlacer
 Carbon.Handlers.Identity.SignInHandlers
