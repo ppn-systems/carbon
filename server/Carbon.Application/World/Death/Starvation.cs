@@ -2,13 +2,12 @@
 
 using System.Numerics;
 using Carbon.Application.World.Bouts;
-using Carbon.Application.World.Death;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Contracts.Entities.Death;
 using Carbon.Simulation.World;
 
-namespace Carbon.Application.World.Needs;
+namespace Carbon.Application.World.Death;
 
 /// <summary>What starving does to a player: the damage, and the end of it. Call under the world lock.</summary>
 internal sealed class Starvation(

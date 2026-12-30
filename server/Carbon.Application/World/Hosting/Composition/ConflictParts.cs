@@ -43,7 +43,7 @@ internal sealed class ConflictParts
             built.Ground.BagReplicator, built.Character.Changes);
         this.SurvivalEvents = new(
             built.Ground.Players, built.Ground.Simulation, built.Character.StatusEffects, built.Character.Needs, eaten,
-            new Needs.Starvation(built.Ground.Simulation, built.Character.Changes, this.Death, defeat, built.Character.CombatAnnouncer),
+            new Starvation(built.Ground.Simulation, built.Character.Changes, this.Death, defeat, built.Character.CombatAnnouncer),
             built.Character.Changes);
 
         Combat.KillClaims claims = new(

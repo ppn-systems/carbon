@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Application.World.Core;
+using Carbon.Application.World.Death;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Events;

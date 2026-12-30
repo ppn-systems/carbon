@@ -7,7 +7,6 @@ World.Arenas <> World.Rift
 World.Arenas <> World.Tower
 World.Bouts <> World.Combat
 World.Bouts <> World.Duels
-World.Bouts <> World.Needs
 World.Caverns <> World.Storage
 World.Combat <> World.Commerce
 World.Combat <> World.Death
