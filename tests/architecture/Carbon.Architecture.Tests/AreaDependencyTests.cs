@@ -8,7 +8,6 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
-using Carbon.Application.World.Hosting;
 
 namespace Carbon.Architecture.Tests;
 
@@ -30,7 +29,6 @@ public sealed class AreaDependencyTests
     private static readonly Dictionary<string, string> s_nameTheComposition = new(StringComparer.Ordinal)
     {
         ["World/AuthoritativeWorld.cs"] = TheWorld,
-        ["World/AuthoritativeWorldDependencies.cs"] = TheWorld,
         ["World/ConnectionPort.cs"] = TheWorld,
         ["World/WorldDirectory.cs"] = TheWorld,
         ["World/WorldSaveRounds.cs"] = TheWorld,

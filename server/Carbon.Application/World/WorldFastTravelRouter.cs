@@ -8,13 +8,14 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Core;
+using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Travel;
 
-namespace Carbon.Application.World.FastTravel;
+namespace Carbon.Application.World;
 
 /// <summary>
 /// Routes waystone travel (<see cref="WorldPortalTargets.WaystoneTravelPrefix"/>), its list and rename, and home recall

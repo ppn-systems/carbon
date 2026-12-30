@@ -13,7 +13,6 @@ using Carbon.Abstractions.Social;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.FastTravel;
 using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Identity.Characters;
@@ -35,7 +34,7 @@ public sealed class WorldDirectory : IWorldSessionGateway, IWorldVisibilityServi
     private readonly Parties.PartyPulse _partyPulse;
     private readonly WorldTransfers _transfers;
     private readonly WorldArenas _arenas;
-    private readonly Sleep.NightPassing _nights;
+    private readonly NightPassing _nights;
     private readonly WorldFastTravelRouter _fastTravelRouter;
     private readonly WorldTickQueue _onTick = new();
 
@@ -60,7 +59,7 @@ public sealed class WorldDirectory : IWorldSessionGateway, IWorldVisibilityServi
             _set.ById,
             _transfers);
         this.Shared.EveryWorld.Set(_sessions.NotifyEveryWorld);
-        _nights = Sleep.NightPassing.Over(
+        _nights = NightPassing.Over(
             _set.All, () => Math.Max(_set.Shared.ConnectionWorlds.Count - _set.Shared.Spectators.Count, this.CountHeldByPause(ownerLooksOn: false)));
         for (int i = 0; i < _set.All.Count; i++)
         {

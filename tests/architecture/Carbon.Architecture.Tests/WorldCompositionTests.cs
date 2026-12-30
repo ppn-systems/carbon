@@ -9,7 +9,6 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
-using Carbon.Application.World.Hosting;
 
 namespace Carbon.Architecture.Tests;
 
@@ -65,7 +64,7 @@ public sealed class WorldCompositionTests
     /// </summary>
     private static readonly string[] s_worldHolders =
     [
-        WorldFolder + "/FastTravel/WorldFastTravelRouter.cs", // moves a player between worlds by waystone, bed or portal
+        WorldFolder + "/WorldFastTravelRouter.cs", // moves a player between worlds by waystone, bed or portal
         WorldFolder + "/WorldArenas.cs", // ties the tower, the rift and the guild war to the worlds
         WorldFolder + "/WorldDirectory.cs", // holds the worlds and ticks them
         WorldFolder + "/WorldLoader.cs", // reads every world back from the stores

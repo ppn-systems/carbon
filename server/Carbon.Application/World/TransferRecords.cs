@@ -4,12 +4,13 @@ using System;
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Core;
+using Carbon.Application.World.FastTravel;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Travel;
 
-namespace Carbon.Application.World.FastTravel;
+namespace Carbon.Application.World;
 
 /// <summary>The record a traveller enters the next world with: where they stand and which place they come back to.</summary>
 internal static class TransferRecords

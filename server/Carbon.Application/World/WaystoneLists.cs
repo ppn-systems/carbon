@@ -3,10 +3,11 @@
 using System.Collections.Generic;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Application.World.FastTravel;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Building;
 
-namespace Carbon.Application.World.FastTravel;
+namespace Carbon.Application.World;
 
 /// <summary>Builds what one waystone lists for the traveller standing at it (ADR-126 D6).</summary>
 internal static class WaystoneLists

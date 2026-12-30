@@ -10,7 +10,6 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
-using Carbon.Application.World.Core;
 
 namespace Carbon.Architecture.Tests;
 
@@ -105,10 +104,10 @@ public sealed partial class TileArithmeticGuardTests
         ("server/Carbon.Application/World/Admin/WorldAdminNavigationService.cs",
             "(tileY + 0.5f) * _tileSize",
             "the admin's tile is a float and may name a point between two tiles"),
-        ("server/Carbon.Application/World/DebugSpawnResolver.cs",
+        ("server/Carbon.Application/World/Core/DebugSpawnResolver.cs",
             "MathF.Floor(from.X / (float)PointOfInterestResolver.SiteSize)",
             "the landmark site of a place already counted in tiles"),
-        ("server/Carbon.Application/World/DebugSpawnResolver.cs",
+        ("server/Carbon.Application/World/Core/DebugSpawnResolver.cs",
             "MathF.Floor(from.Y / (float)PointOfInterestResolver.SiteSize)",
             "the landmark site of a place already counted in tiles"),
         ("server/Carbon.Application/World/WorldBoss/WorldBossSpotSearch.cs",

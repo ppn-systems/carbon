@@ -2,9 +2,10 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Application.World.Sleep;
 using Carbon.Maps.Days;
 
-namespace Carbon.Application.World.Sleep;
+namespace Carbon.Application.World;
 
 /// <summary>
 /// The one owner of a night slept (ADR-200 D10, ADR-203 D8): it says when the sleep of the host falls and breaks, and when
