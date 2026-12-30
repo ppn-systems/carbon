@@ -5,7 +5,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Sockets;
 
-namespace Carbon.Desktop.Networking.Session;
+namespace Carbon.Desktop.Networking.Core;
 
 /// <summary>The one reader of an item from a row of a packet. Every value is taken as the server sends it.</summary>
 internal static class ItemWireReading

@@ -9,7 +9,6 @@ using Carbon.Contracts.Social.GuildVault.C2S;
 using Carbon.Contracts.Social.GuildVault.S2C;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Networking.Core;
-using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Networking.Social;

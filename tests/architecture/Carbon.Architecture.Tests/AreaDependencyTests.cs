@@ -49,20 +49,20 @@ public sealed class AreaDependencyTests
             Networking,
             Nest: null,
             Shared: "Core",
-            Composition: null,
+            Composition: "Session",
             PairList: Lists + "AreaPairAllowlist.Desktop.Networking.txt",
             NameTheComposition: new Dictionary<string, string>(StringComparer.Ordinal)),
     };
 
     private static readonly ConcurrentDictionary<string, IReadOnlySet<Use>> s_uses = new(StringComparer.Ordinal);
 
-    // What the guard knows of one project. Without a composition area yet, no file is held back from naming one.
+    // What the guard knows of one project.
     private sealed record AreaRules(
         string Source,
         string Root,
         string? Nest,
         string Shared,
-        string? Composition,
+        string Composition,
         string PairList,
         IReadOnlyDictionary<string, string> NameTheComposition);
 
