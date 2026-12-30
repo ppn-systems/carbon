@@ -1,0 +1,5 @@
+# ADR-217: the pairs of areas of Carbon.Economy that still name each other. The list only shrinks.
+Chests <> Treasure
+Config <> Death
+Config <> Vault
+Trading <> Vendor

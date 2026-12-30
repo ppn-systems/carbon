@@ -1,0 +1,2 @@
+# ADR-217: the pairs of areas of Carbon.Combat that still name each other. The list only shrinks.
+Components <> Statuses
