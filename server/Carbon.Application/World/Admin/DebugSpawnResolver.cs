@@ -8,7 +8,7 @@ using Carbon.Maps.Landmarks;
 using Carbon.Maps.Settlements;
 using Carbon.Maps.Settlements.Buildings;
 
-namespace Carbon.Application.World.Core;
+namespace Carbon.Application.World.Admin;
 
 /// <summary>
 /// Resolves the developer-only debug spawn tile of <see cref="WorldDebugOverrides"/> (extracted from

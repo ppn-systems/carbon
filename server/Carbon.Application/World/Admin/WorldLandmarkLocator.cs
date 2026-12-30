@@ -3,7 +3,6 @@
 using System;
 using System.Globalization;
 using Carbon.Abstractions.World.Admin;
-using Carbon.Application.World.Core;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Biomes;

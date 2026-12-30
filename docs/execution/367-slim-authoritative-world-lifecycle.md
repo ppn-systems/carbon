@@ -5,7 +5,7 @@
 > **Depends on:** none (runs alongside open PRs `#834` / `359` and `#827` / `358`, which also touch `server/Carbon.Application/World/Hosting/Composition/*Parts.cs` and `WorldFeatures.cs`; merge `origin/master` before opening the PR)
 > **Declared paths:**
 > - `server/Carbon.Application/World/AuthoritativeWorld.cs`
-> - `server/Carbon.Application/World/Core/DebugSpawnResolver.cs`
+> - `server/Carbon.Application/World/Admin/DebugSpawnResolver.cs`
 > - `server/Carbon.Application/World/Caverns/*.cs`
 > - `server/Carbon.Application/World/Hosting/*.cs`
 > - `server/Carbon.Application/World/Hosting/Composition/*.cs`
