@@ -11,7 +11,7 @@ using Carbon.Items.Serialization;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Serialization;
 
-namespace Carbon.Application.World.Persistence;
+namespace Carbon.Application.World.Players;
 
 /// <summary>Reads a stored record back into the bag and the progression of a character who joins.</summary>
 internal static class StoredCharacter

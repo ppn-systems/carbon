@@ -3,13 +3,15 @@
 using System;
 using System.Collections.Generic;
 
+using Carbon.Application.World.Players;
+
 namespace Carbon.Application.World.Persistence;
 
 /// <summary>
 /// Which characters this world may not write now, and which it alone may write. There is one per world: the ledger of all
 /// worlds knows an owner by this object. Call under the world lock.
 /// </summary>
-internal sealed class CharacterSaveHolds(CharacterWriteLedger writes)
+internal sealed class CharacterSaveHolds(CharacterWriteLedger writes) : ISaveHolds
 {
     /// <summary>Characters whose saves wait for a guild vault commit (ADR-085).</summary>
     private readonly HashSet<Guid> _held = [];

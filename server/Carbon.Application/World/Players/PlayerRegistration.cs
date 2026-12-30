@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.World.Persistence;
 using Carbon.Application.World.Replication;
 
 using Carbon.Creatures.Pets;
@@ -11,7 +10,7 @@ namespace Carbon.Application.World.Players;
 /// <summary>Lists an arrived player and tells those who keep their own account of players. Under the world lock.</summary>
 internal sealed class PlayerRegistration(
     PlayerRegistry players,
-    KeptGoldRoom goldRoom,
+    IKeptGold goldRoom,
     IWarRoster warfield,
     AoiReplicator replication)
 {

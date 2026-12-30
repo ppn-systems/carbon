@@ -6,7 +6,6 @@ using System.Numerics;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Needs;
-using Carbon.Application.World.Persistence;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Economy.Config;
 using Carbon.Economy.Currency;

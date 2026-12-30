@@ -10,7 +10,7 @@ namespace Carbon.Application.World.Persistence;
 /// The room kept in a purse for the gold a held request may still give: what it brings in, or what it took and gives back.
 /// It outlives the wallet, which is rebuilt when the player enters again. Under the world lock.
 /// </summary>
-internal sealed class KeptGoldRoom(PlayerRegistry players)
+internal sealed class KeptGoldRoom(PlayerRegistry players) : IKeptGold
 {
     private readonly Dictionary<Guid, long> _room = [];
 

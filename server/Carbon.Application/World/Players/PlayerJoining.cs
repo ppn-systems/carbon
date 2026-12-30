@@ -2,7 +2,6 @@
 
 using System.Numerics;
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.World.Persistence;
 using Carbon.Maps.Biomes;
 
 namespace Carbon.Application.World.Players;
@@ -13,7 +12,7 @@ internal sealed class PlayerJoining(
     PlayerExploration exploration,
     PlayerRegistration registration,
     PlayerGreeting greeting,
-    CharacterChanges changes,
+    ICharacterChanges changes,
     Spectators spectators)
 {
     /// <summary>Joins the player; a change made on the way in, or before it, is saved.</summary>

@@ -56,7 +56,6 @@ World.Loot <> World.Replication
 World.Needs <> World.Players
 World.Needs <> World.Springs
 World.Needs <> World.StatusEffects
-World.Persistence <> World.Players
 World.Persistence <> World.Replication
 World.Persistence <> World.Rift
 World.Persistence <> World.Smelting

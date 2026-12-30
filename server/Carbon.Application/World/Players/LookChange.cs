@@ -2,7 +2,6 @@
 
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Persistence;
 using Carbon.Contracts.Identity.Characters;
 
 namespace Carbon.Application.World.Players;
@@ -12,7 +11,7 @@ internal sealed class LookChange(
     LookChoice looks,
     WorldTables tables,
     DerivedStats derived,
-    CharacterChanges changes)
+    ICharacterChanges changes)
 {
     /// <summary>Applies <paramref name="look"/> when the server allows it.</summary>
     public void ApplyLocked(PlayerState state, CharacterLook? look)

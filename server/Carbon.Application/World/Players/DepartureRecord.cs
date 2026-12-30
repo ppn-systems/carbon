@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using Carbon.Abstractions.Persistence;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Needs;
-using Carbon.Application.World.Persistence;
 
 namespace Carbon.Application.World.Players;
 
@@ -17,8 +16,8 @@ internal sealed class DepartureRecord(
     PlayerRest rest,
     AbilityCooldowns cooldowns,
     CooldownLedger cooldownLedger,
-    CharacterSaveQueue saves,
-    OwedCharacters owed,
+    ILeavingSaves saves,
+    ICharacterDebts owed,
     ushort tickRate,
     TimeProvider time)
 {
