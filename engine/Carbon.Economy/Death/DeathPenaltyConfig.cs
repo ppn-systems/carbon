@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Economy.Config;
+namespace Carbon.Economy.Death;
 
 /// <summary>
 /// Gold a player drops when they die (<c>economy.json → deathPenalty</c>, ADR-031). The amount is

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Economy.Config;
+namespace Carbon.Economy.Vault;
 
 /// <summary>One guild level (<c>economy.json → guild.vaultLevels</c>, ADR-085 D1).</summary>
 public sealed record GuildVaultLevelConfig

@@ -4,7 +4,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Carbon.Economy.Config.Modeling;
+using Carbon.Economy.Death;
 using Carbon.Economy.Serialization;
+using Carbon.Economy.Vault;
 using Carbon.Primitives.Validation;
 
 namespace Carbon.Economy.Config;

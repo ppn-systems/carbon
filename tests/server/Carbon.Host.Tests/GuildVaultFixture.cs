@@ -19,7 +19,6 @@ using Carbon.Contracts.Social.Friends;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Economy;
-using Carbon.Economy.Config;
 using Carbon.Economy.Vault;
 using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Containers;

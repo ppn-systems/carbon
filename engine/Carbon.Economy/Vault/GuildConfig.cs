@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Economy.Vault;
-
-namespace Carbon.Economy.Config;
+namespace Carbon.Economy.Vault;
 
 /// <summary>
 /// Guild costs (<c>economy.json → guild</c>, ADR-060): the gold a player pays to found a guild, a gold sink charged once

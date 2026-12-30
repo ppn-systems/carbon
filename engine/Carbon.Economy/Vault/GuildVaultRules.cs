@@ -3,7 +3,6 @@
 using System;
 using Carbon.Contracts.Social.GuildVault;
 using Carbon.Contracts.Social.Guilds;
-using Carbon.Economy.Config;
 using Carbon.Items.Containers;
 using Carbon.Social.Guilds;
 

@@ -2,6 +2,8 @@
 
 using System;
 using Carbon.Data.Registry;
+using Carbon.Economy.Death;
+using Carbon.Economy.Vault;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Props;

@@ -15,7 +15,7 @@ using Carbon.Application.Social.Membership;
 using Carbon.Application.Social.Presence;
 using Carbon.Application.Social.Vault;
 using Carbon.Application.World.Core;
-using Carbon.Economy.Config;
+using Carbon.Economy.Vault;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
