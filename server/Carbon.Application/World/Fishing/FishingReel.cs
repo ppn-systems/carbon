@@ -10,7 +10,7 @@ namespace Carbon.Application.World.Fishing;
 
 /// <summary>Fishing (ADR-083, ADR-208): a player reels the line in, or strikes a fish that bit.</summary>
 internal sealed class FishingReel(
-    Lock gate, PlayerRegistry players, WorldTables tables, FishingLines lines, FishingStrike strike, IWorldClock clock, ushort tickRate)
+    Lock gate, PlayerRegistry players, WorldTables tables, FishingLines lines, FishingStrike strike, WorldTicks ticks)
 {
     /// <summary>
     /// Reels in the running cast: after the bite and inside the window the contest begins, before it nothing is caught. A
@@ -44,7 +44,7 @@ internal sealed class FishingReel(
 
             // A cast that is not broken has a table.
             if (state.Fishing.Phase != FishingPhase.Bite ||
-                tables.Fishing!.IsTooLateToReel(clock.CurrentTick - state.Fishing.BiteTick, tickRate))
+                tables.Fishing!.IsTooLateToReel(ticks.Now - state.Fishing.BiteTick, ticks.Rate))
             {
                 lines.EndLocked(state, FishingPhase.Missed);
                 return OpStatus.Ok;

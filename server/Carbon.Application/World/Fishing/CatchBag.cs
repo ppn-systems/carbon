@@ -3,8 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Application.World.Codex;
-using Carbon.Application.World.Core;
-using Carbon.Application.World.Loot;
+using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Items.Containers;
@@ -15,13 +14,10 @@ namespace Carbon.Application.World.Fishing;
 /// <summary>What a catch does to the fisher's bag: the fish goes in or drops, and every changed slot is told and saved.</summary>
 internal sealed class CatchBag(
     CodexDiscoveries codex,
-    GroundLootService groundLoot,
     RewardDelivery delivery,
-    WorldTables tables,
     BagReplicator replicator,
     ICharacterChanges characters,
-    IWorldClock clock,
-    ushort tickRate)
+    ClaimedThrows throws)
 {
     /// <summary>
     /// Puts a catch of <paramref name="quantity"/> pieces into the bag, or all of them at <paramref name="feet"/> when
@@ -38,13 +34,8 @@ internal sealed class CatchBag(
         }
 
         // ADR-083 D7: a full bag drops the fish at the fisher's feet, reserved like kill loot.
-        LootClaim claim = LootClaim.FromRules(
-            tables.GroundLoot,
-            state.SourceCharacter.Id,
-            state.Session.PlayerNetworkId,
-            clock.CurrentTick,
-            tickRate);
-        groundLoot.SpawnClaimed(feet, in fish, in claim);
+        LootClaim claim = throws.ClaimOfCatch(state.Session);
+        throws.Lay(feet, in fish, in claim);
     }
 
     /// <summary>Tells the fisher the slots that differ from <paramref name="before"/> and marks the character for saving.</summary>

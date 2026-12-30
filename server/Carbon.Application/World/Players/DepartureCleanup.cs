@@ -7,8 +7,7 @@ namespace Carbon.Application.World.Players;
 internal sealed class DepartureCleanup(
     IWarRoster warfield,
     IMapMemory maps,
-    IHuntsUnderway hunts,
-    IHuntPayout prizes,
+    DepartingHunt hunt,
     IBountyArrivals bounties,
     ICodexKeeping codexSaver,
     IPetWithdrawal pets,
@@ -20,13 +19,7 @@ internal sealed class DepartureCleanup(
         // After the snapshot: it must hold the values from before the war (ADR-097).
         warfield.RemoveWarFighterLocked(state);
         maps.ForgetLocked(state.SourceCharacter.Id);
-        // A win that waited for the bag is paid now: the hunt leaves with the hunter.
-        if (hunts.Find(state.SourceCharacter.Id) is { IsWon: true } won)
-        {
-            _ = prizes.TryWinLocked(state, won);
-        }
-
-        hunts.LeaveLocked(state.SourceCharacter.Id);
+        hunt.LeaveLocked(state);
         bounties.LeftLocked(state.SourceCharacter.Id);
         codexSaver.OnPlayerRemovedLocked(state);
         pets.RemoveLocked(state);

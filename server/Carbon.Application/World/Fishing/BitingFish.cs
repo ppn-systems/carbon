@@ -16,8 +16,7 @@ internal sealed class BitingFish(
     WorldTables tables,
     WorldEnvironmentState environment,
     ChunkWorld2D chunkWorld,
-    IWorldClock clock,
-    ushort tickRate)
+    WorldTicks ticks)
 {
     /// <summary>
     /// What is on the fisher's line. Neither fish nor rubbish when the water changed under the float (a bridge, a filled
@@ -37,7 +36,7 @@ internal sealed class BitingFish(
             return new Hooked(rubbish, default, FishSize.None, 0);
         }
 
-        int hour = (int)environment.ComputeTimeOfDayHours(clock.CurrentTick, tickRate) % 24;
+        int hour = (int)environment.ComputeTimeOfDayHours(ticks.Now, ticks.Rate) % 24;
         uint fishId = table.RollFish(tier, hour, line.Biome, rod.Rank, ref random, bait.RareBoost);
         if (!table.TryGetFish(fishId, out FishSpec fish))
         {

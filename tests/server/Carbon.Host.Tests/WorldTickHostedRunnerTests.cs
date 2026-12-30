@@ -63,7 +63,7 @@ public sealed class WorldTickHostedRunnerTests
         RecordingLoop world = new() { ThrowOnTick = 2, FailFlush = true };
         using CancellationTokenSource host = new();
         WorldTickRunner runner = new(
-            world, NullLogger<WorldTickRunner>.Instance, host.Cancel, flushEveryTicks: null, finalSaveDelay: TimeSpan.FromMilliseconds(1));
+            world, NullLogger<WorldTickRunner>.Instance, host.Cancel, flushEveryTicks: null, lastSave: new ShutdownSave(world, NullLogger<WorldTickRunner>.Instance, delay: TimeSpan.FromMilliseconds(1)));
 
         WorldTickStopReason outcome = await runner.RunAsync(host.Token).ConfigureAwait(true);
 
@@ -263,7 +263,7 @@ public sealed class WorldTickHostedRunnerTests
         RecordingLoop world = new() { FailFlush = true };
         using CancellationTokenSource stop = new();
         WorldTickRunner runner = new(
-            world, NullLogger<WorldTickRunner>.Instance, stop.Cancel, flushEveryTicks: int.MaxValue, finalSaveDelay: TimeSpan.Zero);
+            world, NullLogger<WorldTickRunner>.Instance, stop.Cancel, flushEveryTicks: int.MaxValue, lastSave: new ShutdownSave(world, NullLogger<WorldTickRunner>.Instance, delay: TimeSpan.Zero));
 
         HostExitCode exitCode = await Eventually.CompletesAsync(HostLifetime.RunAsync(
             _ => throw new InvalidOperationException("the app fails too"),

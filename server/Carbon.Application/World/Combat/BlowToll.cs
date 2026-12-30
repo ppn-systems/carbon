@@ -17,7 +17,7 @@ internal sealed class BlowToll(
     EquipmentWearService wear,
     IWorldClock clock,
     BoatService boats,
-    MountService mounts,
+    MountUnsaddling mounts,
     BlowInterruption interruption,
     ChunkWorld2D chunkWorld)
 {

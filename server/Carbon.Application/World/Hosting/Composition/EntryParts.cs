@@ -24,14 +24,14 @@ internal sealed class EntryParts
             new PlayerRestore(built.Character.SkillTraining, built.Command.CreativeModes, built.Ground.Cooldowns, built.Ground.CooldownLedger, built.Ground.Time, built.Dependencies.TickRate),
             exploration,
             new PlayerRegistration(built.Ground.Players, built.Field.Handovers.GoldRoom, built.Arena.Warfield, built.Settlement.Replication),
-            new PlayerGreeting(built.Settlement.BountyArrivals, built.Character.CodexSaver, built.Character.Codex, built.Character.QuestEntry, built.Command.Shrines),
+            new PlayerGreeting(built.Settlement.BountyArrivals, built.Character.CodexSaver, built.Character.Codex, built.Character.QuestEntry, built.Command.ShrineNews),
             built.Character.Changes,
             built.Conflict.Spectators);
         PlayerWelcome welcome = new(
             built.Ground.Environment, built.Ground.Clock, built.Lifecycle.Night, built.Ground.Sinks.Environment, built.Character.CodexLoader, built.Treasure.HuntLoads,
             new EntryAnnouncement(built.Character.DerivedStats, () => built.Ground.Shared.LifecycleObserver.OrNull, built.Dependencies.WorldId));
         LingerRefresh refresh = new(
-            exploration, built.Ground.BagReplicator, built.Character.QuestEntry, built.Command.Shrines, new LookChange(looks, built.Ground.Tables, built.Character.DerivedStats, built.Character.Changes));
+            exploration, built.Ground.BagReplicator, built.Character.QuestEntry, built.Command.ShrineNews, new LookChange(looks, built.Ground.Tables, built.Character.DerivedStats, built.Character.Changes));
 
         this.Admission = new PlayerAdmissionService(built.Gate, looks, admission, arrival, joining, description, welcome);
         this.Resume = new PlayerResumeService(

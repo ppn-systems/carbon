@@ -174,7 +174,7 @@ internal sealed class LifecycleScene(TranscriptSink text, ManualClock clock)
         characters.RefuseNext();
         WorldTickRunner runner = new(
             directory, NullLogger<WorldTickRunner>.Instance, static () => { }, flushEveryTicks: null,
-            finalSaveDelay: TimeSpan.FromMilliseconds(1));
+            lastSave: new ShutdownSave(directory, NullLogger<WorldTickRunner>.Instance, delay: TimeSpan.FromMilliseconds(1)));
         WorldTickStopReason reason = await runner.RunAsync(new CancellationToken(canceled: true)).ConfigureAwait(false);
 
         text.Note("waiting trader", await trader.ConfigureAwait(false));

@@ -23,7 +23,7 @@ public sealed class ShutdownSaveTests
     [Fact]
     public void Defaults_AreFourTriesWithinFifteenSeconds()
     {
-        WorldTickRunner.FinalSaveAttempts.Should().Be(4);
+        ShutdownSave.FinalSaveAttempts.Should().Be(4);
         StopShares.LastSave.Should().Be(TimeSpan.FromSeconds(15));
     }
 
@@ -114,7 +114,7 @@ public sealed class ShutdownSaveTests
                 _ = socialHangs.TrySetResult();
                 return never.Task;
             },
-            finalSaveBudget: TimeSpan.FromSeconds(6));
+            lastSave: new ShutdownSave(f.World, NullLogger<WorldTickRunner>.Instance, TimeSpan.FromSeconds(6)));
         using CancellationTokenSource stop = new();
         Task<WorldTickStopReason> run = runner.RunAsync(stop.Token);
         await Eventually.CompletesAsync(socialHangs.Task, "the social flush starts").ConfigureAwait(true);
@@ -139,7 +139,7 @@ public sealed class ShutdownSaveTests
         IWorldSimulationLoop world, ILogger<WorldTickRunner> log, TimeSpan? budget = null)
     {
         WorldTickRunner runner = new(
-            world, log, () => { }, flushEveryTicks: null, finalSaveBudget: budget, finalSaveDelay: TimeSpan.FromMilliseconds(1));
+            world, log, () => { }, flushEveryTicks: null, lastSave: new ShutdownSave(world, log, budget, TimeSpan.FromMilliseconds(1)));
         using CancellationTokenSource stopped = new();
         await stopped.CancelAsync().ConfigureAwait(false);
         return await Eventually.CompletesAsync(runner.RunAsync(stopped.Token), "the world runner stops").ConfigureAwait(false);

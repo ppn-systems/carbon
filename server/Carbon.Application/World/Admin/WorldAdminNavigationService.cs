@@ -1,8 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Duels;
-using Carbon.Application.World.Replication;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -12,7 +10,6 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
-using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Admin;
@@ -29,9 +26,7 @@ internal sealed class WorldAdminNavigationService : IAdminAct
     private readonly ChunkWorld2D _chunkWorld;
     private readonly AdminTargets _targets;
     private readonly WorldSelectorEvaluator _selectors;
-    private readonly WorldPopulation _population;
-    private readonly ICharacterChanges _characters;
-    private readonly DuelService _duels;
+    private readonly AdminTeleport _teleport;
 
     public WorldAdminNavigationService(
         string worldId,
@@ -40,9 +35,7 @@ internal sealed class WorldAdminNavigationService : IAdminAct
         ChunkWorld2D chunkWorld,
         AdminTargets targets,
         WorldSelectorEvaluator selectors,
-        WorldPopulation population,
-        ICharacterChanges characters,
-        DuelService duels)
+        AdminTeleport teleport)
     {
         _worldId = worldId;
         _tileSize = tileSize;
@@ -50,9 +43,7 @@ internal sealed class WorldAdminNavigationService : IAdminAct
         _chunkWorld = chunkWorld;
         _targets = targets;
         _selectors = selectors;
-        _population = population;
-        _characters = characters;
-        _duels = duels;
+        _teleport = teleport;
     }
 
     public ReadOnlySpan<WorldAdminActionKind> Kinds =>
@@ -121,10 +112,10 @@ internal sealed class WorldAdminNavigationService : IAdminAct
             return refused;
         }
 
-        _duels.CancelLocked(target);
+        _teleport.ReleaseLocked(target);
         float worldX = (tileX + 0.5f) * _tileSize;
         float worldY = (tileY + 0.5f) * _tileSize;
-        this.TeleportPlayerLocked(target, new Vector2(worldX, worldY));
+        _teleport.MoveLocked(target, new Vector2(worldX, worldY));
         return new WorldAdminOutcome(
             OpStatus.Ok,
             target.SourceCharacter.Name,
@@ -142,9 +133,9 @@ internal sealed class WorldAdminNavigationService : IAdminAct
             return WorldAdminOutcome.Failed(OpStatus.NotFound);
         }
 
-        _duels.CancelLocked(mover);
+        _teleport.ReleaseLocked(mover);
         Vector2 dest = _simulation.Entities.GetTransform(anchor.Entity).Position;
-        this.TeleportPlayerLocked(mover, dest);
+        _teleport.MoveLocked(mover, dest);
         (int tx, int ty) = TileSpace.TileOf(dest, _tileSize);
         return new WorldAdminOutcome(
             OpStatus.Ok,
@@ -162,9 +153,9 @@ internal sealed class WorldAdminNavigationService : IAdminAct
             return WorldAdminOutcome.Failed(OpStatus.NotFound);
         }
 
-        _duels.CancelLocked(target);
+        _teleport.ReleaseLocked(target);
         Vector2 spawn = _chunkWorld.SpawnWorldPosition;
-        this.TeleportPlayerLocked(target, spawn);
+        _teleport.MoveLocked(target, spawn);
         (int tx, int ty) = TileSpace.TileOf(spawn, _tileSize);
         return new WorldAdminOutcome(
             OpStatus.Ok,
@@ -172,24 +163,5 @@ internal sealed class WorldAdminNavigationService : IAdminAct
             tx.ToString(CultureInfo.InvariantCulture),
             ty.ToString(CultureInfo.InvariantCulture),
             _worldId);
-    }
-
-    private void TeleportPlayerLocked(PlayerState target, Vector2 destWorldPos)
-    {
-        if (_simulation.Entities.HasTransform(target.Entity))
-        {
-            _simulation.Entities.GetTransform(target.Entity).Position = destWorldPos;
-        }
-
-        _simulation.EnqueueCommand(SimulationCommand.Teleport(target.Entity, destWorldPos));
-        if (_simulation.Entities.HasVelocity(target.Entity))
-        {
-            _simulation.Entities.SetVelocity(target.Entity, new Velocity2D(0f, 0f, 5f));
-        }
-
-        (target.LastStreamedChunkX, target.LastStreamedChunkY) = TileSpace.ChunkOf(destWorldPos, _tileSize);
-        _chunkWorld.UpdateAroundPosition(destWorldPos, chunkRadius: WorldDefaults.StreamChunkRadius, evictionRadius: 8, stream: target.Session.ConnectionId);
-        _population.PopulateAround(destWorldPos);
-        _characters.MarkDirty(target, inventoryChanged: false);
     }
 }

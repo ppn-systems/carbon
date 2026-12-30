@@ -61,7 +61,7 @@ public sealed class BagSaveMarkTests
     public void Catch_MarksTheBag_OnlyWhenTheBagChanged(bool changed)
     {
         Marks marks = new();
-        CatchBag catches = new(null!, null!, null!, null!, new BagReplicator(new OutboundTickBuffer()), marks, null!, 30);
+        CatchBag catches = new(null!, null!, new BagReplicator(new OutboundTickBuffer()), marks, null!);
         PlayerState player = Player(new WorldSimulation());
         ItemSlot[] before = player.Inventory.Slots.ToArray();
         if (changed)
