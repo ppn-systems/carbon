@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Hosting;
 using System;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
@@ -27,7 +26,7 @@ using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props;
 using Carbon.Maps.Travel;
 
-namespace Carbon.Application.World;
+namespace Carbon.Application.World.Hosting;
 
 /// <summary>
 /// Configuration, persistence, and runtime service dependencies required to construct an <see cref="AuthoritativeWorld"/>.

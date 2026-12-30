@@ -9,6 +9,7 @@ using Carbon.Application.World.Core;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Hosting.Composition;
 using Carbon.Application.World.Combat;
 using Carbon.Application.World.Commerce;

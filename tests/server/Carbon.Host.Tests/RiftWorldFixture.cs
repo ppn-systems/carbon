@@ -11,6 +11,7 @@ using Carbon.Abstractions.World.Snapshots;
 using Carbon.Application.Parties;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Common;

@@ -8,6 +8,7 @@ using Carbon.Abstractions.Persistence;
 using Carbon.Application.Bounties;
 using Carbon.Application.World;
 using Carbon.Application.World.Codex;
+using Carbon.Application.World.Hosting;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Creatures.Definitions;
 using Carbon.Application.World.Players;
