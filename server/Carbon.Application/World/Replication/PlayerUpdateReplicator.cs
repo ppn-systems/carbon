@@ -14,7 +14,7 @@ namespace Carbon.Application.World.Replication;
 /// <summary>
 /// Stages what a player changed in the tick's buffers: the slots and stats for the player and the look for those nearby.
 /// </summary>
-internal sealed class PlayerUpdateReplicator
+internal sealed class PlayerUpdateReplicator : IPlayerUpdates
 {
     private readonly OutboundTickBuffer _outbound;
     private readonly AreaOfInterest _area;

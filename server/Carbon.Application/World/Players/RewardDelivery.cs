@@ -2,7 +2,6 @@
 
 using System;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Replication;
 using Carbon.Economy.Currency;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -15,7 +14,7 @@ namespace Carbon.Application.World.Players;
 /// for a feature that tells the gift together with the rest of what the same act changed; "Give" puts and tells. The
 /// mark for the save is the caller's. Call under the world lock. It allocates nothing.
 /// </summary>
-internal sealed class RewardDelivery(BagReplicator replicator, WorldTables tables, IWorldClock clock)
+internal sealed class RewardDelivery(IBagUpdates replicator, WorldTables tables, IWorldClock clock)
 {
     /// <summary>Whether all of <paramref name="stacks"/> fit in the bag together. Changes nothing.</summary>
     public bool CanTakeAll(PlayerState state, ReadOnlySpan<ItemSlot> stacks)

@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.Persistence;
-using Carbon.Application.World.Replication;
 
 using Carbon.Creatures.Pets;
 
@@ -12,7 +11,7 @@ internal sealed class PlayerRegistration(
     PlayerRegistry players,
     IKeptGold goldRoom,
     IWarRoster warfield,
-    AoiReplicator replication)
+    IWorldViews replication)
 {
     /// <summary>Adds the player to the world.</summary>
     public void RegisterLocked(ulong connectionId, PlayerState state, CharacterRecord character)

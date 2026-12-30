@@ -2,14 +2,13 @@
 
 using System.Numerics;
 using Carbon.Contracts.Identity.Characters;
-using Carbon.Application.World.Replication;
 
 namespace Carbon.Application.World.Players;
 
 /// <summary>Everything the new client of a resumed player has not heard is sent again. Under the world lock.</summary>
 internal sealed class LingerRefresh(
     PlayerExploration exploration,
-    BagReplicator replicator,
+    IBagUpdates replicator,
     IQuestArrival quests,
     IShrineSnapshots shrines,
     LookChange looks)

@@ -11,6 +11,8 @@ using Carbon.Application.World.Replication.Messages;
 using Carbon.Abstractions.World.Snapshots;
 using Carbon.Contracts.Entities.Presence;
 
+using Carbon.Application.World.Players;
+
 namespace Carbon.Application.World.Replication;
 
 /// <summary>
@@ -20,7 +22,7 @@ namespace Carbon.Application.World.Replication;
 /// <see cref="TickChanges"/>'s. Reuses its scratch lists, so the steady state does not allocate. Called only under the
 /// world lock.
 /// </summary>
-internal sealed class AoiReplicator
+internal sealed class AoiReplicator : IWorldViews
 {
     private readonly WorldSimulation _simulation;
     private readonly OutboundTickBuffer _outbound;

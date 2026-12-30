@@ -61,7 +61,6 @@ World.Persistence <> World.Smelting
 World.Persistence <> World.Storage
 World.Persistence <> World.Tower
 World.Persistence <> World.Treasure
-World.Players <> World.Replication
 World.Replication <> World.WorldChat
 World.SeaPlaces <> World.Storage
 World.StatusEffects <> World.Water

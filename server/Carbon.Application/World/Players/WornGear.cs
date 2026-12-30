@@ -1,12 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Replication;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Players;
 
 /// <summary>What follows a change of the items a player wears or holds. Call under the world lock.</summary>
-internal sealed class WornGear(DerivedStats derived, WorldSimulation simulation, PlayerUpdateReplicator updates)
+internal sealed class WornGear(DerivedStats derived, WorldSimulation simulation, IPlayerUpdates updates)
     : IWornGear
 {
     /// <inheritdoc/>

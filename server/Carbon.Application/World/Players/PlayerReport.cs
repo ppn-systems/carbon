@@ -2,7 +2,6 @@
 
 using System.Numerics;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Replication;
 using Carbon.Simulation.Networking;
 
 namespace Carbon.Application.World.Players;
@@ -10,8 +9,8 @@ namespace Carbon.Application.World.Players;
 /// <summary>What one player is told about the world and about themself in a tick. Call under the world lock.</summary>
 internal sealed class PlayerReport(
     IWorldClock clock,
-    AoiReplicator replication,
-    PlayerUpdateReplicator updates,
+    IWorldViews replication,
+    IPlayerUpdates updates,
     IOwnerStatusSync statuses,
     IAirSync oxygen,
     IStaminaPool stamina)

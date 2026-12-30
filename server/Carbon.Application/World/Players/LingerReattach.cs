@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Application.World.Replication;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 
@@ -11,7 +10,7 @@ namespace Carbon.Application.World.Players;
 internal sealed class LingerReattach(
     LingerService linger,
     ChunkWorld2D chunkWorld,
-    AoiReplicator replication,
+    IWorldViews replication,
     WorldSimulation simulation)
 {
     /// <summary>Rebinds the player and answers where they stand.</summary>

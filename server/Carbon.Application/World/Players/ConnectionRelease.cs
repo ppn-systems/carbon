@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Replication;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Application.World.Players;
@@ -14,7 +13,7 @@ internal sealed class ConnectionRelease(
     IContainerViews furnaces,
     IContainerViews chests,
     IContainerViews storage,
-    AoiReplicator replication,
+    IWorldViews replication,
     ChunkWorld2D chunkWorld)
 {
     /// <summary>Releases <paramref name="connectionId"/>, which <paramref name="state"/> played on.</summary>

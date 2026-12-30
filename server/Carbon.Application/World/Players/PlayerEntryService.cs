@@ -14,7 +14,6 @@ using Carbon.Progression.Characters;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
-using Carbon.Application.World.Replication;
 
 namespace Carbon.Application.World.Players;
 
@@ -31,7 +30,7 @@ internal sealed class PlayerEntryService
     private readonly DerivedStats _derived;
     private readonly IBodyNeeds _needs;
     private readonly IStatusBoard _statusEffects;
-    private readonly BagReplicator _replicator;
+    private readonly IBagUpdates _replicator;
 
     /// <summary>Initializes a new instance of the <see cref="PlayerEntryService"/> class.</summary>
     /// <param name="simulation">World simulation (the player entity's health and needs).</param>
@@ -46,7 +45,7 @@ internal sealed class PlayerEntryService
         DerivedStats derived,
         IBodyNeeds needs,
         IStatusBoard statusEffects,
-        BagReplicator replicator)
+        IBagUpdates replicator)
     {
         _simulation = simulation ?? throw new ArgumentNullException(nameof(simulation));
         _tables = tables ?? throw new ArgumentNullException(nameof(tables));

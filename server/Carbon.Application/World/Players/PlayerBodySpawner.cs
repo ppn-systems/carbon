@@ -2,7 +2,6 @@
 
 using System.Numerics;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Replication;
 using Carbon.Creatures;
 using Carbon.Creatures.Components;
 using Carbon.Maps.Streaming;
@@ -15,7 +14,7 @@ namespace Carbon.Application.World.Players;
 /// <summary>Gives an entering player a body in the world, on ground that is loaded and lived in. Under the world lock.</summary>
 internal sealed class PlayerBodySpawner(
     ChunkWorld2D chunkWorld,
-    WorldPopulation population,
+    IGroundPopulation population,
     NetworkIds ids,
     WorldSimulation simulation,
     WorldTraits traits,
