@@ -54,7 +54,7 @@ internal sealed class MonsterBringer
     }
 
     /// <summary>Rolls whether the elite variant of a species comes in its place.</summary>
-    public ushort ResolveEliteVariant(ushort baseIndex, int level, in MonsterPlacer.Conditions now, ref DeterministicRandom rng)
+    public ushort ResolveEliteVariant(ushort baseIndex, int level, in SpawnConditions now, ref DeterministicRandom rng)
     {
         float eliteChance = !now.IsNight
             ? _config.DayEliteChance
@@ -82,7 +82,7 @@ internal sealed class MonsterBringer
         float originDistance,
         bool nightOnly,
         bool isSeen,
-        in MonsterPlacer.Conditions now,
+        in SpawnConditions now,
         ref DeterministicRandom rng)
     {
         MonsterDefinition pickedDef = _catalog.GetDefinition(monsterIndex);

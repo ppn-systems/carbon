@@ -129,7 +129,7 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
     public int CallPack(WorldSimulation world, ReadOnlySpan<Vector2> places, ulong tick, Span<Entity> called)
     {
         ArgumentNullException.ThrowIfNull(world);
-        MonsterPlacer.Conditions conditions = new(tick, this.IsNight, this.IsNight && this.IsBloodMoon, this.ViewHalfExtent);
+        SpawnConditions conditions = new(tick, this.IsNight, this.IsNight && this.IsBloodMoon, this.ViewHalfExtent);
         return _placer.Call(world, _anchors.AsSpan(0, _anchorCount), places, in conditions, called);
     }
 
@@ -212,7 +212,7 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
         float fill = 1f - MathF.Pow(0.5f, elapsed / (float)_config.FillHalfTicks);
         _budgets.Share(anchors, this.GetBudget());
         _budgets.Settle(anchors, world.Clock.TickRate, now, elapsed);
-        MonsterPlacer.Conditions conditions = new(now, this.IsNight, this.IsNight && this.IsBloodMoon, this.ViewHalfExtent);
+        SpawnConditions conditions = new(now, this.IsNight, this.IsNight && this.IsBloodMoon, this.ViewHalfExtent);
         for (int a = 0; a < anchors.Length; a++)
         {
             int missing = anchors[a].Budget - anchors[a].Count;

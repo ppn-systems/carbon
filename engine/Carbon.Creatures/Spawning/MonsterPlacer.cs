@@ -44,7 +44,7 @@ internal sealed class MonsterPlacer
     /// Places up to <paramref name="allowed"/> monsters around one player, at the share <paramref name="fill"/> of what
     /// is missing, or all of them for a player who just entered.
     /// </summary>
-    public void Fill(WorldSimulation world, Span<ScanAnchor> anchors, int a, int allowed, float fill, in Conditions now)
+    public void Fill(WorldSimulation world, Span<ScanAnchor> anchors, int a, int allowed, float fill, in SpawnConditions now)
     {
         ref ScanAnchor anchor = ref anchors[a];
         int missing = anchor.Budget - anchor.Count;
@@ -66,7 +66,7 @@ internal sealed class MonsterPlacer
     /// </summary>
     /// <returns>How many were written to <paramref name="called"/>.</returns>
     public int Call(
-        WorldSimulation world, Span<ScanAnchor> anchors, ReadOnlySpan<Vector2> places, in Conditions now, Span<Entity> called)
+        WorldSimulation world, Span<ScanAnchor> anchors, ReadOnlySpan<Vector2> places, in SpawnConditions now, Span<Entity> called)
     {
         if (places.IsEmpty)
         {
@@ -93,7 +93,7 @@ internal sealed class MonsterPlacer
     }
 
     // Tries one position around the player and returns how many monsters appeared there: none, one or a pack.
-    private int TrySpawnAround(WorldSimulation world, Span<ScanAnchor> anchors, int a, in Conditions now, ref DeterministicRandom rng)
+    private int TrySpawnAround(WorldSimulation world, Span<ScanAnchor> anchors, int a, in SpawnConditions now, ref DeterministicRandom rng)
     {
         bool first = anchors[a].IsFirstFill;
         float min = first ? _config.FirstFillMinDistance : MathF.Min(now.Sight, _config.SpawnRadius);
@@ -159,11 +159,4 @@ internal sealed class MonsterPlacer
 
         return spawned;
     }
-
-    /// <summary>What a scan places by.</summary>
-    /// <param name="Tick">The tick of the scan, which keys the rolls.</param>
-    /// <param name="IsNight">Whether it is night.</param>
-    /// <param name="IsBloodMoon">Whether it is a night under a Blood Moon.</param>
-    /// <param name="Sight">Half extent, on each axis, of what a player sees.</param>
-    public readonly record struct Conditions(ulong Tick, bool IsNight, bool IsBloodMoon, float Sight);
 }
