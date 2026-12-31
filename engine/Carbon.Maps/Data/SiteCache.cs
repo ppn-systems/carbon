@@ -3,9 +3,8 @@
 using System;
 using System.Collections.Concurrent;
 using System.Threading;
-using Carbon.Maps.Data;
 
-namespace Carbon.Maps.Landmarks;
+namespace Carbon.Maps.Data;
 
 /// <summary>
 /// A bounded, first-in first-out cache of per-cell world features that computes each cell once, however many threads ask

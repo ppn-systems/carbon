@@ -4,4 +4,3 @@ Building <> Streaming
 Caverns <> Generators
 Caverns <> Landmarks
 Generators <> Landmarks
-Landmarks <> Streaming
