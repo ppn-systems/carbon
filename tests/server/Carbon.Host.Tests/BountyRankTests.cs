@@ -7,6 +7,7 @@ using Carbon.Application.Bounties;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
+using Carbon.Creatures.Spawning.Config;
 using Carbon.Economy.Bounties;
 using Carbon.Maps.Biomes;
 using Carbon.Testing;
@@ -19,8 +20,8 @@ namespace Carbon.Host.Tests;
 public sealed class BountyRankTests
 {
     private static readonly CreatureContent s_creatures = CreatureContent.FromJson(
-        File.ReadAllText(Path.Combine(RepositoryPaths.ConfigDirectory, CreatureContent.MonstersFileName)),
-        File.ReadAllText(Path.Combine(RepositoryPaths.ConfigDirectory, CreatureContent.SpawningFileName)));
+        File.ReadAllText(Path.Combine(RepositoryPaths.ConfigDirectory, MonsterCompiler.FileName)),
+        File.ReadAllText(Path.Combine(RepositoryPaths.ConfigDirectory, SpawningCompiler.FileName)));
 
     private static readonly BountyBoardPolicy s_policy = BountyBoardPolicy.FromCatalogs(s_creatures.Catalog, items: null, s_creatures.Spawning);
 

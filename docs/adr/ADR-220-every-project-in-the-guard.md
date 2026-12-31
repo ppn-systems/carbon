@@ -17,8 +17,9 @@ area under `World` does.
 
 - **D1 — Every project of `engine/`, `server/`, `desktop/` and `graphics/` is in the guard.** A project that is left out
   fails it. A project joins with the pairs it has when it is first measured, in a list of its own.
-- **D2 — The root namespace of a project is an area, `(root)`.** It takes part in pairs like any other. A type that the
-  areas of a project name does not stand beside what builds and drives them.
+- **D2 — The root namespace of a project is an area, `(root)`.** It takes part in pairs like any other. The root holds
+  what builds and drives the areas, the program's entry and the public facade of a project among them; a type that the
+  areas build on stands in an area.
 - **D3 — A project names a shared area or a composition only where it needs one.** No project that joins here does. Where
   one is named, ADR-215 D1 to D3 hold for it.
 - **D4 — `Carbon.Application` is held at both levels.** The guard reads it once with the areas under `World`, as before,
@@ -36,3 +37,6 @@ area under `World` does.
 
 - A new project does not pass the architecture suite until it is in the guard.
 - A project without a list has no pair and may not get one.
+- The guard does not see a ring of three or more areas, an attribute named in its short form, or a dependency that shows
+  only through `var` or an extension method.
+- `Carbon.Desktop.Rendering` is held under `World` only: `World` as one area beside the others is not read there.

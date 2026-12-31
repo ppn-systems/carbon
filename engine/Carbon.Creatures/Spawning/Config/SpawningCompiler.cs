@@ -10,7 +10,10 @@ namespace Carbon.Creatures.Spawning.Config;
 /// <summary>Reads <c>spawning.json</c> and judges it. The document is its own settings, so it is given back as read.</summary>
 public static class SpawningCompiler
 {
-    private const string File = CreatureContent.SpawningFileName;
+    /// <summary>Spawning configuration document file name.</summary>
+    public const string FileName = "spawning.json";
+
+    private const string File = FileName;
 
     /// <summary>Parses and judges a <c>spawning.json</c> document.</summary>
     /// <exception cref="InvalidDataException">The document is refused; the message begins with its name.</exception>

@@ -6,7 +6,7 @@
 > **ADR:** none: no new dependency, layer edge, packet or store
 > **Declared paths:**
 > - `desktop/Carbon.Desktop/Carbon.Desktop.csproj`, `desktop/Carbon.Desktop/{Program,DesktopApplication}.cs`, `desktop/Carbon.Desktop/Diagnostics/**`
-> - `desktop/Carbon.Desktop.Abstractions/Session/**`, `desktop/Carbon.Desktop.Abstractions/Configuration/DisplaySettings.cs`, `desktop/Carbon.Desktop.Abstractions/Diagnostics/**` (new)
+> - `desktop/Carbon.Desktop.Abstractions/{Session,Connection}/**`, `desktop/Carbon.Desktop.Abstractions/Configuration/Settings/DisplaySettings.cs`, `desktop/Carbon.Desktop.Abstractions/Diagnostics/**` (new)
 > - `desktop/Carbon.Desktop.Networking/{Connection,Session}/**`
 > - `desktop/Carbon.Desktop.Hud/{Elements,Settings,Diagnostics}/**` and the lines that register an element
 > - `desktop/Carbon.Desktop.Ui/Menu/Server/**` (only to share the steps of the quality of a connection)

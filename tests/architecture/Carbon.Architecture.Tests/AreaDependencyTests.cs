@@ -79,7 +79,7 @@ public sealed class AreaDependencyTests
         ["Carbon.AI"] = Plain("engine", "Carbon.AI"),
         ["Carbon.Combat"] = Plain("engine", "Carbon.Combat"),
         ["Carbon.Configuration"] = Plain("engine", "Carbon.Configuration"),
-        ["Carbon.Creatures"] = Plain("engine", "Carbon.Creatures", generated: Serialization, list: "Creatures"),
+        ["Carbon.Creatures"] = Plain("engine", "Carbon.Creatures", generated: Serialization),
         ["Carbon.Data"] = Plain("engine", "Carbon.Data"),
         ["Carbon.Economy"] = Plain("engine", "Carbon.Economy", generated: Serialization),
         ["Carbon.Items"] = Plain("engine", "Carbon.Items", generated: Serialization),

@@ -17,12 +17,6 @@ namespace Carbon.Creatures;
 /// <param name="Spawning">Spawning / scaling configuration.</param>
 public sealed record CreatureContent(MonsterCatalog Catalog, SpawningConfig Spawning)
 {
-    /// <summary>Monster catalog document file name.</summary>
-    public const string MonstersFileName = "monsters.json";
-
-    /// <summary>Spawning configuration document file name.</summary>
-    public const string SpawningFileName = "spawning.json";
-
     /// <summary>Gets the pet rules (ADR-104); without them nothing can be tamed.</summary>
     public PetRules? Pets { get; init; }
 
@@ -44,8 +38,8 @@ public sealed record CreatureContent(MonsterCatalog Catalog, SpawningConfig Spaw
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(configDirectory);
         CreatureContent content = FromJson(
-            File.ReadAllText(Path.Combine(configDirectory, MonstersFileName)),
-            File.ReadAllText(Path.Combine(configDirectory, SpawningFileName)));
+            File.ReadAllText(Path.Combine(configDirectory, MonsterCompiler.FileName)),
+            File.ReadAllText(Path.Combine(configDirectory, SpawningCompiler.FileName)));
         string pets = Path.Combine(configDirectory, PetRules.FileName);
         return File.Exists(pets) ? content with { Pets = PetRules.LoadFromJson(File.ReadAllText(pets), content.Catalog) } : content;
     }
@@ -57,7 +51,7 @@ public sealed record CreatureContent(MonsterCatalog Catalog, SpawningConfig Spaw
     /// <param name="startDirectory">Directory to start from (usually <see cref="AppContext.BaseDirectory"/>).</param>
     /// <returns>The config directory, or <see langword="null"/> when none was found.</returns>
     public static string? FindConfigDirectory(string startDirectory) =>
-        ConfigDirectoryLocator.Find(startDirectory, MonstersFileName);
+        ConfigDirectoryLocator.Find(startDirectory, MonsterCompiler.FileName);
 
     /// <summary>
     /// Loads from the first <c>config</c> or <c>resources/config</c> directory containing <c>monsters.json</c>
@@ -70,7 +64,7 @@ public sealed record CreatureContent(MonsterCatalog Catalog, SpawningConfig Spaw
         string directory = FindConfigDirectory(AppContext.BaseDirectory)
             ?? FindConfigDirectory(Environment.CurrentDirectory)
             ?? throw new DirectoryNotFoundException(
-                $"config/{MonstersFileName} or resources/config/{MonstersFileName} not found above '{AppContext.BaseDirectory}'.");
+                $"config/{MonsterCompiler.FileName} or resources/config/{MonsterCompiler.FileName} not found above '{AppContext.BaseDirectory}'.");
         return LoadFromDirectory(directory);
     }
 }
