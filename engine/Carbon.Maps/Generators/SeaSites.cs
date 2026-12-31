@@ -4,11 +4,11 @@ using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
+using Carbon.Maps.Landmarks.Places;
 using Carbon.Maps.Settlements;
 
-namespace Carbon.Maps.Landmarks.Places;
+namespace Carbon.Maps.Generators;
 
 /// <summary>
 /// The wrecks and the drowned temples (ADR-211 D1): in Deep water of the sea on every tile about them, far enough from
