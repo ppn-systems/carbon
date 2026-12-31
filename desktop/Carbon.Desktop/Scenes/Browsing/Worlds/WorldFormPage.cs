@@ -36,9 +36,9 @@ internal sealed class WorldFormPage : IMenuPage
     private int _wordedLanguage = -1;
 
     public WorldFormPage(
-        MenuFlow flow, LocalWorldList worlds, WorldDraft draft, WorldListPage list, LandPicturePanel land, Action<MenuStatus> status)
+        MenuStage stage, LocalWorldList worlds, WorldDraft draft, WorldListPage list, LandPicturePanel land, Action<MenuStatus> status)
     {
-        ArgumentNullException.ThrowIfNull(flow);
+        ArgumentNullException.ThrowIfNull(stage);
         _worlds = worlds;
         _draft = draft;
         _list = list;
@@ -46,7 +46,7 @@ internal sealed class WorldFormPage : IMenuPage
         _status = status;
         _controls = new WorldFormControls(draft);
         _ring = new MenuButtonRing<WorldFormStop>(
-            flow.Audio,
+            stage.Audio,
             new(WorldFormStop.Name, Show: focused => _controls.Name.IsFocused = focused),
             new(WorldFormStop.Seed, Show: focused => _controls.Seed.IsFocused = focused && !_draft.IsEdit, Available: () => !_draft.IsEdit),
             new(WorldFormStop.Dice, _controls.Dice, Available: () => !_draft.IsEdit),

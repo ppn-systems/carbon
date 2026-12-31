@@ -19,6 +19,6 @@ internal static class GroundColour
     {
         float tile = world.ChunkWorld.TileSize;
         byte biome = (byte)world.ChunkWorld.Ground.PeekTile((int)MathF.Floor(position.X / tile), (int)MathF.Floor(position.Y / tile)).Biome;
-        return art is not null && art.TryGetBiome(biome, out CompiledBiomeArt? look) ? look.GroundColor : s_plain;
+        return art is not null && art.TryGetBiome(biome, out CompiledBiomeArt? look) ? look.Ground.Color : s_plain;
     }
 }

@@ -85,7 +85,7 @@ public sealed class VectorArtCatalogTests
         {
             lib.TryGetBiome((byte)biome, out CompiledBiomeArt? biomeArt).Should().BeTrue($"biome {biome} must exist in biomes/*.cvg.json");
             biomeArt!.DisplayName.Should().NotBeNullOrWhiteSpace();
-            biomeArt.DetailVariants.Length.Should().BeGreaterThanOrEqualTo(3, $"every biome ({biome}) should define surface micro-detail variants");
+            biomeArt.Details.Variants.Length.Should().BeGreaterThanOrEqualTo(3, $"every biome ({biome}) should define surface micro-detail variants");
         }
 
         foreach (StructureKind structType in Enum.GetValues<StructureKind>())

@@ -25,13 +25,13 @@ public sealed class GroundMarksTests
         HeroArt.Library.TryGetBiome((byte)BiomeKind.LushPlains, out CompiledBiomeArt? plains).Should().BeTrue();
         List<Vector2> drifts = [.. Marks(14).Values
             .Where(m => m.Variant == 0 && !m.Mirrored)
-            .Select(m => GroundMarks.Drift(plains!.DetailVariants[0], in m))];
+            .Select(m => GroundMarks.Drift(plains!.Details.Variants[0], in m))];
 
         // One drawing lies at many places of its tile, and never leaves it.
         drifts.Distinct().Should().HaveCountGreaterThan(8);
         Vector2 low = new(float.MaxValue);
         Vector2 high = new(float.MinValue);
-        foreach (CompiledVectorShape shape in plains!.DetailVariants[0])
+        foreach (CompiledVectorShape shape in plains!.Details.Variants[0])
         {
             shape.Grow(ref low, ref high);
         }

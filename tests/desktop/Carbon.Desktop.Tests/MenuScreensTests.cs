@@ -229,7 +229,7 @@ public sealed class MenuScreensTests : IDisposable
         }
 
         using StartScene start = new(_flow);
-        start.ActiveSplashText.Should().Be(GameText.Get(TitleSplash.Keys[_flow.Splash.Index]));
+        start.ActiveSplashText.Should().Be(GameText.Get(TitleSplash.Keys[_flow.Stage.Splash.Index]));
     }
 
     [Theory]
@@ -290,7 +290,7 @@ public sealed class MenuScreensTests : IDisposable
         this.Press(Key.Enter);
         screen.Update(_context, 0.016);
 
-        _flow.Target.SelectedServer.Name.Should().Be("Far Shore");
+        _flow.Entrance.Target.SelectedServer.Name.Should().Be("Far Shore");
         _changes.Should().ContainSingle().Which.Scene.Should().BeOfType<ServerJoinScene>();
     }
 

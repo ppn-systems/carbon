@@ -100,11 +100,11 @@ internal static class DesktopApplication
                     files.Settings.Settings.Audio,
                     modAudioDirectories: modAssets.Audio);
                 menuFlow = ComposeMenuFlow(openSession(), options, camera, localWorld, modAssets, audio, files);
-                menuFlow.Window = w;
-                menuFlow.GraphicsChip = w.Device.Capabilities?.Renderer;
-                menuFlow.Capture = capture;
-                menuFlow.OpenLogFolder = new LogFolder(diagnostics.LogFolder).Open;
-                menuFlow.Overlay = new DebugOverlay(files.Settings.Settings.Display, new DebugPanelText(diagnostics.Ring), ComposeDebugFacts(menuFlow))
+                menuFlow.Stage.Window = w;
+                menuFlow.Stage.GraphicsChip = w.Device.Capabilities?.Renderer;
+                menuFlow.Stage.Capture = capture;
+                menuFlow.Stage.OpenLogFolder = new LogFolder(diagnostics.LogFolder).Open;
+                menuFlow.Stage.Overlay = new DebugOverlay(files.Settings.Settings.Display, new DebugPanelText(diagnostics.Ring), ComposeDebugFacts(menuFlow))
                 {
                     Pinned = capture?.PinnedDebugFacts,
                 };
@@ -179,35 +179,36 @@ internal static class DesktopApplication
         UiSettings settings = files.Settings.Settings;
         IRememberedAccountStore accounts = new FileRememberedAccountStore(options.Paths.AccountFile);
         ServerDirectory servers = ServerDirectory.Load(options.Server, new FileUserServerStore(options.Paths.UserServersFile));
-        UiScaleState ui = new(() => settings.Display.UiScaleChoice);
-        MenuNotice notice = new();
-        PlayTarget target = new(options.Server, servers);
-        return new MenuFlow(
-            session,
-            options,
-            camera,
-            accounts,
-            servers,
-            new TcpServerProbe(),
-            new FileLocalWorldStore(options.Paths.WorldsDirectory),
-            localWorld,
-            ui,
-            audio,
-            files,
-            notice,
-            new TitleSplash(Random.Shared.Next(TitleSplash.Keys.Count)),
-            target,
-            new EffectiveModAssets(session, options.Paths, modAssets, ui, audio, settings),
-            new RememberedSignIns(session, accounts, target, notice),
-            new HeroWorldEntry(session, files.Heroes))
+        UiScaleState? ui = null;
+        EffectiveModAssets? mods = null;
+        try
         {
-            Nearby = new LanWorldListener(),
-        };
+            ui = new UiScaleState(() => settings.Display.UiScaleChoice);
+            mods = new EffectiveModAssets(session, options.Paths, modAssets, ui, audio, settings);
+            MenuNotice notice = new();
+            PlayTarget target = new(options.Server, servers);
+            LocalWorlds worlds = new(new FileLocalWorldStore(options.Paths.WorldsDirectory), localWorld);
+            MenuStage stage = new(camera, ui, audio, mods, options, files, new TitleSplash(Random.Shared.Next(TitleSplash.Keys.Count)));
+            PlayEntrance entrance = new(
+                session, target, new RememberedSignIns(session, accounts, target, notice), new HeroWorldEntry(session, files.Heroes), notice, worlds);
+            MenuFlow flow = new(session, options, files, new KnownServers(accounts, servers, new TcpServerProbe()), worlds, stage, entrance);
+            flow.Servers.Nearby = new LanWorldListener();
+
+            // The flow disposes both.
+            ui = null;
+            mods = null;
+            return flow;
+        }
+        finally
+        {
+            mods?.Dispose();
+            ui?.Dispose();
+        }
     }
 
     private static Func<DebugSample, DebugFacts> ComposeDebugFacts(MenuFlow flow)
     {
-        DebugFactsSource source = new(flow);
+        DebugFactsSource source = new(flow.Session, flow.Entrance.Target, flow.Stage);
         return sample => source.Take(in sample);
     }
 

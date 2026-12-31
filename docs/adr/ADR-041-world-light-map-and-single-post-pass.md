@@ -22,7 +22,7 @@ Previously, the world drew straight to the back buffer with a multiplicative amb
 
 ## Note (2026-12-26, prompt 329)
 
-The menus ask `MenuFlow.QualityInUse`, the answer of `GraphicsQualityPolicy.Resolve` over the forced value, the choice and the chip's name. Before, they looked at the saved choice alone, so a menu on auto was drawn as High on every machine.
+The menus ask `MenuStage.QualityInUse`, the answer of `GraphicsQualityPolicy.Resolve` over the forced value, the choice and the chip's name. Before, they looked at the saved choice alone, so a menu on auto was drawn as High on every machine.
 
 ## Note (2026-12-26, prompt 329): the line of the choice
 

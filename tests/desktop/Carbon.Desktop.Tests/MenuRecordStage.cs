@@ -104,8 +104,8 @@ internal sealed partial class MenuRecordStage : IDisposable
         }.Build();
         // Compiled here: a worker compiles the backdrop's art otherwise, and what a frame holds would depend on whether it
         // had finished.
-        _ = this.Flow.Mods.VectorArt.Value;
-        this.Flow.Ui.EnsureFonts(() => new ScaledFontCache(scale => TestFonts.Bake(
+        _ = this.Flow.Stage.Mods.VectorArt.Value;
+        this.Flow.Stage.Ui.EnsureFonts(() => new ScaledFontCache(scale => TestFonts.Bake(
             new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), scale)));
     }
 
@@ -240,7 +240,7 @@ internal sealed partial class MenuRecordStage : IDisposable
         WorldLoadingScene loading = (WorldLoadingScene)scene;
         string state = string.Create(
             CultureInfo.InvariantCulture,
-            $"failed={loading.HasFailed} error='{loading.ErrorMessage}' local={this.Flow.Target.IsOwnWorld} notice='{this.Flow.Notice.Take()}' scene={_changed} calls={this.TakeCalls()}");
+            $"failed={loading.HasFailed} error='{loading.ErrorMessage}' local={this.Flow.Entrance.Target.IsOwnWorld} notice='{this.Flow.Entrance.Notice.Take()}' scene={_changed} calls={this.TakeCalls()}");
         _changed = "-";
         return state;
     }
@@ -294,7 +294,7 @@ internal sealed partial class MenuRecordStage : IDisposable
             _ = state.Append("page=").Append(ServerPage(servers))
                 .Append(" focus=").Append(this.ServerFocus(servers))
                 .Append(" question=").Append(servers.IsConfirmingDelete ? "open" : "-")
-                .Append(" server=").Append(this.Flow.Target.SelectedServer.Name);
+                .Append(" server=").Append(this.Flow.Entrance.Target.SelectedServer.Name);
         }
         else
         {

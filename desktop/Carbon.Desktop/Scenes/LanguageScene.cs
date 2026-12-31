@@ -21,7 +21,7 @@ internal sealed class LanguageScene : MenuPageScene
         ArgumentNullException.ThrowIfNull(flow);
         _page = new LanguagePage(
             new LanguageSelection(flow.Files.Settings, isFirstStart),
-            flow.Audio,
+            flow.Stage.Audio,
             returnFactory ?? (() => new StartScene(this.Flow)));
     }
 

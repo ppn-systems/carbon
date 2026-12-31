@@ -37,10 +37,10 @@ internal sealed class ServerJoinScene : MenuScene
     public ServerJoinScene(MenuFlow flow)
         : base(nameof(ServerJoinScene), flow, "server_join")
     {
-        _state = new JoinState(flow.Target.SelectedServer);
-        _runner = new JoinRunner(flow, _state);
+        _state = new JoinState(flow.Entrance.Target.SelectedServer);
+        _runner = new JoinRunner(flow.Entrance, flow.Files, _state);
         _cards = new JoinCards(_state);
-        _cards.SignIn.Identity.Face = new HeroFace(flow);
+        _cards.SignIn.Identity.Face = new HeroFace(flow.Files, flow.Stage.Mods, () => flow.Races);
     }
 
     internal ServerJoinMode Mode => _state.Display.Step;
@@ -69,7 +69,7 @@ internal sealed class ServerJoinScene : MenuScene
     public override void Enter(SceneContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        string? fileWarning = this.Flow.Notice.Take();
+        string? fileWarning = this.Flow.Entrance.Notice.Take();
         base.Enter(context);
         this.AttachSounds(
             _cards.SignIn.RememberedRow.ContinueButton,
@@ -78,14 +78,14 @@ internal sealed class ServerJoinScene : MenuScene
             _cards.Frame.PrimaryButton,
             _cards.Frame.BackButton);
 
-        GameServer server = this.Flow.Target.SelectedServer;
+        GameServer server = this.Flow.Entrance.Target.SelectedServer;
         _cards.Close();
         _ = this.Run(_state.Entered(
             server,
             this.Flow.Files.Heroes.Profile.Name,
-            this.Flow.Accounts.LoadForServer(server.Host, server.Port),
+            this.Flow.Servers.Accounts.LoadForServer(server.Host, server.Port),
             fileWarning,
-            signOutRunning: !this.Flow.Leaving.IsCompleted));
+            signOutRunning: !this.Flow.Entrance.Leaving.IsCompleted));
     }
 
     /// <inheritdoc/>

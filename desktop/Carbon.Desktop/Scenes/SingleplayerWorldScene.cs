@@ -26,14 +26,14 @@ internal sealed class SingleplayerWorldScene : PagedMenuScene
         : base(nameof(SingleplayerWorldScene), flow, "singleplayer")
     {
         WorldDraft draft = new();
-        LocalWorldList worlds = new(flow.Worlds);
+        LocalWorldList worlds = new(flow.Worlds.Store);
         _list = new WorldListPage(flow, worlds, draft, this.Show);
-        LandPictureArtist artist = new(flow.LocalWorld.Land, () => flow.Mods.VectorArt.Value);
+        LandPictureArtist artist = new(flow.Worlds.Host.Land, () => flow.Stage.Mods.VectorArt.Value);
         _land = NewLandPanel(flow, artist);
         _lands = new LandThumbnailTextures(artist.Draw);
         _list.Lands = _lands;
-        _form = new WorldFormPage(flow, worlds, draft, _list, _land, this.Show);
-        _rules = new WorldRulesPage(flow, draft);
+        _form = new WorldFormPage(flow.Stage, worlds, draft, _list, _land, this.Show);
+        _rules = new WorldRulesPage(flow.Stage, draft);
     }
 
     internal WorldListPage List => _list;
@@ -100,7 +100,7 @@ internal sealed class SingleplayerWorldScene : PagedMenuScene
 
     private static LandPicturePanel NewLandPanel(MenuFlow flow, LandPictureArtist artist)
     {
-        IVectorArtLibrary? Art() => flow.Mods.VectorArt.Value;
+        IVectorArtLibrary? Art() => flow.Stage.Mods.VectorArt.Value;
         return new LandPicturePanel(new LandPreview(new LandPictureWorker(artist.Draw)), new LandLegend(Art));
     }
 }

@@ -19,10 +19,10 @@ internal sealed class AccountPasswordInteraction(SettingsWindow window, Func<str
     private Task<PasswordChangeCode?>? _pending;
     private bool _signOutOnly;
 
-    public AccountPasswordInteraction(HudOverlayRenderer hud, MenuFlow flow)
+    public AccountPasswordInteraction(HudOverlayRenderer hud, RememberedSignIns signIns)
         : this(
             hud.SettingsWindow,
-            flow.SignIns.ChangePasswordAsync,
+            signIns.ChangePasswordAsync,
             (text, isError) => hud.Toasts.Push(text, isError ? NoticeTone.Warning : NoticeTone.Info))
     {
     }

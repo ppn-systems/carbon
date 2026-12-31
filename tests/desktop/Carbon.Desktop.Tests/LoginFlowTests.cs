@@ -268,7 +268,7 @@ public sealed class LoginFlowTests : IDisposable
                 (await first.RegisterAsync("127.0.0.1", tcpPort, username, password).ConfigureAwait(true)).Succeeded.Should().BeTrue();
 
                 // Login screen with "Remember me" ticked.
-                (await flow.SignIns.RememberAsync(username, flow.Target.SelectedServer).ConfigureAwait(true)).Should().BeTrue();
+                (await flow.Entrance.SignIns.RememberAsync(username, flow.Entrance.Target.SelectedServer).ConfigureAwait(true)).Should().BeTrue();
 
                 byte[] fileBytes = await File.ReadAllBytesAsync(this.AccountFile).ConfigureAwait(true);
                 string fileText = Encoding.UTF8.GetString(fileBytes);
@@ -294,7 +294,7 @@ public sealed class LoginFlowTests : IDisposable
                     Accounts = new FileRememberedAccountStore(this.AccountFile),
                     Servers = ServerDirectory.FromIni(null, "127.0.0.1", tcpPort),
                 }.Build();
-                await signOutFlow.SignIns.SignOutAsync(signOutFlow.ReturnToTitleAsync).ConfigureAwait(true);
+                await signOutFlow.Entrance.SignIns.SignOutAsync(signOutFlow.Entrance.ReturnToTitleAsync).ConfigureAwait(true);
                 File.Exists(this.AccountFile).Should().BeFalse();
                 AuthenticationOutcome replay = await first.LoginWithTokenAsync("127.0.0.1", tcpPort, remembered.Token).ConfigureAwait(true);
                 replay.Succeeded.Should().BeFalse("a logged-out token is revoked server-side and cannot be replayed");

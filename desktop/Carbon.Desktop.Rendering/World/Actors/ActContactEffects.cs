@@ -62,7 +62,7 @@ internal sealed class ActContactEffects(IVectorArtLibrary? art)
 
         // Turned earth is the ground's colour with soil in it, so it stands out from the grass it lies on.
         ColorRgba ground = art is not null && art.TryGetBiome((byte)world.Ground.PeekTile(x, y).Biome, out CompiledBiomeArt? biome)
-            ? biome.GroundColor
+            ? biome.Ground.Color
             : s_soil;
         return (ColorRgba.MixOpaque(ground, s_soil, 0.5f), ColorRgba.MixOpaque(s_soil, new ColorRgba(40, 26, 18, 255), 0.5f));
     }

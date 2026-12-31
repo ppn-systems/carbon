@@ -167,7 +167,6 @@ desktop/Carbon.Desktop/Gameplay/Targeting/PlayerTargetFrame.cs
 desktop/Carbon.Desktop/Gameplay/Trade/TraderSearch.cs
 desktop/Carbon.Desktop/Menu/EffectiveModAssets.cs
 desktop/Carbon.Desktop/Menu/HeroWorldEntry.cs
-desktop/Carbon.Desktop/Menu/Joining/JoinRunner.cs
 desktop/Carbon.Desktop/Menu/MenuFlow.cs
 desktop/Carbon.Desktop/Menu/ModPacks/ModChoiceStore.cs
 desktop/Carbon.Desktop/Menu/RememberedSignIns.cs

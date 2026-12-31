@@ -28,7 +28,7 @@ public sealed class MenuQualityTests
     {
         using MenuRecordStage stage = new(1280, 720, servers: 1, worlds: 1, forcedQuality: forced, motion: true);
         stage.Flow.Files.Settings.Settings.Display.GraphicsQuality = saved;
-        stage.Flow.GraphicsChip = chip;
+        stage.Flow.Stage.GraphicsChip = chip;
 
         MenuScene scene = stage.Open("servers");
         stage.Flow.Backdrop.Advance(0.1f, pointer: 1f);

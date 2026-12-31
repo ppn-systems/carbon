@@ -54,12 +54,12 @@ internal sealed class WorldLoadingScene : MenuScene
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _map = new ChunkMapPainter(world.Seed);
         _start = new LocalWorldStart(
-            flow.LocalWorld,
-            new LastPlayedMark(flow.Worlds, flow.Notice),
+            flow.Worlds.Host,
+            new LastPlayedMark(flow.Worlds.Store, flow.Entrance.Notice),
             flow.Session,
-            flow.Hero,
+            flow.Entrance.Hero,
             flow.Files.Heroes,
-            () => flow.Leaving,
+            () => flow.Entrance.Leaving,
             flow.Options.Paths.ResolveEffectiveModsDirectory);
     }
 
@@ -156,7 +156,7 @@ internal sealed class WorldLoadingScene : MenuScene
     {
         ColorRgba black = UiPalette.TextOutline;
         string heading = GameText.Get("world_loading.loading_terrain");
-        UiText.DrawCenteredText(spriteBatch, this.Flow.Ui.FontSet?.Heading ?? font, heading, in _titleRect, UiPalette.TextPrimary, black, 1f);
+        UiText.DrawCenteredText(spriteBatch, this.Flow.Stage.Ui.FontSet?.Heading ?? font, heading, in _titleRect, UiPalette.TextPrimary, black, 1f);
 
         int pct = Math.Clamp((int)MathF.Round(_bar.Value * 100f), 0, 100);
         string pctLabel = _percentText.Format("world_loading.percent", new TextArg("value", pct));
@@ -199,11 +199,11 @@ internal sealed class WorldLoadingScene : MenuScene
 
         if (_start.World is { } world)
         {
-            this.Flow.Target.PlayLocally(world);
+            this.Flow.Entrance.Target.PlayLocally(world);
         }
         else
         {
-            this.Flow.Target.LeaveLocalWorld();
+            this.Flow.Entrance.Target.LeaveLocalWorld();
         }
     }
 

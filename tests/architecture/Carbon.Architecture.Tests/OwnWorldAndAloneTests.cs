@@ -36,7 +36,7 @@ public sealed class OwnWorldAndAloneTests
         "Carbon.Desktop.Hud/Windows/Menus/SettingsWindow.cs",
         "Carbon.Desktop/Menu/DebugFactsSource.cs",
         "Carbon.Desktop/Gameplay/LocalWorldSettings.cs",
-        "Carbon.Desktop/Menu/MenuFlow.cs",
+        "Carbon.Desktop/Menu/PlayEntrance.cs",
         "Carbon.Desktop/Menu/RememberedSignIns.cs",
         "Carbon.Desktop/Scenes/InWorld/ScenePause.cs",
         "Carbon.Desktop/Scenes/InWorld/WorldExit.cs",

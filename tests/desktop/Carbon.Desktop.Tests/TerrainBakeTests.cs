@@ -68,9 +68,9 @@ public sealed class TerrainBakeTests
         foreach (BiomeKind biome in Enum.GetValues<BiomeKind>())
         {
             art.TryGetBiome((byte)biome, out CompiledBiomeArt? biomeArt).Should().BeTrue();
-            biomeArt!.Surface.Colors.Should().NotBeEmpty();
-            biomeArt.DecalLayers.Should().NotBeEmpty($"{biome} should scatter ground decals");
-            foreach (BiomeDecalLayer layer in biomeArt.DecalLayers)
+            biomeArt!.Ground.Surface.Colors.Should().NotBeEmpty();
+            biomeArt.Ground.DecalLayers.Should().NotBeEmpty($"{biome} should scatter ground decals");
+            foreach (BiomeDecalLayer layer in biomeArt.Ground.DecalLayers)
             {
                 foreach (BiomeDecalVariant variant in layer.Variants)
                 {

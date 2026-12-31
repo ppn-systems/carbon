@@ -39,7 +39,7 @@ internal static class SeamPlants
             return;
         }
 
-        foreach (BiomeDecalLayer layer in plants.DecalLayers)
+        foreach (BiomeDecalLayer layer in plants.Ground.DecalLayers)
         {
             if (layer.Field != BiomeDecalField.Flora || layer.Placement == BiomeDecalPlacement.Shore)
             {

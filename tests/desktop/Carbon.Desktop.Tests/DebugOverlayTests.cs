@@ -188,11 +188,11 @@ public sealed class DebugOverlayTests : IDisposable
     public void Take_TheSourceInAServerAndInItsOwnWorld_NamesTheServerOnlyThere()
     {
         using MenuFlow flow = new MenuFlowBuilder().Build();
-        DebugFactsSource source = new(flow);
+        DebugFactsSource source = new(flow.Session, flow.Entrance.Target, flow.Stage);
         DebugSample sample = new(60, 17, 10, 100, InWorld: false, GraphicsQuality.High);
 
         DebugFacts server = source.Take(sample);
-        flow.Target.PlayLocally(new LocalWorldEntry("w", "World", 1UL, default, default, "w", "w.db"));
+        flow.Entrance.Target.PlayLocally(new LocalWorldEntry("w", "World", 1UL, default, default, "w", "w.db"));
         DebugFacts own = source.Take(sample);
 
         _ = server.ServerAddress.Should().Be("127.0.0.1:7777");

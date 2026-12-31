@@ -93,7 +93,7 @@ public sealed partial class WorldGameplaySceneInputTests
         byte[] fresh = new byte[32];
         fresh[0] = 7;
         RememberTokenGrant grant = new(new Bytes32(fresh), ManualClock.DefaultStart.AddDays(30));
-        _flow.Accounts.LoadForServer("127.0.0.1", 7777).Returns(saved);
+        _flow.Servers.Accounts.LoadForServer("127.0.0.1", 7777).Returns(saved);
         this.AnswerPasswordChange(new PasswordChangeOutcome(PasswordChangeCode.Ok, grant));
         this.OpenAccountPage();
 
@@ -101,7 +101,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.PressAndSettle(Key.Enter);
 
         _ = _session.Received(1).ChangePasswordAsync("old-secret", "new-secret", "kestrel", Arg.Any<CancellationToken>());
-        _flow.Accounts.Received(1).Save(saved with { Token = grant.Token, ExpiresAtUtc = grant.ExpiresAtUtc });
+        _flow.Servers.Accounts.Received(1).Save(saved with { Token = grant.Token, ExpiresAtUtc = grant.ExpiresAtUtc });
     }
 
     [Fact]

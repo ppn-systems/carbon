@@ -37,9 +37,9 @@ internal sealed class StartScene : MenuScene
     public StartScene(MenuFlow flow)
         : base(nameof(StartScene), flow, "start")
     {
-        _buttons = new TitleButtons(flow.Audio, new TitleHeroChip(new HeroFace(flow)));
+        _buttons = new TitleButtons(flow.Stage.Audio, new TitleHeroChip(new HeroFace(flow.Files, flow.Stage.Mods, () => flow.Races)));
         _auto = new TitleAutoStart(flow.Options.Server.AutoLogin, () => flow.Session.InitializeAsync(), this.TryStartCapture, this.EnterWorld);
-        _title = new TitlePainter(flow.Splash);
+        _title = new TitlePainter(flow.Stage.Splash);
     }
 
     /// <summary>Gets the button with keyboard focus (tests read this).</summary>
@@ -55,7 +55,7 @@ internal sealed class StartScene : MenuScene
     internal UnsavedWorldDialog? UnsavedNotice => _unsaved;
 
     /// <summary>Gets the active localized splash subtitle for tests.</summary>
-    internal string ActiveSplashText => this.Flow.Splash.Resolve();
+    internal string ActiveSplashText => this.Flow.Stage.Splash.Resolve();
 
     /// <inheritdoc/>
     protected override MenuShape Shape => MenuShape.Free();
@@ -71,7 +71,7 @@ internal sealed class StartScene : MenuScene
         ArgumentNullException.ThrowIfNull(context);
         base.Enter(context);
         _buttons.Relabel();
-        if (this.Flow.TakeUnsavedWorld() is { } stop)
+        if (this.Flow.Worlds.TakeUnsavedWorld() is { } stop)
         {
             _unsaved = new UnsavedWorldDialog(stop);
         }
@@ -200,7 +200,7 @@ internal sealed class StartScene : MenuScene
     {
         if (_unsaved is { } unsaved)
         {
-            unsaved.DrawTexts(spriteBatch, font, this.Flow.Ui.FontSet?.Heading ?? font);
+            unsaved.DrawTexts(spriteBatch, font, this.Flow.Stage.Ui.FontSet?.Heading ?? font);
             return;
         }
 
@@ -216,7 +216,7 @@ internal sealed class StartScene : MenuScene
             _title.Draw(
                 spriteBatch,
                 skin,
-                this.Flow.Ui.FontSet?.Wordmark ?? font,
+                this.Flow.Stage.Ui.FontSet?.Wordmark ?? font,
                 font,
                 canvas,
                 this.Arrival.Name,
@@ -229,7 +229,7 @@ internal sealed class StartScene : MenuScene
     private bool TryStartCapture(out Func<GameScene>? scene)
     {
         scene = null;
-        return this.Flow.Capture is { } capture && capture.TryStartCaptureScene(this.Flow, out scene);
+        return this.Flow.Stage.Capture is { } capture && capture.TryStartCaptureScene(this.Flow, out scene);
     }
 
     private void EnterWorld(SceneContext context)

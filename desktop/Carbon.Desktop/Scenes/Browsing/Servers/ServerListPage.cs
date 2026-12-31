@@ -45,9 +45,9 @@ internal sealed class ServerListPage : IMenuPage
         _browser = browser;
         _entry = entry;
         _status = status;
-        _view = new MenuListView(VisibleRows, RowHeight, RowPitch, flow.Audio);
+        _view = new MenuListView(VisibleRows, RowHeight, RowPitch, flow.Stage.Audio);
         _footer = new ServerFooter(
-            flow.Audio, () => ServerBrowser.MayChange(_browser.Selected), () => _browser.MayJoin(_browser.Selected));
+            flow.Stage.Audio, () => ServerBrowser.MayChange(_browser.Selected), () => _browser.MayJoin(_browser.Selected));
         _focus = new ServerListFocus(browser, _view, _footer.Ring);
         _focus.Sync();
     }
@@ -83,7 +83,7 @@ internal sealed class ServerListPage : IMenuPage
     public MenuStep Update(in MenuFrame frame)
     {
         MenuButtonRing<ServerStop> ring = _footer.Ring;
-        if (_view.UpdateQuestion(in frame, _flow.Ui.CanvasWidth, _flow.Ui.CanvasHeight, this.ReducedMotion, out MenuFormAction answer))
+        if (_view.UpdateQuestion(in frame, _flow.Stage.Ui.CanvasWidth, _flow.Stage.Ui.CanvasHeight, this.ReducedMotion, out MenuFormAction answer))
         {
             this.Answer(answer);
             return default;

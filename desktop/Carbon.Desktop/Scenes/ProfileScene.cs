@@ -22,9 +22,9 @@ internal sealed class ProfileScene : MenuPageScene
         _page = new ProfilePage(
             flow.Files.Heroes,
             races ?? flow.Races,
-            flow.Mods.VectorArt,
+            flow.Stage.Mods.VectorArt,
             flow.Options.View.MenuMotion,
-            flow.Audio,
+            flow.Stage.Audio,
             returnFactory ?? (() => new StartScene(this.Flow)));
     }
 

@@ -21,7 +21,6 @@ using Carbon.Desktop.Rendering.World.Actors.Poses;
 using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Desktop.Rendering.World.Festivals;
 using Carbon.Desktop.Rendering.World.Fishing;
-using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.Rendering.World.Shots;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation.Poses;
@@ -38,14 +37,17 @@ using Carbon.Maps.Hydrology;
 
 namespace Carbon.Desktop.Rendering.World.Actors;
 
-/// <summary>Draws one replicated entity: another player, a villager, a monster, a pet, a shot or ground loot (SRP).</summary>
-internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimator motion, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, LootDropTracker loot, MountChoreography mounts, BoatChoreography boats, ActContactEffects acts, MonsterSpectacle spectacle)
+/// <summary>Draws one replicated entity that is not loot: another player, a villager, a monster, a pet or a shot.</summary>
+internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimator motion, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, PlayerCarriers carriers, ActContactEffects acts, MonsterSpectacle spectacle)
 {
     private readonly HeldTip _rodTip = new();
     private readonly HeadSeat _headSeat = new(FestivalHat.BrimShare);
 
     /// <summary>Gets where the head of the last figure drawn carries a hat, or <see langword="null"/>.</summary>
     public Vector2? HeadSeat => _headSeat.Position;
+
+    /// <summary>Forgets the head of the figure drawn before, for what is drawn by another.</summary>
+    public void ForgetHeadSeat() => _headSeat.Clear();
 
     public void Draw(
         GeometryBatch batch,
@@ -63,12 +65,6 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
         if (remote.Kind == EntityKind.Projectile)
         {
             ProjectileRenderer.Draw(batch, in remote, lights, animTime, new ShotSettings(plain, feel.ReduceFlashes, feel.ReduceMotion));
-            return;
-        }
-
-        if (remote.Kind == EntityKind.LootDrop)
-        {
-            this.DrawLoot(batch, world, in remote, lights, feel, plain, animTime);
             return;
         }
 
@@ -107,29 +103,18 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
         dir8 = body.Facing(dir8);
         bool suppressWade = footing.ClearOfWater;
         WaterFeel water = new(feel.ReduceMotion, feel.ReduceFlashes, plain);
-        MountScene mounted = default;
+        Carriage carriage = default;
         if (remote.Kind == EntityKind.Player)
         {
             RiderMoment rider = new(remote.NetworkId, footing.Mount, footPos + jumpOffset, dir8, remote.Velocity, attacking, remote.VisualEffects, (remote.MaxHealth <= 0f || remote.CurrentHealth > 0f) && footing.CanGetOnOrOff);
-            mounted = mounts.Prepare(in rider, feel, batch.MinLineThickness > 0f, animTime);
-        }
-
-        BoatScene boat = default;
-        if (remote.Kind == EntityKind.Player)
-        {
             BoatSailor sailor = new(remote.NetworkId, footing.Boat, footPos, dir8, remote.Velocity);
-            boat = boats.Prepare(in sailor, feel, batch.MinLineThickness > 0f, animTime);
+            carriage = carriers.Prepare(in rider, in sailor, feel, batch.MinLineThickness > 0f, animTime);
         }
 
+        MountScene mounted = carriage.Mounted;
+        BoatScene boat = carriage.Boat;
         Vector2 stand = boat.Boat is not null ? boat.SailorFoot : footPos;
-        if (mounted.Mount is not null)
-        {
-            MountPresenter.DrawBehind(batch, in mounted);
-        }
-        else if (boat.Boat is not null)
-        {
-            BoatPresenter.DrawBehind(batch, in boat, world.ChunkWorld);
-        }
+        PlayerCarriers.DrawBehind(batch, in carriage, world.ChunkWorld);
 
         if (mounted.Mount is null && !boat.ShowsHull && wade.IsWading && !suppressWade)
         {
@@ -313,8 +298,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
                     spectacle.Draw(batch, remote.NetworkId, ArrivalLayer.Front);
                 }
 
-                BoatPresenter.DrawFront(batch, in boat, world.ChunkWorld);
-                MountPresenter.DrawFront(batch, in mounted);
+                PlayerCarriers.DrawFront(batch, in carriage, world.ChunkWorld);
 
                 if (!remoteDead && !arriving)
                 {
@@ -395,19 +379,4 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
     // A dead player lies where they fell until they respawn (ADR-031).
     internal static bool IsDead(in RemoteEntityView remote) =>
         remote.Kind == EntityKind.Player && remote.MaxHealth > 0f && remote.CurrentHealth <= 0f;
-
-    // The item, its beam and what glints around it; the marks under it are on the ground already.
-    private void DrawLoot(GeometryBatch batch, IWorldReadModel world, in RemoteEntityView remote, List<PointLight> lights, ImpactFeelOptions feel, bool plain, float animTime)
-    {
-        LootLook look = LootLook.Of(world.Items.Rules, in remote, loot, animTime, feel, plain);
-        LootDropRenderer.Draw(batch, art, in remote, in look);
-
-        // A rare beam lights the ground around it at night.
-        (float _, float height) = LootDropRenderer.BeamOf(look.Rarity);
-        if (height > 0f && !remote.IsLootLocked && look.Pose.Beam > 0f)
-        {
-            ColorRgba glow = RarityPalette.Of(look.Rarity);
-            lights.Add(new PointLight(remote.Position + new Vector2(0f, -height * 0.25f), height * 1.6f * look.Pose.Beam, glow, 0.35f));
-        }
-    }
 }

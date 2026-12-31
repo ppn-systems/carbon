@@ -84,7 +84,7 @@ internal sealed class PavingDriftBaker(ChunkGroundSampler ground)
         if (art is not null && art.TryGetBiome((byte)biome, out CompiledBiomeArt? land))
         {
             light = Vector3.Zero;
-            foreach (Vector3 colour in land.Surface.Colors)
+            foreach (Vector3 colour in land.Ground.Surface.Colors)
             {
                 light = colour.X + colour.Y + colour.Z > light.X + light.Y + light.Z ? colour : light;
             }

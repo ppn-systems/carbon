@@ -249,17 +249,17 @@ public sealed class HudUiScaleTests : IDisposable
             Servers = ServerDirectory.FromIni(null, "127.0.0.1", 7777),
         }.Build();
         int bakes = 0;
-        flow.Ui.EnsureFonts(() => new ScaledFontCache(scale =>
+        flow.Stage.Ui.EnsureFonts(() => new ScaledFontCache(scale =>
         {
             bakes++;
             return FakeFont(scale);
         }));
-        flow.Ui.Resize(1920, 1080);
-        _ = flow.Ui.Font;
+        flow.Stage.Ui.Resize(1920, 1080);
+        _ = flow.Stage.Ui.Font;
 
-        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), new HudUiState(), flow.Ui);
-        hud.UiScale.Should().BeSameAs(flow.Ui, "the world's HUD draws with the menus' scale");
-        flow.Ui.EnsureFonts(() => throw new InvalidOperationException("a second font cache"));
+        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), new HudUiState(), flow.Stage.Ui);
+        hud.UiScale.Should().BeSameAs(flow.Stage.Ui, "the world's HUD draws with the menus' scale");
+        flow.Stage.Ui.EnsureFonts(() => throw new InvalidOperationException("a second font cache"));
         _ = hud.UiScale.Font;
 
         bakes.Should().Be(1, "entering the world never re-bakes the font");

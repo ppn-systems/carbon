@@ -48,7 +48,7 @@ internal sealed class ServerFormPage : IMenuPage
         _entry = entry;
         _status = status;
         _ring = new MenuButtonRing<Stop>(
-            flow.Audio,
+            flow.Stage.Audio,
             new(Stop.Name, Show: focused => _nameField.IsFocused = focused && !_entry.IsDirect, Available: () => !_entry.IsDirect),
             new(Stop.Address, Show: focused => _addressField.IsFocused = focused),
             new(Stop.Confirm, _confirm),
