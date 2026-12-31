@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Common.Labels;
@@ -74,11 +74,11 @@ public sealed class LuckyWheelWindow : HudWindow
     }
 
     /// <summary>Opens the window at the Fortune Teller and primes its spin result serial (ADR-082).</summary>
-    public void Open(IWorldReadModel world, ulong npcNetworkId)
+    public void Open(ILuckyWheelSession luckyWheel, ulong npcNetworkId)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(luckyWheel);
         this.Show(npcNetworkId);
-        _widget.OnOpened(world.LuckyWheel);
+        _widget.OnOpened(luckyWheel);
     }
 
     /// <summary>Closes every window and shows the wheel of <paramref name="npcNetworkId"/> as it is.</summary>

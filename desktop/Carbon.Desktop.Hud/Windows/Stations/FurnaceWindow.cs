@@ -58,7 +58,7 @@ public sealed class FurnaceWindow : HudServerWindow<FurnaceView>
     {
         if (this.Content is FurnaceView furnace)
         {
-            _gestures.Handle(session, furnace, in input);
+            _gestures.Handle(session, session.Smelting, furnace, in input);
         }
     }
 

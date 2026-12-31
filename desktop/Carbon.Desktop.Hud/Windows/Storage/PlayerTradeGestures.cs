@@ -2,8 +2,8 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Audio;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Economy;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Economy.PlayerTrade;
 using Carbon.Desktop.Hud.Elements;
@@ -28,7 +28,7 @@ internal sealed class PlayerTradeGestures(PlayerTradeWindow window, HudUiState s
 
     /// <summary>Handles a press on <paramref name="current"/>, the trade the window holds.</summary>
     /// <returns><see langword="true"/> when the press cancelled the trade and closed the window.</returns>
-    public bool Handle(IWorldSession session, PlayerTradeView current, in HudWindowInput input)
+    public bool Handle(IWorldEconomyView economy, IWorldInventoryView inventory, IPlayerTradeSession playerTrade, PlayerTradeView current, in HudWindowInput input)
     {
         if (!(input.LeftPressed || input.RightPressed))
         {
@@ -43,27 +43,27 @@ internal sealed class PlayerTradeGestures(PlayerTradeWindow window, HudUiState s
         switch (target)
         {
             case PlayerTradeTarget.Cancel when !right:
-                _ = session.PlayerTrade.TryCancel(trade);
+                _ = playerTrade.TryCancel(trade);
                 window.Show(null);
                 return true;
             case PlayerTradeTarget.Lock when !right && lockPause.TakesPress():
-                _ = trade.MyLocked ? session.PlayerTrade.TryUnlock(trade) : session.PlayerTrade.TryLock(trade);
+                _ = trade.MyLocked ? playerTrade.TryUnlock(trade) : playerTrade.TryLock(trade);
                 voice(PlayerTradeSfxCue.Button);
                 break;
             case PlayerTradeTarget.Confirm when !right && trade.CanConfirm(state.FrameTime):
-                _ = session.PlayerTrade.TryConfirm(trade);
+                _ = playerTrade.TryConfirm(trade);
                 voice(PlayerTradeSfxCue.Button);
                 break;
             case PlayerTradeTarget.Bag when !trade.MyLocked:
                 // Not "||": the draft takes the click also when the start already changed the offer.
-                this.Offer(session, trade, this.Start(session, trade) | _draft.TryPut(index, units));
+                this.Offer(playerTrade, trade, this.Start(economy, inventory, trade) | _draft.TryPut(index, units));
                 break;
             case PlayerTradeTarget.MyOffer when !trade.MyLocked && index < trade.MyLines.Count:
                 // The click names a line of the window; the offer on its way may already have moved or dropped it.
-                this.Offer(session, trade, this.Start(session, trade) | _draft.TryTake(trade.MyLines[index].BagSlot, units));
+                this.Offer(playerTrade, trade, this.Start(economy, inventory, trade) | _draft.TryTake(trade.MyLines[index].BagSlot, units));
                 break;
             case PlayerTradeTarget.GoldChip when !trade.MyLocked:
-                this.Offer(session, trade, this.Start(session, trade) | this.Chip(index, right));
+                this.Offer(playerTrade, trade, this.Start(economy, inventory, trade) | this.Chip(index, right));
                 break;
             case PlayerTradeTarget.None:
             case PlayerTradeTarget.TheirOffer:
@@ -81,12 +81,12 @@ internal sealed class PlayerTradeGestures(PlayerTradeWindow window, HudUiState s
     }
 
     // Starts the draft from the offer as it will be; true when the bag or purse no longer covers all of it.
-    private bool Start(IWorldSession session, PlayerTradeView trade)
+    private bool Start(IWorldEconomyView economy, IWorldInventoryView inventory, PlayerTradeView trade)
     {
         Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        session.CopyInventorySlots(bag);
+        inventory.CopyInventorySlots(bag);
         ReadOnlySpan<PlayerTradeLine> lines = _inFlight.Expected(trade, out long gold);
-        return _draft.Start(bag, session.LocalPlayerGold, gold, lines);
+        return _draft.Start(bag, economy.LocalPlayerGold, gold, lines);
     }
 
     // The chip after the steps clears.
@@ -96,9 +96,9 @@ internal sealed class PlayerTradeGestures(PlayerTradeWindow window, HudUiState s
         return chip >= steps.Length ? _draft.TryClearGold() : _draft.TryAddGold(subtract ? -steps[chip] : steps[chip]);
     }
 
-    private void Offer(IWorldSession session, PlayerTradeView trade, bool changed)
+    private void Offer(IPlayerTradeSession playerTrade, PlayerTradeView trade, bool changed)
     {
-        if (changed && session.PlayerTrade.TrySetOffer(trade, _draft.Gold, _draft.Lines))
+        if (changed && playerTrade.TrySetOffer(trade, _draft.Gold, _draft.Lines))
         {
             _inFlight.Sent(trade, _draft.Gold, _draft.Lines);
         }

@@ -7,6 +7,7 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Common.Toasts;
@@ -196,7 +197,7 @@ public sealed class MailWindow : HudServerWindow<MailContents>
     }
 
     // No empty place of the bag or the parcel, and no Send without a recipient.
-    private void CollectLetter(HudFocusTargets targets, IWorldSession world, in MailLayout layout)
+    private void CollectLetter(HudFocusTargets targets, IWorldInventoryView world, in MailLayout layout)
     {
         targets.Add(layout.Recipient);
         targets.Add(layout.Message);

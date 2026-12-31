@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
@@ -44,7 +45,7 @@ public sealed class InventoryTab : HudPlayerTab, IInventoryHand
     /// <summary>Puts a carried stack back without a request.</summary>
     internal void PutDown() => _input.Drag.PutDown();
 
-    internal void HandleInput(IWorldSession session, in HudWindowInput input) => _input.Handle(session, in input);
+    internal void HandleInput(IWorldCombatView combat, IWorldInventoryView inventory, IBagRequests bag, IChestSession storage, in HudWindowInput input) => _input.Handle(combat, inventory, bag, storage, in input);
 
     internal void CloseWindow() => this.Window!.Registry.Close(this.Window);
 
@@ -59,11 +60,13 @@ public sealed class InventoryTab : HudPlayerTab, IInventoryHand
     internal bool TryHitSlot(Vector2 mouse, int width, int height, out ushort slot) => _widget.TryHitTestSlot(mouse, width, height, out slot);
 
     /// <summary>Takes a number key over the bag or the catalog, the point in window pixels; returns whether it was used.</summary>
-    public bool TryTakeNumberKey(IWorldSession session, byte hotbarIndex, bool shift, Vector2 mouseScreen, int windowWidth, int windowHeight)
+    public bool TryTakeNumberKey(IWorldCombatView combat, IWorldInventoryView inventory, IBagRequests bag, byte hotbarIndex, bool shift, Vector2 mouseScreen, int windowWidth, int windowHeight)
     {
-        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(inventory);
+        ArgumentNullException.ThrowIfNull(bag);
         (Vector2 mouse, int width, int height) = _surface.ToCanvas(mouseScreen, windowWidth, windowHeight);
-        return _surface.State.IsVisible && _input.TryTakeNumberKey(session, hotbarIndex, shift, mouse, width, height);
+        return _surface.State.IsVisible && _input.TryTakeNumberKey(combat, inventory, bag, hotbarIndex, shift, mouse, width, height);
     }
 
     /// <summary>Gets or sets the bag slot carried by the cursor, or <c>-1</c>.</summary>
@@ -181,7 +184,7 @@ public sealed class InventoryTab : HudPlayerTab, IInventoryHand
 
     /// <summary>Hit-tests a catalog item in the Creative Catalog grid (ADR-078).</summary>
     internal bool TryHitTestCreativeCatalogItem(
-        IWorldReadModel world,
+        IWorldInventoryView world,
         Vector2 mouse,
         int width,
         int height,

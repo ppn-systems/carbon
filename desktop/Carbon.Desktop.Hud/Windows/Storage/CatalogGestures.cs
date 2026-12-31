@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Inventory.Bags;
 using Carbon.Desktop.Hud.Inventory.Catalog;
@@ -16,14 +16,14 @@ internal sealed class CatalogGestures(InventoryTab tab, BagDrag bag, BagRequests
     private CreativeCatalogState Catalog => tab.Creative;
 
     /// <summary>Puts the catalog item under the point into a hotbar slot, the point in canvas units; returns whether one was there.</summary>
-    public bool TryBindToHotbar(IWorldSession session, byte hotbarIndex, bool shift, Vector2 mouse, int width, int height)
+    public bool TryBindToHotbar(IWorldInventoryView inventory, IBagRequests bagFeature, byte hotbarIndex, bool shift, Vector2 mouse, int width, int height)
     {
-        if (!tab.TryHitTestCreativeCatalogItem(session, mouse, width, height, out ushort itemId, out int maxStack))
+        if (!tab.TryHitTestCreativeCatalogItem(inventory, mouse, width, height, out ushort itemId, out int maxStack))
         {
             return false;
         }
 
-        _ = session.Bag.TryCreativeSetSlot(
+        _ = bagFeature.TryCreativeSetSlot(
             itemId,
             (ushort)Math.Clamp(shift ? maxStack : 1, 1, ushort.MaxValue),
             hotbarIndex);
@@ -32,7 +32,7 @@ internal sealed class CatalogGestures(InventoryTab tab, BagDrag bag, BagRequests
 
     /// <summary>Gives the catalog this frame's presses.</summary>
     /// <returns><see langword="true"/> when the frame is used up, so the bag under the catalog takes nothing of it.</returns>
-    public bool TryHandle(IWorldSession session, in HudWindowInput input)
+    public bool TryHandle(IWorldInventoryView inventory, IBagRequests bagFeature, in HudWindowInput input)
     {
         Vector2 mouse = input.Mouse;
         int width = input.ViewportWidth;
@@ -42,7 +42,7 @@ internal sealed class CatalogGestures(InventoryTab tab, BagDrag bag, BagRequests
             return true;
         }
 
-        if (input.LeftPressed && (this.TryChangeTab(mouse, width, height) || this.TryDestroy(session, in input)))
+        if (input.LeftPressed && (this.TryChangeTab(mouse, width, height) || this.TryDestroy(inventory, bagFeature, in input)))
         {
             return true;
         }
@@ -55,13 +55,13 @@ internal sealed class CatalogGestures(InventoryTab tab, BagDrag bag, BagRequests
                 return true;
             }
 
-            if (this.TryPressItem(session, in input))
+            if (this.TryPressItem(inventory, bagFeature, in input))
             {
                 return true;
             }
         }
 
-        return this.TryPlaceCarried(session, in input);
+        return this.TryPlaceCarried(bagFeature, in input);
     }
 
     private bool TryChangeTab(Vector2 mouse, int width, int height)
@@ -79,7 +79,7 @@ internal sealed class CatalogGestures(InventoryTab tab, BagDrag bag, BagRequests
     }
 
     // The destroy slot takes the carried bag stack or catalog item; empty handed, Shift clears the bag.
-    private bool TryDestroy(IWorldSession session, in HudWindowInput input)
+    private bool TryDestroy(IWorldInventoryView inventory, IBagRequests bagFeature, in HudWindowInput input)
     {
         if (!tab.TryHitTestCreativeTrashButton(input.Mouse, input.ViewportWidth, input.ViewportHeight))
         {
@@ -88,7 +88,7 @@ internal sealed class CatalogGestures(InventoryTab tab, BagDrag bag, BagRequests
 
         if (tab.CarriedSlot >= 0)
         {
-            this.DestroyCarriedStack(session);
+            this.DestroyCarriedStack(inventory, bagFeature);
         }
         else if (this.Catalog.CarriedItemId != 0)
         {
@@ -96,17 +96,17 @@ internal sealed class CatalogGestures(InventoryTab tab, BagDrag bag, BagRequests
         }
         else if (input.Shift)
         {
-            requests.Clear(session, session.Bag);
+            requests.Clear(inventory, bagFeature);
         }
 
         return true;
     }
 
-    private void DestroyCarriedStack(IWorldSession session)
+    private void DestroyCarriedStack(IWorldInventoryView inventory, IBagRequests bagFeature)
     {
         ushort slot = (ushort)tab.CarriedSlot;
         bag.PutDown();
-        requests.Destroy(session, session.Bag, slot);
+        requests.Destroy(inventory, bagFeature, slot);
     }
 
     private bool TrySearch(Vector2 mouse, int width, int height)
@@ -127,17 +127,17 @@ internal sealed class CatalogGestures(InventoryTab tab, BagDrag bag, BagRequests
         return true;
     }
 
-    private bool TryPressItem(IWorldSession session, in HudWindowInput input)
+    private bool TryPressItem(IWorldInventoryView inventory, IBagRequests bagFeature, in HudWindowInput input)
     {
         if (!(input.LeftPressed || input.RightPressed) ||
-            !tab.TryHitTestCreativeCatalogItem(session, input.Mouse, input.ViewportWidth, input.ViewportHeight, out ushort itemId, out int maxStack))
+            !tab.TryHitTestCreativeCatalogItem(inventory, input.Mouse, input.ViewportWidth, input.ViewportHeight, out ushort itemId, out int maxStack))
         {
             return false;
         }
 
         if (input.LeftPressed)
         {
-            this.TakeItem(session, itemId, maxStack, input.Shift);
+            this.TakeItem(inventory, bagFeature, itemId, maxStack, input.Shift);
         }
         else if (this.Catalog.CarriedItemId != 0)
         {
@@ -145,21 +145,21 @@ internal sealed class CatalogGestures(InventoryTab tab, BagDrag bag, BagRequests
         }
         else
         {
-            _ = session.Bag.TryCreativeAdd(itemId, 1);
+            _ = bagFeature.TryCreativeAdd(itemId, 1);
         }
 
         return true;
     }
 
-    private void TakeItem(IWorldSession session, ushort itemId, int maxStack, bool shift)
+    private void TakeItem(IWorldInventoryView inventory, IBagRequests bagFeature, ushort itemId, int maxStack, bool shift)
     {
         if (tab.CarriedSlot >= 0)
         {
-            this.DestroyCarriedStack(session);
+            this.DestroyCarriedStack(inventory, bagFeature);
         }
         else if (shift)
         {
-            _ = session.Bag.TryCreativeAdd(itemId, (ushort)Math.Clamp(maxStack, 1, ushort.MaxValue));
+            _ = bagFeature.TryCreativeAdd(itemId, (ushort)Math.Clamp(maxStack, 1, ushort.MaxValue));
             this.Catalog.ClearCarried();
         }
         else if (this.Catalog.CarriedItemId == 0)
@@ -179,7 +179,7 @@ internal sealed class CatalogGestures(InventoryTab tab, BagDrag bag, BagRequests
     }
 
     // What is carried from the catalog: left puts the stack in a slot or lets it go beside the window, right puts one.
-    private bool TryPlaceCarried(IWorldSession session, in HudWindowInput input)
+    private bool TryPlaceCarried(IBagRequests bagFeature, in HudWindowInput input)
     {
         if (this.Catalog.CarriedItemId == 0 || !(input.LeftPressed || input.RightPressed))
         {
@@ -189,7 +189,7 @@ internal sealed class CatalogGestures(InventoryTab tab, BagDrag bag, BagRequests
         if (tab.TryHitSlot(input.Mouse, input.ViewportWidth, input.ViewportHeight, out ushort slot))
         {
             ushort quantity = input.LeftPressed ? this.Catalog.CarriedQuantity : (ushort)1;
-            _ = session.Bag.TryCreativeSetSlot(this.Catalog.CarriedItemId, quantity, slot);
+            _ = bagFeature.TryCreativeSetSlot(this.Catalog.CarriedItemId, quantity, slot);
             if (input.LeftPressed && !input.Shift)
             {
                 this.Catalog.ClearCarried();

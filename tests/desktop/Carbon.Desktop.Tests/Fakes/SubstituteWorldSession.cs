@@ -59,11 +59,11 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
     global::Carbon.Desktop.Abstractions.World.Activities.Runs.IQuestSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.Quests => new RecordingQuests(this);
 
-    global::Carbon.Desktop.Abstractions.World.Activities.IPetSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.Pets => this.Inner.Pets;
+    public global::Carbon.Desktop.Abstractions.World.Activities.IPetSession Pets => this.Inner.Pets;
 
     global::Carbon.Desktop.Abstractions.World.Activities.ICodexSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.Codex => this.Inner.Codex;
 
-    global::Carbon.Desktop.Abstractions.World.Activities.Runs.IBountySession global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.Bounties => this.Inner.Bounties;
+    public global::Carbon.Desktop.Abstractions.World.Activities.Runs.IBountySession Bounties => this.Inner.Bounties;
 
     global::Carbon.Desktop.Abstractions.World.Activities.IAchievementSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.Achievements => this.Inner.Achievements;
 

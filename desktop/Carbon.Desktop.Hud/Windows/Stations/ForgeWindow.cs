@@ -46,7 +46,7 @@ public sealed class ForgeWindow : HudWindow
     public bool IsPreview { get; set; }
 
     /// <summary>Closes the window, or opens it with a station in reach (the forge key).</summary>
-    public void Toggle(IWorldSession session)
+    public void Toggle(IWorldEconomyView session)
     {
         if (this.IsOpen)
         {
@@ -64,7 +64,7 @@ public sealed class ForgeWindow : HudWindow
     /// Opens the window in the place of any other (ADR-024), or says why not: it needs a forge station in reach, as the
     /// server's enhance command does.
     /// </summary>
-    public bool TryOpen(IWorldSession session)
+    public bool TryOpen(IWorldEconomyView session)
     {
         ArgumentNullException.ThrowIfNull(session);
         if (!session.IsNearForgeStation())
@@ -118,7 +118,7 @@ public sealed class ForgeWindow : HudWindow
     public void PickEnchantScroll(int choice) => _widget.Enchanting.Pick(choice);
 
     /// <summary>Resolves the selected upgradable gear slot.</summary>
-    public int ResolveTargetSlot(IWorldReadModel world)
+    public int ResolveTargetSlot(IWorldInventoryView world)
     {
         ArgumentNullException.ThrowIfNull(world);
         return _widget.ResolveTargetSlot(world);

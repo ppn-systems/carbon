@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Economy.Stations;
 using Carbon.Desktop.Hud.Windows.PlayerTabs;
 using Carbon.Desktop.Hud.Windows.Stations;
@@ -64,7 +65,7 @@ internal sealed class StationScreenSwitcher
     }
 
     // The item code the shown window holds, or 0.
-    private uint ChosenItem(StationScreen shown, IWorldSession session)
+    private uint ChosenItem(StationScreen shown, IWorldInventoryView session)
     {
         if (shown == StationScreen.Craft)
         {

@@ -4,8 +4,8 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Social.GuildVault.C2S;
 using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Economy.Storage;
 using Carbon.Desktop.Hud.Inventory.Bags;
@@ -29,7 +29,7 @@ internal sealed class GuildVaultGestures(GuildVaultWindow window, TimeProvider t
 
     private GuildVaultViewState View => window.View;
 
-    public void Handle(IWorldSession session, GuildVaultContents vault, in HudWindowInput input)
+    public void Handle(IWorldInventoryView inventory, ISocialSession social, GuildVaultContents vault, in HudWindowInput input)
     {
         Vector2 mouse = input.Mouse;
         GuildVaultLayout layout = GuildVaultLayout.For(input.ViewportWidth, input.ViewportHeight);
@@ -45,10 +45,10 @@ internal sealed class GuildVaultGestures(GuildVaultWindow window, TimeProvider t
         if (input.RightPressed)
         {
             this.Reset();
-            if (target == GuildVaultTarget.BagSlot && BagSlots.Read(session, index) is { IsEmpty: false } stack)
+            if (target == GuildVaultTarget.BagSlot && BagSlots.Read(inventory, index) is { IsEmpty: false } stack)
             {
                 int quantity = input.Shift ? Math.Min(ushort.MaxValue, (stack.Quantity + 1) / 2) : 1;
-                _ = session.Social.Vault.TryDeposit(DepositInGuildVault.AnyVaultSlot, (ushort)index, (ushort)stack.ItemId, (ushort)quantity);
+                _ = social.Vault.TryDeposit(DepositInGuildVault.AnyVaultSlot, (ushort)index, (ushort)stack.ItemId, (ushort)quantity);
             }
 
             return;
@@ -56,7 +56,7 @@ internal sealed class GuildVaultGestures(GuildVaultWindow window, TimeProvider t
 
         if (input.LeftPressed)
         {
-            this.Press(session, vault, target, index, mouse, layout);
+            this.Press(inventory, social, vault, target, index, mouse, layout);
             return;
         }
 
@@ -75,11 +75,11 @@ internal sealed class GuildVaultGestures(GuildVaultWindow window, TimeProvider t
 
         if (released)
         {
-            this.Release(session, vault, target, index);
+            this.Release(inventory, social, vault, target, index);
         }
     }
 
-    private void Press(IWorldSession session, GuildVaultContents vault, GuildVaultTarget target, int index, Vector2 mouse, GuildVaultLayout layout)
+    private void Press(IWorldInventoryView inventory, ISocialSession social, GuildVaultContents vault, GuildVaultTarget target, int index, Vector2 mouse, GuildVaultLayout layout)
     {
         int confirming = this.View.ConfirmDonate;
         this.View.ConfirmDonate = -1;
@@ -115,14 +115,14 @@ internal sealed class GuildVaultGestures(GuildVaultWindow window, TimeProvider t
 
             if (_donate.Press((index, gold), time.GetElapsedTime(0).TotalSeconds))
             {
-                _ = session.Social.Vault.TryDonate(gold);
+                _ = social.Vault.TryDonate(gold);
             }
             else
             {
                 this.View.ConfirmDonate = index;
             }
         }
-        else if (target == GuildVaultTarget.BagSlot && !BagSlots.Read(session, index).IsEmpty)
+        else if (target == GuildVaultTarget.BagSlot && !BagSlots.Read(inventory, index).IsEmpty)
         {
             _pressedBagSlot = index;
             _pressedAt = mouse;
@@ -146,7 +146,7 @@ internal sealed class GuildVaultGestures(GuildVaultWindow window, TimeProvider t
         return taken;
     }
 
-    private void Release(IWorldSession session, GuildVaultContents vault, GuildVaultTarget target, int index)
+    private void Release(IWorldInventoryView inventory, ISocialSession social, GuildVaultContents vault, GuildVaultTarget target, int index)
     {
         int fromBag = _pressedBagSlot;
         int fromVault = _pressedVaultSlot;
@@ -154,15 +154,15 @@ internal sealed class GuildVaultGestures(GuildVaultWindow window, TimeProvider t
         this.Reset();
 
         // A click moves the stack to the other side; a drag also picks the slot it lands in.
-        if (fromBag >= 0 && BagSlots.Read(session, fromBag) is { IsEmpty: false } held)
+        if (fromBag >= 0 && BagSlots.Read(inventory, fromBag) is { IsEmpty: false } held)
         {
             if (!dragged && target == GuildVaultTarget.BagSlot && index == fromBag)
             {
-                _ = session.Social.Vault.TryDeposit(DepositInGuildVault.AnyVaultSlot, (ushort)fromBag, (ushort)held.ItemId);
+                _ = social.Vault.TryDeposit(DepositInGuildVault.AnyVaultSlot, (ushort)fromBag, (ushort)held.ItemId);
             }
             else if (dragged && target == GuildVaultTarget.VaultSlot && index < vault.SlotCount)
             {
-                _ = session.Social.Vault.TryDeposit((byte)index, (ushort)fromBag, (ushort)held.ItemId);
+                _ = social.Vault.TryDeposit((byte)index, (ushort)fromBag, (ushort)held.ItemId);
             }
         }
         else if (fromVault >= 0 && !vault.Slots[fromVault].IsEmpty)
@@ -170,11 +170,11 @@ internal sealed class GuildVaultGestures(GuildVaultWindow window, TimeProvider t
             ushort itemId = (ushort)vault.Slots[fromVault].ItemId;
             if (!dragged && target == GuildVaultTarget.VaultSlot && index == fromVault)
             {
-                _ = session.Social.Vault.TryWithdraw((byte)fromVault, WithdrawFromGuildVault.AnyBagSlot, itemId);
+                _ = social.Vault.TryWithdraw((byte)fromVault, WithdrawFromGuildVault.AnyBagSlot, itemId);
             }
             else if (dragged && target == GuildVaultTarget.BagSlot)
             {
-                _ = session.Social.Vault.TryWithdraw((byte)fromVault, (ushort)index, itemId);
+                _ = social.Vault.TryWithdraw((byte)fromVault, (ushort)index, itemId);
             }
         }
     }

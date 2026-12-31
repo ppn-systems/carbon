@@ -44,7 +44,7 @@ public sealed class PetRequestRecordTests : IDisposable
             Substitute.For<IGraphicsDevice>(), string.Empty, Substitute.For<IVectorArtLibrary>(), new HudUiState(),
             time: _clock);
         _session.Inventory[0] = new ItemSlot(4U, 3);
-        this.Window.Open(_session);
+        this.Window.Open(_session.Pets);
     }
 
     private PetsWindow Window => _hud.PetsWindow;

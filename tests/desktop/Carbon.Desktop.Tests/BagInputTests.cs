@@ -633,7 +633,7 @@ public sealed class BagInputTests : IAsyncDisposable
     }
 
     private bool BindToHotbar(byte index, Vector2 mouse) =>
-        _hud.InventoryTab.TryTakeNumberKey(_session, index, shift: false, mouse, Width, Height);
+        _hud.InventoryTab.TryTakeNumberKey(_session, _session, _session.Bag, index, shift: false, mouse, Width, Height);
 
     private BagRequests Requests => new(this.Question, _hud.State.Marks, this.Feed);
 

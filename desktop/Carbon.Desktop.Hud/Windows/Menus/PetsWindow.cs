@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Hud.Activities.Pets;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
@@ -58,11 +58,11 @@ public sealed class PetsWindow : HudWindow
     }
 
     /// <summary>Closes every window and opens the pet window.</summary>
-    public void Open(IWorldReadModel world)
+    public void Open(IPetSession pets)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(pets);
         this.Registry.CloseAll();
-        _choice.Open(world.Pets.View);
+        _choice.Open(pets.View);
         _widget.Moments.Reset();
         this.Registry.Open(this);
     }

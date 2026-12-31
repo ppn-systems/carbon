@@ -5,8 +5,8 @@ using System.Numerics;
 using Carbon.Contracts.Items.Smelting;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Economy;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Common.Toasts;
 using Carbon.Desktop.Hud.Economy.Smelting;
@@ -44,7 +44,7 @@ internal sealed class FurnaceGestures(FurnaceWindow window, ToastFeedWidget toas
     }
 
     /// <summary>Handles the pointer over the open window, once a frame.</summary>
-    public void Handle(IWorldSession session, FurnaceView furnace, in HudWindowInput input)
+    public void Handle(IWorldInventoryView inventory, IFurnaceSession smelting, FurnaceView furnace, in HudWindowInput input)
     {
         Vector2 mouse = input.Mouse;
         bool released = _wasDown && !input.LeftHeld;
@@ -59,7 +59,7 @@ internal sealed class FurnaceGestures(FurnaceWindow window, ToastFeedWidget toas
                 return;
             }
 
-            this.OnPress(session, target, bagIndex, mouse, furnace);
+            this.OnPress(inventory, smelting, target, bagIndex, mouse, furnace);
             return;
         }
 
@@ -84,16 +84,16 @@ internal sealed class FurnaceGestures(FurnaceWindow window, ToastFeedWidget toas
             window.DragSlot = -1;
             if (!dragged && target == FurnaceTarget.Bag && bagIndex == slot)
             {
-                this.Load(session, slot, null);
+                this.Load(inventory, smelting, slot, null);
             }
             else if (dragged && target is FurnaceTarget.Input or FurnaceTarget.Fuel)
             {
-                this.Load(session, slot, target == FurnaceTarget.Input ? FurnaceSlot.Input : FurnaceSlot.Fuel);
+                this.Load(inventory, smelting, slot, target == FurnaceTarget.Input ? FurnaceSlot.Input : FurnaceSlot.Fuel);
             }
         }
     }
 
-    private void OnPress(IWorldSession session, FurnaceTarget target, int bagIndex, Vector2 mouse, FurnaceView furnace)
+    private void OnPress(IWorldInventoryView inventory, IFurnaceSession smelting, FurnaceTarget target, int bagIndex, Vector2 mouse, FurnaceView furnace)
     {
         switch (target)
         {
@@ -104,13 +104,13 @@ internal sealed class FurnaceGestures(FurnaceWindow window, ToastFeedWidget toas
                 _dragging = false;
                 return;
             case FurnaceTarget.Input when furnace.InputCount > 0:
-                this.Take(session, FurnaceSlot.Input, furnace.InputItemId);
+                this.Take(inventory, smelting, FurnaceSlot.Input, furnace.InputItemId);
                 return;
             case FurnaceTarget.Fuel when furnace.FuelCount > 0:
-                this.Take(session, FurnaceSlot.Fuel, furnace.FuelItemId);
+                this.Take(inventory, smelting, FurnaceSlot.Fuel, furnace.FuelItemId);
                 return;
             case FurnaceTarget.Output when furnace.OutputCount > 0:
-                this.Take(session, FurnaceSlot.Output, furnace.OutputItemId);
+                this.Take(inventory, smelting, FurnaceSlot.Output, furnace.OutputItemId);
                 return;
             case FurnaceTarget.None or FurnaceTarget.Close or FurnaceTarget.Input or FurnaceTarget.Fuel or FurnaceTarget.Output:
             default:
@@ -118,17 +118,17 @@ internal sealed class FurnaceGestures(FurnaceWindow window, ToastFeedWidget toas
         }
     }
 
-    private void Take(IWorldSession session, FurnaceSlot slot, ushort itemId)
+    private void Take(IWorldInventoryView inventory, IFurnaceSession smelting, FurnaceSlot slot, ushort itemId)
     {
         Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        session.CopyInventorySlots(bag);
-        if (TakeRefusal(bag, itemId, session.Items.Rules.GetMaxStackSize(itemId)) is string refusal)
+        inventory.CopyInventorySlots(bag);
+        if (TakeRefusal(bag, itemId, inventory.Items.Rules.GetMaxStackSize(itemId)) is string refusal)
         {
             toasts.Push(GameText.Get(refusal), NoticeTone.Warning);
             return;
         }
 
-        _ = session.Smelting.TryTake(slot, itemId);
+        _ = smelting.TryTake(slot, itemId);
     }
 
     /// <summary>Gets why the bag cannot take <paramref name="itemId"/> back (a text key); <see langword="null"/> when it can.</summary>
@@ -155,17 +155,17 @@ internal sealed class FurnaceGestures(FurnaceWindow window, ToastFeedWidget toas
     }
 
     // Loads a bag stack: into the slot it was dropped on, or (a click) the slot it belongs in.
-    private void Load(IWorldSession session, int bagSlot, FurnaceSlot? dropped)
+    private void Load(IWorldInventoryView inventory, IFurnaceSession smelting, int bagSlot, FurnaceSlot? dropped)
     {
         Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        session.CopyInventorySlots(bag);
+        inventory.CopyInventorySlots(bag);
         if ((uint)bagSlot >= PlayerInventoryLayout.BagLimit || bag[bagSlot].IsEmpty)
         {
             return;
         }
 
         ItemSlot item = bag[bagSlot];
-        SmeltingTable table = session.Items.Rules.RecipeCatalog.Smelting;
+        SmeltingTable table = inventory.Items.Rules.RecipeCatalog.Smelting;
         FurnaceSlot? slot = dropped is FurnaceSlot wanted
             ? (FurnaceSlotRules.Accepts(wanted, item.ItemId, table) ? wanted : null)
             : FurnaceSlotRules.SlotFor(item.ItemId, table);
@@ -184,12 +184,12 @@ internal sealed class FurnaceGestures(FurnaceWindow window, ToastFeedWidget toas
         }
 
         if (window.Content is FurnaceView furnace &&
-            PutRefusal(furnace, target, (ushort)item.ItemId, session.Items.Rules.GetMaxStackSize((ushort)item.ItemId)) is string blocked)
+            PutRefusal(furnace, target, (ushort)item.ItemId, inventory.Items.Rules.GetMaxStackSize((ushort)item.ItemId)) is string blocked)
         {
             toasts.Push(GameText.Get(blocked), NoticeTone.Warning);
             return;
         }
 
-        _ = session.Smelting.TryPut(target, (ushort)bagSlot, 0, (ushort)item.ItemId);
+        _ = smelting.TryPut(target, (ushort)bagSlot, 0, (ushort)item.ItemId);
     }
 }

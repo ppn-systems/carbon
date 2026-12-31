@@ -113,7 +113,7 @@ public sealed class QuestChapterUiTests
         world.Quests.DidNotReceiveWithAnyArgs().TryTurnIn(default);
         world.Quests.DidNotReceiveWithAnyArgs().TryTrack(default);
         world.Quests.DidNotReceiveWithAnyArgs().TrySkip();
-        window.IsAskingToSkip(world).Should().BeTrue();
+        window.IsAskingToSkip(world.Quests).Should().BeTrue();
 
         clock.Advance(TimeSpan.FromSeconds(1.0));
         _ = window.HandlePointer(world, in press);

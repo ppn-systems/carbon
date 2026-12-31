@@ -90,7 +90,7 @@ public sealed class PlayerTradeWindow : HudViewWindow<PlayerTradeView>
 
     internal override void HandleInput(IWorldSession session, in HudWindowInput input)
     {
-        if (this.Content is PlayerTradeView trade && _gestures.Handle(session, trade, in input))
+        if (this.Content is PlayerTradeView trade && _gestures.Handle(session, session, session.PlayerTrade, trade, in input))
         {
             _shown = false;
         }
