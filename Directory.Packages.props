@@ -17,6 +17,8 @@
         <PackageVersion Include="Nalix.Abstractions" Version="14.4.6" />
         <PackageVersion Include="Nalix.Database" Version="14.4.6" />
         <PackageVersion Include="Nalix.Database.Abstractions" Version="14.4.6" />
+        <PackageVersion Include="Nalix.Observability" Version="14.4.6" />
+        <PackageVersion Include="Nalix.Observability.Contracts" Version="14.4.6" />
     </ItemGroup>
 
     <!-- Rendering & Windowing (Silk.NET OpenGL) -->

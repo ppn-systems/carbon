@@ -30,16 +30,9 @@
         <PackageReference Include="Nalix.Framework" />
         <PackageReference Include="Nalix.Hosting" />
         <PackageReference Include="Nalix.Network" />
+        <PackageReference Include="Nalix.Observability" />
+        <PackageReference Include="Nalix.Observability.Contracts" />
         <PackageReference Include="Nalix.Runtime" />
-    </ItemGroup>
-
-    <ItemGroup>
-        <Reference Include="Nalix.Observability">
-            <HintPath>..\..\library\Nalix.Observability.dll</HintPath>
-        </Reference>
-        <Reference Include="Nalix.Observability.Contracts">
-            <HintPath>..\..\library\Nalix.Observability.Contracts.dll</HintPath>
-        </Reference>
     </ItemGroup>
 
     <!-- Server-authoritative gameplay config (ADR-011): every resources/config/*.json ships next to the host, which loads
