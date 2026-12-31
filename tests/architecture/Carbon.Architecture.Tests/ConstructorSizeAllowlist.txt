@@ -8,3 +8,9 @@ Carbon.Application.Identity.Passwords.PasswordChangeService
 Carbon.Application.Social.SocialParts
 Carbon.Handlers.Identity.SignInHandlers
 Carbon.Items.Catalog.ItemRules
+Carbon.Desktop.Gameplay.Input.HudPresses.HudButtonPresses
+Carbon.Desktop.Menu.MenuFlow
+Carbon.Desktop.Networking.Player.GrowthSession
+Carbon.Desktop.Rendering.World.Actors.RemoteActorPresenter
+Carbon.Desktop.Rendering.World.Terrain.Roofs.RoofRenderer
+Carbon.Desktop.VectorArt.Biomes.CompiledBiomeArt
