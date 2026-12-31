@@ -128,7 +128,7 @@ public sealed class PropYieldTests
         for (ulong tick = Tick; ; tick++)
         {
             DeterministicRandom random = s_key.CreateRandom(GameplayDomain.SaplingDrop, tick, Tile);
-            _ = random.NextBool(s_trees.MatureSaplingChance);
+            _ = random.NextBool(s_trees.SaplingChances.Mature);
             if (!PropHarvestDropResolver.ResolveBonusDrop(s_rules, s_harvest, MapPropKind.PalmTree, random.NextFloat()).IsEmpty)
             {
                 return tick;
@@ -156,10 +156,8 @@ public sealed class PropYieldTests
             shipped.Sapling,
             shipped.Young,
             shipped.MatureYield,
-            matureSaplingChance,
-            stumpSaplingChance,
+            new SaplingChances(matureSaplingChance, stumpSaplingChance),
             shipped.DeferWithinTiles,
-            shipped.DigBareHandDamage,
-            shipped.DigAxeEfficiency);
+            shipped.Digging);
     }
 }

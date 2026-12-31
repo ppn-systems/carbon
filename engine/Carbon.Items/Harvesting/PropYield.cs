@@ -111,8 +111,8 @@ public static class PropYield
         DeterministicRandom random = roll.Key.CreateRandom(GameplayDomain.SaplingDrop, roll.Tick, roll.Tile);
         int saplings = prop.Stage switch
         {
-            TreeGrowthStage.Mature => random.NextBool(trees.MatureSaplingChance) ? 1 : 0,
-            TreeGrowthStage.Stump => random.NextBool(trees.StumpSaplingChance) ? 1 : 0,
+            TreeGrowthStage.Mature => random.NextBool(trees.SaplingChances.Mature) ? 1 : 0,
+            TreeGrowthStage.Stump => random.NextBool(trees.SaplingChances.Stump) ? 1 : 0,
             TreeGrowthStage.Young or TreeGrowthStage.Sapling => 0, // a sapling returned above
             _ => 0,
         };

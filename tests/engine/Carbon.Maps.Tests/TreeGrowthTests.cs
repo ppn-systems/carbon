@@ -47,8 +47,8 @@ public sealed class TreeGrowthTests
         // infinite, so wild trees are plentiful; saplings stay rare so farming whole forests is not a strategy.
         TreeGrowthRules trees = PropRegrowthRules.LoadEmbedded().Trees;
 
-        Assert.Equal(0.03f, trees.MatureSaplingChance);
-        Assert.Equal(0.01f, trees.StumpSaplingChance);
+        Assert.Equal(0.03f, trees.SaplingChances.Mature);
+        Assert.Equal(0.01f, trees.SaplingChances.Stump);
     }
 
     [Fact]

@@ -173,7 +173,8 @@ public sealed class PropRegrowthRules
         Range(bareHand, 0.1f, 10_000f, "trees.dig.bareHandDamage");
         float axe = Number(dig, "axeEfficiency");
         Range(axe, 0f, 1f, "trees.dig.axeEfficiency");
-        return new TreeGrowthRules(stumpRule, saplingRule, youngRule, matureYield, matureChance, chance, defer, bareHand, axe);
+        return new TreeGrowthRules(
+            stumpRule, saplingRule, youngRule, matureYield, new SaplingChances(matureChance, chance), defer, new StumpDigging(bareHand, axe));
     }
 
     private static TreeStageRule Stage(JsonElement stage, string name, string durabilityKey, float minDurability, float maxDurability)
