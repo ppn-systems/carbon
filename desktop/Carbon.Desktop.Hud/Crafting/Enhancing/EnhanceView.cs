@@ -3,6 +3,7 @@
 using System.Numerics;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Crafting.Forge;
 using Carbon.Desktop.Rendering.Effects;
@@ -26,14 +27,14 @@ internal sealed class EnhanceView
     private readonly ForgeEnhancementVfx _vfx;
     private readonly ForgeReceipt _receipt;
 
-    public EnhanceView(ForgeEnhancementVfx vfx, ForgeWork work, AttemptChoice choice, ForgeReceipt receipt)
+    public EnhanceView(ForgeEnhancementVfx vfx, ForgeWork work, AttemptChoice choice, ForgeReceipt receipt, IWorldInventoryView inventory, IWorldEconomyView economy)
     {
         _work = work;
         _vfx = vfx;
         _receipt = receipt;
-        _stage = new EnhanceStageView(vfx);
-        _notes = new EnhanceNotesView(vfx, work);
-        _foot = new EnhanceFootView(vfx, choice);
+        _stage = new EnhanceStageView(vfx, economy);
+        _notes = new EnhanceNotesView(vfx, work, inventory, economy);
+        _foot = new EnhanceFootView(vfx, choice, inventory);
     }
 
     public void Forget() => _foot.Forget();

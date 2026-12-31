@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Crafting.Forge;
 using Carbon.Desktop.Rendering.Effects;
@@ -24,17 +25,20 @@ internal sealed class EnhanceTab : IForgeTab
     private readonly ForgeWork _work;
     private readonly EnhanceView _view;
     private readonly AttemptChoice _attempts = new();
-    private readonly ForgeReceipt _receipt = new();
+    private readonly ForgeReceipt _receipt;
+    private readonly IWorldEconomyView _economy;
     private int _protectionChoice = -1;
     private ushort _spent;
     private int _slot = -1;
     private ItemSlot _piece;
 
-    public EnhanceTab(ForgeEnhancementVfx vfx, ForgeWork work)
+    public EnhanceTab(ForgeEnhancementVfx vfx, ForgeWork work, IWorldInventoryView inventory, IWorldEconomyView economy)
     {
+        _economy = economy;
+        _receipt = new ForgeReceipt(economy);
         _vfx = vfx;
         _work = work;
-        _view = new EnhanceView(vfx, work, _attempts, _receipt);
+        _view = new EnhanceView(vfx, work, _attempts, _receipt, inventory, economy);
     }
 
     /// <summary>Gets what the tab means for the chosen piece; a piece in work keeps the scroll it spent.</summary>
@@ -46,8 +50,8 @@ internal sealed class EnhanceTab : IForgeTab
             context.Slots,
             in item,
             _protectionChoice,
-            context.World.IsNearForgeStation(),
-            context.World.LocalPlayerGold,
+            _economy.IsNearForgeStation(),
+            _economy.LocalPlayerGold,
             _work.IsHeld ? _work.ProtectionItemId : null);
     }
 
@@ -133,7 +137,7 @@ internal sealed class EnhanceTab : IForgeTab
         }
 
         (_slot, _piece, _spent) = (context.Slot, context.Item, scroll);
-        _receipt.Press(context.Slot, context.World.Forge.ForgeResultSerial);
+        _receipt.Press(context.Slot, _economy.Forge.ForgeResultSerial);
         return new EnhanceRequest((ushort)context.Slot, scroll, _attempts.Count);
     }
 

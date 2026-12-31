@@ -85,7 +85,7 @@ public sealed class BagFocusTests : IDisposable
         _stage.State.IsCreativeMode = creative;
         _stage.World.Inner.IsLocalPlayerCreative.Returns(creative);
         HudFocusTargets targets = new();
-        _stage.Hud.InventoryTab.CollectFocus(targets, _stage.World, Width, Height);
+        _stage.Hud.InventoryTab.CollectFocus(targets, Width, Height);
         List<RectangleF> rings = [];
         for (int i = 0; i < targets.Count; i++)
         {

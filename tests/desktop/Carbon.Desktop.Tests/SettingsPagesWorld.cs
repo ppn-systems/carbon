@@ -59,7 +59,7 @@ internal sealed class SettingsPagesWorld : IDisposable
     public IReadOnlyList<RectangleF> Stops()
     {
         HudFocusTargets targets = new();
-        _hud.SettingsWindow.CollectFocus(targets, _session, SettingsPagesStage.Width, SettingsPagesStage.Height);
+        _hud.SettingsWindow.CollectFocus(targets, SettingsPagesStage.Width, SettingsPagesStage.Height);
         List<RectangleF> stops = new(targets.Count);
         for (int i = 0; i < targets.Count; i++)
         {

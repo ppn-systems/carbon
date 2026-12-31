@@ -30,6 +30,7 @@ public sealed class WideSessionPortTests
     private const string ComposesScene = "it composes the world scene and hands each part its ports";
     private const string ComposesFeatures = "it composes the features between players and hands each its ports";
     private const string ComposesSound = "it composes the sound of the scene and hands the probe the session";
+    private const string ComposesWindowSync = "it composes the parts that follow the session and hands each its ports";
     private const string ComposesPresses = "it composes the presses and hands each its ports";
     private const string ComposesPreviews = "it composes the capture previews and hands each its ports";
     private const string ComposesLooks = "it composes the looks of the sound frame and hands each its ports";
@@ -51,6 +52,7 @@ public sealed class WideSessionPortTests
         [Desktop + "Menu/MenuFlow.cs"] = HoldsSession,
         [Desktop + "Scenes/InWorld/PlayerFeatures.cs"] = ComposesFeatures,
         [Desktop + "Scenes/InWorld/SceneSound.cs"] = ComposesSound,
+        [Desktop + "Scenes/InWorld/WindowSync.cs"] = ComposesWindowSync,
         [Desktop + "Scenes/WorldGameplayScene.cs"] = ComposesScene,
         [Gameplay + "Audio/WorldSoundProbe.cs"] = ComposesLooks,
         [Gameplay + "Automation/SceneAutomation.cs"] = ComposesPreviews,

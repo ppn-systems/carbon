@@ -22,7 +22,7 @@ public sealed class CraftingWindowTests : IDisposable
 {
     private readonly SubstituteWorldSession _world = new();
     private readonly SyncedItemCatalog _items = new();
-    private readonly CraftRecipePane _pane = new();
+    private readonly CraftRecipePane _pane;
     private readonly RecipeBrowser _browser;
 
     public CraftingWindowTests()
@@ -30,7 +30,8 @@ public sealed class CraftingWindowTests : IDisposable
         _items.Apply(CraftingExplainTests.Catalog("items", "recipes", "enhancement", "repair", "crafting_fees")).Should().BeTrue();
         _world.Inner.Items.Returns(_items);
         _world.Inner.LocalPlayerGold.Returns(1_000_000L);
-        _browser = new RecipeBrowser(_pane, new CraftPlanner(), new TextFieldBuffer(maxLength: 32));
+        _pane = new CraftRecipePane(_world);
+        _browser = new RecipeBrowser(_pane, new CraftPlanner(_world, _world, _world, _world), new TextFieldBuffer(maxLength: 32), _world);
     }
 
     public void Dispose() => ((IAsyncDisposable)_world).DisposeAsync().AsTask().GetAwaiter().GetResult();
@@ -193,7 +194,7 @@ public sealed class CraftingWindowTests : IDisposable
         _browser.SearchInput.SetText("nothing is called this");
         this.Draw();
 
-        _browser.SelectRecipeOf(_world, made.Output.ItemId);
+        _browser.SelectRecipeOf(made.Output.ItemId);
 
         _browser.Category.Should().Be(CraftingCategory.All);
         _browser.ReadyOnly.Should().BeFalse();
@@ -212,7 +213,7 @@ public sealed class CraftingWindowTests : IDisposable
         this.Draw();
         ushort chosen = _pane.RecipeId;
 
-        _browser.SelectRecipeOf(_world, smelted);
+        _browser.SelectRecipeOf(smelted);
 
         _browser.Category.Should().Be(CraftingCategory.Weapons);
         _pane.RecipeId.Should().Be(chosen);
@@ -225,7 +226,7 @@ public sealed class CraftingWindowTests : IDisposable
     }
 
     // What every pass of a frame does first.
-    private void Draw() => _browser.Refresh(_world);
+    private void Draw() => _browser.Refresh();
 
     private CraftingRecipe Listed(int row) => _items.Rules.Recipes.All[_browser.List[row]];
 

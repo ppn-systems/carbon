@@ -138,7 +138,7 @@ public sealed class AuctionWindowLookTests : IDisposable
         this.Click(Layout.Tier);
         this.Window.TakesText.Should().BeTrue("the arrows go to the list");
         this.Window.PressTextKey(new(Carbon.Graphics.Windowing.Input.EditingKey.Right));
-        this.Window.HandleInput(_session, new HudWindowInput(default, Width, Height, Confirm: true));
+        this.Window.HandleInput(new HudWindowInput(default, Width, Height, Confirm: true));
 
         this.Window.View.Tier.Should().Be(0);
         this.Window.View.Open.Should().Be(AuctionFilter.None);
@@ -173,7 +173,7 @@ public sealed class AuctionWindowLookTests : IDisposable
                 return true;
             },
             static _ => false);
-        this.Window.Follow(_session, 0f);
+        this.Window.Follow(0f);
     }
 
     private void Choose(AuctionFilter filter, int choice)
@@ -185,6 +185,6 @@ public sealed class AuctionWindowLookTests : IDisposable
     private void Click(RectangleF drawn)
     {
         _clock.Advance(TimeSpan.FromSeconds(0.5));
-        this.Window.HandleInput(_session, new HudWindowInput(drawn.Center, Width, Height, LeftPressed: true));
+        this.Window.HandleInput(new HudWindowInput(drawn.Center, Width, Height, LeftPressed: true));
     }
 }

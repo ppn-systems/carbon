@@ -51,12 +51,12 @@ public sealed class TraderRestockTests : IDisposable
     {
         this.Open(Stock(TraderKind.Merchant, epoch: 1, secondsLeft: 60));
         _ = _hud.TradeWindow.Basket.Cart.AddFromStock(0, _hud.TradeWindow.Content!, 1);
-        _hud.TradeWindow.Sync(_session, 0f);
+        _hud.TradeWindow.Sync(0f);
         _trading.DidNotReceive().TryOpen(Trader);
 
         this.Open(Stock(TraderKind.Merchant, epoch: 1, secondsLeft: -1));
-        _hud.TradeWindow.Sync(_session, 0f);
-        _hud.TradeWindow.Sync(_session, 0f);
+        _hud.TradeWindow.Sync(0f);
+        _hud.TradeWindow.Sync(0f);
         _trading.Received(1).TryOpen(Trader);
 
         TraderView restocked = Stock(TraderKind.Merchant, epoch: 2, secondsLeft: 60, itemId: 2);
@@ -72,12 +72,12 @@ public sealed class TraderRestockTests : IDisposable
     {
         this.Open(Stock(TraderKind.Merchant, epoch: 1, secondsLeft: -1));
         _time.Advance(TimeSpan.FromSeconds(4));
-        _hud.TradeWindow.Sync(_session, 0f);
+        _hud.TradeWindow.Sync(0f);
         _trading.Received(1).TryOpen(Trader);
 
         _time.Advance(TimeSpan.FromSeconds(2));
-        _hud.TradeWindow.Sync(_session, 0f);
-        _hud.TradeWindow.Sync(_session, 0f);
+        _hud.TradeWindow.Sync(0f);
+        _hud.TradeWindow.Sync(0f);
 
         _trading.Received(2).TryOpen(Trader);
     }
@@ -93,7 +93,7 @@ public sealed class TraderRestockTests : IDisposable
         _trading.DidNotReceive().TryOpen(Trader);
 
         this.Stand(InteractionReach.TalkPx - 5f);
-        _hud.TradeWindow.Sync(_session, 0f);
+        _hud.TradeWindow.Sync(0f);
 
         _trading.Received(1).TryOpen(Trader);
     }
@@ -114,6 +114,6 @@ public sealed class TraderRestockTests : IDisposable
     private void Open(TraderView view)
     {
         _trading.ActiveTrader.Returns(view);
-        _hud.TradeWindow.Sync(_session, 0f);
+        _hud.TradeWindow.Sync(0f);
     }
 }

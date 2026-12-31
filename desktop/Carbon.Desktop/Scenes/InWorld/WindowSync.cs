@@ -17,7 +17,6 @@ namespace Carbon.Desktop.Scenes.InWorld;
 /// </summary>
 internal sealed class WindowSync
 {
-    private readonly IWorldSession _session;
     private readonly HudOverlayRenderer _hud;
     private readonly PlayerFeatures _players;
     private readonly TreasureInteraction _treasure;
@@ -32,7 +31,6 @@ internal sealed class WindowSync
         TraderSearch traders,
         AutomationOptions options)
     {
-        _session = session;
         _hud = hud;
         _players = players;
         _treasure = treasure;
@@ -44,27 +42,27 @@ internal sealed class WindowSync
     public void Step(int frame, float dt)
     {
         HudUiState state = _hud.State;
-        _hud.TradeWindow.Sync(_session, dt);
-        _hud.FurnaceWindow.Sync(_session, dt);
+        _hud.TradeWindow.Sync(dt);
+        _hud.FurnaceWindow.Sync(dt);
         _storage.Sync();
-        _hud.ChestWindow.Sync(_session, dt);
+        _hud.ChestWindow.Sync(dt);
         if (!state.IsAlone)
         {
-            _hud.GuildVaultWindow.Sync(_session, dt);
-            _hud.AuctionWindow.Sync(_session, dt);
+            _hud.GuildVaultWindow.Sync(dt);
+            _hud.AuctionWindow.Sync(dt);
         }
 
         state.TreasureConfirmingGiveUp = _treasure.IsConfirmingGiveUp(state.FrameTime);
-        _hud.BountyBoardWindow.Sync(_session, dt);
-        _hud.InnBoardWindow.Sync(_session, dt);
-        _hud.MailWindow.Sync(_session, dt);
+        _hud.BountyBoardWindow.Sync(dt);
+        _hud.InnBoardWindow.Sync(dt);
+        _hud.MailWindow.Sync(dt);
         if (!state.IsAlone)
         {
             _players.Step(frame, dt);
         }
 
         _automation.Step(frame);
-        _hud.RepairWindow.Sync(_session, dt);
+        _hud.RepairWindow.Sync(dt);
     }
 
     /// <summary>Gets whether a capture still waits for one of the previews.</summary>

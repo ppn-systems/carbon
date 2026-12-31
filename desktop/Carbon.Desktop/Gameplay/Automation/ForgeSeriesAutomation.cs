@@ -14,7 +14,7 @@ namespace Carbon.Desktop.Gameplay.Automation;
 /// The screenshot tool's <c>CARBON_FORGE_SERIES</c>: picks the chip of that many attempts on the open forge window and presses the button, through
 /// the same clicks a player makes, so the server strikes a real series (ADR-197). The capture waits for its answer.
 /// </summary>
-internal sealed class ForgeSeriesAutomation(IWorldReadModel world, ForgeWindow window, AutomationOptions options)
+internal sealed class ForgeSeriesAutomation(IWorldEconomyView economy, ForgeWindow window, AutomationOptions options)
 {
     // The layout is centred, so any screen gives the same clicks as long as they are read against it.
     private const int Width = 1280;
@@ -36,7 +36,7 @@ internal sealed class ForgeSeriesAutomation(IWorldReadModel world, ForgeWindow w
 
         if (_sent)
         {
-            if (world.Forge.ForgeResultSerial != _serial && !window.Vfx.IsActive)
+            if (economy.Forge.ForgeResultSerial != _serial && !window.Vfx.IsActive)
             {
                 _done = frame;
             }
@@ -44,7 +44,7 @@ internal sealed class ForgeSeriesAutomation(IWorldReadModel world, ForgeWindow w
             return;
         }
 
-        if (!window.IsOpen || window.ResolveTargetSlot(world) < 0)
+        if (!window.IsOpen || window.ResolveTargetSlot() < 0)
         {
             return;
         }
@@ -58,7 +58,7 @@ internal sealed class ForgeSeriesAutomation(IWorldReadModel world, ForgeWindow w
         }
 
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
-        _serial = world.Forge.ForgeResultSerial;
+        _serial = economy.Forge.ForgeResultSerial;
         this.Click(ForgeAnvilLayout.GetAttemptRect(ox, oy, chip));
         for (int press = 0; press < (options.ForgeSeriesAsk ? 1 : 2) && !_sent; press++)
         {
@@ -78,7 +78,7 @@ internal sealed class ForgeSeriesAutomation(IWorldReadModel world, ForgeWindow w
     private void Click(RectangleF rect)
     {
         Vector2 centre = new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
-        if (window.Widget.Click(centre, world, Width, Height) is { } request && request.TrySend(world.Forge))
+        if (window.Widget.Click(centre, Width, Height) is { } request && request.TrySend(economy.Forge))
         {
             window.Widget.Sent();
             _sent = true;

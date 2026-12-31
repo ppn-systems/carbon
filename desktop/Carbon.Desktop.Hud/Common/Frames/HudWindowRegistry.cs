@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Desktop.Abstractions.Session;
 
 namespace Carbon.Desktop.Hud.Common.Frames;
 
@@ -96,16 +95,15 @@ public sealed class HudWindowRegistry
     }
 
     /// <summary>Puts away every open window whose station or NPC the player has walked away from.</summary>
-    public void CloseOutOfReach(IWorldSession session)
+    public void CloseOutOfReach()
     {
-        ArgumentNullException.ThrowIfNull(session);
-        this.CloseIfOutOfReach(_above, session);
-        this.CloseIfOutOfReach(_window, session);
+        this.CloseIfOutOfReach(_above);
+        this.CloseIfOutOfReach(_window);
     }
 
-    private void CloseIfOutOfReach(HudWindow? window, IWorldSession session)
+    private void CloseIfOutOfReach(HudWindow? window)
     {
-        if (window is not null && !window.StaysOpen(session))
+        if (window is not null && !window.StaysOpen())
         {
             this.Close(window);
         }
@@ -115,12 +113,11 @@ public sealed class HudWindowRegistry
     /// Lets go of what the server holds open for any window (<see cref="HudWindow.LetGo"/>): views that came after their
     /// window closed too.
     /// </summary>
-    public void LetGoAll(IWorldSession session)
+    public void LetGoAll()
     {
-        ArgumentNullException.ThrowIfNull(session);
         for (int i = 0; i < _windows.Count; i++)
         {
-            _windows[i].LetGo(session);
+            _windows[i].LetGo();
         }
     }
 

@@ -53,18 +53,17 @@ public sealed class WindowWheelTests : IDisposable
     private readonly SubstituteWorldSession _social = new();
     private readonly HudUiState _state = new();
     private readonly UiScaleState _ui = new(() => null);
-    private readonly HudOverlayRenderer _hud;
+    private HudOverlayRenderer? _built;
 
     public WindowWheelTests()
     {
         _config.Feature<GameConfigSession>().Apply(ShippedConfig.Catalog("items", "food", "recipes", "enhancement", "monsters", "progression"));
         _social.Social = Substitute.For<ISocialSession>();
-        _hud = new HudOverlayRenderer(_social, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
     }
 
     public void Dispose()
     {
-        _hud.Dispose();
+        _built?.Dispose();
         _ui.Dispose();
         _config.DisposeAsync().AsTask().GetAwaiter().GetResult();
         ((IAsyncDisposable)_social).DisposeAsync().AsTask().GetAwaiter().GetResult();
@@ -83,7 +82,7 @@ public sealed class WindowWheelTests : IDisposable
         IWorldSession session = window == "social" ? _social : _config;
         (Vector2 over, Func<float> position) = this.Open(window);
         float before = position();
-        WheelInput wheel = new(session, _hud);
+        WheelInput wheel = new(session, session.Bag, this.Hud);
 
         wheel.Handle(1, over, Width, Height);
 
@@ -109,6 +108,8 @@ public sealed class WindowWheelTests : IDisposable
         deaf.Should().BeEmpty();
     }
 
+    private HudOverlayRenderer Hud => _built ?? throw new InvalidOperationException("no window was opened");
+
     private static Vector2 Centre(in RectangleF rect) => new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
 
     private static T WidgetOf<T>(object window) =>
@@ -116,54 +117,57 @@ public sealed class WindowWheelTests : IDisposable
 
     private (Vector2 Over, Func<float> Position) Open(string window)
     {
+        // A window holds the ports of the session its HUD was built over.
+        IWorldSession session = window == "social" ? _social : _config;
+        _built = new HudOverlayRenderer(session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
         Vector2 middle = new(Width * 0.5f, Height * 0.5f);
         switch (window)
         {
             case "crafting":
-                _hud.PlayerWindow.ActiveTab = PlayerModalTab.Crafting;
-                _hud.State.Windows.Open(_hud.PlayerWindow);
-                CraftingModalWidget crafting = WidgetOf<CraftingModalWidget>(_hud.CraftingTab);
+                this.Hud.PlayerWindow.ActiveTab = PlayerModalTab.Crafting;
+                this.Hud.State.Windows.Open(this.Hud.PlayerWindow);
+                CraftingModalWidget crafting = WidgetOf<CraftingModalWidget>(this.Hud.CraftingTab);
                 // A list knows how far it can turn once the window has looked at the world.
-                crafting.CollectFocus(new HudFocusTargets(), _config, Width, Height);
+                crafting.CollectFocus(new HudFocusTargets(), Width, Height);
                 return (middle, () => crafting.Browser.List.Range.First);
             case "forge":
-                _hud.State.Windows.Open(_hud.ForgeWindow);
-                ForgeAnvilModalWidget forge = WidgetOf<ForgeAnvilModalWidget>(_hud.ForgeWindow);
+                this.Hud.State.Windows.Open(this.Hud.ForgeWindow);
+                ForgeAnvilModalWidget forge = WidgetOf<ForgeAnvilModalWidget>(this.Hud.ForgeWindow);
                 this.FillBagWithSwords();
-                _ = forge.ResolveTargetSlot(_config);
+                _ = forge.ResolveTargetSlot();
                 return (middle, () => forge.Gear.Range.First);
             case "creative catalogue":
-                _hud.PlayerWindow.ActiveTab = PlayerModalTab.Inventory;
-                _hud.State.Windows.Open(_hud.PlayerWindow);
+                this.Hud.PlayerWindow.ActiveTab = PlayerModalTab.Inventory;
+                this.Hud.State.Windows.Open(this.Hud.PlayerWindow);
                 _state.IsCreativeMode = true;
-                _ = _hud.InventoryTab.Creative.GetFilteredItems(_config.Items.Rules.ItemCatalog);
+                _ = this.Hud.InventoryTab.Creative.GetFilteredItems(_config.Items.Rules.ItemCatalog);
                 PlayerModalLayout layout = InventoryModalLayout.Compute(Width, Height, showCreativeCatalog: true);
-                return (Centre(CreativeCatalogLayout.GetCatalogAreaRect(in layout)), () => _hud.InventoryTab.Creative.ScrollRow);
+                return (Centre(CreativeCatalogLayout.GetCatalogAreaRect(in layout)), () => this.Hud.InventoryTab.Creative.ScrollRow);
             case "trade":
-                _hud.TradeWindow.Show(new TraderView(
+                this.Hud.TradeWindow.Show(new TraderView(
                     1UL, TraderKind.None, 0L, DateTimeOffset.UnixEpoch,
                     [.. Enumerable.Repeat(new TraderOfferWire { ItemId = 1, UnitPrice = 1 }, 40)], [], CanRepair: false));
-                return (middle, () => _hud.TradeWindow.StockScrollOffset);
+                return (middle, () => this.Hud.TradeWindow.StockScrollOffset);
             case "social":
                 _social.Social.Snapshot.Returns(SocialSnapshot.Empty with { BlockedPlayers = [.. Enumerable.Range(0, 30).Select(i => $"player{i}")] });
-                _hud.SocialWindow.Open(SocialTab.Blocked);
+                this.Hud.SocialWindow.Open(SocialTab.Blocked);
                 RectangleF social = SocialModalLayout.WindowRect(Width, Height);
                 RectangleF list = BlockedLayout.For(SocialModalLayout.ContentRect(social)).List;
-                SocialModalWidget widget = (SocialModalWidget)_hud.SocialWindow.GetType()
-                    .GetField("_widget", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_hud.SocialWindow)!;
+                SocialModalWidget widget = (SocialModalWidget)this.Hud.SocialWindow.GetType()
+                    .GetField("_widget", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(this.Hud.SocialWindow)!;
 
                 // The window learns whose lists it shows from the first click on it; the title does nothing else.
                 IWorldSession self = _social;
                 HudWindowInput title = new(new Vector2(social.X + 24f, social.Y + 12f), Width, Height, LeftPressed: true);
-                _hud.Input.DeliverInput(self, in title);
+                this.Hud.Input.DeliverInput(in title);
                 return (Centre(list), () => widget.Blocked.List.Range.First);
             case "codex":
-                _hud.CodexWindow.Open();
-                _hud.CodexWindow.State.ActiveTab = CodexModalTab.Bestiary;
-                return (middle, () => _hud.CodexWindow.State.BestiaryScroll.First);
+                this.Hud.CodexWindow.Open();
+                this.Hud.CodexWindow.State.ActiveTab = CodexModalTab.Bestiary;
+                return (middle, () => this.Hud.CodexWindow.State.BestiaryScroll.First);
             default:
-                _hud.State.Windows.Open(_hud.WorldMapWindow);
-                return (Centre(WorldMapLayout.Compute(Width, Height).MapViewport), () => _hud.WorldMapWindow.Map.Camera.Radius);
+                this.Hud.State.Windows.Open(this.Hud.WorldMapWindow);
+                return (Centre(WorldMapLayout.Compute(Width, Height).MapViewport), () => this.Hud.WorldMapWindow.Map.Camera.Radius);
         }
     }
 

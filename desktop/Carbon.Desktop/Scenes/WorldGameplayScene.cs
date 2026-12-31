@@ -177,7 +177,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _sound?.Hear(_hudRenderer, _players.Duels);
 
         _worldCapture = _flow.Stage.Capture?.CreateWorldCapture(_session, _hudRenderer);
-        _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState);
+        _hotkeys = new GameplayHotkeyRouter(_session, _session, _hudRenderer, _hudState);
         TraderSearch traders = new(_session, _session, _session.Trading);
         _sync = new WindowSync(_session, _hudRenderer, _players, _treasure, traders, _options.Automation);
         _worldInput = new WorldInteractionInput(_session, _hudRenderer, _interaction, traders,
@@ -185,7 +185,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         LocalWorldSettings localWorld = new(_session, _hudRenderer, _flow.Worlds, _flow.Entrance.Target);
         _pauseMenu = new PauseMenu(_session, _hudRenderer, _flow.Entrance, _flow.Worlds, localWorld, this.ApplyZoomPreset, _exit.Begin);
         _modChoices = new ModChoiceOnLeave(_hudRenderer, new ModChoiceStore(_options.Paths, _session, _session, _flow.Stage.Mods.ReloadLocalModAssets));
-        _wheel = new WheelInput(_session, _hudRenderer);
+        _wheel = new WheelInput(_session, _session.Bag, _hudRenderer);
         _hotbarKeys = new HotbarKeys(_session.Bag, _hudRenderer.InventoryTab, _hudState);
         _chatInput = new ChatInput(_session, _hudRenderer.Elements.Chat, _hudRenderer.SocialWindow, _hudState, _players.Duels, _players.GuildWars, _players.Party);
         _accountPassword = new AccountPasswordInteraction(_hudRenderer, _flow.Entrance.SignIns);
@@ -307,7 +307,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             }
 
             // The frame ends here, so tell the server now rather than after the respawn, of a view that comes late too.
-            _hudState.Windows.LetGoAll(_session);
+            _hudState.Windows.LetGoAll();
 
             // An offer can be answered for this player meanwhile; its buttons go with it.
             _players!.StepOffers(_frameCount);
@@ -369,10 +369,10 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         // A capture opens a window away from its station or character (CARBON_CAPTURE_MODAL), so nothing puts it away.
         if (_options.Automation.CaptureModal.Length == 0)
         {
-            _hudState.Windows.CloseOutOfReach(_session);
+            _hudState.Windows.CloseOutOfReach();
         }
 
-        _hudRenderer.RiftWindow.Sync(_session, (float)dt);
+        _hudRenderer.RiftWindow.Sync((float)dt);
 
         _wheel!.Handle(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
 
@@ -385,7 +385,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
         // A covered frame is nobody's: its released buttons would end a drag or a build.
         HudWindowInput windowInput = WindowFrames.Of(in input, context.WindowWidth, context.WindowHeight, (float)dt, _hudState.IsCapturingText);
-        if (listens && !_hudRenderer!.Input.DeliverInput(_session, in windowInput) &&
+        if (listens && !_hudRenderer!.Input.DeliverInput(in windowInput) &&
             !_hudState.Chat.InputLine.IsTyping && !chatUsedClick &&
             !_hudButtons!.Handle(in input, context.WindowWidth, context.WindowHeight))
         {

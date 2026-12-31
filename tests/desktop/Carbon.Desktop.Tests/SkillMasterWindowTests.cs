@@ -91,7 +91,7 @@ public sealed class SkillMasterWindowTests
         void Press(RectangleF button)
         {
             HudWindowInput press = new(new Vector2(button.X + 1f, button.Y + 1f), Width, Height, LeftPressed: true);
-            hud.Input.DeliverInput(_world, in press);
+            hud.Input.DeliverInput(in press);
         }
 
         Press(cancel);
@@ -110,10 +110,10 @@ public sealed class SkillMasterWindowTests
         hud.SkillMasterWindow.Open(9UL);
         RectangleF cancel = SkillWindowLayout.For(Width, Height, strip: false).CancelButton;
         HudWindowInput press = new(new Vector2(cancel.X + 1f, cancel.Y + 1f), Width, Height, LeftPressed: true);
-        hud.Input.DeliverInput(_world, in press);
+        hud.Input.DeliverInput(in press);
         IWorldSession session = QuietWorld.For<IWorldSession>();
         GameplayHotkeyRouter router = new(
-            session, hud, state);
+            session, session, hud, state);
         DesktopInputFrame escape = default(DesktopInputFrame) with { EscapePressed = true };
 
         router.RouteEscape(in escape);

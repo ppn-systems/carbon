@@ -54,7 +54,7 @@ public sealed class ConfirmationTests : IDisposable
         _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
     }
 
-    private void Deliver(DesktopInputFrame input) => _hud.Input.DeliverInput(_session, WindowFrames.Of(in input, Width, Height));
+    private void Deliver(DesktopInputFrame input) => _hud.Input.DeliverInput(WindowFrames.Of(in input, Width, Height));
 
     public void Dispose()
     {

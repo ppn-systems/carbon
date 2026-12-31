@@ -62,7 +62,7 @@ internal sealed class WindowOpener(
         switch (target.Kind)
         {
             case InteractionKind.Forge:
-                return _hud.ForgeWindow.TryOpen(economy);
+                return _hud.ForgeWindow.TryOpen();
             case InteractionKind.Auction:
                 return auction.TryOpen();
             case InteractionKind.BountyBoard:

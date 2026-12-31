@@ -11,6 +11,7 @@ using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Hud.Codex;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Codex.Bestiary;
 using Carbon.Desktop.Hud.Codex.Compendium;
 using Carbon.Desktop.Hud.ItemCells;
@@ -60,12 +61,13 @@ public sealed class CodexWindowTests : IDisposable
     private readonly BitmapFont _font;
     private readonly GameFontSet _fonts;
     private readonly MultiplayerSession _world = new(new ServerOptions(), new PathOptions());
-    private readonly CodexModalWidget _codex = new();
+    private readonly CodexModalWidget _codex;
     private readonly ILocalizer _previous = GameText.Current;
     private readonly Localizer _localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
 
     public CodexWindowTests()
     {
+        _codex = new CodexModalWidget(_world, _world, _world.Codex, _world.Achievements);
         _ = _localizer.SetLanguage("en");
         GameText.Current = _localizer;
         _sprites = new SpriteBatch(_device);
@@ -134,7 +136,7 @@ public sealed class CodexWindowTests : IDisposable
             ? new CodexBestiaryLayout(layout).FilterRect(0)
             : new CodexCompendiumLayout(layout).FilterRect(0);
 
-        _ = _codex.HandleClick(Centre(chip), state, _world, Width, LowHeight);
+        _ = _codex.HandleClick(Centre(chip), state, Width, LowHeight);
 
         ListOf(state).First.Should().Be(0);
     }
@@ -234,7 +236,7 @@ public sealed class CodexWindowTests : IDisposable
         CodexModalLayout layout = CodexModalLayout.Compute(Width, Height);
         this.Draw(state);
 
-        _ = _codex.HandleClick(Centre(this.FirstDrop(layout)), state, _world, Width, Height);
+        _ = _codex.HandleClick(Centre(this.FirstDrop(layout)), state, Width, Height);
 
         state.ActiveTab.Should().Be(CodexModalTab.Compendium);
         state.SelectedCompendiumItemId.Should().Be((ushort)_world.Items.Rules.Recipes.All[0].Output.ItemId);
@@ -337,10 +339,10 @@ public sealed class CodexWindowTests : IDisposable
     }
 
     private void Wheel(CodexModalState state, int notches) =>
-        _codex.HandleScroll(notches, new Vector2(Width * 0.5f, LowHeight * 0.5f), state, _world, Width, LowHeight);
+        _codex.HandleScroll(notches, new Vector2(Width * 0.5f, LowHeight * 0.5f), state, Width, LowHeight);
 
     private void Draw(CodexModalState state, Vector2? mouse = null) =>
-        _codex.Render(_sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, _world, null, state, Width, Height, mouse, 0f);
+        _codex.Render(new HudWindowFrame(_world, null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, mouse, 0f, 1f), state, pointerDown: false);
 
     // Every monster known in full with one drop, every biome entered and every item found.
     private void Discover()

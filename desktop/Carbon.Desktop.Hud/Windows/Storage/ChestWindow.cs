@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
@@ -59,14 +58,14 @@ public sealed class ChestWindow : HudServerWindow<ChestView>
         this.DragChestSlot = -1;
     }
 
-    internal override ChestView? Active(IWorldSession session) => _storage.Active;
+    internal override ChestView? Active() => _storage.Active;
 
-    internal override void Dismiss(IWorldSession session) => _storage.Close();
+    internal override void Dismiss() => _storage.Close();
 
-    internal override bool IsInReach(IWorldSession session, ChestView view) =>
+    internal override bool IsInReach(ChestView view) =>
         StationWindowReach.CanStillReach(_terrain, view.TileX, view.TileY);
 
-    internal override void Followed(IWorldSession session, ChestView? active)
+    internal override void Followed(ChestView? active)
     {
         if (active is null)
         {
@@ -84,7 +83,7 @@ public sealed class ChestWindow : HudServerWindow<ChestView>
         }
     }
 
-    internal override void HandleInput(IWorldSession session, in HudWindowInput input)
+    internal override void HandleInput(in HudWindowInput input)
     {
         if (this.Content is ChestView chest)
         {
@@ -110,7 +109,7 @@ public sealed class ChestWindow : HudServerWindow<ChestView>
 
     internal override bool Contains(Vector2 mouse, int width, int height) => this.Layout(width, height).Window.Contains(mouse);
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
     {
         ChestLayout layout = this.Layout(width, height);
         targets.Add(layout.TakeAll);

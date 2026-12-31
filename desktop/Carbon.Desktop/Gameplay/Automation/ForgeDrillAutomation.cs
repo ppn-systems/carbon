@@ -17,7 +17,7 @@ namespace Carbon.Desktop.Gameplay.Automation;
 /// no attempts, presses the chip and the button through the same clicks a player makes, so the server drills a real series
 /// (ADR-197). The capture waits for the press to end, or for <c>CARBON_FORGE_DRILL_FRAMES</c> frames of it.
 /// </summary>
-internal sealed class ForgeDrillAutomation(IWorldReadModel world, ForgeWindow window, AutomationOptions options)
+internal sealed class ForgeDrillAutomation(IWorldInventoryView inventory, IWorldEconomyView economy, ForgeWindow window, AutomationOptions options)
 {
     // The layout is centred, so any screen gives the same clicks as long as they are read against it.
     private const int Width = 1280;
@@ -61,19 +61,19 @@ internal sealed class ForgeDrillAutomation(IWorldReadModel world, ForgeWindow wi
     // A number of frames captures the middle of the effect.
     private bool Ended(int frame) => options.ForgeDrillFrames > 0
         ? frame >= _sent + options.ForgeDrillFrames - Settle
-        : world.Forge.DrillResultSerial != _serial && !window.IsDrilling;
+        : economy.Forge.DrillResultSerial != _serial && !window.IsDrilling;
 
     private void PickSocket(int frame)
     {
-        int target = window.IsOpen ? window.ResolveTargetSlot(world) : -1;
+        int target = window.IsOpen ? window.ResolveTargetSlot() : -1;
         if (target < 0)
         {
             return;
         }
 
-        world.CopyInventorySlots(_slots);
+        inventory.CopyInventorySlots(_slots);
         int socket = _slots[target].Sockets.Drilled;
-        int count = world.Items.Rules.Gems.GetSocketCount(_slots[target].ItemId);
+        int count = inventory.Items.Rules.Gems.GetSocketCount(_slots[target].ItemId);
         if (socket >= count)
         {
             Console.WriteLine("[ForgeDrill] the piece has no socket left to drill");
@@ -103,7 +103,7 @@ internal sealed class ForgeDrillAutomation(IWorldReadModel world, ForgeWindow wi
         }
 
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
-        _serial = world.Forge.DrillResultSerial;
+        _serial = economy.Forge.DrillResultSerial;
         _ = this.Click(ForgeAnvilLayout.GetAttemptRect(ox, oy, chip));
         if (this.Click(ForgeAnvilLayout.GetSeriesButtonRect(ox, oy)))
         {
@@ -120,7 +120,7 @@ internal sealed class ForgeDrillAutomation(IWorldReadModel world, ForgeWindow wi
     private bool Click(RectangleF rect)
     {
         Vector2 centre = new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
-        if (window.Widget.Click(centre, world, Width, Height) is not { } request || !request.TrySend(world.Forge))
+        if (window.Widget.Click(centre, Width, Height) is not { } request || !request.TrySend(economy.Forge))
         {
             return false;
         }

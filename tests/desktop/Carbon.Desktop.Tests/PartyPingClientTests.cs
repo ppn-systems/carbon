@@ -155,7 +155,7 @@ public sealed class PartyPingClientTests : IDisposable
     {
         DesktopInputFrame click = Frame(at) with { MiddleClickPressed = true, PingKind = PartyPingKind.Danger };
         HudWindowInput frame = WindowFrames.Of(in click, Width, Height);
-        _hud.Input.DeliverInput(_session, in frame);
+        _hud.Input.DeliverInput(in frame);
     }
 
     private static DesktopInputFrame Frame(Vector2 mouse) => default(DesktopInputFrame) with { MouseScreenPosition = mouse };

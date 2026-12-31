@@ -92,20 +92,20 @@ public sealed class MailRequestRecordTests : IDisposable
     private void Show(int total, params MailEntry[] letters)
     {
         this.Window.Show(new MailContents(0, total, letters, 20L, 30L, 2, 100_000L));
-        this.Window.Follow(_session, 0f);
+        this.Window.Follow(0f);
         _session.Inner.Mail.ClearReceivedCalls();
     }
 
     private string Click(RectangleF drawn)
     {
         _clock.Advance(TimeSpan.FromSeconds(0.5));
-        this.Window.HandleInput(_session, new HudWindowInput(drawn.Center, Width, Height, LeftPressed: true));
+        this.Window.HandleInput(new HudWindowInput(drawn.Center, Width, Height, LeftPressed: true));
         return this.Asked();
     }
 
     private string Wheel(int step)
     {
-        this.Window.HandleInput(_session, new HudWindowInput(new Vector2(Width * 0.5f, Height * 0.5f), Width, Height, Wheel: step));
+        this.Window.HandleInput(new HudWindowInput(new Vector2(Width * 0.5f, Height * 0.5f), Width, Height, Wheel: step));
         return this.Asked();
     }
 

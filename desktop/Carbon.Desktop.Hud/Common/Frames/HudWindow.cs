@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Ui.Controls.Text;
 using Carbon.Graphics.Windowing.Input;
 
@@ -85,7 +84,7 @@ public abstract class HudWindow
     /// <summary>
     /// Takes Escape for what closes after the HUD's open details and before the window itself; returns whether it used it.
     /// </summary>
-    internal virtual bool HandleEscape(IWorldSession session) => false;
+    internal virtual bool HandleEscape() => false;
 
     /// <summary>Gets a number that changes when another tab, page or dialog of the window is on top, so focus does not carry over.</summary>
     internal virtual int FocusPage => 0;
@@ -93,31 +92,31 @@ public abstract class HudWindow
     internal abstract void Render(in HudWindowFrame frame);
 
     /// <summary>Follows the world once a frame, open or not.</summary>
-    internal virtual void Sync(IWorldSession session, float dt)
+    internal virtual void Sync(float dt)
     {
     }
 
     /// <summary>
     /// Lets go of what the server holds open for the window, at once and without opening it: the dead hold no window.
     /// </summary>
-    internal virtual void LetGo(IWorldSession session)
+    internal virtual void LetGo()
     {
     }
 
     /// <summary>Gets whether the window's station is still within reach; a window opened at none always is.</summary>
-    internal virtual bool StaysOpen(IWorldSession session) => true;
+    internal virtual bool StaysOpen() => true;
 
     /// <summary>
     /// Takes a frame's input while the window is on top; the point and the size are in canvas units. A window that does not
     /// override it hears of its clicks, the held pointer, Enter and Tab one by one.
     /// </summary>
-    internal virtual void HandleInput(IWorldSession session, in HudWindowInput input)
+    internal virtual void HandleInput(in HudWindowInput input)
     {
         if (this.TakesPointerOnly)
         {
             if (input.LeftPressed)
             {
-                _ = this.HandlePointer(session, in input);
+                _ = this.HandlePointer(in input);
             }
 
             return;
@@ -130,22 +129,22 @@ public abstract class HudWindow
 
         if (input.Confirm)
         {
-            this.HandleConfirm(session, in input);
+            this.HandleConfirm(in input);
         }
 
         if (input.LeftPressed)
         {
-            _ = this.HandlePointer(session, in input);
+            _ = this.HandlePointer(in input);
         }
         else if (input.LeftHeld)
         {
-            this.HandleDrag(session, in input);
+            this.HandleDrag(in input);
         }
 
         if (input.RightPressed)
         {
             HudWindowInput right = input with { Button = HudMouseButton.Right };
-            _ = this.HandlePointer(session, in right);
+            _ = this.HandlePointer(in right);
         }
     }
 
@@ -153,7 +152,7 @@ public abstract class HudWindow
 
     internal virtual bool Contains(Vector2 mouse, int width, int height) => false;
 
-    internal virtual void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    internal virtual void CollectFocus(HudFocusTargets targets, int width, int height)
     {
     }
 
@@ -165,7 +164,7 @@ public abstract class HudWindow
     }
 
     /// <summary>Handles a left click on the open window; the point and the size are in canvas units.</summary>
-    internal virtual bool HandlePointer(IWorldSession session, in HudWindowInput pointer) => false;
+    internal virtual bool HandlePointer(in HudWindowInput pointer) => false;
 
     /// <summary>Gets the field of the window that typed letters go to while it has the focus, or <see langword="null"/>.</summary>
     internal virtual TextFieldBuffer? TextField => null;
@@ -189,15 +188,15 @@ public abstract class HudWindow
     internal virtual void StepText(float dt) => this.TextField?.Step(dt);
 
     /// <summary>Takes a wheel turn over the open window; returns whether it used it.</summary>
-    internal virtual bool HandleWheel(IWorldSession session, in HudWindowInput pointer, int notches) => false;
+    internal virtual bool HandleWheel(in HudWindowInput pointer, int notches) => false;
 
     /// <summary>Follows the pointer while the left button is held, for a scrollbar or a slider.</summary>
-    internal virtual void HandleDrag(IWorldSession session, in HudWindowInput pointer)
+    internal virtual void HandleDrag(in HudWindowInput pointer)
     {
     }
 
     /// <summary>Takes Enter.</summary>
-    internal virtual void HandleConfirm(IWorldSession session, in HudWindowInput pointer)
+    internal virtual void HandleConfirm(in HudWindowInput pointer)
     {
     }
 

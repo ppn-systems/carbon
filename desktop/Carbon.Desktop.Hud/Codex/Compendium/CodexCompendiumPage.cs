@@ -30,8 +30,19 @@ internal sealed class CodexCompendiumPage : ICodexPage
     private readonly List<ItemCatalogEntry> _items = new(256);
     private readonly UiScrollBar _bar = new();
     private readonly CodexItemDetail _detail = new();
-    private readonly CodexItemUses _uses = new();
+    private readonly CodexItemUses _uses;
     private readonly CachedText _progressText = new();
+    private readonly IWorldCombatView _combat;
+    private readonly IWorldInventoryView _inventory;
+    private readonly ICodexSession _codex;
+
+    public CodexCompendiumPage(IWorldCombatView combat, IWorldInventoryView inventory, ICodexSession codex)
+    {
+        _combat = combat;
+        _inventory = inventory;
+        _codex = codex;
+        _uses = new CodexItemUses(combat, inventory, codex);
+    }
 
     public ItemCardContent Detail => _detail.Content;
 
@@ -43,10 +54,10 @@ internal sealed class CodexCompendiumPage : ICodexPage
 
     public void Prepare(in CodexFrame frame)
     {
-        this.Rebuild(frame.Layout, frame.State, frame.World);
+        this.Rebuild(frame.Layout, frame.State);
         uint chosen = this.Chosen(frame.State);
-        _detail.Prepare(frame.World, frame.World, frame.World.Codex, chosen);
-        _uses.Prepare(frame.World, frame.World, frame.World.Codex, chosen, frame.Layout, frame.State);
+        _detail.Prepare(_combat, _inventory, _codex, chosen);
+        _uses.Prepare(chosen, frame.Layout, frame.State);
     }
 
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in CodexFrame frame)
@@ -74,7 +85,7 @@ internal sealed class CodexCompendiumPage : ICodexPage
         CodexCompendiumLayout layout = new(frame.Layout);
         for (int i = 0; this.TryGetCell(layout, frame.State, i, out ItemCatalogEntry item, out RectangleF cell); i++)
         {
-            ItemCell.DrawIcon(batch, frame.Art, in cell, CellState(frame.World, frame.World, frame.World.Codex, item.Id), frame.Time, frame.Quality);
+            ItemCell.DrawIcon(batch, frame.Art, in cell, CellState(_combat, _inventory, _codex, item.Id), frame.Time, frame.Quality);
         }
 
         _detail.DrawGeometry(batch, in frame);
@@ -94,7 +105,7 @@ internal sealed class CodexCompendiumPage : ICodexPage
         int found = 0;
         for (int i = 0; i < _items.Count; i++)
         {
-            found += CodexDiscovery.Item(frame.World, frame.World.Codex, _items[i].Id) ? 1 : 0;
+            found += CodexDiscovery.Item(_combat, _codex, _items[i].Id) ? 1 : 0;
         }
 
         RectangleF pane = frame.Layout.LeftPane;
@@ -122,9 +133,9 @@ internal sealed class CodexCompendiumPage : ICodexPage
     }
 
     public void DrawOverlay(SpriteBatch spriteBatch, GeometryBatch geometryBatch, NineSliceUiSkin skin, in CodexFrame frame) =>
-        _uses.DrawOverlay(spriteBatch, geometryBatch, skin, in frame);
+        _uses.DrawOverlay(in frame);
 
-    public void HandleClick(Vector2 point, in CodexModalLayout modal, CodexModalState state, IWorldReadModel world)
+    public void HandleClick(Vector2 point, in CodexModalLayout modal, CodexModalState state)
     {
         CodexCompendiumLayout layout = new(modal);
         for (int f = 0; f < CodexCompendiumLayout.Filters; f++)
@@ -133,13 +144,13 @@ internal sealed class CodexCompendiumPage : ICodexPage
             {
                 state.CompendiumFilter = (CodexCompendiumFilter)f;
                 _ = state.CompendiumScroll.MoveTo(0);
-                this.Rebuild(modal, state, world);
+                this.Rebuild(modal, state);
                 state.SelectedCompendiumItemId = _items.Count > 0 ? (ushort)_items[0].Id : (ushort)0;
                 return;
             }
         }
 
-        this.Rebuild(modal, state, world);
+        this.Rebuild(modal, state);
         if (_bar.HandlePointer(layout.Track, state.CompendiumScroll, point, pressed: true, down: true))
         {
             return;
@@ -154,14 +165,14 @@ internal sealed class CodexCompendiumPage : ICodexPage
             }
         }
 
-        _uses.Prepare(world, world, world.Codex, this.Chosen(state), in modal, state);
-        _uses.HandleClick(point, in modal, state, world);
+        _uses.Prepare(this.Chosen(state), in modal, state);
+        _uses.HandleClick(point, in modal, state);
     }
 
-    public void Scroll(int rows, Vector2 point, in CodexModalLayout layout, CodexModalState state, IWorldReadModel world)
+    public void Scroll(int rows, Vector2 point, in CodexModalLayout layout, CodexModalState state)
     {
-        this.Rebuild(layout, state, world);
-        _uses.Prepare(world, world, world.Codex, this.Chosen(state), in layout, state);
+        this.Rebuild(layout, state);
+        _uses.Prepare(this.Chosen(state), in layout, state);
 
         // The wheel moves what it is over: the materials when they overflow, else the grid.
         if (new CodexCompendiumLayout(layout).UsesColumn.Contains(point) && _uses.Scrolls)
@@ -180,10 +191,10 @@ internal sealed class CodexCompendiumPage : ICodexPage
         _uses.Drag(point, down, in layout);
     }
 
-    public void CollectFocus(HudFocusTargets targets, in CodexModalLayout modal, CodexModalState state, IWorldReadModel world)
+    public void CollectFocus(HudFocusTargets targets, in CodexModalLayout modal, CodexModalState state)
     {
         CodexCompendiumLayout layout = new(modal);
-        this.Rebuild(modal, state, world);
+        this.Rebuild(modal, state);
         for (int f = 0; f < CodexCompendiumLayout.Filters; f++)
         {
             targets.Add(layout.FilterRect(f));
@@ -194,7 +205,7 @@ internal sealed class CodexCompendiumPage : ICodexPage
             targets.Add(cell);
         }
 
-        _uses.Prepare(world, world, world.Codex, this.Chosen(state), in modal, state);
+        _uses.Prepare(this.Chosen(state), in modal, state);
         _uses.CollectFocus(targets, in modal);
     }
 
@@ -207,7 +218,7 @@ internal sealed class CodexCompendiumPage : ICodexPage
     };
 
     private ItemCellState State(in CodexFrame frame, uint itemId, in RectangleF cell, uint chosen) =>
-        CellState(frame.World, frame.World, frame.World.Codex, itemId) with
+        CellState(_combat, _inventory, _codex, itemId) with
         {
             Hover = frame.Mouse is { } m && cell.Contains(m),
             Chosen = itemId == chosen,
@@ -229,10 +240,10 @@ internal sealed class CodexCompendiumPage : ICodexPage
         return true;
     }
 
-    private void Rebuild(in CodexModalLayout modal, CodexModalState state, IWorldInventoryView world)
+    private void Rebuild(in CodexModalLayout modal, CodexModalState state)
     {
         _items.Clear();
-        ReadOnlySpan<ItemCatalogEntry> all = world.Items.Rules.ItemCatalog.All;
+        ReadOnlySpan<ItemCatalogEntry> all = _inventory.Items.Rules.ItemCatalog.All;
         for (int i = 0; i < all.Length; i++)
         {
             if (all[i].Id is > 0U and <= ushort.MaxValue && MatchesFilter(all[i].Category, state.CompendiumFilter))

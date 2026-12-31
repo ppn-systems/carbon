@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Profiles;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
@@ -235,7 +234,7 @@ public sealed class InventoryTab : HudPlayerTab, IInventoryHand
     internal override TextFieldBuffer? TextField =>
         this.IsCapturingText ? this.Creative.SearchInput : null;
 
-    internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches)
+    internal override bool HandleWheel(in HudWindowInput p, int notches)
     {
         if (this.Question.IsOpen)
         {
@@ -259,7 +258,7 @@ public sealed class InventoryTab : HudPlayerTab, IInventoryHand
         return true;
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
     {
         InventoryPage page = _widget.PageAt(width, height);
         if (_widget.Question.State.IsOpen)

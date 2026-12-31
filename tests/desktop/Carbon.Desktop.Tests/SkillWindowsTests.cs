@@ -207,13 +207,13 @@ public sealed class SkillWindowsTests
         bool StripReached()
         {
             HudFocusTargets targets = new();
-            stage.Hud.SkillsTab.CollectFocus(targets, stage.World, Width, Height);
+            stage.Hud.SkillsTab.CollectFocus(targets, Width, Height);
             return Enumerable.Range(0, targets.Count).Any(i => targets[i].Equals(layout.BarSlot(0)));
         }
 
         stage.Picture(stage.Hud.SkillsTab, Width, Height, null);
         HudWindowInput press = new(new Vector2(passive.X + 1f, passive.Y + 1f), Width, Height, LeftPressed: true, LeftHeld: true);
-        _ = stage.Hud.SkillsTab.HandlePointer(stage.World, in press);
+        _ = stage.Hud.SkillsTab.HandlePointer(in press);
         stage.Picture(stage.Hud.SkillsTab, Width, Height, null); // ten seconds after the last frame
 
         StripReached().Should().BeFalse("the page of a passive skill stays open, and it cannot go on the bar");

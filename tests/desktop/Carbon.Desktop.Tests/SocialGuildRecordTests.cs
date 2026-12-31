@@ -75,7 +75,7 @@ public sealed class SocialGuildRecordTests : IDisposable
         this.Fresh(keepScroll: false);
         Vector2 firstRow = this.RowStops()[0];
 
-        _ = this.Window.HandleWheel(_stage.World, new HudWindowInput(firstRow, Width, Height), 1);
+        _ = this.Window.HandleWheel(new HudWindowInput(firstRow, Width, Height), 1);
         this.Draw();
 
         this.Window.State.SelectedMemberName.Should().Be("Cid");
@@ -91,8 +91,8 @@ public sealed class SocialGuildRecordTests : IDisposable
         RectangleF first = this.Stop(rows[0]);
         Vector2 top = new(first.Right + 4f + (UiScrollBar.Width * 0.5f), first.Y + 2f);
 
-        _ = this.Window.HandlePointer(_stage.World, new HudWindowInput(top, Width, Height, LeftPressed: true));
-        this.Window.HandleDrag(_stage.World, new HudWindowInput(new Vector2(top.X, Height), Width, Height, LeftHeld: true));
+        _ = this.Window.HandlePointer(new HudWindowInput(top, Width, Height, LeftPressed: true));
+        this.Window.HandleDrag(new HudWindowInput(new Vector2(top.X, Height), Width, Height, LeftHeld: true));
         this.Draw();
 
         this.Press(this.RowStops()[^1], keepScroll: true).Should().Be($"choose:{s_others[^1]}");
@@ -119,7 +119,7 @@ public sealed class SocialGuildRecordTests : IDisposable
         this.ForgetRequests();
         this.TakeRequests();
 
-        this.Window.HandleConfirm(_stage.World, new HudWindowInput(default, Width, Height, Confirm: true));
+        this.Window.HandleConfirm(new HudWindowInput(default, Width, Height, Confirm: true));
 
         (this.Requests() ?? "nothing").Should().Be(recorded);
     }
@@ -175,7 +175,7 @@ public sealed class SocialGuildRecordTests : IDisposable
     private HudFocusTargets Targets()
     {
         HudFocusTargets targets = new();
-        this.Window.CollectFocus(targets, _stage.World, Width, Height);
+        this.Window.CollectFocus(targets, Width, Height);
         return targets;
     }
 
@@ -216,7 +216,7 @@ public sealed class SocialGuildRecordTests : IDisposable
         this.TakeRequests();
         this.ForgetRequests();
 
-        _ = this.Window.HandlePointer(_stage.World, new HudWindowInput(at, Width, Height, LeftPressed: true));
+        _ = this.Window.HandlePointer(new HudWindowInput(at, Width, Height, LeftPressed: true));
 
         if (!this.Window.IsOpen)
         {

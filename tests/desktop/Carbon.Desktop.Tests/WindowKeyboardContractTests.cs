@@ -105,7 +105,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         _fake.Inner.Auction.Returns(_auction);
         _fake.Inner.PlayerTrade.Returns(_playerTrade);
         _hud = new HudOverlayRenderer(_fake, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
-        _router = new GameplayHotkeyRouter(_fake, _hud, _state);
+        _router = new GameplayHotkeyRouter(_fake, _fake, _hud, _state);
     }
 
     public static TheoryData<string> Windows()
@@ -253,8 +253,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         RectangleF cell = GuildVaultLayout.For(Width, Height).Bag.SlotRect(0);
         Vector2 mouse = new(cell.X + (cell.Width * 0.5f), cell.Y + (cell.Height * 0.5f));
 
-        this.Deliver(_fake,
-            default(DesktopInputFrame) with { MouseScreenPosition = mouse, RightClickPressed = true, ShiftHeld = shift });
+        this.Deliver(default(DesktopInputFrame) with { MouseScreenPosition = mouse, RightClickPressed = true, ShiftHeld = shift });
 
         social.Vault.Received(1).TryDeposit(byte.MaxValue, 0, (ushort)StarterGameCatalog.IronSword, (ushort)quantity);
     }
@@ -271,10 +270,9 @@ public sealed class WindowKeyboardContractTests : IDisposable
         void DragTo(int room)
         {
             Vector2 to = layout.Rooms.SlotRect(room).Center;
-            this.Deliver(_fake,
-                default(DesktopInputFrame) with { MouseScreenPosition = from, LeftClickPressed = true, LeftMouseDown = true });
-            this.Deliver(_fake, default(DesktopInputFrame) with { MouseScreenPosition = to, LeftMouseDown = true });
-            this.Deliver(_fake, default(DesktopInputFrame) with { MouseScreenPosition = to });
+            this.Deliver(default(DesktopInputFrame) with { MouseScreenPosition = from, LeftClickPressed = true, LeftMouseDown = true });
+            this.Deliver(default(DesktopInputFrame) with { MouseScreenPosition = to, LeftMouseDown = true });
+            this.Deliver(default(DesktopInputFrame) with { MouseScreenPosition = to });
         }
 
         DragTo(30);
@@ -332,7 +330,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
             {
                 DesktopInputFrame input = this.Apply(default(DesktopInputFrame) with { ConfirmPressed = frame == 0 });
                 pressed += input.LeftClickPressed ? 1 : 0;
-                this.Deliver(session, input);
+                this.Deliver(input);
             }
         }
 
@@ -361,13 +359,13 @@ public sealed class WindowKeyboardContractTests : IDisposable
     }
 
     // What the scene does with a frame while a window the server holds is open.
-    private void Deliver(IWorldSession session, DesktopInputFrame input) => _hud.Input.DeliverInput(session, WindowFrames.Of(in input, Width, Height));
+    private void Deliver(DesktopInputFrame input) => _hud.Input.DeliverInput(WindowFrames.Of(in input, Width, Height));
 
     // What the scene does with a click while a pointer-only window is open.
     private void RouteWindowClick(in DesktopInputFrame input)
     {
         HudWindowInput frame = WindowFrames.Of(in input, Width, Height);
-        _hud.Input.DeliverInput(_fake, in frame);
+        _hud.Input.DeliverInput(in frame);
     }
 
     [Fact]
@@ -462,7 +460,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         _hud.SocialWindow.State.OpenConfirm(kind, "Friend");
 
         HudWindowInput enter = new(default, Width, Height, Confirm: true);
-        _hud.Input.DeliverInput(_fake, in enter);
+        _hud.Input.DeliverInput(in enter);
 
         _hud.SocialWindow.State.HasConfirmDialog.Should().Be(!confirms);
     }
@@ -472,7 +470,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         for (int frame = 0; frame < 3; frame++)
         {
             DesktopInputFrame input = this.Apply(default(DesktopInputFrame) with { ConfirmPressed = frame == 0 });
-            this.Deliver(_fake, input);
+            this.Deliver(input);
         }
     }
 

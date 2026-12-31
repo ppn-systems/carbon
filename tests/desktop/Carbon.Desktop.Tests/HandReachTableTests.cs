@@ -277,7 +277,7 @@ public sealed class HandReachTableTests
             _session.NpcRoles[archetype] = capability;
             return
             [
-                ("recipe list", new CraftingStationProbe().IsInReach(_session, station)),
+                ("recipe list", new CraftingStationProbe(_session, _session).IsInReach(station)),
                 ("server craft", this.Craft(station) != OpStatus.OutOfRange),
             ];
         }
@@ -303,13 +303,13 @@ public sealed class HandReachTableTests
                     this.Build(StructureKind.ForgeAnvil);
                     answers.Add(("key", this.Hint() == InteractionKind.Forge));
                     answers.Add(("window", this.Stations.IsNearForgeStation(InteractionReach.TalkPx + StationNpcReach.SlackPx)));
-                    answers.Add(("recipe list", new CraftingStationProbe().IsInReach(_session, CraftingStation.Forge)));
+                    answers.Add(("recipe list", new CraftingStationProbe(_session, _session).IsInReach(CraftingStation.Forge)));
                     answers.Add(("repair window", this.Stations.GetRepairStationTier(RepairVenue.Station) > 0));
                     answers.Add(("server craft", this.Craft(CraftingStation.Forge) != OpStatus.OutOfRange));
                     break;
                 case Row.Workbench:
                     this.Build(StructureKind.Workbench);
-                    answers.Add(("recipe list", new CraftingStationProbe().IsInReach(_session, CraftingStation.Workbench)));
+                    answers.Add(("recipe list", new CraftingStationProbe(_session, _session).IsInReach(CraftingStation.Workbench)));
                     answers.Add(("repair window", this.Stations.GetRepairStationTier(RepairVenue.Station) > 0));
                     answers.Add(("server craft", this.Craft(CraftingStation.Workbench) != OpStatus.OutOfRange));
                     break;
@@ -355,7 +355,7 @@ public sealed class HandReachTableTests
                     break;
                 case Row.Stove:
                     this.Build(StructureKind.CookingPot);
-                    answers.Add(("recipe list", new CraftingStationProbe().IsInReach(_session, CraftingStation.Stove)));
+                    answers.Add(("recipe list", new CraftingStationProbe(_session, _session).IsInReach(CraftingStation.Stove)));
                     answers.Add(("server craft", this.Craft(CraftingStation.Stove) != OpStatus.OutOfRange));
                     break;
                 case Row.CaveExit:

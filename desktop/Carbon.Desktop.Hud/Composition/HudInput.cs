@@ -221,7 +221,7 @@ public sealed class HudInput
         }
         else
         {
-            _windows.Current?.CollectFocus(_focusTargets, world, width, height);
+            _windows.Current?.CollectFocus(_focusTargets, width, height);
         }
 
         return _focusTargets.Count;
@@ -244,7 +244,7 @@ public sealed class HudInput
     /// Gives a frame's input, its pointer in window pixels, to the window on top. Returns <see langword="false"/> when none
     /// takes it, so the input is the world's: no window, a hidden HUD, or a server's window in a solo world.
     /// </summary>
-    internal bool DeliverInput(IWorldSession session, in HudWindowInput input)
+    internal bool DeliverInput(in HudWindowInput input)
     {
         if (this.Top is not { } window || (!window.ServesSoloWorld && _surface.State.IsAlone))
         {
@@ -253,15 +253,15 @@ public sealed class HudInput
 
         if (this.TryToCanvas(in input, out HudWindowInput canvas))
         {
-            window.HandleInput(session, in canvas);
+            window.HandleInput(in canvas);
         }
 
         return true;
     }
 
     /// <summary>Gives a wheel turn to the window on top; returns whether it used it.</summary>
-    internal bool DeliverWheel(IWorldSession session, in HudWindowInput input, int notches) =>
-        this.Top is { } window && this.TryToCanvas(in input, out HudWindowInput canvas) && window.HandleWheel(session, in canvas, notches);
+    internal bool DeliverWheel(in HudWindowInput input, int notches) =>
+        this.Top is { } window && this.TryToCanvas(in input, out HudWindowInput canvas) && window.HandleWheel(in canvas, notches);
 
     private HudWindow? Top => _surface.State.IsVisible ? _windows.Current : null;
 

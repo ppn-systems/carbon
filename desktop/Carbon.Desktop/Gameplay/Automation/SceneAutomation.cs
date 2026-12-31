@@ -18,7 +18,7 @@ internal sealed class SceneAutomation(IWorldSession session, HudOverlayRenderer 
 {
     private readonly ForgeAutomation _forge = new(hud.State.Windows, hud.ForgeWindow, options);
     private readonly ForgeSeriesAutomation _series = new(session, hud.ForgeWindow, options);
-    private readonly ForgeDrillAutomation _drill = new(session, hud.ForgeWindow, options);
+    private readonly ForgeDrillAutomation _drill = new(session, session, hud.ForgeWindow, options);
     private readonly TradeAutomation _trade = new(session, session, session.Trading, hud.TradeWindow, traders, options);
     private readonly FurnaceAutomation _furnace = new(session, session.Smelting, options);
     private readonly MailAutomation _mail = new(session, session, session.Mail, hud.MailWindow, options);

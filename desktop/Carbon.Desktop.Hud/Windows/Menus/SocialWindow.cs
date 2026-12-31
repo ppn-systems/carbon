@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
@@ -142,7 +141,7 @@ public sealed class SocialWindow : HudWindow
 
     internal override TextFieldBuffer? TextField => this.State.FocusedInput;
 
-    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
+    internal override bool HandlePointer(in HudWindowInput p)
     {
         if (p.Button != HudMouseButton.Left || _surface.State.IsAlone)
         {
@@ -152,7 +151,7 @@ public sealed class SocialWindow : HudWindow
         return _widget.HandleClick(_social, _surface.State.Chat, p.Mouse, p.ViewportWidth, p.ViewportHeight, _chat, _economy.LocalPlayerGold);
     }
 
-    internal override void HandleDrag(IWorldSession session, in HudWindowInput p)
+    internal override void HandleDrag(in HudWindowInput p)
     {
         if (!_surface.State.IsAlone)
         {
@@ -160,7 +159,7 @@ public sealed class SocialWindow : HudWindow
         }
     }
 
-    internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches)
+    internal override bool HandleWheel(in HudWindowInput p, int notches)
     {
         if (!_surface.State.IsAlone)
         {
@@ -170,7 +169,7 @@ public sealed class SocialWindow : HudWindow
         return true;
     }
 
-    internal override void HandleConfirm(IWorldSession session, in HudWindowInput p)
+    internal override void HandleConfirm(in HudWindowInput p)
     {
         if (this.IsOpen)
         {
@@ -180,7 +179,7 @@ public sealed class SocialWindow : HudWindow
 
     internal override void CycleTextFields() => _ = this.State.CycleCreateInputs();
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
     {
         if (this.State.HasConfirmDialog)
         {

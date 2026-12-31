@@ -68,7 +68,7 @@ public sealed class FavoriteWiringTests : IAsyncDisposable
         RectangleF stack = InventoryModalLayout.GetQuickStackButtonRect(in layout);
         HudWindowInput click = new(new Vector2(stack.X + (stack.Width * 0.5f), stack.Y + (stack.Height * 0.5f)), 1280, 720, LeftPressed: true);
 
-        hud.Input.DeliverInput(_world, in click);
+        hud.Input.DeliverInput(in click);
 
         _ = storage.Received(1).TryQuickStack(1UL << PlayerInventoryLayout.HotbarCount);
     }
@@ -87,11 +87,11 @@ public sealed class FavoriteWiringTests : IAsyncDisposable
         storage.Active.Returns(new ChestView((int)MathF.Floor(me.X / tile), (int)MathF.Floor(me.Y / tile), 27, held));
         _world.Chests = storage;
         using HudOverlayRenderer hud = new(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _state);
-        hud.ChestWindow.Sync(_world, 0.1f);
+        hud.ChestWindow.Sync(0.1f);
         RectangleF button = ChestLayout.For(1280, 720).StoreMatching;
 
-        hud.Input.DeliverInput(_world, WindowFrames.Of(Click(new Vector2(button.X + (button.Width * 0.5f), button.Y + (button.Height * 0.5f))), 1280, 720));
-        hud.ChestWindow.Sync(_world, 0.1f);
+        hud.Input.DeliverInput(WindowFrames.Of(Click(new Vector2(button.X + (button.Width * 0.5f), button.Y + (button.Height * 0.5f))), 1280, 720));
+        hud.ChestWindow.Sync(0.1f);
 
         _ = storage.Received(1).TryPut(Arg.Any<byte>(), Arg.Any<ushort>(), Arg.Any<ushort>(), Arg.Any<ushort>());
         _ = storage.Received().TryPut(Arg.Any<byte>(), PlayerInventoryLayout.HotbarCount + 1, Arg.Any<ushort>(), Stone);

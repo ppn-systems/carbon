@@ -166,7 +166,7 @@ public sealed class CharacterDialogTests : IDisposable
         HudFocusTargets targets = new();
         UiDialogLayout dialog = Dialog(stepper: !respec);
 
-        _hud.CharacterTab.CollectFocus(targets, _session, Width, Height);
+        _hud.CharacterTab.CollectFocus(targets, Width, Height);
 
         targets[0].Should().Be(dialog.Cancel);
         targets[^1].Should().Be(dialog.Confirm);
@@ -201,6 +201,6 @@ public sealed class CharacterDialogTests : IDisposable
     {
         _hud.PlayerWindow.ActiveTab = PlayerModalTab.Character;
         HudWindowInput pointer = new(new Vector2(button.X + 1f, button.Y + 1f), Width, Height);
-        _ = _hud.CharacterTab.HandlePointer(_session, in pointer);
+        _ = _hud.CharacterTab.HandlePointer(in pointer);
     }
 }

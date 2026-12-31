@@ -108,7 +108,7 @@ public sealed class WindowFrameTests : IAsyncDisposable
 
         _hud.State.Windows.Current!.HitCloseButton(close, Width, Height).Should().BeTrue();
         HudWindowInput click = new(close, Width, Height, LeftPressed: true, LeftHeld: true);
-        _hud.Input.DeliverInput(_session, in click);
+        _hud.Input.DeliverInput(in click);
 
         _hud.PlayerWindow.IsOpen.Should().BeFalse();
     }
@@ -161,11 +161,11 @@ public sealed class WindowFrameTests : IAsyncDisposable
         switch (window)
         {
             case "crafting":
-                new CraftingModalWidget().DrawGeometry(batch, world, null, Width, Height);
+                new CraftingModalWidget(world, world, world, world).DrawGeometry(batch, null, Width, Height);
                 PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(Width, Height);
                 return UiWindowFrame.CloseRect(PlayerModalTabs.WindowRect(in layout));
             case "forge":
-                ForgeAnvilModalWidget forge = new();
+                ForgeAnvilModalWidget forge = new(world, world);
                 HudWindowFrame window0 = new(world, null, null!, batch, null!, null!, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, null, 0f, 1f);
                 ForgeFrame drawn = forge.Frame(in window0, pointerDown: false, reduceFlashes: false, GraphicsQuality.Medium);
                 forge.DrawGeometry(in drawn);

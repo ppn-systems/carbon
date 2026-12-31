@@ -176,14 +176,14 @@ public sealed class ForgeWindowRecordTests : IDisposable
     {
         Vector2 point = new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
         HudWindowInput input = new(point, Width, Height, LeftPressed: true);
-        _ = this.Window.HandlePointer(_world, in input);
+        _ = this.Window.HandlePointer(in input);
         this.Note(name);
     }
 
     private void Wheel(int notches)
     {
         HudWindowInput input = new(default, Width, Height, Wheel: notches);
-        _ = this.Window.HandleWheel(_world, in input, notches);
+        _ = this.Window.HandleWheel(in input, notches);
         this.Note($"wheel {notches}");
     }
 
@@ -200,13 +200,13 @@ public sealed class ForgeWindowRecordTests : IDisposable
         }
 
         _world.Inner.Forge.ClearReceivedCalls();
-        _ = _transcript.Append(_state.Windows.Current is ForgeWindow ? $"slot {this.Window.ResolveTargetSlot(_world)}" : "closed").Append('\n');
+        _ = _transcript.Append(_state.Windows.Current is ForgeWindow ? $"slot {this.Window.ResolveTargetSlot()}" : "closed").Append('\n');
     }
 
     private void Keys(string what)
     {
         HudFocusTargets targets = new();
-        this.Window.CollectFocus(targets, _world, Width, Height);
+        this.Window.CollectFocus(targets, Width, Height);
         Dictionary<RectangleF, string> names = this.Names();
         _ = _transcript.Append(what).Append(':');
         for (int i = 0; i < targets.Count; i++)

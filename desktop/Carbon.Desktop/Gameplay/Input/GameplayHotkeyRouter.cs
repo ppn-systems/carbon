@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
@@ -17,17 +17,20 @@ namespace Carbon.Desktop.Gameplay.Input;
 /// </summary>
 internal sealed class GameplayHotkeyRouter
 {
-    private readonly IWorldSession _session;
+    private readonly IWorldReadModel _world;
+    private readonly IHeroRequests _hero;
     private readonly HudOverlayRenderer _hud;
     private readonly HudUiState _state;
 
     /// <summary>Initializes a new instance of the <see cref="GameplayHotkeyRouter"/> class.</summary>
-    /// <param name="session">World session.</param>
+    /// <param name="world">The locked target, rest and the pets.</param>
+    /// <param name="hero">Sends what the keys ask of the hero.</param>
     /// <param name="hud">HUD renderer (inventory dialog, status details, toasts, settings).</param>
     /// <param name="state">HUD window state.</param>
-    public GameplayHotkeyRouter(IWorldSession session, HudOverlayRenderer hud, HudUiState state)
+    public GameplayHotkeyRouter(IWorldReadModel world, IHeroRequests hero, HudOverlayRenderer hud, HudUiState state)
     {
-        _session = session ?? throw new ArgumentNullException(nameof(session));
+        _world = world ?? throw new ArgumentNullException(nameof(world));
+        _hero = hero ?? throw new ArgumentNullException(nameof(hero));
         _hud = hud ?? throw new ArgumentNullException(nameof(hud));
         _state = state ?? throw new ArgumentNullException(nameof(state));
     }
@@ -56,7 +59,7 @@ internal sealed class GameplayHotkeyRouter
             {
                 // ADR-029: Esc closes the status effect details first.
             }
-            else if (top?.HandleEscape(_session) == true)
+            else if (top?.HandleEscape() == true)
             {
                 // Something inside the window on top closed.
             }
@@ -76,9 +79,9 @@ internal sealed class GameplayHotkeyRouter
             {
                 _state.BuildPalette.Close();
             }
-            else if (_session.LockedTargetNetworkId != 0UL)
+            else if (_world.LockedTargetNetworkId != 0UL)
             {
-                _session.SetLockedTarget(0UL);
+                _hero.SetLockedTarget(0UL);
             }
             else if (_state.PlayerTargets.Count > 0)
             {
@@ -119,12 +122,12 @@ internal sealed class GameplayHotkeyRouter
 
         if (input.ToggleRestPressed && !_state.Windows.HasOpen)
         {
-            _ = _session.Growth.TryToggleRest();
+            _ = _world.Growth.TryToggleRest();
         }
 
         if (input.CycleTargetPressed && !_state.Windows.HasOpen)
         {
-            _ = _session.CycleNearestHostileTarget();
+            _ = _hero.CycleNearestHostileTarget();
         }
 
         if (input.ToggleInventoryPressed)
@@ -139,7 +142,7 @@ internal sealed class GameplayHotkeyRouter
 
         if (input.ToggleForgePressed)
         {
-            _hud.ForgeWindow.Toggle(_session);
+            _hud.ForgeWindow.Toggle();
         }
 
         if (input.ToggleRepairPressed)
@@ -209,7 +212,7 @@ internal sealed class GameplayHotkeyRouter
             }
             else
             {
-                _hud.Input.OpenPetModal(_session);
+                _hud.Input.OpenPetModal(_world);
             }
         }
     }

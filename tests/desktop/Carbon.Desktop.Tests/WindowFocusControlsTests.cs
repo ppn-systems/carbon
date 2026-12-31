@@ -212,7 +212,7 @@ public sealed class WindowFocusControlsTests : IDisposable
         RectangleF rect = ForgeAnvilLayout.GetTabRect(ox, oy, tab);
         Vector2 at = new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
         HudWindowInput press = new(at, Width, Height);
-        _hud.ForgeWindow.HandlePointer(_world, in press).Should().BeTrue();
+        _hud.ForgeWindow.HandlePointer(in press).Should().BeTrue();
     }
 
     private void OpenTrade(TraderView trader)
@@ -235,7 +235,7 @@ public sealed class WindowFocusControlsTests : IDisposable
     private List<RectangleF> Controls(HudWindow window)
     {
         HudFocusTargets targets = new();
-        window.CollectFocus(targets, _world, Width, Height);
+        window.CollectFocus(targets, Width, Height);
         return [.. Enumerable.Range(0, targets.Count).Select(i => targets[i])];
     }
 }
