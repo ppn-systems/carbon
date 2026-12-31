@@ -49,7 +49,7 @@ internal sealed class WorldMapMarkCollector
     {
         ArgumentNullException.ThrowIfNull(list);
         list.Clear();
-        AddHero(list, from.World, in view, in plot);
+        AddHero(list, from.World, from.World.Pose, in view, in plot);
         AddPins(list, in from, in view, in plot);
         this.AddGoals(list, in from, in view, in plot);
         AddBoss(list, from.World, in view, in plot);
@@ -59,12 +59,12 @@ internal sealed class WorldMapMarkCollector
         list.Order();
     }
 
-    private static void AddHero(MapMarkList list, IWorldReadModel world, in WorldMapView view, in WorldMapPlot plot)
+    private static void AddHero(MapMarkList list, IWorldTerrainView terrain, IHeroPose pose, in WorldMapView view, in WorldMapPlot plot)
     {
-        Vector2 at = view.ProjectWorld(world.LocalPlayerInterpolatedPosition, MathF.Max(1f, world.ChunkWorld.TileSize));
+        Vector2 at = view.ProjectWorld(terrain.LocalPlayerInterpolatedPosition, MathF.Max(1f, terrain.ChunkWorld.TileSize));
         if (plot.Contains(at, HeroMargin))
         {
-            list.Add(new MapMark(MapMarkKind.Hero, MapMarkRank.Hero, at, new Vector2(HeroHalf)) { Direction = world.Pose.Facing });
+            list.Add(new MapMark(MapMarkKind.Hero, MapMarkRank.Hero, at, new Vector2(HeroHalf)) { Direction = pose.Facing });
         }
         else
         {
@@ -189,7 +189,7 @@ internal sealed class WorldMapMarkCollector
         }
     }
 
-    private static void AddBoss(MapMarkList list, IWorldReadModel world, in WorldMapView view, in WorldMapPlot plot)
+    private static void AddBoss(MapMarkList list, IWorldTerrainView world, in WorldMapView view, in WorldMapPlot plot)
     {
         if (world.WorldBoss.View is { IsOnMap: true } boss)
         {
@@ -240,7 +240,7 @@ internal sealed class WorldMapMarkCollector
             return;
         }
 
-        OwnPlaceMarks.Add(list, from.World, view.PixelsPerTile, PlaceNameMinPixelsPerTile, in view, in plot);
+        OwnPlaceMarks.Add(list, from.World, from.World.Travel, view.PixelsPerTile, PlaceNameMinPixelsPerTile, in view, in plot);
 
         // A list serves the last added of a rank first: caves go in first, villages last.
         for (int served = CaveServed; served <= VillageServed; served++)

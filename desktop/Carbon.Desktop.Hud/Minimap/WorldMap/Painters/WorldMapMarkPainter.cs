@@ -3,8 +3,8 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Social.Parties;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Abstractions.World.Activities.Runs;
-using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Activities.Bosses;
 using Carbon.Desktop.Hud.Activities.Treasure;
 using Carbon.Desktop.Hud.Minimap.Markers;
@@ -23,15 +23,15 @@ internal static class WorldMapMarkPainter
     private const float RimArrowSize = 12f;
 
     /// <summary>Draws the circles that stand for places of no single point.</summary>
-    public static void DrawAreas(GeometryBatch batch, IWorldReadModel world, in WorldMapView view, in WorldMapPlot plot)
+    public static void DrawAreas(GeometryBatch batch, IQuestSession quests, ITreasureSession treasure, in WorldMapView view, in WorldMapPlot plot)
     {
         RectangleF area = plot.Area;
-        if (world.Treasure.View is { IsHunting: true } hunt)
+        if (treasure.View is { IsHunting: true } hunt)
         {
             TreasureCircle.Draw(batch, view.Project(hunt.CentreX + 0.5f, hunt.CentreY + 0.5f), hunt.RadiusTiles * view.PixelsPerTile, in area);
         }
 
-        if (world.Quests.TryGetMarker(out QuestMarker quest) && quest.Kind == QuestMarkerKind.Area)
+        if (quests.TryGetMarker(out QuestMarker quest) && quest.Kind == QuestMarkerKind.Area)
         {
             QuestGoalGlyph.DrawArea(batch, view.Project(quest.TileX + 0.5f, quest.TileY + 0.5f), QuestMarker.AreaRadiusTiles * view.PixelsPerTile, in area);
         }

@@ -21,9 +21,9 @@ namespace Carbon.Desktop.Hud.Minimap.WorldMap.Marks;
 internal static class OwnPlaceMarks
 {
     /// <summary>Adds a mark for each destination of this world, unless the server's state of its tile holds no such structure.</summary>
-    public static void Add(MapMarkList list, IWorldReadModel world, float pixelsPerTile, float namedFrom, in WorldMapView view, in WorldMapPlot plot)
+    public static void Add(MapMarkList list, IWorldTerrainView terrain, ITravelSession travel, float pixelsPerTile, float namedFrom, in WorldMapView view, in WorldMapPlot plot)
     {
-        WaystoneDestinationView[]? entries = world.Travel.Waystones.Entries;
+        WaystoneDestinationView[]? entries = travel.Waystones.Entries;
         if (entries is null)
         {
             return;
@@ -34,8 +34,8 @@ internal static class OwnPlaceMarks
             WaystoneDestinationView entry = entries[i];
             bool bed = entry.Kind == WaystoneDestinationKind.HomeBed;
             if ((!bed && entry.Kind != WaystoneDestinationKind.Waystone) ||
-                !string.Equals(entry.WorldId, world.WorldId, StringComparison.OrdinalIgnoreCase) ||
-                IsGone(world, entry.TileX, entry.TileY, bed ? StructureKind.WoodBed : StructureKind.Waystone))
+                !string.Equals(entry.WorldId, terrain.WorldId, StringComparison.OrdinalIgnoreCase) ||
+                IsGone(terrain, entry.TileX, entry.TileY, bed ? StructureKind.WoodBed : StructureKind.Waystone))
             {
                 continue;
             }
@@ -60,7 +60,7 @@ internal static class OwnPlaceMarks
     }
 
     // Ground the server has told of that no longer holds it: the list is older than the world.
-    private static bool IsGone(IWorldReadModel world, int tileX, int tileY, StructureKind kind)
+    private static bool IsGone(IWorldTerrainView world, int tileX, int tileY, StructureKind kind)
     {
         int chunkX = Chunk2D.ToChunkCoord(tileX);
         int chunkY = Chunk2D.ToChunkCoord(tileY);

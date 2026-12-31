@@ -6,7 +6,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Travel;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Exploration;
-using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Labels;
 using Carbon.Desktop.Hud.Minimap.Markers;
@@ -50,7 +49,7 @@ internal sealed class WaystoneModalWidget(KnownVillages? villages = null)
         NineSliceUiSkin skin,
         BitmapFont font,
         Matrix4x4 screenProj,
-        IWorldReadModel world,
+        ITravelSession travel,
         string currentWorldId,
         IWaystoneStone window,
         int viewportWidth,
@@ -61,9 +60,9 @@ internal sealed class WaystoneModalWidget(KnownVillages? villages = null)
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(geometryBatch);
         ArgumentNullException.ThrowIfNull(skin);
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(travel);
         ArgumentNullException.ThrowIfNull(window);
-        WaystoneView view = world.Travel.Waystones;
+        WaystoneView view = travel.Waystones;
         bool ready = WaystoneWindowModel.IsFor(in view, window.Tile);
         RectangleF panel = WaystoneWindowLayout.Panel(viewportWidth, viewportHeight);
         int entries = ready ? view.Entries!.Length : 0;

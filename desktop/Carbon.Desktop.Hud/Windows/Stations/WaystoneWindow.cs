@@ -53,7 +53,7 @@ public sealed class WaystoneWindow : HudWindow, IWaystoneStone
     {
         f.DrawScrim(138);
         _widget.Render(
-            f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.ScreenProj, f.World, _worldId, this, f.ViewportWidth, f.ViewportHeight,
+            f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.ScreenProj, f.World.Travel, _worldId, this, f.ViewportWidth, f.ViewportHeight,
             f.Mouse, _surface.State.PointerDown);
     }
 

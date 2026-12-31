@@ -55,14 +55,7 @@ desktop/Carbon.Desktop.Hud/Elements/Trackers/RiftRunElement.cs
 desktop/Carbon.Desktop.Hud/Elements/Trackers/TowerRunElement.cs
 desktop/Carbon.Desktop.Hud/Elements/Trackers/TreasureTrackerElement.cs
 desktop/Carbon.Desktop.Hud/Elements/Trackers/WayArrowsElement.cs
-desktop/Carbon.Desktop.Hud/Minimap/Exploration/WorldExplorationTracker.cs
-desktop/Carbon.Desktop.Hud/Minimap/MinimapOverlayPainter.cs
-desktop/Carbon.Desktop.Hud/Minimap/MinimapRadarWidget.cs
-desktop/Carbon.Desktop.Hud/Minimap/Travel/WaystoneModalWidget.cs
 desktop/Carbon.Desktop.Hud/Minimap/WorldMap/Marks/MapSources.cs
-desktop/Carbon.Desktop.Hud/Minimap/WorldMap/Marks/OwnPlaceMarks.cs
-desktop/Carbon.Desktop.Hud/Minimap/WorldMap/Marks/WorldMapMarkCollector.cs
-desktop/Carbon.Desktop.Hud/Minimap/WorldMap/Painters/WorldMapMarkPainter.cs
 desktop/Carbon.Desktop.Hud/Minimap/WorldMap/WorldMapModalWidget.cs
 desktop/Carbon.Desktop.Hud/Social/Mail/LetterDraft.cs
 desktop/Carbon.Desktop.Hud/Status/PlayerFrameWidget.cs
