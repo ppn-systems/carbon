@@ -56,7 +56,7 @@ public sealed class HeroFigureTests : IAsyncDisposable
                 foreach (float time in (float[])[0f, 0.4f, 1.1f])
                 {
                     batch.Begin();
-                    figure.Draw(batch, _world, s_art, in doll, time);
+                    figure.Draw(batch, _world, _world, s_art, in doll, time);
                     (Vector2 low, Vector2 high) = Bounds(BatchContents.Vertices(batch));
                     batch.End();
                     if (low.X < doll.X + Margin || high.X > doll.Right - Margin || low.Y < doll.Y + Margin || high.Y > doll.Bottom - Margin)

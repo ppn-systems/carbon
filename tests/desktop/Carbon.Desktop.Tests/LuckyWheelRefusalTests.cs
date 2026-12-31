@@ -82,11 +82,11 @@ public sealed class LuckyWheelRefusalTests : IDisposable
                 world.Inner.Items.Returns(items);
                 world.Inventory[0] = new ItemSlot(items.Rules.LuckyWheel.TicketItemId, 10);
                 LuckyWheelModalWidget widget = new();
-                widget.OnOpened(world);
+                widget.OnOpened(world.LuckyWheel);
                 LuckyWheelSpin spin = new();
-                spin.Reset(world);
+                spin.Reset(world.LuckyWheel);
                 RectangleF multi = LuckyWheelLayout.For(1280, 720).SpinMany;
-                widget.TryHandleClick(world, new Vector2(multi.X + 4f, multi.Y + 4f), 1280, 720, out _)
+                widget.TryHandleClick(world, world, world.LuckyWheel, new Vector2(multi.X + 4f, multi.Y + 4f), 1280, 720, out _)
                     .Should().Be(LuckyWheelModalWidget.ActionKind.SpinMulti);
 
                 world.Inner.LuckyWheel.LastResult.Returns(new LuckyWheelOutcomeView(OpStatus.Conflict, error, 0, []));
@@ -98,7 +98,7 @@ public sealed class LuckyWheelRefusalTests : IDisposable
                 // The same request and answer, read by the status line.
                 spin.ClearForRequest((byte)items.Rules.LuckyWheel.MultiSpinCount);
                 world.Inner.LuckyWheel.ResultSerial.Returns(2U);
-                spin.Advance(world, items.Rules.LuckyWheel, 0f);
+                spin.Advance(world.LuckyWheel, items.Rules.LuckyWheel, 0f);
                 new LuckyWheelStatus().Resolve(world, items.Rules.LuckyWheel, spin, pending: false).Text
                     .Should().Be(GameText.Format(key, new TextArg(argument, 10)));
             }

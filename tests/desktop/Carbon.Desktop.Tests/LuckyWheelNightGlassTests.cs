@@ -32,7 +32,7 @@ public sealed class LuckyWheelNightGlassTests
         {
             world.Inner.Items.Returns(items);
             LuckyWheelSpin spin = new();
-            spin.Reset(world);
+            spin.Reset(world.LuckyWheel);
 
             new LuckyWheelStatus().Resolve(world, items.Rules.LuckyWheel, spin, pending: false).Text.Should().BeEmpty();
         }

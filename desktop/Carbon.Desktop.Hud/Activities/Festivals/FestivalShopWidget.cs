@@ -114,7 +114,7 @@ internal sealed class FestivalShopWidget
         }
     }
 
-    private static int CountHeld(IWorldReadModel world, uint itemId)
+    private static int CountHeld(IWorldInventoryView world, uint itemId)
     {
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);

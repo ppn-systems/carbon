@@ -3,7 +3,7 @@
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Maps.Building;
 
@@ -19,7 +19,7 @@ internal static class StationNpcReach
     public const float TraderSlackPx = 15f;
 
     /// <summary>Gets whether the NPC is still in the world within <see cref="InteractionReach.TalkPx"/> and <paramref name="slackPx"/>, hand to hand.</summary>
-    public static bool IsWithin(IWorldSession session, ulong npcNetworkId, float slackPx = SlackPx)
+    public static bool IsWithin(IWorldTerrainView session, ulong npcNetworkId, float slackPx = SlackPx)
     {
         if (npcNetworkId == 0UL)
         {

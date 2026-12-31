@@ -2,6 +2,8 @@
 
 using System;
 using Carbon.Contracts.Adventures.Fishing;
+using Carbon.Desktop.Abstractions.Identity;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Common.Toasts;
@@ -34,18 +36,18 @@ internal sealed class ToastsElement(HudSurface surface, HudColumn column, ToastF
     /// Ages the notices and tells the new ones; once a frame, with the HUD hidden too, so that none shows long after its
     /// time.
     /// </summary>
-    internal void Age(IWorldReadModel world, float frameDt)
+    internal void Age(ICharacterProfile profile, IWorldCombatView combat, IWorldTerrainView terrain, IPetSession pets, float frameDt)
     {
         this.Feed.ReduceMotion = surface.Settings.Display.ReduceMotion;
         this.Feed.Step(frameDt);
-        if (world.IsReady)
+        if (terrain.IsReady)
         {
-            bool caught = world.Fishing.View.Phase == FishingPhase.Caught;
+            bool caught = terrain.Fishing.View.Phase == FishingPhase.Caught;
             _sinceCatch = caught && _caught ? _sinceCatch + frameDt : 0f;
             _caught = caught;
-            (_training ??= new TrainingWatch(surface.Heroes, this.Feed)).Step(world);
+            (_training ??= new TrainingWatch(surface.Heroes, this.Feed)).Step(profile, combat, terrain);
             (_chatRefusals ??= new ChatRefusalWatch(surface.State.Chat, this.Feed)).Step();
-            (_petResults ??= new PetResultWatch(this.Feed)).Step(world);
+            (_petResults ??= new PetResultWatch(this.Feed)).Step(pets);
         }
     }
 

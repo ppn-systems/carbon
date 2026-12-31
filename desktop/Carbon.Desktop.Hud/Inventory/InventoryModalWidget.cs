@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
+using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common.Frames;
@@ -83,7 +84,7 @@ internal sealed class InventoryModalWidget
     public void DrawSkin(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
-        IWorldReadModel world,
+        ICharacterProfile profile, IWorldCombatView combat, IWorldInventoryView inventory,
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos)
@@ -101,7 +102,7 @@ internal sealed class InventoryModalWidget
 
         if (page.Creative)
         {
-            this.CreativePanel.DrawSkin(spriteBatch, skin, world, in layout, mouseScreenPos);
+            this.CreativePanel.DrawSkin(spriteBatch, skin, inventory, in layout, mouseScreenPos);
         }
 
         if (page.ShowsBag)
@@ -109,18 +110,18 @@ internal sealed class InventoryModalWidget
             RectangleF dollCard = InventoryModalLayout.GetPaperDollRect(in layout);
             UiSurface.DrawCard(spriteBatch, skin, in dollCard);
             RectangleF heroCard = InventoryModalLayout.GetSummaryCardRect(in layout);
-            _hero.Refresh(world);
+            _hero.Refresh(profile, combat, inventory);
             InventoryHeroCard.Draw(spriteBatch, skin, in heroCard);
         }
 
-        _cells.DrawSkin(spriteBatch, skin, world, in page, _tab.CarriedSlot, mouseScreenPos);
-        InventoryButtons.DrawSkin(spriteBatch, skin, _signs, world, in page, mouseScreenPos, _state.PointerDown);
+        _cells.DrawSkin(spriteBatch, skin, inventory, in page, _tab.CarriedSlot, mouseScreenPos);
+        InventoryButtons.DrawSkin(spriteBatch, skin, _signs, combat, in page, mouseScreenPos, _state.PointerDown);
     }
 
     /// <summary>Draws the window's shapes and icons; returns the slot under the pointer, or -1.</summary>
     public int DrawGeometry(
         GeometryBatch batch,
-        IWorldReadModel world,
+        ICharacterProfile profile, IWorldInventoryView inventory,
         IVectorArtLibrary? art,
         int viewportWidth,
         int viewportHeight,
@@ -133,15 +134,15 @@ internal sealed class InventoryModalWidget
         if (page.ShowsBag)
         {
             RectangleF doll = InventoryModalLayout.GetPaperDollRect(in layout);
-            _figure.Draw(batch, world, art, in doll, animTime);
+            _figure.Draw(batch, profile, inventory, art, in doll, animTime);
         }
 
         RectangleF window = page.Window;
         UiWindowFrame.DrawCloseGlyph(batch, in window, layout.Scale);
-        int hovered = _cells.DrawIcons(batch, art, world, in page, _tab.CarriedSlot, mouseScreenPos, animTime, quality);
+        int hovered = _cells.DrawIcons(batch, art, inventory, in page, _tab.CarriedSlot, mouseScreenPos, animTime, quality);
         if (page.Creative)
         {
-            this.CreativePanel.DrawGeometry(batch, world, art, in layout, animTime, quality);
+            this.CreativePanel.DrawGeometry(batch, inventory, art, in layout, animTime, quality);
         }
 
         return hovered;
@@ -151,7 +152,7 @@ internal sealed class InventoryModalWidget
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
         GameFontSet fonts,
-        IWorldReadModel world,
+        ICharacterProfile profile, IWorldCombatView combat, IWorldEconomyView economy, IWorldInventoryView inventory,
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos = null)
@@ -170,21 +171,22 @@ internal sealed class InventoryModalWidget
         if (page.ShowsBag)
         {
             RectangleF heroCard = InventoryModalLayout.GetSummaryCardRect(in layout);
-            _hero.DrawWords(spriteBatch, fonts, world, in heroCard);
-            InventoryCells.DrawCaption(spriteBatch, fonts.Ui, world, in page);
-            _hero.DrawNumbers(spriteBatch, skin, fonts, world, in heroCard);
+            _hero.DrawWords(spriteBatch, fonts, profile, in heroCard);
+            InventoryCells.DrawCaption(spriteBatch, fonts.Ui, inventory, in page);
+            _hero.DrawNumbers(spriteBatch, skin, fonts, combat, economy, in heroCard);
         }
 
-        _cells.DrawText(spriteBatch, skin, fonts, world, in page, _tab.CarriedSlot, mouseScreenPos);
+        _cells.DrawText(spriteBatch, skin, fonts, inventory, in page, _tab.CarriedSlot, mouseScreenPos);
         if (page.ShowsBag && !this.Question.State.IsOpen)
         {
-            this.DrawTip(spriteBatch, skin, fonts, world, in page, mouseScreenPos, viewportWidth, viewportHeight);
+            this.DrawTip(spriteBatch, skin, fonts, combat, in page, mouseScreenPos, viewportWidth, viewportHeight);
         }
     }
 
     // What the sign or the row under the pointer says, over everything of the window.
     private void DrawTip(
-        SpriteBatch spriteBatch, NineSliceUiSkin skin, GameFontSet fonts, IWorldReadModel world, in InventoryPage page, Vector2? mouse, int width, int height)
+        SpriteBatch spriteBatch, NineSliceUiSkin skin, GameFontSet fonts, IWorldCombatView world, in InventoryPage page, Vector2? mouse, int width,
+            int height)
     {
         if (BagSignTips.At(in page, mouse) is { } sign)
         {
@@ -206,7 +208,7 @@ internal sealed class InventoryModalWidget
 
     public void DrawTopOverlayGeometry(
         GeometryBatch batch,
-        IWorldReadModel world,
+        IWorldInventoryView world,
         IVectorArtLibrary? art,
         int viewportWidth,
         int viewportHeight,
@@ -224,7 +226,7 @@ internal sealed class InventoryModalWidget
     public void DrawTopOverlayText(
         SpriteBatch spriteBatch,
         GameFontSet fonts,
-        IWorldReadModel world,
+        IWorldInventoryView world,
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos)

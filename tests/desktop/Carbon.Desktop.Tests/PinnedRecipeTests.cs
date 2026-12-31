@@ -125,7 +125,7 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
         _world.LocalPlayerGold = fee;
         _world[0] = new ItemSlot(1, 1);
         _ = _marks.TryTogglePin(recipe.Id);
-        tracker.Step(_world, toasts);
+        tracker.Step(_world, _world, toasts);
 
         PinnedCard card = tracker[0];
         (string title, string meta, bool ready) = (card.Title, card.Meta, card.Ready);
@@ -144,10 +144,10 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
             _world[1 + i] = new ItemSlot(recipe.Ingredients[i].ItemId, recipe.Ingredients[i].Quantity);
         }
 
-        tracker.Step(_world, toasts);
-        tracker.Step(_world, toasts);
+        tracker.Step(_world, _world, toasts);
+        tracker.Step(_world, _world, toasts);
         _world[20] = new ItemSlot(1, 2);
-        tracker.Step(_world, toasts);
+        tracker.Step(_world, _world, toasts);
 
         tracker[0].Ready.Should().BeTrue();
         toasts.Count.Should().Be(1);
@@ -155,7 +155,7 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
         title.Should().NotBeEmpty();
         tracker[0].Lit.Should().Be(PinnedCards.LitSeconds, "the line is lit with its notice");
         tracker.Fade(PinnedCards.LitSeconds);
-        tracker.Step(_world, toasts);
+        tracker.Step(_world, _world, toasts);
         tracker[0].Lit.Should().Be(0f, "it is lit once");
     }
 
@@ -177,9 +177,9 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
         PinnedCards tracker = new(_marks);
         ToastFeedWidget toasts = new();
         _ = _marks.TryTogglePin(recipe.Id);
-        tracker.Step(_world, toasts);
+        tracker.Step(_world, _world, toasts);
         _world[20] = new ItemSlot(999, 1);
-        tracker.Step(_world, toasts);
+        tracker.Step(_world, _world, toasts);
 
         toasts.Count.Should().Be(0);
         tracker[0].Ready.Should().BeTrue();
@@ -191,10 +191,10 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
         _ = _marks.TryTogglePin(1);
         _world[0] = new ItemSlot(1, 1);
         PinnedCards tracker = new(_marks);
-        tracker.Step(_world, null);
+        tracker.Step(_world, _world, null);
         string title = tracker[0].Title;
 
-        AllocationResult window = AllocationProbe.Measure(200, warmupIterations: 200, _ => tracker.Step(_world, null));
+        AllocationResult window = AllocationProbe.Measure(200, warmupIterations: 200, _ => tracker.Step(_world, _world, null));
 
         window.Bytes.Should().Be(0L);
         tracker[0].Title.Should().BeSameAs(title);
@@ -207,7 +207,7 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
         _ = _marks.TryTogglePin(1);
         _world[0] = new ItemSlot(1, 1, FreshnessSeconds: 500f);
         PinnedCards tracker = new(_marks);
-        tracker.Step(_world, null);
+        tracker.Step(_world, _world, null);
         string title = tracker[0].Title;
         float freshness = 500f;
 
@@ -215,7 +215,7 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
         {
             freshness -= 0.1f;
             _world[0] = new ItemSlot(1, 1, FreshnessSeconds: freshness);
-            tracker.Step(_world, null);
+            tracker.Step(_world, _world, null);
         });
 
         window.Bytes.Should().Be(0L);
@@ -232,15 +232,15 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
         ToastFeedWidget toasts = new();
         _ = _marks.TryTogglePin(recipe.Id);
         _world[20] = new ItemSlot(999, 1);
-        tracker.Step(_world, toasts);
+        tracker.Step(_world, _world, toasts);
         for (int i = 0; i < recipe.Ingredients.Count; i++)
         {
             _world[i] = new ItemSlot(recipe.Ingredients[i].ItemId, recipe.Ingredients[i].Quantity);
         }
 
-        tracker.Step(_world, toasts);
+        tracker.Step(_world, _world, toasts);
         _world.IsInventoryLoaded = true;
-        tracker.Step(_world, toasts);
+        tracker.Step(_world, _world, toasts);
 
         tracker[0].Ready.Should().BeTrue();
         toasts.Count.Should().Be(0);
@@ -251,10 +251,10 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
     {
         PinnedCards tracker = new(_marks);
         _ = _marks.TryTogglePin(1);
-        tracker.Step(_world, null);
+        tracker.Step(_world, _world, null);
         _ = _marks.TryTogglePin(1);
 
-        tracker.Step(_world, null);
+        tracker.Step(_world, _world, null);
 
         tracker.Count.Should().Be(0);
     }

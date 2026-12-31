@@ -45,7 +45,7 @@ internal sealed class AttributeQuestion
     public void Close() => _dialog.Close();
 
     /// <returns>The steps of <see cref="Attribute"/> the player confirmed, or 0.</returns>
-    public ushort Click(IWorldReadModel world, Vector2 mouse, int viewportWidth, int viewportHeight, bool shift, double now)
+    public ushort Click(IWorldCombatView world, Vector2 mouse, int viewportWidth, int viewportHeight, bool shift, double now)
     {
         if (!_dialog.IsOpen || !this.TryBounds(world, out ProgressionConfig? cfg, out int limit))
         {
@@ -136,7 +136,7 @@ internal sealed class AttributeQuestion
         return block is null ? "+" + GameText.Numbers.Quantity(steps) : StatText.Gain(block, (uint)steps);
     }
 
-    internal (UiDialogContent Content, SpendAmount Amount) Ask(IWorldReadModel world, ProgressionConfig cfg, int limit)
+    internal (UiDialogContent Content, SpendAmount Amount) Ask(IWorldCombatView world, ProgressionConfig cfg, int limit)
     {
         _steps = Math.Clamp(_steps, 1, limit);
         ulong cost = cfg.AttributeSteps.GetAttributeCost(_attribute).ComputeBatchCost(world.Growth.GetAttributePoints(_attribute), (uint)_steps);
@@ -165,7 +165,7 @@ internal sealed class AttributeQuestion
         return (content, amount);
     }
 
-    private bool TryBounds(IWorldReadModel world, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out ProgressionConfig? cfg, out int limit)
+    private bool TryBounds(IWorldCombatView world, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out ProgressionConfig? cfg, out int limit)
     {
         cfg = world.Progression?.Current;
         limit = cfg is null

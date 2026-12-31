@@ -4,8 +4,8 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Common.Toasts;
 using Carbon.Desktop.Hud.Inventory.Bags;
@@ -31,38 +31,38 @@ internal sealed class BagDrag(InventoryTab tab, BagRequests requests, ToastFeedW
     }
 
     /// <summary>Takes this frame's input on the slots, in canvas units.</summary>
-    public void Handle(IWorldSession session, in HudWindowInput input)
+    public void Handle(IWorldInventoryView inventory, IBagRequests bag, in HudWindowInput input)
     {
         if (tab.CarriedSlot < 0)
         {
-            this.PickUp(session, in input);
+            this.PickUp(inventory, bag, in input);
         }
         else if (_holding)
         {
-            this.Release(session, in input);
+            this.Release(inventory, bag, in input);
         }
         else
         {
-            this.Place(session, in input);
+            this.Place(inventory, bag, in input);
         }
     }
 
     /// <summary>"Hover a slot and press 1..9" puts that item on the hotbar slot; returns whether the key was used.</summary>
-    public bool TryBindToHotbar(IWorldSession session, ushort hovered, byte hotbarIndex)
+    public bool TryBindToHotbar(IWorldInventoryView inventory, IBagRequests bag, ushort hovered, byte hotbarIndex)
     {
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        session.CopyInventorySlots(slots);
+        inventory.CopyInventorySlots(slots);
         if (!InventoryActionPolicy.TryResolveHotbarBind(slots, hovered, hotbarIndex, out ushort from, out ushort to))
         {
             return hovered < slots.Length && !slots[hovered].IsEmpty;
         }
 
         this.PutDown();
-        _ = session.Bag.TryMoveInventorySlot(from, to);
+        _ = bag.TryMoveInventorySlot(from, to);
         return true;
     }
 
-    private void PickUp(IWorldSession session, in HudWindowInput input)
+    private void PickUp(IWorldInventoryView inventory, IBagRequests bag, in HudWindowInput input)
     {
         if (input.LeftPressed)
         {
@@ -74,19 +74,19 @@ internal sealed class BagDrag(InventoryTab tab, BagRequests requests, ToastFeedW
 
             if (tab.TryHitSlot(input.Mouse, input.ViewportWidth, input.ViewportHeight, out ushort slot))
             {
-                this.Press(session, in input, slot);
+                this.Press(inventory, bag, in input, slot);
             }
         }
         else if (input.RightPressed && tab.TryHitSlot(input.Mouse, input.ViewportWidth, input.ViewportHeight, out ushort right))
         {
-            _ = session.Bag.TryQuickMoveInventorySlot(right);
+            _ = bag.TryQuickMoveInventorySlot(right);
         }
     }
 
-    private void Press(IWorldSession session, in HudWindowInput input, ushort slot)
+    private void Press(IWorldInventoryView inventory, IBagRequests bag, in HudWindowInput input, ushort slot)
     {
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        session.CopyInventorySlots(slots);
+        inventory.CopyInventorySlots(slots);
         bool filled = slot < slots.Length && !slots[slot].IsEmpty;
         if (input.Alt)
         {
@@ -104,7 +104,7 @@ internal sealed class BagDrag(InventoryTab tab, BagRequests requests, ToastFeedW
         }
         else if (input.Shift)
         {
-            _ = session.Bag.TryQuickMoveInventorySlot(slot);
+            _ = bag.TryQuickMoveInventorySlot(slot);
         }
         else if (filled)
         {
@@ -115,7 +115,7 @@ internal sealed class BagDrag(InventoryTab tab, BagRequests requests, ToastFeedW
     }
 
     // The button that picked the stack up is still down, or has just been let go.
-    private void Release(IWorldSession session, in HudWindowInput input)
+    private void Release(IWorldInventoryView inventory, IBagRequests bag, in HudWindowInput input)
     {
         if (input.LeftHeld)
         {
@@ -125,11 +125,11 @@ internal sealed class BagDrag(InventoryTab tab, BagRequests requests, ToastFeedW
         _holding = false;
         if (!tab.IsOverBag(input.Mouse, input.ViewportWidth, input.ViewportHeight))
         {
-            this.DropAll(session);
+            this.DropAll(inventory, bag);
         }
         else if (tab.TryHitSlot(input.Mouse, input.ViewportWidth, input.ViewportHeight, out ushort slot) && slot != tab.CarriedSlot)
         {
-            _ = session.Bag.TryMoveInventorySlot((ushort)tab.CarriedSlot, slot);
+            _ = bag.TryMoveInventorySlot((ushort)tab.CarriedSlot, slot);
             this.PutDown();
         }
         else if (Vector2.DistanceSquared(input.Mouse, _pressedAt) > 36f)
@@ -139,20 +139,20 @@ internal sealed class BagDrag(InventoryTab tab, BagRequests requests, ToastFeedW
     }
 
     // Carried by a click: the next one puts it in a slot, drops it beside the window or lets it go.
-    private void Place(IWorldSession session, in HudWindowInput input)
+    private void Place(IWorldInventoryView inventory, IBagRequests bag, in HudWindowInput input)
     {
         bool inside = tab.IsOverBag(input.Mouse, input.ViewportWidth, input.ViewportHeight);
         if (input.LeftPressed)
         {
             if (!inside)
             {
-                this.DropAll(session);
+                this.DropAll(inventory, bag);
                 return;
             }
 
             if (tab.TryHitSlot(input.Mouse, input.ViewportWidth, input.ViewportHeight, out ushort slot) && slot != tab.CarriedSlot)
             {
-                _ = session.Bag.TryMoveInventorySlot((ushort)tab.CarriedSlot, slot);
+                _ = bag.TryMoveInventorySlot((ushort)tab.CarriedSlot, slot);
             }
 
             this.PutDown();
@@ -165,25 +165,25 @@ internal sealed class BagDrag(InventoryTab tab, BagRequests requests, ToastFeedW
             }
             else
             {
-                this.DropOneBeside(session);
+                this.DropOneBeside(inventory, bag);
             }
         }
     }
 
-    private void DropAll(IWorldSession session)
+    private void DropAll(IWorldInventoryView inventory, IBagRequests bag)
     {
         int slot = tab.CarriedSlot;
         this.PutDown();
-        _ = requests.Drop(session, slot, -1);
+        _ = requests.Drop(inventory, bag, slot, -1);
     }
 
     // The rest of the stack stays on the pointer; the last one and a question let it go.
-    private void DropOneBeside(IWorldSession session)
+    private void DropOneBeside(IWorldInventoryView inventory, IBagRequests bag)
     {
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        session.CopyInventorySlots(slots);
+        inventory.CopyInventorySlots(slots);
         int quantity = tab.CarriedSlot < slots.Length ? slots[tab.CarriedSlot].Quantity : 0;
-        if (requests.Drop(session, tab.CarriedSlot, 1) || quantity <= 1)
+        if (requests.Drop(inventory, bag, tab.CarriedSlot, 1) || quantity <= 1)
         {
             this.PutDown();
         }

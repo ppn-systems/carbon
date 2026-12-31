@@ -2,6 +2,7 @@
 
 using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Abstractions.World.Ports;
 
 namespace Carbon.Desktop.Hud.Codex.Bestiary;
@@ -15,6 +16,6 @@ internal readonly record struct CodexMonsterKnowledge(uint Kills, bool Boss, boo
 
     public bool Drops => this.Creative || BestiaryTiers.KnowsDrops(this.Kills, this.Boss);
 
-    public static CodexMonsterKnowledge Of(IWorldReadModel world, MonsterDefinition monster) =>
-        new(world.Codex.View.GetKillCount(monster.ArchetypeId), monster.IsBoss, world.IsLocalPlayerCreative);
+    public static CodexMonsterKnowledge Of(IWorldCombatView combat, ICodexSession codex, MonsterDefinition monster) =>
+        new(codex.View.GetKillCount(monster.ArchetypeId), monster.IsBoss, combat.IsLocalPlayerCreative);
 }

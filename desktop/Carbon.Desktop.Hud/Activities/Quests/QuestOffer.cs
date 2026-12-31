@@ -12,10 +12,11 @@ namespace Carbon.Desktop.Hud.Activities.Quests;
 /// <summary>What the player can do about the current quest where they stand, by the rules the server holds them to.</summary>
 internal static class QuestOffer
 {
-    public static bool CanTurnIn(IWorldReadModel world, ulong npcNetworkId)
+    public static bool CanTurnIn(IWorldTerrainView terrain, IQuestSession quests, ulong npcNetworkId)
     {
-        ArgumentNullException.ThrowIfNull(world);
-        return TurnIn(world, npcNetworkId) == QuestVerdict.Allowed;
+        ArgumentNullException.ThrowIfNull(terrain);
+        ArgumentNullException.ThrowIfNull(quests);
+        return TurnIn(terrain, quests, npcNetworkId) == QuestVerdict.Allowed;
     }
 
     /// <summary>Whether the current quest can be handed in wherever the player stands, so never one that is told to its character.</summary>
@@ -26,37 +27,38 @@ internal static class QuestOffer
         return QuestChainRules.MayTurnIn(quests.Catalog, in quest, besideNpc: false) == QuestVerdict.Allowed;
     }
 
-    public static bool CanAccept(IWorldReadModel world)
+    public static bool CanAccept(IQuestSession quests)
     {
-        ArgumentNullException.ThrowIfNull(world);
-        QuestView view = world.Quests.View;
+        ArgumentNullException.ThrowIfNull(quests);
+        QuestView view = quests.View;
         CharacterQuest quest = Place(view);
-        return view.Received && QuestChainRules.MayAccept(world.Quests.Catalog, in quest) == QuestVerdict.Allowed;
+        return view.Received && QuestChainRules.MayAccept(quests.Catalog, in quest) == QuestVerdict.Allowed;
     }
 
-    public static bool CanSkip(IWorldReadModel world)
+    public static bool CanSkip(IQuestSession quests)
     {
-        ArgumentNullException.ThrowIfNull(world);
-        QuestView view = world.Quests.View;
+        ArgumentNullException.ThrowIfNull(quests);
+        QuestView view = quests.View;
         CharacterQuest quest = Place(view);
-        return view.Received && QuestChainRules.MaySkip(world.Quests.Catalog, in quest) == QuestVerdict.Allowed;
+        return view.Received && QuestChainRules.MaySkip(quests.Catalog, in quest) == QuestVerdict.Allowed;
     }
 
     /// <summary>The key of the reason the accepted quest cannot be turned in yet, or <see langword="null"/>.</summary>
-    public static string? BlockedKey(IWorldReadModel world, ulong npcNetworkId)
+    public static string? BlockedKey(IWorldTerrainView terrain, IQuestSession quests, ulong npcNetworkId)
     {
-        ArgumentNullException.ThrowIfNull(world);
-        if (!world.Quests.View.Accepted)
+        ArgumentNullException.ThrowIfNull(terrain);
+        ArgumentNullException.ThrowIfNull(quests);
+        if (!quests.View.Accepted)
         {
             return null;
         }
 
-        QuestVerdict verdict = TurnIn(world, npcNetworkId);
+        QuestVerdict verdict = TurnIn(terrain, quests, npcNetworkId);
         return verdict == QuestVerdict.NotBesideNpc ? "quest.talk_hint" : verdict == QuestVerdict.GoalNotMet ? "quest.need_goal" : null;
     }
 
     /// <summary>The archetype of the character the player talks to, or 0 when the book was opened with its key.</summary>
-    public static int SpeakerOf(IWorldReadModel world, ulong npcNetworkId)
+    public static int SpeakerOf(IWorldTerrainView world, ulong npcNetworkId)
     {
         ArgumentNullException.ThrowIfNull(world);
         if (npcNetworkId == 0UL)
@@ -78,12 +80,12 @@ internal static class QuestOffer
         return 0;
     }
 
-    private static QuestVerdict TurnIn(IWorldReadModel world, ulong npcNetworkId)
+    private static QuestVerdict TurnIn(IWorldTerrainView terrain, IQuestSession quests, ulong npcNetworkId)
     {
-        CharacterQuest quest = Place(world.Quests.View);
-        int speaker = SpeakerOf(world, npcNetworkId);
-        bool besideNpc = speaker != 0 && world.Quests.IsGoalNpc((ushort)speaker);
-        return QuestChainRules.MayTurnIn(world.Quests.Catalog, in quest, besideNpc);
+        CharacterQuest quest = Place(quests.View);
+        int speaker = SpeakerOf(terrain, npcNetworkId);
+        bool besideNpc = speaker != 0 && quests.IsGoalNpc((ushort)speaker);
+        return QuestChainRules.MayTurnIn(quests.Catalog, in quest, besideNpc);
     }
 
     // The server's last status as the place in the chain it describes.

@@ -131,7 +131,7 @@ internal sealed class WorldMapModalWidget : IDisposable
         batch.Begin(screenProj);
         UiWindowFrame.DrawCloseGlyph(batch, in layout.Window);
         WorldMapToolbar.DrawGlyphs(batch, in layout);
-        WorldMapMarkPainter.DrawAreas(batch, world, in view, in plot);
+        WorldMapMarkPainter.DrawAreas(batch, world.Quests, world.Treasure, in view, in plot);
         // The ring closes on the hero once the sheet lies open.
         WorldMapMarkPainter.Draw(batch, _marks.Marks, in look, sinceOpened - MapUnfold.Seconds);
         WorldMapGhostPin.Draw(batch, state, in plot, mouse);

@@ -223,7 +223,8 @@ public sealed class WindowAllocationTests : IDisposable
         RectangleF panel = WaystoneWindowLayout.Panel(Width, Height);
         Vector2 over = WaystoneWindowLayout.Row(in panel, 1).Center;
 
-        this.Allocated(() => widget.Render(_sprites, _geometry, _skin, _font, projection, _world, "overworld", hud.WaystoneWindow, Width, Height, over, false))
+        this.Allocated(() => widget.Render(_sprites, _geometry, _skin, _font, projection, _world.Travel, "overworld", hud.WaystoneWindow, Width,
+            Height, over, false))
             .Should().Be(0L);
     }
 
@@ -255,7 +256,7 @@ public sealed class WindowAllocationTests : IDisposable
     {
         LuckyWheelTable table = _world.Items.Rules.LuckyWheel;
         this.Put(0, table.TicketItemId, 20);
-        _wheel.OnOpened(_world);
+        _wheel.OnOpened(_world.LuckyWheel);
 
         this.Allocated(this.DrawWheel).Should().Be(0L);
     }
@@ -264,7 +265,7 @@ public sealed class WindowAllocationTests : IDisposable
     public void LuckyWheel_WithAPointerOnAPrize_AllocatesNothing()
     {
         LuckyWheelTable table = _world.Items.Rules.LuckyWheel;
-        _wheel.OnOpened(_world);
+        _wheel.OnOpened(_world.LuckyWheel);
         _wheelPointer = LuckyWheelLayout.For(Width, Height).Grand(0).Center;
 
         this.Allocated(this.DrawWheel).Should().Be(0L);
@@ -275,7 +276,7 @@ public sealed class WindowAllocationTests : IDisposable
     [InlineData(10)]
     public void LuckyWheel_ShowingWhatWasWon_AllocatesNothing(int spins)
     {
-        _wheel.OnOpened(_world);
+        _wheel.OnOpened(_world.LuckyWheel);
         this.DrawWheel();
         byte[] wedges = new byte[spins];
         this._world.Parts.Hero.LuckyWheel.ApplyReply(new LuckyWheelOutcomeView(OpStatus.Ok, LuckyWheelError.None, (byte)spins, wedges));
@@ -752,13 +753,13 @@ public sealed class WindowAllocationTests : IDisposable
         this.Allocated(() =>
         {
             _sprites.Begin(DepthSortMode.Immediate);
-            widget.DrawSkin(_sprites, _skin, _world, Width, Height, mouse);
+            widget.DrawSkin(_sprites, _skin, _world, _world, _world, Width, Height, mouse);
             _sprites.End();
             _geometry.Begin(Matrix4x4.Identity);
-            int hovered = widget.DrawGeometry(_geometry, _world, null, Width, Height, mouse, 1f, GraphicsQuality.High);
+            int hovered = widget.DrawGeometry(_geometry, _world, _world, null, Width, Height, mouse, 1f, GraphicsQuality.High);
             _geometry.End();
             _sprites.Begin(DepthSortMode.Immediate);
-            widget.DrawText(_sprites, _skin, _fonts!, _world, Width, Height, mouse);
+            widget.DrawText(_sprites, _skin, _fonts!, _world, _world, _world, _world, Width, Height, mouse);
             _sprites.End();
             widget.DrawCard(in frame, hovered);
         }).Should().Be(0L);

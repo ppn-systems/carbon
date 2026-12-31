@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Common;
@@ -31,7 +31,7 @@ public sealed class DeathScreenElement : HudElementView
     internal override void Step(in HudStep step)
     {
         _surface.Death.ReduceMotion = _surface.Settings.Display.ReduceMotion;
-        _surface.Death.Step(step.FrameDt, HeroDown.Of(_surface.State.DeathPreview, step.World).IsDown);
+        _surface.Death.Step(step.FrameDt, HeroDown.Of(_surface.State.DeathPreview, step.World.Death, step.World.Rift).IsDown);
     }
 
     internal override void DrawGeometry(in HudFrame f)
@@ -102,10 +102,10 @@ public sealed class DeathScreenElement : HudElementView
     public RectangleF GetReviveInPlaceButtonRect(int viewportWidth, int viewportHeight) =>
         this.MapCanvasRectToWindow(DeathWindowLayout.ReviveHere, viewportWidth, viewportHeight);
 
-    internal static void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    internal static void CollectFocus(HudFocusTargets targets, IWorldEconomyView economy, IDeathSession deathFeature, int width, int height)
     {
         targets.Add(DeathWindowLayout.Respawn(width, height));
-        if (world.Death.View is DeathView death && (death.IsFinal || death.AffordsRevival(world.LocalPlayerDiamonds)))
+        if (deathFeature.View is DeathView death && (death.IsFinal || death.AffordsRevival(economy.LocalPlayerDiamonds)))
         {
             targets.Add(DeathWindowLayout.ReviveHere(width, height));
         }

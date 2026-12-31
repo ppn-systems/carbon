@@ -50,9 +50,10 @@ internal sealed class PetFrameWidget
         }
     }
 
-    public static void DrawGeometry(GeometryBatch batch, IWorldReadModel world, IVectorArtLibrary? art, float top, float animTime)
+    public static void DrawGeometry(GeometryBatch batch, IWorldTerrainView terrain, IPetSession petsFeature, IVectorArtLibrary? art, float top,
+        float animTime)
     {
-        PetView pets = world.Pets.View;
+        PetView pets = petsFeature.View;
         if (!IsShown(pets))
         {
             return;
@@ -68,7 +69,7 @@ internal sealed class PetFrameWidget
 
         DrawBar(batch, new RectangleF(r.X + 58f, r.Y + 40f, 128f, 4f), pet.Health / 100f, UiPalette.HpFill);
         DrawBar(batch, new RectangleF(r.X + 58f, r.Y + 48f, 128f, 4f), pet.Fullness / 100f, UiPalette.HungerFill);
-        Vector2 origin = world.LocalPlayerInterpolatedPosition;
+        Vector2 origin = terrain.LocalPlayerInterpolatedPosition;
         if (pets.Hint is { } hint && Vector2.DistanceSquared(hint, origin) > 1f)
         {
             Vector2 direction = Vector2.Normalize(hint - origin);
@@ -82,9 +83,9 @@ internal sealed class PetFrameWidget
         }
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, float top)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldCombatView combat, IPetSession petsFeature, float top)
     {
-        PetView pets = world.Pets.View;
+        PetView pets = petsFeature.View;
         if (!IsShown(pets))
         {
             return;
@@ -92,7 +93,7 @@ internal sealed class PetFrameWidget
 
         PetSlotView pet = pets.Slots[pets.ActiveSlot];
         RectangleF r = Rect(top);
-        _title = _label.Format("pets.frame", new TextArg("name", PetText.Name(world, pet.Species)), new TextArg("level", pet.Level));
+        _title = _label.Format("pets.frame", new TextArg("name", PetText.Name(combat, pet.Species)), new TextArg("level", pet.Level));
         UiText.DrawTruncatedOutlinedString(spriteBatch, font, _title, new Vector2(r.X + 58f, r.Y + 6f), r.Width - 66f, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.CaptionScale);
         string state = pet.KnockedOutUntil is not null
             ? GameText.Get("pets.state.knocked_out")

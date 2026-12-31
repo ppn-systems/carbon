@@ -35,7 +35,7 @@ internal sealed class MinimapOverlayPainter
     public void Draw(
         GeometryBatch batch,
         in MinimapView view,
-        IWorldReadModel world,
+        INpcCapabilityLookup npcs, IWorldTerrainView terrain, IHeroPose pose, IQuestSession quests,
         ulong lockedTargetNetworkId,
         IVectorArtLibrary? art,
         in RectangleF map,
@@ -46,7 +46,7 @@ internal sealed class MinimapOverlayPainter
         in MapLook look)
     {
         float animTime = look.Motion;
-        if (world.Treasure.View is { IsHunting: true } hunt)
+        if (terrain.Treasure.View is { IsHunting: true } hunt)
         {
             Vector2 centre = view.Project(hunt.CentreX + 0.5f, hunt.CentreY + 0.5f);
             float half = map.Width * 0.5f * 0.7f; // the square inside the round map
@@ -62,7 +62,8 @@ internal sealed class MinimapOverlayPainter
         }
 
         // Lowest rank first, so a higher one lies on top (prompt 284 D6).
-        int iconCount = MinimapIconCollector.Collect(world.ChunkWorld, world.RemoteEntities, world, lockedTargetNetworkId, in view, world.ChunkWorld.TileSize, _icons, _balloon.Find(world.ChunkWorld), this.Seen);
+        int iconCount = MinimapIconCollector.Collect(terrain.ChunkWorld, terrain.RemoteEntities, npcs, lockedTargetNetworkId, in view,
+            terrain.ChunkWorld.TileSize, _icons, _balloon.Find(terrain.ChunkWorld), this.Seen);
         ReadOnlySpan<MinimapIcon> icons = _icons.AsSpan(0, iconCount);
         _iconPainter.Draw(batch, icons, MapMarkRank.Monster, art, in map, animTime);
         _iconPainter.Draw(batch, icons, MapMarkRank.Folk, art, in map, animTime);
@@ -77,14 +78,15 @@ internal sealed class MinimapOverlayPainter
         {
             if (PartyMapMarkers.IsOnMap(members, i))
             {
-                Vector2 at = view.ProjectWorld(new Vector2(members.Members[i].X, members.Members[i].Y), world.ChunkWorld.TileSize);
+                Vector2 at = view.ProjectWorld(new Vector2(members.Members[i].X, members.Members[i].Y), terrain.ChunkWorld.TileSize);
                 PartyMapMarkers.Draw(batch, MinimapIconCollector.ClampToRim(in view, at), 1f);
             }
         }
 
-        if (world.WorldBoss.View is { IsOnMap: true } boss)
+        if (terrain.WorldBoss.View is { IsOnMap: true } boss)
         {
-            Vector2 spot = view.Project(boss.Position.X / MathF.Max(1f, world.ChunkWorld.TileSize), boss.Position.Y / MathF.Max(1f, world.ChunkWorld.TileSize));
+            Vector2 spot = view.Project(boss.Position.X / MathF.Max(1f, terrain.ChunkWorld.TileSize),
+                boss.Position.Y / MathF.Max(1f, terrain.ChunkWorld.TileSize));
             Vector2 offset = spot - map.Center;
             float rim = (map.Width * 0.5f) - 9f;
             if (offset.Length() > rim)
@@ -105,7 +107,7 @@ internal sealed class MinimapOverlayPainter
             PartyPingMarkers.Draw(batch, MinimapIconCollector.ClampToRim(in view, at), 5f, ping.Kind);
         }
 
-        if (world.Quests.TryGetMarker(out QuestMarker quest))
+        if (quests.TryGetMarker(out QuestMarker quest))
         {
             Vector2 goal = view.Project(quest.TileX + 0.5f, quest.TileY + 0.5f);
             if (quest.Kind == QuestMarkerKind.Area)
@@ -126,10 +128,10 @@ internal sealed class MinimapOverlayPainter
 
         if (pins is not null && way is not null)
         {
-            MinimapPinPainter.DrawGuide(batch, in view, world, pins, way, in map, animTime);
+            MinimapPinPainter.DrawGuide(batch, in view, terrain, pins, way, in map, animTime);
         }
 
         HeroRing.Draw(batch, map.Center, in look);
-        HeroMark.Draw(batch, map.Center, world.Pose.Facing, HeroMark.MinimapSize);
+        HeroMark.Draw(batch, map.Center, pose.Facing, HeroMark.MinimapSize);
     }
 }

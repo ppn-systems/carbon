@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Hud.Common.Frames;
@@ -189,7 +190,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     /// <summary>Pass 2: markers, pins, navigation arrows, the player's facing arrow, the north badge and the map border.</summary>
     public void DrawGeometry(
         GeometryBatch batch,
-        IWorldReadModel world,
+        INpcCapabilityLookup npcs, IWorldTerrainView terrain, IHeroPose pose, IQuestSession quests,
         ulong lockedTargetNetworkId,
         IVectorArtLibrary? art,
         int viewportWidth,
@@ -197,16 +198,19 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         WayMarker? way = null,
         MapLook look = default)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(npcs);
+        ArgumentNullException.ThrowIfNull(terrain);
+        ArgumentNullException.ThrowIfNull(pose);
+        ArgumentNullException.ThrowIfNull(quests);
         RectangleF map = HudColumnLayout.GetMinimapMapRect(viewportWidth, this.ColumnInset);
-        ColorRgba wash = MinimapDaylight.Wash(world.Sky.TimeHour);
+        ColorRgba wash = MinimapDaylight.Wash(terrain.Sky.TimeHour);
         if (wash.A > 0)
         {
             batch.FillCircle(map.Center, map.Width * 0.5f, wash, WashSegments);
         }
 
         _overlay.Seen = this.Explored?.Landmarks;
-        _overlay.Draw(batch, in _view, world, lockedTargetNetworkId, art, in map, this.Party, this.Pings, pins, way, in look);
+        _overlay.Draw(batch, in _view, npcs, terrain, pose, quests, lockedTargetNetworkId, art, in map, this.Party, this.Pings, pins, way, in look);
         MinimapBezelPainter.DrawGeometry(batch, in map);
     }
 

@@ -49,14 +49,15 @@ internal sealed class PinnedCards(CharacterMarks marks)
     /// Takes this frame's bag and gold. <paramref name="announce"/> receives one notice for each recipe that became
     /// craftable since the last change; a recipe already craftable when first seen is not announced.
     /// </summary>
-    public void Step(IWorldReadModel world, ToastFeedWidget? announce)
+    public void Step(IWorldEconomyView economy, IWorldInventoryView inventory, ToastFeedWidget? announce)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(economy);
+        ArgumentNullException.ThrowIfNull(inventory);
         // Read before the slots: a bag said to be synced is then copied whole.
-        bool synced = world.IsInventoryLoaded;
+        bool synced = inventory.IsInventoryLoaded;
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
-        (long, int, ItemRules?, int, bool) key = (world.LocalPlayerGold, marks.Version, world.Items.Rules, GameText.Current.Version, synced);
+        inventory.CopyInventorySlots(slots);
+        (long, int, ItemRules?, int, bool) key = (economy.LocalPlayerGold, marks.Version, inventory.Items.Rules, GameText.Current.Version, synced);
         if (key == _key && SameStacks(slots, _slots))
         {
             return;
@@ -64,7 +65,7 @@ internal sealed class PinnedCards(CharacterMarks marks)
 
         _key = key;
         slots.CopyTo(_slots);
-        this.Rebuild(world, slots, synced, announce);
+        this.Rebuild(economy, inventory, slots, synced, announce);
     }
 
     // Freshness and durability move all the time and change nothing the card says.
@@ -92,7 +93,8 @@ internal sealed class PinnedCards(CharacterMarks marks)
         return cards;
     }
 
-    private void Rebuild(IWorldReadModel world, ReadOnlySpan<ItemSlot> slots, bool synced, ToastFeedWidget? announce)
+    private void Rebuild(IWorldEconomyView economy, IWorldInventoryView inventory, ReadOnlySpan<ItemSlot> slots, bool synced,
+        ToastFeedWidget? announce)
     {
         // Until the whole bag has arrived, what it holds did not just become craftable.
         Span<(uint Recipe, bool Ready)> before = stackalloc (uint, bool)[CharacterMarks.MaxPins];
@@ -105,14 +107,14 @@ internal sealed class PinnedCards(CharacterMarks marks)
         _count = 0;
         for (int p = 0; p < marks.Pins.Count && _count < _cards.Length; p++)
         {
-            if (!world.Items.Rules.Recipes.TryGet((ushort)marks.Pins[p], out CraftingRecipe? recipe))
+            if (!inventory.Items.Rules.Recipes.TryGet((ushort)marks.Pins[p], out CraftingRecipe? recipe))
             {
                 continue;
             }
 
             PinnedCard card = _cards[_count++];
-            bool feeKnown = world.Items.TryGetCraftingFee(recipe, out long fee);
-            string name = world.Items.GetDisplayName(recipe.Output.ItemId);
+            bool feeKnown = inventory.Items.TryGetCraftingFee(recipe, out long fee);
+            string name = inventory.Items.GetDisplayName(recipe.Output.ItemId);
             if (card.RecipeId != recipe.Id)
             {
                 card.Lit = 0f;
@@ -120,11 +122,11 @@ internal sealed class PinnedCards(CharacterMarks marks)
 
             card.RecipeId = recipe.Id;
             card.Seen = synced;
-            card.Ready = CraftStock.CanCraft(storage: null, slots, recipe) && world.LocalPlayerGold >= fee;
+            card.Ready = CraftStock.CanCraft(storage: null, slots, recipe) && economy.LocalPlayerGold >= fee;
             card.Title = card.Ready ? GameText.Format("craft.tracker_ready", new TextArg("item", name)) : name;
             string station = GameText.Get(CraftingStationNames.Key(recipe.Station));
             card.Meta = feeKnown && fee > 0 ? MetaLine(station, fee) : station;
-            FillCells(card, world, slots, recipe);
+            FillCells(card, inventory, slots, recipe);
 
             for (int i = 0; i < known && synced && card.Ready; i++)
             {
@@ -138,7 +140,7 @@ internal sealed class PinnedCards(CharacterMarks marks)
     }
 
     // Every ingredient has a cell; past the last one the rest share it, so that none is left out unsaid.
-    private static void FillCells(PinnedCard card, IWorldReadModel world, ReadOnlySpan<ItemSlot> slots, CraftingRecipe recipe)
+    private static void FillCells(PinnedCard card, IWorldInventoryView world, ReadOnlySpan<ItemSlot> slots, CraftingRecipe recipe)
     {
         int total = recipe.Ingredients.Count;
         card.IngredientCount = Math.Min(total, MaxCells);
@@ -165,7 +167,7 @@ internal sealed class PinnedCards(CharacterMarks marks)
         card.Ingredients[own] = new PinnedIngredient(0, "+" + GameText.Numbers.Quantity(total - own), string.Empty, names.ToString(), met);
     }
 
-    private static PinnedIngredient CellOf(IWorldReadModel world, ReadOnlySpan<ItemSlot> slots, RecipeIngredient ingredient)
+    private static PinnedIngredient CellOf(IWorldInventoryView world, ReadOnlySpan<ItemSlot> slots, RecipeIngredient ingredient)
     {
         int have = PlayerInventoryLayout.CountItem(slots, ingredient.ItemId);
         string count = GameText.Format("craft.ingredient_count", new TextArg("have", have), new TextArg("need", ingredient.Quantity));

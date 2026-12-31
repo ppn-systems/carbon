@@ -39,11 +39,11 @@ public sealed class TrainingWatchTests : IDisposable
     {
         (TrainingWatch watch, ToastFeedWidget feed) = this.Client();
         this.Training(rank: 1, target: 2);
-        watch.Step(_world);
+        watch.Step(_world, _world, _world);
 
         this.Ended(rank: 2);
-        watch.Step(_world);
-        watch.Step(_world);
+        watch.Step(_world, _world, _world);
+        watch.Step(_world, _world, _world);
 
         feed.Count.Should().Be(1);
         feed.DisplayText(0).Should().Contain("2").And.NotContain("×");
@@ -55,13 +55,13 @@ public sealed class TrainingWatchTests : IDisposable
     public void Ended_WhileAway_IsAnnouncedAtTheNextLoginOnlyIfTheRankWasReached(int rank, int notices)
     {
         this.Training(rank: 1, target: 2);
-        this.Client().Watch.Step(_world);
+        this.Client().Watch.Step(_world, _world, _world);
 
         this.Ended((byte)rank);
         (TrainingWatch watch, ToastFeedWidget feed) = this.Client();
-        watch.Step(_world);
+        watch.Step(_world, _world, _world);
         (TrainingWatch again, ToastFeedWidget second) = this.Client();
-        again.Step(_world);
+        again.Step(_world, _world, _world);
 
         feed.Count.Should().Be(notices);
         second.Count.Should().Be(0);
@@ -71,18 +71,18 @@ public sealed class TrainingWatchTests : IDisposable
     public void AnotherCharacterOfTheSameName_NeitherTakesNorForgetsTheTraining()
     {
         this.Training(rank: 1, target: 2);
-        this.Client().Watch.Step(_world);
+        this.Client().Watch.Step(_world, _world, _world);
 
         // The same name on another server, already past that rank.
         _world.ActiveCharacterId.Returns(Guid.NewGuid());
         this.Ended(rank: 3);
         (TrainingWatch other, ToastFeedWidget none) = this.Client();
-        other.Step(_world);
+        other.Step(_world, _world, _world);
 
         _world.ActiveCharacterId.Returns(s_hero);
         this.Ended(rank: 2);
         (TrainingWatch own, ToastFeedWidget told) = this.Client();
-        own.Step(_world);
+        own.Step(_world, _world, _world);
 
         none.Count.Should().Be(0);
         told.Count.Should().Be(1);
@@ -92,12 +92,12 @@ public sealed class TrainingWatchTests : IDisposable
     public void BeforeTheWorldIsReady_NothingIsForgotten()
     {
         this.Training(rank: 1, target: 2);
-        this.Client().Watch.Step(_world);
+        this.Client().Watch.Step(_world, _world, _world);
         this.Ended(rank: 0);
         _world.IsReady.Returns(false);
 
         (TrainingWatch watch, _) = this.Client();
-        watch.Step(_world);
+        watch.Step(_world, _world, _world);
 
         new HeroStore(_path).Trainings.TryGet(s_hero, out _).Should().BeTrue();
     }

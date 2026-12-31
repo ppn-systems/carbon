@@ -146,9 +146,9 @@ public sealed class ToastPlacementTests
         world.Fishing.View.Returns(new FishingView(FishingPhase.Caught, 0, 0, 534));
         (float Right, float Top) resting = hud.Elements.Toasts.Anchor(world, width, height);
 
-        hud.Elements.Toasts.Age(world, 1f / 60f);
+        hud.Elements.Toasts.Age(world, world, world, world.Pets, 1f / 60f);
         (float right, float top) = hud.Elements.Toasts.Anchor(world, width, height);
-        hud.Elements.Toasts.Age(world, 5f);
+        hud.Elements.Toasts.Age(world, world, world, world.Pets, 5f);
 
         top.Should().BeGreaterThanOrEqualTo(height * 0.5f);
         right.Should().Be(width - HudColumnLayout.EdgeMargin);

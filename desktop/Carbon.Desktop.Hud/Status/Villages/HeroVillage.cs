@@ -19,7 +19,7 @@ internal sealed class HeroVillage
     public (int X, int Y) Tile => _tile;
 
     /// <summary>Gets the village on the hero's tile, or <see langword="null"/>.</summary>
-    public PointOfInterest? Look(IWorldReadModel world)
+    public PointOfInterest? Look(IWorldTerrainView world)
     {
         Vector2 at = world.LocalPlayerInterpolatedPosition / world.ChunkWorld.TileSize;
         (int X, int Y) tile = ((int)MathF.Floor(at.X), (int)MathF.Floor(at.Y));

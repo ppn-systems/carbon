@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Character;
@@ -77,7 +78,7 @@ internal sealed class PlayerFrameWidget
     internal byte WashAlpha(bool reduceFlashes) => _hurtLeft > 0f ? (reduceFlashes ? HurtAlphaReduced : HurtAlpha) : (byte)0;
 
     /// <summary>Takes this frame's health and power.</summary>
-    public void Step(IWorldReadModel world, float frameDt)
+    public void Step(IWorldCombatView world, float frameDt)
     {
         ArgumentNullException.ThrowIfNull(world);
         _hurtLeft = MathF.Max(0f, _hurtLeft - frameDt);
@@ -112,7 +113,7 @@ internal sealed class PlayerFrameWidget
         }
     }
 
-    public void DrawGeometry(GeometryBatch batch, IWorldReadModel world, IVectorArtLibrary? art, float animTime, bool reduceFlashes)
+    public void DrawGeometry(GeometryBatch batch, ICharacterProfile world, IVectorArtLibrary? art, float animTime, bool reduceFlashes)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(world);

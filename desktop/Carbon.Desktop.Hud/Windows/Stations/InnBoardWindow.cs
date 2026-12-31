@@ -41,7 +41,7 @@ public sealed class InnBoardWindow : HudWindow
     internal Task<BoardReading>? Reading { get; private set; }
 
     /// <summary>Opens the window at the board on a tile and reads it when it has not been read.</summary>
-    public void Open(IWorldReadModel world, int tileX, int tileY)
+    public void Open(IWorldTerrainView world, int tileX, int tileY)
     {
         ArgumentNullException.ThrowIfNull(world);
         this.Tile = (tileX, tileY);

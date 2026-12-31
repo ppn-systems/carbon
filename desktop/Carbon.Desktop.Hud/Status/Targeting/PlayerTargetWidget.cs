@@ -91,7 +91,7 @@ internal static class PlayerTargetWidget
     /// <param name="targets">Targeted network ids, focused first.</param>
     /// <param name="resolved">Receives the views.</param>
     /// <returns>How many were resolved.</returns>
-    public static int Resolve(IWorldReadModel world, IReadOnlyList<ulong> targets, Span<RemoteEntityView> resolved)
+    public static int Resolve(IWorldTerrainView world, IReadOnlyList<ulong> targets, Span<RemoteEntityView> resolved)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(targets);

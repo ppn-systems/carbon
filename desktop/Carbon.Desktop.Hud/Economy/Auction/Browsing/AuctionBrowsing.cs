@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Desktop.Abstractions.Auction;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Items.Definitions;
 
 namespace Carbon.Desktop.Hud.Economy.Auction.Browsing;
@@ -15,24 +15,24 @@ namespace Carbon.Desktop.Hud.Economy.Auction.Browsing;
 internal sealed class AuctionBrowsing(AuctionViewState view)
 {
     /// <summary>Takes the choice the open list marks, or <paramref name="index"/>, and closes the list.</summary>
-    public void Take(IWorldSession session, int index)
+    public void Take(IWorldInventoryView inventory, IAuctionSession auction, int index)
     {
         AuctionFilter open = view.Open;
         view.Open = AuctionFilter.None;
         if (AuctionFilterChoices.Take(open, index, view))
         {
             view.Chosen = 0UL;
-            this.SearchFromFirstPage(session);
+            this.SearchFromFirstPage(inventory, auction);
         }
 
         view.Touch();
     }
 
-    public void Wheel(IWorldSession session, AuctionContents contents, int step)
+    public void Wheel(IWorldInventoryView inventory, IAuctionSession auction, AuctionContents contents, int step)
     {
         if (view.Tab == AuctionTab.Search)
         {
-            this.Turn(session, contents, step);
+            this.Turn(inventory, auction, contents, step);
         }
         else if (view.Tab == AuctionTab.Claims)
         {
@@ -40,28 +40,28 @@ internal sealed class AuctionBrowsing(AuctionViewState view)
         }
     }
 
-    public void Turn(IWorldSession session, AuctionContents contents, int step)
+    public void Turn(IWorldInventoryView inventory, IAuctionSession auction, AuctionContents contents, int step)
     {
         int last = Math.Max(0, (contents.Total - 1) / AuctionLimits.PageSize);
         int page = Math.Clamp(contents.Page + step, 0, last);
         if (page != contents.Page)
         {
             view.Chosen = 0UL;
-            this.Search(session, (ushort)page);
+            this.Search(inventory, auction, (ushort)page);
         }
     }
 
-    public void SearchFromFirstPage(IWorldSession session)
+    public void SearchFromFirstPage(IWorldInventoryView inventory, IAuctionSession auction)
     {
         view.Touch();
-        this.Search(session, 0);
+        this.Search(inventory, auction, 0);
     }
 
-    private void Search(IWorldSession session, ushort page) =>
-        _ = session.Auction.TrySearch(new AuctionSearch(page, view.Category, view.Tier, view.Sort, Matching(session, view.Name.Text)));
+    private void Search(IWorldInventoryView inventory, IAuctionSession auction, ushort page) =>
+        _ = auction.TrySearch(new AuctionSearch(page, view.Category, view.Tier, view.Sort, Matching(inventory, view.Name.Text)));
 
     // Names are the client's language, so the client turns the typed words into item ids; id 0 matches nothing.
-    private static IReadOnlyList<ushort> Matching(IWorldSession session, string text)
+    private static IReadOnlyList<ushort> Matching(IWorldInventoryView session, string text)
     {
         if (string.IsNullOrWhiteSpace(text))
         {

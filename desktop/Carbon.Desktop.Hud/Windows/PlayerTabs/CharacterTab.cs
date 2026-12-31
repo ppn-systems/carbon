@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Entities.Growth;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Character.Attributes;
 using Carbon.Desktop.Hud.Common;
@@ -78,7 +79,7 @@ public sealed class CharacterTab : HudPlayerTab
 
         if (_respec.IsOpen)
         {
-            if (_respec.Click(session, p.Mouse, p.ViewportWidth, p.ViewportHeight, this.Now))
+            if (_respec.Click(session, session, p.Mouse, p.ViewportWidth, p.ViewportHeight, this.Now))
             {
                 _ = session.Growth.TryRespecAttributes();
             }
@@ -122,7 +123,7 @@ public sealed class CharacterTab : HudPlayerTab
     }
 
     // More than one affordable step asks how many; exactly one is bought at once.
-    private void RaiseAttribute(IWorldSession session, PrimaryAttributeId attribute)
+    private void RaiseAttribute(IWorldCombatView session, PrimaryAttributeId attribute)
     {
         if (session.Progression.Current is not { } progression)
         {

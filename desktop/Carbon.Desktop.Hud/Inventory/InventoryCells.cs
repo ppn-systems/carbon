@@ -42,7 +42,7 @@ internal sealed class InventoryCells(CharacterMarks marks)
         return false;
     }
 
-    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldReadModel world, in InventoryPage page, int carried, Vector2? mouse)
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldInventoryView world, in InventoryPage page, int carried, Vector2? mouse)
     {
         PlayerModalLayout layout = page.Layout;
         if (page.ShowsBag)
@@ -63,7 +63,7 @@ internal sealed class InventoryCells(CharacterMarks marks)
     public int DrawIcons(
         GeometryBatch batch,
         IVectorArtLibrary? art,
-        IWorldReadModel world,
+        IWorldInventoryView world,
         in InventoryPage page,
         int carried,
         Vector2? mouse,
@@ -94,7 +94,7 @@ internal sealed class InventoryCells(CharacterMarks marks)
         return hovered;
     }
 
-    public static void DrawCaption(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, in InventoryPage page)
+    public static void DrawCaption(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView world, in InventoryPage page)
     {
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);
@@ -112,7 +112,7 @@ internal sealed class InventoryCells(CharacterMarks marks)
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
         GameFontSet fonts,
-        IWorldReadModel world,
+        IWorldInventoryView world,
         in InventoryPage page,
         int carried,
         Vector2? mouse)

@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Creatures.Definitions;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Abstractions.World.Ports;
 
 namespace Carbon.Desktop.Hud.Codex.Bestiary;
@@ -12,10 +13,10 @@ internal readonly record struct CreatureStudy(MonsterDefinition Monster, CodexMo
     /// <summary>Gets how many places show: none while the traits are not known.</summary>
     public int Places => this.Knows.Traits ? this.Monster.PreferredBiomes.Count : 0;
 
-    public static CreatureStudy Of(IWorldReadModel world, MonsterDefinition monster) =>
-        new(monster, CodexMonsterKnowledge.Of(world, monster));
+    public static CreatureStudy Of(IWorldCombatView combat, ICodexSession codex, MonsterDefinition monster) =>
+        new(monster, CodexMonsterKnowledge.Of(combat, codex, monster));
 
     /// <summary>The drops the server has told; none while they are not known.</summary>
-    public ReadOnlySpan<ushort> Drops(IWorldReadModel world) =>
-        this.Knows.Drops ? world.Codex.View.GetUnlockedDrops(this.Monster.ArchetypeId) : default;
+    public ReadOnlySpan<ushort> Drops(ICodexSession codex) =>
+        this.Knows.Drops ? codex.View.GetUnlockedDrops(this.Monster.ArchetypeId) : default;
 }

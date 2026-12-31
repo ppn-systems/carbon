@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Activities.Tower;
 using Carbon.Desktop.Hud.Common;
@@ -79,11 +79,11 @@ public sealed class TowerWindow : HudWindow
     }
 
     /// <summary>Opens the window at the Tower Keeper and asks the server for the player's progress.</summary>
-    public void Open(IWorldReadModel world, ulong npcNetworkId)
+    public void Open(ITowerSession tower, ulong npcNetworkId)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(tower);
         this.Show(npcNetworkId);
-        _ = world.Tower.TryView(npcNetworkId);
+        _ = tower.TryView(npcNetworkId);
     }
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)

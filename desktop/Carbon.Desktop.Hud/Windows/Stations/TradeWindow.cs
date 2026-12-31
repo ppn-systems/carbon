@@ -77,7 +77,7 @@ public sealed class TradeWindow : HudServerWindow<TraderView>
         else
         {
             this.StockScrollOffset = Math.Clamp(this.StockScrollOffset, 0, Math.Max(0, active.Offers.Length - TradeModalLayout.MaxStockRows));
-            _restock.Ask(session, active);
+            _restock.Ask(session, session.Trading, active);
         }
 
         Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];

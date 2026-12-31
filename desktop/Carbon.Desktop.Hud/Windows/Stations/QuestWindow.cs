@@ -6,7 +6,6 @@ using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Activities.Runs;
-using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Activities.Quests;
 using Carbon.Desktop.Hud.Activities.Quests.Presentation;
 using Carbon.Desktop.Hud.Activities.Rift;
@@ -84,7 +83,7 @@ public sealed class QuestWindow : HudWindow
         QuestView view = f.World.Quests.View;
         QuestCatalog quests = f.World.Quests.Catalog;
         RectangleF panel = QuestWindowLayout.Panel(f.ViewportWidth, f.ViewportHeight);
-        this.Sync(f.World, in panel);
+        this.Sync(f.World.Quests, in panel);
         int chosen = view.Received ? this.Log.Chosen : -1;
         if (chosen < 0)
         {
@@ -95,9 +94,9 @@ public sealed class QuestWindow : HudWindow
         ThingStageStyle style = ThingStageStyle.Of(in f, display, _surface.QualityInUse);
         float? finished = this.HandIn.Shown is null ? null : this.HandIn.Since;
         QuestDefinition quest = quests[chosen];
-        QuestSubject subject = _subjects.Of(f.World, quest);
+        QuestSubject subject = _subjects.Of(f.World, f.World, quest);
         return new QuestPage(
-            quest, chosen == view.Completed, this.NpcNetworkId, _surface.State.PointerDown, this.IsAskingToSkip(f.World), style, finished,
+            quest, chosen == view.Completed, this.NpcNetworkId, _surface.State.PointerDown, this.IsAskingToSkip(f.World.Quests), style, finished,
             subject, QuestLetter.Portrayed(QuestOffer.SpeakerOf(f.World, this.NpcNetworkId), subject));
     }
 
@@ -108,8 +107,8 @@ public sealed class QuestWindow : HudWindow
         return this.HandIn.Shown is not null;
     }
 
-    internal bool IsAskingToSkip(IWorldReadModel world) =>
-        QuestOffer.CanSkip(world) && _skip.IsAsking(this.Now) && _skip.WasAskedAbout(world.Quests.Catalog[world.Quests.View.Completed].Id);
+    internal bool IsAskingToSkip(IQuestSession quests) =>
+        QuestOffer.CanSkip(quests) && _skip.IsAsking(this.Now) && _skip.WasAskedAbout(quests.Catalog[quests.View.Completed].Id);
 
     // A quest window opened from the quest key stands at no NPC.
     internal override bool StaysOpen(IWorldSession session) => this.NpcNetworkId == 0UL || StationNpcReach.IsWithin(session, this.NpcNetworkId);
@@ -137,7 +136,7 @@ public sealed class QuestWindow : HudWindow
         bool ending = this.HandIn.Shown is not null;
         this.HandIn.End();
         this.Log.Hold(null);
-        this.Sync(session, in panel);
+        this.Sync(session.Quests, in panel);
         RectangleF track = QuestWindowLayout.ScrollTrack(in panel);
         if (this.Log.ScrollBar.HandlePointer(in track, this.Log.Range, p.Mouse, pressed: true, down: true))
         {
@@ -151,7 +150,7 @@ public sealed class QuestWindow : HudWindow
         }
 
         // A finished quest is only read.
-        if (ending || !this.ReadsCurrent(session))
+        if (ending || !this.ReadsCurrent(session.Quests))
         {
             return true;
         }
@@ -159,11 +158,11 @@ public sealed class QuestWindow : HudWindow
         ulong npc = this.NpcNetworkId;
         if (QuestWindowLayout.Primary(in panel).Contains(p.Mouse))
         {
-            if (QuestOffer.CanAccept(session))
+            if (QuestOffer.CanAccept(session.Quests))
             {
                 _ = session.Quests.TryAccept();
             }
-            else if (QuestOffer.CanTurnIn(session, npc))
+            else if (QuestOffer.CanTurnIn(session, session.Quests, npc))
             {
                 // Read before the send: the answer moves the count past the quest that was asked about.
                 int completed = session.Quests.View.Completed;
@@ -177,7 +176,7 @@ public sealed class QuestWindow : HudWindow
         {
             _ = session.Quests.TryTrack(!session.Quests.View.Tracked);
         }
-        else if (QuestOffer.CanSkip(session) && QuestWindowLayout.Skip(in panel).Contains(p.Mouse) &&
+        else if (QuestOffer.CanSkip(session.Quests) && QuestWindowLayout.Skip(in panel).Contains(p.Mouse) &&
             _skip.Press(session.Quests.Catalog[session.Quests.View.Completed].Id, this.Now))
         {
             // The reward is gone for good, so the first press only asked.
@@ -191,7 +190,7 @@ public sealed class QuestWindow : HudWindow
     internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches)
     {
         RectangleF panel = QuestWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight);
-        this.Sync(session, in panel);
+        this.Sync(session.Quests, in panel);
         _ = this.Log.Range.Step(notches);
         return true;
     }
@@ -199,7 +198,7 @@ public sealed class QuestWindow : HudWindow
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
         RectangleF panel = QuestWindowLayout.Panel(width, height);
-        this.Sync(world, in panel);
+        this.Sync(world.Quests, in panel);
         UiRowList rows = this.Log.Rows(QuestWindowLayout.List(in panel));
         for (int i = this.Log.Range.First; i < this.Log.Range.First + rows.Drawn; i++)
         {
@@ -209,11 +208,11 @@ public sealed class QuestWindow : HudWindow
             }
         }
 
-        if (this.ReadsCurrent(world))
+        if (this.ReadsCurrent(world.Quests))
         {
             targets.Add(QuestWindowLayout.Primary(in panel));
             targets.Add(QuestWindowLayout.Track(in panel));
-            if (QuestOffer.CanSkip(world))
+            if (QuestOffer.CanSkip(world.Quests))
             {
                 targets.Add(QuestWindowLayout.Skip(in panel));
             }
@@ -222,8 +221,8 @@ public sealed class QuestWindow : HudWindow
         targets.Add(QuestWindowLayout.Close(in panel));
     }
 
-    private bool ReadsCurrent(IWorldReadModel world) => world.Quests.View.Received && this.Log.Chosen == world.Quests.View.Completed && this.Log.Chosen >= 0;
+    private bool ReadsCurrent(IQuestSession quests) => quests.View.Received && this.Log.Chosen == quests.View.Completed && this.Log.Chosen >= 0;
 
-    private void Sync(IWorldReadModel world, in RectangleF panel) =>
-        this.Log.Sync(world.Quests.Catalog, world.Quests.View.Received ? world.Quests.View.Completed : 0, QuestWindowLayout.List(in panel));
+    private void Sync(IQuestSession quests, in RectangleF panel) =>
+        this.Log.Sync(quests.Catalog, quests.View.Received ? quests.View.Completed : 0, QuestWindowLayout.List(in panel));
 }

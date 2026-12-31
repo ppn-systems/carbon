@@ -29,15 +29,15 @@ internal sealed class CodexItemDetail
     public ItemCardContent Content => _card.Content;
 
     /// <summary>A new, whole piece of <paramref name="itemId"/>, as the codex tells of it.</summary>
-    public static ItemSlot Sample(IWorldReadModel world, uint itemId)
+    public static ItemSlot Sample(IWorldInventoryView world, uint itemId)
     {
         float durability = world.Items.Rules.Items.TryGet(itemId, out ItemArchetype? def) && def is not null ? def.MaxDurability : 0f;
         return new ItemSlot(itemId, 1, Durability: durability);
     }
 
-    public void Prepare(IWorldReadModel world, uint itemId)
+    public void Prepare(IWorldCombatView combat, IWorldInventoryView inventory, ICodexSession codex, uint itemId)
     {
-        if (!CodexDiscovery.Item(world, itemId))
+        if (!CodexDiscovery.Item(combat, codex, itemId))
         {
             _record = 0U;
             _recordText = string.Empty;
@@ -50,10 +50,10 @@ internal sealed class CodexItemDetail
         }
 
         Span<ItemSlot> carried = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(carried);
-        ItemSlot sample = Sample(world, itemId);
-        _card.Fill(world.Items, world.Foods, in sample, -1, carried, heldSlot: -1, skills: world.Skills.Current);
-        uint record = world.Codex.View.GetFishRecord((ushort)itemId);
+        inventory.CopyInventorySlots(carried);
+        ItemSlot sample = Sample(inventory, itemId);
+        _card.Fill(inventory.Items, inventory.Foods, in sample, -1, carried, heldSlot: -1, skills: combat.Skills.Current);
+        uint record = codex.View.GetFishRecord((ushort)itemId);
         if (record != _record)
         {
             _record = record;

@@ -33,7 +33,7 @@ internal sealed class AuctionClicks(AuctionWindow window, ToastFeedWidget toasts
     {
         if (_session is null)
         {
-            this.View.Name.Typed += () => _browsing.SearchFromFirstPage(this.Session);
+            this.View.Name.Typed += () => _browsing.SearchFromFirstPage(this.Session, this.Session.Auction);
             this.View.Price.Typed += () => _deals.Reprice(window.Content);
         }
 
@@ -45,7 +45,7 @@ internal sealed class AuctionClicks(AuctionWindow window, ToastFeedWidget toasts
     {
         if (input.Confirm && this.View.Open != AuctionFilter.None)
         {
-            _browsing.Take(this.Session, this.View.Highlight);
+            _browsing.Take(this.Session, this.Session.Auction, this.View.Highlight);
             return;
         }
 
@@ -56,7 +56,7 @@ internal sealed class AuctionClicks(AuctionWindow window, ToastFeedWidget toasts
 
         if (input.Wheel != 0 && this.View.Open == AuctionFilter.None)
         {
-            _browsing.Wheel(this.Session, contents, Math.Sign(input.Wheel));
+            _browsing.Wheel(this.Session, this.Session.Auction, contents, Math.Sign(input.Wheel));
         }
 
         if (!input.LeftPressed)
@@ -125,19 +125,19 @@ internal sealed class AuctionClicks(AuctionWindow window, ToastFeedWidget toasts
                 this.View.Highlight = AuctionFilterChoices.Current(this.View.Open, this.View);
                 break;
             case AuctionTarget.Option:
-                _browsing.Take(this.Session, index);
+                _browsing.Take(this.Session, this.Session.Auction, index);
                 break;
             case AuctionTarget.Previous:
-                _browsing.Turn(this.Session, contents, -1);
+                _browsing.Turn(this.Session, this.Session.Auction, contents, -1);
                 break;
             case AuctionTarget.Next:
-                _browsing.Turn(this.Session, contents, 1);
+                _browsing.Turn(this.Session, this.Session.Auction, contents, 1);
                 break;
             case AuctionTarget.Row:
                 this.Choose(contents, index);
                 break;
             case AuctionTarget.Buy:
-                _deals.Buy(this.Session, contents, confirmingBuy);
+                _deals.Buy(this.Session, this.Session.Auction, contents, confirmingBuy);
                 break;
             case AuctionTarget.BagSlot when !BagSlots.Read(this.Session, index).IsEmpty:
                 this.View.SellSlot = index;
@@ -146,10 +146,10 @@ internal sealed class AuctionClicks(AuctionWindow window, ToastFeedWidget toasts
                 break;
             // The chosen listing may have sold or been taken back: the pane then shows the sale again.
             case AuctionTarget.PaneButton when AuctionPick.Own(contents, this.View) is not null:
-                _deals.Cancel(this.Session, contents);
+                _deals.Cancel(this.Session.Auction, contents);
                 break;
             case AuctionTarget.PaneButton:
-                _deals.Sell(this.Session, contents);
+                _deals.Sell(this.Session, this.Session.Auction, contents);
                 break;
             case AuctionTarget.Claim when index < contents.Claims.Count:
                 _ = this.Session.Auction.TryClaim(contents.Claims[index].Id);

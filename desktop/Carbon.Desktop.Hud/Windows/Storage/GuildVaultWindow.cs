@@ -72,7 +72,7 @@ public sealed class GuildVaultWindow : HudServerWindow<GuildVaultContents>
     {
         if (this.Content is GuildVaultContents vault)
         {
-            _gestures.Handle(session, vault, in input);
+            _gestures.Handle(session, session.Social, vault, in input);
         }
     }
 

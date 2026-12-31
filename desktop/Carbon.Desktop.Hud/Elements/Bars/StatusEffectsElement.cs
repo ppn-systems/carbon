@@ -45,7 +45,7 @@ public sealed class StatusEffectsElement : HudElementView
     /// Routes a left click to the top-right status strip: an icon opens its details, and any click closes an open panel.
     /// </summary>
     /// <returns>Whether the _strip consumed the click.</returns>
-    public bool TryHandleStatusStripClick(IWorldReadModel world, Vector2 mouseScreenPos, int viewportWidth)
+    public bool TryHandleStatusStripClick(IWorldCombatView world, Vector2 mouseScreenPos, int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(world);
         (mouseScreenPos, viewportWidth) = _surface.ToCanvas(mouseScreenPos, viewportWidth);
@@ -54,7 +54,7 @@ public sealed class StatusEffectsElement : HudElementView
     }
 
     /// <summary>Gets whether <paramref name="mouseScreenPos"/> is over a status icon or the open details panel.</summary>
-    public bool IsOverStatusStrip(IWorldReadModel world, Vector2 mouseScreenPos, int viewportWidth)
+    public bool IsOverStatusStrip(IWorldCombatView world, Vector2 mouseScreenPos, int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(world);
         (mouseScreenPos, viewportWidth) = _surface.ToCanvas(mouseScreenPos, viewportWidth);

@@ -42,7 +42,7 @@ internal sealed class QuestLetter
 
     public void DrawSkin(in HudWindowFrame f, in QuestPage page, in RectangleF panel)
     {
-        long progress = page.Progress(f.World);
+        long progress = page.Progress(f.World.Quests);
         RectangleF gauge = QuestWindowLayout.Gauge(in panel);
         UiGauge.Draw(
             f.SpriteBatch, f.Skin, in gauge, (float)progress / QuestGoalRules.Needed(page.Quest),
@@ -85,7 +85,7 @@ internal sealed class QuestLetter
     private void DrawGoal(in HudWindowFrame f, in QuestPage page, in RectangleF panel)
     {
         QuestDefinition quest = page.Quest;
-        long progress = page.Progress(f.World);
+        long progress = page.Progress(f.World.Quests);
         string count = _count.Get(
             (quest.Id, progress, QuestGoalRules.Needed(quest), GameText.Current.Version),
             static k => GameText.Format("quest.progress", new TextArg("progress", k.Progress), new TextArg("count", k.Count)));

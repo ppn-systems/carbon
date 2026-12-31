@@ -46,7 +46,7 @@ public sealed class PetWindowLookTests : IDisposable
         _hud = new HudOverlayRenderer(
             Substitute.For<IGraphicsDevice>(), string.Empty, Substitute.For<IVectorArtLibrary>(), new HudUiState(),
             time: _clock);
-        this.Window.Open(_session);
+        this.Window.Open(_session.Pets);
     }
 
     private PetsWindow Window => _hud.PetsWindow;
@@ -118,7 +118,7 @@ public sealed class PetWindowLookTests : IDisposable
     public void AWindowOpenedLater_TellsNothingAgain()
     {
         this.Window.Moments.Follow(View(1U, PetResult.None, s_pet), 0f);
-        this.Window.Open(_session);
+        this.Window.Open(_session.Pets);
 
         this.Window.Moments.Follow(View(2U, PetResult.Fed, s_pet with { Fullness = 80 }), 1f);
 

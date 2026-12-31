@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Immutable;
 using Carbon.Contracts.Entities.Growth;
+using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -61,11 +62,14 @@ internal sealed class CharacterStatsPreview
     /// Recomputes from the read views. Returns <see langword="false"/> (and keeps no stats) until <c>progression.json</c>
     /// has been synced.
     /// </summary>
-    public bool Update(IWorldReadModel world, ProgressionConfig? config, PrimaryAttributeId? hovered)
+    public bool Update(ICharacterProfile profile, IWorldCombatView combatView, IWorldInventoryView inventoryView, ProgressionConfig? config,
+        PrimaryAttributeId? hovered)
     {
-        ArgumentNullException.ThrowIfNull(world);
-        IWorldCombatView combat = world;
-        IWorldInventoryView inventory = world;
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(combatView);
+        ArgumentNullException.ThrowIfNull(inventoryView);
+        IWorldCombatView combat = combatView;
+        IWorldInventoryView inventory = inventoryView;
         Span<uint> points = stackalloc uint[Attributes.Length];
         for (int i = 0; i < Attributes.Length; i++)
         {
@@ -76,7 +80,7 @@ internal sealed class CharacterStatsPreview
         inventory.CopyInventorySlots(slots);
         int stage = config?.StagePower.GetEquivalentStage(combat.LocalPlayerPower) ?? 1;
         // The race's numbers, a mod's race among them, as the server's own config lists them (ADR-042).
-        StatBlock? race = world.Races.Current?.FindRace(world.Growth.RaceId)?.StatModifiers;
+        StatBlock? race = profile.Races.Current?.FindRace(combatView.Growth.RaceId)?.StatModifiers;
         return this.Update(config, inventory.Items.Rules, stage, combat.LocalPlayerPotential, points, slots, inventory.SelectedHotbarSlot, hovered, combat.LocalPlayerPower, race);
     }
 

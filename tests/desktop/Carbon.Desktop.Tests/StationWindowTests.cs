@@ -139,7 +139,7 @@ public sealed class StationWindowTests : IDisposable
     {
         BountyContractView offer = new(0, BountyObjectiveKind.KillOverworldMonster, BountySlotState.Available, Wood, 1, 0, 1, 0UL, 0, 0);
         _session.Inner.Bounties.Board.Returns(new BountyBoardView(1, [offer]));
-        _hud.BountyBoardWindow.Open(_session, _tileX, _tileY);
+        _hud.BountyBoardWindow.Open(_session.Bounties, _tileX, _tileY);
         RectangleF panel = BountyBoardLayout.Panel(this.CanvasWidth, this.CanvasHeight);
 
         this.Deliver(this.Press(BountyBoardLayout.Button(in panel)), Width, Height);
@@ -263,7 +263,7 @@ public sealed class StationWindowTests : IDisposable
     public void Bounty_WalkingAway_ClosesTheBoard()
     {
         _session.Inner.Bounties.Board.Returns(BountyBoardView.Empty);
-        _hud.BountyBoardWindow.Open(_session, _tileX, _tileY);
+        _hud.BountyBoardWindow.Open(_session.Bounties, _tileX, _tileY);
         this.StandAt(s_far);
 
         this.Sync(_hud.BountyBoardWindow);
@@ -308,7 +308,7 @@ public sealed class StationWindowTests : IDisposable
     [Fact]
     public void Bounty_Opening_AsksTheBoardWhatHangsOnIt()
     {
-        _hud.BountyBoardWindow.Open(_session, _tileX, _tileY);
+        _hud.BountyBoardWindow.Open(_session.Bounties, _tileX, _tileY);
 
         _ = _session.Inner.Bounties.Received(1).TryQuery();
     }

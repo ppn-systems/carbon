@@ -3,7 +3,9 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Adventures.Rifts;
+using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Activities.Rift;
@@ -46,13 +48,13 @@ public sealed class RiftWindow : HudWindow
     internal override bool TakesPointerOnly => true;
 
     // Who would go, from the party the client knows: the button and the page follow it at once (ADR-189 D10).
-    private void ReadWhoGoes(IWorldReadModel world) =>
-        _widget.ReadWhoGoes(_surface.State.Party, world.ActiveCharacterName, world.WorldId);
+    private void ReadWhoGoes(ICharacterProfile profile, IWorldTerrainView terrain) =>
+        _widget.ReadWhoGoes(_surface.State.Party, profile.ActiveCharacterName, terrain.WorldId);
 
     internal override void Render(in HudWindowFrame f)
     {
         f.DrawScrim(138);
-        this.ReadWhoGoes(f.World);
+        this.ReadWhoGoes(f.World, f.World);
         _widget.Render(in f, this.Tier, _surface.State.PointerDown);
     }
 
@@ -69,7 +71,7 @@ public sealed class RiftWindow : HudWindow
         RectangleF panel = RiftWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight);
         RiftView view = session.Rift.View;
         int tier = RiftModalWidget.ChosenTier(in view, this.Tier);
-        this.ReadWhoGoes(session);
+        this.ReadWhoGoes(session, session);
         switch (RiftModalWidget.HitTest(in view, in panel, p.Mouse, this.Tier, _widget.MayOpen))
         {
             case RiftWindowAction.Close:
@@ -114,11 +116,11 @@ public sealed class RiftWindow : HudWindow
     }
 
     /// <summary>Opens the window at the Rift Keeper and asks the server for the player's limits.</summary>
-    public void Open(IWorldReadModel world, ulong npcNetworkId)
+    public void Open(IRiftSession rift, ulong npcNetworkId)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(rift);
         this.Show(npcNetworkId);
-        _ = world.Rift.TryView(npcNetworkId);
+        _ = rift.TryView(npcNetworkId);
     }
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
@@ -142,7 +144,7 @@ public sealed class RiftWindow : HudWindow
         {
             targets.Add(RiftWindowLayout.TierDown(in panel));
             targets.Add(RiftWindowLayout.TierUp(in panel));
-            this.ReadWhoGoes(world);
+            this.ReadWhoGoes(world, world);
             if (_widget.MayOpen)
             {
                 targets.Add(RiftWindowLayout.Primary(in panel));

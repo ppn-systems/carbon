@@ -83,9 +83,9 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
     public void CopyInventorySlots(Span<ItemSlot> destination) => _slots.AsSpan(0, Math.Min(_slots.Length, destination.Length)).CopyTo(destination);
 
-    IBagRequests IGameplayController.Bag => this;
+    public IBagRequests Bag => this;
 
-    Carbon.Desktop.Abstractions.World.Ports.IBuildingRequests IGameplayController.Building => this;
+    public Carbon.Desktop.Abstractions.World.Ports.IBuildingRequests Building => this;
 
     public bool TryMoveInventorySlot(ushort fromSlot, ushort toSlot) => this.Record($"Move({fromSlot},{toSlot})");
 
@@ -323,7 +323,7 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     public global::Carbon.Desktop.Abstractions.World.Economy.IFurnaceSession Smelting => Unused<global::Carbon.Desktop.Abstractions.World.Economy.IFurnaceSession>();
     public global::Carbon.Desktop.Abstractions.Auction.IAuctionSession Auction => Unused<global::Carbon.Desktop.Abstractions.Auction.IAuctionSession>();
     public global::Carbon.Desktop.Abstractions.Mail.IMailSession Mail => Unused<global::Carbon.Desktop.Abstractions.Mail.IMailSession>();
-    public global::Carbon.Desktop.Abstractions.World.Economy.IChestSession Storage => this.Chests ?? Unused<global::Carbon.Desktop.Abstractions.World.Economy.IChestSession>();
+    public global::Carbon.Desktop.Abstractions.World.Economy.IChestSession Storage => this.Chests ?? s_unusedChests;
     public Carbon.Desktop.Abstractions.World.Activities.ISeasonSession Season => QuietFeatures.Instance;
 
     public Carbon.Desktop.Abstractions.World.Activities.Runs.IQuestSession Quests => QuietFeatures.Instance;
@@ -567,5 +567,29 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
         public bool TryCutGem(ushort slotIndex) => false;
 
         public bool TryCombineGems(ushort slotIndex) => false;
+    }
+
+    // Handing the port over is no use of it: a window is given it with its input. Every call on it still fails the test.
+    private static readonly UnusedChests s_unusedChests = new();
+
+    private sealed class UnusedChests : global::Carbon.Desktop.Abstractions.World.Economy.IChestSession
+    {
+        public global::Carbon.Desktop.Abstractions.World.Economy.ChestView? Active => throw NotUsed();
+
+        public bool TryOpen(int tileX, int tileY) => throw NotUsed();
+
+        public bool TryPut(byte chestSlot, ushort bagSlot, ushort quantity, ushort expectedItemId) => throw NotUsed();
+
+        public bool TryTake(byte chestSlot, ushort bagSlot, ushort quantity, ushort expectedItemId) => throw NotUsed();
+
+        public void Close() => throw NotUsed();
+
+        public bool TryTakeAccessLost() => throw NotUsed();
+
+        public void WatchStorage(global::Carbon.Contracts.Items.Storage.StorageWatchPurpose purpose) => throw NotUsed();
+
+        public bool TryQuickStack(ulong excludedSlots) => throw NotUsed();
+
+        public int? TryTakeQuickStack() => throw NotUsed();
     }
 }

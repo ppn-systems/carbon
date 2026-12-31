@@ -56,7 +56,8 @@ internal sealed class CreaturePage
             RectangleF row = layout.PlaceRect(i, study.Places);
             UiRow.Draw(spriteBatch, skin, in row, frame.Mouse is { } point && row.Contains(point));
             BiomeKind biome = study.Monster.PreferredBiomes[i];
-            ColorRgba swatch = CodexDiscovery.Biome(frame.World, biome) ? MinimapPalette.GetBiomeColor(biome, frame.Art) : UiPalette.GlassCell;
+            ColorRgba swatch = CodexDiscovery.Biome(frame.World, frame.World.Codex, biome) ? MinimapPalette.GetBiomeColor(biome,
+                frame.Art) : UiPalette.GlassCell;
             skin.DrawFill(spriteBatch, new RectangleF(row.X + 8f, row.Y + 6f, 12f, 12f), swatch);
         }
     }
@@ -134,7 +135,7 @@ internal sealed class CreaturePage
         for (int i = 0; i < study.Places; i++)
         {
             land = study.Monster.PreferredBiomes[i];
-            if (CodexDiscovery.Biome(frame.World, land))
+            if (CodexDiscovery.Biome(frame.World, frame.World.Codex, land))
             {
                 return true;
             }
@@ -176,9 +177,9 @@ internal sealed class CreaturePage
             CodexText.Middle(
                 spriteBatch,
                 font,
-                GameText.Get(CodexDiscovery.BiomeNameKey(frame.World, biome)),
+                GameText.Get(CodexDiscovery.BiomeNameKey(frame.World, frame.World.Codex, biome)),
                 new RectangleF(row.X + 28f, row.Y, row.Width - 36f, row.Height),
-                CodexDiscovery.Biome(frame.World, biome) ? UiPalette.TextPrimary : UiPalette.TextMuted);
+                CodexDiscovery.Biome(frame.World, frame.World.Codex, biome) ? UiPalette.TextPrimary : UiPalette.TextMuted);
         }
     }
 }

@@ -4,7 +4,7 @@ using System;
 using System.Globalization;
 using Carbon.Contracts.Items.Mail;
 using Carbon.Desktop.Abstractions.Mail;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Inventory.Bags;
 using Carbon.Items.Containers;
 
@@ -17,7 +17,7 @@ internal static class LetterDraft
     public static long Gold(MailViewState view) => long.TryParse(view.Gold.Text, NumberStyles.None, CultureInfo.InvariantCulture, out long typed) ? typed : 0L;
 
     /// <summary>Gets the letter to send: the recipient, the words, the gold and what the attached bag places hold now.</summary>
-    public static MailDraft Of(MailViewState view, IWorldSession session)
+    public static MailDraft Of(MailViewState view, IWorldInventoryView session)
     {
         ArgumentNullException.ThrowIfNull(view);
         ArgumentNullException.ThrowIfNull(session);

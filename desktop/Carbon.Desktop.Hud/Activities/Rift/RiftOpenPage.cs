@@ -231,7 +231,7 @@ internal sealed class RiftOpenPage
         }
     }
 
-    private static void Add(RewardCells cells, IWorldReadModel world, string code, int count)
+    private static void Add(RewardCells cells, IWorldInventoryView world, string code, int count)
     {
         // The names and art come from the world's catalog, which arrives with the config.
         if (world.Items.Rules.ItemCatalog.TryGetByCode(code, out ItemCatalogEntry? entry))

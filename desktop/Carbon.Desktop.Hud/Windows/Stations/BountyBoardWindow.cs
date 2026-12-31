@@ -32,11 +32,11 @@ public sealed class BountyBoardWindow : HudWindow
     public (int TileX, int TileY) BoardTile { get; private set; }
 
     /// <summary>Opens the window at the board on a tile and asks the server what hangs on it.</summary>
-    public void Open(IWorldSession session, int tileX, int tileY)
+    public void Open(IBountySession bounties, int tileX, int tileY)
     {
-        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(bounties);
         this.Show(tileX, tileY);
-        _ = session.Bounties.TryQuery();
+        _ = bounties.TryQuery();
     }
 
     /// <summary>Shows the window at a board without asking for its offers.</summary>

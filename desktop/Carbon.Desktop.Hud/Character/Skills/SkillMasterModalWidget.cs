@@ -60,10 +60,11 @@ internal sealed class SkillMasterModalWidget
         return GetCloseRect(in layout).Contains(mouse);
     }
 
-    public ActionKind TryHandleClick(IWorldReadModel world, Vector2 mouse, int viewportWidth, int viewportHeight, out ushort skillId)
+    public ActionKind TryHandleClick(IWorldCombatView combat, IWorldEconomyView economy, Vector2 mouse, int viewportWidth, int viewportHeight,
+        out ushort skillId)
     {
         skillId = 0;
-        _book.Populate(world);
+        _book.Populate(combat);
         SkillWindowLayout layout = SkillWindowLayout.For(viewportWidth, viewportHeight, strip: false);
         PlayerModalLayout window = layout.Window;
         if (GetShopButtonRect(in window).Contains(mouse))
@@ -82,7 +83,7 @@ internal sealed class SkillMasterModalWidget
             return ActionKind.None;
         }
 
-        TrainingOffer offer = TrainingOffer.Of(world, chosen);
+        TrainingOffer offer = TrainingOffer.Of(combat, economy, chosen);
         skillId = chosen.Id;
         if (offer.Drilling && layout.SkipButton.Contains(mouse) && offer.Drill.CanPay)
         {
@@ -104,16 +105,16 @@ internal sealed class SkillMasterModalWidget
     }
 
     /// <summary>Lists everything of the window that the keyboard reaches and can press, in reading order.</summary>
-    public void CollectFocus(HudFocusTargets targets, IWorldReadModel world, int viewportWidth, int viewportHeight)
+    public void CollectFocus(HudFocusTargets targets, IWorldCombatView combat, IWorldEconomyView economy, int viewportWidth, int viewportHeight)
     {
-        _book.Populate(world);
+        _book.Populate(combat);
         SkillWindowLayout layout = SkillWindowLayout.For(viewportWidth, viewportHeight, strip: false);
         PlayerModalLayout window = layout.Window;
         targets.AddFixed(GetShopButtonRect(in window));
         SkillWallView.CollectFocus(targets, in layout, _book);
         if (_book.Chosen is { } chosen)
         {
-            TrainingOffer offer = TrainingOffer.Of(world, chosen);
+            TrainingOffer offer = TrainingOffer.Of(combat, economy, chosen);
             if (offer.Drilling && offer.Drill.CanPay)
             {
                 targets.AddFixed(layout.SkipButton);
@@ -137,9 +138,9 @@ internal sealed class SkillMasterModalWidget
         SkillWindowLayout layout = SkillWindowLayout.For(f.ViewportWidth, f.ViewportHeight, strip: false);
         PlayerModalLayout window = layout.Window;
         _book.Populate(f.World);
-        _moments.Observe(f.World, _book.All, f.AnimTime);
-        SkillDrill drill = SkillDrill.Of(f.World);
-        TrainingOffer offer = _book.Chosen is { } chosen ? TrainingOffer.Of(f.World, chosen) : default;
+        _moments.Observe(f.World.Growth, _book.All, f.AnimTime);
+        SkillDrill drill = SkillDrill.Of(f.World, f.World);
+        TrainingOffer offer = _book.Chosen is { } chosen ? TrainingOffer.Of(f.World, f.World, chosen) : default;
         RectangleF frame = PlayerModalTabs.WindowRect(in window);
         RectangleF close = GetCloseRect(in window);
         RectangleF shop = GetShopButtonRect(in window);

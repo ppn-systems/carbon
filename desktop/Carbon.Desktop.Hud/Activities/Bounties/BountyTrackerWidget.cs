@@ -65,11 +65,13 @@ internal sealed class BountyTrackerWidget
     /// <summary>
     /// Formats the rows, breaks each target's name over one or two lines and gets the height of each row, top first.
     /// </summary>
-    public ReadOnlySpan<float> Prepare(IWorldReadModel world, BitmapFont font)
+    public ReadOnlySpan<float> Prepare(IWorldCombatView combat, IWorldInventoryView inventory, IBountySession bounties, BitmapFont font)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(inventory);
+        ArgumentNullException.ThrowIfNull(bounties);
         ArgumentNullException.ThrowIfNull(font);
-        IReadOnlyList<BountyContractView> contracts = world.Bounties.Board.Contracts;
+        IReadOnlyList<BountyContractView> contracts = bounties.Board.Contracts;
         int langVersion = GameText.Current.Version;
         int row = 0;
         for (int i = 0; i < contracts.Count && row < BountyBoardLayout.MaxSlots; i++)
@@ -80,7 +82,8 @@ internal sealed class BountyTrackerWidget
                 continue;
             }
 
-            (string target, string count) = this.GetOrFormatRow(row, world, in c, langVersion, world.Items.Rules.ItemCatalog.Count, world.MonsterIds.Count);
+            (string target, string count) = this.GetOrFormatRow(row, combat, in c, langVersion, inventory.Items.Rules.ItemCatalog.Count,
+                combat.MonsterIds.Count);
             float countWidth = font.MeasureString(count, TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
             _rowNameLines[row].Fit(font, target, NameWidth(countWidth), UiMetrics.BodyScale, keepCompany: true);
             _rowHeights[row] = CardHeight + ((_rowNameLines[row].Lines - 1) * NameLineHeight);
@@ -94,15 +97,15 @@ internal sealed class BountyTrackerWidget
     public void DrawSkin(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
-        IWorldReadModel world,
+        IBountySession bounties,
         HudColumnFit fit,
         int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(skin);
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(bounties);
 
-        IReadOnlyList<BountyContractView> contracts = world.Bounties.Board.Contracts;
+        IReadOnlyList<BountyContractView> contracts = bounties.Board.Contracts;
         int row = 0;
         for (int i = 0; i < contracts.Count && row < fit.BountyRows; i++)
         {
@@ -134,15 +137,15 @@ internal sealed class BountyTrackerWidget
     public void DrawText(
         SpriteBatch spriteBatch,
         BitmapFont font,
-        IWorldReadModel world,
+        IBountySession bounties,
         HudColumnFit fit,
         int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(spriteBatch);
         ArgumentNullException.ThrowIfNull(font);
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(bounties);
 
-        IReadOnlyList<BountyContractView> contracts = world.Bounties.Board.Contracts;
+        IReadOnlyList<BountyContractView> contracts = bounties.Board.Contracts;
         float x = Rect(viewportWidth, fit.BountyTop).X;
         int row = 0;
 
@@ -195,7 +198,7 @@ internal sealed class BountyTrackerWidget
 
     private (string Target, string Count) GetOrFormatRow(
         int row,
-        IWorldReadModel world,
+        IWorldCombatView world,
         in BountyContractView c,
         int langVersion,
         int itemCount,

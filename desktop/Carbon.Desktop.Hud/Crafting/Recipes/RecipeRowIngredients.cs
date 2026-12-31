@@ -55,7 +55,7 @@ internal static class RecipeRowIngredients
     }
 
     /// <summary>Gets whether the bag and the storage in reach hold one craft's worth of an ingredient.</summary>
-    public static bool Holds(IWorldReadModel world, ReadOnlySpan<ItemSlot> bag, in RecipeIngredient ingredient) =>
+    public static bool Holds(IWorldInventoryView world, ReadOnlySpan<ItemSlot> bag, in RecipeIngredient ingredient) =>
         HeldStock.Of(world, bag, ingredient.ItemId).Total >= ingredient.Quantity;
 
     /// <summary>Draws the ground of each icon, on which a faded one still has its shape.</summary>
@@ -72,7 +72,7 @@ internal static class RecipeRowIngredients
     public static void Draw(
         GeometryBatch batch,
         IVectorArtLibrary? art,
-        IWorldReadModel world,
+        IWorldInventoryView world,
         ReadOnlySpan<ItemSlot> bag,
         in RectangleF row,
         CraftingRecipe recipe,

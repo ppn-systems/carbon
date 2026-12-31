@@ -5,7 +5,7 @@ using Carbon.Contracts.Items.Auctions;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common.Toasts;
 using Carbon.Desktop.Hud.Economy.Auction.Selling;
 using Carbon.Desktop.Hud.Inventory.Bags;
@@ -27,7 +27,7 @@ internal sealed class AuctionDeals(AuctionViewState view, ToastFeedWidget toasts
     /// <summary>Forgets the question asked: the window dropped it.</summary>
     public void Forget() => _ask.Reset();
 
-    public void Buy(IWorldSession session, AuctionContents contents, ulong confirming)
+    public void Buy(IWorldEconomyView economy, IAuctionSession auction, AuctionContents contents, ulong confirming)
     {
         // What was just bought stands on the stage: there is no button under it.
         if (view.Done.StandsOn(AuctionTab.Search) || AuctionPick.Found(contents, view) is not { Own: false } found)
@@ -35,7 +35,7 @@ internal sealed class AuctionDeals(AuctionViewState view, ToastFeedWidget toasts
             return;
         }
 
-        if (found.Gold > session.LocalPlayerGold)
+        if (found.Gold > economy.LocalPlayerGold)
         {
             toasts.Push(GameText.Get("auction.error.not_enough_gold"), NoticeTone.Warning);
             return;
@@ -52,13 +52,13 @@ internal sealed class AuctionDeals(AuctionViewState view, ToastFeedWidget toasts
             view.Chosen = found.Id;
             view.ConfirmBuy = found.Id;
         }
-        else if (session.Auction.TryBuy(found.Id, found.Gold))
+        else if (auction.TryBuy(found.Id, found.Gold))
         {
             view.Done.Ask(AuctionRequestKind.Buy, found.Item, found.Gold);
         }
     }
 
-    public void Cancel(IWorldSession session, AuctionContents contents)
+    public void Cancel(IAuctionSession auction, AuctionContents contents)
     {
         if (AuctionPick.Own(contents, view) is not { } own)
         {
@@ -68,7 +68,7 @@ internal sealed class AuctionDeals(AuctionViewState view, ToastFeedWidget toasts
         // The listing fee is not given back: the first click asks, the second cancels.
         if (this.Confirmed((AuctionTarget.PaneButton, own.Id, 0L, 0, 0)))
         {
-            _ = session.Auction.TryCancel(own.Id);
+            _ = auction.TryCancel(own.Id);
         }
         else
         {
@@ -76,9 +76,9 @@ internal sealed class AuctionDeals(AuctionViewState view, ToastFeedWidget toasts
         }
     }
 
-    public void Sell(IWorldSession session, AuctionContents contents)
+    public void Sell(IWorldInventoryView inventory, IAuctionSession auction, AuctionContents contents)
     {
-        ItemSlot item = view.SellSlot < 0 ? ItemSlot.Empty : BagSlots.Read(session, view.SellSlot);
+        ItemSlot item = view.SellSlot < 0 ? ItemSlot.Empty : BagSlots.Read(inventory, view.SellSlot);
         // The button is disabled, with the reason beside it, until the sale can be listed.
         if (AuctionSale.Check(in item, view.Price.Text, contents.Terms) != AuctionSaleState.Ready)
         {
@@ -94,7 +94,7 @@ internal sealed class AuctionDeals(AuctionViewState view, ToastFeedWidget toasts
             return;
         }
 
-        if (session.Auction.TryCreate((ushort)view.SellSlot, (ushort)item.ItemId, item.Quantity, price))
+        if (auction.TryCreate((ushort)view.SellSlot, (ushort)item.ItemId, item.Quantity, price))
         {
             view.Done.Ask(AuctionRequestKind.Create, in item, price);
             view.SellSlot = -1;

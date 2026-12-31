@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Economy.Trading;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common.Labels;
 
 namespace Carbon.Desktop.Hud.Economy.Trade;
@@ -23,17 +23,17 @@ internal sealed class TradeRestock(TimeProvider time)
     private long _askedAt;
 
     /// <summary>Sends the request when it is due; call once a frame while the trader is open.</summary>
-    public void Ask(IWorldSession session, TraderView active)
+    public void Ask(IWorldTerrainView terrain, ITraderSession trading, TraderView active)
     {
         ulong trader = active.TraderNetworkId;
         if (!TradeWindowRules.BuysFromPlayers(active) || active.SecondsUntilRestock(time.GetUtcNow()) != 0 ||
-            !StationNpcReach.IsWithin(session, trader, slackPx: 0f))
+            !StationNpcReach.IsWithin(terrain, trader, slackPx: 0f))
         {
             return;
         }
 
         bool justAsked = trader == _askedOf && time.GetElapsedTime(_askedAt) < s_retry;
-        if (!justAsked && session.Trading.TryOpen(trader))
+        if (!justAsked && trading.TryOpen(trader))
         {
             _askedOf = trader;
             _askedAt = time.GetTimestamp();
