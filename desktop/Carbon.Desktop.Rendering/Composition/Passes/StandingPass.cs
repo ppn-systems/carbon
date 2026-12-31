@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.World.Actors;
@@ -18,7 +19,15 @@ internal sealed class StandingPass(
     PropsPainter props, FiguresPainter figures, HousesPass houses, LighthouseRenderer lighthouses, HeroSight sight,
     GrassBend grass)
 {
-    public void Draw(in WorldFrame frame, GeometryBatch batch, List<PointLight> lights, DepthOrder order, RectangleF hero)
+    public void Draw(
+        in WorldFrame frame,
+        GeometryBatch batch,
+        List<PointLight> lights,
+        DepthOrder order,
+        RectangleF hero,
+        in FigureViews views,
+        in HeroViews own,
+        ITravelSession travel)
     {
         sight.BeginFrame(frame.Dt, hero);
         grass.BeginFrame(frame.Time);
@@ -35,13 +44,13 @@ internal sealed class StandingPass(
                     props.DrawFalling(in frame, batch, key.Index);
                     break;
                 case DepthKind.LocalEntity:
-                    figures.DrawOwn(in frame, batch, key.Index);
+                    figures.DrawOwn(in frame, batch, key.Index, in views, in own, travel);
                     break;
                 case DepthKind.RemoteEntity:
-                    figures.DrawOther(in frame, batch, lights, key.Index);
+                    figures.DrawOther(in frame, batch, lights, key.Index, in views, own.Combat);
                     break;
                 case DepthKind.DyingMonster:
-                    figures.DrawDying(in frame, batch, key.Index);
+                    figures.DrawDying(in frame, batch, key.Index, views.Terrain);
                     break;
                 case DepthKind.HouseLayer:
                     houses.DrawLayer(in frame, batch, key.Index);
