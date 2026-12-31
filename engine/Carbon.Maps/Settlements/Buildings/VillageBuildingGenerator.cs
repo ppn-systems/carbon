@@ -57,7 +57,7 @@ public static class VillageBuildingGenerator
         VillageBuildingFurnisher.Furnish(role, plan, placer, ref rng);
         string id = $"{role.ToString().ToLowerInvariant()}-{shell.Width}x{shell.BodyHeight}-{(shell.IsLShaped ? "l" : "rect")}-{plan.RoomCount}r";
         return new VillageBuildingTemplate(
-            id, role, shell.Width, shell.Height, shell.ToCells(), placer.Furniture.AsReadOnly(), placer.Npc, plan.RoomCount);
+            id, role, new VillageFootprint(shell.Width, shell.Height, shell.ToCells()), placer.Furniture.AsReadOnly(), placer.Npc, plan.RoomCount);
     }
 
     private static VillageBuildingShell Shape(VillageBuildingRole role, bool compact, ref DeterministicRandom rng)

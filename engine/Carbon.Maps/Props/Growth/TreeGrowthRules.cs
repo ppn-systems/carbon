@@ -19,31 +19,25 @@ public sealed class TreeGrowthRules
     /// <param name="sapling">The sapling stage.</param>
     /// <param name="young">The young stage (<see cref="TreeStageRule.Durability"/> is a share of the mature durability).</param>
     /// <param name="matureYield">Wood logs a felled mature tree drops.</param>
-    /// <param name="matureSaplingChance">Chance (0..1) that a felled mature tree drops one sapling item.</param>
-    /// <param name="stumpSaplingChance">Chance (0..1) that a dug-up stump drops one sapling item.</param>
+    /// <param name="saplingChances">The chances that a felled mature tree or a dug-up stump drops one sapling item.</param>
     /// <param name="deferWithinTiles">A stage change waits while a player is within this many tiles (0: never waits).</param>
-    /// <param name="digBareHandDamage">Damage of a bare-hand strike on a stump.</param>
-    /// <param name="digAxeEfficiency">Share (0..1) of an axe's wood damage it deals to a stump; a pickaxe digs at full damage.</param>
+    /// <param name="digging">How hard a stump is to dig up.</param>
     public TreeGrowthRules(
         TreeStageRule stump,
         TreeStageRule sapling,
         TreeStageRule young,
         int matureYield,
-        float matureSaplingChance,
-        float stumpSaplingChance,
+        SaplingChances saplingChances,
         int deferWithinTiles,
-        float digBareHandDamage,
-        float digAxeEfficiency)
+        StumpDigging digging)
     {
         this.Stump = stump;
         this.Sapling = sapling;
         this.Young = young;
         this.MatureYield = matureYield;
-        this.MatureSaplingChance = matureSaplingChance;
-        this.StumpSaplingChance = stumpSaplingChance;
+        this.SaplingChances = saplingChances;
         this.DeferWithinTiles = deferWithinTiles;
-        this.DigBareHandDamage = digBareHandDamage;
-        this.DigAxeEfficiency = digAxeEfficiency;
+        this.Digging = digging;
     }
 
     /// <summary>Gets the stump stage.</summary>
@@ -58,20 +52,14 @@ public sealed class TreeGrowthRules
     /// <summary>Gets the wood logs a felled mature tree drops.</summary>
     public int MatureYield { get; }
 
-    /// <summary>Gets the chance (0..1) that a felled mature tree drops one sapling item.</summary>
-    public float MatureSaplingChance { get; }
-
-    /// <summary>Gets the chance (0..1) that a dug-up stump drops one sapling item.</summary>
-    public float StumpSaplingChance { get; }
+    /// <summary>Gets the chances that a tree gives back a sapling.</summary>
+    public SaplingChances SaplingChances { get; }
 
     /// <summary>Gets the radius in tiles within which a player defers a stage change (0: never deferred).</summary>
     public int DeferWithinTiles { get; }
 
-    /// <summary>Gets the damage of a bare-hand strike on a stump.</summary>
-    public float DigBareHandDamage { get; }
-
-    /// <summary>Gets the share of an axe's wood damage it deals to a stump.</summary>
-    public float DigAxeEfficiency { get; }
+    /// <summary>Gets how hard a stump is to dig up.</summary>
+    public StumpDigging Digging { get; }
 
     /// <summary>Gets the stage a tree grows into after <paramref name="stage"/>.</summary>
     /// <param name="stage">The current stage.</param>

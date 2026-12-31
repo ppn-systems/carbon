@@ -109,15 +109,11 @@ public static class ModDiscovery
 
     private static DiscoveredModEntry ToEntry(ModPack pack, bool isEnabled)
     {
-        bool hasAssets = pack.ArtDirectory is not null
-            || pack.AudioDirectory is not null
-            || pack.VfxDirectory is not null
-            || pack.LocalizationDirectory is not null;
         return new DiscoveredModEntry(
             pack.Manifest,
             isEnabled,
             pack.ConfigFiles.Count > 0,
-            hasAssets,
+            pack.Assets.Any,
             pack.ScriptFiles.Count > 0,
             pack.IsArchive,
             pack.RootDirectory,

@@ -82,7 +82,7 @@ internal static class ItemCardStats
 
         differs |= Row(content, "tooltip.stat.ward", def.BlindnessWard * 100f, other is null ? null : other.BlindnessWard * 100f, "%");
         _ = Row(content, "tooltip.stat.fuel", rules.RecipeCatalog.Smelting.FuelSmeltsOf(item.ItemId), null);
-        _ = Row(content, "tooltip.stat.max_gear_tier", rules.Enchantments.GetMaxItemTier(item.ItemId), null);
+        _ = Row(content, "tooltip.stat.max_gear_tier", rules.Enchantments.Scrolls.GetMaxItemTier(item.ItemId), null);
         AppendProtection(rules, item.ItemId, content);
         if (def.UnlocksSkillId != 0 && skills is not null && skills.TryGet(def.UnlocksSkillId, out SkillDefinition? skill))
         {

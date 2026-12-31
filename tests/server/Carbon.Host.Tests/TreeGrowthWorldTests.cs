@@ -125,7 +125,7 @@ public sealed class TreeGrowthWorldTests
 
         DeterministicRandom roll = TestGameplayEntropy.Create(RegrowthWorldFixture.Seed).KeyAt(f.LastStrikeTick)
             .CreateRandom(GameplayDomain.SaplingDrop, f.LastStrikeTick, TileKey(x, y));
-        int expected = roll.NextBool(trees.MatureSaplingChance) ? 1 : 0;
+        int expected = roll.NextBool(trees.SaplingChances.Mature) ? 1 : 0;
         f.DroppedQuantity(SaplingId(f.World)).Should().Be(expected, "the sapling count is rolled on GameplayEntropy (ADR-026), keyed by tick and tile");
     }
 
@@ -140,10 +140,10 @@ public sealed class TreeGrowthWorldTests
 
         int digs = f.StrikeUntil(x, y, p => p.Destroyed);
 
-        digs.Should().Be((int)MathF.Ceiling(trees.Stump.Durability / trees.DigBareHandDamage), "bare hands dig slowly but are never blocked");
+        digs.Should().Be((int)MathF.Ceiling(trees.Stump.Durability / trees.Digging.BareHandDamage), "bare hands dig slowly but are never blocked");
         DeterministicRandom roll = TestGameplayEntropy.Create(RegrowthWorldFixture.Seed).KeyAt(f.LastStrikeTick)
             .CreateRandom(GameplayDomain.SaplingDrop, f.LastStrikeTick, TileKey(x, y));
-        f.DroppedQuantity(SaplingId(f.World)).Should().Be(roll.NextBool(trees.StumpSaplingChance) ? 1 : 0, "a dug-up stump may drop a sapling");
+        f.DroppedQuantity(SaplingId(f.World)).Should().Be(roll.NextBool(trees.SaplingChances.Stump) ? 1 : 0, "a dug-up stump may drop a sapling");
         f.DroppedQuantity(StarterGameCatalog.WoodLog).Should().Be(trees.Stump.Yield);
 
         f.Step(60 * TickRate);
@@ -161,7 +161,7 @@ public sealed class TreeGrowthWorldTests
 
         int pickaxeDigs = f.StrikeUntil(x, y, p => p.Destroyed);
 
-        pickaxeDigs.Should().BeLessThan((int)MathF.Ceiling(f.World.PropRegrowth.Trees.Stump.Durability / f.World.PropRegrowth.Trees.DigBareHandDamage), "a pickaxe is the digging tool");
+        pickaxeDigs.Should().BeLessThan((int)MathF.Ceiling(f.World.PropRegrowth.Trees.Stump.Durability / f.World.PropRegrowth.Trees.Digging.BareHandDamage), "a pickaxe is the digging tool");
         f.Sink.SlotChanges.Should().Contain(c => c.ConnectionId == RegrowthWorldFixture.Conn && c.SlotIndex == 0, "digging wears the tool");
     }
 

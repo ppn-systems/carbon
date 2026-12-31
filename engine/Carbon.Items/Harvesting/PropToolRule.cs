@@ -25,7 +25,7 @@ public static class PropToolRule
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(trees);
         return MapProp.IsTree(prop.Type) && prop.GrowthStage == TreeGrowthStage.Stump
-            ? ToolUsagePolicy.EvaluateStumpDig(rules, in held, trees.DigBareHandDamage, trees.DigAxeEfficiency)
+            ? ToolUsagePolicy.EvaluateStumpDig(rules, in held, trees.Digging)
             : ToolUsagePolicy.EvaluatePropStrike(rules, in held, TargetOf(prop.Category), prop.Destructibility.HarvestTier);
     }
 }
