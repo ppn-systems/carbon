@@ -1,0 +1,2 @@
+# ADR-220: the pairs of areas of Carbon.Graphics.Windowing that still name each other. The list only shrinks.
+Abstractions <> Input

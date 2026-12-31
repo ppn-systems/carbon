@@ -1,0 +1,4 @@
+# ADR-220: the pairs of areas of Carbon.Desktop.Abstractions that still name each other. The list only shrinks.
+Configuration <> Localization
+Identity <> Session
+Session <> World

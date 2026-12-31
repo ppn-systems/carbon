@@ -1,0 +1,3 @@
+# ADR-220: the pairs of areas of Carbon.Graphics.Fonts that still name each other. The list only shrinks.
+Atlases <> Rendering
+Atlases <> TrueType

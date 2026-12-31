@@ -13,14 +13,18 @@ using Xunit;
 namespace Carbon.Architecture.Tests;
 
 /// <summary>
-/// ADR-215, ADR-216 and ADR-217: the feature areas of a project stop hanging on each other. An area is a namespace
-/// directly under the project's root namespace (for the application and the rendering also under <c>World</c>);
-/// two areas that name each other's types are a pair, and the pairs in the project's list only get fewer.
+/// ADR-215, ADR-216, ADR-217 and ADR-220: the feature areas of a project stop hanging on each other. An area is a
+/// namespace directly under the project's root namespace (for the application and the rendering also under
+/// <c>World</c>), and the root namespace itself is one too; two areas that name each other's types are a pair, and the
+/// pairs in the project's list only get fewer.
 /// </summary>
 public sealed class AreaDependencyTests
 {
     private const string Lists = "tests/architecture/Carbon.Architecture.Tests/";
     private const string Server = "Carbon.Application";
+    private const string BesideWorld = "Carbon.Application beside World";
+    private const string RootArea = "(root)";
+    private static readonly string[] s_guardedLayers = ["engine", "server", "desktop", "graphics"];
     private const string Networking = "Carbon.Desktop.Networking";
     private const string Hud = "Carbon.Desktop.Hud";
     private const string Rendering = "Carbon.Desktop.Rendering";
@@ -70,21 +74,40 @@ public sealed class AreaDependencyTests
             Composition: "Composition",
             PairList: Lists + "AreaPairAllowlist.Desktop.Rendering.txt",
             NameTheComposition: new Dictionary<string, string>(StringComparer.Ordinal)),
-        ["Carbon.AI"] = Engine("Carbon.AI"),
-        ["Carbon.Combat"] = Engine("Carbon.Combat"),
-        ["Carbon.Configuration"] = Engine("Carbon.Configuration"),
-        ["Carbon.Creatures"] = Engine("Carbon.Creatures", generated: Serialization),
-        ["Carbon.Data"] = Engine("Carbon.Data"),
-        ["Carbon.Economy"] = Engine("Carbon.Economy", generated: Serialization),
-        ["Carbon.Items"] = Engine("Carbon.Items", generated: Serialization),
-        ["Carbon.Maps"] = Engine("Carbon.Maps"),
-        ["Carbon.Physics"] = Engine("Carbon.Physics"),
-        ["Carbon.Prediction"] = Engine("Carbon.Prediction"),
-        ["Carbon.Primitives"] = Engine("Carbon.Primitives"),
-        ["Carbon.Progression"] = Engine("Carbon.Progression", generated: Serialization),
-        ["Carbon.Simulation"] = Engine("Carbon.Simulation"),
-        ["Carbon.Social"] = Engine("Carbon.Social"),
-        ["Carbon.Survival"] = Engine("Carbon.Survival", generated: Serialization),
+        // ADR-220 D4: the second level of the application, with everything under World as one area.
+        [BesideWorld] = Plain("server", Server, list: "Server.BesideWorld"),
+        ["Carbon.AI"] = Plain("engine", "Carbon.AI"),
+        ["Carbon.Combat"] = Plain("engine", "Carbon.Combat"),
+        ["Carbon.Configuration"] = Plain("engine", "Carbon.Configuration"),
+        ["Carbon.Creatures"] = Plain("engine", "Carbon.Creatures", generated: Serialization, list: "Creatures"),
+        ["Carbon.Data"] = Plain("engine", "Carbon.Data"),
+        ["Carbon.Economy"] = Plain("engine", "Carbon.Economy", generated: Serialization),
+        ["Carbon.Items"] = Plain("engine", "Carbon.Items", generated: Serialization),
+        ["Carbon.Maps"] = Plain("engine", "Carbon.Maps"),
+        ["Carbon.Physics"] = Plain("engine", "Carbon.Physics"),
+        ["Carbon.Prediction"] = Plain("engine", "Carbon.Prediction"),
+        ["Carbon.Primitives"] = Plain("engine", "Carbon.Primitives"),
+        ["Carbon.Progression"] = Plain("engine", "Carbon.Progression", generated: Serialization),
+        ["Carbon.Simulation"] = Plain("engine", "Carbon.Simulation"),
+        ["Carbon.Social"] = Plain("engine", "Carbon.Social"),
+        ["Carbon.Survival"] = Plain("engine", "Carbon.Survival", generated: Serialization),
+        ["Carbon.Abstractions"] = Plain("server", "Carbon.Abstractions"),
+        ["Carbon.Handlers"] = Plain("server", "Carbon.Handlers"),
+        ["Carbon.Host"] = Plain("server", "Carbon.Host", list: "Host"),
+        ["Carbon.Desktop"] = Plain("desktop", "Carbon.Desktop", list: "Desktop"),
+        ["Carbon.Desktop.Abstractions"] = Plain("desktop", "Carbon.Desktop.Abstractions", list: "Desktop.Abstractions"),
+        ["Carbon.Desktop.Audio"] = Plain("desktop", "Carbon.Desktop.Audio", list: "Desktop.Audio"),
+        ["Carbon.Desktop.Ui"] = Plain("desktop", "Carbon.Desktop.Ui", list: "Desktop.Ui"),
+        ["Carbon.Desktop.VectorArt"] = Plain("desktop", "Carbon.Desktop.VectorArt", list: "Desktop.VectorArt"),
+        ["Carbon.Graphics.Animation"] = Plain("graphics", "Carbon.Graphics.Animation"),
+        ["Carbon.Graphics.Assets"] = Plain("graphics", "Carbon.Graphics.Assets"),
+        ["Carbon.Graphics.Audio"] = Plain("graphics", "Carbon.Graphics.Audio", list: "Graphics.Audio"),
+        ["Carbon.Graphics.Batching"] = Plain("graphics", "Carbon.Graphics.Batching", list: "Graphics.Batching"),
+        ["Carbon.Graphics.Fonts"] = Plain("graphics", "Carbon.Graphics.Fonts", list: "Graphics.Fonts"),
+        ["Carbon.Graphics.OpenGL"] = Plain("graphics", "Carbon.Graphics.OpenGL", list: "Graphics.OpenGL"),
+        ["Carbon.Graphics.Scenes"] = Plain("graphics", "Carbon.Graphics.Scenes", list: "Graphics.Scenes"),
+        ["Carbon.Graphics.Ui"] = Plain("graphics", "Carbon.Graphics.Ui"),
+        ["Carbon.Graphics.Windowing"] = Plain("graphics", "Carbon.Graphics.Windowing", list: "Graphics.Windowing"),
     };
 
     private static readonly ConcurrentDictionary<string, IReadOnlySet<Use>> s_uses = new(StringComparer.Ordinal);
@@ -106,14 +129,41 @@ public sealed class AreaDependencyTests
     public static TheoryData<string> Projects => [.. s_projects.Keys];
 
     [Fact]
-    public void EveryProjectOfTheEngine_IsInTheGuard() =>
+    public void EveryProjectOfTheFourLayers_IsInTheGuard() =>
         Violations.ShouldBeEmpty(
-            ProjectsLeftOut(RepositoryLayout.Projects.Where(project => project.Layer == "engine").Select(project => project.RootNamespace)),
-            "a project of the engine joins the guard of its areas (ADR-217 D2)");
+            ProjectsLeftOut(RepositoryLayout.Projects.Where(project => s_guardedLayers.Contains(project.Layer)).Select(project => project.RootNamespace)),
+            "a project joins the guard of its areas (ADR-220 D1)");
 
     [Fact]
-    public void Rule_WhenAProjectOfTheEngineIsNotInTheGuard_NamesIt() =>
+    public void Rule_WhenAProjectIsNotInTheGuard_NamesIt() =>
         Assert.Equal(["Carbon.Weather"], ProjectsLeftOut(["Carbon.Items", "Carbon.Weather"]));
+
+    [Fact]
+    public void Rule_WhenARootFileAndAnAreaNameEachOther_ReportsThePair()
+    {
+        AreaRules rules = Plain("graphics", "Carbon.Graphics.Audio");
+
+        Assert.Equal(["(root) <> Mixing"], NewPairs(rules, Uses(rules, Named(
+        [
+            "namespace Carbon.Graphics.Audio; using Carbon.Graphics.Audio.Mixing; class Engine { Mix? Mix; }",
+            "namespace Carbon.Graphics.Audio.Mixing; using Carbon.Graphics.Audio; class Mix { Engine? Owner; }",
+        ])), []));
+    }
+
+    [Fact]
+    public void Rule_WhenTheApplicationIsReadBesideWorld_CountsAllOfWorldAsOneArea()
+    {
+        (string File, string Text)[] sources =
+        [.. Named(
+        [
+            "namespace Carbon.Application.Chat; using Carbon.Application.World.Mail; class Router { Post? Out; }",
+            "namespace Carbon.Application.World.Mail; class Post { }",
+            "namespace Carbon.Application.World.Admin; using Carbon.Application.Chat; class Kick { Router? Told; }",
+        ])];
+
+        Assert.Empty(NewPairs(s_projects[Server], Uses(s_projects[Server], sources), []));
+        Assert.Equal(["Chat <> World"], NewPairs(s_projects[BesideWorld], Uses(s_projects[BesideWorld], sources), []));
+    }
 
     [Theory]
     [MemberData(nameof(Projects))]
@@ -187,7 +237,7 @@ public sealed class AreaDependencyTests
     [Fact]
     public void Rule_WhenTheGeneratedAreaAndALoaderNameEachOther_ReportsNoPair()
     {
-        AreaRules rules = Engine("Carbon.Items", generated: Serialization);
+        AreaRules rules = Plain("engine", "Carbon.Items", generated: Serialization);
         IReadOnlySet<Use> uses = Uses(rules, Named(
         [
             "namespace Carbon.Items.Serialization; using Carbon.Items.Sets; class SetsJsonContext : System.Text.Json.Serialization.JsonSerializerContext { Set? Document; }",
@@ -208,7 +258,7 @@ public sealed class AreaDependencyTests
     [Fact]
     public void Rule_WhenAClassIsOnlyNamedLikeAJsonContext_RefusesIt()
     {
-        AreaRules rules = Engine("Carbon.Items", generated: Serialization);
+        AreaRules rules = Plain("engine", "Carbon.Items", generated: Serialization);
         (string File, string Text)[] sources =
         [.. Named(
         [
@@ -233,14 +283,15 @@ public sealed class AreaDependencyTests
         ])));
     }
 
-    private static AreaRules Engine(string project, string? shared = null, string? composition = null, string? generated = null) =>
+    // A project that needs no shared area and no composition (ADR-217 D2, ADR-220 D3).
+    private static AreaRules Plain(string layer, string project, string? generated = null, string? list = null) =>
         new(
-            $"engine/{project}",
+            $"{layer}/{project}",
             project,
             Nest: null,
-            Shared: shared,
-            Composition: composition,
-            PairList: null,
+            Shared: null,
+            Composition: null,
+            PairList: list is null ? null : $"{Lists}AreaPairAllowlist.{list}.txt",
             NameTheComposition: new Dictionary<string, string>(StringComparer.Ordinal),
             Generated: generated);
 
@@ -389,6 +440,11 @@ public sealed class AreaDependencyTests
     private static string Area(AreaRules rules, string? space)
     {
         string root = rules.Root + ".";
+        if (space == rules.Root)
+        {
+            return RootArea;
+        }
+
         if (space is null || !space.StartsWith(root, StringComparison.Ordinal))
         {
             return string.Empty;

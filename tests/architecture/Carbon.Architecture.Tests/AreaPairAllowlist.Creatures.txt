@@ -1,0 +1,3 @@
+# ADR-220: the pairs of areas of Carbon.Creatures that still name each other. The list only shrinks.
+(root) <> Definitions
+(root) <> Spawning
