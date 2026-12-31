@@ -43,9 +43,6 @@ public sealed class BuiltInCommandDependencies
     /// <summary>Gets the outbound command/tree sink.</summary>
     public required ICommandOutboundSink OutboundSink { get; init; }
 
-    /// <summary>Gets the lock-free RBAC catalog evaluator.</summary>
-    public required ICommandAuthorization Authorization { get; init; }
-
     /// <summary>Gets the live connection role tracker.</summary>
     public required IConnectionRoleTracker RoleTracker { get; init; }
 

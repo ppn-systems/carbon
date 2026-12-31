@@ -11,6 +11,7 @@ using Carbon.Application.Commands;
 using Carbon.Application.Commands.BuiltIn;
 using Carbon.Application.Permissions;
 using Carbon.Desktop.Abstractions.Chat;
+using Nalix.Rbac.Roles;
 using NSubstitute;
 
 namespace Carbon.Desktop.Tests;
@@ -20,8 +21,7 @@ internal static class ServerCommandTree
 {
     public static List<CommandTreeEntry> ForOwner()
     {
-        RoleCatalog catalog = RoleCatalog.CreateDefault();
-        RoleCommandAuthorization authorization = new(catalog);
+        RbacCatalog catalog = CarbonRoles.CreateDefault();
         IWorldAdminService commandWorld = Substitute.For<IWorldAdminService, IWorldSimulationLoop, IWorldSessionGateway>();
         using CarbonDatabase db = CarbonDatabase.CreateInMemory();
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
@@ -32,8 +32,7 @@ internal static class ServerCommandTree
             Roster = Substitute.For<IOnlinePlayerRoster>(),
             ChatModeration = Substitute.For<IChatModerationService>(),
             OutboundSink = Substitute.For<ICommandOutboundSink>(),
-            Authorization = authorization,
-            RoleTracker = new ConnectionRoleTracker(authorization),
+            RoleTracker = new ConnectionRoleTracker(catalog),
             Accounts = db.Accounts,
             RememberTokens = db.RememberTokens,
             ChatEvidence = Substitute.For<IChatEvidence>(),

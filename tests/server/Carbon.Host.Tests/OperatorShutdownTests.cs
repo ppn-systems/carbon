@@ -188,7 +188,7 @@ public sealed class OperatorShutdownTests
         (await dispatcher.ExecuteAsync(Caller("admin"), command)).Code.Should().Be(CommandFeedbackCode.PermissionDenied);
         (await dispatcher.ExecuteAsync(Caller("owner"), command)).IsError.Should().BeFalse();
         CommandOutcome console = await dispatcher.ExecuteAsync(
-            CommandCaller.CreateConsole(new RoleCommandAuthorization(RoleCatalog.CreateDefault()).ResolveRole("owner")), command);
+            CommandCaller.CreateConsole(CarbonRoles.CreateDefault().ResolveOrDefault(CarbonRoles.Owner)), command);
         console.Code.Should().Be(CommandFeedbackCode.ModScriptMessage);
         console.Args.Should().Equal(command == "/status" ? "players=1" : "written");
     }
@@ -213,7 +213,7 @@ public sealed class OperatorShutdownTests
     }
 
     private static CommandCaller Caller(string role) =>
-        new(7UL, Guid.NewGuid(), "Op", new RoleCommandAuthorization(RoleCatalog.CreateDefault()).ResolveRole(role));
+        new(7UL, Guid.NewGuid(), "Op", CarbonRoles.CreateDefault().ResolveOrDefault(role));
 
     private static (CommandDispatcher, IServerLifecyclePort) Dispatcher(StopCountdown countdown)
     {
@@ -222,7 +222,6 @@ public sealed class OperatorShutdownTests
         status.DescribeStatus().Returns(["players=1"]);
         IServerBackupPort backup = Substitute.For<IServerBackupPort>();
         backup.BackupAsync().Returns(Task.FromResult((true, "written")));
-        RoleCommandAuthorization authorization = new(RoleCatalog.CreateDefault());
         ICommandWorld commandWorld = Substitute.For<ICommandWorld>();
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
@@ -232,8 +231,7 @@ public sealed class OperatorShutdownTests
             Roster = Substitute.For<IOnlinePlayerRoster>(),
             ChatModeration = Substitute.For<IChatModerationService>(),
             OutboundSink = Substitute.For<ICommandOutboundSink>(),
-            Authorization = authorization,
-            RoleTracker = new ConnectionRoleTracker(authorization),
+            RoleTracker = new ConnectionRoleTracker(CarbonRoles.CreateDefault()),
             Accounts = TestWorld.EphemeralDatabase.Accounts,
             RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,
             ServerLifecycle = lifecycle,

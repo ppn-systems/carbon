@@ -8,7 +8,6 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Application.Commands.Orders;
-using Carbon.Application.Permissions;
 using Carbon.Contracts.Social.Commands;
 using Carbon.Host.Tests.Fakes;
 using Carbon.Testing;
@@ -39,7 +38,7 @@ public sealed class CommandOrdersTests
     }
 
     private static CommandCaller Caller(ulong connection) =>
-        new(connection, Guid.NewGuid(), "Op", RoleCatalog.CreateDefault().ResolveRoleOrDefault("owner"));
+        new(connection, Guid.NewGuid(), "Op", CarbonRoles.CreateDefault().ResolveOrDefault("owner"));
 
     [Fact]
     public async Task Order_InTheMaking_RefusesASecondOfTheSameConnectionOnly()

@@ -9,7 +9,6 @@ namespace Carbon.Host.Composition.Commands;
 
 /// <summary>Who may give a command, and what is done to an account.</summary>
 internal sealed record CommandAccounts(
-    RoleCommandAuthorization Authorization,
     ConnectionRoleTracker Roles,
     AccountStore Accounts,
     RememberTokenStore RememberTokens,

@@ -13,7 +13,6 @@ namespace Carbon.Application.Commands;
 public sealed class CommandTreeSynchronizer : ICommandTreeSynchronizer
 {
     private readonly Func<IReadOnlyList<ISlashCommand>> _getCommands;
-    private readonly ICommandAuthorization _authorization;
     private readonly IConnectionRoleTracker _roleTracker;
     private readonly IOnlinePlayerRoster _roster;
     private readonly ICommandOutboundSink _outboundSink;
@@ -21,13 +20,11 @@ public sealed class CommandTreeSynchronizer : ICommandTreeSynchronizer
     /// <summary>Initializes a new instance of the <see cref="CommandTreeSynchronizer"/> class.</summary>
     public CommandTreeSynchronizer(
         Func<IReadOnlyList<ISlashCommand>> getCommands,
-        ICommandAuthorization authorization,
         IConnectionRoleTracker roleTracker,
         IOnlinePlayerRoster roster,
         ICommandOutboundSink outboundSink)
     {
         _getCommands = getCommands ?? throw new ArgumentNullException(nameof(getCommands));
-        _authorization = authorization ?? throw new ArgumentNullException(nameof(authorization));
         _roleTracker = roleTracker ?? throw new ArgumentNullException(nameof(roleTracker));
         _roster = roster ?? throw new ArgumentNullException(nameof(roster));
         _outboundSink = outboundSink ?? throw new ArgumentNullException(nameof(outboundSink));
@@ -42,7 +39,7 @@ public sealed class CommandTreeSynchronizer : ICommandTreeSynchronizer
         for (int i = 0; i < ordered.Count; i++)
         {
             CommandDescriptor desc = ordered[i].Descriptor;
-            if (desc.IsOpenTo(caller, _authorization))
+            if (desc.IsOpenTo(caller))
             {
                 entries.Add(desc.ToWireEntry());
             }

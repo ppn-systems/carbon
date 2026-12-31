@@ -15,7 +15,6 @@ using Carbon.Application.Commands;
 using Carbon.Application.Commands.Audit;
 using Carbon.Application.Commands.Binding;
 using Carbon.Application.Commands.BuiltIn;
-using Carbon.Application.Permissions;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Commands;
 using Carbon.Contracts.Social.Notices;
@@ -230,7 +229,7 @@ public sealed class ReportCommandTests
     public void CommandAudit_EscapesTheTypedCommand()
     {
         RecordingLogger logger = new();
-        CommandCaller caller = new(Ann, Guid.NewGuid(), "ann", RoleCatalog.CreateDefault().ResolveRoleOrDefault(null));
+        CommandCaller caller = new(Ann, Guid.NewGuid(), "ann", CarbonRoles.CreateDefault().ResolveOrDefault(null));
 
         new CommandAuditLogger(logger).LogResult(caller, "/report bob x\u001by", CommandFeedbackCode.ReportSent);
 
@@ -253,25 +252,25 @@ public sealed class ReportCommandTests
     [Fact]
     public void DefaultRoles_LetAPlayerReport()
     {
-        RoleCatalog shipped = RoleCatalogLoader.Load(GameConfigStore.Load(RepositoryPaths.ConfigDirectory).Catalog);
+        Nalix.Rbac.Roles.RbacCatalog shipped = RoleCatalogLoader.Load(GameConfigStore.Load(RepositoryPaths.ConfigDirectory).Catalog);
 
-        shipped.ResolveRoleOrDefault(null).HasPermission(CommandPermissions.Report).Should().BeTrue();
-        shipped.ResolveRoleOrDefault(null).HasPermission(CommandPermissions.Mute).Should().BeFalse();
-        RoleCatalog.CreateDefault().ResolveRoleOrDefault(null).HasPermission(CommandPermissions.Report).Should().BeTrue();
+        shipped.ResolveOrDefault(null).HasGrant(CommandPermissions.Report).Should().BeTrue();
+        shipped.ResolveOrDefault(null).HasGrant(CommandPermissions.Mute).Should().BeFalse();
+        CarbonRoles.CreateDefault().ResolveOrDefault(null).HasGrant(CommandPermissions.Report).Should().BeTrue();
     }
 
     private sealed class Harness
     {
         private readonly ReportCommands _commands;
         private readonly IConnectionRoleTracker _roles = Substitute.For<IConnectionRoleTracker>();
-        private readonly RoleCatalog _catalog = RoleCatalog.CreateDefault();
+        private readonly Nalix.Rbac.Roles.RbacCatalog _catalog = CarbonRoles.CreateDefault();
 
         public Harness()
         {
             this.Evidence = new ChatEvidenceLog(this.Time) { AccountOfConnection = connection => this.Accounts[connection] };
             this.Chat = new ChatParts(new ChatRules(), this.Sink, null, this.Time, evidence: this.Evidence);
             this.Router = this.Chat.Router(new Everyone());
-            _ = _roles.ResolveConnectionRole(default).ReturnsForAnyArgs(_catalog.ResolveRoleOrDefault(null));
+            _ = _roles.ResolveConnectionRole(default).ReturnsForAnyArgs(_catalog.ResolveOrDefault(null));
             this.Chat.Presence.OnPlayerEntered(Ann, s_annId, "ann", 101UL);
             this.Chat.Presence.OnPlayerEntered(Bob, s_bobId, "bob", 102UL);
             this.Chat.Presence.OnPlayerEntered(Mod, s_modId, "mod", 103UL);
@@ -296,7 +295,7 @@ public sealed class ReportCommandTests
 
         public void MakeModerator(ulong connectionId)
         {
-            _catalog.TryGetRole("moderator", out CompiledRole? moderator).Should().BeTrue();
+            _catalog.TryGetRole("moderator", out Nalix.Rbac.Roles.CompiledRole? moderator).Should().BeTrue();
             _ = _roles.ResolveConnectionRole(connectionId).Returns(moderator);
         }
 
@@ -311,7 +310,7 @@ public sealed class ReportCommandTests
                 characterName = name;
             }
 
-            CommandCaller caller = new(connection, this.Accounts[connection], characterName, _catalog.ResolveRoleOrDefault(null));
+            CommandCaller caller = new(connection, this.Accounts[connection], characterName, _catalog.ResolveOrDefault(null));
             string[] parts = raw.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             return _commands.CreateCommands(new CommandBinder(this.Chat.Roster))[0].ExecuteAsync(new CommandInvocation(caller, "report", parts[1..], raw), CancellationToken.None);
         }

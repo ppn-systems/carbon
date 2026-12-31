@@ -20,6 +20,7 @@ Both singleplayer sandbox testing and live MMO server operations require a clean
 - **Anti-escalation**: Players cannot grant/revoke roles equal to or higher than their own `Priority`, nor promote any role above their own priority. Only the dedicated server console (`IsConsole = true`) or higher-priority roles may modify operators.
 - **Amended by [ADR-137](ADR-137-an-owner-is-never-a-stranger.md)**: one strict rank rule for every command that changes somebody's standing, listed owner accounts are created by the server at start, and a name means an account first.
 - **Amended by [ADR-203](ADR-203-friends-on-the-same-network.md)**: in a local world only the owner's account has cheats and the owner's role.
+- **Amended by [ADR-219](ADR-219-nalix-rbac.md)**: `Nalix.Rbac 14.4.6` replaces the hand-rolled catalog compiler, `CompiledRole`, `IRoleCatalog`, `ICommandAuthorization`, and `IConnectionPrivilegeSink` directly without wrapper adapters, and `resources/config/roles.json` uses the native `Nalix.Rbac` schema.
 
 ### 2. Singleplayer `allow_cheats` Isolation (`ADR-064`)
 - Singleplayer metadata (`world.ini`, `LocalWorldEntry.AllowCheats`) stores `allow_cheats = true|false` (default `false`, configurable when creating/editing/re-creating a world in `SingleplayerWorldScene`).

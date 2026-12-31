@@ -7,39 +7,56 @@ using System.Collections.Generic;
 using System.Threading;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Permissions;
+using Nalix.Abstractions.Security;
+using Nalix.Rbac.Roles;
 
 namespace Carbon.Application.Permissions;
 
 /// <summary>
 /// Thread-safe tracker mapping authenticated connections to resolved <see cref="CompiledRole"/> snapshots and pushing
-/// privilege level updates through <see cref="IConnectionPrivilegeSink"/> upon role changes or <c>/reload</c> (ADR-065).
+/// privilege level updates upon role changes or <c>/reload</c> (ADR-065, ADR-219).
 /// </summary>
 public sealed class ConnectionRoleTracker : IConnectionRoleTracker, ISingleplayerCheatsOverride
 {
-    private readonly ICommandAuthorization _authorization;
+    private RbacCatalog _catalog;
     private readonly IWorldDoor? _door;
-    private readonly IConnectionPrivilegeSink? _privilegeSink;
+    private readonly Action<ulong, PermissionLevel>? _onLevelChanged;
     private int _singleplayerAllowCheats;
     private readonly FrozenSet<string> _ownerUsernames;
     private readonly ConcurrentDictionary<ulong, TrackedSession> _sessions = new();
 
     /// <summary>Initializes a new instance of the <see cref="ConnectionRoleTracker"/> class.</summary>
     public ConnectionRoleTracker(
-        ICommandAuthorization authorization,
+        RbacCatalog catalog,
         bool singleplayerAllowCheats = false,
         string? ownerAccountsCsv = null,
-        IConnectionPrivilegeSink? privilegeSink = null,
+        Action<ulong, PermissionLevel>? onLevelChanged = null,
         IWorldDoor? door = null)
     {
+        _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
         _door = door;
-        _authorization = authorization ?? throw new ArgumentNullException(nameof(authorization));
         _singleplayerAllowCheats = singleplayerAllowCheats ? 1 : 0;
         _ownerUsernames = OwnerAccountList.Parse(ownerAccountsCsv).ToFrozenSet(StringComparer.OrdinalIgnoreCase);
-        _privilegeSink = privilegeSink;
+        _onLevelChanged = onLevelChanged;
     }
 
     /// <inheritdoc/>
+    public RbacCatalog CurrentCatalog => Volatile.Read(ref _catalog);
+
+    /// <inheritdoc/>
     public bool IsSingleplayerAllowCheatsEnabled => Volatile.Read(ref _singleplayerAllowCheats) != 0;
+
+    /// <inheritdoc/>
+    public CompiledRole ResolveRole(string? roleSlug) =>
+        this.CurrentCatalog.ResolveOrDefault(roleSlug);
+
+    /// <inheritdoc/>
+    public void UpdateCatalog(RbacCatalog catalog)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        _ = Interlocked.Exchange(ref _catalog, catalog);
+        this.RefreshAllConnectionLevels();
+    }
 
     /// <inheritdoc/>
     public CompiledRole RegisterSession(
@@ -49,10 +66,10 @@ public sealed class ConnectionRoleTracker : IConnectionRoleTracker, ISingleplaye
         string persistedRoleId)
     {
         string safeUser = username ?? string.Empty;
-        string safeRole = string.IsNullOrWhiteSpace(persistedRoleId) ? _authorization.CurrentCatalog.DefaultRoleId : persistedRoleId.Trim();
+        string safeRole = string.IsNullOrWhiteSpace(persistedRoleId) ? this.CurrentCatalog.DefaultRoleSlug() : persistedRoleId.Trim();
         _sessions[connectionId] = new TrackedSession(accountId, safeUser, safeRole);
         CompiledRole effective = this.ResolveEffectiveRole(safeUser, safeRole);
-        _privilegeSink?.ApplyRolePrivilege(connectionId, effective);
+        _onLevelChanged?.Invoke(connectionId, effective.Level);
         return effective;
     }
 
@@ -65,7 +82,7 @@ public sealed class ConnectionRoleTracker : IConnectionRoleTracker, ISingleplaye
     {
         if (!_sessions.TryGetValue(connectionId, out TrackedSession? session))
         {
-            return _authorization.ResolveRole(null);
+            return this.CurrentCatalog.ResolveOrDefault(null);
         }
 
         return this.ResolveEffectiveRole(session.Username, session.PersistedRoleId);
@@ -74,29 +91,29 @@ public sealed class ConnectionRoleTracker : IConnectionRoleTracker, ISingleplaye
     /// <inheritdoc/>
     public CompiledRole ResolveEffectiveRole(string? username, string? persistedRoleId)
     {
-        IRoleCatalog catalog = _authorization.CurrentCatalog;
+        RbacCatalog catalog = this.CurrentCatalog;
         if (_door is { IsLocalWorld: true })
         {
             // Nobody but the owner has rights in a local world, whatever is stored or listed (ADR-203 D4).
             if (!_door.IsOwnerName(username))
             {
-                return catalog.ResolveRoleOrDefault(catalog.DefaultRoleId);
+                return catalog.ResolveOrDefault(catalog.DefaultRoleSlug());
             }
 
             return Volatile.Read(ref _singleplayerAllowCheats) != 0
-                ? catalog.ResolveRoleOrDefault(catalog.SingleplayerCheatsRoleId)
-                : _authorization.ResolveRole(persistedRoleId);
+                ? catalog.ResolveOrDefault(CarbonRoles.Owner)
+                : catalog.ResolveOrDefault(persistedRoleId);
         }
 
         if (!string.IsNullOrWhiteSpace(username) && _ownerUsernames.Contains(username.Trim()))
         {
-            if (catalog.TryGetRole(catalog.OwnerRoleId, out CompiledRole? ownerRole) && ownerRole is not null)
+            if (catalog.TryGetRole(CarbonRoles.Owner, out CompiledRole? ownerRole) && ownerRole is not null)
             {
                 return ownerRole;
             }
         }
 
-        return _authorization.ResolveRole(persistedRoleId);
+        return catalog.ResolveOrDefault(persistedRoleId);
     }
 
     /// <inheritdoc/>
@@ -123,7 +140,7 @@ public sealed class ConnectionRoleTracker : IConnectionRoleTracker, ISingleplaye
     {
         ArgumentNullException.ThrowIfNull(affectedConnections);
         int count = 0;
-        string normalized = string.IsNullOrWhiteSpace(newRoleId) ? _authorization.CurrentCatalog.DefaultRoleId : newRoleId.Trim();
+        string normalized = string.IsNullOrWhiteSpace(newRoleId) ? this.CurrentCatalog.DefaultRoleSlug() : newRoleId.Trim();
         foreach (KeyValuePair<ulong, TrackedSession> pair in _sessions)
         {
             TrackedSession session = pair.Value;
@@ -134,29 +151,13 @@ public sealed class ConnectionRoleTracker : IConnectionRoleTracker, ISingleplaye
 
             CompiledRole effective = this.ResolveEffectiveRole(session.Username, normalized);
             _sessions[pair.Key] = session with { PersistedRoleId = normalized };
-            _privilegeSink?.ApplyRolePrivilege(pair.Key, effective);
+            _onLevelChanged?.Invoke(pair.Key, effective.Level);
 
             affectedConnections.Add(pair.Key);
             count++;
         }
 
         return count;
-    }
-
-    /// <inheritdoc/>
-    public void RefreshAllConnectionLevels()
-    {
-        if (_privilegeSink is null)
-        {
-            return;
-        }
-
-        foreach (KeyValuePair<ulong, TrackedSession> pair in _sessions)
-        {
-            TrackedSession session = pair.Value;
-            CompiledRole effective = this.ResolveEffectiveRole(session.Username, session.PersistedRoleId);
-            _privilegeSink.ApplyRolePrivilege(pair.Key, effective);
-        }
     }
 
     /// <inheritdoc/>
@@ -170,13 +171,28 @@ public sealed class ConnectionRoleTracker : IConnectionRoleTracker, ISingleplaye
         {
             TrackedSession session = pair.Value;
             CompiledRole effective = this.ResolveEffectiveRole(session.Username, session.PersistedRoleId);
-            _privilegeSink?.ApplyRolePrivilege(pair.Key, effective);
+            _onLevelChanged?.Invoke(pair.Key, effective.Level);
 
             affectedConnections.Add(pair.Key);
             count++;
         }
 
         return count;
+    }
+
+    private void RefreshAllConnectionLevels()
+    {
+        if (_onLevelChanged is null)
+        {
+            return;
+        }
+
+        foreach (KeyValuePair<ulong, TrackedSession> pair in _sessions)
+        {
+            TrackedSession session = pair.Value;
+            CompiledRole effective = this.ResolveEffectiveRole(session.Username, session.PersistedRoleId);
+            _onLevelChanged.Invoke(pair.Key, effective.Level);
+        }
     }
 
     private sealed record TrackedSession(Guid AccountId, string Username, string PersistedRoleId);

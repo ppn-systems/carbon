@@ -18,6 +18,7 @@ using Carbon.Application.Permissions;
 using Carbon.Contracts.Common;
 using Carbon.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
+using Nalix.Rbac.Roles;
 using NSubstitute;
 
 namespace Carbon.Host.Tests.Fakes;
@@ -38,9 +39,8 @@ internal sealed class OrderDesk : IDisposable
         ICommandOutboundSink? sink = null,
         Task? backup = null)
     {
-        this.Catalog = RoleCatalog.CreateDefault();
-        RoleCommandAuthorization authorization = new(this.Catalog);
-        _tracker = new ConnectionRoleTracker(authorization);
+        this.Catalog = CarbonRoles.CreateDefault();
+        _tracker = new ConnectionRoleTracker(this.Catalog);
         if (accounts is null || tokens is null)
         {
             _ownedDatabase = CarbonDatabase.CreateInMemory();
@@ -70,7 +70,6 @@ internal sealed class OrderDesk : IDisposable
             OutboundSink = sink ?? Substitute.For<ICommandOutboundSink>(),
             Time = time ?? new ManualClock(),
             ServerBackup = backup is null ? null : new BackupAfter(backup),
-            Authorization = authorization,
             RoleTracker = _tracker,
             Accounts = _accounts,
             RememberTokens = _tokens,
@@ -79,10 +78,10 @@ internal sealed class OrderDesk : IDisposable
             Logger = NullLogger.Instance,
         });
 
-        this.Console = CommandCaller.CreateConsole(this.Catalog.ResolveRoleOrDefault("owner"));
+        this.Console = CommandCaller.CreateConsole(this.Catalog.ResolveOrDefault(CarbonRoles.Owner));
     }
 
-    public RoleCatalog Catalog { get; }
+    public RbacCatalog Catalog { get; }
 
     public ICommandWorld World { get; }
 

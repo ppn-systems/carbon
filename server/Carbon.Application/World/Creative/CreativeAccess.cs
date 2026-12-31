@@ -34,7 +34,7 @@ internal sealed class CreativeAccess(
         }
 
         bool roleAllows = singleplayerMode || roles is null ||
-            roles.ResolveConnectionRole(connectionId).HasPermission(CommandPermissions.GameMode);
+            roles.ResolveConnectionRole(connectionId).HasGrant(CommandPermissions.GameMode);
         return CreativeModeRule.OnEntry(
             singleplayerMode, cheats?.IsSingleplayerAllowCheatsEnabled ?? false, _worldMode, roleAllows, saved);
     }

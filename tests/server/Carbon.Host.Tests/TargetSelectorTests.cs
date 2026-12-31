@@ -19,6 +19,7 @@ using Carbon.Items.Containers;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
+using Nalix.Rbac.Roles;
 using NSubstitute;
 using Xunit;
 
@@ -163,9 +164,7 @@ public sealed class TargetSelectorTests
             AuthoritativeWorld world = directory.DefaultWorld;
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
-            RoleCatalog catalog = RoleCatalog.CreateDefault();
-            RoleCommandAuthorization auth = new(catalog);
-            ConnectionRoleTracker tracker = new(auth);
+            ConnectionRoleTracker tracker = new(CarbonRoles.CreateDefault());
             ChatParts chat = new(new ChatRules(), worldSink, null);
             List<(ulong ConnId, string Reason)> kicked = [];
 
@@ -205,7 +204,6 @@ public sealed class TargetSelectorTests
                 Roster = chat.Roster,
                 ChatModeration = chat.Moderator,
                 OutboundSink = worldSink,
-                Authorization = auth,
                 RoleTracker = tracker,
                 Accounts = TestWorld.EphemeralDatabase.Accounts,
                 RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,

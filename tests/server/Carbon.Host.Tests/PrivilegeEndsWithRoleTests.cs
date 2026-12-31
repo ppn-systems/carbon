@@ -35,9 +35,7 @@ public sealed class PrivilegeEndsWithRoleTests
         ulong connection = harness.Connections[0];
         world.Players.TryGetByConnection(connection, out PlayerState? player).Should().BeTrue();
 
-        RoleCatalog roles = RoleCatalog.CreateDefault();
-        RoleCommandAuthorization authorization = new(roles);
-        ConnectionRoleTracker tracker = new(authorization);
+        ConnectionRoleTracker tracker = new(CarbonRoles.CreateDefault());
         using CarbonDatabase db = CarbonDatabase.CreateInMemory();
         AccountStore accounts = db.Accounts;
         AccountRecord account = new(Guid.NewGuid(), "Tester", "TESTER", new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, false, "gm");
@@ -53,14 +51,13 @@ public sealed class PrivilegeEndsWithRoleTests
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
             OutboundSink = world.Sinks.Commands,
-            Authorization = authorization,
             RoleTracker = tracker,
             Accounts = accounts,
             RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,
             Logger = NullLogger.Instance,
         });
 
-        CommandCaller console = CommandCaller.CreateConsole(roles.ResolveRoleOrDefault("owner"));
+        CommandCaller console = CommandCaller.CreateConsole(tracker.ResolveRole(CarbonRoles.Owner));
         foreach (string setup in new[] { "/god Tester on", "/gamemode creative Tester" })
         {
             (await TickPump.AnswerAsync(dispatcher.ExecuteAsync(console, setup), world.StepFixedTick).ConfigureAwait(true))

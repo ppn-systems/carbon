@@ -30,7 +30,7 @@ public sealed class CommandAuditLogger
             "[CommandAudit] Caller={Caller} (Account={AccountId}, Role={Role}, Console={Console}) Command={Raw} -> {Code}",
             caller.CharacterName,
             caller.AccountId,
-            caller.Role.Id,
+            caller.Role.Slug,
             caller.IsConsole,
             LogText.Escape(rawCommand),
             code);

@@ -27,7 +27,7 @@ internal static class HostCommandComposition
         CommandOperations operations,
         ILogger logger)
     {
-        RoleCatalogLoader.BindHotReload(game.Config, accounts.Authorization, accounts.Roles);
+        RoleCatalogLoader.BindHotReload(game.Config, accounts.Roles);
         // Guests are told why before the host stops, however it is asked to (ADR-203 D7).
         Action? farewell = session.Network is { } network ? network.Close : null;
         ServerLifecyclePort lifecycle = new(new ConfigReloader(game.Config, logger), session.Stop, farewell);
@@ -42,7 +42,6 @@ internal static class HostCommandComposition
             ChatEvidence = game.Evidence,
             Notices = game.Chat.Notices,
             OutboundSink = game.Outbound,
-            Authorization = accounts.Authorization,
             RoleTracker = accounts.Roles,
             Accounts = accounts.Accounts,
             RememberTokens = accounts.RememberTokens,

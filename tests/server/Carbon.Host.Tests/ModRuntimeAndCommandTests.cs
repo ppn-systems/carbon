@@ -23,6 +23,7 @@ using Carbon.Maps.Worlds;
 using Carbon.Primitives.Random;
 using Carbon.Testing;
 using FluentAssertions;
+using Nalix.Rbac.Roles;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -120,11 +121,9 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
         world.Shared.Notices.Set(chat.Notices);
         world.Shared.BlockList.Set(chat.BlockLists);
 
-        RoleCatalog roles = RoleCatalog.CreateDefault();
-        RoleCommandAuthorization auth = new(roles);
-        ConnectionRoleTracker tracker = new(auth);
+        ConnectionRoleTracker tracker = new(CarbonRoles.CreateDefault());
         Guid accId = Guid.NewGuid();
-        CompiledRole playerRole = tracker.RegisterSession(connId, accId, "alice", roles.DefaultRoleId);
+        CompiledRole playerRole = tracker.RegisterSession(connId, accId, "alice", tracker.CurrentCatalog.DefaultRoleSlug());
         CommandCaller player = new(connId, accId, "Alice", playerRole);
 
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
@@ -135,7 +134,6 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
             OutboundSink = world.Sinks.Commands,
-            Authorization = auth,
             RoleTracker = tracker,
             Accounts = TestWorld.EphemeralDatabase.Accounts,
             RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,

@@ -6,6 +6,7 @@ using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
+using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Players;
@@ -248,7 +249,7 @@ public sealed class IdentityOpcodeReplyTests
                 () => groups,
                 door: new WorldDoor(localWorld),
                 seats: null,
-                new ConnectionRoleTracker(new RoleCommandAuthorization(RoleCatalog.CreateDefault())),
+                new ConnectionRoleTracker(CarbonRoles.CreateDefault()),
                 Commands(),
                 this.Visibility(),
                 passwords,

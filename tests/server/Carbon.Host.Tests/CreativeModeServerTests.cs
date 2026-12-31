@@ -23,6 +23,7 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using Carbon.Testing;
 using FluentAssertions;
+using Nalix.Rbac.Roles;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -74,9 +75,7 @@ public sealed class CreativeModeServerTests
         (await flightDeniedTask.ConfigureAwait(true)).Status.Should().Be(OpStatus.Forbidden);
 
         ManualClock clock = new(new DateTimeOffset(2026, 12, 13, 12, 0, 0, TimeSpan.Zero));
-        RoleCatalog roles = RoleCatalog.CreateDefault();
-        RoleCommandAuthorization auth = new(roles);
-        ConnectionRoleTracker tracker = new(auth);
+        ConnectionRoleTracker tracker = new(CarbonRoles.CreateDefault());
         ChatParts chat = new(new ChatRules(), world.Sinks.Chat, null);
         Guid accountId = Guid.NewGuid();
         CompiledRole playerRole = tracker.RegisterSession(connId, accountId, player!.SourceCharacter.Name, "player");
@@ -89,7 +88,6 @@ public sealed class CreativeModeServerTests
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
             OutboundSink = world.Sinks.Commands,
-            Authorization = auth,
             RoleTracker = tracker,
             Accounts = TestWorld.EphemeralDatabase.Accounts,
             RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,

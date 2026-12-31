@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
@@ -19,6 +18,7 @@ using Carbon.Contracts.Social.Commands;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
+using Nalix.Rbac.Roles;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -49,11 +49,9 @@ public sealed class ModRuleRightsTests
         ulong connection = harness.Connections[0];
         ChatParts chat = new(new ChatRules(), world.Sinks.Chat, null);
         RecordingScriptContext context = new();
-        RoleCatalog roles = RoleCatalog.CreateDefault();
-        RoleCommandAuthorization authorization = new(roles);
-        ConnectionRoleTracker tracker = new(authorization);
+        ConnectionRoleTracker tracker = new(CarbonRoles.CreateDefault());
         Guid account = Guid.NewGuid();
-        CommandCaller player = new(connection, account, "Alice", tracker.RegisterSession(connection, account, "alice", roles.DefaultRoleId));
+        CommandCaller player = new(connection, account, "Alice", tracker.RegisterSession(connection, account, "alice", tracker.CurrentCatalog.DefaultRoleSlug()));
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
             World = harness.Directory.Operator,
@@ -62,7 +60,6 @@ public sealed class ModRuleRightsTests
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
             OutboundSink = world.Sinks.Commands,
-            Authorization = authorization,
             RoleTracker = tracker,
             Accounts = TestWorld.EphemeralDatabase.Accounts,
             RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,
@@ -79,12 +76,12 @@ public sealed class ModRuleRightsTests
         outcome.Args[0].Should().Be("free");
         context.Gold.Should().Be(0, "the gold rule asks for a right a player does not have");
 
-        CompiledRole gm = authorization.ResolveRole("gm");
+        CompiledRole gm = tracker.ResolveRole("gm");
         CommandOutcome both = await dispatcher.ExecuteAsync(new CommandCaller(connection, account, "Alice", gm), "/feast");
         both.IsError.Should().BeFalse();
         context.Gold.Should().Be(100);
 
-        CompiledRole nobody = new("nobody", 0, hasWildcardAll: false, FrozenSet<string>.Empty, []);
+        CompiledRole nobody = new("nobody", 0, Nalix.Abstractions.Security.PermissionLevel.USER, [], Nalix.Rbac.Contracts.RbacGrantSet.Empty, []);
         CommandCaller stranger = new(connection, account, "Alice", nobody);
         dispatcher.BuildCommandTree(stranger).Should().NotContain(static entry => entry.Contains("feast", StringComparison.Ordinal));
         (await dispatcher.ExecuteAsync(stranger, "/feast")).Code.Should().Be(CommandFeedbackCode.PermissionDenied);

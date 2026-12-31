@@ -39,7 +39,7 @@ internal static class CommandStep
         (CommandDispatcher dispatcher, ParentProcessWatchdog watchdog) = HostCommandComposition.Create(
             new CommandSession(launch.Singleplayer, launch.ParentPid, stop.Source, pause, network),
             new CommandWorld(worlds.Directory, community.Chat, worlds.Wire.Sinks.Commands, community.Modding, worlds.Config, community.Evidence),
-            new CommandAccounts(worlds.Authorization, worlds.Roles, accounts.Stores.Accounts, accounts.Stores.RememberTokens, worlds.Wire.Transports, accounts.Kicked),
+            new CommandAccounts(worlds.Roles, accounts.Stores.Accounts, accounts.Stores.RememberTokens, worlds.Wire.Transports, accounts.Kicked),
             new CommandOperations(monitoring.Countdown, monitoring.Status, monitoring.Backups), logger);
 
         HostModdingComposition.BindHotReload(worlds.Config, community.Modding, worlds.Directory.Operator, community.Chat.Roster, dispatcher, FixedTickClock.WorldTickRate, logger);
@@ -50,7 +50,7 @@ internal static class CommandStep
             Pause = pause,
             Watchdog = watchdog,
             Dispatcher = dispatcher,
-            Authorization = worlds.Authorization,
+            Roles = worlds.Roles,
             Watcher = launch.Content.HotReload ? new ConfigHotReloadWatcher(worlds.Config, logger) : null,
         };
     }

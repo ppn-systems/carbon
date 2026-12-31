@@ -140,8 +140,8 @@ public sealed class OperatorCommandTests
         using ReloadFiles files = new();
         files.WriteRoles(roles ?? ReloadFiles.ModeratorsMayBan);
         files.EditProgression(breakConfig ? "\"critChance\": 3," : "\"critChance\": 0.4,");
-        RoleCommandAuthorization before = files.Authorization;
-        IRoleCatalog catalog = before.CurrentCatalog;
+        ConnectionRoleTracker before = files.Roles;
+        Nalix.Rbac.Roles.RbacCatalog catalog = before.CurrentCatalog;
         uint manifest = files.Config.ManifestVersion;
 
         CommandOutcome outcome = await files.ReloadAsync().ConfigureAwait(true);
@@ -165,7 +165,7 @@ public sealed class OperatorCommandTests
 
         outcome.Code.Should().Be(CommandFeedbackCode.ConfigReloaded);
         files.Config.ManifestVersion.Should().BeGreaterThan(manifest);
-        files.Authorization.ResolveRole("moderator").HasPermission("command.ban").Should().BeTrue();
+        files.Roles.ResolveRole("moderator").HasGrant("command.ban").Should().BeTrue();
     }
 
     [Theory]
@@ -336,7 +336,6 @@ public sealed class OperatorCommandTests
     private sealed class Operator : IDisposable
     {
         private readonly ManualClock _clock = new(new DateTimeOffset(2026, 12, 24, 12, 0, 0, TimeSpan.Zero));
-        private readonly RoleCommandAuthorization _authorization = new(RoleCatalog.CreateDefault());
         private readonly ChatParts _chat;
         private CommandDispatcher _dispatcher;
         private readonly RecordingOutboundSink _sink;
@@ -345,7 +344,7 @@ public sealed class OperatorCommandTests
         {
             _sink = sink;
             this.Fixture = fixture;
-            this.Roles = new ConnectionRoleTracker(_authorization);
+            this.Roles = new ConnectionRoleTracker(CarbonRoles.CreateDefault());
             _chat = new ChatParts(new ChatRules(), Substitute.For<IChatOutboundSink>(), null);
             _dispatcher = this.Build(null);
         }
@@ -385,7 +384,7 @@ public sealed class OperatorCommandTests
             }
 
             _clock.Now += TimeSpan.FromSeconds(5);
-            CompiledRole compiled = _authorization.ResolveRole(role);
+            Nalix.Rbac.Roles.CompiledRole compiled = this.Roles.ResolveRole(role);
             CommandCaller caller = asPlayer is { } connection
                 ? new CommandCaller(connection, Guid.NewGuid(), "Operator", compiled)
                 : role == "owner"
@@ -454,7 +453,6 @@ public sealed class OperatorCommandTests
             Roster = _chat.Roster,
             ChatModeration = _chat.Moderator,
             OutboundSink = Substitute.For<ICommandOutboundSink>(),
-            Authorization = _authorization,
             RoleTracker = this.Roles,
             Accounts = TestWorld.EphemeralDatabase.Accounts,
             RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,
@@ -468,10 +466,10 @@ public sealed class OperatorCommandTests
     {
         public const string ModeratorsMayBan =
             """
-            { "schemaVersion": 1, "defaultRole": "player", "singleplayerCheatsRole": "owner", "roles": {
-              "player": { "priority": 0, "permissions": [] },
-              "moderator": { "priority": 10, "permissions": ["command.ban"] },
-              "owner": { "priority": 100, "permissions": ["*"] } } }
+            { "defaultRole": "player", "roles": {
+              "player": { "level": "USER", "priority": 0, "permissions": [] },
+              "moderator": { "level": "SUPERVISOR", "priority": 10, "permissions": ["command.ban"] },
+              "owner": { "level": "OWNER", "priority": 100, "permissions": ["*"] } } }
             """;
 
         private readonly string _directory = Directory.CreateTempSubdirectory("carbon-reload-").FullName;
@@ -484,7 +482,7 @@ public sealed class OperatorCommandTests
             }
 
             this.Config = GameConfigStore.Load(_directory);
-            RoleCatalogLoader.BindHotReload(this.Config, this.Authorization, new ConnectionRoleTracker(this.Authorization));
+            RoleCatalogLoader.BindHotReload(this.Config, this.Roles);
             this.Config.AddReloadStep((changes, catalog) =>
             {
                 _ = ServerGameConfig.Load(catalog);
@@ -494,7 +492,7 @@ public sealed class OperatorCommandTests
 
         public GameConfigStore Config { get; }
 
-        public RoleCommandAuthorization Authorization { get; } = new(RoleCatalog.CreateDefault());
+        public ConnectionRoleTracker Roles { get; } = new(CarbonRoles.CreateDefault());
 
         public void WriteRoles(string json) => File.WriteAllText(Path.Combine(_directory, "roles.json"), json);
 
@@ -510,7 +508,6 @@ public sealed class OperatorCommandTests
         {
             using System.Threading.CancellationTokenSource shutdown = new();
             HostCommandComposition.ServerLifecyclePort port = new(new ConfigReloader(this.Config, NullLogger.Instance), shutdown);
-            ConnectionRoleTracker tracker = new(this.Authorization);
             ICommandWorld commandWorld = Substitute.For<ICommandWorld>();
             CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
             {
@@ -520,13 +517,12 @@ public sealed class OperatorCommandTests
                 Roster = Substitute.For<IOnlinePlayerRoster>(),
                 ChatModeration = Substitute.For<IChatModerationService>(),
                 OutboundSink = Substitute.For<ICommandOutboundSink>(),
-                Authorization = this.Authorization,
-                RoleTracker = tracker,
+                RoleTracker = this.Roles,
                 Accounts = TestWorld.EphemeralDatabase.Accounts,
                 RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,
                 ServerLifecycle = port,
             });
-            return dispatcher.ExecuteAsync(CommandCaller.CreateConsole(this.Authorization.ResolveRole("owner")), "/reload");
+            return dispatcher.ExecuteAsync(CommandCaller.CreateConsole(this.Roles.ResolveRole(CarbonRoles.Owner)), "/reload");
         }
 
         public void Dispose() => Directory.Delete(_directory, recursive: true);

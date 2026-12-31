@@ -16,7 +16,6 @@ using Carbon.Host.Configuration;
 using Carbon.Host.Launch;
 using Carbon.Host.Launch.Settings;
 using Carbon.Host.Lifecycle.Singleplayer;
-using Carbon.Host.Networking;
 using Carbon.Simulation.Clock;
 using Microsoft.Extensions.Logging;
 
@@ -46,12 +45,17 @@ internal static class WorldStep
         shared.SeasonSwitch.Force(rules.Festival);
 
         // Built before the worlds, which are born with the Creative Mode policy (ADR-078).
-        RoleCommandAuthorization authorization = new(content.Roles);
         ConnectionRoleTracker roles = new(
-            authorization,
+            content.Roles,
             singleplayerAllowCheats: singleplayer?.AllowCheats == true,
             ownerAccountsCsv: launch.Accounts.Owners,
-            privilegeSink: new TransportPrivilegeSink(wire.Transports),
+            onLevelChanged: (connectionId, level) =>
+            {
+                if (wire.Transports.ResolveHub()?.GetConnection(connectionId) is { } connection)
+                {
+                    connection.Level = level;
+                }
+            },
             door: door);
 
         OwnerLifeEndTracker ownerEnd = new(
@@ -122,7 +126,6 @@ internal static class WorldStep
             Door = door,
             Seats = new GuestSeats(door),
             NameMask = nameMask,
-            Authorization = authorization,
             Roles = roles,
             Wire = wire,
             Entropy = entropy,

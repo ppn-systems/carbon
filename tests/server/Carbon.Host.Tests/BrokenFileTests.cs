@@ -56,12 +56,12 @@ public sealed class BrokenFileTests : IDisposable
     {
         RecordingLogger logger = new();
         using ConfigHotReloadWatcher watcher = new(_fixture.Config, logger);
-        _fixture.Authorization.ResolveRole("moderator").HasPermission("command.ban").Should().BeFalse("the shipped moderator may not ban");
+        _fixture.Roles.ResolveRole("moderator").HasGrant("command.ban").Should().BeFalse("the shipped moderator may not ban");
 
         _fixture.Edit("roles.json", root => root["roles"]!["moderator"]!["permissions"]!.AsArray().Add((JsonNode)"command.ban"));
 
         ReloadFixture.WaitUntil(
-            () => _fixture.Authorization.ResolveRole("moderator").HasPermission("command.ban"), "the new roles apply");
+            () => _fixture.Roles.ResolveRole("moderator").HasGrant("command.ban"), "the new roles apply");
     }
 
     [Fact]
@@ -73,7 +73,7 @@ public sealed class BrokenFileTests : IDisposable
         new ConfigReloader(_fixture.Config, logger).Reload().IsTaken.Should().BeTrue();
 
         _fixture.Config.IgnoredOverlays.Should().Equal("test_mod/config/roles.json");
-        _fixture.Authorization.ResolveRole("player").HasPermission("command.ban").Should().BeFalse();
+        _fixture.Roles.ResolveRole("player").HasGrant("command.ban").Should().BeFalse();
         logger.Entries.Should().ContainSingle(entry => entry.Level == LogLevel.Warning)
             .Which.Line.Should().Contain("test_mod/config/roles.json");
     }

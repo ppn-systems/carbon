@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.World.Admin;
+using Nalix.Rbac.Roles;
 
 namespace Carbon.Application.Commands.Moderation;
 
@@ -13,8 +14,8 @@ internal sealed class LostPrivileges(IConnectionRoleTracker roleTracker, IWorldA
     public async Task EndAsync(ulong actorConnectionId, ulong connectionId, CancellationToken ct)
     {
         CompiledRole role = roleTracker.ResolveConnectionRole(connectionId);
-        bool godMode = !role.HasPermission(CommandPermissions.God);
-        bool creative = !role.HasPermission(CommandPermissions.GameMode);
+        bool godMode = !role.HasGrant(CommandPermissions.God);
+        bool creative = !role.HasGrant(CommandPermissions.GameMode);
         if (godMode || creative)
         {
             _ = await world.SubmitAdminActionAsync(

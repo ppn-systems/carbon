@@ -2,8 +2,8 @@
 
 using System;
 using System.Threading;
+using Carbon.Abstractions.Permissions;
 using Carbon.Application.Commands;
-using Carbon.Application.Permissions;
 using Carbon.Host.Configuration.Reload;
 using Carbon.Host.Lifecycle.Operations;
 using Carbon.Host.Lifecycle.Shutdown;
@@ -19,7 +19,7 @@ internal sealed record HostCommands : IDisposable
 {
     public required CommandDispatcher Dispatcher { get; init; }
 
-    public required RoleCommandAuthorization Authorization { get; init; }
+    public required IConnectionRoleTracker Roles { get; init; }
 
     public required ParentProcessWatchdog Watchdog { get; init; }
 
@@ -30,7 +30,7 @@ internal sealed record HostCommands : IDisposable
 
     /// <summary>Reads commands from the console of a public server until <paramref name="ct"/> is cancelled.</summary>
     public void StartConsole(ILogger logger, CancellationToken ct) =>
-        _ = new ServerConsoleCommandLoop(this.Dispatcher, this.Authorization, logger).StartBackground(ct);
+        _ = new ServerConsoleCommandLoop(this.Dispatcher, this.Roles, logger).StartBackground(ct);
 
     public void Dispose()
     {

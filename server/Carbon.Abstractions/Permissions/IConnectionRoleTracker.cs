@@ -2,15 +2,25 @@
 
 using System;
 using System.Collections.Generic;
+using Nalix.Rbac.Roles;
 
 namespace Carbon.Abstractions.Permissions;
 
 /// <summary>
 /// Tracks live authenticated connection roles and maps connections or accounts to effective <see cref="CompiledRole"/>
-/// and <see cref="CommandCaller"/> instances (ADR-065).
+/// and <see cref="CommandCaller"/> instances (ADR-065, ADR-219).
 /// </summary>
 public interface IConnectionRoleTracker
 {
+    /// <summary>Gets the active compiled <see cref="RbacCatalog"/>.</summary>
+    RbacCatalog CurrentCatalog { get; }
+
+    /// <summary>Resolves a compiled role for an account role slug, falling back to the default role.</summary>
+    CompiledRole ResolveRole(string? roleSlug);
+
+    /// <summary>Atomically swaps the active <see cref="RbacCatalog"/> and refreshes all live connection levels.</summary>
+    void UpdateCatalog(RbacCatalog catalog);
+
     /// <summary>Registers or updates the active session role for <paramref name="connectionId"/> upon sign-in.</summary>
     CompiledRole RegisterSession(
         ulong connectionId,
@@ -32,7 +42,4 @@ public interface IConnectionRoleTracker
 
     /// <summary>Updates the effective role of all live connections owned by <paramref name="accountId"/> and returns affected connection IDs.</summary>
     int UpdateRoleForAccount(Guid accountId, string newRoleId, List<ulong> affectedConnections);
-
-    /// <summary>Refreshes transport permission levels for every active tracked connection (e.g. after <c>/reload</c>).</summary>
-    void RefreshAllConnectionLevels();
 }

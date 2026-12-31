@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.Chat;
-using Carbon.Application.Permissions;
 using Carbon.Configuration.Modding.Scripting;
 using Carbon.Host.Configuration;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Worlds;
 using Carbon.Progression.Achievements;
+using Nalix.Rbac.Roles;
 
 namespace Carbon.Host.Composition;
 
@@ -23,7 +23,7 @@ internal sealed record HostContent
 
     public required ChatRules ChatRules { get; init; }
 
-    public required RoleCatalog Roles { get; init; }
+    public required RbacCatalog Roles { get; init; }
 
     public required AchievementCatalog Achievements { get; init; }
 
