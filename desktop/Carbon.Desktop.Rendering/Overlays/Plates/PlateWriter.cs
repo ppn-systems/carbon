@@ -1,9 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Overlays.Nameplates;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
@@ -21,9 +24,8 @@ internal sealed class PlateWriter
     private readonly NameplateTitleCache _titles = new();
 
     /// <summary>Writes the plate of another actor; <see cref="NameplatePlate.Shows"/> is set.</summary>
-    public void Write(ref NameplatePlate plate, in RemoteEntityView actor, in OverlayFrame frame)
+    public void Write(ref NameplatePlate plate, in RemoteEntityView actor, in OverlayFrame frame, IWorldCombatView combat, in PlateRoll roll)
     {
-        IWorldReadModel world = frame.World;
         plate.Accent = AccentOf(in actor, frame.Art);
         PlateContent shows = plate.Shows;
         (plate.BarWidth, plate.BarHeight) = actor.MaxHealth <= 0f ? (0f, 0f) : shows.Bar switch
@@ -51,14 +53,14 @@ internal sealed class PlateWriter
         };
         plate.RealmFont = fonts.Caption;
 
-        ProgressionConfig? progression = world.Progression?.Current;
+        ProgressionConfig? progression = combat.Progression?.Current;
         bool isPlayer = actor.Kind == EntityKind.Player;
         PowerRealmTierConfig? realm = isPlayer ? progression?.PowerRealms.Resolve(actor.Power) : null;
         NameplateTitleKey key = new(
             actor.Kind,
             actor.Name,
-            isPlayer ? world.GetGuildTag(actor.Name) : string.Empty,
-            isPlayer ? world.Achievements.GetTitle(actor.Name) : string.Empty,
+            isPlayer ? roll.Guilds.GetGuildTag(actor.Name) : string.Empty,
+            isPlayer ? roll.Achievements.GetTitle(actor.Name) : string.Empty,
             realm?.Code ?? "forsaken_stray",
             shows.Level ? actor.Level : (ushort)0,
             shows.Forge,
@@ -69,7 +71,7 @@ internal sealed class PlateWriter
         // A guild's tag is muted; a level says how strong the monster is against the hero.
         plate.LeadColor = isPlayer
             ? UiPalette.TextMuted
-            : NameplateStyle.LevelColor(actor.Level, progression?.StagePower.GetEquivalentStage(world.LocalPlayerPower) ?? 1);
+            : NameplateStyle.LevelColor(actor.Level, progression?.StagePower.GetEquivalentStage(combat.LocalPlayerPower) ?? 1);
         plate.NameColor = actor.Kind switch
         {
             EntityKind.Monster => actor.Rank == MonsterRank.Normal ? NameplateStyle.Name : UiPalette.ResolveMonsterRankAppearance(actor.Rank).Accent,
@@ -80,15 +82,15 @@ internal sealed class PlateWriter
     }
 
     /// <summary>Writes the plate of the own character.</summary>
-    public void WriteHero(ref NameplatePlate plate, in OverlayFrame frame)
+    public void WriteHero(
+        ref NameplatePlate plate, in OverlayFrame frame, IWorldCombatView combat, ICharacterProfile profile, IAchievementSession achievements)
     {
-        IWorldReadModel world = frame.World;
-        PowerRealmTierConfig? realm = world.Progression?.Current?.PowerRealms.Resolve(world.LocalPlayerPower);
+        PowerRealmTierConfig? realm = combat.Progression?.Current?.PowerRealms.Resolve(combat.LocalPlayerPower);
         NameplateTitleKey key = new(
             EntityKind.Player,
-            world.ActiveCharacterName,
+            profile.ActiveCharacterName,
             string.Empty,
-            world.Achievements.View.TitleId,
+            achievements.View.TitleId,
             realm?.Code ?? "forsaken_stray",
             0,
             false,

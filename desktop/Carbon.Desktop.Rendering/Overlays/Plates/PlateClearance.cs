@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Actors.Poses;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
@@ -30,14 +30,13 @@ internal static class PlateClearance
     /// <summary>
     /// Gets what is kept clear: the hero, the badge over them, the head of the target and the sail of the hero's boat.
     /// </summary>
-    public static OverlayReserve Of(in OverlayFrame frame, in RectangleF targetHead)
+    public static OverlayReserve Of(in OverlayFrame frame, in RectangleF targetHead, in FigureViews views, in HeroViews own)
     {
         OverlayReserve reserve = default;
-        IWorldReadModel world = frame.World;
-        bool alive = world.LocalPlayerHealth > 0f;
+        bool alive = own.Combat.LocalPlayerHealth > 0f;
         if (alive)
         {
-            reserve.Add(frame.OnScreen(HeroOutline.LocalBox(world, frame.Art)));
+            reserve.Add(frame.OnScreen(HeroOutline.LocalBox(views, own, frame.Art)));
         }
 
         if (frame.CatchPlate.Width > 0f)
@@ -46,9 +45,9 @@ internal static class PlateClearance
         }
 
         reserve.Add(in targetHead);
-        if (alive && BoatAboard.IsLocal(world))
+        if (alive && BoatAboard.IsLocal(views, own))
         {
-            reserve.Add(Sail(in frame, HeroOutline.HeldItemId(world), world.Pose.Facing, world.LocalPlayerInterpolatedPosition));
+            reserve.Add(Sail(in frame, HeroOutline.HeldItemId(views.Inventory), own.Combat.Pose.Facing, views.Terrain.LocalPlayerInterpolatedPosition));
         }
 
         return reserve;

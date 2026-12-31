@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.Feedback;
@@ -9,6 +10,7 @@ using Carbon.Desktop.Rendering.Overlays.LootAndFishing;
 using Carbon.Desktop.Rendering.Overlays.Nameplates;
 using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Desktop.Rendering.World.Loot;
+using Carbon.Desktop.Rendering.World.Props;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -32,7 +34,6 @@ internal sealed class WorldEntityOverlayRenderer(LootDropTracker loot, IArtInUse
         (HousesInView? Houses, int ActiveBuilding) indoors,
         RectangleF catchPlate) => new()
         {
-            World = frame.World,
             Art = art.Library,
             Feedback = feedback,
             Camera = frame.Camera,
@@ -55,15 +56,21 @@ internal sealed class WorldEntityOverlayRenderer(LootDropTracker loot, IArtInUse
         };
 
     /// <summary>Lays out and draws the shapes of the plates, bars, loot names and numbers.</summary>
-    public void DrawGeometry(GeometryBatch batch, in OverlayFrame frame, ReadOnlySpan<DamagedPropOverlayMarker> damagedProps)
+    public void DrawGeometry(
+        GeometryBatch batch,
+        in OverlayFrame frame,
+        ReadOnlySpan<DamagedPropOverlayMarker> damagedProps,
+        in FigureViews views,
+        in HeroViews own,
+        in PlateRoll roll)
     {
         PropBarRenderer.DrawGeometry(batch, in frame, damagedProps);
-        _layout.Layout(in frame);
+        _layout.Layout(in frame, in views, in own, in roll);
         NameplateRenderer.DrawGeometry(batch, _layout.Plates);
-        LootLabelRenderer.DrawGeometry(batch, _layout.Loot, frame.Fonts, frame.World);
+        LootLabelRenderer.DrawGeometry(batch, _layout.Loot, frame.Fonts, views.Inventory);
         if (frame.CombatNumbers)
         {
-            NumberStarts.Place(in frame, _layout.Names);
+            NumberStarts.Place(in frame, _layout.Names, in views, in own);
             CombatTextRenderer.DrawGeometry(batch, in frame);
         }
     }
@@ -77,10 +84,10 @@ internal sealed class WorldEntityOverlayRenderer(LootDropTracker loot, IArtInUse
     public RectangleF HeroPlateBox => _layout.HeroPlateBox;
 
     /// <summary>Writes the text of what <see cref="DrawGeometry"/> laid out.</summary>
-    public void DrawText(SpriteBatch spriteBatch, in OverlayFrame frame)
+    public void DrawText(SpriteBatch spriteBatch, in OverlayFrame frame, IWorldInventoryView inventory)
     {
         NameplateRenderer.DrawText(spriteBatch, _layout.Plates);
-        LootLabelRenderer.DrawText(spriteBatch, _layout.Loot, frame.Fonts, frame.World);
+        LootLabelRenderer.DrawText(spriteBatch, _layout.Loot, frame.Fonts, inventory);
         if (frame.CombatNumbers)
         {
             CombatTextRenderer.DrawText(spriteBatch, in frame);

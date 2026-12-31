@@ -10,15 +10,15 @@ namespace Carbon.Desktop.Rendering.World.Actors.Poses;
 internal static class SeenAngler
 {
     /// <summary>Gets whether their rod is in hand, without which nothing of a cast shows.</summary>
-    public static bool HoldsRod(IWorldReadModel world, in RemoteEntityView remote, in ActorFooting footing) =>
+    public static bool HoldsRod(IWorldInventoryView inventory, in RemoteEntityView remote, in ActorFooting footing) =>
         CastDirector.HoldsRod(
-            ActorMotion.HeldDefinition(world, remote.EquippedWeaponId),
+            ActorMotion.HeldDefinition(inventory, remote.EquippedWeaponId),
             RemoteActorPresenter.IsDead(in remote),
             footing.IsRiding,
             footing.Aboard);
 
     /// <summary>Gets whether a fish is in the air or held over their head.</summary>
     public static bool HoldsUpCatch(
-        IWorldReadModel world, in RemoteEntityView remote, in ActorFooting footing, bool still) =>
-        HoldsRod(world, in remote, in footing) && SeenCastStory.MomentOf(remote.Cast, still) is CastMoment.Lift or CastMoment.Hold;
+        IWorldInventoryView inventory, in RemoteEntityView remote, in ActorFooting footing, bool still) =>
+        HoldsRod(inventory, in remote, in footing) && SeenCastStory.MomentOf(remote.Cast, still) is CastMoment.Lift or CastMoment.Hold;
 }

@@ -8,6 +8,7 @@ using Carbon.Desktop.Audio;
 using Carbon.Desktop.Audio.Tracking;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building;
@@ -61,14 +62,15 @@ internal sealed class WorldSoundProbe
         return new WorldSoundFrame
         {
             Listener = listener,
-            Stance = HeroLook.Stance(session, player, buildings, ptx, pty, ground),
+            Stance = HeroLook.Stance(
+                new FigureViews(session, session, session, session.Season), new HeroViews(session, session.Rift), session, player, buildings, (ptx, pty), ground),
             Health = new HeroHealth(session.LocalPlayerHealth, session.LocalPlayerMaxHealth, session.Death.View is not null),
             Purse = PurseLook.Of(session, session, session, bag),
             Results = _results.Of(window, session.Parties, session.Forge, session.Repair),
             Around = _surroundings.Around(session, session, buildings, (ptx, pty), night, rain, ground, lightning),
             Line = SurroundingsLook.Line(session.Fishing, line, tileSize, still),
             Fireworks = _surroundings.Sky(shots),
-            Passers = _passers.Look(session, listener),
+            Passers = _passers.Look(session, session, listener),
             Made = _goods.Made(session.Smelting),
         };
     }

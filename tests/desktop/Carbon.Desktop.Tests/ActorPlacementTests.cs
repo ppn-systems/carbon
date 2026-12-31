@@ -132,7 +132,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
 
         using GeometryBatch batch = this.HatOn(in monster);
 
-        float top = FigureCrown.FootY(in monster) - FigureCrown.Height(in monster, s_art, this._session);
+        float top = FigureCrown.FootY(in monster) - FigureCrown.Height(in monster, s_art, this._session.Figures());
         VertexHeights(batch).Should().NotBeEmpty().And.OnlyContain(y => y >= top - 1f, "no part of the hat is over its wearer");
     }
 
@@ -146,7 +146,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
         s_art.TryGetMonster(Slime, out CompiledVectorRig? rig).Should().BeTrue();
         RemoteEntityView actor = new(1UL, kind, "Slime", new Vector2(100f, 200f), Vector2.Zero, 8f, 10f, 10f, Slime, Level: (ushort)level, Rank: rank);
 
-        Vector2 crown = FigureCrown.Over(in actor, s_art, this._session);
+        Vector2 crown = FigureCrown.Over(in actor, s_art, this._session.Figures());
 
         crown.Y.Should().BeApproximately(208f - (rig!.WorldHeight * scale) - 4f, 0.01f);
     }
@@ -165,12 +165,12 @@ public sealed class ActorPlacementTests : IAsyncDisposable
         RemoteEntityView rider = walker with { EquippedWeaponId = 442 };
         RemoteEntityView fallen = rider with { CurrentHealth = 0f };
 
-        float onFoot = FigureCrown.Over(in walker, s_art, this._session).Y;
+        float onFoot = FigureCrown.Over(in walker, s_art, this._session.Figures()).Y;
         s_art.TryGetRide(442U, out CompiledRideArt? stag).Should().BeTrue();
 
-        FigureCrown.Over(in rider, s_art, this._session).Y
+        FigureCrown.Over(in rider, s_art, this._session.Figures()).Y
             .Should().BeApproximately(onFoot - RiderSeat.Lift(stag!), 0.01f);
-        FigureCrown.Over(in fallen, s_art, this._session).Y
+        FigureCrown.Over(in fallen, s_art, this._session.Figures()).Y
             .Should().BeApproximately(onFoot, 0.01f);
     }
 
@@ -187,7 +187,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
         RemoteEntityView rider = new(1UL, EntityKind.Player, "Rider", at, Vector2.Zero, 7f, 100f, 100f) { EquippedWeaponId = 441 };
         s_art.TryGetRide(441U, out CompiledRideArt? wolf).Should().BeTrue();
 
-        ActorFooting footing = ActorFooting.Remote(this._session, in rider, s_art);
+        ActorFooting footing = ActorFooting.Remote(this._session.Figures(), in rider, s_art);
 
         footing.IsGrounded.Should().BeTrue("a rider has the contact and sun shadow of any figure");
         footing.Radius.Should().Be(wolf!.ShadowRadius);
@@ -218,7 +218,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
         for (float x = 9.5f * Tile; x < 13f * Tile; x += 4f)
         {
             RemoteEntityView rider = new(1UL, EntityKind.Player, "Rider", new Vector2(x, 10.5f * Tile), new Vector2(120f, 0f), 7f, 100f, 100f) { EquippedWeaponId = 440 };
-            ActorFooting footing = ActorFooting.Remote(this._session, in rider, s_art);
+            ActorFooting footing = ActorFooting.Remote(this._session.Figures(), in rider, s_art);
             RiderMoment moment = new(1UL, footing.Mount, footing.Foot, Direction8.East, rider.Velocity, false, default, footing.CanGetOnOrOff);
 
             MountScene scene = mounts.Prepare(in moment, ImpactFeelOptions.Default, detailed: true, time += 1f / 30f);
@@ -292,9 +292,10 @@ public sealed class ActorPlacementTests : IAsyncDisposable
         this._session.ReplicatedWorld.ChunkWorld = new ChunkWorld2D(new ProceduralWorldGenerator(1337UL));
         LoadedArt art = new(s_art, new LootDropTracker());
         using GeometryBatch figure = this.Begun();
-        art.Actors.DrawRemoteEntity(figure, this._session, in monster, new ImpactPresenter(), ImpactFeelOptions.Default, [], 0f, plain: false, isNight: false);
+        art.Actors.DrawRemoteEntity(
+            figure, this._session.Figures(), this._session, in monster, new ImpactPresenter(), [], new DrawMoment(ImpactFeelOptions.Default, 0f));
         GeometryBatch hat = this.Begun();
-        new FestivalHatPainter(art).DrawCostume(hat, this._session, in monster, art.Actors.RemoteHeadSeat);
+        new FestivalHatPainter(art).DrawCostume(hat, this._session.Season, in monster, art.Actors.RemoteHeadSeat);
         return hat;
     }
 
@@ -366,6 +367,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
         private readonly FiguresInView _figures;
         private readonly DepthOrder _order = new();
         private WorldFrame _frame;
+        private IWorldReadModel? _world;
 
         public Stage()
         {
@@ -375,15 +377,15 @@ public sealed class ActorPlacementTests : IAsyncDisposable
 
         public void Collect(IWorldReadModel world)
         {
+            _world = world;
             _frame = new WorldFrame
             {
-                World = world,
                 Chunks = world.TryGetChunkWorld()!,
                 View = new ViewBounds(-1000f, -1000f, 1000f, 1000f),
                 Feel = ImpactFeelOptions.Default,
                 Quality = GraphicsQuality.Low,
             };
-            _figures.Collect(in _frame);
+            _figures.Collect(in _frame, world.Figures(), world.Own(), world);
             _order.Gather(null, _figures);
         }
 
@@ -404,8 +406,8 @@ public sealed class ActorPlacementTests : IAsyncDisposable
         {
             _figures.Remotes.Clear();
             _figures.Remotes.Add(remote);
-            WorldFrame frame = new() { World = _frame.World, Chunks = _frame.Chunks, View = _frame.View, Feel = _frame.Feel, Quality = _frame.Quality, Time = time };
-            new FiguresPainter(_art, _figures, _impact, new FestivalHatPainter(_art)).DrawOther(in frame, batch, [], 0);
+            WorldFrame frame = new() { Chunks = _frame.Chunks, View = _frame.View, Feel = _frame.Feel, Quality = _frame.Quality, Time = time };
+            this.Painter().DrawOther(in frame, batch, [], 0);
         }
 
         public void Draw(GeometryBatch batch)
@@ -413,8 +415,15 @@ public sealed class ActorPlacementTests : IAsyncDisposable
             HeroSight sight = new();
             PropImpactPresenter impacts = new(new CombatFeedbackTracker(), _impact, _art.Library, _loot);
             PropsPainter props = new(_art, new PropsInView(_art, impacts), impacts, _grass, sight, new WeatherMarks());
-            FiguresPainter figures = new(_art, _figures, _impact, new FestivalHatPainter(_art));
-            new StandingPass(props, figures, new HousesPass(new BoundWorld(), _art), new LighthouseRenderer(sight), sight, _art, _grass).Draw(in _frame, batch, [], _order);
+            StandingPass standing = new(props, this.Painter(), new HousesPass(new BoundWorld(), _art), new LighthouseRenderer(sight), sight, _grass);
+            standing.Draw(in _frame, batch, [], _order, HeroOutline.LocalBox(_world!.Figures(), _world!.Own(), _art.Library));
+        }
+
+        private FiguresPainter Painter()
+        {
+            FiguresPainter painter = new(_art, _figures, _impact, new FestivalHatPainter(_art));
+            painter.Bind(_world!.Figures(), _world!.Own(), _world!.Travel);
+            return painter;
         }
     }
 }

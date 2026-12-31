@@ -35,6 +35,8 @@ public sealed class WideSessionPortTests
     private const string ComposesPreviews = "it composes the capture previews and hands each its ports";
     private const string ComposesLooks = "it composes the looks of the sound frame and hands each its ports";
 
+    private const string World = "desktop/Carbon.Desktop.Rendering/Composition/";
+
     private static readonly HashSet<string> s_wide = new(StringComparer.Ordinal) { "IWorldSession", "IWorldReadModel", "IGameplayController" };
 
     /// <summary>The files that name one of the interfaces by right. An entry says why.</summary>
@@ -58,6 +60,9 @@ public sealed class WideSessionPortTests
         [Gameplay + "Automation/SceneAutomation.cs"] = ComposesPreviews,
         [Gameplay + "Input/PressOrder.cs"] = ComposesPresses,
         [Gameplay + "Input/WorldInteractionInput.cs"] = ComposesPresses,
+        [World + "WorldSceneRenderer.cs"] = "it composes the world's frame and hands each pass its ports",
+        [World + "Passes/FrameClocks.cs"] = "it moves the frame's clocks on and hands the sky, the light and the hits their ports",
+        [World + "Passes/ScreenPass.cs"] = "it composes what is drawn over the world and hands each part its ports",
     };
 
     [Fact]

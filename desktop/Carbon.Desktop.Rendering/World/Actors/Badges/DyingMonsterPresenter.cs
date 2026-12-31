@@ -47,17 +47,18 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, FigureAnimat
     internal int CellsDrawn => _cells.Drawn;
 
     /// <summary>
-    /// Takes the dying monsters <paramref name="world"/> reports this frame and returns how many. A monster seen for the
+    /// Takes the dying monsters <paramref name="dying"/> reports this frame and returns how many. A monster seen for the
     /// first time is taken as it stands; one that lands this frame raises its dust, and a boss shakes the view.
     /// </summary>
-    public int Collect(IWorldReadModel world, ImpactPresenter impact, ImpactFeelOptions feel, bool low, float animTime)
+    public int Collect(IWorldDyingMonsterView dying, in FigureViews views, IWorldCombatView combat, ImpactPresenter impact, in DrawMoment moment)
     {
+        (ImpactFeelOptions feel, bool low, float animTime) = (moment.Feel, moment.Plain, moment.Time);
         if (art is null)
         {
             return 0;
         }
 
-        int count = world.CopyDyingMonstersTo(_scratch);
+        int count = dying.CopyDyingMonstersTo(_scratch);
         this.ReleaseSlotsNoLongerDying(count);
         _cells.BeginFrame();
         _feel = feel;
@@ -68,7 +69,7 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, FigureAnimat
             int slot = this.FindSlot(entry.Entity.NetworkId);
             if (slot < 0)
             {
-                slot = this.Take(world, in entry, animTime);
+                slot = this.Take(in views, combat, in entry, animTime);
             }
 
             _slotOf[i] = slot;
@@ -79,13 +80,13 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, FigureAnimat
 
             ref Fallen fallen = ref _fallen[slot];
 
-            FollowBlade(world, impact, in entry, ref fallen);
+            FollowBlade(views.Terrain, impact, in entry, ref fallen);
             fallen.Timeline = MonsterDeathTimeline.For(entry.Entity.Rank, low);
             fallen.Seconds = fallen.Awaiting ? -1f : entry.ElapsedSeconds - fallen.Wait;
             if (!fallen.Landed && fallen.Seconds >= fallen.Timeline.LandSeconds)
             {
                 fallen.Landed = true;
-                this.Land(world, impact, in fallen);
+                this.Land(views.Terrain, impact, in fallen);
             }
         }
 
@@ -164,7 +165,7 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, FigureAnimat
     }
 
     /// <summary>Draws collected monster <paramref name="index"/>: its body, the water around it and the squares it gives off.</summary>
-    public void Draw(GeometryBatch batch, IWorldReadModel world, int index, bool isNight, bool plain, float animTime)
+    public void Draw(GeometryBatch batch, IWorldTerrainView terrain, int index, bool isNight, bool plain, float animTime)
     {
         if (_slotOf[index] < 0 || art is null)
         {
@@ -209,7 +210,7 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, FigureAnimat
             DrawBody(batch, rig, art, foot, ActorClipResolver.Facing(in monster), fallen.Blow, height, fallen.Pose, in frame, overlays, fallen.Loadout, fallen.Weapon);
             if (inWater)
             {
-                WadingRenderer.DrawFront(batch, bodyMark, art, world.ChunkWorld.TileSize, footing.Foot, in wade, Vector2.Zero, DirectionExtensions.FromVector(ActorClipResolver.Facing(in monster), Direction8.South), animTime, seed, water);
+                WadingRenderer.DrawFront(batch, bodyMark, art, terrain.ChunkWorld.TileSize, footing.Foot, in wade, Vector2.Zero, DirectionExtensions.FromVector(ActorClipResolver.Facing(in monster), Direction8.South), animTime, seed, water);
             }
         }
 
@@ -256,7 +257,7 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, FigureAnimat
             extraStretch: frame.Scale.X != 1f ? new Vector2(frame.Scale.X, 1f) : null);
     }
 
-    private int Take(IWorldReadModel world, in DyingMonsterView entry, float animTime)
+    private int Take(in FigureViews views, IWorldCombatView combat, in DyingMonsterView entry, float animTime)
     {
         int slot = this.FreeSlot();
         if (slot < 0)
@@ -269,13 +270,13 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, FigureAnimat
 
         CompiledItemVectorArt? weapon = monster.EquippedWeaponId != 0 && art.TryGetItem(monster.EquippedWeaponId, out CompiledItemVectorArt? held) ? held : null;
 
-        ActorFooting footing = ActorFooting.Remote(world, in monster, art);
+        ActorFooting footing = ActorFooting.Remote(views, in monster, art);
         _fallen[slot] = new Fallen
         {
             Id = monster.NetworkId,
             Rig = rig,
             Style = rig?.DeathStyle ?? MonsterDeathStyle.Collapse,
-            Pose = rig is null ? default : FallenPose.Caught(in monster, rig, motion, animTime, _feel.ReduceMotion, footing.Jump, motion.GaitOf(world.Monsters.Current, in monster, rig)),
+            Pose = rig is null ? default : FallenPose.Caught(in monster, rig, motion, animTime, _feel.ReduceMotion, footing.Jump, motion.GaitOf(combat.Monsters.Current, in monster, rig)),
             Footing = footing,
             // Until the hero is known to have dealt the blow, it is taken to have come from the front.
             Blow = Direction(-ActorClipResolver.Facing(in monster)),
@@ -294,14 +295,14 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, FigureAnimat
 
     // Killed by a swing still in the air: it stands until the blade is drawn there, and its death goes the way that
     // swings. Asked every frame, as the blows are drained before the dying are copied.
-    private static void FollowBlade(IWorldReadModel world, ImpactPresenter impact, in DyingMonsterView entry, ref Fallen fallen)
+    private static void FollowBlade(IWorldTerrainView terrain, ImpactPresenter impact, in DyingMonsterView entry, ref Fallen fallen)
     {
         if (impact.IsKillPending(entry.Entity.NetworkId))
         {
             if (fallen.Awaiting || entry.ElapsedSeconds < HeroAttackTiming.MaxContactSeconds)
             {
                 fallen.Awaiting = true;
-                fallen.Blow = Direction(entry.Entity.Position - world.LocalPlayerInterpolatedPosition);
+                fallen.Blow = Direction(entry.Entity.Position - terrain.LocalPlayerInterpolatedPosition);
             }
         }
         else if (fallen.Awaiting)
@@ -314,7 +315,7 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, FigureAnimat
     private static Vector2 Direction(Vector2 towards) =>
         towards.LengthSquared() > 1e-4f ? Vector2.Normalize(towards) : new Vector2(0f, -1f);
 
-    private void Land(IWorldReadModel world, ImpactPresenter impact, in Fallen fallen)
+    private void Land(IWorldTerrainView terrain, ImpactPresenter impact, in Fallen fallen)
     {
         // A dissolving body never meets the ground, and with reduced motion nothing falls.
         if (_feel.ReduceMotion || fallen.Style == MonsterDeathStyle.Dissolve)
@@ -326,7 +327,7 @@ internal sealed class DyingMonsterPresenter(IVectorArtLibrary? art, FigureAnimat
         float strength = fallen.Style == MonsterDeathStyle.Splat ? SplatDustIntensity : DustIntensity;
         dust.SpawnLanding(footing.Foot + (fallen.Blow * MonsterDeathPose.PushUnits), footing.Radius, strength, footing.Wade.IsWading);
         if (fallen.Timeline.IsBoss && _feel.ScreenShake &&
-            Vector2.DistanceSquared(world.LocalPlayerInterpolatedPosition, footing.Foot) <= BossTraumaUnits * BossTraumaUnits)
+            Vector2.DistanceSquared(terrain.LocalPlayerInterpolatedPosition, footing.Foot) <= BossTraumaUnits * BossTraumaUnits)
         {
             impact.AddTrauma(BossTrauma);
         }

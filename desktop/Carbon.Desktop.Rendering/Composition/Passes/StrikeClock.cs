@@ -15,10 +15,10 @@ internal sealed class StrikeClock(SceneSky scene, ImpactPresenter impact)
     private LightningImpulse _impulse;
 
     /// <summary>Takes a strike that landed.</summary>
-    public void Advance(IWorldReadModel world, float tileSize, float dt, ImpactFeelOptions feel)
+    public void Advance(IWorldTerrainView terrain, float tileSize, float dt, ImpactFeelOptions feel)
     {
-        (uint landed, Vector2 strike) = world.Lightning.Landed();
-        float trauma = _impulse.Step(dt, landed, strike, world.LocalPlayerInterpolatedPosition, tileSize, feel.ReduceFlashes);
+        (uint landed, Vector2 strike) = terrain.Lightning.Landed();
+        float trauma = _impulse.Step(dt, landed, strike, terrain.LocalPlayerInterpolatedPosition, tileSize, feel.ReduceFlashes);
         scene.StrikeBoost = _impulse.Boost;
         if (trauma > 0f && feel.ScreenShake)
         {

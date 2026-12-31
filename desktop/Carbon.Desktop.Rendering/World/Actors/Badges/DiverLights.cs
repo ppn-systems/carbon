@@ -4,8 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.World.Actors.Poses;
 using Carbon.Graphics.Batching.Common;
@@ -36,7 +36,7 @@ internal sealed class DiverLights
     /// <param name="lights">The frame's light list.</param>
     /// <param name="water">The local player's water view.</param>
     /// <param name="player">The local player's position.</param>
-    /// <param name="world">The other entities, their held items and the terrain their depth is read from.</param>
+    /// <param name="views">The other entities, their held items and the terrain their depth is read from.</param>
     /// <param name="view">The visible world rectangle.</param>
     /// <param name="frameDt">Frame time in seconds.</param>
     /// <param name="lit">Whether it is dark enough for lamps to show; the fade runs either way.</param>
@@ -45,14 +45,13 @@ internal sealed class DiverLights
         List<PointLight> lights,
         in WaterView water,
         Vector2 player,
-        IWorldReadModel world,
+        in FigureViews views,
         in RectangleF view,
         float frameDt,
         bool lit,
         bool coreless = false)
     {
         ArgumentNullException.ThrowIfNull(lights);
-        ArgumentNullException.ThrowIfNull(world);
 
         bool diving = water.SwimState == SwimState.Diving;
         _fade = diving ? MathF.Min(1f, _fade + (frameDt / FadeSeconds)) : 0f;
@@ -66,8 +65,8 @@ internal sealed class DiverLights
             lights.Add(new PointLight(player + s_chest, Radius, s_color, OwnIntensity * _fade, coreless));
         }
 
-        IReadOnlyList<RemoteEntityView> others = world.RemoteEntities;
-        ChunkWorld2D terrain = world.ChunkWorld;
+        IReadOnlyList<RemoteEntityView> others = views.Terrain.RemoteEntities;
+        ChunkWorld2D terrain = views.Terrain.ChunkWorld;
         int added = 0;
         for (int i = 0; i < others.Count && added < MaxOthers; i++)
         {
@@ -76,7 +75,7 @@ internal sealed class DiverLights
                 (other.MaxHealth > 0f && other.CurrentHealth <= 0f) ||
                 !Reaches(in view, other.Position, Radius) ||
                 terrain.Water.GetWaterDepthAt(other.Position) < WaterDepth.DeepFrom ||
-                BoatAboard.Is(world, in other))
+                BoatAboard.Is(views.Terrain, views.Inventory, in other))
             {
                 continue;
             }

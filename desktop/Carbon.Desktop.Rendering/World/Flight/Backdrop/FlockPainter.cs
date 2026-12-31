@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Desktop.Rendering.Atmospherics.Particles;
 using Carbon.Desktop.Rendering.Cells;
-using Carbon.Desktop.Rendering.World.Sky.Clouds;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.World.Flight.Backdrop;
 
-/// <summary>Draws the birds of a flight by day and twilight, the figure of the town's (<see cref="BirdPainter"/>).</summary>
+/// <summary>Draws the birds of a flight by day and twilight, the figure of the town's (<see cref="BirdFigure"/>).</summary>
 internal static class FlockPainter
 {
     private static readonly ColorRgba s_bird = new(0x26, 0x2A, 0x4C);
@@ -20,7 +20,7 @@ internal static class FlockPainter
         for (int i = 0; i < FlockPath.Count; i++)
         {
             Vector2 at = FlockPath.Place(in view, i, travel, ascending);
-            BirdPainter.Figure(canvas, (int)at.X, (int)at.Y, FlockPath.Wing(i, time), s_bird, Belly);
+            BirdFigure.Draw(canvas, (int)at.X, (int)at.Y, FlockPath.Wing(i, time), s_bird, Belly);
         }
     }
 }

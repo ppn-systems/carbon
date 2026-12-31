@@ -96,11 +96,11 @@ public sealed class SeenCastFrameTests(ITestOutputHelper output) : IDisposable
         RemoteEntityView jumping = holding with { JumpHeight = 12f };
         RemoteEntityView emptyHanded = holding with { EquippedWeaponId = 0 };
 
-        float standing = FigureCrown.AboveCatch(world, art, in holding, reduceMotion: false);
+        float standing = FigureCrown.AboveCatch(world.Figures(), art, in holding, reduceMotion: false);
 
         standing.Should().BeLessThan(holding.Position.Y);
-        FigureCrown.AboveCatch(world, art, in jumping, reduceMotion: false).Should().BeApproximately(standing - 12f, 1e-3f);
-        FigureCrown.AboveCatch(world, art, in emptyHanded, reduceMotion: false).Should().Be(float.PositiveInfinity, "no fish shows without the rod");
+        FigureCrown.AboveCatch(world.Figures(), art, in jumping, reduceMotion: false).Should().BeApproximately(standing - 12f, 1e-3f);
+        FigureCrown.AboveCatch(world.Figures(), art, in emptyHanded, reduceMotion: false).Should().Be(float.PositiveInfinity, "no fish shows without the rod");
     }
 
     private static long Vertices(Vector2 angler, Vector2? water)

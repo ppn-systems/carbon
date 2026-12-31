@@ -20,7 +20,7 @@ namespace Carbon.Desktop.Rendering.Composition.Passes;
 internal sealed class FrameComposer(IGraphicsDevice device, WorldSky sky, ImpactPresenter impact, FrameClocks clocks, WorldLightingPass lighting)
 {
     public WorldFrame Compose(
-        GeometryBatch batch, IWorldReadModel world, ChunkWorld2D chunks, CameraRig2D rig, in FrameStep step, in FrameSettings settings)
+        GeometryBatch batch, IWorldTerrainView terrain, ChunkWorld2D chunks, CameraRig2D rig, in FrameStep step, in FrameSettings settings)
     {
         device.SetViewport(0, 0, (uint)step.Width, (uint)step.Height);
         rig.Resize(step.Width, step.Height);
@@ -44,7 +44,7 @@ internal sealed class FrameComposer(IGraphicsDevice device, WorldSky sky, Impact
         Vector2 centre = PixelCameraSnap.SnapPosition(position + impact.CameraOffset(settings.Feel), rig.Camera.Zoom, pixelScale);
         Vector2 shift = position - centre;
 
-        bool dungeon = world.WorldKind == Contracts.Common.Worlds.WorldKind.Dungeon;
+        bool dungeon = terrain.WorldKind == Contracts.Common.Worlds.WorldKind.Dungeon;
         if (!dungeon)
         {
             // No rain falls in a cave: the look at the biome waits for the way out.
@@ -55,12 +55,11 @@ internal sealed class FrameComposer(IGraphicsDevice device, WorldSky sky, Impact
         SkyLight light = sky.Scene.Light;
         return new WorldFrame
         {
-            World = world,
             Chunks = chunks,
             Camera = rig,
             View = view,
             ViewProj = Matrix4x4.CreateTranslation(shift.X, shift.Y, 0f) * rig.Camera.ViewProjectionMatrix,
-            Hero = world.LocalPlayerInterpolatedPosition,
+            Hero = terrain.LocalPlayerInterpolatedPosition,
             Time = clocks.Time,
             Dt = step.Dt,
             Width = step.Width,
@@ -75,7 +74,7 @@ internal sealed class FrameComposer(IGraphicsDevice device, WorldSky sky, Impact
             Wind = sky.Wind,
             Mood = clocks.Air.Mood,
             HeroLight = clocks.HeroLight,
-            IsNight = world.Sky.IsNight ?? (light.Night > 0.4f),
+            IsNight = terrain.Sky.IsNight ?? (light.Night > 0.4f),
             Downed = settings.Downed,
             ShowSolids = settings.ShowSolids,
         };

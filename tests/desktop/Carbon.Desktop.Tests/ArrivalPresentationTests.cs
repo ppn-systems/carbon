@@ -281,7 +281,7 @@ public sealed class ArrivalPresentationTests
         int most = 0;
         AllocationResult window = AllocationProbe.Measure(300, warmupIterations: 300, _ =>
         {
-            spectacle.Collect(world, remotes, impact, feel, low: false, 1f / 60f);
+            spectacle.Collect(world.Figures(), remotes, impact, feel, low: false, 1f / 60f);
             most = Math.Max(most, spectacle.CellsDrawn);
         });
 
@@ -362,9 +362,9 @@ public sealed class ArrivalPresentationTests
         WorldActorRenderer actors = new(s_art, new LootDropTracker());
         ImpactPresenter impact = new();
         RemoteEntityView boss = Monster(Id, archetype, MonsterRank.Boss, world.LocalPlayerInterpolatedPosition, arrival) with { EquippedWeaponId = weapon };
-        actors.Spectacle.Collect(world, [boss], impact, ImpactFeelOptions.Default, low: false, 1f / 60f);
+        actors.Spectacle.Collect(world.Figures(), [boss], impact, ImpactFeelOptions.Default, low: false, 1f / 60f);
 
-        actors.DrawRemoteEntity(geometry.Batch, world, in boss, impact, ImpactFeelOptions.Default, [], 0f, plain: false, isNight: false);
+        actors.DrawRemoteEntity(geometry.Batch, world.Figures(), world, in boss, impact, [], new DrawMoment(ImpactFeelOptions.Default, 0f));
 
         return geometry.VertexCount;
     }

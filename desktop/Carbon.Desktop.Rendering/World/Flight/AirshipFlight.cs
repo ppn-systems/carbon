@@ -27,7 +27,7 @@ internal sealed class AirshipFlight : IDisposable
         FlightSettings settings = request.Settings;
         FlightMoment moment = FlightTimeline.At(remainingSeconds, ascending, in settings);
         FlightView view = new(CellGrid.For(request.Window.Width, request.Window.Height), this.Light(in request, remainingSeconds));
-        _passenger.Read(request.World, request.Art);
+        _passenger.Read(request.Views.Inventory, request.Views.Profile, request.Art);
 
         FlightStage stage = _stage ??= new FlightStage(request.Device, _passenger);
         stage.BeginFrame(in view, request.Window.Width, request.Window.Height);
@@ -56,7 +56,7 @@ internal sealed class AirshipFlight : IDisposable
         return _light ??= new FlightLight(
             SkyPalette.For(request.Hour, request.Night, request.Rain),
             request.Hour,
-            request.World.Sky.MoonPhase ?? MoonPhase.FullMoon,
+            request.Views.Terrain.Sky.MoonPhase ?? MoonPhase.FullMoon,
             LampRule.Lit(request.Night));
     }
 

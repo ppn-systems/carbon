@@ -11,6 +11,7 @@ using Carbon.Desktop.Rendering.Atmospherics.Particles;
 using Carbon.Desktop.Rendering.Atmospherics.Weather;
 using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.Common.Mines;
+using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;

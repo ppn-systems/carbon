@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
+using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Common;
@@ -128,7 +129,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _decorations = new FestivalDecorationPainter(_art);
         _lighthouses = new LighthouseRenderer(sight);
         _standing = new StandingPass(
-            new PropsPainter(_art, _props, _propImpacts, _grass, sight, _marks), _figurePainter, _houses, _lighthouses, sight, _art, _grass);
+            new PropsPainter(_art, _props, _propImpacts, _grass, sight, _marks), _figurePainter, _houses, _lighthouses, sight, _grass);
         _canopies = new CanopyPass(_props, _art, sight, _marks);
         _weather = new WeatherPass(_art, _sky);
         _overlays = new WorldEntityOverlayRenderer(_loot, _art, _feedback);
@@ -338,39 +339,45 @@ public sealed class WorldSceneRenderer : IDisposable
         this.EnsureWorldBound(world);
         _lights.Clear();
         _clocks.Advance(world, chunks, cameraRig, in step, aim.Position, _feel);
-        _vfx.Update(world, step.Dt);
+        _vfx.Update(world, world, world.Events, step.Dt);
         FrameSettings settings = new(_feel, _preset, this.PixelArtMode, this.PixelScaleChoice, this.PreviewDowned, this.ShowDebugOverlay);
         WorldFrame frame = _composer.Compose(_geometryBatch, world, chunks, cameraRig, in step, in settings);
         _vfx.Present(frame.Feel.ReduceFlashes, frame.ArtPixel);
-        _marks.Advance(in frame, _art.Library);
+        // Ports, not answers: each pass is handed the ones it reads, taken again every frame.
+        FigureViews views = new(world, world, world, world.Season);
+        HeroViews own = new(world, world.Rift);
+        ITravelSession travel = world.Travel;
+        _marks.Advance(in frame, _art.Library, in views, in own);
         TerrainMeshPass.Draw(in frame, _terrainRenderer);
 
-        PlacementPreview preview = PlacementPreview.Resolve(world, aim.Position, aim.Palette, frame.Hero, frame.TileSize);
-        _props.Collect(in frame, in preview, WildPixels.Of(_geometryBatch));
-        _figures.Collect(in frame);
+        PlacementPreview preview = PlacementPreview.Resolve(world, world, aim.Position, aim.Palette, frame.Hero, frame.TileSize);
+        _props.Collect(in frame, in preview, WildPixels.Of(_geometryBatch), travel);
+        _figures.Collect(in frame, in views, in own, world);
         _order.Gather(_props, _figures);
 
         _geometryBatch.Begin(frame.ViewProj);
-        _land.Draw(in frame, _geometryBatch, _lights, _terrainRenderer.Meshes);
+        _land.Draw(in frame, _geometryBatch, _lights, _terrainRenderer.Meshes, world, world.Tower);
         _props.HandLightsTo(_lights);
         _townSky.Advance(frame.Wind.Strength, frame.Dt); // after the sky below the town is drawn
         _shadows.Draw(in frame, _geometryBatch);
-        _aim.Draw(in frame, _geometryBatch, in preview, aim.Palette);
-        _groundEffects.Draw(in frame, _geometryBatch, _lights);
+        _aim.Draw(in frame, _geometryBatch, in preview, aim.Palette, world, world);
+        _groundEffects.Draw(in frame, _geometryBatch, _lights, in views, in own);
         _figures.HandLightsTo(_lights);
         _ground.DrawWakes(in frame, _geometryBatch);
-        _houses.Draw(in frame, _geometryBatch, _lights, _order);
-        _decorations.Draw(in frame, _geometryBatch);
+        RectangleF hero = HeroOutline.LocalBox(views, own, _art.Library);
+        _houses.Draw(in frame, _geometryBatch, _lights, _order, hero);
+        _decorations.Draw(in frame, _geometryBatch, views.Season, world);
         _omen.Draw(_geometryBatch, world, _art.Library, _impact, frame.Feel, _lights, frame.Plain, DateTimeOffset.UtcNow);
         _lighthouses.Collect(in frame, _lights, _order);
-        _ground.DrawActors(in frame, _geometryBatch, _figures);
-        _standing.Draw(in frame, _geometryBatch, _lights, _order);
+        _ground.DrawActors(in frame, _geometryBatch, _figures, in views, in own, travel);
+        _figurePainter.Bind(in views, in own, travel);
+        _standing.Draw(in frame, _geometryBatch, _lights, _order, hero);
         _art.Actors.DrawActCells(_geometryBatch, _bound.Houses?.Cover); // over what is worked and who works it
         _aim.DrawSites(in frame, _geometryBatch, _bound.Houses?.Cover);
         _canopies.Draw(in frame, _geometryBatch);
-        _marks.DrawAir(in frame, _geometryBatch, _bound.Houses);
-        _effects.Draw(in frame, _geometryBatch, _lights, _bound.Houses?.InView);
-        _weather.Draw(in frame, _geometryBatch, _lights);
+        _marks.DrawAir(in frame, _geometryBatch, _bound.Houses, world);
+        _effects.Draw(in frame, _geometryBatch, _lights, _bound.Houses?.InView, in views, in own, travel);
+        _weather.Draw(in frame, _geometryBatch, _lights, in views);
         _geometryBatch.End();
 
         _vfx.DrawUnder(sprites, in frame, _lights);
@@ -378,8 +385,8 @@ public sealed class WorldSceneRenderer : IDisposable
         _vfx.DrawOver(sprites, in frame);
         _lighthouses.DrawBeams(in frame, _geometryBatch);
         _houses.DrawMask(in frame, _geometryBatch);
-        StrikePass.Draw(in frame, _geometryBatch);
-        _screen.Draw(in frame, _geometryBatch, sprites, in text, _lights);
+        StrikePass.Draw(in frame, _geometryBatch, world.Lightning, views.Season);
+        _screen.Draw(in frame, _geometryBatch, sprites, in text, _lights, world);
     }
 
     /// <inheritdoc/>

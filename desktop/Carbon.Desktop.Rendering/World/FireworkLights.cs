@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.World.Activities;
-using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 
 namespace Carbon.Desktop.Rendering.World;
@@ -14,10 +13,10 @@ internal static class FireworkLights
     /// <summary>Most fireworks read in a frame.</summary>
     public const int Shots = 24;
 
-    public static void Collect(List<PointLight> lights, IWorldReadModel world)
+    public static void Collect(List<PointLight> lights, ISeasonSession season)
     {
         Span<FireworkView> shots = stackalloc FireworkView[Shots];
-        int count = world.Season.CopyFireworks(shots);
+        int count = season.CopyFireworks(shots);
         for (int i = 0; i < count; i++)
         {
             float strength = FireworkShape.Light(shots[i].AgeSeconds);

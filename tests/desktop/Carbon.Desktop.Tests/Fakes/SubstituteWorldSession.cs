@@ -84,7 +84,7 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
     global::System.Threading.Tasks.Task global::Carbon.Desktop.Abstractions.World.Ports.IPortalRequests.RequestPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY) =>
         this.Inner.RequestPortalInteractAsync(targetWorldId, portalTileX, portalTileY);
 
-    string global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.GetGuildTag(string playerName) => this.Inner.GetGuildTag(playerName);
+    string global::Carbon.Desktop.Abstractions.World.Ports.IGuildTagLookup.GetGuildTag(string playerName) => this.Inner.GetGuildTag(playerName);
 
     /// <summary>Gets the NPC kinds a talk goal points at; a substitute cannot answer by a set.</summary>
     public global::System.Collections.Generic.HashSet<ushort> TalkGoals { get; } = [];

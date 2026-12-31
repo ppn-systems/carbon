@@ -8,7 +8,7 @@ using Carbon.Desktop.Rendering.World.Terrain.Roofs.Geometry;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
-namespace Carbon.Desktop.Rendering.Effects;
+namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>
 /// What flies at an act's contact: a splinter of light under the hammer, chips, clods, seeds and drops, as square cells

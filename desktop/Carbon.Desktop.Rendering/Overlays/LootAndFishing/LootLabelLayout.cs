@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Overlays.Nameplates;
 using Carbon.Desktop.Rendering.Overlays.Plates;
 using Carbon.Desktop.Rendering.World.Loot;
@@ -60,20 +61,20 @@ internal sealed class LootLabelLayout(LootDropTracker loot)
     }
 
     /// <summary>Gathers the names of this frame and asks <paramref name="placement"/> for their places.</summary>
-    public void Ask(in OverlayFrame frame, NameplatePlacement placement, NameplateMemories memories)
+    public void Ask(
+        in OverlayFrame frame, NameplatePlacement placement, NameplateMemories memories, in FigureViews views, in HeroViews own)
     {
         _lineHeight = frame.Scale.Span(MathF.Max(frame.Fonts.Ui.Metrics.LineHeight, frame.Fonts.Arcane.Metrics.LineHeight));
         _stack.Clear(frame.Scale, _lineHeight);
         this.Scale = frame.Scale;
         int named = 0;
         Span<char> buffer = stackalloc char[128];
-        IWorldReadModel world = frame.World;
         GameFontSet fontSet = frame.Fonts;
-        IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
+        IReadOnlyList<RemoteEntityView> remotes = views.Terrain.RemoteEntities;
         for (int i = 0; i < remotes.Count && named < _named.Length; i++)
         {
             RemoteEntityView r = remotes[i];
-            if (!IsLabelled(in r, in frame) || loot.IsHeld(r.NetworkId))
+            if (!IsLabelled(in r, in frame, views.Terrain) || loot.IsHeld(r.NetworkId))
             {
                 continue;
             }
@@ -81,25 +82,25 @@ internal sealed class LootLabelLayout(LootDropTracker loot)
             LootPose pose = loot.Pose(r.NetworkId, frame.Time, frame.Feel.ReduceMotion);
             Vector2 top = new(r.Position.X + pose.Offset.X, LootDropRenderer.IconTop(in r, in pose, frame.Plain));
             float width = frame.Scale.Span(LootLabelText.FontOf(in r, fontSet).MeasureString(LootLabelText.Format(in r, buffer), TextLayoutOptions.Default, 1f).Width + 8f);
-            int rank = (int)LootDropRenderer.RarityOf(world.Items.Rules, in r);
+            int rank = (int)LootDropRenderer.RarityOf(views.Inventory.Items.Rules, in r);
             _named[named] = r;
             _stack.Add(named++, r.Position, frame.Camera.Camera.WorldToScreen(in top), width, rank);
         }
 
         _stack.Solve();
         _count = named;
-        RectangleF body = world.LocalPlayerHealth > 0f ? frame.OnScreen(HeroOutline.LocalBox(world, frame.Art)) : default;
+        RectangleF body = own.Combat.LocalPlayerHealth > 0f ? frame.OnScreen(HeroOutline.LocalBox(views, own, frame.Art)) : default;
         // Grown by the air a place keeps and a pixel of rounding, so that "below their feet" is free of their art.
         body = body.Width > 0f ? body with { Height = body.Height + frame.Scale.Round(PlateRoom.Air) + 1f } : body;
-        _seating.Ask(_stack, _named, (world.LocalPlayerInterpolatedPosition, body), placement, memories);
+        _seating.Ask(_stack, _named, (views.Terrain.LocalPlayerInterpolatedPosition, body), placement, memories);
     }
 
     /// <summary>Takes the names to their places once <paramref name="placement"/> is solved; call it before the draw calls.</summary>
     public void Settle(NameplatePlacement placement, NameplateMemories memories, float dt, bool reduceMotion) =>
         _seating.Settle(_stack, _named, placement, memories, dt, reduceMotion);
 
-    private static bool IsLabelled(in RemoteEntityView r, in OverlayFrame frame) =>
+    private static bool IsLabelled(in RemoteEntityView r, in OverlayFrame frame, IWorldTerrainView terrain) =>
         r.Kind == EntityKind.LootDrop && !string.IsNullOrEmpty(r.Name) &&
-        Vector2.DistanceSquared(frame.World.LocalPlayerInterpolatedPosition, r.Position) <= LabelRadiusSq &&
+        Vector2.DistanceSquared(terrain.LocalPlayerInterpolatedPosition, r.Position) <= LabelRadiusSq &&
         !frame.IsMaskedOut(r.Position);
 }

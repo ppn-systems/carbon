@@ -12,13 +12,13 @@ namespace Carbon.Desktop.Rendering.World.Actors.Poses;
 internal static class WornLoadout
 {
     /// <summary>Returns the armour the player wears, with what they hold in the hand.</summary>
-    public static VisualEquipmentLoadout Of(IWorldReadModel world, ushort heldId, byte heldLevel, byte heldGlow)
+    public static VisualEquipmentLoadout Of(IWorldInventoryView inventory, ushort heldId, byte heldLevel, byte heldGlow)
     {
-        ItemSlot head = world.GetInventorySlot(PlayerInventoryLayout.HeadSlot);
-        ItemSlot chest = world.GetInventorySlot(PlayerInventoryLayout.ChestSlot);
-        ItemSlot legs = world.GetInventorySlot(PlayerInventoryLayout.LegsSlot);
-        ItemSlot feet = world.GetInventorySlot(PlayerInventoryLayout.FeetSlot);
-        EnchantmentCatalog enchants = world.Items.Rules.Enchantments;
+        ItemSlot head = inventory.GetInventorySlot(PlayerInventoryLayout.HeadSlot);
+        ItemSlot chest = inventory.GetInventorySlot(PlayerInventoryLayout.ChestSlot);
+        ItemSlot legs = inventory.GetInventorySlot(PlayerInventoryLayout.LegsSlot);
+        ItemSlot feet = inventory.GetInventorySlot(PlayerInventoryLayout.FeetSlot);
+        EnchantmentCatalog enchants = inventory.Items.Rules.Enchantments;
         ArmorVfx glow = new(
             Level(in head),
             Glow(enchants, in head),

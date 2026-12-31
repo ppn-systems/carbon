@@ -198,11 +198,11 @@ public sealed class RiftHudTests
     public void Pose_WithoutADeathScreen_TheRiftStillLaysTheCharacterDown()
     {
         IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
-        WorldActorRenderer.IsLocalFallen(world).Should().BeFalse();
+        WorldActorRenderer.IsLocalFallen(world.Own()).Should().BeFalse();
 
         world.Rift.View.Returns(Apply(default, p => Run(p, down: 0b10)));
 
-        WorldActorRenderer.IsLocalFallen(world).Should().BeTrue();
+        WorldActorRenderer.IsLocalFallen(world.Own()).Should().BeTrue();
     }
 
     private static void Run(RiftChangedEvent packet, byte down)

@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Actors.Mounts;
 using Carbon.Desktop.Rendering.World.Actors.Poses;
@@ -24,15 +25,6 @@ namespace Carbon.Desktop.Rendering.Overlays;
 /// </summary>
 internal static class HeroOutline
 {
-    /// <summary>World units from a character's position down to their feet.</summary>
-    public const float FootOffset = 7f;
-
-    /// <summary>Half the width of a person's body with arms and cape, in world units.</summary>
-    public const float HalfWidth = 11f;
-
-    /// <summary>The height a person is taken to be where their own art is not asked.</summary>
-    public const float PersonHeight = 45f;
-
     // The height of a character whose art is missing.
     private const float FallbackHeight = 36f;
 
@@ -64,17 +56,16 @@ internal static class HeroOutline
     }
 
     /// <summary>Gets the height the own character is drawn with, saddle included.</summary>
-    public static float LocalHeight(IWorldReadModel world, IVectorArtLibrary? art)
+    public static float LocalHeight(in FigureViews views, in HeroViews own, IVectorArtLibrary? art)
     {
-        ArgumentNullException.ThrowIfNull(world);
         CompiledVectorRig? rig = null;
         if (art is not null)
         {
-            _ = CharacterLookResolver.TryResolve(art, world.Races.Current, world.LocalPlayerLook, out rig, out _);
+            _ = CharacterLookResolver.TryResolve(art, views.Profile.Races.Current, views.Profile.LocalPlayerLook, out rig, out _);
         }
 
-        float height = Height(art, rig, WornLoadout.Of(world, 0, 0, 0).HeadId);
-        if (MountRiding.ArtUnder(art, world, HeldItemId(world), WorldActorRenderer.ResolveLocalStatusVisuals(world).VisualEffects, world.LocalPlayerInterpolatedPosition) is { } mount)
+        float height = Height(art, rig, WornLoadout.Of(views.Inventory, 0, 0, 0).HeadId);
+        if (MountRiding.ArtUnder(art, views.Terrain, views.Inventory, HeldItemId(views.Inventory), WorldActorRenderer.ResolveLocalStatusVisuals(own.Combat).VisualEffects, views.Terrain.LocalPlayerInterpolatedPosition) is { } mount)
         {
             height += RiderSeat.Lift(mount);
         }
@@ -83,40 +74,34 @@ internal static class HeroOutline
     }
 
     /// <summary>Gets the point the own character's feet are drawn at: on a boat, the deck.</summary>
-    public static Vector2 LocalFeet(IWorldReadModel world, IVectorArtLibrary? art)
+    public static Vector2 LocalFeet(in FigureViews views, in HeroViews own, IVectorArtLibrary? art)
     {
-        ArgumentNullException.ThrowIfNull(world);
         // ADR-206 D5: what goes with a figure follows it into the bed.
-        Vector2 at = world.Needs.RestPicture.InBed ? world.Needs.RestPicture.Anchor(world.ChunkWorld.TileSize) : world.LocalPlayerInterpolatedPosition;
-        Vector2 feet = at + new Vector2(0f, FootOffset);
-        if (BoatAboard.IsLocal(world) && BoatAboard.ArtOf(art, HeldItemId(world)) is { } boat)
+        Vector2 at = own.Combat.Needs.RestPicture.InBed ? own.Combat.Needs.RestPicture.Anchor(views.Terrain.ChunkWorld.TileSize) : views.Terrain.LocalPlayerInterpolatedPosition;
+        Vector2 feet = at + new Vector2(0f, FigureBox.FootOffset);
+        if (BoatAboard.IsLocal(views, own) && BoatAboard.ArtOf(art, HeldItemId(views.Inventory)) is { } boat)
         {
-            feet += BoatSeat.Of(boat, DirectionExtensions.FromVector(world.Pose.Facing, Direction8.South));
+            feet += BoatSeat.Of(boat, DirectionExtensions.FromVector(own.Combat.Pose.Facing, Direction8.South));
         }
 
         return feet;
     }
 
     /// <summary>Gets the box of the own character in world units, from the feet to the hat; in a bed, the bed.</summary>
-    public static RectangleF LocalBox(IWorldReadModel world, IVectorArtLibrary? art)
+    public static RectangleF LocalBox(in FigureViews views, in HeroViews own, IVectorArtLibrary? art)
     {
-        ArgumentNullException.ThrowIfNull(world);
-        RestPicture rest = world.Needs.RestPicture;
+        RestPicture rest = own.Combat.Needs.RestPicture;
         if (rest.InBed)
         {
-            float tile = world.ChunkWorld.TileSize;
+            float tile = views.Terrain.ChunkWorld.TileSize;
             return new RectangleF(rest.Bed.AnchorX * tile, rest.Bed.AnchorY * tile, rest.Bed.Width * tile, rest.Bed.Height * tile);
         }
 
-        Vector2 feet = LocalFeet(world, art);
-        float height = LocalHeight(world, art);
-        return new RectangleF(feet.X - HalfWidth, feet.Y - height, HalfWidth * 2f, height);
+        Vector2 feet = LocalFeet(views, own, art);
+        float height = LocalHeight(views, own, art);
+        return new RectangleF(feet.X - FigureBox.HalfWidth, feet.Y - height, FigureBox.HalfWidth * 2f, height);
     }
 
-    /// <summary>Gets the box of a person at <paramref name="position"/>, from the feet up to <paramref name="height"/>.</summary>
-    public static RectangleF BoxAt(Vector2 position, float height) =>
-        new(position.X - HalfWidth, position.Y + FootOffset - height, HalfWidth * 2f, height);
-
-    internal static uint HeldItemId(IWorldReadModel world) =>
-        world.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount ? world.GetInventorySlot(world.SelectedHotbarSlot).ItemId : 0U;
+    internal static uint HeldItemId(IWorldInventoryView inventory) =>
+        inventory.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount ? inventory.GetInventorySlot(inventory.SelectedHotbarSlot).ItemId : 0U;
 }

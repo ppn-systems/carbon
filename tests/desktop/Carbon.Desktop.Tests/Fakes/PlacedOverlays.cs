@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Camera;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.Overlays.LootAndFishing;
@@ -41,9 +42,9 @@ internal sealed class PlacedOverlays
         for (int i = 0; i < frames; i++)
         {
             _time += Frame;
-            _feedback.Update(_world, _world, Frame, _time, null);
-            OverlayFrame frame = TestOverlay.Frame(_world, _feedback, this.Camera, _fonts, _time) with { Art = HeroArt.Library };
-            _layout.Layout(in frame);
+            _feedback.Update(_world, _world, _world.Events, Frame, _time, null);
+            OverlayFrame frame = TestOverlay.Frame(_feedback, this.Camera, _fonts, _time) with { Art = HeroArt.Library };
+            _layout.Layout(in frame, _world.Figures(), _world.Own(), _world.Roll());
         }
     }
 
@@ -89,7 +90,7 @@ internal sealed class PlacedOverlays
 
     public RectangleF Hero()
     {
-        RectangleF body = HeroOutline.LocalBox(_world, HeroArt.Library);
+        RectangleF body = HeroOutline.LocalBox(_world.Figures(), _world.Own(), HeroArt.Library);
         Vector2 top = this.Camera.Camera.WorldToScreen(new Vector2(body.X, body.Y));
         Vector2 end = this.Camera.Camera.WorldToScreen(new Vector2(body.X + body.Width, body.Y + body.Height));
         return new RectangleF(top.X, top.Y, end.X - top.X, end.Y - top.Y);

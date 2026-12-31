@@ -12,6 +12,7 @@ using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud.Status.Targeting;
@@ -63,7 +64,7 @@ public sealed class BedHintTests
         Vector2 stands = world.Simulation.Entities.GetTransform(hero!.Entity).Position;
         SubstituteWorldSession session = Session(world, stands);
 
-        bool offered = new RestPromptBuilder(session).TryOffer(null, out RestOffer offer, out _);
+        bool offered = new RestPromptBuilder(session, session, session, session, session, ((IWorldReadModel)session).Season).TryOffer(null, out RestOffer offer, out _);
         world.Features.SurvivalRequests.TrySetResting(Conn, true).Should().Be(OpStatus.Ok);
 
         (offered && offer == RestOffer.LieDown).Should().Be(hero.RestMode == RestMode.Sleeping);
@@ -75,7 +76,7 @@ public sealed class BedHintTests
         SubstituteWorldSession session = Session(WorldWithABed(), Beside());
         session.Inner.RemoteEntities.Returns(new List<RemoteEntityView> { Lying(new BedPlace(BedX, BedY, StructureRotation.North)) });
 
-        new RestPromptBuilder(session).TryOffer(null, out RestOffer offer, out BedPlace bed).Should().BeTrue();
+        new RestPromptBuilder(session, session, session, session, session, ((IWorldReadModel)session).Season).TryOffer(null, out RestOffer offer, out BedPlace bed).Should().BeTrue();
 
         offer.Should().Be(RestOffer.Taken);
         bed.Should().Be(new BedPlace(BedX, BedY, StructureRotation.North));
@@ -88,7 +89,7 @@ public sealed class BedHintTests
         BedPlace bed = new(BedX, BedY, StructureRotation.North);
         session.Inner.Needs.RestPicture.Returns(new RestPicture(RestMode.Sleeping, bed, 1f, Beside()));
 
-        new RestPromptBuilder(session).TryOffer(null, out RestOffer offer, out BedPlace shown).Should().BeTrue();
+        new RestPromptBuilder(session, session, session, session, session, ((IWorldReadModel)session).Season).TryOffer(null, out RestOffer offer, out BedPlace shown).Should().BeTrue();
 
         (offer, shown).Should().Be((RestOffer.GetUp, bed));
     }
@@ -113,7 +114,7 @@ public sealed class BedHintTests
                 break;
         }
 
-        new RestPromptBuilder(session).TryOffer(null, out _, out _).Should().BeFalse();
+        new RestPromptBuilder(session, session, session, session, session, ((IWorldReadModel)session).Season).TryOffer(null, out _, out _).Should().BeFalse();
     }
 
     [Fact]
@@ -122,7 +123,7 @@ public sealed class BedHintTests
         SubstituteWorldSession session = Session(WorldWithABed(), Beside());
         session.WorldId = "warfield";
 
-        new RestPromptBuilder(session).TryOffer(null, out RestOffer offer, out _).Should().BeTrue();
+        new RestPromptBuilder(session, session, session, session, session, ((IWorldReadModel)session).Season).TryOffer(null, out RestOffer offer, out _).Should().BeTrue();
 
         offer.Should().Be(RestOffer.LieDown);
     }

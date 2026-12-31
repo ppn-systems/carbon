@@ -37,7 +37,7 @@ public sealed class PlacementPreviewTests : IDisposable
 
     [Fact]
     public void Resolve_NoCursor_AimsAtNothing() =>
-        PlacementPreview.Resolve(_world, null, Palette(), s_player, TileSize).Should().Be(PlacementPreview.None);
+        PlacementPreview.Resolve(_world, _world, null, Palette(), s_player, TileSize).Should().Be(PlacementPreview.None);
 
     [Theory]
     [InlineData(3, true)]
@@ -45,7 +45,7 @@ public sealed class PlacementPreviewTests : IDisposable
     [InlineData(5, false)]
     public void Resolve_BuildToolActive_UsesBuildReachTiles(int tilesAway, bool inReach)
     {
-        PlacementPreview aim = PlacementPreview.Resolve(_world, Cursor(tilesAway), Palette(), s_player, TileSize);
+        PlacementPreview aim = PlacementPreview.Resolve(_world, _world, Cursor(tilesAway), Palette(), s_player, TileSize);
 
         aim.Should().Be(new PlacementPreview(inReach, tilesAway, 0), "the tile is still reported when out of reach");
     }
@@ -55,7 +55,7 @@ public sealed class PlacementPreviewTests : IDisposable
     {
         this.Hold(ItemCategory.Placeable);
 
-        PlacementPreview.Resolve(_world, Cursor(3), buildPalette: null, s_player, TileSize).HasTile.Should().BeTrue();
+        PlacementPreview.Resolve(_world, _world, Cursor(3), buildPalette: null, s_player, TileSize).HasTile.Should().BeTrue();
     }
 
     [Fact]
@@ -64,18 +64,18 @@ public sealed class PlacementPreviewTests : IDisposable
         this.Hold(ItemCategory.Tool);
         int justInside = (int)(ToolReach.Px / TileSize);
 
-        PlacementPreview.Resolve(_world, Cursor(justInside), buildPalette: null, s_player, TileSize).HasTile.Should().BeTrue();
-        PlacementPreview.Resolve(_world, Cursor(3), buildPalette: null, s_player, TileSize).HasTile.Should().BeFalse("3 tiles is beyond tool reach but within build reach");
+        PlacementPreview.Resolve(_world, _world, Cursor(justInside), buildPalette: null, s_player, TileSize).HasTile.Should().BeTrue();
+        PlacementPreview.Resolve(_world, _world, Cursor(3), buildPalette: null, s_player, TileSize).HasTile.Should().BeFalse("3 tiles is beyond tool reach but within build reach");
     }
 
     [Fact]
     public void Resolve_EmptyHandOrOtherItem_AimsAtNothing()
     {
-        PlacementPreview.Resolve(_world, Cursor(1), buildPalette: null, s_player, TileSize).Should().Be(PlacementPreview.None);
+        PlacementPreview.Resolve(_world, _world, Cursor(1), buildPalette: null, s_player, TileSize).Should().Be(PlacementPreview.None);
 
         this.Hold(ItemCategory.Resource);
 
-        PlacementPreview.Resolve(_world, Cursor(1), buildPalette: null, s_player, TileSize).Should().Be(PlacementPreview.None);
+        PlacementPreview.Resolve(_world, _world, Cursor(1), buildPalette: null, s_player, TileSize).Should().Be(PlacementPreview.None);
     }
 
     private static Vector2 Cursor(int tilesAway) => new((tilesAway * TileSize) + 16f, 16f);

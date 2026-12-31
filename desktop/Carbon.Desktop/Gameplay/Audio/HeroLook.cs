@@ -8,6 +8,7 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Audio.Tracking;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Actors.Mounts;
 using Carbon.Desktop.Rendering.World.Actors.Poses;
@@ -24,17 +25,18 @@ namespace Carbon.Desktop.Gameplay.Audio;
 internal static class HeroLook
 {
     /// <summary>How the hero stands on the tile under them.</summary>
-    public static HeroStance Stance(IWorldReadModel session, Vector2 player, BuildingGrid buildings, int tileX, int tileY, BiomeKind ground) => new(
+    public static HeroStance Stance(
+        in FigureViews figure, in HeroViews own, IWorldEconomyView economy, Vector2 player, BuildingGrid buildings, (int X, int Y) tile, BiomeKind ground) => new(
         player,
-        session.LocalPlayerJumpHeight,
-        session.LocalWater.SwimState,
+        figure.Terrain.LocalPlayerJumpHeight,
+        figure.Terrain.LocalWater.SwimState,
         ground,
-        FloorAt(buildings, tileX, tileY),
-        session.Pose.Action,
-        SoundOf(session, session.Pose.Action.EquippedItemId),
-        EffectsOn(session),
-        BoatAboard.IsLocal(session),
-        RiddenBy(session, player));
+        FloorAt(buildings, tile.X, tile.Y),
+        own.Combat.Pose.Action,
+        SoundOf(figure.Inventory, own.Combat.Pose.Action.EquippedItemId),
+        EffectsOn(own.Combat, economy),
+        BoatAboard.IsLocal(in figure, in own),
+        RiddenBy(in figure, in own, player));
 
     // The pool of a hot spring sounds like the cobbles about it: no snow underfoot, and no water (ADR-213).
     internal static StructureKind FloorAt(BuildingGrid buildings, int tileX, int tileY) =>
@@ -44,29 +46,30 @@ internal static class HeroLook
         : StructureKind.None;
 
     // The animal under the hero: one who flies or has fallen is on none.
-    private static ushort RiddenBy(IWorldReadModel session, Vector2 position)
+    private static ushort RiddenBy(in FigureViews figure, in HeroViews own, Vector2 position)
     {
-        if (session.IsLocalPlayerFlying || WorldActorRenderer.IsLocalFallen(session))
+        if (own.Combat.IsLocalPlayerFlying || WorldActorRenderer.IsLocalFallen(in own))
         {
             return 0;
         }
 
-        uint held = session.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount ? session.GetInventorySlot(session.SelectedHotbarSlot).ItemId : 0U;
+        IWorldInventoryView inventory = figure.Inventory;
+        uint held = inventory.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount ? inventory.GetInventorySlot(inventory.SelectedHotbarSlot).ItemId : 0U;
         return (ushort)MountRiding.Resolve(
-            session.ChunkWorld,
-            session.WorldKind,
-            session.WorldId,
-            ActorMotion.HeldDefinition(session, held),
-            WorldActorRenderer.ResolveLocalStatusVisuals(session).VisualEffects,
+            figure.Terrain.ChunkWorld,
+            figure.Terrain.WorldKind,
+            figure.Terrain.WorldId,
+            ActorMotion.HeldDefinition(inventory, held),
+            WorldActorRenderer.ResolveLocalStatusVisuals(own.Combat).VisualEffects,
             position);
     }
 
-    private static ActorVisualEffectMask EffectsOn(IWorldReadModel session)
+    private static ActorVisualEffectMask EffectsOn(IWorldCombatView combat, IWorldEconomyView economy)
     {
         // The hero's own preparation is told by news, not by the bit others see (ADR-187 D5).
-        ActorVisualEffectMask effects = session.Travel.Journey.Preparing ? ActorVisualEffectMask.Preparing : ActorVisualEffectMask.None;
-        IReadOnlyList<LocalStatusEffect> statuses = session.LocalStatusEffects;
-        StatusEffectCatalog catalog = session.StatusEffectDefinitions;
+        ActorVisualEffectMask effects = economy.Travel.Journey.Preparing ? ActorVisualEffectMask.Preparing : ActorVisualEffectMask.None;
+        IReadOnlyList<LocalStatusEffect> statuses = combat.LocalStatusEffects;
+        StatusEffectCatalog catalog = combat.StatusEffectDefinitions;
         for (int i = 0; i < statuses.Count; i++)
         {
             if (catalog.TryGet(statuses[i].EffectId, out StatusEffectDefinition definition))
@@ -78,9 +81,9 @@ internal static class HeroLook
         return effects;
     }
 
-    private static ConsumedSound SoundOf(IWorldReadModel session, uint itemId)
+    private static ConsumedSound SoundOf(IWorldInventoryView inventory, uint itemId)
     {
-        if (itemId == 0 || !session.Items.TryGet(itemId, out ItemCatalogEntry? item))
+        if (itemId == 0 || !inventory.Items.TryGet(itemId, out ItemCatalogEntry? item))
         {
             return ConsumedSound.Silent;
         }
@@ -95,6 +98,6 @@ internal static class HeroLook
             return ConsumedSound.Drink;
         }
 
-        return session.Foods.TryGet(session.Items, itemId, out _) ? ConsumedSound.Meal : ConsumedSound.Silent;
+        return inventory.Foods.TryGet(inventory.Items, itemId, out _) ? ConsumedSound.Meal : ConsumedSound.Silent;
     }
 }

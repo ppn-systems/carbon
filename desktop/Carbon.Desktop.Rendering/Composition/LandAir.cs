@@ -28,20 +28,20 @@ internal sealed class LandAir
     }
 
     /// <summary>Moves the cross-fade on and tints the ambient light by it.</summary>
-    public void Advance(IWorldReadModel world, ChunkWorld2D chunks, WorldSky sky, float dt)
+    public void Advance(IWorldTerrainView terrain, ChunkWorld2D chunks, WorldSky sky, float dt)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(terrain);
         ArgumentNullException.ThrowIfNull(chunks);
         ArgumentNullException.ThrowIfNull(sky);
         if (_field.Advance(dt))
         {
-            if (!BiomeLook.Has(world.WorldKind))
+            if (!BiomeLook.Has(terrain.WorldKind))
             {
                 _field.Observe(BiomeMoodGroup.Plains);
             }
             else
             {
-                Vector2 player = world.LocalPlayerInterpolatedPosition;
+                Vector2 player = terrain.LocalPlayerInterpolatedPosition;
                 int tx = (int)MathF.Floor(player.X / chunks.TileSize);
                 int ty = (int)MathF.Floor(player.Y / chunks.TileSize);
                 _field.Observe(chunks.Generator.SampleTile(tx, ty).Biome);
