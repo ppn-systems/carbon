@@ -150,10 +150,10 @@ desktop/Carbon.Desktop.Rendering/World/Structures/Lighting/JourneyStage.cs
 desktop/Carbon.Desktop.Rendering/World/Structures/PlacementGhostRenderer.cs
 desktop/Carbon.Desktop.Rendering/World/Structures/PlacementPreview.cs
 desktop/Carbon.Desktop.Rendering/World/Weathering/Trails/Walkers.cs
-desktop/Carbon.Desktop/CaptureHooks/ICaptureSession.cs
+desktop/Carbon.Desktop/Menu/ICaptureSession.cs
 desktop/Carbon.Desktop/DesktopApplication.cs
 desktop/Carbon.Desktop/Diagnostics/AutoAttackDriver.cs
-desktop/Carbon.Desktop/Diagnostics/DebugFactsSource.cs
+desktop/Carbon.Desktop/Menu/DebugFactsSource.cs
 desktop/Carbon.Desktop/Gameplay/Audio/PasserLook.cs
 desktop/Carbon.Desktop/Gameplay/Audio/WorldSoundProbe.cs
 desktop/Carbon.Desktop/Gameplay/Automation/ForgeDrillAutomation.cs
