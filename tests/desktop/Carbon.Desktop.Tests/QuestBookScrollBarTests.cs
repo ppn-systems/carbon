@@ -90,14 +90,14 @@ public sealed class QuestBookScrollBarTests : IDisposable
         quests.OnStatus(status);
         QuestWindow window = _hud.QuestWindow;
         this.Render(window, default);
-        _ = window.HandleWheel(_world, Pointer(default), 0);
+        _ = window.HandleWheel(Pointer(default), 0);
         RectangleF panel = QuestWindowLayout.Panel(Width, Height);
         RectangleF track = QuestWindowLayout.ScrollTrack(in panel);
         RectangleF thumb = UiScrollBar.ThumbRect(in track, window.Log.Range);
         Vector2 grab = thumb.Center;
 
         _state.PointerDown = true;
-        _ = window.HandlePointer(_world, Pointer(grab));
+        _ = window.HandlePointer(Pointer(grab));
         this.Render(window, new Vector2(grab.X, track.Y));
 
         window.Log.Range.First.Should().Be(0, "the thumb was dragged to the top of its track");

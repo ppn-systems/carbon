@@ -89,7 +89,7 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
     [Fact]
     public void PinButton_PinsTheSelectedRecipe()
     {
-        CraftingModalWidget widget = new(marks: _marks);
+        CraftingModalWidget widget = new(_window, _window, _window, _window, marks: _marks);
         widget.Browser.Select(1);
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
 
@@ -105,7 +105,7 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
         CraftingRecipe MadeBy(uint item) => recipes.FirstOrDefault(r => r.Output.ItemId == item && r.Station != CraftingStation.Furnace)!;
         CraftingRecipe parent = recipes.First(r => r.Station != CraftingStation.Furnace && MadeBy(r.Ingredients[0].ItemId) is not null);
         CraftingRecipe child = MadeBy(parent.Ingredients[0].ItemId);
-        CraftingModalWidget widget = new(marks: _marks);
+        CraftingModalWidget widget = new(_window, _window, _window, _window, marks: _marks);
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
         widget.Browser.Select((ushort)parent.Id);
 
@@ -260,5 +260,5 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
     }
 
     private void Click(CraftingModalWidget widget, RectangleF rect) =>
-        _ = widget.TryHandleClick(new Vector2(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f)), _window, 1280, 720, out _, out _);
+        _ = widget.TryHandleClick(new Vector2(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f)), 1280, 720, out _, out _);
 }

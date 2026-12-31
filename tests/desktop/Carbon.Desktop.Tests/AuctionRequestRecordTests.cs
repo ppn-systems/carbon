@@ -110,14 +110,14 @@ public sealed class AuctionRequestRecordTests : IDisposable
             [new AuctionEntry(11UL, 50L, 600, "Ann", false, wood), new AuctionEntry(12UL, 60L, 600, "Me", true, wood)],
             [new AuctionEntry(7UL, 50L, 600, "Me", true, wood)],
             [new AuctionEntry(21UL, 0L, 0, string.Empty, true, wood)]));
-        this.Window.Follow(_session, 0f);
+        this.Window.Follow(0f);
         _session.Inner.Auction.ClearReceivedCalls();
     }
 
     private string Click(RectangleF drawn)
     {
         _clock.Advance(TimeSpan.FromSeconds(0.5));
-        this.Window.HandleInput(_session, new HudWindowInput(drawn.Center, Width, Height, LeftPressed: true));
+        this.Window.HandleInput(new HudWindowInput(drawn.Center, Width, Height, LeftPressed: true));
         return this.Asked();
     }
 
@@ -129,7 +129,7 @@ public sealed class AuctionRequestRecordTests : IDisposable
 
     private string Wheel(int step)
     {
-        this.Window.HandleInput(_session, new HudWindowInput(new Vector2(Width * 0.5f, Height * 0.5f), Width, Height, Wheel: step));
+        this.Window.HandleInput(new HudWindowInput(new Vector2(Width * 0.5f, Height * 0.5f), Width, Height, Wheel: step));
         return this.Asked();
     }
 

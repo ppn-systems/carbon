@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Economy.Trading;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Character.Attributes;
@@ -74,7 +73,7 @@ public sealed class SkillMasterWindow : HudWindow
     }
 
     // The question on top closes before its window.
-    internal override bool HandleEscape(IWorldSession session)
+    internal override bool HandleEscape()
     {
         if (!_confirm.IsOpen)
         {
@@ -87,13 +86,13 @@ public sealed class SkillMasterWindow : HudWindow
 
     internal override int FocusPage => _confirm.IsOpen ? 1 : 0;
 
-    internal override bool StaysOpen(IWorldSession session) => StationNpcReach.IsWithin(_terrain, this.NpcNetworkId);
+    internal override bool StaysOpen() => StationNpcReach.IsWithin(_terrain, this.NpcNetworkId);
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height) => SkillMasterModalWidget.TryHitTestCloseButton(mouse, width, height);
 
     internal override bool Contains(Vector2 mouse, int width, int height) => SkillMasterModalWidget.ContainsPoint(mouse, width, height);
 
-    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
+    internal override bool HandlePointer(in HudWindowInput p)
     {
         if (_confirm.IsOpen)
         {
@@ -138,7 +137,7 @@ public sealed class SkillMasterWindow : HudWindow
         }
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
     {
         if (_confirm.IsOpen)
         {

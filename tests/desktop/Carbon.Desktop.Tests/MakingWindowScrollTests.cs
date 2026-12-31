@@ -46,17 +46,17 @@ public sealed class MakingWindowScrollTests : IDisposable
     [Fact]
     public void Crafting_PressAfterAThumbDrag_DoesNotMoveTheList()
     {
-        CraftingModalWidget widget = new();
+        CraftingModalWidget widget = new(_world, _world, _world, _world);
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(Width, Height);
-        widget.CollectFocus(new HudFocusTargets(), _world, Width, Height);
+        widget.CollectFocus(new HudFocusTargets(), Width, Height);
         RectangleF thumb = UiScrollBar.ThumbRect(CraftingModalLayout.GetScrollTrackRect(in layout), widget.Browser.List.Range);
-        _ = widget.TryHandleClick(Center(thumb), _world, Width, Height, out _, out _);
+        _ = widget.TryHandleClick(Center(thumb), Width, Height, out _, out _);
         widget.Drag(Center(thumb) + new Vector2(0f, 100f), Width, Height);
         int dragged = widget.Browser.List.Range.First;
         dragged.Should().BePositive();
 
         Vector2 row = Center(ListRows.Of(CraftingModalLayout.GetListBounds(in layout), 0));
-        _ = widget.TryHandleClick(row, _world, Width, Height, out _, out _);
+        _ = widget.TryHandleClick(row, Width, Height, out _, out _);
         widget.Drag(row, Width, Height);
 
         widget.Browser.List.Range.First.Should().Be(dragged);
@@ -66,20 +66,20 @@ public sealed class MakingWindowScrollTests : IDisposable
     public void Forge_PressOutsideTheBarAfterAThumbDrag_DoesNotMoveTheList()
     {
         this.Damage(PlayerInventoryLayout.BagLimit, first: 0);
-        ForgeAnvilModalWidget widget = new();
-        _ = widget.ResolveTargetSlot(_world);
+        ForgeAnvilModalWidget widget = new(_world, _world);
+        _ = widget.ResolveTargetSlot();
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
         RectangleF track = ForgeAnvilLayout.GetScrollTrackRect(ox, oy);
         Vector2 grab = new(Center(track).X, track.Y + 2f);
-        _ = widget.Click(grab, _world, Width, Height);
+        _ = widget.Click(grab, Width, Height);
         widget.Drag(grab + new Vector2(0f, track.Height), Width, Height);
 
         widget.BeginPress();
         widget.Scroll(-100);
         widget.Drag(grab + new Vector2(0f, track.Height), Width, Height);
 
-        _ = widget.Click(Center(ForgeAnvilLayout.GetGearCellRect(ox, oy, 0)), _world, Width, Height);
-        widget.ResolveTargetSlot(_world).Should().Be(0, "the list stayed at its top");
+        _ = widget.Click(Center(ForgeAnvilLayout.GetGearCellRect(ox, oy, 0)), Width, Height);
+        widget.ResolveTargetSlot().Should().Be(0, "the list stayed at its top");
     }
 
     [Fact]
@@ -90,17 +90,17 @@ public sealed class MakingWindowScrollTests : IDisposable
         hud.RepairWindow.Open(RepairVenue.Station);
         (float ox, float oy) = RepairLayout.Origin(Width, Height);
         Vector2 row = Center(RepairLayout.ItemRowRect(ox, oy, 0));
-        hud.Input.DeliverInput(_world, WindowFrames.Of(Pointer(row, pressed: true), Width, Height));
+        hud.Input.DeliverInput(WindowFrames.Of(Pointer(row, pressed: true), Width, Height));
         RectangleF track = RepairLayout.ScrollTrack(ox, oy);
         Vector2 grab = new(Center(track).X, track.Y + 2f);
 
-        hud.Input.DeliverInput(_world, WindowFrames.Of(Pointer(grab, pressed: true), Width, Height));
-        hud.Input.DeliverInput(_world, WindowFrames.Of(Pointer(grab + new Vector2(0f, track.Height), pressed: false), Width, Height));
+        hud.Input.DeliverInput(WindowFrames.Of(Pointer(grab, pressed: true), Width, Height));
+        hud.Input.DeliverInput(WindowFrames.Of(Pointer(grab + new Vector2(0f, track.Height), pressed: false), Width, Height));
 
         hud.RepairWindow.State.Range.First.Should().Be(hud.RepairWindow.State.Range.Max).And.BePositive();
-        hud.Input.DeliverInput(_world, WindowFrames.Of(Pointer(row, pressed: true), Width, Height));
+        hud.Input.DeliverInput(WindowFrames.Of(Pointer(row, pressed: true), Width, Height));
         hud.RepairWindow.State.Scroll(-100);
-        hud.Input.DeliverInput(_world, WindowFrames.Of(Pointer(row, pressed: false), Width, Height));
+        hud.Input.DeliverInput(WindowFrames.Of(Pointer(row, pressed: false), Width, Height));
         hud.RepairWindow.State.Range.First.Should().Be(0);
     }
 

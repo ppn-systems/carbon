@@ -2,19 +2,18 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Localization.Text;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Codex.Bestiary;
 using Carbon.Desktop.Hud.Codex.Compendium;
 using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Ui.Controls;
-using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.Ui.Skin.Elements;
 using Carbon.Desktop.Ui.Skin.Panels;
-using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -29,43 +28,36 @@ internal sealed class CodexModalWidget
 {
     private static readonly string[] s_tabKeys = ["codex.tab.bestiary", "codex.tab.biomes", "codex.tab.compendium", "codex.tab.achievements"];
 
-    private readonly CodexCompendiumPage _compendiumPage = new();
+    private readonly CodexCompendiumPage _compendiumPage;
+    private readonly IWorldCombatView _combat;
+    private readonly ICodexSession _codex;
 
     // In the order of the tabs.
     private readonly ICodexPage[] _pages;
     private readonly UiTabStrip _tabs = new();
     private readonly CachedText _summary = new();
 
-    public CodexModalWidget() => _pages = [new CodexBestiaryPage(), new CodexAtlasPage(), _compendiumPage, new CodexAchievementsPage()];
+    public CodexModalWidget(IWorldCombatView combat, IWorldInventoryView inventory, ICodexSession codex, IAchievementSession achievements)
+    {
+        _combat = combat;
+        _codex = codex;
+        _compendiumPage = new CodexCompendiumPage(combat, inventory, codex);
+        _pages = [new CodexBestiaryPage(combat, inventory, codex), new CodexAtlasPage(combat, codex), _compendiumPage, new CodexAchievementsPage(achievements)];
+    }
 
     public CodexCompendiumPage Compendium => _compendiumPage;
 
-    public void Render(
-        SpriteBatch spriteBatch,
-        GeometryBatch geometryBatch,
-        NineSliceUiSkin skin,
-        GameFontSet fonts,
-        Matrix4x4 screenProj,
-        IWorldReadModel world,
-        IVectorArtLibrary? art,
-        CodexModalState state,
-        int viewportWidth,
-        int viewportHeight,
-        Vector2? mouse,
-        float animTime,
-        bool pointerDown = false,
-        GraphicsQuality quality = GraphicsQuality.High,
-        bool reduceMotion = false)
+    public void Render(in HudWindowFrame hud, CodexModalState state, bool pointerDown)
     {
-        ArgumentNullException.ThrowIfNull(spriteBatch);
-        ArgumentNullException.ThrowIfNull(geometryBatch);
-        ArgumentNullException.ThrowIfNull(skin);
-        ArgumentNullException.ThrowIfNull(fonts);
-        ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(state);
+        SpriteBatch spriteBatch = hud.SpriteBatch;
+        GeometryBatch geometryBatch = hud.Geometry;
+        NineSliceUiSkin skin = hud.Skin;
+        Matrix4x4 screenProj = hud.ScreenProj;
+        Vector2? mouse = hud.Mouse;
 
-        CodexModalLayout layout = CodexModalLayout.Compute(viewportWidth, viewportHeight);
-        CodexFrame frame = new(world, state, layout, art, fonts, screenProj, viewportWidth, viewportHeight, mouse, pointerDown, animTime, quality, reduceMotion);
+        CodexModalLayout layout = CodexModalLayout.Compute(hud.ViewportWidth, hud.ViewportHeight);
+        CodexFrame frame = new(hud, state, layout, pointerDown);
         ICodexPage page = this.Page(state);
         page.Prepare(in frame);
 
@@ -74,7 +66,7 @@ internal sealed class CodexModalWidget
         RectangleF close = layout.CloseButton;
         UiWindowFrame.Draw(spriteBatch, skin, in window, UiButton.Resolve(in close, mouse, pointerDown));
         RectangleF strip = layout.TabStrip;
-        _tabs.Draw(spriteBatch, skin, in strip, CodexModalLayout.Tabs, (int)state.ActiveTab, animTime, reduceMotion);
+        _tabs.Draw(spriteBatch, skin, in strip, CodexModalLayout.Tabs, (int)state.ActiveTab, hud.AnimTime, hud.ReduceMotion);
         UiSurface.DrawCard(spriteBatch, skin, layout.LeftPane);
         UiSurface.DrawCard(spriteBatch, skin, layout.RightPane);
         page.DrawSkin(spriteBatch, skin, in frame);
@@ -94,10 +86,9 @@ internal sealed class CodexModalWidget
     }
 
     /// <summary>Takes a click; <see langword="false"/> when it closes the window.</summary>
-    public bool HandleClick(Vector2 point, CodexModalState state, IWorldReadModel world, int viewportWidth, int viewportHeight)
+    public bool HandleClick(Vector2 point, CodexModalState state, int viewportWidth, int viewportHeight)
     {
         ArgumentNullException.ThrowIfNull(state);
-        ArgumentNullException.ThrowIfNull(world);
         CodexModalLayout layout = CodexModalLayout.Compute(viewportWidth, viewportHeight);
         if (layout.CloseButton.Contains(point) || !layout.Window.Contains(point))
         {
@@ -111,19 +102,19 @@ internal sealed class CodexModalWidget
         }
         else
         {
-            this.Page(state).HandleClick(point, in layout, state, world);
+            this.Page(state).HandleClick(point, in layout, state);
         }
 
         return true;
     }
 
     /// <summary>One notch towards the player (positive) shows later rows.</summary>
-    public void HandleScroll(int notches, Vector2 point, CodexModalState state, IWorldReadModel world, int viewportWidth, int viewportHeight)
+    public void HandleScroll(int notches, Vector2 point, CodexModalState state, int viewportWidth, int viewportHeight)
     {
         CodexModalLayout layout = CodexModalLayout.Compute(viewportWidth, viewportHeight);
         if (notches != 0 && layout.Window.Contains(point))
         {
-            this.Page(state).Scroll(Math.Sign(notches), point, in layout, state, world);
+            this.Page(state).Scroll(Math.Sign(notches), point, in layout, state);
         }
     }
 
@@ -133,7 +124,7 @@ internal sealed class CodexModalWidget
         this.Page(state).Drag(point, down, in layout, state);
     }
 
-    public void CollectFocus(HudFocusTargets targets, CodexModalState state, IWorldReadModel world, int viewportWidth, int viewportHeight)
+    public void CollectFocus(HudFocusTargets targets, CodexModalState state, int viewportWidth, int viewportHeight)
     {
         CodexModalLayout layout = CodexModalLayout.Compute(viewportWidth, viewportHeight);
         for (int i = 0; i < CodexModalLayout.Tabs; i++)
@@ -141,7 +132,7 @@ internal sealed class CodexModalWidget
             targets.Add(layout.TabRect((CodexModalTab)i));
         }
 
-        this.Page(state).CollectFocus(targets, in layout, state, world);
+        this.Page(state).CollectFocus(targets, in layout, state);
         targets.Add(layout.CloseButton);
     }
 
@@ -151,10 +142,9 @@ internal sealed class CodexModalWidget
     {
         BitmapFont font = frame.Font;
         CodexModalLayout layout = frame.Layout;
-        IWorldReadModel world = frame.World;
-        int monsters = Math.Max(1, world.Monsters.Current.Count);
-        int found = world.IsLocalPlayerCreative ? monsters : Math.Min(monsters, world.Codex.View.DiscoveredMonsterCount);
-        int biomes = world.IsLocalPlayerCreative ? CodexBiomeNames.Count : BitOperations.PopCount(world.Codex.View.DiscoveredBiomeMask);
+        int monsters = Math.Max(1, _combat.Monsters.Current.Count);
+        int found = _combat.IsLocalPlayerCreative ? monsters : Math.Min(monsters, _codex.View.DiscoveredMonsterCount);
+        int biomes = _combat.IsLocalPlayerCreative ? CodexBiomeNames.Count : BitOperations.PopCount(_codex.View.DiscoveredBiomeMask);
         string summary = _summary.Format(
             "codex.summary",
             new TextArg("monsters", found),

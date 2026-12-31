@@ -54,7 +54,7 @@ public sealed class SocialGuildPageTests : IDisposable
             layout.MemberCard, new GuildMemberEntry("Bao", GuildRank.Officer, Online: true),
             GuildRank.Leader, self: false);
 
-        _ = this.Window.HandlePointer(_stage.World, new HudWindowInput(WindowRecordStage.Middle(actions.Transfer), Width, Height, LeftPressed: true));
+        _ = this.Window.HandlePointer(new HudWindowInput(WindowRecordStage.Middle(actions.Transfer), Width, Height, LeftPressed: true));
 
         (this.Window.State.ConfirmKind, this.Window.State.ConfirmTarget).Should().Be((SocialConfirmKind.TransferLeader, "Bao"));
     }

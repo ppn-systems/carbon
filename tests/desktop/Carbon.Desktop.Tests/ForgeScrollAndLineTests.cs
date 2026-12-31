@@ -30,11 +30,12 @@ public sealed class ForgeScrollAndLineTests : IDisposable
     private const int ScrollSlot = 5;
 
     private readonly SubstituteWorldSession _world = new();
-    private readonly ForgeAnvilModalWidget _forge = new();
+    private readonly ForgeAnvilModalWidget _forge;
     private readonly SyncedItemCatalog _items = new();
 
     public ForgeScrollAndLineTests()
     {
+        _forge = new ForgeAnvilModalWidget(_world, _world);
         _world.Inner.Items.Returns(_items);
         _world.Inner.IsNearForgeStation().Returns(true);
     }
@@ -87,7 +88,7 @@ public sealed class ForgeScrollAndLineTests : IDisposable
 
         this.PickLine();
         _world.Inventory[1] = ItemSlot.Empty;
-        _ = _forge.ResolveTargetSlot(_world);
+        _ = _forge.ResolveTargetSlot();
         _forge.Enchanting.SelectedLine.Should().Be(-1, "the item left its slot");
 
         this.PickRow(0);
@@ -122,7 +123,7 @@ public sealed class ForgeScrollAndLineTests : IDisposable
         _world.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
         _world.Inventory[1] = new ItemSlot(StarterGameCatalog.IronSword, 1, UpgradeLevel: 1);
         this.PickRow(0);
-        _forge.Update(0.016f, _world);
+        _forge.Update(0.016f);
         if (resultArrivesFirst)
         {
             this.Receive(slot: 0);
@@ -140,8 +141,8 @@ public sealed class ForgeScrollAndLineTests : IDisposable
 
     private ForgeContext Context()
     {
-        int slot = _forge.ResolveTargetSlot(_world);
-        return new ForgeContext(_world, _world.Inventory, slot, 0f, 0f, 0d);
+        int slot = _forge.ResolveTargetSlot();
+        return new ForgeContext(_items.Rules, _world.Inventory, slot, 0f, 0f, 0d);
     }
 
     private EnhancePlan Plan() => _forge.Enhance.Plan(this.Context());
@@ -152,7 +153,7 @@ public sealed class ForgeScrollAndLineTests : IDisposable
     {
         _world.Inner.Forge.LastEnchantResult.Returns(new EnchantOutcomeView(EnchantError.None, EnchantAction.Enchant, slot, 0, 1, 1));
         _world.Inner.Forge.EnchantResultSerial.Returns(1U);
-        _forge.Update(0.016f, _world);
+        _forge.Update(0.016f);
     }
 
     private bool ShowsAResult() =>
@@ -180,23 +181,23 @@ public sealed class ForgeScrollAndLineTests : IDisposable
     private void PickRow(int slot)
     {
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
-        for (int row = 0; row < (ForgeAnvilLayout.GearRows * ForgeAnvilLayout.GearColumns) && _forge.ResolveTargetSlot(_world) != slot; row++)
+        for (int row = 0; row < (ForgeAnvilLayout.GearRows * ForgeAnvilLayout.GearColumns) && _forge.ResolveTargetSlot() != slot; row++)
         {
             this.Click(ForgeAnvilLayout.GetGearCellRect(ox, oy, row));
         }
 
-        _forge.ResolveTargetSlot(_world).Should().Be(slot);
+        _forge.ResolveTargetSlot().Should().Be(slot);
     }
 
     private void PickLine()
     {
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
         RectangleF line = EnchantingLayout.LineRect(ox, oy, 0);
-        _ = _forge.Click(Centre(line), _world, Width, Height);
+        _ = _forge.Click(Centre(line), Width, Height);
         _forge.Enchanting.SelectedLine.Should().Be(0);
     }
 
-    private void Click(RectangleF rect) => _ = _forge.Click(Centre(rect), _world, Width, Height);
+    private void Click(RectangleF rect) => _ = _forge.Click(Centre(rect), Width, Height);
 
     private static Vector2 Centre(RectangleF rect) => new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
 }

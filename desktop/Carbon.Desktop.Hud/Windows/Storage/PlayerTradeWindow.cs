@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Audio;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
@@ -49,7 +48,7 @@ public sealed class PlayerTradeWindow : HudViewWindow<PlayerTradeView>
     internal override bool ServesSoloWorld => false;
 
     // A window the HUD closed (Escape, another window) cancels the trade; an open trade takes the place of any window.
-    internal override void Sync(IWorldSession session, float dt)
+    internal override void Sync(float dt)
     {
         PlayerTradeView? active = _trade.Active;
         if (_shown && this.Content is null && active is { IsWindowOpen: true })
@@ -78,7 +77,7 @@ public sealed class PlayerTradeWindow : HudViewWindow<PlayerTradeView>
     }
 
     // A trade stays until the server answers, so the one cancelled is remembered and not cancelled again.
-    internal override void LetGo(IWorldSession session)
+    internal override void LetGo()
     {
         PlayerTradeView? active = _trade.Active;
         if (active is null)
@@ -95,7 +94,7 @@ public sealed class PlayerTradeWindow : HudViewWindow<PlayerTradeView>
         this.Held = null;
     }
 
-    internal override void HandleInput(IWorldSession session, in HudWindowInput input)
+    internal override void HandleInput(in HudWindowInput input)
     {
         if (this.Content is PlayerTradeView trade && _gestures.Handle(_economy, _inventory, _trade, trade, in input))
         {
@@ -122,7 +121,7 @@ public sealed class PlayerTradeWindow : HudViewWindow<PlayerTradeView>
 
     internal override bool Contains(Vector2 mouse, int width, int height) => PlayerTradeLayout.For(width, height).Window.Contains(mouse);
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
     {
         PlayerTradeLayout layout = PlayerTradeLayout.For(width, height);
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)

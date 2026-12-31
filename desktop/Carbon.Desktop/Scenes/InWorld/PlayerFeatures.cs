@@ -16,12 +16,10 @@ namespace Carbon.Desktop.Scenes.InWorld;
 /// <summary>The features between players: what builds them, and the order they take a frame in.</summary>
 internal sealed class PlayerFeatures
 {
-    private readonly IWorldSession _session;
     private readonly HudOverlayRenderer _hud;
 
     public PlayerFeatures(IWorldSession session, HudOverlayRenderer hud, AutomationOptions options, Action<PlayerTradeSfxCue> tradeCue)
     {
-        _session = session;
         _hud = hud;
         this.TradeRequests = new TradeRequests(session, hud, TimeProvider.System, tradeCue);
         this.TargetFrame = new PlayerTargetFrame(session, hud);
@@ -44,7 +42,7 @@ internal sealed class PlayerFeatures
     public void Step(int frame, float dt)
     {
         this.TargetFrame.Prune();
-        _hud.PlayerTradeWindow.Sync(_session, dt);
+        _hud.PlayerTradeWindow.Sync(dt);
         this.TradeRequests.Sync(_hud.PlayerTradeWindow.Held);
         this.Duels.Sync(frame);
         this.GuildWars.Sync(frame);

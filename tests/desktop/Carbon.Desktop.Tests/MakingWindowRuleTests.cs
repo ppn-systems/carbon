@@ -37,7 +37,7 @@ public sealed class MakingWindowRuleTests : IDisposable
     [InlineData(true, true, true)]
     public void ForgeButton_IsOffExactlyWhenAReasonIsGiven(bool atForge, bool rich, bool stocked)
     {
-        EnhanceTab tab = new ForgeAnvilModalWidget().Enhance;
+        EnhanceTab tab = new ForgeAnvilModalWidget(_world, _world).Enhance;
         _world.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
         ItemEnhancementRules.TryGetStep(_items.Rules, in _world.Inventory[0], out EnhancementStep? step).Should().BeTrue();
         if (stocked)
@@ -51,7 +51,7 @@ public sealed class MakingWindowRuleTests : IDisposable
         _world.Inner.IsNearForgeStation().Returns(atForge);
         _world.Inner.LocalPlayerGold.Returns(rich ? 1_000_000_000L : 0L);
 
-        ForgeContext context = new(_world, _world.Inventory, 0, 0f, 0f, 0d);
+        ForgeContext context = new(_items.Rules, _world.Inventory, 0, 0f, 0f, 0d);
         bool enabled = tab.CanForge(in context);
 
         (tab.Plan(in context).Reason is null).Should().Be(enabled);

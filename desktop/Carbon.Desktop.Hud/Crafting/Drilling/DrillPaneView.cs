@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Localization.Text;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Labels;
 using Carbon.Desktop.Hud.Crafting.Forge;
@@ -39,8 +40,13 @@ internal sealed class DrillPaneView
     private readonly CachedText _spent = new();
     private readonly CachedLabel<(int Have, int Language)> _bits = new();
 
-    public DrillPaneView(AttemptChoice choice, DrillPress press)
+    private readonly IWorldInventoryView _inventory;
+    private readonly IWorldEconomyView _economy;
+
+    public DrillPaneView(AttemptChoice choice, DrillPress press, IWorldInventoryView inventory, IWorldEconomyView economy)
     {
+        _inventory = inventory;
+        _economy = economy;
         _choice = choice;
         _press = press;
     }
@@ -140,7 +146,7 @@ internal sealed class DrillPaneView
             frame.Window.Skin,
             frame.Window.Font,
             BitRect(forge.Ox, forge.Oy),
-            forge.World.Items.GetDisplayName(forge.Rules.Gems.Drill.BitItemId),
+            _inventory.Items.GetDisplayName(forge.Rules.Gems.Drill.BitItemId),
             _bits.Get((plan.Drill.Bits, GameText.Current.Version), static k => $"{GameText.Numbers.Quantity(k.Have)}/1"),
             plan.Drill.Bits > 0,
             quiet: true);
@@ -157,7 +163,7 @@ internal sealed class DrillPaneView
             frame.Window.Font,
             GameText.Get(_press.IsBoring ? "forge.socket.drilling" : "forge.socket.drill"),
             _press.IsBoring ? 0 : plan.Price,
-            forge.World.LocalPlayerGold >= plan.Price,
+            _economy.LocalPlayerGold >= plan.Price,
             in button,
             UiButton.Resolve(in button, frame.Window.Mouse, frame.PointerDown, plan.Enabled && !_press.IsActive));
     }

@@ -22,6 +22,9 @@ internal sealed class CraftRecipePane
 {
     private int _quantity = 1;
     private CraftOutlook _outlook;
+    private readonly IWorldInventoryView _inventory;
+
+    public CraftRecipePane(IWorldInventoryView inventory) => _inventory = inventory;
 
     /// <summary>Gets the recipe the pane shows.</summary>
     public ushort RecipeId { get; private set; } = 1;
@@ -73,12 +76,12 @@ internal sealed class CraftRecipePane
     }
 
     /// <summary>Plans the chosen recipe and keeps the quantity within what it allows.</summary>
-    public void Plan(CraftPlanner planner, IWorldReadModel world, ReadOnlySpan<ItemSlot> slots, CraftingRecipe recipe)
+    public void Plan(CraftPlanner planner, ReadOnlySpan<ItemSlot> slots, CraftingRecipe recipe)
     {
         ArgumentNullException.ThrowIfNull(planner);
-        _outlook = planner.Outlook(world, slots, recipe);
+        _outlook = planner.Outlook(slots, recipe);
         _quantity = Math.Clamp(_quantity, 1, Math.Max(1, _outlook.Plan.Max));
-        this.Rows.Plan(world, slots, recipe, _quantity);
+        this.Rows.Plan(_inventory, slots, recipe, _quantity);
     }
 
     public CraftPaneClick HandleClick(Vector2 mouse, bool shift, in PlayerModalLayout layout, CraftingRecipe recipe)

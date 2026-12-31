@@ -35,7 +35,9 @@ internal sealed class CraftingModalWidget
 {
     private const string TitleKey = "craft.title";
 
-    private readonly CraftPlanner _planner = new();
+    private readonly CraftPlanner _planner;
+    private readonly IWorldInventoryView _inventory;
+    private readonly IWorldEconomyView _economy;
     private readonly UiGlyphQueue _signs = new();
     private readonly RecipeFilterBar _filters;
     private readonly RecipeRows _rows;
@@ -44,12 +46,21 @@ internal sealed class CraftingModalWidget
     private readonly CachedText _stationTitle = new();
 
     /// <summary>Creates the window over the search box and the marks it keeps; a test passes neither.</summary>
-    public CraftingModalWidget(TextFieldBuffer? searchInput = null, CharacterMarks? marks = null)
+    public CraftingModalWidget(
+        IWorldInventoryView inventory,
+        IWorldEconomyView economy,
+        IWorldTerrainView terrain,
+        INpcCapabilityLookup npcs,
+        TextFieldBuffer? searchInput = null,
+        CharacterMarks? marks = null)
     {
-        this.Pane = new CraftRecipePane { Marks = marks ?? new CharacterMarks() };
-        this.Browser = new RecipeBrowser(this.Pane, _planner, searchInput ?? new TextFieldBuffer(maxLength: 32));
+        _inventory = inventory;
+        _economy = economy;
+        _planner = new CraftPlanner(inventory, economy, terrain, npcs);
+        this.Pane = new CraftRecipePane(inventory) { Marks = marks ?? new CharacterMarks() };
+        this.Browser = new RecipeBrowser(this.Pane, _planner, searchInput ?? new TextFieldBuffer(maxLength: 32), inventory);
         _filters = new RecipeFilterBar(this.Browser);
-        _rows = new RecipeRows(this.Browser, this.Pane, _planner);
+        _rows = new RecipeRows(this.Browser, this.Pane, _planner, inventory);
         _card = new CraftingPointerCard(_rows, this.Browser, this.Pane);
     }
 
@@ -90,7 +101,6 @@ internal sealed class CraftingModalWidget
 
     public bool TryHandleClick(
         Vector2 mousePos,
-        IWorldReadModel world,
         int viewportWidth,
         int viewportHeight,
         out ushort craftRecipeId,
@@ -111,23 +121,23 @@ internal sealed class CraftingModalWidget
             return true;
         }
 
-        this.Browser.Refresh(world);
+        this.Browser.Refresh();
         if (_filters.ClickFilter(mousePos, in layout))
         {
-            this.Browser.Refresh(world);
+            this.Browser.Refresh();
             return true;
         }
 
-        if (_rows.Click(mousePos, in layout, world) || !this.Browser.TryGetChosen(world.Items.Rules, out CraftingRecipe? chosen))
+        if (_rows.Click(mousePos, in layout) || !this.Browser.TryGetChosen(_inventory.Items.Rules, out CraftingRecipe? chosen))
         {
             return true;
         }
 
-        this.Pane.Plan(_planner, world, this.Browser.Bag, chosen);
+        this.Pane.Plan(_planner, this.Browser.Bag, chosen);
         CraftPaneClick click = this.Pane.HandleClick(mousePos, shift, in layout, chosen);
         if (click.IngredientItemId != 0U)
         {
-            this.Browser.SelectRecipeOf(world, click.IngredientItemId);
+            this.Browser.SelectRecipeOf(click.IngredientItemId);
         }
 
         craftRecipeId = click.CraftRecipeId;
@@ -142,16 +152,16 @@ internal sealed class CraftingModalWidget
         _rows.Drag(mousePos, in layout);
     }
 
-    public void CollectFocus(HudFocusTargets targets, IWorldReadModel world, int viewportWidth, int viewportHeight)
+    public void CollectFocus(HudFocusTargets targets, int viewportWidth, int viewportHeight)
     {
         ArgumentNullException.ThrowIfNull(targets);
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(viewportWidth, viewportHeight);
-        this.Browser.Refresh(world);
+        this.Browser.Refresh();
         _filters.CollectFocus(targets, in layout);
-        _rows.CollectFocus(targets, in layout, world);
-        if (this.Browser.TryGetChosen(world.Items.Rules, out CraftingRecipe? chosen))
+        _rows.CollectFocus(targets, in layout);
+        if (this.Browser.TryGetChosen(_inventory.Items.Rules, out CraftingRecipe? chosen))
         {
-            this.Pane.Plan(_planner, world, this.Browser.Bag, chosen);
+            this.Pane.Plan(_planner, this.Browser.Bag, chosen);
             this.Pane.CollectFocus(targets, in layout, chosen);
         }
 
@@ -161,7 +171,6 @@ internal sealed class CraftingModalWidget
     public void DrawSkin(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
-        IWorldReadModel world,
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos,
@@ -171,38 +180,36 @@ internal sealed class CraftingModalWidget
     {
         ArgumentNullException.ThrowIfNull(skin);
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(viewportWidth, viewportHeight);
-        this.Browser.Refresh(world);
+        this.Browser.Refresh();
         RectangleF window = PlayerModalTabs.WindowRect(in layout);
         RectangleF close = UiWindowFrame.CloseRect(in window);
         UiWindowFrame.Draw(spriteBatch, skin, in window, UiButton.Resolve(in close, mouseScreenPos, pointerDown));
 
         _filters.DrawSkin(spriteBatch, skin, in layout, mouseScreenPos, time, reduceMotion, pointerDown);
-        _rows.DrawSkin(spriteBatch, skin, world, in layout, mouseScreenPos, pointerDown);
-        if (this.Browser.TryGetChosen(world.Items.Rules, out CraftingRecipe? chosen))
+        _rows.DrawSkin(spriteBatch, skin, in layout, mouseScreenPos, pointerDown);
+        if (this.Browser.TryGetChosen(_inventory.Items.Rules, out CraftingRecipe? chosen))
         {
-            this.Pane.Plan(_planner, world, this.Browser.Bag, chosen);
+            this.Pane.Plan(_planner, this.Browser.Bag, chosen);
             _paneView.DrawSkin(spriteBatch, skin, in layout, this.Pane, chosen, mouseScreenPos, pointerDown);
         }
     }
 
     public void DrawGeometry(
         GeometryBatch batch,
-        IWorldReadModel world,
         IVectorArtLibrary? art,
         int viewportWidth,
         int viewportHeight,
         float time = 0f,
         ThingStageStyle? style = null)
     {
-        ArgumentNullException.ThrowIfNull(world);
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(viewportWidth, viewportHeight);
         ThingStageStyle under = style ?? new ThingStageStyle(GraphicsQuality.High, GraphicsQuality.High, ReduceMotion: false, ReduceFlashes: false);
-        this.Browser.Refresh(world);
+        this.Browser.Refresh();
         UiWindowFrame.DrawCloseGlyph(batch, PlayerModalTabs.WindowRect(in layout));
-        _rows.DrawIcons(batch, art, world, in layout, time, under.Sheen);
-        if (this.Browser.TryGetChosen(world.Items.Rules, out CraftingRecipe? chosen))
+        _rows.DrawIcons(batch, art, in layout, time, under.Sheen);
+        if (this.Browser.TryGetChosen(_inventory.Items.Rules, out CraftingRecipe? chosen))
         {
-            _paneView.DrawGeometry(batch, world, art, in layout, chosen, this.Pane.Rows, this.Browser.Bag, time, in under);
+            _paneView.DrawGeometry(batch, _inventory, art, in layout, chosen, this.Pane.Rows, this.Browser.Bag, time, in under);
         }
     }
 
@@ -210,7 +217,6 @@ internal sealed class CraftingModalWidget
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
         GameFontSet fonts,
-        IWorldReadModel world,
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos = null,
@@ -218,20 +224,19 @@ internal sealed class CraftingModalWidget
         float headerRight = 0f)
     {
         ArgumentNullException.ThrowIfNull(fonts);
-        ArgumentNullException.ThrowIfNull(world);
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(viewportWidth, viewportHeight);
-        this.Browser.Refresh(world);
-        _rows.DrawCellText(spriteBatch, skin, fonts, world, in layout);
+        this.Browser.Refresh();
+        _rows.DrawCellText(spriteBatch, skin, fonts, in layout);
         UiWindowFrame.DrawTitle(
             spriteBatch, fonts.Ui, this.Title(),
             layout.ContentX, layout.Oy, GetCountRect(in layout, headerRight).X - layout.ContentX - UiMetrics.Space2);
-        _filters.DrawText(spriteBatch, skin, fonts.Ui, in layout, RecipeBrowser.Total(world.Items.Rules, this.Browser.Station), headerRight);
-        _rows.DrawText(spriteBatch, skin, fonts, world, in layout);
+        _filters.DrawText(spriteBatch, skin, fonts.Ui, in layout, RecipeBrowser.Total(_inventory.Items.Rules, this.Browser.Station), headerRight);
+        _rows.DrawText(spriteBatch, skin, fonts, in layout);
 
-        if (this.Browser.TryGetChosen(world.Items.Rules, out CraftingRecipe? chosen))
+        if (this.Browser.TryGetChosen(_inventory.Items.Rules, out CraftingRecipe? chosen))
         {
-            this.Pane.Plan(_planner, world, this.Browser.Bag, chosen);
-            _paneView.DrawText(spriteBatch, _signs, skin, fonts, world, world, this.Browser.Bag, in layout, this.Pane, chosen, mouseScreenPos,
+            this.Pane.Plan(_planner, this.Browser.Bag, chosen);
+            _paneView.DrawText(spriteBatch, _signs, skin, fonts, _economy, _inventory, this.Browser.Bag, in layout, this.Pane, chosen, mouseScreenPos,
                 pointerDown);
         }
 
@@ -248,7 +253,7 @@ internal sealed class CraftingModalWidget
         }
 
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(frame.ViewportWidth, frame.ViewportHeight);
-        this.Browser.Refresh(frame.World);
+        this.Browser.Refresh();
         _card.Draw(in frame, in layout, mouse);
     }
 }

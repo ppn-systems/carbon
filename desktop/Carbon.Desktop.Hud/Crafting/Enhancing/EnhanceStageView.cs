@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Abstractions.World.Economy;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Crafting.Forge;
 using Carbon.Desktop.Rendering.Effects;
@@ -30,7 +31,13 @@ internal sealed class EnhanceStageView
     private readonly CachedText _caption = new();
     private readonly CachedLabel<int> _gained = new();
 
-    public EnhanceStageView(ForgeEnhancementVfx vfx) => _vfx = vfx;
+    private readonly IWorldEconomyView _economy;
+
+    public EnhanceStageView(ForgeEnhancementVfx vfx, IWorldEconomyView economy)
+    {
+        _vfx = vfx;
+        _economy = economy;
+    }
 
     /// <param name="frame">The window's frame.</param>
     /// <param name="item">The piece on the anvil.</param>
@@ -50,7 +57,7 @@ internal sealed class EnhanceStageView
                 new StageStyle(frame.Window.Quality, frame.Window.ReduceMotion, frame.ReduceFlashes)));
 
         // Over the smithy, so that the caption reads against it.
-        if (captioned && this.Shown(frame.Forge) != EnhancementOutcome.None)
+        if (captioned && this.Shown() != EnhancementOutcome.None)
         {
             RectangleF band = this.Band(frame.Forge);
             frame.Window.Geometry.FillRectangle(in band, s_band);
@@ -64,13 +71,13 @@ internal sealed class EnhanceStageView
     public void DrawText(in ForgeFrame frame, in ItemSlot item, bool captioned = true)
     {
         this.DrawGained(in frame, item.UpgradeLevel);
-        EnhancementOutcome shown = this.Shown(frame.Forge);
+        EnhancementOutcome shown = this.Shown();
         if (!captioned || shown == EnhancementOutcome.None)
         {
             return;
         }
 
-        byte level = LevelShown(_vfx, frame.Forge.World.Forge, shown, item.UpgradeLevel);
+        byte level = LevelShown(_vfx, _economy.Forge, shown, item.UpgradeLevel);
         RectangleF band = this.Band(frame.Forge);
         UiText.DrawCenteredTruncatedText(
             frame.Window.SpriteBatch,
@@ -92,7 +99,7 @@ internal sealed class EnhanceStageView
             return;
         }
 
-        string text = _gained.Get(LevelShown(_vfx, frame.Forge.World.Forge, EnhancementOutcome.Success, from), static l => $"+{l}");
+        string text = _gained.Get(LevelShown(_vfx, _economy.Forge, EnhancementOutcome.Success, from), static l => $"+{l}");
         float scale = UiMetrics.TitleScale * ForgeNumberMotion.Scale(since, frame.Window.ReduceMotion);
         float width = frame.Window.Font.MeasureString(text, TextLayoutOptions.Default, scale).Width;
         RectangleF stage = ForgeAnvilLayout.GetStageRect(frame.Forge.Ox, frame.Forge.Oy);
@@ -105,9 +112,9 @@ internal sealed class EnhanceStageView
             scale);
     }
 
-    private EnhancementOutcome Shown(in ForgeContext context) =>
+    private EnhancementOutcome Shown() =>
         _vfx.PlayingOutcome != EnhancementOutcome.None ? _vfx.PlayingOutcome
-        : context.World.Forge.FeedbackTimer > 0f && !_vfx.IsActive ? context.World.Forge.LastOutcome
+        : _economy.Forge.FeedbackTimer > 0f && !_vfx.IsActive ? _economy.Forge.LastOutcome
         : EnhancementOutcome.None;
 
     private RectangleF Band(in ForgeContext context)

@@ -104,9 +104,9 @@ public sealed class QuestChapterUiTests
         RectangleF panel = QuestWindowLayout.Panel(1280, 720);
         HudWindowInput press = new(QuestWindowLayout.Skip(in panel).Center, 1280, 720);
 
-        _ = window.HandlePointer(world, in press);
+        _ = window.HandlePointer(in press);
         clock.Advance(TimeSpan.FromSeconds(0.1));
-        _ = window.HandlePointer(world, in press);
+        _ = window.HandlePointer(in press);
 
         world.Quests.DidNotReceiveWithAnyArgs().TryAccept();
         world.Quests.DidNotReceiveWithAnyArgs().TryTurnIn(default);
@@ -115,7 +115,7 @@ public sealed class QuestChapterUiTests
         window.IsAskingToSkip(world.Quests).Should().BeTrue();
 
         clock.Advance(TimeSpan.FromSeconds(1.0));
-        _ = window.HandlePointer(world, in press);
+        _ = window.HandlePointer(in press);
 
         world.Quests.Received(1).TrySkip();
     }

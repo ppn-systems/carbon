@@ -2,7 +2,6 @@
 
 using System.Numerics;
 using Carbon.Contracts.Items.Forge;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
@@ -68,10 +67,10 @@ public sealed class RepairWindow : HudWindow
     }
 
     // Advances the animation and takes in what the server answered.
-    internal override void Sync(IWorldSession session, float dt) => this.State.Update(dt, _repair);
+    internal override void Sync(float dt) => this.State.Update(dt, _repair);
 
     // A press selects one item or sends its repair, a held one drags the list; the server validates and spends everything.
-    internal override void HandleInput(IWorldSession session, in HudWindowInput input)
+    internal override void HandleInput(in HudWindowInput input)
     {
         if (!input.LeftPressed)
         {
@@ -143,13 +142,13 @@ public sealed class RepairWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => RepairModalWidget.ContainsPoint(mouse, width, height);
 
-    internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches)
+    internal override bool HandleWheel(in HudWindowInput p, int notches)
     {
         this.State.Scroll(notches);
         return true;
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
     {
         (float ox, float oy) = RepairLayout.Origin(width, height);
         RepairWindowState repair = this.State;

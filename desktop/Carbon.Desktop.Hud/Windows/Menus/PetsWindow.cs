@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Activities.Pets;
@@ -50,7 +49,7 @@ public sealed class PetsWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => PetWindowLayout.For(width, height).Window.Contains(mouse);
 
-    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
+    internal override bool HandlePointer(in HudWindowInput p)
     {
         PetWindowLayout layout = PetWindowLayout.For(p.ViewportWidth, p.ViewportHeight);
         if (layout.Close.Contains(p.Mouse) || !layout.Window.Contains(p.Mouse))
@@ -74,6 +73,6 @@ public sealed class PetsWindow : HudWindow
         this.Registry.Open(this);
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height) =>
+    internal override void CollectFocus(HudFocusTargets targets, int width, int height) =>
         PetChoice.Collect(targets, _inventory, _pets, PetWindowLayout.For(width, height));
 }

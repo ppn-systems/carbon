@@ -28,10 +28,11 @@ public sealed class ForgeSeriesWindowTests : IDisposable
 
     private readonly SubstituteWorldSession _world = new();
     private readonly SyncedItemCatalog _items = new();
-    private readonly ForgeAnvilModalWidget _forge = new();
+    private readonly ForgeAnvilModalWidget _forge;
 
     public ForgeSeriesWindowTests()
     {
+        _forge = new ForgeAnvilModalWidget(_world, _world);
         _world.Inner.Items.Returns(_items);
         _world.Inner.IsNearForgeStation().Returns(true);
         _world.Inner.IsNearForgeStation(Arg.Any<float>()).Returns(true);
@@ -154,7 +155,7 @@ public sealed class ForgeSeriesWindowTests : IDisposable
         return Centre(ForgeAnvilLayout.GetSeriesButtonRect(ox, oy));
     }
 
-    private IForgeRequest? Click(Vector2 at) => _forge.Click(at, _world, Width, Height);
+    private IForgeRequest? Click(Vector2 at) => _forge.Click(at, Width, Height);
 
     // A sword at the level with everything its next step takes, chosen on the anvil.
     private void Sword(byte level)
@@ -167,6 +168,6 @@ public sealed class ForgeSeriesWindowTests : IDisposable
             _world.Inventory[10 + i] = new ItemSlot(step.Materials[i].ItemId, (ushort)step.Materials[i].Quantity);
         }
 
-        _ = _forge.ResolveTargetSlot(_world);
+        _ = _forge.ResolveTargetSlot();
     }
 }

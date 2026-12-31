@@ -5,7 +5,6 @@ using System.Diagnostics;
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Activities.Bounties;
@@ -66,11 +65,11 @@ public sealed class BountyBoardWindow : HudWindow
         this.HandIn.Reset();
     }
 
-    internal override bool StaysOpen(IWorldSession session) =>
+    internal override bool StaysOpen() =>
         StationWindowReach.CanStillReach(_terrain, this.BoardTile.TileX, this.BoardTile.TileY, InteractionReach.Of(StructureKind.BountyBoard));
 
     // Follows the game day, puts the board away under the settings or out of reach, and takes back a question it dropped.
-    internal override void Sync(IWorldSession session, float dt)
+    internal override void Sync(float dt)
     {
         _dayWatch ??= new BountyDayWatch(_bounties);
         _dayWatch.Update(this.IsOpen, Stopwatch.GetElapsedTime(0).TotalSeconds);
@@ -84,13 +83,13 @@ public sealed class BountyBoardWindow : HudWindow
             return;
         }
 
-        if (this.Registry.IsCovered(this) || !this.StaysOpen(session))
+        if (this.Registry.IsCovered(this) || !this.StaysOpen())
         {
             this.Registry.Close(this);
         }
     }
 
-    internal override void HandleInput(IWorldSession session, in HudWindowInput input)
+    internal override void HandleInput(in HudWindowInput input)
     {
         if (!input.LeftPressed)
         {
@@ -188,7 +187,7 @@ public sealed class BountyBoardWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => BountyBoardLayout.Contains(mouse, width, height);
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
     {
         BountyPage page = this.Page(_bounties);
         RectangleF panel = BountyBoardLayout.Panel(width, height);

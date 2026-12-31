@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Audio;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Crafting.Forge;
 using Carbon.Desktop.Hud.Crafting.Gems;
@@ -20,7 +21,13 @@ internal sealed class DrillPane
     private readonly DrillPress _press = new();
     private (int Slot, GemPlan Plan, uint Serial) _asked;
 
-    public DrillPane() => this.View = new DrillPaneView(_attempts, _press);
+    private readonly IWorldEconomyView _economy;
+
+    public DrillPane(IWorldInventoryView inventory, IWorldEconomyView economy)
+    {
+        _economy = economy;
+        this.View = new DrillPaneView(_attempts, _press, inventory, economy);
+    }
 
     public DrillPaneView View { get; }
 
@@ -52,7 +59,7 @@ internal sealed class DrillPane
             _press.Forget();
         }
 
-        _press.Step(dt, context.World.Forge.DrillResultSerial, context.World.Forge.LastDrill);
+        _press.Step(dt, _economy.Forge.DrillResultSerial, _economy.Forge.LastDrill);
     }
 
     /// <summary>Takes a press on a chip or on the drill button of an offered socket.</summary>
@@ -80,7 +87,7 @@ internal sealed class DrillPane
 
         if (plan.Enabled && !_press.IsActive && context.Slot >= 0)
         {
-            _asked = (context.Slot, plan, context.World.Forge.DrillResultSerial);
+            _asked = (context.Slot, plan, _economy.Forge.DrillResultSerial);
             request = new DrillRequest((ushort)context.Slot, _attempts.Count);
         }
 

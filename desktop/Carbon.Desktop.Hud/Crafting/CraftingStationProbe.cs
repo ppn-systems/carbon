@@ -16,37 +16,41 @@ namespace Carbon.Desktop.Hud.Crafting;
 internal sealed class CraftingStationProbe
 {
     private readonly Func<Vector2, float, NpcCapabilities, bool> _hasNearbyNpc;
-    private IWorldReadModel? _world;
+    private readonly IWorldTerrainView _terrain;
+    private readonly INpcCapabilityLookup _npcs;
 
-    public CraftingStationProbe() => _hasNearbyNpc = this.HasNearbyNpc;
+    public CraftingStationProbe(IWorldTerrainView terrain, INpcCapabilityLookup npcs)
+    {
+        _terrain = terrain;
+        _npcs = npcs;
+        _hasNearbyNpc = this.HasNearbyNpc;
+    }
 
     /// <summary>Returns whether <paramref name="station"/> serves the local player where they stand.</summary>
-    public bool IsInReach(IWorldReadModel world, CraftingStation station)
+    public bool IsInReach(CraftingStation station)
     {
-        ArgumentNullException.ThrowIfNull(world);
         if (station == CraftingStation.None)
         {
             return true;
         }
 
-        if (!world.IsReady || world.ChunkWorld is not { } chunks)
+        if (!_terrain.IsReady || _terrain.ChunkWorld is not { } chunks)
         {
             return false;
         }
 
-        _world = world;
-        return CraftingVenueRule.IsAvailable(station, chunks.Hand, world.LocalPlayerInterpolatedPosition, _hasNearbyNpc);
+        return CraftingVenueRule.IsAvailable(station, chunks.Hand, _terrain.LocalPlayerInterpolatedPosition, _hasNearbyNpc);
     }
 
     private bool HasNearbyNpc(Vector2 position, float radius, NpcCapabilities capability)
     {
-        IReadOnlyList<RemoteEntityView> entities = _world!.RemoteEntities;
+        IReadOnlyList<RemoteEntityView> entities = _terrain.RemoteEntities;
         for (int i = 0; i < entities.Count; i++)
         {
             RemoteEntityView entity = entities[i];
             if (entity.Kind == EntityKind.Npc &&
-                (_world.GetNpcCapabilities(entity.ArchetypeId) & capability) != 0 &&
-                _world.ChunkWorld!.Hand.ReachesPoint(position, entity.Position, radius))
+                (_npcs.GetNpcCapabilities(entity.ArchetypeId) & capability) != 0 &&
+                _terrain.ChunkWorld.Hand.ReachesPoint(position, entity.Position, radius))
             {
                 return true;
             }

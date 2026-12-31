@@ -212,7 +212,7 @@ public sealed class WorldMapWindowTests : IDisposable
     private bool Wheel(int notches, Vector2 mouse)
     {
         HudWindowInput at = new(mouse, Width, Height);
-        return _hud.Input.DeliverWheel(_world, in at, notches);
+        return _hud.Input.DeliverWheel(in at, notches);
     }
 
     private void Click(Vector2 at) =>

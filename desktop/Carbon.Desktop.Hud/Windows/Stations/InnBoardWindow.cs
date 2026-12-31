@@ -3,7 +3,6 @@
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
@@ -71,12 +70,12 @@ public sealed class InnBoardWindow : HudWindow
         _widget.Render(in f, this.Reading is { IsCompletedSuccessfully: true } done ? done.Result : null, this.Tile, _surface.State.PointerDown);
     }
 
-    internal override bool StaysOpen(IWorldSession session) =>
+    internal override bool StaysOpen() =>
         StationWindowReach.CanStillReach(_terrain, this.Tile.TileX, this.Tile.TileY, InteractionReach.Of(StructureKind.InnBoard));
 
-    internal override void Sync(IWorldSession session, float dt)
+    internal override void Sync(float dt)
     {
-        if (this.IsOpen && (this.Registry.IsCovered(this) || !this.StaysOpen(session)))
+        if (this.IsOpen && (this.Registry.IsCovered(this) || !this.StaysOpen()))
         {
             this.Registry.Close(this);
         }
@@ -90,7 +89,7 @@ public sealed class InnBoardWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => InnBoardLayout.Panel(width, height).Contains(mouse);
 
-    internal override bool HandlePointer(IWorldSession session, in HudWindowInput pointer)
+    internal override bool HandlePointer(in HudWindowInput pointer)
     {
         Graphics.Batching.Common.RectangleF panel = InnBoardLayout.Panel(pointer.ViewportWidth, pointer.ViewportHeight);
         if (!panel.Contains(pointer.Mouse) || InnBoardLayout.Close(in panel).Contains(pointer.Mouse))
@@ -101,7 +100,7 @@ public sealed class InnBoardWindow : HudWindow
         return true;
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
     {
         Graphics.Batching.Common.RectangleF panel = InnBoardLayout.Panel(width, height);
         targets.Add(InnBoardLayout.Close(in panel));

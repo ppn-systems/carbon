@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities.Growth;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Character.Attributes;
@@ -76,7 +75,7 @@ public sealed class CharacterTab : HudPlayerTab
     /// <summary>Gets whether the question about a reset of the attributes is open.</summary>
     public bool IsCharacterRespecPopupOpen => _respec.IsOpen;
 
-    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
+    internal override bool HandlePointer(in HudWindowInput p)
     {
         if (p.Button != HudMouseButton.Left)
         {
@@ -149,7 +148,7 @@ public sealed class CharacterTab : HudPlayerTab
         }
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
     {
         if (_respec.IsOpen)
         {

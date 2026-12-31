@@ -35,12 +35,13 @@ public sealed class CodexCompletenessTests : IDisposable
     private const int Width = 1280;
 
     private readonly MultiplayerSession _world = new(new ServerOptions(), new PathOptions());
-    private readonly CodexModalWidget _codex = new();
+    private readonly CodexModalWidget _codex;
     private readonly ILocalizer _previous = GameText.Current;
     private readonly CodexCatalogMetadata _metadata = new();
 
     public CodexCompletenessTests()
     {
+        _codex = new CodexModalWidget(_world, _world, _world.Codex, _world.Achievements);
         Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
         _ = localizer.SetLanguage("en");
         GameText.Current = localizer;
@@ -102,7 +103,7 @@ public sealed class CodexCompletenessTests : IDisposable
         CodexModalState state = new() { ActiveTab = CodexModalTab.Bestiary };
         CodexModalLayout layout = CodexModalLayout.Compute(Width, 720);
         RectangleF chip = new CodexBestiaryLayout(layout).FilterRect((int)filter);
-        _ = _codex.HandleClick(new Vector2(chip.X + 2f, chip.Y + 2f), state, _world, Width, 720);
+        _ = _codex.HandleClick(new Vector2(chip.X + 2f, chip.Y + 2f), state, Width, 720);
 
         HashSet<ushort> listed = [];
         for (int notch = 0; notch < 60; notch++)
@@ -112,12 +113,12 @@ public sealed class CodexCompletenessTests : IDisposable
             {
                 for (float x = layout.LeftPane.X + 30f; x < new CodexBestiaryLayout(layout).Track.X; x += CreatureCell.Width + ItemCell.Gap)
                 {
-                    _ = _codex.HandleClick(new Vector2(x, y), state, _world, Width, 720);
+                    _ = _codex.HandleClick(new Vector2(x, y), state, Width, 720);
                     _ = listed.Add(state.SelectedMonsterArchetypeId);
                 }
             }
 
-            _codex.HandleScroll(1, new Vector2(layout.LeftPane.X + 60f, layout.LeftPane.Bottom - 60f), state, _world, Width, 720);
+            _codex.HandleScroll(1, new Vector2(layout.LeftPane.X + 60f, layout.LeftPane.Bottom - 60f), state, Width, 720);
         }
 
         listed.Remove(0);
@@ -156,7 +157,7 @@ public sealed class CodexCompletenessTests : IDisposable
                 // Short of the scroll bar, whose clicks would undo the wheel.
                 for (float x = layout.RightPane.X + 4f; x < layout.RightPane.Right - 30f; x += 18f)
                 {
-                    _ = _codex.HandleClick(new Vector2(x, y), state, _world, Width, height);
+                    _ = _codex.HandleClick(new Vector2(x, y), state, Width, height);
                     ushort item = opened(state);
                     bool moved = state.ActiveTab != tab || item != start;
                     if (moved)
@@ -173,7 +174,7 @@ public sealed class CodexCompletenessTests : IDisposable
             }
 
             // Both a column of its own and a grid under the facts take the wheel where they are.
-            _codex.HandleScroll(1, middle, state, _world, Width, height);
+            _codex.HandleScroll(1, middle, state, Width, height);
         }
 
         return reached;

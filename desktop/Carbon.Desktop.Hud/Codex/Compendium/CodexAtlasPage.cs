@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Creatures.Definitions;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Localization.Text;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Codex.Bestiary;
 using Carbon.Desktop.Hud.Common;
@@ -28,8 +29,16 @@ internal sealed class CodexAtlasPage : ICodexPage
     private readonly UiScrollBar _bar = new();
     private readonly CachedText _progressText = new();
     private int _shownBiome = -1;
+    private readonly IWorldCombatView _combat;
+    private readonly ICodexSession _codex;
 
-    public void Prepare(in CodexFrame frame) => this.Rebuild(frame.Layout, frame.State, frame.World);
+    public CodexAtlasPage(IWorldCombatView combat, ICodexSession codex)
+    {
+        _combat = combat;
+        _codex = codex;
+    }
+
+    public void Prepare(in CodexFrame frame) => this.Rebuild(frame.Layout, frame.State);
 
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in CodexFrame frame)
     {
@@ -40,7 +49,7 @@ internal sealed class CodexAtlasPage : ICodexPage
             UiRow.Draw(spriteBatch, skin, in tile, Over(tile, frame.Mouse), Selected(frame.State) == (BiomeKind)i);
             BiomeKind biome = (BiomeKind)i;
             ColorRgba color = MinimapPalette.GetBiomeColor(biome, frame.Art);
-            if (!CodexDiscovery.Biome(frame.World, frame.World.Codex, biome))
+            if (!CodexDiscovery.Biome(_combat, _codex, biome))
             {
                 color = new ColorRgba((byte)(color.R / 4), (byte)(color.G / 4), (byte)(color.B / 4), 255);
             }
@@ -51,7 +60,7 @@ internal sealed class CodexAtlasPage : ICodexPage
         CodexCellGrid natives = layout.Natives(frame.State.AtlasScroll);
         for (int c = 0; natives.TryGet(c, _natives.Count, out int index, out RectangleF cell); c++)
         {
-            bool met = CodexMonsterKnowledge.Of(frame.World, frame.World.Codex, _natives[index]).Seen;
+            bool met = CodexMonsterKnowledge.Of(_combat, _codex, _natives[index]).Seen;
             CreatureCell.DrawSkin(spriteBatch, skin, in cell, _natives[index], met && Over(cell, frame.Mouse), chosen: false);
         }
 
@@ -63,7 +72,7 @@ internal sealed class CodexAtlasPage : ICodexPage
         CodexCellGrid natives = new CodexAtlasLayout(frame.Layout).Natives(frame.State.AtlasScroll);
         for (int c = 0; frame.Art is { } art && natives.TryGet(c, _natives.Count, out int index, out RectangleF cell); c++)
         {
-            CreatureStudy study = CreatureStudy.Of(frame.World, frame.World.Codex, _natives[index]);
+            CreatureStudy study = CreatureStudy.Of(_combat, _codex, _natives[index]);
             CreatureCell.DrawFigure(batch, art, in study, in cell);
         }
     }
@@ -73,7 +82,7 @@ internal sealed class CodexAtlasPage : ICodexPage
         CodexAtlasLayout layout = new(frame.Layout);
         BitmapFont font = frame.Font;
         RectangleF left = frame.Layout.LeftPane;
-        int found = frame.World.IsLocalPlayerCreative ? CodexBiomeNames.Count : BitOperations.PopCount(frame.World.Codex.View.DiscoveredBiomeMask);
+        int found = _combat.IsLocalPlayerCreative ? CodexBiomeNames.Count : BitOperations.PopCount(_codex.View.DiscoveredBiomeMask);
         CodexText.At(
             spriteBatch,
             font,
@@ -89,8 +98,8 @@ internal sealed class CodexAtlasPage : ICodexPage
         {
             BiomeKind biome = (BiomeKind)i;
             RectangleF tile = layout.TileRect(i);
-            bool known = CodexDiscovery.Biome(frame.World, frame.World.Codex, biome);
-            string name = GameText.Get(CodexDiscovery.BiomeNameKey(frame.World, frame.World.Codex, biome));
+            bool known = CodexDiscovery.Biome(_combat, _codex, biome);
+            string name = GameText.Get(CodexDiscovery.BiomeNameKey(_combat, _codex, biome));
             RectangleF label = new(tile.X + 4f, tile.Y + 42f, tile.Width - 8f, tile.Height - 46f);
             bool cut = TwoLineText.Draw(spriteBatch, font, name, in label, known ? UiPalette.TextPrimary : UiPalette.TextMuted, centered: true);
             if (cut && Over(tile, frame.Mouse))
@@ -100,11 +109,11 @@ internal sealed class CodexAtlasPage : ICodexPage
             }
         }
 
-        DrawChosen(spriteBatch, in frame);
+        this.DrawChosen(spriteBatch, in frame);
         CodexCellGrid natives = layout.Natives(frame.State.AtlasScroll);
         for (int c = 0; natives.TryGet(c, _natives.Count, out int index, out RectangleF cell); c++)
         {
-            CreatureStudy study = CreatureStudy.Of(frame.World, frame.World.Codex, _natives[index]);
+            CreatureStudy study = CreatureStudy.Of(_combat, _codex, _natives[index]);
             CreatureCell.DrawText(spriteBatch, font, in study, in cell);
             if (Over(cell, frame.Mouse))
             {
@@ -119,7 +128,7 @@ internal sealed class CodexAtlasPage : ICodexPage
         }
     }
 
-    public void HandleClick(Vector2 point, in CodexModalLayout modal, CodexModalState state, IWorldReadModel world)
+    public void HandleClick(Vector2 point, in CodexModalLayout modal, CodexModalState state)
     {
         CodexAtlasLayout layout = new(modal);
         for (int i = 0; i < CodexBiomeNames.Count; i++)
@@ -127,37 +136,37 @@ internal sealed class CodexAtlasPage : ICodexPage
             if (layout.TileRect(i).Contains(point))
             {
                 state.SelectedBiomeIndex = i;
-                this.Rebuild(modal, state, world);
+                this.Rebuild(modal, state);
                 return;
             }
         }
 
-        this.Rebuild(modal, state, world);
+        this.Rebuild(modal, state);
         if (_bar.HandlePointer(layout.Track, state.AtlasScroll, point, pressed: true, down: true))
         {
             return;
         }
 
-        if (layout.Natives(state.AtlasScroll).TryHit(point, _natives.Count, out int index) && CodexMonsterKnowledge.Of(world, world.Codex,
+        if (layout.Natives(state.AtlasScroll).TryHit(point, _natives.Count, out int index) && CodexMonsterKnowledge.Of(_combat, _codex,
             _natives[index]).Seen)
         {
             state.ShowMonster(_natives[index].ArchetypeId);
         }
     }
 
-    public void Scroll(int rows, Vector2 point, in CodexModalLayout layout, CodexModalState state, IWorldReadModel world)
+    public void Scroll(int rows, Vector2 point, in CodexModalLayout layout, CodexModalState state)
     {
-        this.Rebuild(layout, state, world);
+        this.Rebuild(layout, state);
         _ = state.AtlasScroll.Step(rows);
     }
 
     public void Drag(Vector2 point, bool down, in CodexModalLayout layout, CodexModalState state) =>
         _ = _bar.HandlePointer(new CodexAtlasLayout(layout).Track, state.AtlasScroll, point, pressed: false, down);
 
-    public void CollectFocus(HudFocusTargets targets, in CodexModalLayout modal, CodexModalState state, IWorldReadModel world)
+    public void CollectFocus(HudFocusTargets targets, in CodexModalLayout modal, CodexModalState state)
     {
         CodexAtlasLayout layout = new(modal);
-        this.Rebuild(modal, state, world);
+        this.Rebuild(modal, state);
         for (int i = 0; i < CodexBiomeNames.Count; i++)
         {
             targets.Add(layout.TileRect(i));
@@ -166,7 +175,7 @@ internal sealed class CodexAtlasPage : ICodexPage
         CodexCellGrid natives = layout.Natives(state.AtlasScroll);
         for (int c = 0; natives.TryGet(c, _natives.Count, out int index, out RectangleF cell); c++)
         {
-            if (CodexMonsterKnowledge.Of(world, world.Codex, _natives[index]).Seen)
+            if (CodexMonsterKnowledge.Of(_combat, _codex, _natives[index]).Seen)
             {
                 targets.Add(cell);
             }
@@ -177,21 +186,21 @@ internal sealed class CodexAtlasPage : ICodexPage
 
     private static bool Over(in RectangleF rect, Vector2? mouse) => mouse is { } point && rect.Contains(point);
 
-    private static void DrawChosen(SpriteBatch spriteBatch, in CodexFrame frame)
+    private void DrawChosen(SpriteBatch spriteBatch, in CodexFrame frame)
     {
         BitmapFont font = frame.Font;
         BiomeKind biome = Selected(frame.State);
-        bool known = CodexDiscovery.Biome(frame.World, frame.World.Codex, biome);
+        bool known = CodexDiscovery.Biome(_combat, _codex, biome);
         RectangleF pane = frame.Layout.RightPane;
         float x = pane.X + UiMetrics.CardInset;
         float width = pane.Width - (UiMetrics.CardInset * 2f);
-        CodexText.At(spriteBatch, font, GameText.Get(CodexDiscovery.BiomeNameKey(frame.World, frame.World.Codex, biome)), x, pane.Y + 12f, width,
+        CodexText.At(spriteBatch, font, GameText.Get(CodexDiscovery.BiomeNameKey(_combat, _codex, biome)), x, pane.Y + 12f, width,
             UiPalette.TextWarm, UiMetrics.TitleScale);
         CodexText.At(spriteBatch, font, GameText.Get(known ? "codex.biome_explored" : "codex.biome_unexplored"), x, pane.Y + 40f, width, known ? UiPalette.SuccessText : UiPalette.TextMuted);
         CodexText.At(spriteBatch, font, GameText.Get("codex.biome_inhabitants"), x, pane.Y + 70f, width, UiPalette.TextWarm);
     }
 
-    private void Rebuild(in CodexModalLayout modal, CodexModalState state, IWorldCombatView world)
+    private void Rebuild(in CodexModalLayout modal, CodexModalState state)
     {
         BiomeKind biome = Selected(state);
         if ((int)biome != _shownBiome)
@@ -202,7 +211,7 @@ internal sealed class CodexAtlasPage : ICodexPage
         }
 
         _natives.Clear();
-        ReadOnlySpan<MonsterDefinition> all = world.Monsters.Current.Definitions;
+        ReadOnlySpan<MonsterDefinition> all = _combat.Monsters.Current.Definitions;
         for (int i = 0; i < all.Length; i++)
         {
             for (int b = 0; b < all[i].PreferredBiomes.Count; b++)

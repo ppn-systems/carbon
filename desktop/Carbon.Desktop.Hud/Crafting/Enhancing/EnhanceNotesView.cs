@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Localization.Text;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Crafting.Forge;
 using Carbon.Desktop.Rendering.Effects;
@@ -45,8 +46,13 @@ internal sealed class EnhanceNotesView
     private readonly CachedText _maxLevel = new();
     private readonly EnhanceChances _chances = new();
 
-    public EnhanceNotesView(ForgeEnhancementVfx vfx, ForgeWork work)
+    private readonly IWorldInventoryView _inventory;
+    private readonly IWorldEconomyView _economy;
+
+    public EnhanceNotesView(ForgeEnhancementVfx vfx, ForgeWork work, IWorldInventoryView inventory, IWorldEconomyView economy)
     {
+        _inventory = inventory;
+        _economy = economy;
         _vfx = vfx;
         _work = work;
     }
@@ -99,7 +105,7 @@ internal sealed class EnhanceNotesView
     // Gives where the place goes: under the name, however many lines it took.
     private float DrawName(in ForgeFrame frame, in ItemSlot item, byte level, ColorRgba color)
     {
-        string name = frame.Forge.World.Items.GetDisplayName(item.ItemId);
+        string name = _inventory.Items.GetDisplayName(item.ItemId);
         if (level > 0)
         {
             name = _name.Format("inventory.enhanced_name", new TextArg("name", name), new TextArg("level", level));
@@ -168,7 +174,7 @@ internal sealed class EnhanceNotesView
             return false;
         }
 
-        byte level = EnhanceStageView.LevelShown(_vfx, frame.Forge.World.Forge, outcome, frame.Forge.Item.UpgradeLevel);
+        byte level = EnhanceStageView.LevelShown(_vfx, _economy.Forge, outcome, frame.Forge.Item.UpgradeLevel);
         bool gained = outcome == EnhancementOutcome.Success;
         string text = _turned.Get(level, static l => $"+{l}");
         float scale = UiMetrics.TitleScale * (gained ? ForgeNumberMotion.Scale(since, frame.Window.ReduceMotion) : 1f);
