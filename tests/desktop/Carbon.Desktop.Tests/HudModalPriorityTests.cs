@@ -134,7 +134,6 @@ public sealed class HudModalPriorityTests : IDisposable
         using HudOverlayRenderer alone = Renderer(_session);
         Open(alone, Winner(first, second));
         HudWindowInput pointer = Press();
-        IWorldSession session = _session;
 
         _hud.Input.DeliverWheel(in pointer, 1).Should().Be(alone.Input.DeliverWheel(in pointer, 1));
         _hud.Input.DeliverInput(in pointer);
