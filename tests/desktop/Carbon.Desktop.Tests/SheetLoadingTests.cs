@@ -163,12 +163,12 @@ public sealed class SheetLoadingTests : IDisposable
         world.Events.When(w => w.DrainVfxEvents(Arg.Any<List<WorldVfxEvent>>()))
             .Do(call => call.Arg<List<WorldVfxEvent>>().Add(new WorldVfxEvent(VfxClipId.BubbleBurstLarge, Vector2.Zero)));
 
-        layer.Update(world, _library, 0.01f);
+        layer.Update(world, world.Events, _library, 0.01f);
         int active = layer.ActiveCount;
         bool drawnAtOnce = layer.TryDescribe(0, _library, out _);
         world.Events.ClearReceivedCalls();
         world.Events.When(w => w.DrainVfxEvents(Arg.Any<List<WorldVfxEvent>>())).Do(call => call.Arg<List<WorldVfxEvent>>().Clear());
-        layer.Update(world, _library, 0.5f);
+        layer.Update(world, world.Events, _library, 0.5f);
         _ = _library.TryLoad(VfxClipId.BubbleBurstLarge, pixelArt: false, out _);
 
         active.Should().Be(1);
@@ -186,10 +186,10 @@ public sealed class SheetLoadingTests : IDisposable
         world.Add(9UL, EntityKind.Monster, "Foe", Vector2.Zero, monster.ArchetypeId);
         SheetForecast forecast = new();
 
-        forecast.Ask(world, _library, pixelArt: false);
+        forecast.Ask(world, world, _library, pixelArt: false);
         int ordinary = _library.LoadingCount;
         world.Entities[0] = world.Entities[0] with { Rank = MonsterRank.Elite };
-        forecast.Ask(world, _library, pixelArt: false);
+        forecast.Ask(world, world, _library, pixelArt: false);
 
         ordinary.Should().Be(Sheets(world, monster.ArchetypeId, MonsterRank.Normal), "an elite's attacks are not asked for yet");
         _library.LoadingCount.Should().Be(Sheets(world, monster.ArchetypeId, MonsterRank.Elite));
@@ -210,7 +210,7 @@ public sealed class SheetLoadingTests : IDisposable
 
         world.EquippedSkill = id;
 
-        new SheetForecast().Ask(world, _library, pixelArt: false);
+        new SheetForecast().Ask(world, world, _library, pixelArt: false);
 
         id.Should().NotBe(0);
         _library.LoadingCount.Should().BePositive();
@@ -223,13 +223,13 @@ public sealed class SheetLoadingTests : IDisposable
         world.Add(9UL, EntityKind.Monster, "Foe", Vector2.Zero, MonsterWithAnEliteSheet(world).ArchetypeId);
         SheetForecast forecast = new();
         _ = _library.TryLoad(VfxClipId.BubbleBurstLarge, pixelArt: true, out _);
-        forecast.Ask(world, _library, pixelArt: true);
+        forecast.Ask(world, world, _library, pixelArt: true);
         await Eventually.UntilAsync(() => _library.LoadingCount == 0, "every sheet asked for is read", _library.Upload);
 
         AllocationResult result = AllocationProbe.Measure(200, 50, round =>
         {
             _library.Upload();
-            forecast.Ask(world, _library, pixelArt: true);
+            forecast.Ask(world, world, _library, pixelArt: true);
             _ = _library.TryGet(VfxClipId.BubbleBurstLarge, pixelArt: true, out SpriteVfxLibrary.LoadedClip? _);
         });
 

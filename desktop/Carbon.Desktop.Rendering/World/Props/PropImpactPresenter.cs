@@ -83,26 +83,31 @@ internal sealed class PropImpactPresenter
     public void UseArt(IVectorArtLibrary? art) => _colors.UseArt(art);
 
     /// <summary>Drains this frame's blows, shows those that reached contact and ages the marks of earlier ones.</summary>
-    /// <param name="combat">The hero's swing and the blows.</param>
+    /// <param name="combat">The hero's swing.</param>
+    /// <param name="events">The blows.</param>
+    /// <param name="built">What may stand where a blow landed.</param>
     /// <param name="terrain">The world struck.</param>
-    /// <param name="dt">Frame seconds.</param>
-    /// <param name="animTime">The renderer's clock.</param>
-    /// <param name="feel">ReduceMotion keeps a tree standing; Screen Shake off keeps the view still.</param>
-    /// <param name="low">Whether the Low preset leaves out what falls and flies.</param>
-    public void Update(IWorldReadModel combat, IWorldTerrainView terrain, float dt, float animTime, ImpactFeelOptions feel = default, bool low = false)
+    /// <param name="frame">The time, the clock and how much is shown.</param>
+    public void Update(
+        IWorldCombatView combat,
+        IWorldTerrainView terrain,
+        ICombatEventFeed events,
+        IWorldConstructionView built,
+        in PropFrame frame)
     {
         ArgumentNullException.ThrowIfNull(combat);
         ArgumentNullException.ThrowIfNull(terrain);
 
-        _feel = feel;
-        _low = low;
-        this.Age(dt);
-        _felling.Age(dt);
+        float animTime = frame.AnimTime;
+        _feel = frame.Feel;
+        _low = frame.Low;
+        this.Age(frame.Dt);
+        _felling.Age(frame.Dt);
         this.FollowSwing(combat);
         _drained.Clear();
-        combat.Events.DrainPropImpactEvents(_drained);
+        events.DrainPropImpactEvents(_drained);
         ActionState action = combat.Pose.Action;
-        StructureCatalog? structures = combat.StructureDefinitions;
+        StructureCatalog? structures = built.StructureDefinitions;
         for (int i = 0; i < _drained.Count; i++)
         {
             PropImpactEvent impact = BuiltOf(_drained[i], structures);

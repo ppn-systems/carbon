@@ -48,7 +48,7 @@ public sealed class WholePixelTests
         world.RemoteEntities.Returns(actors);
         world.LockedTargetNetworkId.Returns(1UL);
         CombatFeedbackTracker feedback = new();
-        feedback.Update(world, world, 0.016f, 0f, null);
+        feedback.Update(world, world, world.Events, 0.016f, 0f, null);
         CameraRig2D camera = new(new Camera2D(1280, 720), false);
         camera.SnapTo(new Vector2(0.37f, 0.61f));
         using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(Locale()), ui);

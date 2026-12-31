@@ -63,7 +63,7 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
     public void DrawGround(in WorldFrame frame, GeometryBatch batch, List<PointLight> lights)
     {
         this.Feel(in frame);
-        _moments.DrawGround(batch, frame.World, frame.Plain, lights, frame.Dt);
+        _moments.DrawGround(batch, frame.World, frame.World, frame.Plain, lights, frame.Dt);
         _ = _structureEffects.Refresh(frame.Chunks);
         MineMouths.Draw(batch, frame.Chunks, _structureEffects.GetSpan(StructureKind.CaveEntrance), art.Library, frame.View);
         _camps.Draw(
@@ -71,7 +71,7 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
             frame.Feel.ReduceMotion || frame.Plain);
         if (EffectLights.Allowed(frame.Plain, frame.Feel.ReduceFlashes))
         {
-            CastLights.Collect(lights, frame.World);
+            CastLights.Collect(lights, frame.World, frame.World);
             FireworkLights.Collect(lights, frame.World);
         }
     }

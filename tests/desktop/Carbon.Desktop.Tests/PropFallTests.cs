@@ -402,7 +402,7 @@ public sealed class PropFallTests
         public void Step(float dt, bool low = false)
         {
             _time += dt;
-            this.Presenter.Update(_model, _model, dt, _time, this.Feel, low);
+            this.Presenter.Update(_model, _model, _model.Events, _model, new PropFrame(dt, _time, this.Feel, low));
         }
     }
 

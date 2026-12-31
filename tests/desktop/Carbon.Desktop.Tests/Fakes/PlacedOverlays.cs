@@ -41,7 +41,7 @@ internal sealed class PlacedOverlays
         for (int i = 0; i < frames; i++)
         {
             _time += Frame;
-            _feedback.Update(_world, _world, Frame, _time, null);
+            _feedback.Update(_world, _world, _world.Events, Frame, _time, null);
             OverlayFrame frame = TestOverlay.Frame(_world, _feedback, this.Camera, _fonts, _time) with { Art = HeroArt.Library };
             _layout.Layout(in frame);
         }

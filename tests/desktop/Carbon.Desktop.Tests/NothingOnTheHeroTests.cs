@@ -132,7 +132,7 @@ public sealed class NothingOnTheHeroTests
             for (float passed = 0f; passed < seconds; passed += 0.1f)
             {
                 time += 0.1f;
-                feedback.Update(world, world, 0.1f, time, null);
+                feedback.Update(world, world, world.Events, 0.1f, time, null);
                 layout.Layout(TestOverlay.Frame(world, feedback, camera, fonts, time) with { Art = HeroArt.Library, RealmTitles = true });
             }
 
@@ -170,7 +170,7 @@ public sealed class NothingOnTheHeroTests
         camera.SnapTo(hero);
         camera.Camera.Zoom = zoom;
         CombatFeedbackTracker feedback = new();
-        feedback.Update(world, world, 0.1f, 0f, foe);
+        feedback.Update(world, world, world.Events, 0.1f, 0f, foe);
         OverlayLayout layout = new(new LootLabelLayout(new LootDropTracker()));
         OverlayFrame frame = TestOverlay.Frame(world, feedback, camera, fonts) with
         {
@@ -212,7 +212,7 @@ public sealed class NothingOnTheHeroTests
         void Frame(Vector2? pointer, float seconds)
         {
             time += seconds;
-            feedback.Update(world, world, seconds, time, pointer);
+            feedback.Update(world, world, world.Events, seconds, time, pointer);
             layout.Layout(TestOverlay.Frame(world, feedback, camera, fonts, time) with { Art = HeroArt.Library });
         }
 
@@ -254,7 +254,7 @@ public sealed class NothingOnTheHeroTests
         camera.SnapTo(hero);
         camera.Camera.Zoom = zoom;
         CombatFeedbackTracker feedback = new();
-        feedback.Update(world, world, 0.1f, 0f, foe);
+        feedback.Update(world, world, world.Events, 0.1f, 0f, foe);
         OverlayLayout layout = new(new LootLabelLayout(new LootDropTracker()));
         OverlayFrame frame = TestOverlay.Frame(world, feedback, camera, fonts) with { Art = HeroArt.Library };
         layout.Layout(in frame);

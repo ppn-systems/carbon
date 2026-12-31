@@ -91,17 +91,10 @@ desktop/Carbon.Desktop.Rendering/Composition/GroundSky.cs
 desktop/Carbon.Desktop.Rendering/Composition/LandAir.cs
 desktop/Carbon.Desktop.Rendering/Composition/Passes/FrameClocks.cs
 desktop/Carbon.Desktop.Rendering/Composition/Passes/FrameComposer.cs
-desktop/Carbon.Desktop.Rendering/Composition/Passes/SpriteVfxPass.cs
 desktop/Carbon.Desktop.Rendering/Composition/Passes/StrikeClock.cs
 desktop/Carbon.Desktop.Rendering/Composition/Passes/WeatherPass.cs
 desktop/Carbon.Desktop.Rendering/Composition/WorldEffectsPass.cs
 desktop/Carbon.Desktop.Rendering/Composition/WorldSceneRenderer.cs
-desktop/Carbon.Desktop.Rendering/Effects/Moments/MomentEffects.cs
-desktop/Carbon.Desktop.Rendering/Effects/Sheets/SheetForecast.cs
-desktop/Carbon.Desktop.Rendering/Effects/Sheets/SpriteVfxLayer.cs
-desktop/Carbon.Desktop.Rendering/Effects/Skills/CastLights.cs
-desktop/Carbon.Desktop.Rendering/Feedback/CombatFeedbackTracker.cs
-desktop/Carbon.Desktop.Rendering/Feedback/NumbersAndImpacts/ImpactPresenter.cs
 desktop/Carbon.Desktop.Rendering/Overlays/BaitSignRenderer.cs
 desktop/Carbon.Desktop.Rendering/Overlays/CatchPlateRenderer.cs
 desktop/Carbon.Desktop.Rendering/Overlays/FigureCrown.cs
@@ -140,7 +133,6 @@ desktop/Carbon.Desktop.Rendering/World/FireworkLights.cs
 desktop/Carbon.Desktop.Rendering/World/Flight/FlightPassenger.cs
 desktop/Carbon.Desktop.Rendering/World/Flight/FlightRequest.cs
 desktop/Carbon.Desktop.Rendering/World/Frame/WorldFrame.cs
-desktop/Carbon.Desktop.Rendering/World/Props/PropImpactPresenter.cs
 desktop/Carbon.Desktop.Rendering/World/Structures/Lighting/JourneyStage.cs
 desktop/Carbon.Desktop.Rendering/World/Structures/PlacementGhostRenderer.cs
 desktop/Carbon.Desktop.Rendering/World/Structures/PlacementPreview.cs

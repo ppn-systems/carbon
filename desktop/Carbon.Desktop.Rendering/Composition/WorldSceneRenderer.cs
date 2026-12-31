@@ -338,7 +338,7 @@ public sealed class WorldSceneRenderer : IDisposable
         this.EnsureWorldBound(world);
         _lights.Clear();
         _clocks.Advance(world, chunks, cameraRig, in step, aim.Position, _feel);
-        _vfx.Update(world, step.Dt);
+        _vfx.Update(world, world, world.Events, step.Dt);
         FrameSettings settings = new(_feel, _preset, this.PixelArtMode, this.PixelScaleChoice, this.PreviewDowned, this.ShowDebugOverlay);
         WorldFrame frame = _composer.Compose(_geometryBatch, world, chunks, cameraRig, in step, in settings);
         _vfx.Present(frame.Feel.ReduceFlashes, frame.ArtPixel);

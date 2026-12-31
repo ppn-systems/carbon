@@ -102,5 +102,5 @@ public sealed class CasterWarningTests : IAsyncDisposable
         _layer.ActiveCount.Should().Be(0);
     }
 
-    private void Frame(float seconds) => _layer.Update(_session, _library, seconds);
+    private void Frame(float seconds) => _layer.Update(_session, _session.Events, _library, seconds);
 }

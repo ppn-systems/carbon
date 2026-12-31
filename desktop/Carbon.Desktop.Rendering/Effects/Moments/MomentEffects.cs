@@ -32,12 +32,12 @@ internal sealed class MomentEffects
     private bool _low;
 
     /// <summary>Ages the moments, paints what lies under the figures and adds the lights.</summary>
-    public void DrawGround(GeometryBatch batch, IWorldReadModel world, bool low, List<PointLight> lights, float frameDt)
+    public void DrawGround(GeometryBatch batch, IWorldTerrainView terrain, IWorldCombatView combat, bool low, List<PointLight> lights, float frameDt)
     {
         ArgumentNullException.ThrowIfNull(batch);
         _low = low;
-        PowerRealmConfig? realms = world.Progression?.Current?.PowerRealms;
-        this.Watch(world, realms, frameDt);
+        PowerRealmConfig? realms = combat.Progression?.Current?.PowerRealms;
+        this.Watch(terrain, combat, realms, frameDt);
         for (int i = 0; i < this.Breakthroughs.Count; i++)
         {
             (float age, Vector2 position, ColorRgba accent) = this.Breakthroughs[i];
@@ -64,7 +64,7 @@ internal sealed class MomentEffects
         }
     }
 
-    private void Watch(IWorldReadModel world, PowerRealmConfig? realms, float frameDt)
+    private void Watch(IWorldTerrainView terrain, IWorldCombatView combat, PowerRealmConfig? realms, float frameDt)
     {
         BreakthroughWatch watch = this.Breakthroughs;
         watch.Age(frameDt);
@@ -73,8 +73,8 @@ internal sealed class MomentEffects
             return;
         }
 
-        watch.See(BreakthroughWatch.Hero, world.LocalPlayerPower, world.LocalPlayerInterpolatedPosition, realms);
-        IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
+        watch.See(BreakthroughWatch.Hero, combat.LocalPlayerPower, terrain.LocalPlayerInterpolatedPosition, realms);
+        IReadOnlyList<RemoteEntityView> remotes = terrain.RemoteEntities;
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView other = remotes[i];

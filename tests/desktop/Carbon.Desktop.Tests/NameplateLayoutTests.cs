@@ -127,7 +127,7 @@ public sealed class NameplateLayoutTests
         world.LockedTargetNetworkId.Returns(locked);
         more?.Invoke(world);
         CombatFeedbackTracker feedback = new();
-        feedback.Update(world, world, 0.016f, 0f, pointer);
+        feedback.Update(world, world, world.Events, 0.016f, 0f, pointer);
         CameraRig2D camera = new(new Camera2D(1280, 720), false);
         camera.SnapTo(Vector2.Zero);
         OverlayLayout layout = new(new LootLabelLayout(new LootDropTracker()));

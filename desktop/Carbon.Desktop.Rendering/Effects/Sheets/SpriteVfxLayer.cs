@@ -37,10 +37,10 @@ internal sealed class SpriteVfxLayer
     /// <summary>Gets or sets the audio sink told about every VFX request (ADR-057), or <see langword="null"/>.</summary>
     public IWorldSoundSink? SoundSink { get; set; }
 
-    public void Update(IWorldReadModel world, SpriteVfxLibrary library, float frameDt)
+    public void Update(IWorldTerrainView terrain, ICombatEventFeed events, SpriteVfxLibrary library, float frameDt)
     {
         _drainScratch.Clear();
-        world.Events.DrainVfxEvents(_drainScratch);
+        events.DrainVfxEvents(_drainScratch);
 
         for (int i = 0; i < _drainScratch.Count; i++)
         {
@@ -92,7 +92,7 @@ internal sealed class SpriteVfxLayer
             _instances[_count++] = added;
         }
 
-        IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
+        IReadOnlyList<RemoteEntityView> remotes = terrain.RemoteEntities;
 
         for (int i = _count - 1; i >= 0; i--)
         {

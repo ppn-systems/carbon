@@ -85,19 +85,21 @@ public sealed class ImpactPresenter
     public bool IsFrozen => _hitStopRemaining > 0f;
 
     /// <summary>
-    /// Drains new hits from <paramref name="world"/>, presents those that reached contact, and advances flashes, shake and
-    /// hit-stop. Reads the world only: it cannot delay input or the simulation.
+    /// Drains new hits from <paramref name="events"/>, presents those that reached contact, and advances flashes, shake and
+    /// hit-stop. Reads the session only: it cannot delay input or the simulation.
     /// </summary>
-    /// <param name="world">Combat read model.</param>
+    /// <param name="combat">The local swing.</param>
+    /// <param name="events">The confirmed hits.</param>
     /// <param name="dt">Frame seconds.</param>
     /// <param name="options">Impact settings.</param>
     /// <param name="particles">Particle sink for impact bursts, or <see langword="null"/>.</param>
-    public void Update(IWorldReadModel world, float dt, ImpactFeelOptions options, IImpactParticleSink? particles = null)
+    public void Update(IWorldCombatView combat, ICombatEventFeed events, float dt, ImpactFeelOptions options, IImpactParticleSink? particles = null)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(events);
         _scratch.Clear();
-        world.Events.DrainStrikeImpactEvents(_scratch);
-        this.Step(world.Pose.Action, world.Pose.AimDirection, CollectionsMarshal.AsSpan(_scratch), dt, options, particles);
+        events.DrainStrikeImpactEvents(_scratch);
+        this.Step(combat.Pose.Action, combat.Pose.AimDirection, CollectionsMarshal.AsSpan(_scratch), dt, options, particles);
     }
 
     /// <summary>
