@@ -95,13 +95,13 @@ public sealed class CraftingInputRecordTests : CraftingRecordTestBase
         Vector2 point = default;
         for (int i = 0; i < 60 && point != plus; i++)
         {
-            this.Stage.Hud.Input.MoveFocus(this.Stage.World, backwards: false, 1280, 720);
-            _ = this.Stage.Hud.Input.TryGetFocusPoint(this.Stage.World, 1280, 720, out point);
+            this.Stage.Hud.Input.MoveFocus(this.Stage.World.Death, backwards: false, 1280, 720);
+            _ = this.Stage.Hud.Input.TryGetFocusPoint(this.Stage.World.Death, 1280, 720, out point);
         }
 
         for (int enter = 0; enter < 2; enter++)
         {
-            this.Stage.Hud.Input.TryGetFocusPoint(this.Stage.World, 1280, 720, out point).Should().BeTrue($"the ring is still there for Enter {enter + 1}");
+            this.Stage.Hud.Input.TryGetFocusPoint(this.Stage.World.Death, 1280, 720, out point).Should().BeTrue($"the ring is still there for Enter {enter + 1}");
             point.Should().Be(plus);
             _ = this.Tab.HandlePointer(Pointer(point, 1280, 720));
         }

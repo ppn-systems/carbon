@@ -109,10 +109,10 @@ public sealed class DeathScreenElement : HudElementView
     public RectangleF GetReviveInPlaceButtonRect(int viewportWidth, int viewportHeight) =>
         this.MapCanvasRectToWindow(DeathWindowLayout.ReviveHere, viewportWidth, viewportHeight);
 
-    internal static void CollectFocus(HudFocusTargets targets, IWorldEconomyView economy, IDeathSession deathFeature, int width, int height)
+    internal void CollectFocus(HudFocusTargets targets, IDeathSession deathFeature, int width, int height)
     {
         targets.Add(DeathWindowLayout.Respawn(width, height));
-        if (deathFeature.View is DeathView death && (death.IsFinal || death.AffordsRevival(economy.LocalPlayerDiamonds)))
+        if (deathFeature.View is DeathView death && (death.IsFinal || death.AffordsRevival(_economy.LocalPlayerDiamonds)))
         {
             targets.Add(DeathWindowLayout.ReviveHere(width, height));
         }

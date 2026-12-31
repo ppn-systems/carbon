@@ -105,7 +105,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         _fake.Inner.Auction.Returns(_auction);
         _fake.Inner.PlayerTrade.Returns(_playerTrade);
         _hud = new HudOverlayRenderer(_fake, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
-        _router = new GameplayHotkeyRouter(_fake, _fake, _hud, _state);
+        _router = new GameplayHotkeyRouter(_fake, _fake.Pets, _fake, _hud, _state);
     }
 
     public static TheoryData<string> Windows()
@@ -445,7 +445,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         RectangleF close = UiWindowFrame.CloseRect(PlayerModalTabs.WindowRect(in layout), layout.Scale);
 
         // Backwards from nothing lands on the last control, which is the close button.
-        _hud.Input.MoveFocus(_fake, backwards: true, Width, Height);
+        _hud.Input.MoveFocus(_fake.Death, backwards: true, Width, Height);
 
         _hud.Input.FocusedRect.Should().Be(close);
     }
@@ -492,12 +492,12 @@ public sealed class WindowKeyboardContractTests : IDisposable
     }
 
     private DesktopInputFrame Apply(in DesktopInputFrame input) =>
-        _keyboard.Apply(in input, _fake, _hud, _state, Width, Height);
+        _keyboard.Apply(in input, _fake.Death, _hud, _state, Width, Height);
 
     private Vector2 Focus(bool backwards)
     {
-        _hud.Input.MoveFocus(_fake, backwards, Width, Height);
-        _hud.Input.TryGetFocusPoint(_fake, Width, Height, out Vector2 point).Should().BeTrue();
+        _hud.Input.MoveFocus(_fake.Death, backwards, Width, Height);
+        _hud.Input.TryGetFocusPoint(_fake.Death, Width, Height, out Vector2 point).Should().BeTrue();
         return point;
     }
 

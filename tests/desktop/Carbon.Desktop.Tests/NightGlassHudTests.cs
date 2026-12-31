@@ -58,8 +58,8 @@ public sealed class NightGlassHudTests
         hud.OpenSettings(page);
         IWorldSession session = QuietWorld.For<IWorldSession>();
 
-        hud.Input.MoveFocus(session, backwards: true, 1280, 720);
-        hud.Input.TryGetFocusPoint(session, 1280, 720, out Vector2 cross).Should().BeTrue();
+        hud.Input.MoveFocus(session.Death, backwards: true, 1280, 720);
+        hud.Input.TryGetFocusPoint(session.Death, 1280, 720, out Vector2 cross).Should().BeTrue();
 
         new RectangleF(ox, oy, width, height).Contains(cross).Should().BeTrue("the last control is the close cross");
         cross.X.Should().BeGreaterThan(ox + width - 48f);

@@ -113,7 +113,7 @@ public sealed class SkillMasterWindowTests
         hud.Input.DeliverInput(in press);
         IWorldSession session = QuietWorld.For<IWorldSession>();
         GameplayHotkeyRouter router = new(
-            session, session, hud, state);
+            session, session.Pets, session, hud, state);
         DesktopInputFrame escape = default(DesktopInputFrame) with { EscapePressed = true };
 
         router.RouteEscape(in escape);

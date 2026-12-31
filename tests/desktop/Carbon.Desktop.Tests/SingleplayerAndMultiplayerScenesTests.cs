@@ -458,7 +458,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
     {
         HudUiState state = new() { IsOwnWorld = true };
         using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Carbon.Desktop.VectorArt.VectorArtLibrary.LoadOrDefault(), state, _flow.Stage.Ui);
-        GameplayHotkeyRouter router = new(_session, _session, hud, state);
+        GameplayHotkeyRouter router = new(_session, _session.Pets, _session, hud, state);
 
         DesktopInputFrame frame = new() { ToggleSocialPressed = true };
         router.RouteToggles(in frame);
