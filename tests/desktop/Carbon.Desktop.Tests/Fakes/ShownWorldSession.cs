@@ -130,7 +130,7 @@ internal sealed class ShownWorldSession(IWorldReadModel shown) : IWorldSession
     global::Carbon.Desktop.Abstractions.World.Activities.ICodexSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.Codex => _shown.Codex;
     global::Carbon.Desktop.Abstractions.World.Activities.Runs.IBountySession global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.Bounties => _shown.Bounties;
     global::Carbon.Desktop.Abstractions.World.Activities.IAchievementSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.Achievements => _shown.Achievements;
-    global::System.String global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.GetGuildTag(global::System.String playerName) => _shown.GetGuildTag(playerName);
+    global::System.String global::Carbon.Desktop.Abstractions.World.Ports.IGuildTagLookup.GetGuildTag(global::System.String playerName) => _shown.GetGuildTag(playerName);
     global::Carbon.Maps.Streaming.ChunkWorld2D global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.ChunkWorld => _shown.ChunkWorld;
     global::Carbon.Simulation.World.WorldSimulation global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.Simulation => _shown.Simulation;
     global::System.Numerics.Vector2 global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.LocalPlayerInterpolatedPosition => _shown.LocalPlayerInterpolatedPosition;
