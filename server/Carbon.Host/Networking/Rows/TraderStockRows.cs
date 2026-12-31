@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Environment;
 using Carbon.Contracts.Items.Traders;
 using Nalix.Abstractions;
 

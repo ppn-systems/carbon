@@ -4,28 +4,24 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Items.Forge.S2C;
-using Carbon.Handlers.Items;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Economy.Enhancement;
+using Carbon.Handlers.Items.Forge;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Items.Enhancement;
+using Carbon.Progression.Achievements;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Xunit;
-using Carbon.Items.Enhancement;
-using Carbon.Economy.Enhancement;
-using Carbon.Progression.Achievements;
 
 namespace Carbon.Host.Tests;
 
@@ -275,22 +271,22 @@ public sealed class ForgeEnhancementWorldTests
     private sealed class WorldFixture : IDisposable
     {
         private readonly string _dbPath;
-        private readonly SqliteConnectionFactory _factory;
-        private readonly SqlAccountStore _accounts;
+        private readonly CarbonDatabase _factory;
+        private readonly AccountStore _accounts;
         private readonly Guid _accountId = Guid.NewGuid();
 
-        private WorldFixture(string dbPath, SqliteConnectionFactory factory, GameEconomy economy, ulong secret)
+        private WorldFixture(string dbPath, CarbonDatabase factory, GameEconomy economy, ulong secret)
         {
             _dbPath = dbPath;
             _factory = factory;
-            _accounts = new SqlAccountStore(new SqliteDatabase(factory));
+            _accounts = factory.Accounts;
             this.Economy = economy;
-            this.Characters = new SqlCharacterStore(new SqliteDatabase(factory));
+            this.Characters = factory.Characters;
             this.World = TestWorld.Create(this.Sink, d => d with
             {
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
+                ChunkDeltaStore = factory.ChunkDeltas,
                 CharacterStore = this.Characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: this.Characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
+                WorldRows = factory.WorldRows,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(secret),
             });
@@ -298,7 +294,7 @@ public sealed class ForgeEnhancementWorldTests
 
         public GameEconomy Economy { get; }
 
-        public SqlCharacterStore Characters { get; }
+        public CharacterStore Characters { get; }
 
         public RecordingOutboundSink Sink { get; } = new();
 
@@ -307,8 +303,7 @@ public sealed class ForgeEnhancementWorldTests
         public static async Task<WorldFixture> CreateAsync(ulong secret = 1337UL)
         {
             string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-forge-test-{Guid.NewGuid():N}.db");
-            SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             WorldFixture fixture = new(dbPath, factory, economy, secret);
             await fixture.World.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -359,7 +354,6 @@ public sealed class ForgeEnhancementWorldTests
         public void Dispose()
         {
             _factory.Dispose();
-            SqliteConnection.ClearAllPools();
             if (File.Exists(_dbPath))
             {
                 File.Delete(_dbPath);

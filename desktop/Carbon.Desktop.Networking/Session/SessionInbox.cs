@@ -1,10 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.World;
+using Carbon.Desktop.Networking.World.Building;
+using Carbon.Desktop.Networking.World.Chunks;
+using Carbon.Desktop.Networking.World.Lifecycle;
 using Carbon.Maps.Streaming;
-using System;
 
 namespace Carbon.Desktop.Networking.Session;
 

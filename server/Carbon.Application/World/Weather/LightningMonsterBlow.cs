@@ -2,9 +2,9 @@
 
 using System;
 using System.Numerics;
-using Carbon.Application.World.Combat;
+using Carbon.Application.World.Combat.Kills;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Treasure;
+using Carbon.Application.World.Treasure.Hunts;
 using Carbon.Application.World.WorldBoss;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
@@ -34,7 +34,7 @@ internal sealed class LightningMonsterBlow(
         float floor = treasureGuards.IsGuardLocked(target) ? MathF.Min(1f, hp.Current) : 0f;
         float left = MathF.Max(floor, hp.Current - damage);
         simulation.Entities.SetHealth(target, new HealthComponent(left, hp.Max));
-        simulation.MarkDirty(target, Carbon.Simulation.Networking.EntityDirtyMask.Health);
+        simulation.MarkDirty(target, Simulation.Networking.EntityDirtyMask.Health);
         announcer.QueueCombatHit(at, 0UL, monster.NetworkId, hp.Current - left, left, false, left <= 0f);
         if (left <= 0f)
         {

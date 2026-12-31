@@ -4,9 +4,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using Carbon.Contracts.Items.Forge;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
+using Carbon.Contracts.Items.Forge;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -14,7 +15,6 @@ using Carbon.Items.Repair;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
 
 namespace Carbon.Desktop.Tests;
 

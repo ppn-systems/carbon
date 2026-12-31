@@ -9,6 +9,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Desktop.Abstractions.Singleplayer.Storage;
 using Carbon.Desktop.Networking.Singleplayer;
 using Carbon.Host.Lifecycle;
 using Carbon.Testing;
@@ -40,13 +41,14 @@ public sealed class LocalWorldBackupTests : IDisposable
 
         byte[] dbBytes = [1, 2, 3, 4, 5, 6, 7, 8];
         byte[] walBytes = [9, 10, 11, 12, 13, 14, 15, 16];
-        File.WriteAllBytes(world.DatabasePath, dbBytes);
-        File.WriteAllBytes(world.DatabasePath + "-wal", walBytes);
-        File.WriteAllBytes(world.DatabasePath + "-shm", [99]);
+        _ = Directory.CreateDirectory(world.DatabaseDirectory);
+        File.WriteAllBytes(Path.Combine(world.DatabaseDirectory, "snap_000001.dat"), dbBytes);
+        File.WriteAllBytes(Path.Combine(world.DatabaseDirectory, "wal_000001.log"), walBytes);
+        File.WriteAllBytes(Path.Combine(world.DatabaseDirectory, "pending.tmp"), [99]);
         File.WriteAllText(Path.Combine(world.WorldDirectory, LocalHostShutdown.OutputFileName), "old log");
         string serverBackupDir = Path.Combine(world.WorldDirectory, "backups");
         _ = Directory.CreateDirectory(serverBackupDir);
-        File.WriteAllBytes(Path.Combine(serverBackupDir, "server.db"), [77]);
+        File.WriteAllBytes(Path.Combine(serverBackupDir, "server.snap"), [77]);
 
         LocalWorldBackup backup = new(clock);
         string archivePath = backup.Write(world, automatic: false);
@@ -67,9 +69,9 @@ public sealed class LocalWorldBackupTests : IDisposable
         restored.Name.Should().Be("Keep World");
         restored.Seed.Should().Be(42UL);
 
-        File.ReadAllBytes(restored.DatabasePath).Should().Equal(dbBytes);
-        File.ReadAllBytes(restored.DatabasePath + "-wal").Should().Equal(walBytes);
-        File.Exists(restored.DatabasePath + "-shm").Should().BeFalse();
+        File.ReadAllBytes(Path.Combine(restored.DatabaseDirectory, "snap_000001.dat")).Should().Equal(dbBytes);
+        File.ReadAllBytes(Path.Combine(restored.DatabaseDirectory, "wal_000001.log")).Should().Equal(walBytes);
+        File.Exists(Path.Combine(restored.DatabaseDirectory, "pending.tmp")).Should().BeFalse();
         File.Exists(Path.Combine(restored.WorldDirectory, LocalHostShutdown.OutputFileName)).Should().BeFalse();
         Directory.Exists(Path.Combine(restored.WorldDirectory, "backups")).Should().BeFalse();
     }
@@ -80,9 +82,10 @@ public sealed class LocalWorldBackupTests : IDisposable
         string worldsDir = Path.Combine(_root, "worlds");
         FileLocalWorldStore store = new(worldsDir);
         LocalWorldEntry world = store.Create("Locked World", 7UL);
-        File.WriteAllBytes(world.DatabasePath, [1, 2, 3]);
+        _ = Directory.CreateDirectory(world.DatabaseDirectory);
+        File.WriteAllBytes(Path.Combine(world.DatabaseDirectory, "snap_000001.dat"), [1, 2, 3]);
 
-        using FileStream lockFile = new(world.DatabasePath + ".lock", FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
+        using FileStream lockFile = new(Path.Combine(world.WorldDirectory, "world.lock"), FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
         LocalWorldBackup backup = new();
 
         Action act = () => backup.Write(world, automatic: false);
@@ -101,9 +104,11 @@ public sealed class LocalWorldBackupTests : IDisposable
         string worldsDir = Path.Combine(_root, "worlds");
         FileLocalWorldStore store = new(worldsDir);
         LocalWorldEntry world = store.Create("Broken Copy", 9UL);
-        File.WriteAllBytes(world.DatabasePath, [1, 2, 3]);
+        string snapPath = Path.Combine(world.DatabaseDirectory, "snap_000001.dat");
+        _ = Directory.CreateDirectory(world.DatabaseDirectory);
+        File.WriteAllBytes(snapPath, [1, 2, 3]);
 
-        using FileStream exclusiveDb = new(world.DatabasePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        using FileStream exclusiveDb = new(snapPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
         LocalWorldBackup backup = new();
 
         Action act = () => backup.Write(world, automatic: false);
@@ -120,7 +125,8 @@ public sealed class LocalWorldBackupTests : IDisposable
         string worldsDir = Path.Combine(_root, "worlds");
         FileLocalWorldStore store = new(worldsDir, clock);
         LocalWorldEntry world = store.Create("Keep Five", 11UL);
-        File.WriteAllBytes(world.DatabasePath, [1, 2, 3]);
+        _ = Directory.CreateDirectory(world.DatabaseDirectory);
+        File.WriteAllBytes(Path.Combine(world.DatabaseDirectory, "snap_000001.dat"), [1, 2, 3]);
 
         LocalWorldBackup backup = new(clock);
         string manual = backup.Write(world, automatic: false);
@@ -153,7 +159,8 @@ public sealed class LocalWorldBackupTests : IDisposable
         string worldsDir = Path.Combine(_root, "worlds");
         FileLocalWorldStore store = new(worldsDir, clock);
         LocalWorldEntry world = store.Create("Leave Menu", 21UL);
-        File.WriteAllBytes(world.DatabasePath, [1, 2, 3]);
+        _ = Directory.CreateDirectory(world.DatabaseDirectory);
+        File.WriteAllBytes(Path.Combine(world.DatabaseDirectory, "snap_000001.dat"), [1, 2, 3]);
 
         await using LocalWorld host = this.Running(world, exitCode: 0, clock);
         LocalWorldStop stop = await host.StopAsync().ConfigureAwait(true);
@@ -174,7 +181,8 @@ public sealed class LocalWorldBackupTests : IDisposable
         string worldsDir = Path.Combine(_root, "worlds");
         FileLocalWorldStore store = new(worldsDir, clock);
         LocalWorldEntry world = store.Create("Close App", 22UL);
-        File.WriteAllBytes(world.DatabasePath, [1, 2, 3]);
+        _ = Directory.CreateDirectory(world.DatabaseDirectory);
+        File.WriteAllBytes(Path.Combine(world.DatabaseDirectory, "snap_000001.dat"), [1, 2, 3]);
 
         LocalWorld host = this.Running(world, exitCode: 0, clock);
         await host.DisposeAsync().ConfigureAwait(true);
@@ -194,7 +202,8 @@ public sealed class LocalWorldBackupTests : IDisposable
         string worldsDir = Path.Combine(_root, "worlds");
         FileLocalWorldStore store = new(worldsDir, clock);
         LocalWorldEntry world = store.Create("Unsaved World", 23UL);
-        File.WriteAllBytes(world.DatabasePath, [1, 2, 3]);
+        _ = Directory.CreateDirectory(world.DatabaseDirectory);
+        File.WriteAllBytes(Path.Combine(world.DatabaseDirectory, "snap_000001.dat"), [1, 2, 3]);
 
         LocalWorldBackup backup = new(clock);
         string existing = backup.Write(world, automatic: true);

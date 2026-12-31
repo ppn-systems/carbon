@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using Carbon.Infrastructure.Configuration;
 using FluentAssertions;
 using Xunit;
 
@@ -15,9 +14,7 @@ public sealed class LaunchWordsTests
     private const string Secret = "0123456789abcdef";
 
     [Theory]
-    [InlineData("CARBON_DB_PROVIDER", " Postgres ", "Provider", "Postgres")]
-    [InlineData("CARBON_DB_PROVIDER", "SQLITE", "Provider", "Sqlite")]
-    [InlineData("CARBON_DB_CONNECTION", "Data Source=a.db", "Connection", "Data Source=a.db")]
+    [InlineData("CARBON_DB_DIR", " /srv/db ", "DatabaseDirectory", "/srv/db")]
     [InlineData("CARBON_WORLD_SEED", "42", "Seed", "42")]
     [InlineData("CARBON_TICK_RATE", "30", "Seed", "1337")]
     [InlineData("CARBON_TCP_PORT", "59001", "TcpPort", "59001")]
@@ -45,7 +42,7 @@ public sealed class LaunchWordsTests
     [InlineData("CARBON_OWNER_ACCOUNTS", " alice, bob ", "Owners", "alice, bob")]
     public void Variable_SetRightly_IsTaken(string variable, string value, string setting, string expected)
     {
-        Dictionary<string, string> env = new() { ["CARBON_DB_CONNECTION"] = "Host=db", [variable] = value };
+        Dictionary<string, string> env = new() { ["CARBON_DB_DIR"] = "carbon_db", [variable] = value };
 
         Read(env.GetValueOrDefault, setting).Should().Be(expected);
     }
@@ -112,8 +109,7 @@ public sealed class LaunchWordsTests
         ServerLaunch launch = LaunchReader.Read(new HostRuntimeOptions(), env, args);
         object? value = setting switch
         {
-            "Provider" => launch.Database.Provider,
-            "Connection" => launch.Database.ConnectionString,
+            "DatabaseDirectory" => launch.Database.Directory,
             "Seed" => launch.WorldSeed,
             "TcpPort" => launch.Listeners.TcpPort,
             "UdpPort" => launch.Listeners.UdpPort,

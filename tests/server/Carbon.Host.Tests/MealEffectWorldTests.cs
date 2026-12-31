@@ -5,11 +5,10 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Survival.Config;
@@ -32,8 +31,8 @@ public sealed class MealEffectWorldTests
     [InlineData("spiced_hunter_roast", 2)]
     public async Task FinishedMeal_GrantsItsEffectAndCleanses(string food, int level)
     {
-        using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         StatusRecordingSink sink = new();
         string configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
         NeedsConfig needs = NeedsConfig.LoadFromJson(await File.ReadAllTextAsync(Path.Combine(configDir, "needs.json")).ConfigureAwait(true));
@@ -42,7 +41,7 @@ public sealed class MealEffectWorldTests
         {
             ChunkDeltaStore = stores.ChunkDeltas,
             CharacterStore = database.Characters,
-            WorldRows = new InMemoryWorldRowsStore(characters: database.Characters, chunks: stores.ChunkDeltas),
+            WorldRows = TestWorld.EphemeralDatabase.WorldRows,
             Economy = EconomyWhereTheMealCleansesADebuff(food),
             NeedsConfig = needs,
             FoodCatalog = foods,

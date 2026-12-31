@@ -2,6 +2,7 @@
 
 using System;
 using System.Threading.Tasks;
+using Carbon.Application.Social.State;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.Social;

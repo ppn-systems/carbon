@@ -9,6 +9,7 @@ using Carbon.Desktop.Hud.Social.Guild;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Ui.Skin.Elements;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;

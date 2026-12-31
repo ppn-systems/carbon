@@ -29,9 +29,9 @@ using Carbon.Contracts.Maps.Travel.C2S;
 using Carbon.Contracts.Social.Chat.C2S;
 using Carbon.Contracts.Social.Commands.C2S;
 using Carbon.Contracts.Social.Friends.C2S;
+using Carbon.Contracts.Social.Guilds.C2S;
 using Carbon.Contracts.Social.GuildVault.C2S;
 using Carbon.Contracts.Social.GuildWars.C2S;
-using Carbon.Contracts.Social.Guilds.C2S;
 using Carbon.Contracts.Social.Notices.C2S;
 using Carbon.Contracts.Social.Parties.C2S;
 

@@ -1,25 +1,27 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Character.Skills;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Carbon.Contracts.Entities.Growth;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Auction;
+using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Character.Attributes;
+using Carbon.Desktop.Hud.Character.Skills;
 using Carbon.Desktop.Hud.Codex;
-using Carbon.Desktop.Hud.Crafting;
-using Carbon.Desktop.Hud.LuckyWheel;
+using Carbon.Desktop.Hud.Crafting.Forge;
+using Carbon.Desktop.Hud.Economy.Auction;
+using Carbon.Desktop.Hud.Economy.LuckyWheel;
+using Carbon.Desktop.Hud.Economy.Storage;
+using Carbon.Desktop.Hud.Economy.Trade;
 using Carbon.Desktop.Hud.ItemCells;
-using Carbon.Desktop.Hud.Mail;
 using Carbon.Desktop.Hud.Social;
+using Carbon.Desktop.Hud.Social.Mail;
 using Carbon.Desktop.Hud.Social.Tabs;
-using Carbon.Desktop.Hud.Storage;
-using Carbon.Desktop.Hud.Trade;
+using Carbon.Desktop.Ui.Controls.Layout;
 using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Layout;
@@ -261,7 +263,6 @@ public sealed class PriceLineFitTests : IDisposable
         yield return (GameText.Get("mail.total"), cost, UiMetrics.CaptionScale);
 
         string gold = MaxGold.ToString("N0", CultureInfo.InvariantCulture);
-
 
         // The button says the price itself; the two spaces stand for the coin sign.
         float socket = ForgeAnvilLayout.GetForgeButtonRect(0f, 0f).Width - UiMetrics.Space2;

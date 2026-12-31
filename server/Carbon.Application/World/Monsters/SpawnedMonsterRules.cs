@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Defence;
-using Carbon.Application.World.Treasure;
+using Carbon.Application.World.Treasure.Hunts;
 using Carbon.Application.World.WorldBoss;
 using Carbon.Application.World.WorldChat;
 using Carbon.Contracts.Entities.Presence;

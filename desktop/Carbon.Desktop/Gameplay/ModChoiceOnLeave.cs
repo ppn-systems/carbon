@@ -4,6 +4,7 @@ using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Hud.Settings.Mods;
 using Carbon.Desktop.Menu.ModPacks;
 
 namespace Carbon.Desktop.Gameplay;

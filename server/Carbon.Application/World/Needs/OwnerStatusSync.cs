@@ -1,8 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Ports;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Replication.Messages.Combat;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Combat.Statuses;
 

@@ -2,19 +2,20 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Security;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.Security;
 using Carbon.Application.Chat;
 using Carbon.Application.Commands;
+using Carbon.Application.Commands.BuiltIn;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Sidecar;
 using Carbon.Contracts.Social.Commands;
-using Carbon.Host.Tests.Fakes;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -37,7 +38,8 @@ public sealed class PrivilegeEndsWithRoleTests
         RoleCatalog roles = RoleCatalog.CreateDefault();
         RoleCommandAuthorization authorization = new(roles);
         ConnectionRoleTracker tracker = new(authorization);
-        InMemoryAccountStore accounts = new();
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        AccountStore accounts = db.Accounts;
         AccountRecord account = new(Guid.NewGuid(), "Tester", "TESTER", new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, false, "gm");
         _ = await accounts.TryCreateAsync(account).ConfigureAwait(true);
         _ = tracker.RegisterSession(connection, account.Id, account.Username, account.RoleId);
@@ -54,7 +56,7 @@ public sealed class PrivilegeEndsWithRoleTests
             Authorization = authorization,
             RoleTracker = tracker,
             Accounts = accounts,
-            RememberTokens = new InMemoryRememberTokenStore(),
+            RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,
             Logger = NullLogger.Instance,
         });
 

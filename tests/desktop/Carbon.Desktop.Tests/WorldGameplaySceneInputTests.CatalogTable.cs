@@ -1,13 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Common.Characters;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Hud.Inventory.Catalog;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Items.Containers;
 using FluentAssertions;

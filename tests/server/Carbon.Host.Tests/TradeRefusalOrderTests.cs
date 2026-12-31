@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Combat.Duels;
 using System;
 using Carbon.Application.World.Duels;
 using Carbon.Application.World.PlayerTrade;
+using Carbon.Combat.Duels;
 using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Items.Exchange;
 using FluentAssertions;

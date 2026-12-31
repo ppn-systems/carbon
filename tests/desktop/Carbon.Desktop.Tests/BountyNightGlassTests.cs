@@ -2,9 +2,11 @@
 
 using System.Linq;
 using Carbon.Contracts.Adventures.Bounties;
-using Carbon.Desktop.Abstractions.World.Bounties;
-using Carbon.Desktop.Hud.Bounties;
-using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
+using Carbon.Desktop.Hud.Activities.Bounties;
+using Carbon.Desktop.Hud.Activities.Bounties.Rendering;
+using Carbon.Desktop.Ui.Skin.Elements;
+using Carbon.Desktop.Ui.Skin.Panels;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;

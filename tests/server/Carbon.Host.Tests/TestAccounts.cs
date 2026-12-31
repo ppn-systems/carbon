@@ -3,11 +3,13 @@
 using System;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Identity;
-using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Security;
-using Carbon.Abstractions.World;
-using Carbon.Application.Identity;
-using Carbon.Host.Composition;
+using Carbon.Abstractions.World.Lifecycle;
+using Carbon.Application.Identity.Characters;
+using Carbon.Application.Identity.Guests;
+using Carbon.Application.Identity.Passwords;
+using Carbon.Application.Identity.Security;
+using Carbon.Host.Composition.Accounts;
 using Carbon.Items.Catalog;
 using Carbon.Progression.Config;
 using Carbon.Progression.Races;
@@ -23,16 +25,17 @@ namespace Carbon.Host.Tests;
 /// </summary>
 internal sealed class TestAccounts : IDisposable
 {
-    private readonly IAccountStore _accounts;
+    private readonly CarbonDatabase? _ownedDatabase;
+    private readonly AccountStore _accounts;
     private readonly IPasswordHasher _hasher;
-    private readonly IRememberTokenStore _rememberTokens;
+    private readonly RememberTokenStore _rememberTokens;
 
     public TestAccounts(
-        IAccountStore? accounts = null,
-        ICharacterStore? characters = null,
+        AccountStore? accounts = null,
+        CharacterStore? characters = null,
         IPasswordHasher? hasher = null,
         TimeProvider? time = null,
-        IRememberTokenStore? rememberTokens = null,
+        RememberTokenStore? rememberTokens = null,
         WorldDoor? door = null,
         string? secret = null,
         int maxRegistrationsPerAddress = RegistrationLimits.DefaultPerAddress,
@@ -40,9 +43,15 @@ internal sealed class TestAccounts : IDisposable
         DebugStarterKit? debugKit = null,
         ILogger? logger = null)
     {
-        _accounts = accounts ?? Substitute.For<IAccountStore>();
+        if (accounts is null || characters is null || rememberTokens is null)
+        {
+            _ownedDatabase = CarbonDatabase.CreateInMemory();
+        }
+
+        _accounts = accounts ?? _ownedDatabase!.Accounts;
         _hasher = hasher ?? Substitute.For<IPasswordHasher>();
-        _rememberTokens = rememberTokens ?? new InMemoryRememberTokenStore();
+        _rememberTokens = rememberTokens ?? _ownedDatabase!.RememberTokens;
+        CharacterStore effectiveCharacters = characters ?? _ownedDatabase!.Characters;
         this.Door = door ?? WorldDoor.Public();
         this.Time = time ?? new ManualClock();
         this.Attempts = new LoginAttemptGate(new LoginRateLimiter(maxRegistrationsPerAddress), this.Time);
@@ -57,8 +66,8 @@ internal sealed class TestAccounts : IDisposable
         }
 
         this.Services = AccountServices.Create(
-            new AccountStores(_accounts, characters ?? Substitute.For<ICharacterStore>(), _rememberTokens),
-            new PasswordTools(_hasher, this.HashGate, this.Checker),
+            new AccountStores(_accounts, effectiveCharacters, _rememberTokens),
+            new PasswordServices(_hasher, this.HashGate, this.Checker),
             new SignInRules(this.Attempts, this.Door, secret, this.Doors, this.Kicked, this.Time),
             new NewCharacterContent(() => itemRules, () => progression, races, debugKit ?? DebugStarterKit.None),
             logger ?? NullLogger.Instance);
@@ -94,5 +103,9 @@ internal sealed class TestAccounts : IDisposable
         new(_accounts, _hasher, this.Checker, _rememberTokens, this.Attempts, this.HashGate, this.Kicked, disconnect, this.Time,
             logger ?? NullLogger.Instance, this.Door);
 
-    public void Dispose() => this.HashGate.Dispose();
+    public void Dispose()
+    {
+        this.HashGate.Dispose();
+        _ownedDatabase?.Dispose();
+    }
 }

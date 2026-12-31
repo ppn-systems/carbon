@@ -3,8 +3,8 @@
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Noise;
-using Carbon.Primitives.Hashing;
 using Carbon.Maps.Topography;
+using Carbon.Primitives.Hashing;
 
 namespace Carbon.Maps.Generators.Stages;
 

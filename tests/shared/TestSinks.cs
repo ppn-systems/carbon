@@ -3,10 +3,16 @@
 using System;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
-using Carbon.Abstractions.World;
-using Carbon.Abstractions.World.Commerce;
+using Carbon.Abstractions.World.Commerce.Trading;
 using Carbon.Abstractions.World.Sinks;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Sinks.Combat;
+using Carbon.Abstractions.World.Sinks.Economy;
+using Carbon.Abstractions.World.Sinks.Environment;
+using Carbon.Abstractions.World.Snapshots.Combat;
+using Carbon.Abstractions.World.Snapshots.Entities;
+using Carbon.Abstractions.World.Snapshots.Environment;
+using Carbon.Abstractions.World.Snapshots.Player;
+using Carbon.Abstractions.World.Travel;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Common;
@@ -156,7 +162,7 @@ internal class TestSinks :
 
     public virtual void SendTowerChangedEvent(ulong connectionId, in TowerStatusSnapshot status) => this.OnSend();
 
-    public virtual void SendWorldBossChangedEvent(ulong connectionId, in Carbon.Abstractions.World.Snapshots.WorldBossStatusSnapshot status) => this.OnSend();
+    public virtual void SendWorldBossChangedEvent(ulong connectionId, in Carbon.Abstractions.World.Snapshots.Combat.WorldBossStatusSnapshot status) => this.OnSend();
 
     public virtual void SendLightningWarningEvent(ulong connectionId, float x, float y, ulong strikeTick) => this.OnSend();
 
@@ -176,7 +182,7 @@ internal class TestSinks :
 
     public virtual void SendPlayerTradeInvitedEvent(ulong connectionId, in PlayerTradeInviteSnapshot invite) => this.OnSend();
 
-    public virtual void SendPetsChangedEvent(ulong connectionId, in Carbon.Abstractions.World.Snapshots.PetStatusSnapshot status) => this.OnSend();
+    public virtual void SendPetsChangedEvent(ulong connectionId, in Carbon.Abstractions.World.Snapshots.Entities.PetStatusSnapshot status) => this.OnSend();
 
     public virtual void SendDuelChangedEvent(ulong connectionId, in DuelStatusSnapshot status) => this.OnSend();
 

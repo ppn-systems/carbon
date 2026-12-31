@@ -36,8 +36,7 @@ public sealed partial class LocalWorldPauseHostTests : IDisposable
         LocalWorld world = new(new PathOptions());
         await using (world.ConfigureAwait(true))
         {
-            using Process host = this.Start(port, "--singleplayer");
-            _ = world.Adopt(host, _directory);
+            _ = world.Adopt(this.Start(port, "--singleplayer"), _directory);
             MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = port }, new PathOptions());
             await using (client.ConfigureAwait(true))
             {

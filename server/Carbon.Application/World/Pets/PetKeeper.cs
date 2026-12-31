@@ -2,6 +2,9 @@
 
 using System;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Pets;
+using Carbon.Application.World.Players.Ports;
+using Carbon.Application.World.Players.Steps;
 using Carbon.Contracts.Entities.Pets;
 using Carbon.Creatures.Pets;
 using Carbon.Maps.Hydrology;

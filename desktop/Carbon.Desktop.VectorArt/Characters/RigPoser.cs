@@ -5,7 +5,10 @@ using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
+using Carbon.Desktop.VectorArt.Characters.Equipment;
+using Carbon.Desktop.VectorArt.Compiled;
+using Carbon.Desktop.VectorArt.Rendering.Shapes;
 using Carbon.Graphics.Animation.Directions;
 
 namespace Carbon.Desktop.VectorArt.Characters;

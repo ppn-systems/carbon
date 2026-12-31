@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Desktop.Rendering.World.Terrain.Baking;
 using Carbon.Maps.Data;
 using Carbon.Testing;
 using FluentAssertions;

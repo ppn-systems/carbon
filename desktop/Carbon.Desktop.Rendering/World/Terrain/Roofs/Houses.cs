@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.World.Terrain.Roofs.Geometry;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs.Painters;
 using Carbon.Maps.Data;
 
 namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;

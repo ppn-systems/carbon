@@ -4,7 +4,10 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Core;
+using Carbon.Application.Chat.Notices;
+using Carbon.Application.Chat.RateLimiting;
+using Carbon.Application.Chat.Routing;
+using Carbon.Application.World.Core.Text;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Notices;
 

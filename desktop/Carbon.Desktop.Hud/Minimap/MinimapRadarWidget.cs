@@ -3,10 +3,12 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Parties;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Abstractions.World.Social;
+using Carbon.Desktop.Hud.Common.Frames;
+using Carbon.Desktop.Hud.Minimap.Exploration;
 using Carbon.Desktop.Hud.Minimap.Land;
+using Carbon.Desktop.Hud.Minimap.Markers;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
@@ -17,6 +19,7 @@ using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
+
 namespace Carbon.Desktop.Hud.Minimap;
 
 /// <summary>

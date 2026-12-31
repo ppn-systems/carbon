@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Cells;
-using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.Common.Mines;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;

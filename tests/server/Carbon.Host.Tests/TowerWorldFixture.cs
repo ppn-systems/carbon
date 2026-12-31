@@ -6,11 +6,11 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Application.World;
-using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Actors;
+using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Adventures.Towers;
 using Carbon.Contracts.Common;
@@ -45,9 +45,9 @@ internal sealed class TowerWorldFixture : IDisposable
 
     private ulong _nextConnection = 500UL;
 
-    public TowerWorldFixture(ITowerStore? store = null)
+    public TowerWorldFixture(TowerStore? store = null)
     {
-        this.Store = store ?? new InMemoryTowerStore();
+        this.Store = store ?? TestWorld.EphemeralDatabase.Tower;
         this.Sink = new RecordingOutboundSink();
         this.Directory = this.CreateDirectory();
         this.Directory.TryGetWorld("tower", out AuthoritativeWorld? tower).Should().BeTrue();
@@ -58,7 +58,7 @@ internal sealed class TowerWorldFixture : IDisposable
 
     public static GameEconomy Economy => s_economy.Value;
 
-    public ITowerStore Store { get; }
+    public TowerStore Store { get; }
 
     public ManualClock Time { get; } = new(new DateTimeOffset(2026, 12, 23, 12, 0, 0, TimeSpan.Zero));
 

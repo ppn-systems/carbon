@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication;
+using Carbon.Application.World.Replication.Visibility;
 using Carbon.Creatures;
 using Carbon.Simulation.World;
 

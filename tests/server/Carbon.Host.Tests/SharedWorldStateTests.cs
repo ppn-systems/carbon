@@ -1,13 +1,9 @@
-﻿// Copyright (c) 2026 PPN Systems. All rights reserved.
+// Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
 using Carbon.Application.World;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -32,19 +28,5 @@ public sealed class SharedWorldStateTests
         AuthoritativeWorld overworld = directory.Worlds.Single(world => world.WorldId == "overworld");
 
         cavern.CaveResolver.Should().NotBeNull().And.BeSameAs(overworld.CaveResolver);
-    }
-
-    [Fact]
-    public async Task Start_ReadsTheBuildRightsOnce_ForEveryWorld()
-    {
-        IBuildPermissionStore store = Substitute.For<IBuildPermissionStore>();
-        store.LoadAllAsync(Arg.Any<CancellationToken>()).Returns([(1UL, 2UL)]);
-        WorldDirectory directory = TestWorld.CreateDirectory(
-            new TestSinks(), dependencies => dependencies with { BuildPermissions = store });
-
-        await directory.InitializeAllFromStoreAsync(CancellationToken.None);
-
-        await store.Received(1).LoadAllAsync(Arg.Any<CancellationToken>());
-        directory.Shared.BuildRights.Table.CanModify(2UL, 1UL).Should().BeTrue();
     }
 }

@@ -1,13 +1,17 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Runtime.InteropServices;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Abstractions.World.Snapshots;
+using System.Runtime.InteropServices;
+using Carbon.Abstractions.World.Snapshots.Player;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Players.Gear;
+using Carbon.Application.World.Players.Ports;
+using Carbon.Application.World.Replication.Messages.Inventory;
+using Carbon.Application.World.Replication.Messages.Player;
+using Carbon.Application.World.Replication.Visibility;
 
 namespace Carbon.Application.World.Replication;
 

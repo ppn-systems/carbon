@@ -12,7 +12,7 @@ using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Abstractions.Discovery;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.Menu.Browsing;
+using Carbon.Desktop.Menu.Browsing.Servers;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Camera;

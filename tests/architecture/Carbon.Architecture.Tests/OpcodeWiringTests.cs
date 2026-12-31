@@ -12,7 +12,7 @@ using Carbon.Contracts.Identity;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Social;
-using Carbon.Handlers.Maps;
+using Carbon.Handlers.World.Player;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Nalix.Abstractions.Networking.Packets;

@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Creatures.Bounties;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -8,7 +7,7 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.AI.Threat;
-using Carbon.Abstractions.World.Commerce;
+using Carbon.Abstractions.World.Commerce.Trading;
 using Carbon.Application.Bounties;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Adventures.WorldBosses;
@@ -17,6 +16,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Social.Notices;
+using Carbon.Creatures.Bounties;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Progression.Achievements;

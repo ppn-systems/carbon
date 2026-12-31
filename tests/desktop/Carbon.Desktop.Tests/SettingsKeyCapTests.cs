@@ -1,9 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Input;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Hud.Settings.Pages;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching;

@@ -1,11 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Contracts.Items.Forge;
-using Carbon.Desktop.Hud.Crafting;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Hud.Crafting.Enhancing;
+using Carbon.Desktop.Hud.Crafting.Forge;
+using Carbon.Desktop.Hud.Economy.Repair;
 using Carbon.Desktop.Hud.ItemCells;
-using Carbon.Desktop.Hud.Repair;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;

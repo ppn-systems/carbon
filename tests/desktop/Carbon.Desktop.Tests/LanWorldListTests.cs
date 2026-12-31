@@ -6,7 +6,7 @@ using System.Linq;
 using System.Net;
 using Carbon.Contracts.Common.Discovery;
 using Carbon.Desktop.Abstractions.Discovery;
-using Carbon.Desktop.Networking.Discovery;
+using Carbon.Desktop.Networking.Singleplayer.Discovery;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

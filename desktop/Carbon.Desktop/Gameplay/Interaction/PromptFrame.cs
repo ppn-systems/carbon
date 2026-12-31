@@ -4,9 +4,8 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Maps.Travel;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.Farming;
-using Carbon.Desktop.Abstractions.World.Interaction;
-using Carbon.Desktop.Hud.Targeting;
+using Carbon.Desktop.Abstractions.World.Exploration;
+using Carbon.Desktop.Hud.Status.Targeting;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Gameplay.Interaction;

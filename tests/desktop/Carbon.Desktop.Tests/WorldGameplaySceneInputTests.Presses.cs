@@ -5,7 +5,7 @@ using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Input;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Windowing.Input;

@@ -229,7 +229,7 @@ public sealed partial class PacketResetCoverageTests
         string.Concat(Directory.GetFiles(
             Path.Combine(RepositoryRoot(), "server", "Carbon.Host", "Networking", "Sinks"),
             "*.cs",
-            SearchOption.TopDirectoryOnly)
+            SearchOption.AllDirectories)
             .Select(File.ReadAllText));
 
     private static string RepositoryRoot()

@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Application.World.Pets;
+using Carbon.Application.World.Pets.Taming;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Progression;
-using Carbon.Application.World.Treasure;
+using Carbon.Application.World.Treasure.Maps;
 using Carbon.Items.Definitions;
 
 namespace Carbon.Application.World.Actions;

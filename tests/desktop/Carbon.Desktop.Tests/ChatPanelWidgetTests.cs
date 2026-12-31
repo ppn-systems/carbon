@@ -10,6 +10,8 @@ using Carbon.Contracts.Social.Parties;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Chat.Messages;
+using Carbon.Desktop.Hud.Common.Labels;
 using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
 using Xunit;

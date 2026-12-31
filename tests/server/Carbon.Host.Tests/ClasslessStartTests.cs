@@ -5,22 +5,18 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Identity.SignIn;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
-using Carbon.Infrastructure.Security;
+using Carbon.Host.Security;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -29,16 +25,15 @@ namespace Carbon.Host.Tests;
 public sealed class ClasslessStartTests : IDisposable
 {
     private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"carbon-classless-{Guid.NewGuid():N}.db");
-    private readonly SqliteConnectionFactory _factory;
-    private readonly SqlCharacterStore _characters;
+    private readonly CarbonDatabase _factory;
+    private readonly CharacterStore _characters;
     private readonly TestAccounts _auth;
 
     public ClasslessStartTests()
     {
-        _factory = new SqliteConnectionFactory($"Data Source={_dbPath}");
-        new DatabaseSchema(_factory).EnsureAsync().GetAwaiter().GetResult();
-        _characters = new SqlCharacterStore(new SqliteDatabase(_factory));
-        _auth = new TestAccounts(new SqlAccountStore(new SqliteDatabase(_factory)), _characters, new Pbkdf2PasswordHasher());
+        _factory = CarbonDatabase.CreateInMemory();
+        _characters = _factory.Characters;
+        _auth = new TestAccounts(_factory.Accounts, _characters, new Pbkdf2PasswordHasher());
     }
 
     [Fact]
@@ -111,7 +106,6 @@ public sealed class ClasslessStartTests : IDisposable
     {
         _auth.Dispose();
         _factory.Dispose();
-        SqliteConnection.ClearAllPools();
         if (File.Exists(_dbPath))
         {
             File.Delete(_dbPath);
@@ -129,9 +123,9 @@ public sealed class ClasslessStartTests : IDisposable
     {
         AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
         {
-            ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(_factory)),
+            ChunkDeltaStore = _factory.ChunkDeltas,
             CharacterStore = _characters,
-            WorldRows = new InMemoryWorldRowsStore(characters: _characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(_factory))),
+            WorldRows = TestWorld.EphemeralDatabase.WorldRows,
             Entropy = TestGameplayEntropy.Create(1337UL),
         });
         await world.InitializeFromStoreAsync().ConfigureAwait(true);

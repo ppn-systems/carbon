@@ -2,7 +2,10 @@
 
 using System;
 using Carbon.Contracts.Maps.Building;
+using Carbon.Desktop.Rendering.World.Terrain.Marks;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs.Geometry;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs.Painters;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building;

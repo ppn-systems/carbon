@@ -5,10 +5,10 @@ using System.Globalization;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.World.Travel;
 using Carbon.Application.World;
-using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Text;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
@@ -41,7 +41,8 @@ internal sealed class JourneyWorlds
                 NameMask = new ChatProfanityMask([]),
                 Creatures = TestCreatures.WithoutWanderers(),
             };
-            return (configure?.Invoke(dependencies) ?? dependencies).WithBounties(new InMemoryBountyStore());
+            dependencies = dependencies.WithBounties(TestWorld.EphemeralDatabase.Bounties);
+            return configure?.Invoke(dependencies) ?? dependencies;
         });
 
     public RecordingOutboundSink Sink { get; } = new();

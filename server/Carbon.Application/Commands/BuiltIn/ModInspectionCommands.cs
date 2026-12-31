@@ -7,9 +7,9 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Modding;
 using Carbon.Abstractions.Permissions;
+using Carbon.Application.Commands.Binding;
 using Carbon.Configuration.Modding;
 using Carbon.Contracts.Social.Commands;
-using Carbon.Application.Commands.Binding;
 
 namespace Carbon.Application.Commands.BuiltIn;
 

@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
@@ -13,7 +13,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Storage;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
@@ -411,10 +410,10 @@ public sealed class NearbyStorageTests
     private sealed class Fixture : IDisposable
     {
         private readonly TestDatabase _database;
-        private readonly PersistenceStores _stores;
+        private readonly CarbonDatabase _stores;
         private readonly Dictionary<ulong, ulong> _networkIds = [];
 
-        private Fixture(TestDatabase database, PersistenceStores stores)
+        private Fixture(TestDatabase database, CarbonDatabase stores)
         {
             _database = database;
             _stores = stores;
@@ -422,7 +421,7 @@ public sealed class NearbyStorageTests
             {
                 ChunkDeltaStore = stores.ChunkDeltas,
                 CharacterStore = database.Characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: database.Characters, chunks: stores.ChunkDeltas),
+                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
                 Economy = this.Economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
@@ -446,8 +445,8 @@ public sealed class NearbyStorageTests
 
         public static async Task<Fixture> CreateAsync()
         {
-            TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
-            Fixture fixture = new(database, await database.OpenWithSchemaAsync().ConfigureAwait(true));
+            TestDatabase database = TestDatabase.Create();
+            Fixture fixture = new(database, database.Open());
             await fixture.World.InitializeFromStoreAsync().ConfigureAwait(true);
 
             // Flat empty ground around the spawn, so nothing of the world stands between the player and a chest.

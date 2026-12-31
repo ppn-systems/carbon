@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Rendering.World.Loot;
-using Carbon.Graphics.Batching;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 

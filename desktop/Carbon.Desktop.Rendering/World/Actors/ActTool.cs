@@ -4,6 +4,7 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Characters;
+using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 

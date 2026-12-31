@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -12,17 +11,19 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Text;
+using Carbon.Desktop.Hud.Status;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Core;
-using Carbon.Desktop.Networking.Mail;
+using Carbon.Desktop.Networking.Core.Entities;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Camera;

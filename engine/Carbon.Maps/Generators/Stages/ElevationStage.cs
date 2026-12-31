@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Maps.Noise;
 using Carbon.Maps.Hydrology.Rivers;
+using Carbon.Maps.Noise;
 
 namespace Carbon.Maps.Generators.Stages;
 

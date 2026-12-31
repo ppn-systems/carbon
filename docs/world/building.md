@@ -50,7 +50,7 @@ Work on taking a piece down belongs to that piece: walking away keeps it, and an
 
 ## 2. Server & Advanced Features
 
-`BuildJobSteps` (`server/Carbon.Application/World/Construction/BuildJobSteps.cs`) drives build jobs on the fixed tick:
+`BuildJobSteps` (`server/Carbon.Application/World/Construction/Jobs/BuildJobSteps.cs`) drives build jobs on the fixed tick:
 - **Architect Palette (`GameAction.Build`) & Builder's Hammer**: Placement requires carrying a `ToolCapabilities.Build` hammer matching `def.ToolTier` ([ADR-047](../adr/ADR-047-builders-hammer-and-smart-architectural-tiles.md)), except that a kit in the active slot places its own piece without one and needs only reach, not sight; supports rotation (`GameAction.Rotate`) and drag-batch placement (`PlaceStructureBatch`, `0x3024`).
 - **Hints**: the palette's inspection strip says under its name what every buildable piece but a wall, door or floor does: its `structure.<id>.hint` text, which for a station names what it makes and the room it makes, or, for a decoration without one, the points its `cosiness` adds to a room.
 - **Materials from chests ([ADR-123](../adr/ADR-123-craft-from-nearby-chests.md))**: building takes from the bag first, then from the chests in reach of the builder (`NearbyChests.NearbyTiles`; a Storeroom chest `NearbyChests.StoreroomTiles` from the site), under the rules of [economy.md](../gameplay/economy.md). A build job takes nothing while the bag is locked (trade, vault commit). The build palette shows `bag + storage`, counted around the player, so a Storeroom chest far from the player but near the site pays without being shown.

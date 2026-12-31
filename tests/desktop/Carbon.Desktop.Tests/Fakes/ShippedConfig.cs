@@ -3,8 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Carbon.Configuration.Catalog;
 using Carbon.Configuration;
+using Carbon.Configuration.Catalog;
 using Carbon.Economy;
 
 namespace Carbon.Desktop.Tests.Fakes;

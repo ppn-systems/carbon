@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
-using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Desktop.Abstractions.Singleplayer.Lan;
 using Carbon.Primitives.Net;
 
 namespace Carbon.Desktop.Networking.Singleplayer;

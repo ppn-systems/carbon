@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Hud.Crafting;
+using Carbon.Desktop.Hud.Crafting.Forge;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;

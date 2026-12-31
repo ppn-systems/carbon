@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Threading;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Growth;
 using Carbon.Progression.Characters;
 using Carbon.Simulation.World;
-using System;
-using System.Threading;
 
 namespace Carbon.Application.World.Progression;
 

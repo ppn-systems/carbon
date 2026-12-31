@@ -1,26 +1,25 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Items.Inventory;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Items.Exchange;
+using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Items.Traders;
 using Carbon.Desktop.Abstractions.Auction;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Abstractions.World.PlayerTrade;
-using Carbon.Desktop.Abstractions.World.Storage;
-using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Desktop.Hud.Auction;
-using Carbon.Desktop.Hud.ItemCells;
-using Carbon.Desktop.Hud.Mail;
-using Carbon.Desktop.Hud.PlayerTrade;
-using Carbon.Desktop.Hud.Storage;
-using Carbon.Desktop.Hud.Trade;
+using Carbon.Desktop.Abstractions.World.Economy;
+using Carbon.Desktop.Abstractions.World.Economy.Trading;
+using Carbon.Desktop.Hud.Economy.Auction;
+using Carbon.Desktop.Hud.Economy.PlayerTrade;
+using Carbon.Desktop.Hud.Economy.Storage;
+using Carbon.Desktop.Hud.Economy.Trade;
+using Carbon.Desktop.Hud.ItemCells.Cards;
+using Carbon.Desktop.Hud.Social.Mail;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;

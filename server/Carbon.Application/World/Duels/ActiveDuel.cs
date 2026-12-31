@@ -20,10 +20,10 @@ internal sealed class ActiveDuel(uint id, ulong challenger, ulong invited, ulong
     public const float RingTiles = 12f;
 
     /// <summary>Seconds an invitation waits.</summary>
-    public const int InviteSeconds = Carbon.Contracts.Social.Notices.OfferLifetimes.DuelSeconds;
+    public const int InviteSeconds = Contracts.Social.Notices.OfferLifetimes.DuelSeconds;
 
     /// <summary>Seconds of countdown.</summary>
-    public const int CountdownSeconds = Carbon.Contracts.Entities.Duels.DuelTimings.CountdownSeconds;
+    public const int CountdownSeconds = DuelTimings.CountdownSeconds;
 
     /// <summary>Longest fight in seconds; then it is a draw.</summary>
     public const int FightSeconds = 180;

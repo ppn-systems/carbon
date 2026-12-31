@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Contracts.Identity.Characters;
 
 namespace Carbon.Abstractions.World;

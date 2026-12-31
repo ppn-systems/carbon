@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Application.World.Pets;
+using Carbon.Application.World.Pets.Combat;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Creatures.Pets;

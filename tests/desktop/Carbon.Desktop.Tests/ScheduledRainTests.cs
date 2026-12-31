@@ -8,13 +8,13 @@ using Carbon.Contracts.Maps.Environment;
 using Carbon.Contracts.Maps.Environment.S2C;
 using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Farming.S2C;
-using Carbon.Desktop.Abstractions.World.Farming;
+using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.World;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Economy;
 using Carbon.Maps.Farming;
-using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;
 

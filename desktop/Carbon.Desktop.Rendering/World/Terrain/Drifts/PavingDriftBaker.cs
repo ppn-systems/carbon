@@ -3,6 +3,8 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Common.LightingAndWeather;
+using Carbon.Desktop.Rendering.World.Terrain.Baking;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Biomes;
 using Carbon.Graphics.Batching.Common;

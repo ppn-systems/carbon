@@ -3,11 +3,13 @@
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Farming;
-using Carbon.Desktop.Abstractions.World.Farming;
+using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.World.Farming;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Desktop.VectorArt.Compiled;
+using Carbon.Desktop.VectorArt.Rendering.Shapes;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;

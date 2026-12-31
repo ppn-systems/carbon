@@ -1,5 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using Carbon.Abstractions.World.Commerce.Trading;
+using Carbon.Abstractions.World.Snapshots.Combat;
+using Carbon.Abstractions.World.Snapshots.Entities;
+using Carbon.Abstractions.World.Snapshots.Environment;
+using Carbon.Abstractions.World.Snapshots.Player;
+using Carbon.Abstractions.World.Travel;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Common;
@@ -8,22 +17,16 @@ using Carbon.Contracts.Entities.Growth;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Items.Inventory;
+using Carbon.Contracts.Items.Storage;
 using Carbon.Contracts.Maps.Days;
 using Carbon.Contracts.Maps.Shrines;
 using Carbon.Contracts.Maps.Travel;
-using Carbon.Simulation.Fishing;
 using Carbon.Contracts.Social.Notices;
-using System;
-using Carbon.Contracts.Items.Storage;
-using System.Collections.Generic;
-using System.Numerics;
-using Carbon.Abstractions.World;
 using Carbon.Progression.Characters;
-using Carbon.Abstractions.World.Snapshots;
-using Carbon.Testing;
-using Carbon.Abstractions.World.Commerce;
 using Carbon.Progression.Quests;
 using Carbon.Progression.Skills;
+using Carbon.Simulation.Fishing;
+using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -99,9 +102,9 @@ internal sealed class RecordingOutboundSink : TestSinks
 
     public List<(ulong ConnectionId, DuelStatusSnapshot Status)> DuelStatuses { get; } = [];
 
-    public List<(ulong ConnectionId, Carbon.Abstractions.World.Snapshots.PetStatusSnapshot Status)> PetStatuses { get; } = [];
+    public List<(ulong ConnectionId, Carbon.Abstractions.World.Snapshots.Entities.PetStatusSnapshot Status)> PetStatuses { get; } = [];
 
-    public override void SendPetsChangedEvent(ulong connectionId, in Carbon.Abstractions.World.Snapshots.PetStatusSnapshot status) => this.PetStatuses.Add((connectionId, status));
+    public override void SendPetsChangedEvent(ulong connectionId, in Carbon.Abstractions.World.Snapshots.Entities.PetStatusSnapshot status) => this.PetStatuses.Add((connectionId, status));
 
     public override void SendDuelChangedEvent(ulong connectionId, in DuelStatusSnapshot status) => this.DuelStatuses.Add((connectionId, status));
 
@@ -265,9 +268,9 @@ internal sealed class RecordingOutboundSink : TestSinks
 
     public List<(ulong ConnectionId, float X, float Y, ulong StrikeTick)> LightningWarnings { get; } = [];
 
-    public List<(ulong ConnectionId, Carbon.Abstractions.World.Snapshots.WorldBossStatusSnapshot Status)> WorldBossStatuses { get; } = [];
+    public List<(ulong ConnectionId, Carbon.Abstractions.World.Snapshots.Combat.WorldBossStatusSnapshot Status)> WorldBossStatuses { get; } = [];
 
-    public override void SendWorldBossChangedEvent(ulong connectionId, in Carbon.Abstractions.World.Snapshots.WorldBossStatusSnapshot status) =>
+    public override void SendWorldBossChangedEvent(ulong connectionId, in Carbon.Abstractions.World.Snapshots.Combat.WorldBossStatusSnapshot status) =>
         this.WorldBossStatuses.Add((connectionId, status));
 
     public override void SendLightningWarningEvent(ulong connectionId, float x, float y, ulong strikeTick) =>

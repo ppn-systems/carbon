@@ -1,0 +1,167 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Numerics;
+using Carbon.Abstractions.World.Admin;
+using Carbon.Application.World.Core.Spatial;
+using Carbon.Application.World.Players;
+using Carbon.Contracts.Common;
+using Carbon.Maps.Data;
+using Carbon.Maps.Streaming;
+using Carbon.Simulation.World;
+
+namespace Carbon.Application.World.Admin.Navigation;
+
+/// <summary>
+/// Tick-locked navigation and player selector evaluation handler (ADR-065).
+/// </summary>
+internal sealed class WorldAdminNavigationService : IAdminAct
+{
+    private readonly List<(ulong ConnectionId, string Name, float DistSq)> _selectorScratch = new(32);
+    private readonly string _worldId;
+    private readonly float _tileSize;
+    private readonly WorldSimulation _simulation;
+    private readonly ChunkWorld2D _chunkWorld;
+    private readonly AdminTargets _targets;
+    private readonly WorldSelectorEvaluator _selectors;
+    private readonly AdminTeleport _teleport;
+
+    public WorldAdminNavigationService(
+        string worldId,
+        float tileSize,
+        WorldSimulation simulation,
+        ChunkWorld2D chunkWorld,
+        AdminTargets targets,
+        WorldSelectorEvaluator selectors,
+        AdminTeleport teleport)
+    {
+        _worldId = worldId;
+        _tileSize = tileSize;
+        _simulation = simulation;
+        _chunkWorld = chunkWorld;
+        _targets = targets;
+        _selectors = selectors;
+        _teleport = teleport;
+    }
+
+    public ReadOnlySpan<WorldAdminActionKind> Kinds =>
+    [
+        WorldAdminActionKind.QueryPosition,
+        WorldAdminActionKind.TeleportToCoords,
+        WorldAdminActionKind.TeleportToPlayer,
+        WorldAdminActionKind.TeleportToSpawn,
+        WorldAdminActionKind.ResolvePlayerSelector,
+    ];
+
+    public WorldAdminOutcome RunLocked(WorldAdminRequest request) =>
+        request.Kind == WorldAdminActionKind.QueryPosition ? this.QueryPositionLocked(request)
+        : request.Kind == WorldAdminActionKind.TeleportToCoords ? this.TeleportCoordsLocked(request)
+        : request.Kind == WorldAdminActionKind.TeleportToPlayer ? this.TeleportPlayerLocked(request)
+        : request.Kind == WorldAdminActionKind.TeleportToSpawn ? this.TeleportSpawnLocked(request)
+        : _selectors.ResolvePlayersLocked(request, _selectorScratch);
+
+    private WorldAdminOutcome QueryPositionLocked(WorldAdminRequest req)
+    {
+        PlayerState? target = _targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        if (target is null)
+        {
+            return WorldAdminOutcome.Failed(OpStatus.NotFound);
+        }
+
+        Vector2 pos = _simulation.Entities.GetTransform(target.Entity).Position;
+        (int tileX, int tileY) = TileSpace.TileOf(pos, _tileSize);
+        return new WorldAdminOutcome(
+            OpStatus.Ok,
+            target.SourceCharacter.Name,
+            _worldId,
+            tileX.ToString(CultureInfo.InvariantCulture),
+            tileY.ToString(CultureInfo.InvariantCulture));
+    }
+
+    private WorldAdminOutcome TeleportCoordsLocked(WorldAdminRequest req)
+    {
+        PlayerState? target = _targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        if (target is null)
+        {
+            return WorldAdminOutcome.Failed(OpStatus.NotFound);
+        }
+
+        float tileX = req.FloatArg0;
+        float tileY = req.FloatArg1;
+        bool relX = (req.IntArg0 & 1L) != 0;
+        bool relY = (req.IntArg0 & 2L) != 0;
+        if (relX || relY)
+        {
+            PlayerState origin = _targets.ResolveTargetPlayerLocked(req.ActorConnectionId, 0UL) ?? target;
+            Vector2 originPos = _simulation.Entities.GetTransform(origin.Entity).Position;
+            if (relX)
+            {
+                tileX += TileSpace.TileOf(originPos.X, _tileSize);
+            }
+
+            if (relY)
+            {
+                tileY += TileSpace.TileOf(originPos.Y, _tileSize);
+            }
+        }
+
+        if (AdminTileLimits.Refuse(tileX, tileY) is { } refused)
+        {
+            return refused;
+        }
+
+        _teleport.ReleaseLocked(target);
+        float worldX = (tileX + 0.5f) * _tileSize;
+        float worldY = (tileY + 0.5f) * _tileSize;
+        _teleport.MoveLocked(target, new Vector2(worldX, worldY));
+        return new WorldAdminOutcome(
+            OpStatus.Ok,
+            target.SourceCharacter.Name,
+            MathF.Floor(tileX).ToString(CultureInfo.InvariantCulture),
+            MathF.Floor(tileY).ToString(CultureInfo.InvariantCulture),
+            _worldId);
+    }
+
+    private WorldAdminOutcome TeleportPlayerLocked(WorldAdminRequest req)
+    {
+        PlayerState? mover = _targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        PlayerState? anchor = _targets.ResolveTargetPlayerLocked((ulong)req.IntArg0, 0UL);
+        if (mover is null || anchor is null)
+        {
+            return WorldAdminOutcome.Failed(OpStatus.NotFound);
+        }
+
+        _teleport.ReleaseLocked(mover);
+        Vector2 dest = _simulation.Entities.GetTransform(anchor.Entity).Position;
+        _teleport.MoveLocked(mover, dest);
+        (int tx, int ty) = TileSpace.TileOf(dest, _tileSize);
+        return new WorldAdminOutcome(
+            OpStatus.Ok,
+            mover.SourceCharacter.Name,
+            tx.ToString(CultureInfo.InvariantCulture),
+            ty.ToString(CultureInfo.InvariantCulture),
+            _worldId);
+    }
+
+    private WorldAdminOutcome TeleportSpawnLocked(WorldAdminRequest req)
+    {
+        PlayerState? target = _targets.ResolveTargetPlayerLocked(req.TargetConnectionId, req.ActorConnectionId);
+        if (target is null)
+        {
+            return WorldAdminOutcome.Failed(OpStatus.NotFound);
+        }
+
+        _teleport.ReleaseLocked(target);
+        Vector2 spawn = _chunkWorld.SpawnWorldPosition;
+        _teleport.MoveLocked(target, spawn);
+        (int tx, int ty) = TileSpace.TileOf(spawn, _tileSize);
+        return new WorldAdminOutcome(
+            OpStatus.Ok,
+            target.SourceCharacter.Name,
+            tx.ToString(CultureInfo.InvariantCulture),
+            ty.ToString(CultureInfo.InvariantCulture),
+            _worldId);
+    }
+}

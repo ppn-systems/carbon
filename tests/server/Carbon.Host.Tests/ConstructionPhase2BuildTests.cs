@@ -1,31 +1,32 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Maps.Building;
-using Carbon.Handlers.Maps;
 using System;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Building;
 using Carbon.Application.World;
-using Carbon.Application.World.Construction;
+using Carbon.Application.World.Construction.Doors;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Building.C2S;
+using Carbon.Handlers.World.Environment;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
+using Carbon.Testing;
 using FluentAssertions;
+using NSubstitute;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;
 using Nalix.Framework.Memory.Objects;
-using NSubstitute;
 using Xunit;
-using Carbon.Abstractions.Session;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 

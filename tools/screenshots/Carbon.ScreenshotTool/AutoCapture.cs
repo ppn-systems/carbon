@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.IO;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Rendering.Capture;
 using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Abstractions;

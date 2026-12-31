@@ -2,10 +2,9 @@
 
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Contracts.Maps.Shrines;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.World.Interaction;
-using Carbon.Desktop.Abstractions.World.Travel;
+using Carbon.Contracts.Maps.Shrines;
+using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Economy.Vault;

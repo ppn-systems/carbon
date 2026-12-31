@@ -3,7 +3,7 @@
 using System;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Diagnostics;
+using Carbon.Desktop.Hud.Settings.Diagnostics;
 using Carbon.Desktop.Menu;
 using Carbon.Graphics.Scenes.Base;
 

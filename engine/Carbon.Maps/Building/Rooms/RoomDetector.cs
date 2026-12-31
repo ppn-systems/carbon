@@ -289,28 +289,28 @@ public static class RoomDetector
         public void Prepare(int maxRoomTiles)
         {
             int requiredQueue = maxRoomTiles + 2;
-            if (this.QueueX.Length < requiredQueue)
+            if (QueueX.Length < requiredQueue)
             {
-                this.QueueX = new int[requiredQueue];
-                this.QueueY = new int[requiredQueue];
+                QueueX = new int[requiredQueue];
+                QueueY = new int[requiredQueue];
             }
 
             int requiredTable = (int)BitOperations.RoundUpToPowerOf2((uint)Math.Max(64, (maxRoomTiles + 2) * 8));
-            if (this.TableKeys.Length < requiredTable)
+            if (TableKeys.Length < requiredTable)
             {
-                this.TableKeys = new long[requiredTable];
-                this.TableStamps = new int[requiredTable];
-                this.Stamp = 0;
+                TableKeys = new long[requiredTable];
+                TableStamps = new int[requiredTable];
+                Stamp = 0;
             }
 
-            if (this.Stamp == int.MaxValue)
+            if (Stamp == int.MaxValue)
             {
-                Array.Clear(this.TableStamps);
-                this.Stamp = 1;
+                Array.Clear(TableStamps);
+                Stamp = 1;
             }
             else
             {
-                this.Stamp++;
+                Stamp++;
             }
         }
     }

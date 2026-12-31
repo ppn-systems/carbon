@@ -3,6 +3,7 @@
 using System.Numerics;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Scenes.Browsing;
+using Carbon.Desktop.Scenes.Browsing.Worlds;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Testing;
 using FluentAssertions;

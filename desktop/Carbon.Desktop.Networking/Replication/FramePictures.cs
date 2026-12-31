@@ -5,7 +5,9 @@ using System.Collections.Generic;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Networking.Core;
+using Carbon.Desktop.Networking.Core.Entities;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Prediction.Remote;
 

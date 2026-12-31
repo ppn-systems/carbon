@@ -1,21 +1,21 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Tests.Fakes;
-using System;
-using System.Runtime.CompilerServices;
-using System.Threading.Tasks;
-using System.Collections.Generic;
-using System.Numerics;
+using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.OpenGL.Abstractions;
+using Carbon.Items.Containers;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using Carbon.Items.Containers;
-using Carbon.Desktop.VectorArt;
-using Carbon.Graphics.OpenGL.Abstractions;
 
 namespace Carbon.Desktop.Tests;
 

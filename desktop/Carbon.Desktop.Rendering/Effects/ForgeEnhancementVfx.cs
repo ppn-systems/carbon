@@ -4,6 +4,8 @@ using System;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Rendering.Effects.Forge;
+using Carbon.Desktop.Rendering.Effects.Forge.Outcomes;
+using Carbon.Desktop.Rendering.Effects.Forge.Sculpting;
 using Carbon.Desktop.VectorArt.Items;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;

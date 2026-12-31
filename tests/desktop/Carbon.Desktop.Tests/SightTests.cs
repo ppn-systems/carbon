@@ -2,8 +2,9 @@
 
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Audio;
+using Carbon.Desktop.Abstractions.World.Views;
+using Carbon.Desktop.Audio.Tracking;
+using Carbon.Desktop.Audio.Voices.Combat;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;

@@ -2,6 +2,8 @@
 
 using System;
 using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Combat;
+using Carbon.Application.World.Core.Time;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Primitives.Time;

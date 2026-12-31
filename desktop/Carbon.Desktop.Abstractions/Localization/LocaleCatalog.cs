@@ -3,8 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Configuration.Ini;
+using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.Desktop.Abstractions.Localization;
 

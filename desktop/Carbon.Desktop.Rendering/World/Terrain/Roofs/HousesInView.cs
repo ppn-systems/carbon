@@ -1,10 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.VectorArt;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs.Geometry;
+using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Maps.Building;
 
 namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;

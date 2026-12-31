@@ -3,15 +3,17 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Hud.Inventory.Catalog;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.Ui.Skin.Panels;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Tests.Fakes;
 
 namespace Carbon.Desktop.Tests;
 

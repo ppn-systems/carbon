@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Ui.Controls.Layout;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Ui.Controls;

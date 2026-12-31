@@ -4,6 +4,7 @@ using Carbon.Application.World.Actions;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Caverns;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Steps;
 using Carbon.Contracts.Common.Worlds;
 
 namespace Carbon.Application.World.Hosting.Composition;
@@ -69,5 +70,5 @@ internal sealed class TickParts
 
     internal PlayerUpkeepStep Upkeep { get; }
 
-    internal Rift.RiftPayoutStep RiftPayoutStep { get; }
+    internal Rift.Rewards.RiftPayoutStep RiftPayoutStep { get; }
 }

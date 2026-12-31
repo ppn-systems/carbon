@@ -3,26 +3,26 @@
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World.Commerce;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.World.Commerce.Trading;
 using Carbon.Application.Bounties;
 using Carbon.Application.World;
-using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Spatial;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Players;
-using Carbon.Contracts.Maps.Building;
-using Carbon.Primitives.Random;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
 using Carbon.Items.Containers;
-using FluentAssertions;
+using Carbon.Primitives.Random;
 using Carbon.Testing;
+using FluentAssertions;
 
 namespace Carbon.Host.Tests;
 
 /// <summary>A world with a bounty board next to one hero.</summary>
-internal sealed class BountyBoardFixture
+internal sealed class BountyBoardFixture : IDisposable
 {
     private const ulong Connection = 9UL;
 
@@ -30,6 +30,7 @@ internal sealed class BountyBoardFixture
     // day 1 is a kill contract that pays a ticket.
     private static readonly Guid s_heroId = new("00000003-0000-0000-0000-000000000000");
 
+    private readonly CarbonDatabase _database = CarbonDatabase.CreateInMemory();
     private readonly AuthoritativeWorld _world;
     private readonly int _tileX;
     private readonly int _tileY;
@@ -42,7 +43,8 @@ internal sealed class BountyBoardFixture
         {
             Economy = economy,
             Entropy = TestGameplayEntropy.Create(1UL),
-        }).WithBounties(new InMemoryBountyStore(), entropy, BountyBoardPolicy.Default));
+            WorldRows = _database.WorldRows,
+        }).WithBounties(_database.Bounties, entropy, BountyBoardPolicy.Default));
         this.Service = _world.Shared.Bounties!.Service;
 
         Vector2 spawn = _world.DefaultSpawnWorldPosition;
@@ -71,6 +73,8 @@ internal sealed class BountyBoardFixture
     public RecordingOutboundSink Sink { get; } = new();
 
     public GroundLootBook Loot => _world.LyingLoot;
+
+    public void Dispose() => _database.Dispose();
 
     public PlayerState Hero
     {

@@ -1,14 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.World.Admin;
 using System;
 using System.Collections.Generic;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
-using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Admin;
 using Carbon.Application.Commands;
+using Carbon.Application.Commands.BuiltIn;
 using Carbon.Application.Permissions;
 using Carbon.Desktop.Abstractions.Chat;
 using NSubstitute;
@@ -23,6 +23,7 @@ internal static class ServerCommandTree
         RoleCatalog catalog = RoleCatalog.CreateDefault();
         RoleCommandAuthorization authorization = new(catalog);
         IWorldAdminService commandWorld = Substitute.For<IWorldAdminService, IWorldSimulationLoop, IWorldSessionGateway>();
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
         CommandDispatcher dispatcher = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
             World = commandWorld,
@@ -33,8 +34,8 @@ internal static class ServerCommandTree
             OutboundSink = Substitute.For<ICommandOutboundSink>(),
             Authorization = authorization,
             RoleTracker = new ConnectionRoleTracker(authorization),
-            Accounts = Substitute.For<IAccountStore>(),
-            RememberTokens = Substitute.For<IRememberTokenStore>(),
+            Accounts = db.Accounts,
+            RememberTokens = db.RememberTokens,
             ChatEvidence = Substitute.For<IChatEvidence>(),
             Notices = Substitute.For<ISystemNoticeService>(),
         });

@@ -5,7 +5,6 @@ using System.Reflection;
 using System.Threading.Tasks;
 using Carbon.Contracts.Identity.Profiles;
 using Carbon.Desktop.Abstractions.Identity;
-using NSubstitute;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Scenes.Joining;
@@ -17,6 +16,7 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Testing;
 using FluentAssertions;
+using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;

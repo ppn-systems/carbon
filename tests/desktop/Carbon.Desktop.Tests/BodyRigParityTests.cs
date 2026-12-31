@@ -8,6 +8,7 @@ using System.Text.Json.Nodes;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Progression.Races;
 using FluentAssertions;

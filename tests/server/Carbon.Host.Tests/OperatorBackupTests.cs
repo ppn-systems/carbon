@@ -4,14 +4,10 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
 using Carbon.Host.Configuration;
-using Carbon.Host.Lifecycle;
-using Carbon.Infrastructure.Persistence;
-using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Host.Lifecycle.Operations;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -26,16 +22,15 @@ public sealed class OperatorBackupTests
         DirectoryInfo directory = Directory.CreateTempSubdirectory("carbon-backup-test-");
         try
         {
-            string database = Path.Combine(directory.FullName, "world.db");
-            using PersistenceStores stores = PersistenceStoreFactory.Create(DatabaseProvider.Sqlite, "Data Source=" + database);
-            await stores.Schema.EnsureAsync();
+            string dbDir = Path.Combine(directory.FullName, "db");
+            using CarbonDatabase stores = CarbonDatabase.OpenDirectory(dbDir);
             byte[] secret = await stores.GameplaySecrets.GetOrCreateAsync(new byte[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 });
             ManualClock clock = new(new DateTimeOffset(2026, 12, 24, 10, 0, 0, TimeSpan.Zero));
-            SqliteBackup backup = stores.CreateSqliteBackup(directory: null, keep: 2, clock)!;
-            string folder = Path.Combine(directory.FullName, "backups");
+            DatabaseBackup backup = stores.CreateBackup(directory: null, keep: 2, clock);
+            string folder = Path.Combine(dbDir, "backups");
             backup.Directory.Should().Be(folder);
             Directory.CreateDirectory(folder);
-            string mine = Path.Combine(folder, "carbon-backup-before-the-update.db");
+            string mine = Path.Combine(folder, "carbon-backup-before-the-update.snap");
             string other = Path.Combine(folder, "notes.txt");
             await File.WriteAllTextAsync(mine, "keep me");
             await File.WriteAllTextAsync(other, "keep me");
@@ -46,15 +41,16 @@ public sealed class OperatorBackupTests
             clock.Advance(TimeSpan.FromSeconds(1));
             string third = await backup.WriteAsync();
 
-            Path.GetFileName(first).Should().Be("carbon-backup-20261224T100000000Z.db");
+            Path.GetFileName(first).Should().Be("carbon-backup-20261224T100000000Z.snap");
             Directory.GetFiles(folder).Should().BeEquivalentTo([mine, other, second, third], "no partial file is left and only its own go");
-            using PersistenceStores copy = PersistenceStoreFactory.Create(DatabaseProvider.Sqlite, "Data Source=" + third);
-            await copy.Schema.EnsureAsync();
+            string restoreDir = Path.Combine(directory.FullName, "restore");
+            Directory.CreateDirectory(restoreDir);
+            File.Copy(third, Path.Combine(restoreDir, "snap_00000000000000000001.dat"));
+            using CarbonDatabase copy = CarbonDatabase.OpenDirectory(restoreDir);
             (await copy.GameplaySecrets.GetOrCreateAsync(new byte[16])).Should().Equal(secret);
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             directory.Delete(recursive: true);
         }
     }
@@ -108,18 +104,6 @@ public sealed class OperatorBackupTests
         ok.Should().BeFalse();
         message.Should().Contain("failed");
         copied.Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task Backup_OfPostgres_AsksForPgDump()
-    {
-        using PersistenceStores stores = PersistenceStoreFactory.Create(DatabaseProvider.Postgres, "Host=127.0.0.1;Database=carbon;Username=carbon");
-        stores.CreateSqliteBackup(null, 14, new ManualClock()).Should().BeNull();
-
-        (bool ok, string message) = await Service(write: null, _ => Task.CompletedTask).BackupAsync();
-
-        ok.Should().BeFalse();
-        message.Should().Contain("pg_dump");
     }
 
     [Fact]

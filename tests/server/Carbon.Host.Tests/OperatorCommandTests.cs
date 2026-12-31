@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Combat.Duels;
-using Carbon.Host.Tests.Fakes;
 using System;
 using System.Globalization;
 using System.IO;
@@ -12,15 +10,16 @@ using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Permissions;
-using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
 using Carbon.Application.Chat;
 using Carbon.Application.Commands;
-using Carbon.Application.Identity;
+using Carbon.Application.Commands.BuiltIn;
+using Carbon.Application.Identity.Security;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.War;
+using Carbon.Application.World.War.Arena;
+using Carbon.Combat.Duels;
 using Carbon.Combat.War;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Entities.Duels;
@@ -29,10 +28,10 @@ using Carbon.Contracts.Maps.Environment;
 using Carbon.Contracts.Social.Commands;
 using Carbon.Contracts.Social.GuildWars;
 using Carbon.Creatures.Components;
-using Carbon.Host.Composition;
+using Carbon.Host.Composition.Commands;
 using Carbon.Host.Configuration;
-using Carbon.Infrastructure.Config;
-using Carbon.Infrastructure.Security;
+using Carbon.Host.Security;
+using Carbon.Host.Tests.Fakes;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -110,7 +109,7 @@ public sealed class OperatorCommandTests
     {
         using Operator op = await Operator.CreateAsync().ConfigureAwait(true);
         ManualClock clock = new(new DateTimeOffset(2026, 12, 24, 12, 0, 0, TimeSpan.Zero));
-        using TestAccounts auth = new(op.Fixture.Database.Accounts, op.Fixture.Characters, new Pbkdf2PasswordHasher(), clock, rememberTokens: new InMemoryRememberTokenStore());
+        using TestAccounts auth = new(op.Fixture.Database.Accounts, op.Fixture.Characters, new Pbkdf2PasswordHasher(), clock, rememberTokens: op.Fixture.Database.RememberTokens);
         AuthOutcome account = await auth.Registration.RegisterAsync("kicked", "password123", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
         RememberTokenIssue remembered = await auth.RememberTokens.IssueAsync(account.AccountId).ConfigureAwait(true);
         ulong player = (await op.Fixture.GuildAsync("Ann", 1).ConfigureAwait(true))[0];
@@ -457,8 +456,8 @@ public sealed class OperatorCommandTests
             OutboundSink = Substitute.For<ICommandOutboundSink>(),
             Authorization = _authorization,
             RoleTracker = this.Roles,
-            Accounts = Substitute.For<IAccountStore>(),
-            RememberTokens = new InMemoryRememberTokenStore(),
+            Accounts = TestWorld.EphemeralDatabase.Accounts,
+            RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,
             Time = _clock,
             Kicked = kicked,
         });
@@ -523,8 +522,8 @@ public sealed class OperatorCommandTests
                 OutboundSink = Substitute.For<ICommandOutboundSink>(),
                 Authorization = this.Authorization,
                 RoleTracker = tracker,
-                Accounts = Substitute.For<IAccountStore>(),
-                RememberTokens = new InMemoryRememberTokenStore(),
+                Accounts = TestWorld.EphemeralDatabase.Accounts,
+                RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,
                 ServerLifecycle = port,
             });
             return dispatcher.ExecuteAsync(CommandCaller.CreateConsole(this.Authorization.ResolveRole("owner")), "/reload");

@@ -1,14 +1,13 @@
 # Persistence
 
-A server keeps its data in SQLite or PostgreSQL, chosen by `CARBON_DB_PROVIDER` (`sqlite` or `postgres`) and `CARBON_DB_CONNECTION` ([ADR-003](../adr/ADR-003-native-aot-backend-and-desktop-architecture.md)).
+A server keeps its data in `Nalix.Database`, stored in the directory named by `CARBON_DB_DIR` (default `carbon_db`, `/data/db` in Docker) ([ADR-218](../adr/ADR-218-nalix-database-and-server-consolidation.md)).
 
 ## Schema
 
-One text builds the whole schema on both databases, with one version number: `SchemaText` and `DatabaseSchema` in `server/Carbon.Infrastructure/Persistence/Schema` ([ADR-119](../adr/ADR-119-no-readers-for-old-data.md), [ADR-167](../adr/ADR-167-one-schema-text-for-both-databases.md)). The two differ only in the word for an id, a large number, bytes and yes-or-no. A column whose name ends in `_ms` holds Unix milliseconds.
+`CarbonDatabaseContext` (`server/Carbon.Application/Data/CarbonDatabaseContext.cs`) registers 29 `[Table]` structs under `server/Carbon.Application/Data/Tables` with one version number in `DatabaseGuard` ([ADR-119](../adr/ADR-119-no-readers-for-old-data.md)). Timestamps are stored as Unix milliseconds.
 
-- A database with nothing of Carbon's in it gets the schema and the version when the server starts. On PostgreSQL an advisory lock makes servers that start at once build it one after the other.
-- A database with another version, or with tables and no version (an older build's, or another program's), stops the server with exit code 4 and a message that says so. The server changes and deletes nothing in it. To start anew, name a new SQLite file, or an empty PostgreSQL database.
-- A change to the schema is a change to that text, the version number and the recorded schemas in `tests/server/Carbon.Host.Tests/Schema`.
+- An empty directory (or one with no `SchemaVersion` yet) is initialized with the current schema version when the server opens it.
+- A directory with another version, corrupt database files, or foreign files that are not a `Nalix.Database` store stops the server with exit code 4 and a message that says so. The server changes and deletes nothing in it. To start anew, name a new `CARBON_DB_DIR`.
 - A character's row holds, among the rest, the bed it calls home: world and tile ([ADR-139](../adr/ADR-139-home-is-where-you-slept.md)).
 
 When a build raises the version of the world generator, a server refuses the database that another version wrote (exit code 5, see [The terrain of a world](#the-terrain-of-a-world)): a new world is needed (ADR-175 D1).
@@ -17,7 +16,7 @@ When a build raises the version of the world generator, a server refuses the dat
 
 The world is saved every few seconds, at shutdown, and before a commit that depends on it. One transaction carries the rows that belong to each other: farm plots, the chunks holding chests and plots, the characters that exchanged something with them ([ADR-103](../adr/ADR-103-farming.md) D9), and the bounty board of a hero who claimed a reward ([ADR-175](../adr/ADR-175-what-a-server-keeps-and-how-it-ends.md) D7). A server that stops before it loses the claim and the reward together, and the contract can be claimed again.
 
-Finished auctions are deleted 7 days after they ended ([auction house](../social/auction-house.md)), and mail operations 7 days after they were made ([mail](../social/mail.md)). A failed sweep is one warning and is tried again 6 hours later.
+Finished auctions are deleted 7 days after they ended ([auction house](../social/auction-house.md)), and expired mail is settled on access ([mail](../social/mail.md)). A failed sweep is one warning and is tried again 6 hours later.
 
 ## The clock of a world
 
@@ -48,10 +47,10 @@ Code 5 also answers a world that another version of the generator wrote.
 
 ## Docker
 
-The server image is published at `ghcr.io/ppn-systems/carbon-host` (`linux/amd64` and `linux/arm64`). `deploy/docker-compose.yml` pulls it (pinned with `CARBON_IMAGE_TAG` when set, otherwise `latest`) and runs the server with PostgreSQL. The image works in `/data/`, a volume: `server.ini`, the server's handshake key and, without `CARBON_DB_PROVIDER`, the SQLite database are written there.
+The server image is published at `ghcr.io/ppn-systems/carbon-host` (`linux/amd64` and `linux/arm64`). `deploy/docker-compose.yml` pulls it (pinned with `CARBON_IMAGE_TAG` when set, otherwise `latest`) and runs the server with `CARBON_DB_DIR=/data/db` and `CARBON_BACKUP_DIR=/data/backups`. The image works in `/data/`, a volume: `server.ini`, the server's handshake key, the database directory, and backups are written there.
 
 ```bash
-cp deploy/.env.example deploy/.env   # set POSTGRES_PASSWORD
+cp deploy/.env.example deploy/.env
 docker compose -f deploy/docker-compose.yml up -d
 ```
 
@@ -59,78 +58,33 @@ To build the image from a local checkout instead of pulling it, use `deploy/Dock
 
 ## Backup
 
-A backup holds everything the server keeps, the gameplay secret included ([ADR-026](../adr/ADR-026-server-secret-gameplay-entropy.md)): treat it like the database itself. It also holds the terrain it was built on, so restore it on a server with the same seed and `worlds.json` values (a local world keeps its seed in `world.ini` beside the database): others are refused, see [The terrain of a world](#the-terrain-of-a-world).
+A backup holds everything the server keeps, the gameplay secret included ([ADR-026](../adr/ADR-026-server-secret-gameplay-entropy.md)): treat it like the database itself. It also holds the terrain it was built on, so restore it on a server with the same seed and `worlds.json` values (a local world keeps its seed in `world.ini` beside `db/`): others are refused, see [The terrain of a world](#the-terrain-of-a-world).
 
-### SQLite
+### Online snapshots
 
-`/backup` (the owner and the console) saves the world, then copies the database into `carbon-backup-<UTC time>.db` with `VACUUM INTO`, while the server runs. One backup is written at a time, under a temporary name until it is whole. A stop waits for one that has begun, scheduled or asked for, for 10 seconds, and begins none; one that needs longer is named in a warning ([ADR-175](../adr/ADR-175-what-a-server-keeps-and-how-it-ends.md) D4). A local world is backed up the same way: the host saves what it holds in memory into its one database file before the copy.
+`/backup` (the owner and the console) saves the world, then writes an LZ4 snapshot via `DatabaseDataSource.CreateSnapshot` into `carbon-backup-<UTC time>.snap` while the server runs. One backup is written at a time, under a temporary name until it is whole. A stop waits for one that has begun, scheduled or asked for, for 10 seconds, and begins none; one that needs longer is named in a warning ([ADR-175](../adr/ADR-175-what-a-server-keeps-and-how-it-ends.md) D4).
 
 | Variable | Default | Meaning |
 | :--- | :--- | :--- |
-| `CARBON_BACKUP_DIR` | `backups` beside the database | Where the backups go. |
+| `CARBON_BACKUP_DIR` | `backups` beside `CARBON_DB_DIR` | Where the backups go. |
 | `CARBON_BACKUP_INTERVAL_MINUTES` | `0` (off) | Writes one by itself this often. |
 | `CARBON_BACKUP_KEEP` | `14` | How many are kept. Only files with the name pattern above are ever deleted. |
 
-To restore: stop the server, move the database file and its `-wal` and `-shm` files aside, copy the backup to the database's name, and check it with the same environment before you open the server again:
+To restore: stop the server, move the database directory aside, restore the snapshot into an empty directory, and check it with the same environment before you open the server again:
 
 ```bash
-cp backups/carbon-backup-<UTC time>.db carbon_world.db
 ./Carbon.Host --verify-boot
 ```
 
 ### Local worlds
 
-`LocalWorldBackup` writes a zip archive into `world-backups/<world id>/` beside the `worlds` folder (so deleting a world keeps its backups). Each archive holds `<world id>/world.ini`, `<world id>/world.db` (when present), and `<world id>/world.db-wal` (when present); lock files, `-shm` files, and host logs are excluded. Archives are written under a temporary `.tmp` name and renamed once complete, and are refused while the world's lock file is held.
+`LocalWorldBackup` writes a zip archive into `world-backups/<world id>/` beside the `worlds` folder (so deleting a world keeps its backups). Each archive holds `<world id>/world.ini` and the files under `<world id>/db/` (when present); lock files and `.tmp` files are excluded. Archives are written under a temporary `.tmp` name and renamed once complete, and are refused while `world.lock` is held.
 
 - **Manual (`manual-<UTC time>.zip`)**: created from **Back Up** on the world list and never removed by the game.
 - **Automatic (`auto-<UTC time>.zip`)**: created when a running local world saves and exits cleanly (`LocalWorldSave.Saved`), whether by returning to the title or closing the application; the newest 5 automatic backups are kept. A world that was not saved, was killed, or never started makes none and pushes none out.
 
-To restore: make sure the world is not open, move or delete the existing `worlds/<world id>/` folder if present, and unpack the zip into the `worlds` folder so `world.ini`, `world.db`, and `world.db-wal` sit in `worlds/<world id>/`.
-
-### PostgreSQL
-
-The server does not back up PostgreSQL; `/backup` says so. Schedule `pg_dump`. With the compose file, the `backup` profile writes one dump a day into a `backups` folder beside the compose file, the first once the server is healthy. A failed dump is tried again after 10 minutes. Remove old ones yourself:
-
-```bash
-docker compose --profile backup up -d
-```
-
-Without compose, a cron line does the same (the password comes from `~/.pgpass`):
-
-```cron
-15 3 * * * pg_dump -Fc -h 127.0.0.1 -U carbon -f /var/backups/carbon-$(date -u +\%Y\%m\%d).dump carbon
-```
-
-To restore, stop the server, load the dump into a new, empty database and check it before you open the server again. Keep the old database until the check passes:
-
-```bash
-docker compose stop carbon-host
-docker compose exec postgres psql -U carbon -d postgres -c 'ALTER DATABASE carbon RENAME TO carbon_before_restore'
-docker compose exec postgres createdb -U carbon carbon
-docker compose exec -T postgres pg_restore -U carbon -d carbon < backups/carbon-<UTC time>.dump
-docker compose run --rm carbon-host --verify-boot
-docker compose start carbon-host
-```
-
-## Running the tests on PostgreSQL
-
-Without `CARBON_TEST_POSTGRES` the store tests run on SQLite only. With it they run on both providers. CI runs the PostgreSQL cases alone in the job "Test PostgreSQL stores" when server paths change; their SQLite cases run in the server shards.
-
-1. Start a PostgreSQL server. On Debian or Ubuntu the `postgresql` package is enough.
-2. Create a login that may create databases: `createuser --createdb --pwprompt carbon_test`.
-3. Put its connection string in the variable and run the suite:
-
-```bash
-export CARBON_TEST_POSTGRES='Host=127.0.0.1;Port=5432;Username=carbon_test;Password=<password>;Database=postgres'
-dotnet test tests/Carbon.Host.Tests.slnx -c Release
-```
-
-Each test creates a database named `carbon_test_<id>` and drops it when it ends. A test that opens its database with the schema gets a copy of a template, `carbon_test_template_<id>`, which a run builds once and drops when its process ends; any other test starts from an empty database. A run that is killed can leave some behind. Do not commit the connection string.
-
-On a throwaway server, `fsync`, `full_page_writes` and `synchronous_commit` off make the run much faster, as CI does. Never on a server that holds data.
+To restore: make sure the world is not open, move or delete the existing `worlds/<world id>/` folder if present, and unpack the zip into the `worlds` folder so `world.ini` and `db/` sit in `worlds/<world id>/`.
 
 ## Writing a store test
 
-`TestDatabase` in `tests/server/Carbon.Host.Tests` owns the choice of provider. Mark a test with `[Theory]` and `[OnEachProvider]`, take a `DatabaseProvider` as its first parameter, and get the database from `TestDatabase.Create(provider)`. Values that would have been `[InlineData]` go into the attribute: `[OnEachProvider(value)]`.
-
-PostgreSQL enforces what SQLite does not, such as the type of a column, so seed data has to fit the schema.
+`TestDatabase` in `tests/server/Carbon.Host.Tests` wraps `CarbonDatabase`. Fast unit tests call `TestDatabase.CreateInMemory()` (`CarbonDatabase.CreateInMemory()`), while WAL replay, backup, and lock tests call `TestDatabase.Create()` (`CarbonDatabase.OpenDirectory(...)` on a temporary directory).

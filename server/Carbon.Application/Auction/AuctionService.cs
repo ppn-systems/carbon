@@ -4,8 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Auction;
-using Carbon.Abstractions.World;
-using Carbon.Application.Persistence;
+using Carbon.Abstractions.World.Lifecycle;
+using Carbon.Application.Data.Stores.Economy;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Economy.Auction;
 using Carbon.Economy.Config;
@@ -20,7 +20,7 @@ namespace Carbon.Application.Auction;
 /// </summary>
 public sealed partial class AuctionService : IAuctionService
 {
-    private readonly IAuctionStore _store;
+    private readonly AuctionStore _store;
     private readonly IPreparedStepWorld<AuctionTicket> _world;
     private readonly IAuctionOutboundSink _sink;
     private readonly Func<AuctionConfig> _config;
@@ -29,7 +29,7 @@ public sealed partial class AuctionService : IAuctionService
 
     /// <summary>Initializes a new instance of the <see cref="AuctionService"/> class.</summary>
     public AuctionService(
-        IAuctionStore store,
+        AuctionStore store,
         IPreparedStepWorld<AuctionTicket> world,
         IAuctionOutboundSink sink,
         Func<AuctionConfig> config,
@@ -251,13 +251,19 @@ public sealed partial class AuctionService : IAuctionService
         }
     }
 
-    /// <summary>Commits, and finds out what happened when the answer is lost.</summary>
-    private Task<AuctionResultCode> CommitAsync(AuctionCommit commit) => LostAnswerCommit.CommitAsync(
-        () => _store.CommitAsync(commit),
-        () => _store.IsCommittedAsync(commit.OperationId),
-        static found => found ? AuctionResultCode.Ok : AuctionResultCode.StorageFailed,
-        ex => LogFailure(_logger, commit.Kind, ex),
-        _time);
+    /// <summary>Commits an auction operation directly to the in-process database.</summary>
+    private async Task<AuctionResultCode> CommitAsync(AuctionCommit commit)
+    {
+        try
+        {
+            return await _store.CommitAsync(commit).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            LogFailure(_logger, commit.Kind, ex);
+            return AuctionResultCode.StorageFailed;
+        }
+    }
 
     private async Task SendOwnAsync(ulong connectionId, Guid characterId)
     {

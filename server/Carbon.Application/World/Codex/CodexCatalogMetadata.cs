@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Activities;
 using Carbon.Creatures.Definitions;
 using Carbon.Economy.Loot;
 using Carbon.Items.Definitions;

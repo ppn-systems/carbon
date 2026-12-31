@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Application.World.Combat;
+using Carbon.Application.World.Combat.Damage;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
@@ -24,7 +24,7 @@ internal sealed class LightningPlayerBlow(WorldSimulation simulation, IWorldCloc
 
         float left = MathF.Max(1f, hp.Current - damage);
         simulation.Entities.SetHealth(state.Entity, new HealthComponent(left, hp.Max));
-        simulation.MarkDirty(state.Entity, Carbon.Simulation.Networking.EntityDirtyMask.Health);
+        simulation.MarkDirty(state.Entity, Simulation.Networking.EntityDirtyMask.Health);
         state.LastCombatDamageTick = clock.CurrentTick;
         state.IsStatsDirty = true;
         state.IsPersistenceDirty = true;

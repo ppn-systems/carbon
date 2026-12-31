@@ -2,6 +2,7 @@
 
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Steps;
 using Carbon.Application.World.Replication;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Death;

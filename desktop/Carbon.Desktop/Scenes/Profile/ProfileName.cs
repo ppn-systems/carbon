@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Contracts.Identity.Characters;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Desktop.Ui.Menu.Widgets;

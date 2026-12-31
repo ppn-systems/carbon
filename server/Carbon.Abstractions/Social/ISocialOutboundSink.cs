@@ -2,6 +2,9 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Abstractions.Social.Friends;
+using Carbon.Abstractions.Social.Guilds;
+using Carbon.Abstractions.Social.Vault;
 using Carbon.Contracts.Social.Friends;
 using Carbon.Contracts.Social.Guilds;
 

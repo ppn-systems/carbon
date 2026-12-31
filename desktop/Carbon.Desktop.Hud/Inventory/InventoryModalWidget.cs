@@ -2,13 +2,17 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Hud.Common.Frames;
+using Carbon.Desktop.Hud.Inventory.Bags;
+using Carbon.Desktop.Hud.Inventory.Catalog;
+using Carbon.Desktop.Ui.Controls.Text;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Ui.Skin.Elements;
+using Carbon.Desktop.Ui.Skin.Panels;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;

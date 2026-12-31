@@ -6,9 +6,10 @@ using System.Linq;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World;
-using Carbon.Abstractions.World.Snapshots;
-using Carbon.Host.Lifecycle;
+using Carbon.Abstractions.World.Lifecycle;
+using Carbon.Abstractions.World.Snapshots.Combat;
+using Carbon.Host.Lifecycle.Singleplayer;
+using Carbon.Host.Lifecycle.Ticking;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 using Carbon.Survival.Components;
@@ -184,7 +185,7 @@ public sealed class WorldPauseTests
         };
         try
         {
-            using HostProcess host = new(directory.FullName, Path.Combine(directory.FullName, "world.db"), environment, "--singleplayer");
+            using HostProcess host = new(directory.FullName, Path.Combine(directory.FullName, "db"), environment, "--singleplayer");
             await host.TypeAsync("PAUSE 1").ConfigureAwait(true);
             await host.WaitForAsync("asked for the world to pause").ConfigureAwait(true);
 

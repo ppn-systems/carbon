@@ -4,7 +4,6 @@ using System;
 using System.IO;
 using System.Text.Json.Nodes;
 using Carbon.Configuration.Catalog;
-using Carbon.Infrastructure.Config;
 using Carbon.Host.Configuration;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;

@@ -1,25 +1,24 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Gameplay.Input;
-using Carbon.Desktop.Abstractions.World;
+using System;
+using System.Numerics;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Smelting;
-using System;
-using System.Numerics;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Abstractions.World.Bounties;
-using Carbon.Desktop.Abstractions.World.Smelting;
-using Carbon.Desktop.Abstractions.World.Storage;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
+using Carbon.Desktop.Abstractions.World.Economy;
+using Carbon.Desktop.Abstractions.World.Views;
+using Carbon.Desktop.Gameplay.Input;
+using Carbon.Desktop.Hud.Activities.Bounties;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Composition;
+using Carbon.Desktop.Hud.Economy.Smelting;
+using Carbon.Desktop.Hud.Economy.Storage;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Bounties;
-using Carbon.Desktop.Hud.Smelting;
-using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;

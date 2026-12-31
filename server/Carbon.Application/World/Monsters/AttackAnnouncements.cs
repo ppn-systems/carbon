@@ -3,9 +3,10 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Replication.Messages.Combat;
+using Carbon.Application.World.Replication.Visibility;
 using Carbon.Combat.Attacks;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;

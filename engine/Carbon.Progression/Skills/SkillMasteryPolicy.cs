@@ -4,9 +4,9 @@ using System;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Data.Registry;
 using Carbon.Items.Catalog;
+using Carbon.Items.Catalog.Tools;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Items.Catalog.Tools;
 using Carbon.Progression.Characters;
 
 namespace Carbon.Progression.Skills;

@@ -3,8 +3,8 @@
 using System;
 using Carbon.Maps.Data;
 using Carbon.Primitives.Hashing;
-using Carbon.Primitives.Random;
 using Carbon.Primitives.Math;
+using Carbon.Primitives.Random;
 
 namespace Carbon.Maps.Hydrology;
 

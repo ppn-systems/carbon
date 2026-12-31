@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.IO;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Rendering.Camera;
+using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.Abstractions.Configuration;
 
 namespace Carbon.Desktop.Tests;
 

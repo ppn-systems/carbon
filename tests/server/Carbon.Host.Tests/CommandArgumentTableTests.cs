@@ -53,7 +53,7 @@ public sealed class CommandArgumentTableTests
 
     private static async Task<string> RunAsync(char who, string line)
     {
-        CommandHarness harness = new();
+        using CommandHarness harness = new();
         CommandCaller caller = who switch
         {
             'c' => harness.Console,

@@ -34,9 +34,7 @@ public sealed class LayerDependencyTests
     [
         ("Silk.NET", ["graphics", "desktop"]),
         ("StbImageSharp", ["graphics", "desktop"]),
-        ("Npgsql", ["server"]),
-        ("Microsoft.Data.Sqlite", ["server"]),
-        ("SQLitePCLRaw", ["server"]),
+        ("Nalix.Database", ["server"]),
         ("Nalix.Hosting", ["server"]),
         ("Nalix.Network", ["server"]),
         ("Nalix.Runtime", ["server"]),
@@ -49,10 +47,8 @@ public sealed class LayerDependencyTests
     {
         ["Carbon.Abstractions"] = [],
         ["Carbon.Application"] = ["Carbon.Abstractions"],
-        ["Carbon.Infrastructure"] = ["Carbon.Abstractions"],
-        ["Carbon.Infrastructure.Config"] = ["Carbon.Abstractions"],
         ["Carbon.Handlers"] = ["Carbon.Abstractions"],
-        ["Carbon.Host"] = ["Carbon.Abstractions", "Carbon.Application", "Carbon.Handlers", "Carbon.Infrastructure", "Carbon.Infrastructure.Config"],
+        ["Carbon.Host"] = ["Carbon.Abstractions", "Carbon.Application", "Carbon.Handlers"],
     };
 
     /// <summary>Allowed desktop-layer project references within <c>desktop/</c>.</summary>

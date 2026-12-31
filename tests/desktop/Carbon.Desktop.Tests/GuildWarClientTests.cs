@@ -6,12 +6,12 @@ using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.GuildWars;
 using Carbon.Contracts.Social.GuildWars.S2C;
 using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.World.GuildWars;
-using Carbon.Desktop.Hud.GuildWars;
-using Carbon.Desktop.Hud.Text;
-using Carbon.Desktop.Networking.GuildWars;
-using Carbon.Testing;
+using Carbon.Desktop.Abstractions.World.Social;
+using Carbon.Desktop.Hud.Social.GuildWars;
+using Carbon.Desktop.Hud.Status;
+using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 

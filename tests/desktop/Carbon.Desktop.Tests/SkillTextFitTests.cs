@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Character.Skills;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Hud.Character.Skills;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Fonts.Rendering;

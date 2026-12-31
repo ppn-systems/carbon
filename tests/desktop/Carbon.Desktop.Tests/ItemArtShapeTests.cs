@@ -9,6 +9,7 @@ using System.Numerics;
 using System.Text.Json;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using FluentAssertions;

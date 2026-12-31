@@ -14,9 +14,9 @@ internal struct AiPathBudget
 
     public AiPathBudget(int maxSearchesPerTick, int maxNodesPerSearch)
     {
-        this.MaxSearchesPerTick = maxSearchesPerTick;
-        this.MaxNodesPerSearch = maxNodesPerSearch;
-        this.SearchesUsed = 0;
-        this.SearchesDeferred = 0;
+        MaxSearchesPerTick = maxSearchesPerTick;
+        MaxNodesPerSearch = maxNodesPerSearch;
+        SearchesUsed = 0;
+        SearchesDeferred = 0;
     }
 }

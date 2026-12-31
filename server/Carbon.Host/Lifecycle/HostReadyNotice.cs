@@ -2,8 +2,7 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
-using Carbon.Infrastructure.Configuration;
+using Carbon.Host.Launch;
 using Carbon.Simulation.Clock;
 using Microsoft.Extensions.Logging;
 using Nalix.Runtime.Handlers;
@@ -21,10 +20,9 @@ internal sealed class HostReadyNotice(ServerLaunch launch, ushort tcpPort, ushor
     {
         if (logger.IsEnabled(LogLevel.Information))
         {
-            DatabaseProvider provider = launch.Database.Provider;
             logger.LogInformation(
-                "Carbon.Host ready (Provider={Provider}, Seed={Seed}, TickRate={TickRate}Hz, TCP={TcpPort}, UDP={UdpPort}, WS={WsPort}{WsPath}, PublicKey={PublicKey}).",
-                provider,
+                "Carbon.Host ready (Database={Database}, Seed={Seed}, TickRate={TickRate}Hz, TCP={TcpPort}, UDP={UdpPort}, WS={WsPort}{WsPath}, PublicKey={PublicKey}).",
+                launch.Database.Directory,
                 launch.WorldSeed,
                 FixedTickClock.WorldTickRate,
                 tcpPort,

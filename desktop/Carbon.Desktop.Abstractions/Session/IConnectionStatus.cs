@@ -4,7 +4,7 @@ namespace Carbon.Desktop.Abstractions.Session;
 
 /// <summary>
 /// Shared read-only transport and connection status contract inherited by both
-/// authentication (<see cref="Identity.IAuthenticationGateway"/>) and world query (<see cref="World.IWorldReadModel"/>) ports.
+/// authentication (<see cref="Identity.IAuthenticationGateway"/>) and world query (<see cref="World.Ports.IWorldReadModel"/>) ports.
 /// </summary>
 public interface IConnectionStatus
 {

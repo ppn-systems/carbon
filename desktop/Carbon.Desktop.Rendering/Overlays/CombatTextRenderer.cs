@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Camera;
-using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;

@@ -1,14 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Ui.Skin;
-using FluentAssertions;
-using Xunit;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Hud.Common.Toasts;
 using Carbon.Desktop.Ui.Fonts;
+using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Testing;
+using FluentAssertions;
+using Xunit;
 
 namespace Carbon.Desktop.Tests;
 

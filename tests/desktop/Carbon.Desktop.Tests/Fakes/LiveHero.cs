@@ -1,37 +1,32 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Simulation.Clock;
 using System;
-using System.IO;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Creatures;
-using Carbon.Abstractions.Persistence;
-using Carbon.Application.Identity;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Application.Identity.Passwords;
 using Carbon.Application.World;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Common.Worlds;
-using Carbon.Host.Configuration;
+using Carbon.Creatures;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Live;
 using Carbon.Economy;
+using Carbon.Host.Configuration;
+using Carbon.Host.Launch;
+using Carbon.Host.Launch.Settings;
 using Carbon.Host.Networking;
-using Carbon.Infrastructure.Config;
-using Carbon.Infrastructure.Configuration;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
-using Carbon.Infrastructure.Security;
+using Carbon.Host.Security;
+using Carbon.Host.Tests;
 using Carbon.Items.Containers;
 using Carbon.Progression.Characters;
+using Carbon.Simulation.Clock;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Hosting;
-using Carbon.Host.Tests;
 
 namespace Carbon.Desktop.Tests.Fakes;
 
@@ -44,14 +39,12 @@ internal sealed class LiveHero : IAsyncDisposable
 {
     private const int PauseMilliseconds = 15;
 
-    private readonly string _dbPath;
-    private readonly SqliteConnectionFactory _database;
+    private readonly CarbonDatabase _database;
     private readonly TestAccounts _auth;
     private readonly NetworkApplication _app;
 
-    private LiveHero(string dbPath, SqliteConnectionFactory database, TestAccounts auth, AuthoritativeWorld world, NetworkApplication app, MultiplayerSession client)
+    private LiveHero(CarbonDatabase database, TestAccounts auth, AuthoritativeWorld world, NetworkApplication app, MultiplayerSession client)
     {
-        _dbPath = dbPath;
         _database = database;
         _auth = auth;
         this.World = world;
@@ -65,14 +58,10 @@ internal sealed class LiveHero : IAsyncDisposable
 
     public static async Task<LiveHero> EnterAsync(Action<InventoryContainer> bag, Action<CharacterProgressionState>? progression = null, ulong power = 100UL, bool farming = false, bool town = false, bool creative = false)
     {
-        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-hero-{Guid.NewGuid():N}.db");
-        SqliteConnectionFactory database = new($"Data Source={dbPath}");
-        await new DatabaseSchema(database).EnsureAsync().ConfigureAwait(true);
-        SqlCharacterStore characters = new(new SqliteDatabase(database));
-        SqlAccountStore accounts = new(new SqliteDatabase(database));
-        SqlRememberTokenStore tokens = new(new SqliteDatabase(database));
+        CarbonDatabase database = CarbonDatabase.CreateInMemory();
+        CharacterStore characters = database.Characters;
         Pbkdf2PasswordHasher hasher = new();
-        TestAccounts auth = new(accounts, characters, hasher, rememberTokens: tokens);
+        TestAccounts auth = new(database.Accounts, characters, hasher, rememberTokens: database.RememberTokens);
         SessionTransportRegistry transports = new();
         ushort tcpPort = LiveServer.FreeTcpPort();
         HostRuntimeOptions file = new() { WorldSeed = 1337UL };
@@ -88,7 +77,7 @@ internal sealed class LiveHero : IAsyncDisposable
         // No wandering monsters: these tests are about what the client is shown, and one beside the hero takes their strikes.
         CreatureContent loaded = CreatureContent.LoadDefault();
         CreatureContent creatures = loaded with { Spawning = loaded.Spawning with { PlayerBudget = 0 } };
-        WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
+        WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Host.Composition.Steps.WireStep.CreateSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
         {
             WorldId = town ? "skyhaven" : d.WorldId,
             WorldKind = town ? WorldKind.TownHub : d.WorldKind,
@@ -96,9 +85,9 @@ internal sealed class LiveHero : IAsyncDisposable
             WorldSeed = town ? 50501UL : file.WorldSeed,
             Frequency = town ? 0.02f : d.Frequency,
             TickRate = FixedTickClock.WorldTickRate,
-            ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
+            ChunkDeltaStore = database.ChunkDeltas,
             CharacterStore = characters,
-            WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(database))),
+            WorldRows = database.WorldRows,
             Economy = GameEconomy.LoadFromDirectory(config),
             Farming = farmRules?.Farming,
             FarmingOdds = farmRules?.FarmingOdds,
@@ -111,7 +100,7 @@ internal sealed class LiveHero : IAsyncDisposable
         await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 
         MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, CharacterName = "hero" }, new PathOptions());
-        LiveHero hero = new(dbPath, database, auth, world, app, client);
+        LiveHero hero = new(database, auth, world, app, client);
         Guid id = await LiveHeroClient.CreateCharacterAsync(client, tcpPort, "player", "hero").ConfigureAwait(true);
 
         CharacterRecord record = (await characters.FindByIdAsync(id).ConfigureAwait(true))!;
@@ -164,10 +153,5 @@ internal sealed class LiveHero : IAsyncDisposable
         await _app.DisposeAsync().ConfigureAwait(true);
         _auth.Dispose();
         _database.Dispose();
-        SqliteConnection.ClearAllPools();
-        if (File.Exists(_dbPath))
-        {
-            File.Delete(_dbPath);
-        }
     }
 }

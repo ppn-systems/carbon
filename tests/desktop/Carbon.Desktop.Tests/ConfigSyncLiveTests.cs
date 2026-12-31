@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.World.Sinks;
-using Carbon.Simulation.Clock;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -10,6 +8,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.World;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Config.Documents;
@@ -17,20 +16,18 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Host.Configuration;
+using Carbon.Host.Launch;
+using Carbon.Host.Launch.Settings;
 using Carbon.Host.Networking;
-using Carbon.Infrastructure.Configuration;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
-using Carbon.Infrastructure.Security;
-using Carbon.Infrastructure.Config;
+using Carbon.Host.Security;
+using Carbon.Host.Tests;
+using Carbon.Simulation.Clock;
+using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Hosting;
 using Xunit;
-using Carbon.Testing;
-using Carbon.Host.Tests;
 
 namespace Carbon.Desktop.Tests;
 
@@ -44,7 +41,6 @@ public sealed class ConfigSyncLiveTests
         string root = Path.Combine(Path.GetTempPath(), $"carbon-config-e2e-{Guid.NewGuid():N}");
         string configDir = Path.Combine(root, "config");
         string cacheDir = Path.Combine(root, "cache");
-        string dbPath = Path.Combine(root, "world.db");
         _ = Directory.CreateDirectory(configDir);
 
         // items.json spans several 16 KiB chunks; monsters.json is a single chunk.
@@ -56,22 +52,19 @@ public sealed class ConfigSyncLiveTests
         ushort udpPort = AllocateFreeUdpPort();
         try
         {
-            using SqliteConnectionFactory dbFactory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(dbFactory).EnsureAsync().ConfigureAwait(true);
-            SqlAccountStore accounts = new(new SqliteDatabase(dbFactory));
-            SqlCharacterStore characters = new(new SqliteDatabase(dbFactory));
-            using TestAccounts authService = new(accounts, characters, new Pbkdf2PasswordHasher());
+            using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+            using TestAccounts authService = new(db.Accounts, db.Characters, new Pbkdf2PasswordHasher(), rememberTokens: db.RememberTokens);
             SessionTransportRegistry transportRegistry = new();
-            WorldSinks outboundSink = global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
+            WorldSinks outboundSink = global::Carbon.Host.Composition.Steps.WireStep.CreateSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
             HostRuntimeOptions file = new();
             ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
             WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(outboundSink, d => d with
             {
                 WorldSeed = file.WorldSeed,
                 TickRate = FixedTickClock.WorldTickRate,
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(dbFactory)),
-                CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(dbFactory))),
+                ChunkDeltaStore = db.ChunkDeltas,
+                CharacterStore = db.Characters,
+                WorldRows = db.WorldRows,
             });
             AuthoritativeWorld world = worlds.DefaultWorld;
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -116,7 +109,7 @@ public sealed class ConfigSyncLiveTests
                 };
                 DateTime itemsStamp = File.GetLastWriteTimeUtc(Path.Combine(cacheDir, "items.json"));
                 await File.WriteAllTextAsync(Path.Combine(configDir, "monsters.json"), "[{\"id\":7,\"hp\":45}]").ConfigureAwait(true);
-                config.Reload().Outcome.Changed.Should().Equal("monsters");
+                config.Reload().Change.Changed.Should().Equal("monsters");
 
                 ConfigCatalog updated = await Eventually.CompletesAsync(reloaded.Task, "the reloaded config is announced").ConfigureAwait(true);
                 System.Text.Encoding.UTF8.GetString(updated.GetUtf8("monsters")).Should().Be("[{\"id\":7,\"hp\":45}]");
@@ -134,7 +127,6 @@ public sealed class ConfigSyncLiveTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (Directory.Exists(root))
             {
                 Directory.Delete(root, recursive: true);

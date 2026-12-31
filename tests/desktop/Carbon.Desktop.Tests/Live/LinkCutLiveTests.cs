@@ -6,7 +6,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Contracts.Items.Inventory.C2S;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
@@ -47,8 +47,7 @@ public sealed class LinkCutLiveTests(ITestOutputHelper output)
     [InlineData(Loss.WithDatagrams)]
     public async Task CutLink_TheHeroComesBackAsItWas_AndActsAgain(Loss loss)
     {
-        CharacterStoreSpy? store = null;
-        LiveWorld live = await LiveWorld.StartAsync(inner => store = new CharacterStoreSpy(inner)).ConfigureAwait(true);
+        LiveWorld live = await LiveWorld.StartAsync().ConfigureAwait(true);
         await using (live.ConfigureAwait(true))
         {
             LoopbackRelay relay = new("127.0.0.94", live.Server.TcpPort, live.Server.UdpPort);
@@ -85,13 +84,18 @@ public sealed class LinkCutLiveTests(ITestOutputHelper output)
                 hero.Client.Bag.TryMoveInventorySlot(3, 5).Should().BeTrue();
                 await live.UntilAsync(() => live.Server.Sent.Contains(typeof(MoveInventorySlot)), "the act reaches the server").ConfigureAwait(true);
                 // Arrived is not applied: the handler queues the move after that, so ticks and saves go on until the stored bag has it.
+                Carbon.Abstractions.Persistence.Identity.AccountRecord? account = await live.Database.Accounts.FindByUsernameAsync("ACCOUNT0").ConfigureAwait(true);
+                Guid characterId = (await live.Database.Characters.ListByAccountAsync(account!.Id).ConfigureAwait(true))[0].Id;
+                bool moved = false;
                 await Eventually.UntilAsync(
-                    () => Stored(store!.LastSaved!).GetSlot(5).ItemId == log,
+                    () => moved,
                     "the server did what the returned hero asked",
                     async () =>
                     {
                         await live.Server.StepAsync().ConfigureAwait(true);
                         await live.Worlds.FlushDirtyPersistenceAsync().ConfigureAwait(true);
+                        CharacterRecord? saved = await live.Database.Characters.FindByIdAsync(characterId).ConfigureAwait(true);
+                        moved = saved is not null && Stored(saved).GetSlot(5).ItemId == log;
                     }).ConfigureAwait(true);
                 await hero.Client.LogoutAsync().ConfigureAwait(true);
                 hero.Client.Connection.MissesBeforeLoss.Should().Be(4, "signed out, nothing brings a lost link back");

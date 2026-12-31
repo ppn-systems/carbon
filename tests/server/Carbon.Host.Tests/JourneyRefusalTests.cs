@@ -3,9 +3,9 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.World.Admin;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World.Travel;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity.Characters;
@@ -27,7 +27,7 @@ public sealed class JourneyRefusalTests
     [InlineData(JourneyRefusal.War, CommandFeedbackTokens.JourneyWar)]
     public async Task Tp_ToAPlayerWhereNoOrderLeads_SaysWhy(JourneyRefusal refusal, string reason)
     {
-        OrderDesk desk = new();
+        using OrderDesk desk = new();
         _ = await desk.JoinAsync(11UL, "Mover").ConfigureAwait(true);
         _ = await desk.JoinAsync(12UL, "Anchor").ConfigureAwait(true);
         desk.AnswerAdminActions(request => request.Kind == WorldAdminActionKind.TeleportToPlayer

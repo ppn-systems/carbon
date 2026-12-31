@@ -1,0 +1,62 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Data.Registry;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Hud.Common.Frames;
+using Carbon.Progression.Skills;
+
+namespace Carbon.Desktop.Hud.Character.Skills;
+
+/// <summary>Which slots of the skill bar show: the equipped skills the character has learned (ADR-048).</summary>
+internal sealed class SkillBarSlots
+{
+    private readonly ushort[] _equipped = new ushort[HudBarLayout.SkillBarSlotCount];
+    private readonly int[] _slots = new int[HudBarLayout.SkillBarSlotCount];
+    private readonly ushort[] _skills = new ushort[HudBarLayout.SkillBarSlotCount];
+
+    public int Count { get; private set; }
+
+    /// <summary>Gets the slot of the bar the <paramref name="index"/>th shown one is.</summary>
+    public int Slot(int index) => _slots[index];
+
+    /// <summary>Gets the skill of the <paramref name="index"/>th shown slot.</summary>
+    public ushort SkillId(int index) => _skills[index];
+
+    public static DefinitionRegistry<ushort, SkillDefinition> Catalog(IWorldCombatView world) => world.Skills?.Current ?? SkillBookCatalog.Embedded;
+
+    public int Load(IWorldCombatView world)
+    {
+        world.Growth.CopyEquippedSkillSlots(_equipped);
+        this.Count = 0;
+        for (int i = 0; i < _equipped.Length; i++)
+        {
+            if (IsShown(world, _equipped[i]))
+            {
+                _slots[this.Count] = i;
+                _skills[this.Count] = _equipped[i];
+                this.Count++;
+            }
+        }
+
+        return this.Count;
+    }
+
+    public static int CountShown(IWorldCombatView world, Span<ushort> buffer)
+    {
+        world.Growth.CopyEquippedSkillSlots(buffer);
+        int count = 0;
+        for (int i = 0; i < buffer.Length && i < HudBarLayout.SkillBarSlotCount; i++)
+        {
+            if (IsShown(world, buffer[i]))
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    private static bool IsShown(IWorldCombatView world, ushort skillId) =>
+        skillId != 0 && Catalog(world).TryGet(skillId, out _) && world.Growth.GetSkillRank(skillId) > 0;
+}

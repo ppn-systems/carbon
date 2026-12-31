@@ -2,7 +2,7 @@
 
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Events;
-using Carbon.Desktop.Audio;
+using Carbon.Desktop.Audio.Voices.Combat;
 using Carbon.Maps.Props;
 using FluentAssertions;
 using Xunit;

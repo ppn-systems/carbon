@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Actors.Motion;
 using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
 using FluentAssertions;
 using Xunit;
 

@@ -4,7 +4,7 @@ using System;
 using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Audio;
+using Carbon.Desktop.Audio.Tracking;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Hydrology;
 using FluentAssertions;

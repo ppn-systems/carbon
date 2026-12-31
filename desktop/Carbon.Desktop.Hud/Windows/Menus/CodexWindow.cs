@@ -1,0 +1,72 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Numerics;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Hud.Codex;
+using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
+using Carbon.Desktop.Hud.Elements;
+
+namespace Carbon.Desktop.Hud.Windows.Menus;
+
+/// <summary>The Codex &amp; Cosmetic Wardrobe window (ADR-079).</summary>
+public sealed class CodexWindow : HudWindow
+{
+    private readonly HudSurface _surface;
+    private readonly CodexModalWidget _widget = new();
+
+    internal CodexWindow(HudSurface surface) => _surface = surface;
+
+    /// <summary>Gets the Codex and Cosmetic Wardrobe state (ADR-079).</summary>
+    public CodexModalState State { get; } = new();
+
+    internal override bool TakesPointerOnly => true;
+
+    internal override int FocusPage => (int)this.State.ActiveTab;
+
+    internal override void Render(in HudWindowFrame f)
+    {
+        // A held scroll bar follows the pointer while the button stays down.
+        if (f.Mouse is { } held)
+        {
+            _widget.HandleDrag(held, _surface.State.PointerDown, this.State, f.ViewportWidth, f.ViewportHeight);
+        }
+
+        f.DrawScrim(138);
+        _widget.Render(
+            f.SpriteBatch, f.Geometry, f.Skin, f.Fonts, f.ScreenProj, f.World, f.Art, this.State, f.ViewportWidth, f.ViewportHeight,
+            f.Mouse, f.AnimTime, _surface.State.PointerDown, f.Quality, f.ReduceMotion);
+    }
+
+    internal override bool HitCloseButton(Vector2 mouse, int width, int height) => CodexModalLayout.HitClose(mouse, width, height);
+
+    internal override bool Contains(Vector2 mouse, int width, int height) => CodexModalLayout.Contains(mouse, width, height);
+
+    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
+    {
+        if (!_widget.HandleClick(p.Mouse, this.State, session, p.ViewportWidth, p.ViewportHeight))
+        {
+            this.Registry.Close(this);
+            return false;
+        }
+
+        return true;
+    }
+
+    internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches)
+    {
+        _widget.HandleScroll(notches, p.Mouse, this.State, session, p.ViewportWidth, p.ViewportHeight);
+        return true;
+    }
+
+    /// <summary>Closes every window and opens the Codex (ADR-079).</summary>
+    public void Open()
+    {
+        this.Registry.CloseAll();
+        this.State.ResetScrolls();
+        this.Registry.Open(this);
+    }
+
+    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height) =>
+        _widget.CollectFocus(targets, this.State, world, width, height);
+}

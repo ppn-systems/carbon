@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using Carbon.Desktop.Rendering.World.Terrain.Roofs;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs.Geometry;
 
 namespace Carbon.Desktop.Rendering.World.Frame;
 

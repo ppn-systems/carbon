@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Spatial;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;

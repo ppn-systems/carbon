@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities.Duels;
@@ -9,15 +8,17 @@ using Carbon.Contracts.Items.Exchange;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Duels;
-using Carbon.Desktop.Abstractions.World.PlayerTrade;
+using Carbon.Desktop.Abstractions.World.Economy;
+using Carbon.Desktop.Abstractions.World.Social;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Gameplay.Duels;
 using Carbon.Desktop.Gameplay.Parties;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Invitations;
+using Carbon.Desktop.Hud.Elements.Notices;
+using Carbon.Desktop.Hud.Social.Invitations;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;

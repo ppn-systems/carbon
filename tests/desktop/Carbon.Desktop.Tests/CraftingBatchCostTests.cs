@@ -3,10 +3,10 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Crafting;
-using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.Ui.Controls;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;

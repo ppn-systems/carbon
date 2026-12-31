@@ -2,8 +2,8 @@
 
 using System;
 using System.Numerics;
+using Carbon.Abstractions.World.Snapshots.Entities;
 using Nalix.Abstractions;
-using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Host.Networking.Columns;
 

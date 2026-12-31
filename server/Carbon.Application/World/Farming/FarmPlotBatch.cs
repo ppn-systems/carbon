@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.World;
 
 namespace Carbon.Application.World.Farming;
 

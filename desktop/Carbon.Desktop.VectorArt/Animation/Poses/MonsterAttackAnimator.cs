@@ -4,6 +4,8 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
+using Carbon.Desktop.VectorArt.Animation.Motion;
 
 namespace Carbon.Desktop.VectorArt.Animation.Poses;
 

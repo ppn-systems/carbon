@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Players;
-using Carbon.Contracts.Adventures.Treasure;
+using Carbon.Application.World.Players.Activities;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Replication.Messages.Player;
+using Carbon.Contracts.Adventures.Treasure;
 
 namespace Carbon.Application.World.Treasure;
 

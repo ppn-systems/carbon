@@ -39,7 +39,7 @@ public sealed class RoleCatalog : IRoleCatalog
     }
 
     /// <summary>Gets the built-in fallback catalog used when <c>roles.json</c> is absent in unit tests.</summary>
-    public static RoleCatalog CreateDefault() => Parse("""
+    public static RoleCatalog CreateDefault() => Parse(/*lang=json,strict*/ """
         {
           "schemaVersion": 1,
           "defaultRole": "player",

@@ -1,0 +1,113 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Abstractions.Mail;
+using Carbon.Contracts.Common.Items;
+using Carbon.Contracts.Items.Mail;
+using Carbon.Contracts.Items.Mail.S2C;
+using Carbon.Host.Networking.Columns;
+using Carbon.Host.Networking.Rows;
+using Nalix.Abstractions.Networking;
+using Nalix.Codec.Pooling;
+
+namespace Carbon.Host.Networking.Sinks.Social;
+
+/// <summary>Mail (ADR-110): one pooled packet per recipient.</summary>
+internal sealed class MailOutboundSink : IMailOutboundSink
+{
+    private readonly StreamSender _sender;
+
+    public MailOutboundSink(StreamSender sender) => _sender = sender ?? throw new ArgumentNullException(nameof(sender));
+
+    /// <inheritdoc/>
+    public void SendListMailReply(ulong connectionId, int page, MailInbox inbox, MailPostageTerms terms, long nowUnixMs)
+    {
+        ArgumentNullException.ThrowIfNull(inbox);
+        ArgumentNullException.ThrowIfNull(terms);
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchListMailReplyAsync(conn, page, inbox, terms, nowUnixMs, _sender);
+        }
+    }
+
+    /// <inheritdoc/>
+    public void SendMailNoticeEvent(ulong connectionId, MailRequestKind request, MailResultCode result, int unread)
+    {
+        if (_sender.TryResolveConnection(connectionId, out IConnection? conn) && conn is not null)
+        {
+            _ = DispatchMailNoticeEventAsync(conn, request, result, unread, _sender);
+        }
+    }
+
+    internal static void PopulateListMailReply(ListMailReply pkt, int page, MailInbox inbox, MailPostageTerms terms, long nowUnixMs)
+    {
+        MailLetterWire[] letters = new MailLetterWire[inbox.Mails.Count];
+        for (int i = 0; i < letters.Length; i++)
+        {
+            letters[i] = ToLetterWire(inbox.Mails[i], nowUnixMs);
+        }
+
+        pkt.Page = (ushort)page;
+        pkt.Total = (ushort)Math.Min(inbox.Total, ushort.MaxValue);
+        pkt.Unread = (ushort)Math.Min(inbox.Unread, ushort.MaxValue);
+        pkt.Postage = terms.Postage;
+        pkt.PostagePerItem = terms.PostagePerItem;
+        pkt.GoldPercent = terms.GoldPercent;
+        pkt.MaxGold = terms.MaxGold;
+        pkt.Letters = letters;
+    }
+
+    private static MailLetterWire ToLetterWire(MailRecord mail, long nowUnixMs)
+    {
+        ItemStackWire[] items = new ItemStackWire[mail.Items.Length];
+        for (int i = 0; i < items.Length; i++)
+        {
+            items[i] = mail.Items[i].ToStackWire();
+        }
+
+        return new MailLetterWire
+        {
+            MailId = (ulong)mail.MailId,
+            IsRead = mail.IsRead,
+            IsReturned = mail.IsReturned,
+            SenderName = mail.SenderName,
+            Text = mail.Text,
+            Gold = mail.Gold,
+            SecondsLeft = ExpiryColumn.SecondsLeft(mail.ExpiresAtUnixMs, nowUnixMs),
+            Items = items,
+        };
+    }
+
+    private static async System.Threading.Tasks.Task DispatchListMailReplyAsync(
+        IConnection connection, int page, MailInbox inbox, MailPostageTerms terms, long nowUnixMs, StreamSender sender)
+    {
+        try
+        {
+            using PacketScope<ListMailReply> lease = PacketFactory<ListMailReply>.Acquire();
+            PopulateListMailReply(lease.Value, page, inbox, terms, nowUnixMs);
+            await StreamSender.WriteAsync(connection, lease.Value).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            sender.Report(nameof(ListMailReply), ex);
+        }
+    }
+
+    private static async System.Threading.Tasks.Task DispatchMailNoticeEventAsync(
+        IConnection connection, MailRequestKind request, MailResultCode result, int unread, StreamSender sender)
+    {
+        try
+        {
+            using PacketScope<MailNoticeEvent> lease = PacketFactory<MailNoticeEvent>.Acquire();
+            MailNoticeEvent pkt = lease.Value;
+            pkt.Request = request;
+            pkt.Result = result;
+            pkt.Unread = (ushort)Math.Clamp(unread, 0, ushort.MaxValue);
+            await StreamSender.WriteAsync(connection, pkt).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            sender.Report(nameof(MailNoticeEvent), ex);
+        }
+    }
+}

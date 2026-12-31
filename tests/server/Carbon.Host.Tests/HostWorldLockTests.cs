@@ -5,6 +5,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
@@ -12,7 +13,6 @@ using System.Threading.Tasks;
 using Carbon.Host.Lifecycle;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -24,19 +24,15 @@ public sealed class HostWorldLockTests : IDisposable
 
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("carbon-worldlock-");
 
-    private string Database => Path.Combine(_directory.FullName, "world.db");
+    private string DatabaseDir => Path.Combine(_directory.FullName, "db");
 
-    public void Dispose()
-    {
-        SqliteConnection.ClearAllPools();
-        _directory.Delete(recursive: true);
-    }
+    public void Dispose() => _directory.Delete(recursive: true);
 
     [Fact]
     public async Task TryAcquireAsync_HeldElsewhere_GivesUpAfterTheWait()
     {
-        using FileStream? first = await WorldLock.TryAcquireAsync("Data Source=" + this.Database, TimeSpan.Zero).ConfigureAwait(true);
-        using FileStream? second = await WorldLock.TryAcquireAsync("Data Source=" + this.Database, TimeSpan.FromMilliseconds(200)).ConfigureAwait(true);
+        using FileStream? first = await WorldLock.TryAcquireAsync(this.DatabaseDir, TimeSpan.Zero).ConfigureAwait(true);
+        using FileStream? second = await WorldLock.TryAcquireAsync(this.DatabaseDir, TimeSpan.FromMilliseconds(200)).ConfigureAwait(true);
 
         first.Should().NotBeNull();
         second.Should().BeNull();
@@ -45,8 +41,8 @@ public sealed class HostWorldLockTests : IDisposable
     [Fact]
     public async Task TryAcquireAsync_OldHostFinishesWithinTheWait_Acquires()
     {
-        FileStream? old = await WorldLock.TryAcquireAsync("Data Source=" + this.Database, TimeSpan.Zero).ConfigureAwait(true);
-        Task<FileStream?> next = WorldLock.TryAcquireAsync("Data Source=" + this.Database, s_timeout);
+        FileStream? old = await WorldLock.TryAcquireAsync(this.DatabaseDir, TimeSpan.Zero).ConfigureAwait(true);
+        Task<FileStream?> next = WorldLock.TryAcquireAsync(this.DatabaseDir, s_timeout);
         next.IsCompleted.Should().BeFalse("the old host still holds the world");
 
         await old!.DisposeAsync().ConfigureAwait(true);
@@ -58,9 +54,9 @@ public sealed class HostWorldLockTests : IDisposable
     [Fact]
     public async Task TryAcquireAsync_LockFileLeftByACrashedHost_DoesNotLock()
     {
-        await File.WriteAllTextAsync(this.Database + WorldLock.FileSuffix, "left behind").ConfigureAwait(true);
+        await File.WriteAllTextAsync(Path.Combine(_directory.FullName, WorldLock.FileName), "left behind").ConfigureAwait(true);
 
-        using FileStream? acquired = await WorldLock.TryAcquireAsync("Data Source=" + this.Database, TimeSpan.Zero).ConfigureAwait(true);
+        using FileStream? acquired = await WorldLock.TryAcquireAsync(this.DatabaseDir, TimeSpan.Zero).ConfigureAwait(true);
 
         acquired.Should().NotBeNull("the open handle is the lock, not the file");
     }
@@ -122,8 +118,7 @@ public sealed class HostWorldLockTests : IDisposable
         start.Environment["XDG_CONFIG_HOME"] = _directory.FullName;
         start.Environment["XDG_DATA_HOME"] = _directory.FullName;
         start.Environment["CARBON_SINGLEPLAYER_SECRET"] = "world-lock-test-secret";
-        start.Environment["CARBON_DB_PROVIDER"] = "sqlite";
-        start.Environment["CARBON_DB_CONNECTION"] = "Data Source=" + this.Database;
+        start.Environment["CARBON_DB_DIR"] = this.DatabaseDir;
         start.Environment["CARBON_CONFIG_DIR"] = RepositoryPaths.ConfigDirectory;
         int port = FreeTcpPort();
         start.Environment["CARBON_TCP_PORT"] = port.ToString(CultureInfo.InvariantCulture);
@@ -152,8 +147,10 @@ public sealed class HostWorldLockTests : IDisposable
         }
     }
 
-    // The database and SQLite's write-ahead log: what a host that opened the world would change.
-    private string Fingerprint() => Hash(this.Database) + "/" + Hash(this.Database + "-wal");
+    private string Fingerprint() =>
+        string.Join("/", Directory.Exists(this.DatabaseDir)
+            ? Directory.GetFiles(this.DatabaseDir).OrderBy(p => p, StringComparer.Ordinal).Select(Hash)
+            : ["absent"]);
 
     private static string Hash(string path)
     {

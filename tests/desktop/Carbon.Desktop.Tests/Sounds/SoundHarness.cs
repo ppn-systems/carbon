@@ -4,9 +4,11 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Audio;
+using Carbon.Desktop.Audio.Environment;
+using Carbon.Desktop.Audio.Tracking;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Maps.Biomes;
 

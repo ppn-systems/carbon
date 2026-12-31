@@ -4,7 +4,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities.Death;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Elements;

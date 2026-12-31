@@ -1,12 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.World;
-using Carbon.Application.World.Construction;
-using Carbon.Contracts.Common;
-using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Building;
+using Carbon.Application.World.Construction.Permissions;
+using Carbon.Contracts.Common;
+using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World;
 

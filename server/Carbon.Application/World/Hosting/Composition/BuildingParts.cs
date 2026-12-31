@@ -1,7 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Construction;
-using Carbon.Application.World.Core;
+using Carbon.Application.World.Construction.Damage;
+using Carbon.Application.World.Construction.Doors;
+using Carbon.Application.World.Construction.Jobs;
+using Carbon.Application.World.Construction.Materials;
+using Carbon.Application.World.Construction.Placement;
+using Carbon.Application.World.Core.Spatial;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Maps.Building;
 using Carbon.Maps.Data;

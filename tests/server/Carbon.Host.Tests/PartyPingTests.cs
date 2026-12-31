@@ -4,7 +4,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.Parties;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social;

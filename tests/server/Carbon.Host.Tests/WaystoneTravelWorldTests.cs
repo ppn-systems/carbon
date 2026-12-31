@@ -5,11 +5,11 @@ using System.Globalization;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.World.Admin;
+using Carbon.Abstractions.World.Travel;
 using Carbon.Application.World;
-using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Text;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity.Characters;
@@ -124,7 +124,7 @@ public sealed class WaystoneTravelWorldTests
             {
                 NameMask = new ChatProfanityMask(["bad"]),
                 Creatures = TestCreatures.WithoutWanderers(),
-            }).WithBounties(new InMemoryBountyStore()));
+            }).WithBounties(TestWorld.EphemeralDatabase.Bounties));
 
         public AuthoritativeWorld World { get; private set; } = null!;
 

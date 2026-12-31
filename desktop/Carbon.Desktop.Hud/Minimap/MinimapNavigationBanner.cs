@@ -3,8 +3,11 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Abstractions.Localization.Text;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Hud.Common.Frames;
+using Carbon.Desktop.Hud.Common.Labels;
+using Carbon.Desktop.Hud.Minimap.Markers;
 using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
@@ -31,7 +34,7 @@ internal sealed class MinimapNavigationBanner
         const float bannerH = 34f;
         // The mail envelope has the place beside the clock, so the banner stays left of its column.
         RectangleF clock = HudColumnLayout.GetClockRect(viewportWidth, showMinimap);
-        float right = Mail.MailIconWidget.Rect(in clock).X - 6f;
+        float right = Social.Mail.MailIconWidget.Rect(in clock).X - 6f;
         return new RectangleF(MathF.Max(8f, right - bannerW), MathF.Max(anchor.Y, minTop), bannerW, bannerH);
     }
 

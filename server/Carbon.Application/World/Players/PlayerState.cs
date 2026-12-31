@@ -2,17 +2,20 @@
 
 using System;
 using System.Numerics;
-using Carbon.Creatures.Pets;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.World;
-using Carbon.Contracts.Maps.Days;
+using Carbon.Application.World.Players.Activities;
+using Carbon.Application.World.Players.Gear;
+using Carbon.Application.World.Players.Pets;
 using Carbon.Contracts.Entities.Vitals;
+using Carbon.Contracts.Maps.Days;
+using Carbon.Creatures.Pets;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Loot;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Progression.Characters;
 using Carbon.Maps.Hydrology;
+using Carbon.Progression.Characters;
 using Carbon.Progression.Config;
 using Carbon.Progression.Quests;
 using Carbon.Simulation.ECS;
@@ -52,13 +55,13 @@ internal sealed class PlayerState
     public CharacterShrines Shrines { get; set; }
 
     /// <summary>Gets or sets the prayer in progress, or <see langword="null"/>.</summary>
-    public Players.ShrinePrayer? Prayer { get; set; }
+    public Players.Activities.ShrinePrayer? Prayer { get; set; }
 
     /// <summary>Gets or sets the soak in a hot spring being counted (ADR-213), or <see langword="null"/>.</summary>
     public SpringSoak? Soak { get; set; }
 
     /// <summary>Gets or sets the journey being prepared (ADR-187), or <see langword="null"/>.</summary>
-    public Players.PreparingJourney? Journey { get; set; }
+    public Players.Activities.PreparingJourney? Journey { get; set; }
 
     public InventoryContainer Inventory { get; }
 
@@ -129,7 +132,7 @@ internal sealed class PlayerState
     public bool MustLeaveAtOnce { get; set; }
 
     /// <summary>Gets or sets this player's place in a bout, a duel (ADR-084) or a guild war (ADR-097); <see langword="null"/> otherwise.</summary>
-    public Players.BoutFighter? Bout { get; set; }
+    public Players.Activities.BoutFighter? Bout { get; set; }
 
     /// <summary>Gets or sets the earliest tick at which a subterranean floor trap may next trigger on this player (ADR-077).</summary>
     public long NextTrapTriggerTick { get; set; }
@@ -220,12 +223,12 @@ internal sealed class PlayerState
     public bool IsGodMode { get; set; }
 
     /// <summary>Gets whether this player is currently in Creative Mode (ADR-078).</summary>
-    public bool IsCreative => (this.SourceCharacter.Flags & Carbon.Contracts.Common.Characters.CharacterTraits.CreativeMode) != 0;
+    public bool IsCreative => (this.SourceCharacter.Flags & Contracts.Common.Characters.CharacterTraits.CreativeMode) != 0;
 
     /// <summary>Gets whether this player is currently flying with no-clip in Creative Mode (ADR-078).</summary>
     public bool IsCreativeFlying =>
-        (this.SourceCharacter.Flags & (Carbon.Contracts.Common.Characters.CharacterTraits.CreativeMode | Carbon.Contracts.Common.Characters.CharacterTraits.CreativeFlying)) ==
-        (Carbon.Contracts.Common.Characters.CharacterTraits.CreativeMode | Carbon.Contracts.Common.Characters.CharacterTraits.CreativeFlying);
+        (this.SourceCharacter.Flags & (Contracts.Common.Characters.CharacterTraits.CreativeMode | Contracts.Common.Characters.CharacterTraits.CreativeFlying)) ==
+        (Contracts.Common.Characters.CharacterTraits.CreativeMode | Contracts.Common.Characters.CharacterTraits.CreativeFlying);
     public bool HasLeveledUpPending { get; set; }
     public bool IsPersistenceDirty { get; set; }
 
@@ -270,7 +273,7 @@ internal sealed class PlayerState
     public ulong DozedSinceTick { get; set; }
 
     /// <summary>Gets or sets what was last told of this player's rest (ADR-206 D4).</summary>
-    public Players.ToldRest ToldRest { get; set; }
+    public Players.Activities.ToldRest ToldRest { get; set; }
 
     /// <summary>Gets or sets the anchor of the bed slept in; meaningless unless sleeping.</summary>
     public int RestBedTileX { get; set; }

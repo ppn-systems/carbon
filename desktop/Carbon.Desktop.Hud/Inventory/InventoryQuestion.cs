@@ -1,18 +1,20 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Abstractions.Localization.Text;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Rendering.World.Actors.Badges;
 using Carbon.Desktop.Ui.Controls;
-using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Ui.Controls.Layout;
+using Carbon.Desktop.Ui.Skin.Elements;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Desktop.Rendering.World.Actors;
 
 namespace Carbon.Desktop.Hud.Inventory;
 

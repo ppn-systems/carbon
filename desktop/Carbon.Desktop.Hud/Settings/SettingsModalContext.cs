@@ -24,5 +24,5 @@ internal readonly record struct SettingsModalContext(
     bool InWorld = false,
     Carbon.Graphics.Windowing.Abstractions.IGameWindow? Window = null,
     System.Action? OpenLogFolder = null,
-    Carbon.Desktop.Abstractions.Singleplayer.LanStatus? Lan = null,
+    Carbon.Desktop.Abstractions.Singleplayer.Lan.LanStatus? Lan = null,
     System.Func<string, bool>? CopyText = null);

@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using System.Runtime.Intrinsics;
 using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Desktop.VectorArt.Rendering.Shapes;
 using FluentAssertions;
 using Xunit;
 

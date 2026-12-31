@@ -1,15 +1,15 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using Carbon.Contracts.Identity.Characters;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Identity;
-using Carbon.Desktop.Networking.World;
-using System.Collections.Generic;
-using System.Threading.Tasks;
-using System.Threading;
-using System;
+using Carbon.Desktop.Networking.World.Lifecycle;
 
 namespace Carbon.Desktop.Networking.Session;
 

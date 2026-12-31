@@ -3,11 +3,12 @@
 using System.Globalization;
 using System.Numerics;
 using Carbon.Contracts.Maps.Environment.S2C;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Rendering.Atmospherics;
-using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Abstractions.World.Views;
+using Carbon.Desktop.Rendering.Atmospherics.Weather;
+using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Desktop.Rendering.World.Structures.Lighting;
 using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;

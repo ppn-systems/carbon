@@ -20,7 +20,6 @@ using Carbon.Contracts.Identity.SignIn.S2C;
 using Carbon.Contracts.Social.Parties.C2S;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Nalix.Abstractions.Exceptions;
 using Nalix.Abstractions.Networking.Protocols;
 using Nalix.Codec.DataFrames;
@@ -116,7 +115,6 @@ public sealed class OneWayRateLimitTests
             }
 
             PacketRegistry.Configure(null);
-            SqliteConnection.ClearAllPools();
             directory.Delete(recursive: true);
         }
     }
@@ -135,8 +133,7 @@ public sealed class OneWayRateLimitTests
         start.Environment["HOME"] = directory;
         start.Environment["XDG_CONFIG_HOME"] = directory;
         start.Environment["XDG_DATA_HOME"] = directory;
-        start.Environment["CARBON_DB_PROVIDER"] = "sqlite";
-        start.Environment["CARBON_DB_CONNECTION"] = "Data Source=" + database;
+        start.Environment["CARBON_DB_DIR"] = database;
         start.Environment["CARBON_CONFIG_DIR"] = RepositoryPaths.ConfigDirectory;
         start.Environment["CARBON_TCP_PORT"] = tcpPort.ToString(CultureInfo.InvariantCulture);
         start.Environment["CARBON_UDP_PORT"] = FreeUdpPort().ToString(CultureInfo.InvariantCulture);

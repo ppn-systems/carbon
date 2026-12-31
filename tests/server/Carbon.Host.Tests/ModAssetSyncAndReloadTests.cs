@@ -6,15 +6,16 @@ using System.IO;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
-using Carbon.Abstractions.Persistence;
 using Carbon.Application.Chat;
 using Carbon.Application.Commands;
+using Carbon.Application.Commands.BuiltIn;
 using Carbon.Application.Modding;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Configuration.Modding.Scripting;
 using Carbon.Contracts.Social.Commands;
-using Carbon.Infrastructure.Config;
+using Carbon.Host.Configuration;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -87,8 +88,8 @@ public sealed class ModAssetSyncAndReloadTests : IDisposable
             OutboundSink = world.Sinks.Commands,
             Authorization = auth,
             RoleTracker = tracker,
-            Accounts = NSubstitute.Substitute.For<IAccountStore>(),
-            RememberTokens = new InMemoryRememberTokenStore(),
+            Accounts = TestWorld.EphemeralDatabase.Accounts,
+            RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,
             Logger = NullLogger.Instance,
             ModCatalog = store,
             ModScripts = reloadableScripts,

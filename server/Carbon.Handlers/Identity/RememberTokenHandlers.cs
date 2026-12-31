@@ -8,7 +8,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity;
 using Carbon.Contracts.Identity.Tokens.C2S;
 using Carbon.Contracts.Identity.Tokens.S2C;
-using Carbon.Handlers.Internal;
 using Carbon.Handlers.Session;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Primitives;

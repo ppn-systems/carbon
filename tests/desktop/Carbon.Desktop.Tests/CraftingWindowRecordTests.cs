@@ -3,8 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Abstractions.World.Views;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;

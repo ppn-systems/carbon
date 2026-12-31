@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.VectorArt.Animation.Motion;
 
 namespace Carbon.Desktop.VectorArt.Animation.Poses;
 

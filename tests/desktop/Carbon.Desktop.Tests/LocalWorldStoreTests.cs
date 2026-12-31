@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Desktop.Abstractions.Singleplayer.Storage;
 using Carbon.Economy.Rules;
 using Carbon.Testing;
 using FluentAssertions;
@@ -38,7 +39,7 @@ public sealed class LocalWorldStoreTests : IDisposable
         first.Id.Should().Be("my-realm");
         duplicate.Id.Should().Be("my-realm-2");
         File.Exists(Path.Combine(first.WorldDirectory, "world.ini")).Should().BeTrue();
-        first.DatabasePath.Should().Be(Path.Combine(first.WorldDirectory, "world.db"));
+        first.DatabaseDirectory.Should().Be(Path.Combine(first.WorldDirectory, "db"));
 
         IReadOnlyList<LocalWorldEntry> listed = store.List();
         listed.Should().HaveCount(2);

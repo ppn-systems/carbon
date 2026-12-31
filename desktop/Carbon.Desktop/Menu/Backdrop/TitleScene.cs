@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using Carbon.Desktop.Menu.Backdrop.Camp;
+using Carbon.Desktop.Menu.Backdrop.Scenery;
 
 namespace Carbon.Desktop.Menu.Backdrop;
 

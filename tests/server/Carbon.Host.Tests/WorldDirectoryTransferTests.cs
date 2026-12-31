@@ -3,10 +3,11 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Admin;
+using Carbon.Abstractions.World.Travel;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Worlds;
@@ -14,9 +15,6 @@ using Carbon.Contracts.Entities.Death;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Chunks.S2C;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
@@ -35,13 +33,11 @@ public sealed class WorldDirectoryTransferTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon_world_dir_{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            DatabaseSchema schema = new(factory);
-            await schema.EnsureAsync();
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
 
-            SqlAccountStore accounts = new(new SqliteDatabase(factory));
-            SqlCharacterStore characters = new(new SqliteDatabase(factory));
-            SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(factory));
+            AccountStore accounts = factory.Accounts;
+            CharacterStore characters = factory.Characters;
+            Carbon.Application.Data.Stores.World.ChunkDeltaStore chunkDeltas = factory.ChunkDeltas;
 
             Guid accountId = Guid.NewGuid();
             _ = await accounts.TryCreateAsync(new AccountRecord(
@@ -74,7 +70,7 @@ public sealed class WorldDirectoryTransferTests
             {
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunkDeltas),
+                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
             });
 
             await directory.InitializeAllFromStoreAsync();
@@ -111,7 +107,6 @@ public sealed class WorldDirectoryTransferTests
         }
         finally
         {
-            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -120,21 +115,20 @@ public sealed class WorldDirectoryTransferTests
     }
 
     [Fact]
-    public async Task Constructor_FactoryOverridesTemplateSeed_WorldUsesFactorySeed()
+    public void Constructor_FactoryOverridesTemplateSeed_WorldUsesFactorySeed()
     {
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon_world_seed_{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync();
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
 
             // Mirrors WorldStep: CARBON_WORLD_SEED replaces the overworld template seed.
             WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new TestSinks()) with
             {
                 WorldSeed = template.WorldId == "overworld" ? 42UL : template.SeedOn(1337UL),
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-                CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
-                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
+                ChunkDeltaStore = factory.ChunkDeltas,
+                CharacterStore = factory.Characters,
+                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
             });
 
             directory.TryGetWorld("overworld", out AuthoritativeWorld? overworld).Should().BeTrue();
@@ -144,7 +138,6 @@ public sealed class WorldDirectoryTransferTests
         }
         finally
         {
-            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -158,12 +151,11 @@ public sealed class WorldDirectoryTransferTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon_world_cave_{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync();
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
 
-            SqlAccountStore accounts = new(new SqliteDatabase(factory));
-            SqlCharacterStore characters = new(new SqliteDatabase(factory));
-            SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(factory));
+            AccountStore accounts = factory.Accounts;
+            CharacterStore characters = factory.Characters;
+            Carbon.Application.Data.Stores.World.ChunkDeltaStore chunkDeltas = factory.ChunkDeltas;
 
             Guid accountId = Guid.NewGuid();
             _ = await accounts.TryCreateAsync(new AccountRecord(
@@ -195,7 +187,7 @@ public sealed class WorldDirectoryTransferTests
             {
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunkDeltas),
+                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
             });
 
             await directory.InitializeAllFromStoreAsync();
@@ -294,7 +286,6 @@ public sealed class WorldDirectoryTransferTests
         }
         finally
         {
-            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -308,12 +299,11 @@ public sealed class WorldDirectoryTransferTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon_world_cave_tp_{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync();
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
 
-            SqlAccountStore accounts = new(new SqliteDatabase(factory));
-            SqlCharacterStore characters = new(new SqliteDatabase(factory));
-            SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(factory));
+            AccountStore accounts = factory.Accounts;
+            CharacterStore characters = factory.Characters;
+            Carbon.Application.Data.Stores.World.ChunkDeltaStore chunkDeltas = factory.ChunkDeltas;
 
             Guid accountId = Guid.NewGuid();
             _ = await accounts.TryCreateAsync(new AccountRecord(
@@ -346,7 +336,7 @@ public sealed class WorldDirectoryTransferTests
             {
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunkDeltas),
+                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
             });
 
             await directory.InitializeAllFromStoreAsync();
@@ -386,7 +376,6 @@ public sealed class WorldDirectoryTransferTests
         }
         finally
         {
-            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);

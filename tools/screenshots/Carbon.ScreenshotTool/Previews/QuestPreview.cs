@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Adventures.Quests.S2C;
-using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Player.Activities;
 using Carbon.Progression.Quests;
 
 namespace Carbon.ScreenshotTool.Previews;

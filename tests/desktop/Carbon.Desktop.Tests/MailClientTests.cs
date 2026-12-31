@@ -4,7 +4,7 @@ using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Items.Mail;
 using Carbon.Contracts.Items.Mail.S2C;
 using Carbon.Desktop.Abstractions.Mail;
-using Carbon.Desktop.Networking.Mail;
+using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Tests.Fakes;
 using Xunit;
 

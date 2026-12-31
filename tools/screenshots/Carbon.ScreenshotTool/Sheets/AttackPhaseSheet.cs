@@ -1,15 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.VectorArt.Animation.Poses;
-using Carbon.Graphics.Batching;
-using Carbon.Contracts.Entities.Attacks;
 using System;
 using System.Numerics;
+using Carbon.Contracts.Entities.Attacks;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Rendering.Effects;
-using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
+using Carbon.Desktop.VectorArt.Animation.Motion;
+using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
+using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.ScreenshotTool.Sheets;

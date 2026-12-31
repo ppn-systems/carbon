@@ -1,15 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Tests.Fakes;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Adventures.Towers;
 using Carbon.Contracts.Adventures.Towers.S2C;
 using Carbon.Contracts.Common.Worlds;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.Tower;
-using Carbon.Desktop.Networking.Commerce;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Abstractions.World.Views;
+using Carbon.Desktop.Hud.Activities.Tower;
+using Carbon.Desktop.Hud.Composition;
+using Carbon.Desktop.Networking.Activities;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using NSubstitute;

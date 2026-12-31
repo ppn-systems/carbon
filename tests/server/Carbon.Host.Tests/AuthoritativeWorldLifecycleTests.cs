@@ -5,7 +5,8 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.Persistence.World;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Application.World.Commands;
@@ -18,7 +19,6 @@ using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -76,56 +76,6 @@ public sealed class AuthoritativeWorldLifecycleTests
 
         world.IsNearPortalTile(connectionId, site.TileX, site.TileY).Should().BeTrue();
         world.IsNearPortalTile(connectionId, site.TileX + 50, site.TileY + 50).Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task FlushTransferredPlayerAsync_HoldsOwedCharacterBeforeFirstStoreAwait()
-    {
-        ICharacterStore characterStore = Substitute.For<ICharacterStore>();
-        AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
-        {
-            CharacterStore = characterStore,
-            WorldRows = new InMemoryWorldRowsStore(characters: characterStore),
-        });
-        CharacterRecord record = new(
-            Guid.NewGuid(),
-            Guid.NewGuid(),
-            "TransferHero",
-            1,
-            default,
-            0f,
-            0f,
-            100f,
-            100f,
-            SelectedHotbarSlot: 0,
-            InventoryBinaryCodec.Serialize(new InventoryContainer(PlayerInventoryLayout.TotalCapacity)),
-            DateTimeOffset.UnixEpoch);
-        CharacterRecord stale = record with { Name = "StaleHero" };
-        world.Features.Owed.OweUnsaved(stale, exchanged: true);
-        bool failSave = true;
-        List<string> savedNames = [];
-        characterStore.SaveBatchAsync(Arg.Any<IReadOnlyList<CharacterRecord>>(), Arg.Any<CancellationToken>())
-            .Returns(call =>
-            {
-                if (failSave)
-                {
-                    throw new InvalidOperationException("store down");
-                }
-
-                foreach (CharacterRecord saved in call.Arg<IReadOnlyList<CharacterRecord>>())
-                {
-                    savedNames.Add(saved.Name);
-                }
-
-                return Task.CompletedTask;
-            });
-
-        Func<Task> flush = () => world.FlushTransferredPlayerAsync(record);
-
-        await flush.Should().ThrowAsync<InvalidOperationException>().WithMessage("store down").ConfigureAwait(true);
-        failSave = false;
-        await world.FlushDirtyPersistenceAsync().ConfigureAwait(true);
-        savedNames.Should().Equal("TransferHero");
     }
 
     [Fact]

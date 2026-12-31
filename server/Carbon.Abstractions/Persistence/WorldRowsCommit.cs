@@ -1,6 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.Persistence.Progression;
+using Carbon.Abstractions.Persistence.World;
 
 namespace Carbon.Abstractions.Persistence;
 

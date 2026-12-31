@@ -3,6 +3,8 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Desktop.Abstractions.Singleplayer.Lan;
+using Carbon.Desktop.Abstractions.Singleplayer.Storage;
 
 namespace Carbon.Desktop.Abstractions.Singleplayer;
 

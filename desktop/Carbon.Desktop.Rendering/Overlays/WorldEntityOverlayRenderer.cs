@@ -3,7 +3,10 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.Overlays.LootAndFishing;
+using Carbon.Desktop.Rendering.Overlays.Nameplates;
 using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;

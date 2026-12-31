@@ -1,14 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Common.Worlds;
-using Carbon.Combat.Statuses.Config;
 using System.Numerics;
+using Carbon.Combat.Statuses.Config;
+using Carbon.Contracts.Common.Worlds;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Hud.Elements.Bars;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;

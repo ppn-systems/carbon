@@ -4,6 +4,7 @@ using System;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Host.Lifecycle.Ticking;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Lifecycle;
@@ -63,7 +64,7 @@ internal static class HostLifetime
         }
 
         await stop.CancelAsync().ConfigureAwait(false);
-        HostExitCode outcome = HostExitCodes.Of(await ticks.ConfigureAwait(false));
+        HostExitCode outcome = HostExitCodeExtensions.Of(await ticks.ConfigureAwait(false));
         return outcome == HostExitCode.Stopped ? failure : outcome;
     }
 }

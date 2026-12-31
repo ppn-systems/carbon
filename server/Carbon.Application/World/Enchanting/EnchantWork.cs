@@ -3,10 +3,11 @@
 using System;
 using System.Numerics;
 using Carbon.Abstractions.World;
-using Carbon.Abstractions.World.Commerce;
+using Carbon.Abstractions.World.Commerce.Forge;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Inventory;
+using Carbon.Application.World.Inventory.Forge;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Forge;

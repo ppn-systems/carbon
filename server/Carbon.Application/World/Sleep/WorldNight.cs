@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading;
-using Carbon.Application.World.Farming;
+using Carbon.Application.World.Farming.Plots;
 using Carbon.Application.World.Props;
 using Carbon.Application.World.Smelting;
 

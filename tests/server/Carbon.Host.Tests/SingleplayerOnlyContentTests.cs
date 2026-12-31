@@ -6,7 +6,6 @@ using System.Text;
 using Carbon.Configuration.Catalog;
 using Carbon.Economy;
 using Carbon.Host.Configuration;
-using Carbon.Infrastructure.Config;
 using Carbon.Progression.Achievements;
 using FluentAssertions;
 using Xunit;

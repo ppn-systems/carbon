@@ -7,7 +7,7 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Handlers.Identity;
 using Carbon.Host.Networking;
-using Carbon.Infrastructure.Security;
+using Carbon.Host.Security;
 using FluentAssertions;
 using Xunit;
 
@@ -45,7 +45,7 @@ public sealed class ServerLayerArchitectureTests
     }
 
     [Fact]
-    public void HandlersAssembly_MustNotDependOnInfrastructure()
+    public void HandlersAssembly_MustNotDependOnHost()
     {
         Assembly handlersAssembly = typeof(SignInHandlers).Assembly;
         AssemblyName[] refs = handlersAssembly.GetReferencedAssemblies();
@@ -53,7 +53,7 @@ public sealed class ServerLayerArchitectureTests
         foreach (AssemblyName reference in refs)
         {
             string refName = reference.Name ?? string.Empty;
-            refName.Should().NotBe("Carbon.Infrastructure", "Carbon.Handlers dispatches through Carbon.Abstractions only");
+            refName.Should().NotBe("Carbon.Host", "Carbon.Handlers dispatches through Carbon.Abstractions and Carbon.Application only");
         }
     }
 

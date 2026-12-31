@@ -1,33 +1,30 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Core;
-using Carbon.Application.World.Players;
-using Carbon.Contracts.Adventures.Bounties;
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Identity.Characters;
-using Carbon.Contracts.Maps.Travel;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Security;
-using Carbon.Abstractions.World.Commerce;
+using Carbon.Abstractions.World.Commerce.Trading;
 using Carbon.Application.World;
+using Carbon.Application.World.Core.Combat;
 using Carbon.Application.World.FastTravel;
+using Carbon.Application.World.Players.Activities;
+using Carbon.Contracts.Adventures.Bounties;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Identity.Characters;
+using Carbon.Contracts.Maps.Travel;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Economy.Bounties;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Worlds;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Testing;
-using Carbon.Economy.Bounties;
 
 namespace Carbon.Host.Tests;
 
@@ -67,7 +64,7 @@ public sealed class BountyAndWaystoneTests
     [Fact]
     public async Task BountyBoard_EightTierRepeatableContracts_EnforcesTenTurnLimit_AndExclusiveMysteryRewards()
     {
-        BountyBoardFixture board = new();
+        using BountyBoardFixture board = new();
         BountyTierSpec woodSpec = BountyTierCatalog.ForSlot(0);
 
         // Query while Available: all 8 tiers must mask TargetId and RequiredCount to 0.
@@ -129,7 +126,7 @@ public sealed class BountyAndWaystoneTests
     public async Task BountyGold_OfALowStageHero_IsCappedPerStage_OnTheBoardAndAtTheClaim()
     {
         GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
-        BountyBoardFixture board = new(economy: economy);
+        using BountyBoardFixture board = new(economy: economy);
         long cap = economy.Config.Bounty.GetGoldCap(1);
         BountyTierSpec spec = BountyTierCatalog.ForSlot(0);
         cap.Should().BeLessThan(spec.MinGold, "the case must cap the roll");
@@ -164,7 +161,7 @@ public sealed class BountyAndWaystoneTests
     public async Task BountyTickets_AreGatedByMinTicketStage(int stage, bool expectsTicket)
     {
         GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
-        BountyBoardFixture board = new(economy: economy);
+        using BountyBoardFixture board = new(economy: economy);
         board.Hero.Power = board.World.Progression.StagePower.GetStagePowerThreshold(stage);
 
         BountyContractTemplate ticketContract = board.Service.GetCharacterContracts(board.HeroId, 1, turnNumber: 1)[0];
@@ -201,7 +198,8 @@ public sealed class BountyAndWaystoneTests
     [Fact]
     public async Task BountyGold_OfAnOpenSlot_IsTheMostItsRankPays()
     {
-        WorldBountyOutcome outcome = await new BountyBoardFixture().ActAsync(WorldAsks.Bounty.Query);
+        using BountyBoardFixture board = new();
+        WorldBountyOutcome outcome = await board.ActAsync(WorldAsks.Bounty.Query);
 
         outcome.Entries[0].RewardGold.Should().Be(BountyTierCatalog.ForSlot(0).MaxGold);
     }
@@ -271,7 +269,7 @@ public sealed class BountyAndWaystoneTests
     [Fact]
     public async Task BountyTickets_WithAFullBag_NeverFillTheWornSlots_AndLieThereForTheirOwner()
     {
-        BountyBoardFixture board = new(fullBag: true);
+        using BountyBoardFixture board = new(fullBag: true);
         BountyContractEntry accepted = (await board.ActAsync(WorldAsks.Bounty.Accept, 0)).Entries[0];
         int day = (await board.ActAsync(WorldAsks.Bounty.Query)).DayNumber;
         for (int i = 0; i < accepted.RequiredCount; i++)
@@ -294,7 +292,7 @@ public sealed class BountyAndWaystoneTests
     [InlineData("locked", "Conflict slots[] gold 0 diamonds 0 wallet 0 bag unmarked ground 0")]
     public async Task Claim_Table(string bag, string expected)
     {
-        BountyBoardFixture board = new();
+        using BountyBoardFixture board = new();
         BountyContractEntry accepted = (await board.ActAsync(WorldAsks.Bounty.Accept, 0)).Entries[0];
         for (int i = 0; i < accepted.RequiredCount; i++)
         {
@@ -329,7 +327,7 @@ public sealed class BountyAndWaystoneTests
     [InlineData("cap", "Conflict slots[] gold 0 diamonds 0 wallet 0 bag unmarked ground 0")]
     public async Task ClaimOfMoney_Table(string purse, string expected)
     {
-        BountyBoardFixture board = new();
+        using BountyBoardFixture board = new();
         BountyContractEntry accepted = (await board.ActAsync(WorldAsks.Bounty.Accept, 1)).Entries[1];
         for (int i = 0; i < accepted.RequiredCount; i++)
         {
@@ -380,7 +378,7 @@ public sealed class BountyAndWaystoneTests
     [Fact]
     public async Task BountyBoard_PerCharacterRandomization_AndAbandonUnlocksOtherTiers()
     {
-        BountyBoardFixture board = new();
+        using BountyBoardFixture board = new();
         BountyContractTemplate[] templatesA = board.Service.GetCharacterContracts(Guid.NewGuid(), 3);
         BountyContractTemplate[] templatesB = board.Service.GetCharacterContracts(Guid.NewGuid(), 3);
         templatesA.Should().HaveCount(8);
@@ -427,13 +425,12 @@ public sealed class BountyAndWaystoneTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon_home_recall_{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync();
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
 
-            SqlAccountStore accounts = new(new SqliteDatabase(factory));
-            SqlCharacterStore characters = new(new SqliteDatabase(factory));
-            SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(factory));
-            InMemoryBountyStore bountyStore = new();
+            AccountStore accounts = factory.Accounts;
+            CharacterStore characters = factory.Characters;
+            Carbon.Application.Data.Stores.World.ChunkDeltaStore chunkDeltas = factory.ChunkDeltas;
+            BountyStore bountyStore = factory.Bounties;
 
             Guid accountId = Guid.NewGuid();
             _ = await accounts.TryCreateAsync(new AccountRecord(
@@ -469,7 +466,7 @@ public sealed class BountyAndWaystoneTests
             {
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunkDeltas),
+                WorldRows = factory.WorldRows,
             }).WithBounties(bountyStore));
 
             await directory.InitializeAllFromStoreAsync();
@@ -504,7 +501,6 @@ public sealed class BountyAndWaystoneTests
         }
         finally
         {
-            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);

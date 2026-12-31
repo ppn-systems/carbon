@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Core;
-using Carbon.Application.World.Persistence;
+using Carbon.Application.World.Persistence.Characters;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Economy.Currency;

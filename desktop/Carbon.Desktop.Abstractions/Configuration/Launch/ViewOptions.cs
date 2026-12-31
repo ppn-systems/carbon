@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Maps.Biomes;
 
 namespace Carbon.Desktop.Abstractions.Configuration.Launch;

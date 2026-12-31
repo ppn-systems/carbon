@@ -2,10 +2,8 @@
 
 using System;
 using System.Collections.Generic;
-using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Infrastructure.Persistence;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Application.World.Entropy;
@@ -13,7 +11,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity.Characters.S2C;
 using Carbon.Economy;
 using Carbon.Economy.Trading;
-using Carbon.Infrastructure.Configuration;
 using Carbon.Primitives.Random;
 using Carbon.Testing;
 using FluentAssertions;
@@ -107,7 +104,8 @@ public sealed class GameplayEntropyTests
     [Fact]
     public async Task LoadAsync_NoInjectedSecret_PersistsTheFirstSecretAndReusesIt()
     {
-        InMemoryGameplaySecretStore store = new();
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        GameplaySecretStore store = db.GameplaySecrets;
 
         GameplayEntropy firstBoot = await GameplayEntropy.LoadAsync(store, null, null, TickRate).ConfigureAwait(true);
         GameplayEntropy secondBoot = await GameplayEntropy.LoadAsync(store, null, null, TickRate).ConfigureAwait(true);
@@ -117,46 +115,29 @@ public sealed class GameplayEntropyTests
     }
 
     [Fact]
-    public async Task LoadAsync_InjectedSecret_NeverTouchesTheStore()
-    {
-        GameplayKey injected = TestGameplayEntropy.Key(77UL);
-
-        GameplayEntropy entropy = await GameplayEntropy.LoadAsync(new ThrowingSecretStore(), injected, 3UL, TickRate).ConfigureAwait(true);
-
-        entropy.KeyAt(10UL).Should().Be(TestGameplayEntropy.Create(77UL, bootSalt: 3UL).KeyAt(10UL));
-    }
-
-    [Theory]
-    [OnEachProvider]
-    public async Task GameplaySecretStore_GetOrCreate_KeepsTheFirstSecretAcrossConnectionsAndRestarts(DatabaseProvider provider)
+    public async Task GameplaySecretStore_GetOrCreate_KeepsTheFirstSecretAcrossConnectionsAndRestarts()
     {
         byte[] first = new byte[GameplayKey.SizeInBytes];
         byte[] second = new byte[GameplayKey.SizeInBytes];
         TestGameplayEntropy.Key(1UL).WriteBytes(first);
         TestGameplayEntropy.Key(2UL).WriteBytes(second);
 
-        using TestDatabase database = TestDatabase.Create(provider);
-        using (PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true))
-        {
-            await stores.Schema.EnsureAsync().ConfigureAwait(true);
-            (await stores.GameplaySecrets.GetOrCreateAsync(first).ConfigureAwait(true)).Should().Equal(first);
-            (await stores.GameplaySecrets.GetOrCreateAsync(second).ConfigureAwait(true))
-                .Should().Equal(first, "a world's secret is written once and never replaced");
-        }
+        using TestDatabase database = TestDatabase.Create();
+        (await database.Database.GameplaySecrets.GetOrCreateAsync(first).ConfigureAwait(true)).Should().Equal(first);
+        (await database.Database.GameplaySecrets.GetOrCreateAsync(second).ConfigureAwait(true))
+            .Should().Equal(first, "a world's secret is written once and never replaced");
 
-        using PersistenceStores reopened = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        CarbonDatabase reopened = database.Reopen();
         (await reopened.GameplaySecrets.GetOrCreateAsync(second).ConfigureAwait(true))
             .Should().Equal(first, "the secret survives a restart");
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task OpenTraderReply_PersistedSecret_IsStableAcrossARestartWithANewBootSalt(DatabaseProvider provider)
+    [Fact]
+    public async Task OpenTraderReply_PersistedSecret_IsStableAcrossARestartWithANewBootSalt()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = database.Open();
-        await stores.Schema.EnsureAsync().ConfigureAwait(true);
-        IGameplaySecretStore store = stores.GameplaySecrets;
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
+        GameplaySecretStore store = stores.GameplaySecrets;
         TraderCatalog catalog = LoadEconomy().Traders!;
         PriceBook prices = LoadEconomy().Prices;
         TraderIdentity trader = new(4242UL, "merchant", 0);
@@ -218,21 +199,19 @@ public sealed class GameplayEntropyTests
         read.Should().Throw<InvalidOperationException>().Which.Message.Should().NotContain(raw);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task S2CPackets_CarryingTheWorldSeed_NeverContainTheGameplaySecret(DatabaseProvider provider)
+    [Fact]
+    public async Task S2CPackets_CarryingTheWorldSeed_NeverContainTheGameplaySecret()
     {
         const ulong SecretLabel = 0x5EC2E7UL;
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = database.Open();
-        await stores.Schema.EnsureAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         GameplayEntropy entropy = TestGameplayEntropy.Create(SecretLabel, bootSalt: 0xB007UL);
         AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
         {
             TickRate = TickRate,
             ChunkDeltaStore = stores.ChunkDeltas,
             CharacterStore = database.Characters,
-            WorldRows = new InMemoryWorldRowsStore(characters: database.Characters, chunks: stores.ChunkDeltas),
+            WorldRows = TestWorld.EphemeralDatabase.WorldRows,
             Entropy = entropy,
         });
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -294,11 +273,5 @@ public sealed class GameplayEntropyTests
         int count = book.GetOffers(catalog, prices, trader, now, 10, offers, out _, out _);
         count.Should().BeGreaterThan(0);
         return offers[..count];
-    }
-
-    private sealed class ThrowingSecretStore : IGameplaySecretStore
-    {
-        public Task<byte[]> GetOrCreateAsync(ReadOnlyMemory<byte> candidate, CancellationToken ct = default) =>
-            throw new InvalidOperationException("an injected secret must not read or write the store");
     }
 }

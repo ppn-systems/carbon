@@ -2,7 +2,7 @@
 
 using System.Linq;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Hud.Character.Skills;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Progression.Config;

@@ -87,11 +87,11 @@ internal sealed class RequestParts
 
     internal Inventory.InventoryRequests InventoryRequests { get; }
 
-    internal Inventory.ForgeRequests ForgeRequests { get; }
+    internal Inventory.Forge.ForgeRequests ForgeRequests { get; }
 
     internal Creative.CreativeRequests CreativeRequests { get; }
 
-    internal Players.PlayerInputs InputRequests { get; }
+    internal Players.Steps.PlayerInputs InputRequests { get; }
 
     internal Progression.ProgressionRequests ProgressionRequests { get; }
 
@@ -99,7 +99,7 @@ internal sealed class RequestParts
 
     internal Construction.BuildingRequests BuildingRequests { get; }
 
-    internal Construction.BuildRightsRequests BuildRightsRequests { get; }
+    internal Construction.Permissions.BuildRightsRequests BuildRightsRequests { get; }
 
     internal FastTravel.WaystoneRequests WaystoneRequests { get; }
 

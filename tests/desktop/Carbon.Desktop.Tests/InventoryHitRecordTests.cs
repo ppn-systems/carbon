@@ -5,7 +5,8 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Text;
 using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.Inventory.Catalog;
+using Carbon.Desktop.Hud.Windows.PlayerTabs;
 using FluentAssertions;
 using Xunit;
 

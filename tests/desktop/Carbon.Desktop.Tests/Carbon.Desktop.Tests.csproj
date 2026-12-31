@@ -15,7 +15,6 @@
         <ProjectReference Include="..\..\..\desktop\Carbon.Desktop\Carbon.Desktop.csproj" />
         <ProjectReference Include="..\..\..\server\Carbon.Abstractions\Carbon.Abstractions.csproj" />
         <ProjectReference Include="..\..\..\server\Carbon.Application\Carbon.Application.csproj" />
-        <ProjectReference Include="..\..\..\server\Carbon.Infrastructure\Carbon.Infrastructure.csproj" />
         <ProjectReference Include="..\..\..\server\Carbon.Host\Carbon.Host.csproj" />
         <ProjectReference Include="..\..\..\tools\screenshots\Carbon.ScreenshotTool\Carbon.ScreenshotTool.csproj" />
     </ItemGroup>
@@ -26,7 +25,6 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Microsoft.Data.Sqlite" />
         <PackageReference Include="Nalix.Hosting" />
     </ItemGroup>
     <ItemGroup>

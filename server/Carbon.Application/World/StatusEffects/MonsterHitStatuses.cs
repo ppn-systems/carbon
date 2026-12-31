@@ -2,8 +2,8 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Application.World.Core;
-using Carbon.Application.World.Players;
+using Carbon.Application.World.Core.Combat;
+using Carbon.Application.World.Players.Activities;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Creatures.Definitions;

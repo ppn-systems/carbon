@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Social.GuildWars;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Composition;
 using Carbon.Desktop.Rendering.World.Arenas;
@@ -12,8 +12,8 @@ using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Testing;
-using Silk.NET.OpenGL;
 using FluentAssertions;
+using Silk.NET.OpenGL;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;

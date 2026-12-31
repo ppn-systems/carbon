@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Rift;
+using Carbon.Application.World.Rift.Runs;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Items.Rift;
 using FluentAssertions;

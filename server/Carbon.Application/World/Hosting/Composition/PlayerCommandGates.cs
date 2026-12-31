@@ -3,6 +3,7 @@
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Death;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Economy;
 
 namespace Carbon.Application.World.Hosting.Composition;
 

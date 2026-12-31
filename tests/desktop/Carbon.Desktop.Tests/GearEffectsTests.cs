@@ -5,9 +5,11 @@ using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.VectorArt.Rendering;
-using Carbon.Desktop.VectorArt.Characters;
+using Carbon.Desktop.Abstractions.World.Views;
+using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.VectorArt.Characters.Armor;
 using Carbon.Desktop.VectorArt.Items;
+using Carbon.Desktop.VectorArt.Rendering.Rigs;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -15,7 +17,6 @@ using Carbon.Items.Enchanting;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.Rendering.World.Actors;
 
 namespace Carbon.Desktop.Tests;
 

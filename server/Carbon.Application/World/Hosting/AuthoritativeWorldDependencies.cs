@@ -1,9 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World;
-using Carbon.Application.World.Core;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.World.Lifecycle;
+using Carbon.Abstractions.World.Sinks;
+using Carbon.Application.Data.Stores.Identity;
+using Carbon.Application.Data.Stores.Progression;
+using Carbon.Application.Data.Stores.World;
+using Carbon.Application.World.Core.Text;
 using Carbon.Application.World.Entropy;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common.Sidecar;
@@ -13,19 +18,18 @@ using Carbon.Data.Registry;
 using Carbon.Economy;
 using Carbon.Economy.Rules;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Hydrology;
+using Carbon.Maps.Props;
+using Carbon.Maps.Props.Growth;
+using Carbon.Maps.Travel;
+using Carbon.Progression.Actors;
+using Carbon.Progression.Config;
+using Carbon.Progression.Races;
+using Carbon.Progression.Skills;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
 using Carbon.Survival.Stamina;
 using Microsoft.Extensions.Logging;
-using Carbon.Abstractions.World.Sinks;
-using Carbon.Maps.Props.Growth;
-using Carbon.Progression.Skills;
-using Carbon.Progression.Actors;
-using Carbon.Progression.Config;
-using Carbon.Progression.Races;
-using Carbon.Maps.Hydrology;
-using Carbon.Maps.Props;
-using Carbon.Maps.Travel;
 
 namespace Carbon.Application.World.Hosting;
 
@@ -65,10 +69,10 @@ public sealed record AuthoritativeWorldDependencies
     }
 
     /// <summary>Gets the chunk delta persistence store.</summary>
-    public required IChunkDeltaStore ChunkDeltaStore { get; init; }
+    public required ChunkDeltaStore ChunkDeltaStore { get; init; }
 
     /// <summary>Gets the character persistence store.</summary>
-    public required ICharacterStore CharacterStore { get; init; }
+    public required CharacterStore CharacterStore { get; init; }
 
     /// <summary>Gets the outbound sinks.</summary>
     public required WorldSinks Sinks { get; init; }
@@ -98,7 +102,7 @@ public sealed record AuthoritativeWorldDependencies
     public required ProgressionConfig Progression { get; init; }
 
     /// <summary>Gets the trader sales store.</summary>
-    public required ITraderStockStore TraderStock { get; init; }
+    public required TraderStockStore TraderStock { get; init; }
 
     /// <summary>Gets the secret gameplay entropy source.</summary>
     public required GameplayEntropy Entropy { get; init; }
@@ -128,7 +132,7 @@ public sealed record AuthoritativeWorldDependencies
     public required SharedWorldState Shared { get; init; }
 
     /// <summary>Gets the optional build/door permission repository.</summary>
-    public required IBuildPermissionStore? BuildPermissions { get; init; }
+    public required BuildPermissionStore? BuildPermissions { get; init; }
 
     /// <summary>
     /// Gets whether, at this moment, nobody may build where everybody arrives: the Overworld's spawn, cave mouths and cave
@@ -137,10 +141,10 @@ public sealed record AuthoritativeWorldDependencies
     public required Func<bool> ClosedArrivalGround { get; init; }
 
     /// <summary>Gets the optional Codex &amp; Cosmetic Wardrobe store (ADR-079).</summary>
-    public required ICodexStore? CodexStore { get; init; }
+    public required CodexStore? CodexStore { get; init; }
 
     /// <summary>Gets the optional treasure hunt store (ADR-088); without one hunts live only in this process.</summary>
-    public required ITreasureHuntStore? TreasureStore { get; init; }
+    public required TreasureHuntStore? TreasureStore { get; init; }
 
     /// <summary>Gets the rules of <c>farming.json</c> (ADR-103); without them there is no farming.</summary>
     public required Carbon.Maps.Farming.FarmingRules? Farming { get; init; }
@@ -152,19 +156,22 @@ public sealed record AuthoritativeWorldDependencies
     public Carbon.Maps.Landmarks.Outposts.OutpostDocument? Outposts { get; init; }
 
     /// <summary>Gets the farm plot store.</summary>
-    public required IFarmPlotStore? FarmPlots { get; init; }
+    public required FarmPlotStore? FarmPlots { get; init; }
 
     /// <summary>Gets where the clock of the world is kept (ADR-200).</summary>
-    public required IWorldClockStore WorldClocks { get; init; }
+    public required WorldClockStore WorldClocks { get; init; }
 
     /// <summary>Where the end of a one-life character is written (ADR-202); a world of one life needs it.</summary>
-    public ILifeStore? Lives { get; init; }
+    public CharacterStore? Lives { get; init; }
+
+    /// <summary>Optional callback invoked after a one-life death is stored.</summary>
+    public Func<LifeEnd, Task>? AfterLifeEnded { get; init; }
 
     /// <summary>Writes the rows of a save that belong together.</summary>
-    public required IWorldRowsStore WorldRows { get; init; }
+    public required WorldRowsStore WorldRows { get; init; }
 
     /// <summary>Where rift progress is kept (ADR-106): the best tier of a character and the rewards of the day.</summary>
-    public required IRiftStore RiftStore { get; init; }
+    public required RiftStore RiftStore { get; init; }
 
     /// <summary>Gets the skill registry of <c>skills.json</c>.</summary>
     public required DefinitionRegistry<ushort, SkillDefinition> Skills { get; init; }

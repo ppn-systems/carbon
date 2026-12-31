@@ -11,10 +11,13 @@ using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Desktop.Abstractions.Singleplayer.Storage;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Menu.Browsing;
+using Carbon.Desktop.Menu.Browsing.Worlds;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Scenes.Browsing;
+using Carbon.Desktop.Scenes.Browsing.Worlds;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Graphics.Batching.Camera;
@@ -88,7 +91,8 @@ public sealed class WorldListBackupTests : IDisposable
     public async Task BackupButton_CreatesManualBackupAndShowsPathInStatus()
     {
         LocalWorldEntry entry = _worlds.Create("Backup Me", 123UL);
-        File.WriteAllBytes(entry.DatabasePath, [1, 2, 3, 4]);
+        _ = Directory.CreateDirectory(entry.DatabaseDirectory);
+        File.WriteAllBytes(Path.Combine(entry.DatabaseDirectory, "snap_000001.dat"), [1, 2, 3, 4]);
 
         MenuStatus lastStatus = MenuStatus.None;
         LocalWorldList list = new(_worlds);
@@ -117,8 +121,9 @@ public sealed class WorldListBackupTests : IDisposable
     public async Task BackupButton_WhenWorldIsLocked_ReportsWorldOpenError()
     {
         LocalWorldEntry entry = _worlds.Create("Open World", 123UL);
-        File.WriteAllBytes(entry.DatabasePath, [1, 2, 3, 4]);
-        using FileStream lockFile = new(entry.DatabasePath + ".lock", FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
+        _ = Directory.CreateDirectory(entry.DatabaseDirectory);
+        File.WriteAllBytes(Path.Combine(entry.DatabaseDirectory, "snap_000001.dat"), [1, 2, 3, 4]);
+        using FileStream lockFile = new(Path.Combine(entry.WorldDirectory, "world.lock"), FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None);
 
         MenuStatus lastStatus = MenuStatus.None;
         LocalWorldList list = new(_worlds);

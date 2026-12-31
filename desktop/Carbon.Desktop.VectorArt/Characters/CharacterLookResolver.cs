@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Identity.Characters;
-using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Progression.Races;
 

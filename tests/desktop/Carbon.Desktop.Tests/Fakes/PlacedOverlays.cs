@@ -6,6 +6,8 @@ using System.Numerics;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Overlays;
+using Carbon.Desktop.Rendering.Overlays.LootAndFishing;
+using Carbon.Desktop.Rendering.Overlays.Nameplates;
 using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Graphics.Batching.Camera;

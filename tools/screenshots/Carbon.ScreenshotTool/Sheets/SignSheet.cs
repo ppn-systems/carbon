@@ -6,6 +6,7 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Desktop.Rendering.Effects.Skills;
 using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Actors.Badges;
 using Carbon.Desktop.Rendering.World.Shots;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;

@@ -6,7 +6,10 @@ using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Application.World.Entropy;
 using Carbon.Host.Composition;
+using Carbon.Host.Composition.Steps;
 using Carbon.Host.Lifecycle;
+using Carbon.Host.Lifecycle.Shutdown;
+using Carbon.Host.Lifecycle.Ticking;
 using Microsoft.Extensions.Logging;
 using Nalix.Environment.Configuration;
 
@@ -43,7 +46,7 @@ public static class Program
         using StopRequest stop = new(logger, settings.Operations.StopNoticeSeconds);
         using HostStores stores = await StoreStep.OpenAsync(settings.Launch).ConfigureAwait(false);
         HostContent content = ContentStep.Load(settings.Launch, logger);
-        await WorldSettingsStep.CheckAsync(stores.Stores.WorldSettings, content.Worlds, settings.Launch.WorldSeed).ConfigureAwait(false);
+        await WorldSettingsStep.CheckAsync(stores.Database.WorldSettings, content.Worlds, settings.Launch.WorldSeed).ConfigureAwait(false);
         GameplayEntropy entropy = await EntropyStep.LoadAsync(stores, settings.Launch).ConfigureAwait(false);
         HostWorlds worlds = WorldStep.Create(settings, content, stores, entropy, WireStep.Create(loggers), logger);
         using HostCommunity community = await CommunityStep.CreateAsync(content, stores, worlds, logger).ConfigureAwait(false);
@@ -55,8 +58,8 @@ public static class Program
             if (logger.IsEnabled(LogLevel.Information))
             {
                 logger.LogInformation(
-                    "Boot verification succeeded (Provider={Provider}, Seed={Seed}, GeneratorVersion={Version}).",
-                    settings.Launch.Database.Provider,
+                    "Boot verification succeeded (Database={Database}, Seed={Seed}, GeneratorVersion={Version}).",
+                    settings.Launch.Database.Directory,
                     settings.Launch.WorldSeed,
                     AuthoritativeWorld.GeneratorVersion);
             }

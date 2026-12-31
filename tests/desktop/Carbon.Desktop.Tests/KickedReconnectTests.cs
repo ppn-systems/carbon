@@ -1,10 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Simulation.Clock;
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
@@ -16,30 +13,30 @@ using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Application.Chat;
 using Carbon.Application.Commands;
+using Carbon.Application.Commands.BuiltIn;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Social.Commands;
-using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Host.Composition;
+using Carbon.Desktop.Networking.Session;
+using Carbon.Host.Composition.Community;
+using Carbon.Host.Configuration;
+using Carbon.Host.Launch;
+using Carbon.Host.Launch.Settings;
 using Carbon.Host.Networking;
-using Carbon.Infrastructure.Config;
-using Carbon.Infrastructure.Configuration;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
-using Carbon.Infrastructure.Security;
+using Carbon.Host.Security;
+using Carbon.Host.Tests;
+using Carbon.Simulation.Clock;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
-using Nalix.Hosting;
 using NSubstitute;
+using Nalix.Hosting;
 using Xunit;
-using Carbon.Host.Tests;
 
 namespace Carbon.Desktop.Tests;
 
@@ -88,12 +85,8 @@ public sealed class KickedReconnectTests
     // A live server and a real client that has entered the world.
     private static async Task WithEnteredClientAsync(Func<LiveClient, Task> scenario)
     {
-        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-kick-{Guid.NewGuid():N}.db");
-        using SqliteConnectionFactory database = new($"Data Source={dbPath}");
-        await new DatabaseSchema(database).EnsureAsync().ConfigureAwait(true);
-        SqlCharacterStore characters = new(new SqliteDatabase(database));
-        SqlAccountStore accounts = new(new SqliteDatabase(database));
-        using TestAccounts auth = new(accounts, characters, new Pbkdf2PasswordHasher());
+        using CarbonDatabase database = CarbonDatabase.CreateInMemory();
+        using TestAccounts auth = new(database.Accounts, database.Characters, new Pbkdf2PasswordHasher(), rememberTokens: database.RememberTokens);
         SessionTransportRegistry transports = new();
         ushort tcpPort = FreeTcpPort();
         HostRuntimeOptions file = new() { WorldSeed = 1337UL };
@@ -103,13 +96,13 @@ public sealed class KickedReconnectTests
             TcpPort = tcpPort,
             UdpPort = FreeUdpPort(),
         };
-        WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
+        WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Host.Composition.Steps.WireStep.CreateSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
         {
             WorldSeed = file.WorldSeed,
             TickRate = FixedTickClock.WorldTickRate,
-            ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
-            CharacterStore = characters,
-            WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(database))),
+            ChunkDeltaStore = database.ChunkDeltas,
+            CharacterStore = database.Characters,
+            WorldRows = database.WorldRows,
         });
         AuthoritativeWorld world = worlds.DefaultWorld;
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -127,12 +120,12 @@ public sealed class KickedReconnectTests
             OutboundSink = Substitute.For<ICommandOutboundSink>(),
             Authorization = authorization,
             RoleTracker = roles,
-            Accounts = accounts,
-            RememberTokens = new InMemoryRememberTokenStore(),
+            Accounts = database.Accounts,
+            RememberTokens = database.RememberTokens,
             DisconnectPort = transports,
             Kicked = auth.Kicked,
         });
-        NetworkApplication app = new TestHostNetwork(listeners, auth.Services, worlds, transports) { Config = GameConfigStore.Load(RepositoryPaths.ConfigDirectory), Chat = new ChatRequestPorts(chat.Router(worlds.SendersChat), chat.BlockLists, chat.Answers), Roles = roles, Commands = commands, Roster = chat.Roster, Answers = new global::Carbon.Host.Networking.Sinks.CommandAnswerPort(new StreamSender(transports, NullLogger<StreamSender>.Instance)) }.Build();
+        NetworkApplication app = new TestHostNetwork(listeners, auth.Services, worlds, transports) { Config = GameConfigStore.Load(RepositoryPaths.ConfigDirectory), Chat = new ChatRequestPorts(chat.Router(worlds.SendersChat), chat.BlockLists, chat.Answers), Roles = roles, Commands = commands, Roster = chat.Roster, Answers = new global::Carbon.Host.Networking.Sinks.Commands.CommandAnswerPort(new StreamSender(transports, NullLogger<StreamSender>.Instance)) }.Build();
         await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
         ManualClock clock = new();
         MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, CharacterName = "hero" }, new PathOptions(), clock);
@@ -180,8 +173,6 @@ public sealed class KickedReconnectTests
             await client.DisposeAsync().ConfigureAwait(true);
             await app.DeactivateAsync(CancellationToken.None).ConfigureAwait(true);
             await app.DisposeAsync().ConfigureAwait(true);
-            SqliteConnection.ClearAllPools();
-            File.Delete(dbPath);
         }
     }
 

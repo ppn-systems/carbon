@@ -3,7 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Guilds;
+using Carbon.Application.Data.Stores.Social;
 using Carbon.Combat.War;
 using Microsoft.Extensions.Logging;
 
@@ -17,7 +18,7 @@ namespace Carbon.Application.World.War;
 /// <param name="roster">Gets the renown.</param>
 /// <param name="time">Names the day a war ends on.</param>
 /// <param name="logger">Hears of a save that failed.</param>
-internal sealed class GuildWarResults(IGuildWarStore store, IGuildWarRoster roster, TimeProvider time, ILogger logger)
+internal sealed class GuildWarResults(GuildWarStore store, IGuildWarRoster roster, TimeProvider time, ILogger logger)
 {
     private readonly GuildWarDayBook _today = new();
 

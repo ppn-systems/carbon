@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Rendering.Camera;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs.Geometry;
 using Carbon.Maps.Building;
 
 namespace Carbon.Desktop.Rendering.World.Terrain.Roofs;

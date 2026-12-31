@@ -1,18 +1,18 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Social.Notices;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.Parties;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Party;
-using Carbon.Desktop.Input;
+using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Gameplay.Interaction;
-using Carbon.Desktop.Hud.Invitations;
+using Carbon.Desktop.Hud.Composition;
+using Carbon.Desktop.Hud.Social.Invitations;
+using Carbon.Desktop.Hud.Social.Party;
+using Carbon.Desktop.Input;
 
 namespace Carbon.Desktop.Gameplay.Parties;
 

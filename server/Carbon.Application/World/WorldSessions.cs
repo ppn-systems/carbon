@@ -1,17 +1,18 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Common;
-using Carbon.Contracts.Identity.Characters;
-using Carbon.Contracts.Social.Notices;
-using Carbon.Abstractions.Social;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.Social.Parties;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Lifecycle;
 using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Sessions;
+using Carbon.Contracts.Common;
+using Carbon.Contracts.Identity.Characters;
+using Carbon.Contracts.Social.Notices;
 
 namespace Carbon.Application.World;
 
@@ -25,7 +26,7 @@ internal sealed class WorldSessions
     private readonly IReadOnlyList<AuthoritativeWorld> _worldList;
     private readonly IReadOnlyDictionary<string, AuthoritativeWorld> _worlds;
     private readonly string _defaultWorldId;
-    private readonly Persistence.CharacterWriteLedger _characterWrites;
+    private readonly Persistence.Characters.CharacterWriteLedger _characterWrites;
     private readonly ShutdownDoors _doors;
     private readonly Hosting.SharedWorldState _shared;
 

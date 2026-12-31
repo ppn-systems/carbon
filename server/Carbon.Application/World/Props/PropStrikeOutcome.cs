@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Maps.Props;
 using Carbon.Items.Catalog.Tools;
+using Carbon.Maps.Props;
 
 namespace Carbon.Application.World.Props;
 

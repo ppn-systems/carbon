@@ -2,7 +2,7 @@
 
 using System;
 using System.Runtime.CompilerServices;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Parties;
 
 namespace Carbon.Application.World.Actors;
 

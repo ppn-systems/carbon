@@ -4,20 +4,22 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Progression;
+using Carbon.Application.Data.Stores.Progression;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Ports;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World.Codex;
 
 /// <summary>
-/// Writes codices to <see cref="ICodexStore"/> and keeps what is not yet written (ADR-079). A codex never read is never
+/// Writes codices to <see cref="CodexStore"/> and keeps what is not yet written (ADR-079). A codex never read is never
 /// written over the stored one: what its visit found is added to it.
 /// </summary>
 internal sealed class CodexSaver(
     Lock gate,
     PlayerRegistry players,
-    ICodexStore? store,
+    CodexStore? store,
     CodexTransferCache cache,
     CodexLoader loader,
     ILogger? logger) : ICodexKeeping
@@ -56,7 +58,7 @@ internal sealed class CodexSaver(
         cache.Leave(snap.CharacterId);
     }
 
-    /// <summary>Flushes all dirty online and pending-leave players' codex records to <see cref="ICodexStore"/>.</summary>
+    /// <summary>Flushes all dirty online and pending-leave players' codex records to <see cref="CodexStore"/>.</summary>
     public Task FlushDirtyAsync(CancellationToken ct = default) => cache.Flushes.RunAsync(this.FlushAllAsync, ct);
 
     // A whole row is written each time, so two flushes side by side could leave the older one: one at a time, over all worlds.

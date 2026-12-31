@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Core;
 using Carbon.Application.World.Actions;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Gear;
 using Carbon.Application.World.Needs;
-using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Gear;
 using Carbon.Application.World.Siege;
 
 namespace Carbon.Application.World.Hosting.Composition;
@@ -15,21 +15,21 @@ internal sealed class ActionParts
     public ActionParts(WorldBlueprint built)
     {
 
-        Combat.MonsterBlowReader blows = new(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.IncomingDamage, built.Creature.Creatures, built.Creature.CreatureCatalog);
-        Combat.BlowToll toll = new(
+        Combat.Damage.MonsterBlowReader blows = new(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.IncomingDamage, built.Creature.Creatures, built.Creature.CreatureCatalog);
+        Combat.Damage.BlowToll toll = new(
             built.Defence.Duels, built.Hand.Wear, built.Ground.Clock, built.Hand.Boats, built.Hand.Unsaddling, built.Environment.Interruption, built.Ground.ChunkWorld);
-        Combat.SurvivedBlow survived = new(
+        Combat.Damage.SurvivedBlow survived = new(
             built.Ground.Simulation,
             new Combat.LifeSteal(built.Ground.Simulation, built.Creature.Creatures),
             built.Character.MonsterHits,
             new Combat.ThornsReflection(built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.MonsterDamage),
             built.Creature.Creatures,
             built.Ground.Clock);
-        this.Damage = new Combat.PlayerDamage(
+        this.Damage = new Combat.Damage.PlayerDamage(
             built.Ground.Simulation,
-            new Combat.PlayerHarm(built.Ground.Simulation, built.Arena.Tower.Fates, built.Ground.Clock),
+            new Combat.Damage.PlayerHarm(built.Ground.Simulation, built.Arena.Tower.Fates, built.Ground.Clock),
             built.Character.IncomingDamage, built.Character.CombatAnnouncer, toll, built.Conflict.Death, survived);
-        this.Strikes = new Combat.MonsterStrikes(
+        this.Strikes = new Combat.Damage.MonsterStrikes(
             built.Ground.Simulation, built.Ground.Players, built.Pet.PetAttention, blows, this.Damage, built.Hand.Projectiles, built.Arena.Rift.Effects);
         built.Creature.LateStrikes.Set(this.Strikes);
         this.Lightning = new(
@@ -38,13 +38,13 @@ internal sealed class ActionParts
                 built.Dependencies.Weather, built.Ground.Rain, built.Ground.Simulation, built.Ground.Players, built.Ground.ChunkWorld,
                 new Weather.LightningPlayerBlow(built.Ground.Simulation, built.Ground.Clock, toll, built.Character.CombatAnnouncer),
                 new Weather.LightningMonsterBlow(built.Ground.Simulation, built.Character.CombatAnnouncer, built.Treasure.TreasureGuards, built.Conflict.Deaths, built.Environment.BossFight)));
-        Combat.ShotPath path = new(built.Ground.Simulation, WorldDefaults.DefaultEntityRadius);
-        Combat.ShotAfflictions afflictions = new(built.Character.StatusEffects, built.Ground.Entropy, built.Ground.Clock);
-        this.ProjectileImpacts = new Combat.ShotImpacts(
-            new Combat.ShotOnMonster(built.Ground.Players, built.Ground.Simulation, built.Character.MonsterDamage, afflictions),
-            new Combat.ShotOnOpponent(built.Ground.Players, path, built.Conflict.BoutStrikes, afflictions),
-            new Combat.ShotOnPlayer(built.Ground.Players, built.Ground.Simulation, path, this.Damage, built.Arena.Rift.Effects));
-        Combat.SkillStatusService skillStatuses = new(built.Ground.Simulation, built.Character.StatusEffects, built.Ground.Entropy, built.Ground.Clock);
+        Combat.Projectiles.ShotPath path = new(built.Ground.Simulation, WorldDefaults.DefaultEntityRadius);
+        Combat.Projectiles.ShotAfflictions afflictions = new(built.Character.StatusEffects, built.Ground.Entropy, built.Ground.Clock);
+        this.ProjectileImpacts = new Combat.Projectiles.ShotImpacts(
+            new Combat.Projectiles.ShotOnMonster(built.Ground.Players, built.Ground.Simulation, built.Character.MonsterDamage, afflictions),
+            new Combat.Projectiles.ShotOnOpponent(built.Ground.Players, path, built.Conflict.BoutStrikes, afflictions),
+            new Combat.Projectiles.ShotOnPlayer(built.Ground.Players, built.Ground.Simulation, path, this.Damage, built.Arena.Rift.Effects));
+        Combat.Skills.SkillStatusService skillStatuses = new(built.Ground.Simulation, built.Character.StatusEffects, built.Ground.Entropy, built.Ground.Clock);
         HeldItemUse held = new(built.Hand.Acts, built.Ground.Tables, built.Ground.BagReplicator, built.Character.Codex, built.Character.Changes);
         Progression.SkillScrollService scrolls = new(
             built.Ground.Tables, built.Character.DerivedStats, held, built.Character.CombatAnnouncer, built.Ground.Simulation, built.Ground.BagReplicator);
@@ -60,7 +60,7 @@ internal sealed class ActionParts
             built.Treasure.MapUse);
         Combat.CriticalRolls criticals = new(built.Ground.Clock, built.Ground.Entropy, built.Character.DerivedStats);
         Combat.StrikeTargets targets = new(built.Ground.Simulation, built.Ground.ChunkWorld.Physics, built.Ground.Tables);
-        Combat.DuelBlows duelBlows = new(targets, built.Conflict.BoutStrikes);
+        Combat.Damage.DuelBlows duelBlows = new(targets, built.Conflict.BoutStrikes);
         PlayerRousing rousing = new(built.Environment.Rest, built.Hand.Protection);
         Combat.WeaponAttackService weapons = new(
             targets,
@@ -68,21 +68,21 @@ internal sealed class ActionParts
             built.Hand.Stamina,
             built.Ground.Tables,
             built.Hand.Cadence,
-            new Combat.WeaponShot(built.Character.CombatAnnouncer, built.Hand.Projectiles, criticals, built.Hand.Wear, built.Ground.Tables, built.Dependencies.TickRate),
-            new Combat.MeleeSwing(built.Character.MonsterDamage, built.Building.PropSwing, held, criticals, duelBlows, built.Hand.Wear, built.Ground.Tables));
-        Combat.SkillEffects skillEffects = new(
-            new Combat.SelfCast(built.Ground.Simulation, built.Character.CombatAnnouncer, skillStatuses),
-            new Combat.SkillVolley(built.Hand.Projectiles, criticals, built.Dependencies.TickRate),
-            new Combat.SkillArea(targets, duelBlows, built.Character.MonsterDamage, criticals, skillStatuses),
+            new Combat.Projectiles.WeaponShot(built.Character.CombatAnnouncer, built.Hand.Projectiles, criticals, built.Hand.Wear, built.Ground.Tables, built.Dependencies.TickRate),
+            new Combat.Damage.MeleeSwing(built.Character.MonsterDamage, built.Building.PropSwing, held, criticals, duelBlows, built.Hand.Wear, built.Ground.Tables));
+        Combat.Skills.SkillEffects skillEffects = new(
+            new Combat.Skills.SelfCast(built.Ground.Simulation, built.Character.CombatAnnouncer, skillStatuses),
+            new Combat.Skills.SkillVolley(built.Hand.Projectiles, criticals, built.Dependencies.TickRate),
+            new Combat.Skills.SkillArea(targets, duelBlows, built.Character.MonsterDamage, criticals, skillStatuses),
             built.Character.CombatAnnouncer,
             built.Ground.Tables,
             built.Character.Changes);
-        Combat.SkillCastService skillCasts = new(
+        Combat.Skills.SkillCastService skillCasts = new(
             built.Ground.Tables,
-            new Combat.SkillWaits(built.Ground.Cooldowns, built.Dependencies.TickRate),
+            new Combat.Skills.SkillWaits(built.Ground.Cooldowns, built.Dependencies.TickRate),
             built.Hand.Stamina,
             rousing,
-            new Combat.SkillAim(built.Ground.Simulation, built.Ground.ChunkWorld.Physics),
+            new Combat.Skills.SkillAim(built.Ground.Simulation, built.Ground.ChunkWorld.Physics),
             skillEffects,
             built.Ground.Simulation);
         this.HeldItemKinds = new(built.Character.Needs, built.Ground.Tables);
@@ -112,15 +112,15 @@ internal sealed class ActionParts
 
     internal PrimaryAction Actions { get; }
 
-    internal Combat.PlayerDamage Damage { get; }
+    internal Combat.Damage.PlayerDamage Damage { get; }
 
-    internal Combat.MonsterStrikes Strikes { get; }
+    internal Combat.Damage.MonsterStrikes Strikes { get; }
 
     internal HeldItemKinds HeldItemKinds { get; }
 
     internal Weather.LightningStep Lightning { get; }
 
-    internal Combat.ShotImpacts ProjectileImpacts { get; }
+    internal Combat.Projectiles.ShotImpacts ProjectileImpacts { get; }
 
     internal MonsterSiege Siege { get; }
 }

@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Carbon.Application.World.Core;
+using Carbon.Application.World.Players.Gear;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Progression.Characters;
@@ -90,7 +91,7 @@ internal sealed class DerivedStats
         state.StatsGear = GearSignature.Of(state);
         state.SetEnchants(EnchantProfile.Sum(itemRules, state.Inventory, state.Session.SelectedHotbarSlot));
         state.Gains.Follow(itemRules.Gems.Sum(itemRules.Items, state.Inventory, state.Session.SelectedHotbarSlot));
-        state.BlindnessWard = Players.StatusDurationWard.ResolveBlindnessReduction(
+        state.BlindnessWard = Players.Activities.StatusDurationWard.ResolveBlindnessReduction(
             state.Inventory,
             state.Session.SelectedHotbarSlot,
             itemRules.Items);

@@ -8,8 +8,8 @@ using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
-using Carbon.Maps.Streaming;
 using Carbon.Maps.Settlements.Buildings;
+using Carbon.Maps.Streaming;
 using Carbon.Primitives.Math;
 
 namespace Carbon.Maps.Settlements;

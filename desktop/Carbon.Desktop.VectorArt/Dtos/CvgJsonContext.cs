@@ -2,7 +2,9 @@
 
 using System.Text.Json.Serialization;
 using Carbon.Desktop.VectorArt.Dtos.Biomes;
+using Carbon.Desktop.VectorArt.Dtos.Blueprints;
 using Carbon.Desktop.VectorArt.Dtos.Catalogs;
+using Carbon.Desktop.VectorArt.Dtos.Rigs;
 
 namespace Carbon.Desktop.VectorArt.Dtos;
 

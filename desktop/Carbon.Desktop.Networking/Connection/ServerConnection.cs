@@ -5,6 +5,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Networking.Connection.Auth;
+using Carbon.Desktop.Networking.Connection.Transport;
 using Carbon.Desktop.Networking.Core;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;

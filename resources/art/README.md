@@ -141,7 +141,7 @@ silhouette, clear light and dark, a narrow palette for each material and flat hi
 | cloth | `#D9CBB0` | `#FFFFFF` | `#B0925A` |
 
 Skill icons are not here: each kind of skill animation has a pixel grid in
-`desktop/Carbon.Desktop.Hud/Character/SkillIconPixels.cs`.
+`desktop/Carbon.Desktop.Hud/Character/Skills/SkillIconPixels.cs`.
 
 An item cell (`desktop/Carbon.Desktop.Hud/ItemCells/ItemCell.cs`) draws no background by tier: the rarity is a bar at the
 foot of the cell. `tests/desktop/Carbon.Desktop.Tests/ItemArtQualityTests.cs` checks the number of shapes, the cover of

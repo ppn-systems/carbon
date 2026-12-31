@@ -4,8 +4,10 @@ using System;
 using System.Threading;
 using Carbon.Application.Commands;
 using Carbon.Application.Permissions;
-using Carbon.Host.Configuration;
-using Carbon.Host.Lifecycle;
+using Carbon.Host.Configuration.Reload;
+using Carbon.Host.Lifecycle.Operations;
+using Carbon.Host.Lifecycle.Shutdown;
+using Carbon.Host.Lifecycle.Singleplayer;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Composition;

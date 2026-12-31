@@ -7,10 +7,10 @@ using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.Social.Tabs;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Social.Guilds;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using Carbon.Social.Guilds;
 
 namespace Carbon.Desktop.Tests;
 

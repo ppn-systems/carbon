@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Physics.Shapes;
 using Carbon.Abstractions.Configuration;
 using Carbon.Abstractions.World;
 using Carbon.AI.Navigation;
@@ -16,6 +15,7 @@ using Carbon.Creatures.Components;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Physics.Shapes;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Spatial;

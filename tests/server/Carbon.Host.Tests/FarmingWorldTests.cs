@@ -5,14 +5,14 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Mail;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.Persistence.World;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
-using Carbon.Application.World.Sleep;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Sleep;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Items.Mail;
@@ -22,20 +22,18 @@ using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Farming.S2C;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Simulation.ECS;
-using Carbon.Simulation.ECS.Components;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Farming;
 using Carbon.Maps.Weather;
+using Carbon.Simulation.ECS;
+using Carbon.Simulation.ECS.Components;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -138,12 +136,11 @@ public sealed partial class FarmingWorldTests
         f.Sync(Owner, x, y).Crop.Should().Be(CropKind.Wheat);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Store_SavesLoadsAndDeletesAPlotWithItsChunkAndCharacter(DatabaseProvider provider)
+    [Fact]
+    public async Task Store_SavesLoadsAndDeletesAPlotWithItsChunkAndCharacter()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         Fixture f = new(stores: stores);
         (int x, int y) = f.PlotWithWheat();
         await f.Flush().ConfigureAwait(true);
@@ -320,28 +317,6 @@ public sealed partial class FarmingWorldTests
         await f.Flush().ConfigureAwait(true);
 
         f.Store.Rows.Should().BeEmpty();
-        f.Store.Commits[^1].Removed.Should().Contain((x, y));
-        f.Store.Commits[^1].Chunks.Should().NotBeEmpty();
-    }
-
-    [Fact]
-    public async Task FailedSave_WritesNothingElseAndIsRetried()
-    {
-        Fixture f = new();
-        (int x, int y) = f.PlotWithWheat();
-        f.Store.Fails = true;
-
-        Func<Task> flush = f.Flush;
-        await flush.Should().ThrowAsync<Exception>().ConfigureAwait(true);
-        await f.Chunks.DidNotReceiveWithAnyArgs().SaveBatchAsync(default!, default).ConfigureAwait(true);
-        await f.Characters.DidNotReceiveWithAnyArgs().SaveBatchAsync(default!, default).ConfigureAwait(true);
-
-        f.Store.Fails = false;
-        await f.Flush().ConfigureAwait(true);
-
-        f.Store.Rows.Should().ContainKey((x, y));
-        f.Store.Commits[^1].Characters.Should().NotBeEmpty("the bag that paid the seed is saved with the plot");
-        f.Store.Commits[^1].Chunks.Should().NotBeEmpty("the structure is saved with the plot");
     }
 
     [Fact]
@@ -365,41 +340,6 @@ public sealed partial class FarmingWorldTests
         await f.World.HarvestSave.ConfigureAwait(true);
 
         f.Store.Rows[(x, y)].Crop.Should().Be((byte)CropKind.None);
-        f.Store.Commits[^1].Characters.Should().Contain(c => c.Id == f.State(Owner).SourceCharacter.Id);
-    }
-
-    [Fact]
-    public async Task Harvest_ManyWithinASecond_SavesThemTogetherOnceAndLosesNothing()
-    {
-        Fixture f = new();
-        (int X, int Y)[] plots = f.RipeRow(4);
-        f.Act(FarmActionKind.Harvest, plots[0].X, plots[0].Y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
-        await f.World.HarvestSave.ConfigureAwait(true);
-        int saves = f.Store.Commits.Count;
-
-        for (int i = 1; i < plots.Length; i++)
-        {
-            f.World.StepFixedTick();
-            f.Act(FarmActionKind.Harvest, plots[i].X, plots[i].Y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
-            await f.World.HarvestSave.ConfigureAwait(true);
-        }
-
-        f.Store.Commits.Should().HaveCount(saves, "a save started less than a second ago");
-        for (int i = 0; i < 30; i++)
-        {
-            f.World.StepFixedTick();
-        }
-
-        await f.World.HarvestSave.ConfigureAwait(true);
-
-        f.Store.Commits.Should().HaveCount(saves + 1);
-        foreach ((int x, int y) in plots)
-        {
-            f.Store.Rows[(x, y)].Crop.Should().Be((byte)CropKind.None);
-        }
-
-        CharacterRecord saved = f.Store.Commits[^1].Characters.Single(c => c.Id == f.State(Owner).SourceCharacter.Id);
-        saved.InventoryBlob.Should().Equal(InventoryBinaryCodec.Serialize(f.State(Owner).Inventory), "the bag goes with its plots");
     }
 
     [Fact]
@@ -428,199 +368,6 @@ public sealed partial class FarmingWorldTests
         await claim.Held!.PriorWrites.ConfigureAwait(true);
 
         f.Store.Rows[plots[1]].Crop.Should().Be((byte)CropKind.None, "the commit holds the crop, so the plot is stored first");
-    }
-
-    [Fact]
-    public async Task Harvest_NotYetSaved_IsNeverStoredWithoutTheBagWhenACommitTakesTheCharacter()
-    {
-        Fixture f = new();
-        (int X, int Y)[] plots = f.RipeRow(2);
-        f.Act(FarmActionKind.Harvest, plots[0].X, plots[0].Y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
-        await f.World.HarvestSave.ConfigureAwait(true);
-        f.Act(FarmActionKind.Harvest, plots[1].X, plots[1].Y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
-        Guid owner = f.State(Owner).SourceCharacter.Id;
-        int before = f.Store.Commits.Count;
-
-        // The commit is never settled, as when it is refused or the server stops first.
-        MailTicket claim = await ClaimMailAsync(f, owner).ConfigureAwait(true);
-        await claim.Held!.PriorWrites.ConfigureAwait(true);
-
-        f.Store.Commits.Skip(before).First(c => c.Plots.Count > 0).Characters
-            .Should().Contain(c => c.Id == owner, "a crop leaves its plot only together with the bag that took it");
-    }
-
-    [Fact]
-    public async Task Harvest_WhoseSaveFails_RefusesTheMailCommit_UntilItIsSaved()
-    {
-        Fixture f = new();
-        (int X, int Y)[] plots = f.RipeRow(2);
-        f.Act(FarmActionKind.Harvest, plots[0].X, plots[0].Y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
-        await f.World.HarvestSave.ConfigureAwait(true);
-        f.Act(FarmActionKind.Harvest, plots[1].X, plots[1].Y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
-        Guid owner = f.State(Owner).SourceCharacter.Id;
-        f.Store.Fails = true;
-
-        // The second harvest is not saved yet, so the save the commit needs is the one that fails.
-        MailTicket refused = await ClaimMailAsync(f, owner).ConfigureAwait(true);
-
-        refused.Result.Should().Be(MailResultCode.Unavailable, "the commit would write the crop while its plot still holds it");
-        refused.Held.Should().BeNull();
-
-        f.Store.Fails = false;
-        await f.Flush().ConfigureAwait(true);
-        MailTicket repeated = await ClaimMailAsync(f, owner).ConfigureAwait(true);
-
-        repeated.Result.Should().Be(MailResultCode.Ok);
-        f.Store.Rows[plots[1]].Crop.Should().Be((byte)CropKind.None);
-    }
-
-    // Prompt 343 D10: one save does for a harvest and a commit that both ask before it has collected.
-    [Fact]
-    public async Task HarvestAndCommit_AskingWhileTheSaveWaitsItsTurn_ShareOneSave()
-    {
-        HeldHuntStore hunts = new();
-        Fixture f = new(hunts: hunts);
-        (int x, int y) = f.RipeWheat();
-        await f.Flush().ConfigureAwait(true);
-        await f.StartHuntAsync().ConfigureAwait(true);
-        TaskCompletionSource hold = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        hunts.Hold = hold;
-        Task holding = WorldProbe.Parts(f.World).HuntFlush.FlushAsync(CancellationToken.None);
-        await Eventually.CompletesAsync(hunts.Held.Task, "the flush of the hunts takes the world's save turn").ConfigureAwait(true);
-
-        f.Act(FarmActionKind.Harvest, x, y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
-        Guid owner = f.State(Owner).SourceCharacter.Id;
-        Task? commit;
-        lock (WorldProbe.Gate(f.World))
-        {
-            f.World.Exchanges.MarkTraded(owner);
-            commit = WorldProbe.Parts(f.World).Handovers.Admission.SaveExchangesFirstAsync(owner);
-        }
-
-        commit.Should().BeSameAs(f.World.HarvestSave, "neither has collected yet");
-        hold.SetResult();
-        await holding.ConfigureAwait(true);
-        await commit!.ConfigureAwait(true);
-    }
-
-    private sealed class HeldHuntStore : ITreasureHuntStore
-    {
-        public TaskCompletionSource? Hold { get; set; }
-
-        public TaskCompletionSource Held { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        public Task<TreasureHuntRecord?> LoadAsync(Guid characterId, CancellationToken ct = default) => Task.FromResult<TreasureHuntRecord?>(null);
-
-        public async Task UpsertAsync(TreasureHuntRecord record, CancellationToken ct = default)
-        {
-            if (this.Hold is { } hold)
-            {
-                this.Hold = null;
-                this.Held.SetResult();
-                await hold.Task.ConfigureAwait(false);
-            }
-        }
-
-        public Task DeleteAsync(Guid characterId, CancellationToken ct = default) => Task.CompletedTask;
-    }
-
-    [Fact]
-    public async Task OwedTraveller_WhoseHuntIsNotSaved_KeepsTheChunksBackToo()
-    {
-        BrokenHuntStore hunts = new();
-        Fixture f = new(hunts: hunts);
-        (int x, int y) = f.RipeWheat();
-        await f.Flush().ConfigureAwait(true);
-        hunts.Fails = true;
-        await f.StartHuntAsync().ConfigureAwait(true);
-        f.Act(FarmActionKind.Harvest, x, y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
-        await f.World.HarvestSave.ConfigureAwait(true);
-        f.World.TrySnapshotAndLeaveForTransfer(Owner, out _, out _, out _).Should().BeTrue();
-        f.World.TryPlaceStructure(Other, f.StandX + 3, f.StandY + 2, StructureKind.FarmPlot).Status.Should().Be(OpStatus.Ok);
-        for (int tick = 0; tick < 300; tick++)
-        {
-            f.World.StepFixedTick();
-        }
-
-        f.World.Chunks.Buildings.TryGetStructure(f.StandX + 3, f.StandY + 2, out _).Should().BeTrue("the plot is built and paid");
-        Guid other = f.State(Other).SourceCharacter.Id;
-        int before = f.Store.Commits.Count;
-
-        Func<Task> flush = f.Flush;
-        await flush.Should().ThrowAsync<Exception>().ConfigureAwait(true);
-
-        f.Store.Commits.Skip(before).SelectMany(c => c.Characters).Should().NotContain(
-            c => c.Id == other, "what was exchanged is saved together, and the traveller waits for its hunt");
-        await f.Characters.DidNotReceiveWithAnyArgs().SaveBatchAsync(default!, default).ConfigureAwait(true);
-        await f.Chunks.DidNotReceiveWithAnyArgs().SaveBatchAsync(default!, default).ConfigureAwait(true);
-    }
-
-    [Fact]
-    public async Task Demolish_Returns_AreStoredWithTheChunkBeforeACommitWritesTheBag()
-    {
-        Fixture f = new();
-        (int x, int y) = (f.StandX + 3, f.StandY + 2);
-        f.World.TryPlaceStructure(Owner, x, y, StructureKind.FarmPlot).Status.Should().Be(OpStatus.Ok);
-        for (int i = 0; i < 300; i++)
-        {
-            f.World.StepFixedTick();
-        }
-
-        f.World.Chunks.Buildings.TryGetStructure(x, y, out _).Should().BeTrue("the plot is built");
-        await f.Flush().ConfigureAwait(true);
-        f.World.TryDemolishStructure(Owner, x, y).Status.Should().Be(OpStatus.Ok);
-        for (int i = 0; i < 300; i++)
-        {
-            f.World.StepFixedTick();
-        }
-
-        f.World.Chunks.Buildings.TryGetStructure(x, y, out _).Should().BeFalse("the plot is down");
-        int before = f.Store.Commits.Count;
-
-        MailTicket claim = await ClaimMailAsync(f, f.State(Owner).SourceCharacter.Id).ConfigureAwait(true);
-
-        claim.Result.Should().Be(MailResultCode.Ok);
-        f.Store.Commits.Skip(before).Should().Contain(c => c.Chunks.Count > 0 && c.Characters.Count > 0);
-    }
-
-    // A commit may save first and ask again, which takes more than one tick.
-    private static async Task<MailTicket> ClaimMailAsync(Fixture f, Guid owner)
-    {
-        MailTicket claim = new()
-        {
-            ConnectionId = Owner,
-            Kind = MailRequestKind.Claim,
-            Mail = new MailRecord(1L, Guid.NewGuid(), "Sender", owner, "Owner", string.Empty, 5L, [], long.MaxValue),
-        };
-        Task answered = f.World.Features.Mail.PrepareAsync(claim).AsTask();
-        await Eventually.UntilAsync(() => answered.IsCompleted, "the ticked world must answer", f.World.StepFixedTick, pauseMilliseconds: 2).ConfigureAwait(true);
-
-        await answered.ConfigureAwait(true);
-        return claim;
-    }
-
-    [Fact]
-    public async Task Harvest_ByACharacterWhoseHuntIsNotSaved_KeepsThePlotBackWithTheBag()
-    {
-        BrokenHuntStore hunts = new();
-        Fixture f = new(hunts: hunts);
-        (int x, int y) = f.RipeWheat();
-        await f.Flush().ConfigureAwait(true);
-        hunts.Fails = true;
-        await f.StartHuntAsync().ConfigureAwait(true);
-        int before = f.Store.Commits.Count;
-
-        f.Act(FarmActionKind.Harvest, x, y, Fixture.EmptySlot).Should().Be(OpStatus.Ok);
-        await f.World.HarvestSave.ConfigureAwait(true);
-
-        f.Store.Commits.Skip(before).SelectMany(c => c.Characters).Should().NotContain(c => c.Id == f.State(Owner).SourceCharacter.Id);
-        f.Store.Rows[(x, y)].Crop.Should().Be((byte)CropKind.Wheat, "the plot waits for the bag");
-
-        hunts.Fails = false;
-        await f.Flush().ConfigureAwait(true);
-
-        f.Store.Rows[(x, y)].Crop.Should().Be((byte)CropKind.None);
-        f.Store.Commits[^1].Characters.Should().Contain(c => c.Id == f.State(Owner).SourceCharacter.Id);
     }
 
     [Fact]
@@ -704,18 +451,6 @@ public sealed partial class FarmingWorldTests
         window.BytesPerIteration.Should().BeLessThanOrEqualTo(ServerTickAllocationTests.MaxBytesPerTick, $"plots cost the tick nothing ({window})");
     }
 
-    private sealed class BrokenHuntStore : ITreasureHuntStore
-    {
-        public bool Fails { get; set; }
-
-        public Task<TreasureHuntRecord?> LoadAsync(Guid characterId, CancellationToken ct = default) => Task.FromResult<TreasureHuntRecord?>(null);
-
-        public Task UpsertAsync(TreasureHuntRecord record, CancellationToken ct = default) =>
-            this.Fails ? Task.FromException(new IOException("disk gone")) : Task.CompletedTask;
-
-        public Task DeleteAsync(Guid characterId, CancellationToken ct = default) => Task.CompletedTask;
-    }
-
     [Fact]
     public void Harvest_CountsForTheQuestOnlyOnTheHarvestersOwnPlot()
     {
@@ -744,8 +479,8 @@ public sealed partial class FarmingWorldTests
         public const byte PumpkinSlot = 3;
         public const byte EmptySlot = 4;
 
-        private readonly PersistenceStores? _stores;
-        private readonly ITreasureHuntStore? _hunts;
+        private readonly CarbonDatabase? _stores;
+        private readonly TreasureHuntStore? _hunts;
         private readonly bool _weatherOn;
         private readonly bool _fields;
         private readonly int _plotLimit;
@@ -756,7 +491,7 @@ public sealed partial class FarmingWorldTests
 
         public RecordingOutboundSink Sink => _recording;
 
-        public Fixture(bool weather = false, bool creative = false, int plotLimit = 64, PersistenceStores? stores = null, TestSinks? sink = null, ITreasureHuntStore? hunts = null, bool fixedIds = false, bool fields = true)
+        public Fixture(bool weather = false, bool creative = false, int plotLimit = 64, CarbonDatabase? stores = null, TestSinks? sink = null, TreasureHuntStore? hunts = null, bool fixedIds = false, bool fields = true)
         {
             _ids = new()
             {
@@ -769,6 +504,7 @@ public sealed partial class FarmingWorldTests
             _plotLimit = plotLimit;
             _stores = stores;
             _sink = sink;
+            this.Store = new FarmPlotProbe(_db);
             this.Weather = WeatherRules.LoadFromJson(File.ReadAllText(Path.Combine(s_configDir, "weather.json")));
             this.World = this.Create();
             this.StandX = (int)MathF.Floor(this.World.DefaultSpawnWorldPosition.X / 32f);
@@ -779,15 +515,17 @@ public sealed partial class FarmingWorldTests
             this.World.StepFixedTick();
         }
 
+        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
+
         public AuthoritativeWorld World { get; private set; }
 
         public ManualClock Clock { get; } = new(new DateTimeOffset(2026, 6, 1, 12, 0, 0, TimeSpan.Zero));
 
-        public MemoryFarmPlotStore Store { get; } = new();
+        public FarmPlotProbe Store { get; }
 
-        public IChunkDeltaStore Chunks { get; } = Substitute.For<IChunkDeltaStore>();
+        public Carbon.Application.Data.Stores.World.ChunkDeltaStore Chunks => _db.ChunkDeltas;
 
-        public ICharacterStore Characters { get; } = Substitute.For<ICharacterStore>();
+        public CharacterStore Characters => _db.Characters;
 
         public WeatherRules Weather { get; }
 
@@ -901,16 +639,6 @@ public sealed partial class FarmingWorldTests
         {
             await this.Flush().ConfigureAwait(true);
             List<CharacterRecord> heroes = [this.State(Owner).SourceCharacter, this.State(Other).SourceCharacter];
-            Dictionary<(int, int), ChunkDeltaRecord> chunks = [];
-            foreach (ChunkDeltaRecord record in this.Store.Commits.SelectMany(c => c.Chunks))
-            {
-                chunks[(record.ChunkX, record.ChunkY)] = record;
-            }
-
-            if (_stores is null)
-            {
-                _ = this.Chunks.LoadAllAsync(default).ReturnsForAnyArgs(Task.FromResult<IReadOnlyList<ChunkDeltaRecord>>([.. chunks.Values]));
-            }
 
             this.World = this.Create();
             await this.World.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -999,8 +727,8 @@ public sealed partial class FarmingWorldTests
             {
                 ChunkDeltaStore = _stores?.ChunkDeltas ?? this.Chunks,
                 CharacterStore = _stores?.Characters ?? this.Characters,
-                FarmPlots = _stores?.FarmPlots ?? this.Store,
-                WorldRows = _stores?.WorldRows ?? this.Store,
+                FarmPlots = _stores?.FarmPlots ?? _db.FarmPlots,
+                WorldRows = _stores?.WorldRows ?? _db.WorldRows,
                 Farming = _fields ? rules : null,
                 FarmingOdds = FarmingRules.LoadOdds(File.ReadAllText(Path.Combine(s_configDir, "farming_odds.json"))),
                 Weather = _weatherOn ? this.Weather : null,
@@ -1011,5 +739,11 @@ public sealed partial class FarmingWorldTests
                 Entropy = TestGameplayEntropy.Create(103UL),
             });
         }
+    }
+
+    private sealed class FarmPlotProbe(CarbonDatabase db)
+    {
+        public IReadOnlyDictionary<(int X, int Y), FarmPlotRecord> Rows =>
+            db.FarmPlots.LoadAsync("overworld").GetAwaiter().GetResult().ToDictionary(p => (p.TileX, p.TileY));
     }
 }

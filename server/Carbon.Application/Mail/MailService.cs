@@ -4,8 +4,11 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Mail;
-using Carbon.Abstractions.World;
-using Carbon.Application.World.Core;
+using Carbon.Abstractions.World.Lifecycle;
+using Carbon.Application.Data.Stores.Economy;
+using Carbon.Application.Mail.Delivery;
+using Carbon.Application.Mail.Requests;
+using Carbon.Application.World.Core.Text;
 using Carbon.Contracts.Items.Mail;
 using Carbon.Economy.Config;
 using Microsoft.Extensions.Logging;
@@ -32,7 +35,7 @@ public sealed class MailService : IMailService
     /// <param name="logger">Log.</param>
     /// <param name="time">Clock.</param>
     public MailService(
-        IMailStore store,
+        MailStore store,
         IPreparedStepWorld<MailTicket> world,
         MailPost post,
         MailChatRules chat,
@@ -49,7 +52,7 @@ public sealed class MailService : IMailService
         TimeProvider clock = time ?? TimeProvider.System;
         _news = new MailNews(store, post, logger, clock);
         MailRequestGate gate = new(store, world, _news, config, logger, clock);
-        MailStep step = new(store, world, logger, clock);
+        MailStep step = new(world, logger, clock);
         _sending = new MailSending(
             gate, new MailRecipients(store, chat.Moderation), step, store, _news, new ChatProfanityMask(chat.MaskedWords), logger);
         _mailbox = new MailboxRequests(gate, step, store, _news, logger);

@@ -61,8 +61,7 @@ internal static class LocalHostLaunchOptions
         startInfo.Environment["CARBON_SINGLEPLAYER_WORLD_NAME"] = world.Name;
         _ = startInfo.Environment.Remove("CARBON_SINGLEPLAYER_CALL_TO");
         startInfo.Environment["CARBON_PARENT_PID"] = Environment.ProcessId.ToString(CultureInfo.InvariantCulture);
-        startInfo.Environment["CARBON_DB_PROVIDER"] = "sqlite";
-        startInfo.Environment["CARBON_DB_CONNECTION"] = string.Join(' ', "data", $"source={world.DatabasePath}");
+        startInfo.Environment["CARBON_DB_DIR"] = world.DatabaseDirectory;
         startInfo.Environment["CARBON_WORLD_SEED"] = world.Seed.ToString(CultureInfo.InvariantCulture);
         startInfo.Environment["CARBON_TCP_PORT"] = tcpPort.ToString(CultureInfo.InvariantCulture);
         startInfo.Environment["CARBON_UDP_PORT"] = udpPort.ToString(CultureInfo.InvariantCulture);

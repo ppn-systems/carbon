@@ -1,11 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Networking.Core;
-using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.World.Loot;
-using Carbon.Maps.Streaming;
-using Carbon.Maps.Building;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -14,15 +8,22 @@ using System.Numerics;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Contracts.Entities.Attacks.S2C;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Abstractions.World.Views;
+using Carbon.Desktop.Networking.Core.Entities;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Actors.Badges;
+using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Building;
+using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

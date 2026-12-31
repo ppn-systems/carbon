@@ -10,7 +10,6 @@ using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Identity.SignIn;
 using Carbon.Contracts.Identity.SignIn.S2C;
-using Carbon.Handlers.Configuration;
 using Carbon.Handlers.Session;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Packets;

@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Steps;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Actions;

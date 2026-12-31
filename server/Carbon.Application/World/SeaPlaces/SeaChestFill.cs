@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Persistence;
 using Carbon.Application.World.Storage;
 using Carbon.Economy.Treasure;
 using Carbon.Maps.Building.Storage;

@@ -2,7 +2,8 @@
 
 using System;
 using System.IO;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Profiles;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
 
 namespace Carbon.Desktop.Tests.Fakes;
 

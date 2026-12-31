@@ -2,7 +2,6 @@
 
 using System.Threading.Tasks;
 using Carbon.Abstractions.Mail;
-using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Items.Mail;
 using Carbon.Items.Containers;
 using FluentAssertions;
@@ -13,14 +12,11 @@ namespace Carbon.Host.Tests;
 /// <summary>Letters from the game (ADR-120 D3).</summary>
 public sealed class SystemMailTests
 {
-    public static TheoryData<DatabaseProvider> Providers => MailFixture.Providers;
-
-    [Theory]
-    [MemberData(nameof(Providers))]
-    public async Task Deliver_PutsANamelessLetterInTheInbox_WhichCanBeClaimed(DatabaseProvider provider)
+    [Fact]
+    public async Task Deliver_PutsANamelessLetterInTheInbox_WhichCanBeClaimed()
     {
-        using MailFixture f = await MailFixture.CreateAsync(provider).ConfigureAwait(true);
-        Carbon.Abstractions.Persistence.CharacterRecord ann = await f.JoinAsync(1UL, "Ann").ConfigureAwait(true);
+        using MailFixture f = await MailFixture.CreateAsync().ConfigureAwait(true);
+        Carbon.Abstractions.Persistence.Identity.CharacterRecord ann = await f.JoinAsync(1UL, "Ann").ConfigureAwait(true);
         ItemSlot wood = new(f.Wood, 5);
 
         await f.PumpAsync(f.Mail.Letters.DeliverAsync(ann.Id, ann.Name, [wood])).ConfigureAwait(true);

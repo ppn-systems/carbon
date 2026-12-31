@@ -2,18 +2,18 @@
 
 using System;
 using System.Numerics;
-using Carbon.Application.World.Core;
-using Carbon.Contracts.Maps.Building;
-using Carbon.Creatures.Definitions;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Maps.Building;
+using Carbon.Creatures.Definitions;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -24,9 +24,8 @@ using Carbon.Progression.Quests;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
-using FluentAssertions;
-using NSubstitute;
 using Carbon.Testing;
+using FluentAssertions;
 
 namespace Carbon.Host.Tests;
 
@@ -48,7 +47,8 @@ internal sealed class QuestWorldFixture
         CharacterRecord? hero = null,
         TestSinks? sink = null,
         QuestCatalog? quests = null,
-        ICharacterStore? characters = null,
+        CharacterStore? characters = null,
+        WorldRowsStore? worldRows = null,
         string worldId = "overworld",
         GameEconomy? economy = null,
         CharacterQuest quest = default)
@@ -58,8 +58,8 @@ internal sealed class QuestWorldFixture
         this.World = TestWorld.Create(sink ?? this.Sink, d => d with
         {
             TileSize = TileSize,
-            CharacterStore = characters ?? Substitute.For<ICharacterStore>(),
-            WorldRows = new InMemoryWorldRowsStore(characters: characters ?? Substitute.For<ICharacterStore>()),
+            CharacterStore = characters ?? TestWorld.EphemeralDatabase.Characters,
+            WorldRows = worldRows ?? TestWorld.EphemeralDatabase.WorldRows,
             Quests = quests ?? d.Quests,
             WorldId = worldId,
             WorldKind = worldId == "skyhaven" ? WorldKind.TownHub : WorldKind.Overworld,
@@ -81,7 +81,7 @@ internal sealed class QuestWorldFixture
         this.Enter(hero ?? NewHero(this.Economy, this.X, this.Y, quest));
     }
 
-    public ICharacterStore? Characters { get; }
+    public CharacterStore? Characters { get; }
 
     public GameEconomy Economy { get; }
 

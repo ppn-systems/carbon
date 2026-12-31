@@ -3,7 +3,8 @@
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.World;
+using Carbon.Application.Data.Stores.World;
 using Carbon.Application.World.Bounties;
 
 namespace Carbon.Application.World;
@@ -22,7 +23,7 @@ internal sealed class WorldLoader(IReadOnlyList<AuthoritativeWorld> worlds, Shar
         }
 
         // The rights are one table for every world, so one world hands them over.
-        IBuildPermissionStore? rights = null;
+        BuildPermissionStore? rights = null;
         for (int i = 0; i < worlds.Count; i++)
         {
             if (worlds[i].BuildPermissionStore is { } held && !ReferenceEquals(rights, held))
@@ -33,7 +34,7 @@ internal sealed class WorldLoader(IReadOnlyList<AuthoritativeWorld> worlds, Shar
         }
 
         // The table holds the rows of every world: it is read once and each world takes its own.
-        IChunkDeltaStore? store = null;
+        ChunkDeltaStore? store = null;
         IReadOnlyList<ChunkDeltaRecord> rows = [];
         for (int i = 0; i < worlds.Count; i++)
         {

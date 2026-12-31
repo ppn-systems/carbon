@@ -9,8 +9,7 @@ using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World.Sinks;
-using Carbon.Testing;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Entities;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Entities.Movement.C2S;
 using Carbon.Contracts.Entities.Presence.S2C;
@@ -18,13 +17,9 @@ using Carbon.Contracts.Identity.SignIn;
 using Carbon.Contracts.Identity.SignIn.C2S;
 using Carbon.Contracts.Identity.SignIn.S2C;
 using Carbon.Host.Networking;
-using Carbon.Infrastructure.Security;
-using Carbon.Infrastructure.Configuration;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
+using Carbon.Host.Security;
+using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Datagrams;
@@ -51,7 +46,6 @@ public sealed class EntityDeltaDatagramTests
     private const float SelfX = 12.5f;
     private const float SelfY = -8f;
 
-
     [Theory]
     [InlineData(1)]
     [InlineData(32)]
@@ -65,9 +59,8 @@ public sealed class EntityDeltaDatagramTests
         PacketRegistry.Configure(pool);
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={database}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
-            using TestAccounts auth = new(new SqlAccountStore(new SqliteDatabase(factory)), new SqlCharacterStore(new SqliteDatabase(factory)), new Pbkdf2PasswordHasher());
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
+            using TestAccounts auth = new(factory.Accounts, factory.Characters, new Pbkdf2PasswordHasher());
 
             SessionTransportRegistry registry = new();
             ListenerSettings listeners = new() { TcpPort = FreeTcpPort(), UdpPort = FreeUdpPort(), WebSocketPort = 0 };
@@ -92,7 +85,6 @@ public sealed class EntityDeltaDatagramTests
         finally
         {
             PacketRegistry.Configure(null);
-            SqliteConnection.ClearAllPools();
             File.Delete(database);
         }
     }
@@ -135,7 +127,7 @@ public sealed class EntityDeltaDatagramTests
             entries[i] = new EntityDeltaEntry(id, id, 2f, 3f, 4f, 5f, 6f, (ushort)id);
         }
 
-        WorldSinks sink = global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
+        WorldSinks sink = global::Carbon.Host.Composition.Steps.WireStep.CreateSinks(new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
         sink.Entities.SendEntityDeltaBatchEvent(sessionId, Tick, Ack, SelfX, SelfY, entries);
 
         _ = await Task.WhenAny(complete.Task, Task.Delay(Eventually.Limit)).ConfigureAwait(true);

@@ -2,6 +2,9 @@
 
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using Carbon.Desktop.Rendering.World.Terrain.Baking;
+using Carbon.Desktop.Rendering.World.Terrain.Shores.Edges;
+using Carbon.Desktop.Rendering.World.Terrain.Shores.Painters;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Data;

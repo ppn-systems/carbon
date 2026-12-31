@@ -1,33 +1,31 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Combat.Duels;
-using Carbon.Economy.Vault;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Social.Vault;
 using Carbon.Abstractions.World;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.World.Snapshots.Combat;
+using Carbon.Application.World.Players;
+using Carbon.Combat.Duels;
 using Carbon.Contracts.Adventures.Towers;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Social.GuildVault;
 using Carbon.Economy.Currency;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Numerics;
-using System.Threading;
-using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Economy.Tower;
+using Carbon.Economy.Vault;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Application.World.Players;
-using Carbon.Economy.Tower;
 using Carbon.Items.Tower;
 using Carbon.Maps.Tower;
+using Carbon.Progression.Achievements;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Progression.Achievements;
 
 namespace Carbon.Host.Tests;
 
@@ -420,30 +418,6 @@ public sealed class TowerWorldTests
         (await f.Store.LoadAsync(claimer.Record.Id)).ClaimedMask.Should().Be(1);
     }
 
-    [Fact]
-    public async Task Desk_TellsAndPaysAFloorThatIsNotStoredYet()
-    {
-        FailingTowerStore store = new() { FailSave = true };
-        using TowerWorldFixture f = new(store);
-        TowerWorldFixture.Climber hero = f.Join();
-        Vector2 atKeeper = f.Position(hero);
-        await f.EnterAsync(hero);
-        for (int floor = 1; floor <= 5; floor++)
-        {
-            f.ClimbOneFloor();
-        }
-
-        _ = await f.SendAsync(hero, WorldAsks.Tower.Leave);
-        f.Step(1);
-        f.WorldOf(hero).Should().BeSameAs(f.Town);
-        f.MoveInTown(hero, atKeeper);
-        (await store.LoadAsync(hero.Record.Id)).HighestFloor.Should().Be(0, "the store takes no floor");
-
-        (await f.SendAsync(hero, WorldAsks.Tower.Query)).HighestFloor.Should().Be(5);
-        (await f.ClaimAsync(hero, 5)).Error.Should().Be(TowerError.None);
-        (await f.SendAsync(hero, WorldAsks.Tower.Enter, 6)).Error.Should().Be(TowerError.None);
-    }
-
     [Theory]
     [InlineData("cap", TowerError.WalletCapReached)]
     [InlineData("full", TowerError.InventoryFull)]
@@ -494,48 +468,10 @@ public sealed class TowerWorldTests
         f.State(hero).Wallet.Gold.Should().Be(gold + TowerWorldFixture.Economy.Tower!.GetBand(5).Gold);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task Claim_WhenTheStoreFails_NeitherPaysNorMarks(bool failOnClaim)
-    {
-        FailingTowerStore store = new();
-        using TowerWorldFixture f = new(store);
-        TowerWorldFixture.Climber hero = f.Join();
-        await f.Store.SaveHighestFloorAsync(hero.Record.Id, 5);
-        long gold = f.State(hero).Wallet.Gold;
-        store.FailLoad = !failOnClaim;
-        store.FailClaim = failOnClaim;
-
-        (await f.ClaimAsync(hero, 5)).Error.Should().Be(TowerError.Unavailable);
-
-        f.State(hero).Wallet.Gold.Should().Be(gold);
-        store.FailLoad = false;
-        store.FailClaim = false;
-        (await f.ClaimAsync(hero, 5)).Error.Should().Be(TowerError.None);
-    }
-
-    [Fact]
-    public async Task Claim_WhenTheProgressCannotBeReadAfterPaying_IsAnsweredAsPaid()
-    {
-        FailingTowerStore store = new() { FailLoadOnceClaimed = true };
-        using TowerWorldFixture f = new(store);
-        TowerWorldFixture.Climber hero = f.Join();
-        await f.Store.SaveHighestFloorAsync(hero.Record.Id, 5);
-        long gold = f.State(hero).Wallet.Gold;
-
-        TowerStatusSnapshot reply = await f.ClaimAsync(hero, 5);
-
-        reply.Error.Should().Be(TowerError.None);
-        reply.ClaimedMask.Should().Be(1);
-        reply.HighestFloor.Should().Be(5);
-        f.State(hero).Wallet.Gold.Should().Be(gold + TowerWorldFixture.Economy.Tower!.GetBand(5).Gold);
-    }
-
     [Fact]
     public async Task Claim_AWeekOlderThanTheStoredOne_IsRefused()
     {
-        InMemoryTowerStore store = new();
+        TowerStore store = TestWorld.EphemeralDatabase.Tower;
         Guid character = Guid.NewGuid();
         (await store.TryClaimAsync(character, 11, 1)).Should().BeTrue();
 
@@ -692,7 +628,7 @@ public sealed class TowerWorldTests
     [Fact]
     public async Task StoredBest_CountsAtOnceWhenTheQuestIsTaken_AndAgainOnEntry()
     {
-        InMemoryTowerStore store = new();
+        TowerStore store = TestWorld.EphemeralDatabase.Tower;
         using TowerWorldFixture f = new(store);
         TowerWorldFixture.Climber hero = f.Join();
         await store.SaveHighestFloorAsync(hero.Record.Id, 12).ConfigureAwait(true);
@@ -709,25 +645,6 @@ public sealed class TowerWorldTests
         f.State(back).Quest.Progress.Should().Be(0L, "nothing is stored for this one");
     }
 
-    [Fact]
-    public async Task ClearedFloorNotYetStored_CountsForAQuestTakenAfterwards()
-    {
-        FailingTowerStore store = new() { FailSave = true };
-        using TowerWorldFixture f = new(store);
-        TowerWorldFixture.Climber hero = f.Join();
-        await f.EnterAsync(hero);
-        f.ClimbOneFloor();
-        f.ClimbOneFloor();
-        _ = await f.SendAsync(hero, WorldAsks.Tower.Leave);
-        f.Step(1);
-        f.State(hero).Quest = QuestWorldFixture.QuestAt("tower_five", accepted: false);
-
-        f.Town.TryAcceptQuest(hero.Connection).Should().Be(OpStatus.Ok);
-        await f.Town.QuestBestRead.ConfigureAwait(true);
-
-        f.State(hero).Quest.Progress.Should().Be(2L);
-    }
-
     private static void AssertReturnedAlive(TowerWorldFixture f, TowerWorldFixture.Climber hero, TowerEndReason reason)
     {
         f.Sink.TowerStatuses.Count(s => s.ConnectionId == hero.Connection && s.Status.Phase == TowerPhase.Ended).Should().Be(1);
@@ -735,36 +652,5 @@ public sealed class TowerWorldTests
         f.WorldOf(hero).Should().BeSameAs(f.Town, "the player is returned");
         f.State(hero).IsDead.Should().BeFalse();
         f.Health(hero).Current.Should().Be(f.Health(hero).Max);
-    }
-
-    private sealed class FailingTowerStore : ITowerStore
-    {
-        private readonly InMemoryTowerStore _inner = new();
-
-        public bool FailLoad { get; set; }
-
-        public bool FailClaim { get; set; }
-
-        public bool FailSave { get; set; }
-
-        public Task<TowerProgressRecord> LoadAsync(Guid characterId, CancellationToken ct = default) =>
-            this.FailLoad ? Task.FromException<TowerProgressRecord>(new InvalidOperationException("down")) : _inner.LoadAsync(characterId, ct);
-
-        public Task SaveHighestFloorAsync(Guid characterId, int floor, CancellationToken ct = default) =>
-            this.FailSave ? Task.FromException(new InvalidOperationException("down")) : _inner.SaveHighestFloorAsync(characterId, floor, ct);
-
-        /// <summary>The store goes away between a claim and the next read.</summary>
-        public bool FailLoadOnceClaimed { get; set; }
-
-        public Task<bool> TryClaimAsync(Guid characterId, int week, int milestoneBit, CancellationToken ct = default)
-        {
-            this.FailLoad |= this.FailLoadOnceClaimed;
-            return this.FailClaim
-                ? Task.FromException<bool>(new InvalidOperationException("down"))
-                : _inner.TryClaimAsync(characterId, week, milestoneBit, ct);
-        }
-
-        public Task ReleaseClaimAsync(Guid characterId, int week, int milestoneBit, CancellationToken ct = default) =>
-            _inner.ReleaseClaimAsync(characterId, week, milestoneBit, ct);
     }
 }

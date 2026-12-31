@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Ui.Menu.Forms;
+using Carbon.Desktop.Ui.Menu.Forms.Character;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.Ui.Menu.Forms.Character;
 
 namespace Carbon.Desktop.Tests;
 

@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Rendering.Effects.Sheets;
 using Carbon.Desktop.Rendering.Effects.Skills;
 using Carbon.Graphics.Batching.Geometry;
 

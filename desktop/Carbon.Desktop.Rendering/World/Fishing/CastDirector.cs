@@ -2,7 +2,9 @@
 
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.World.Fishing.Painters;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Items.Definitions;
 

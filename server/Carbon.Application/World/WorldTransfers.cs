@@ -5,9 +5,10 @@ using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.World;
-using Carbon.Application.World.Core;
+using Carbon.Abstractions.World.Travel;
+using Carbon.Application.World.Core.Spatial;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Maps.Building;
@@ -22,14 +23,14 @@ internal sealed class WorldTransfers : IWorldJourneys
     private readonly WorldSessions _sessions;
     private readonly IReadOnlyDictionary<string, AuthoritativeWorld> _worlds;
     private readonly IReadOnlyDictionary<string, IReadOnlyList<WorldPortalLink>> _portals;
-    private readonly Persistence.CharacterWriteLedger _characterWrites;
+    private readonly Persistence.Characters.CharacterWriteLedger _characterWrites;
     private readonly ILogger? _logger;
 
     public WorldTransfers(
         WorldSessions sessions,
         IReadOnlyDictionary<string, AuthoritativeWorld> worlds,
         IReadOnlyDictionary<string, IReadOnlyList<WorldPortalLink>> portals,
-        Persistence.CharacterWriteLedger characterWrites,
+        Persistence.Characters.CharacterWriteLedger characterWrites,
         ILogger? logger)
     {
         _sessions = sessions;
@@ -241,7 +242,7 @@ internal sealed class WorldTransfers : IWorldJourneys
         return false;
     }
 
-    private readonly struct CharacterWrite(Persistence.CharacterWriteLedger writes, Guid characterId) : IDisposable
+    private readonly struct CharacterWrite(Persistence.Characters.CharacterWriteLedger writes, Guid characterId) : IDisposable
     {
         public void Dispose() => writes.End(characterId);
     }

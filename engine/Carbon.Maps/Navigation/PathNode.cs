@@ -20,5 +20,5 @@ internal struct PathNode
     /// <summary>Whether the node was expanded.</summary>
     public bool Closed;
 
-    public readonly float F => this.G + this.H;
+    public readonly float F => G + H;
 }

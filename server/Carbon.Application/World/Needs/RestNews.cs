@@ -2,8 +2,9 @@
 
 using System.Collections.Generic;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Activities;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Replication.Messages.Player;
 using Carbon.Contracts.Entities.Vitals;
 
 namespace Carbon.Application.World.Needs;

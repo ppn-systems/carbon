@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Application.Chat;
+using Carbon.Application.Chat.Moderation;
 
 namespace Carbon.Application.Mail;
 

@@ -1,21 +1,23 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Testing;
 using System.Threading.Tasks;
 using Carbon.Contracts.Adventures.Fishing;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Fishing;
-using Carbon.Desktop.Gameplay.Input;
+using Carbon.Desktop.Abstractions.World.Activities;
+using Carbon.Desktop.Abstractions.World.Views;
+using Carbon.Desktop.Gameplay.Input.HudPresses;
+using Carbon.Desktop.Gameplay.Input.WorldPresses;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Overlays;
+using Carbon.Desktop.Rendering.Overlays.LootAndFishing;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Fonts;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Camera;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Simulation.Fishing;
+using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;

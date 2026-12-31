@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using Carbon.Contracts.Entities.Pets;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Pets;
+using Carbon.Desktop.Hud.Activities.Pets;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Fonts.Rendering;

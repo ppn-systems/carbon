@@ -4,6 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Friends;
+using Carbon.Application.Social.State;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Social.Friends;
 

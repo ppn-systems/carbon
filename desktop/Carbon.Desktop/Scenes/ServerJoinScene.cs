@@ -3,8 +3,8 @@
 using System;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.Scenes.Frame;
 using Carbon.Desktop.Menu.Joining;
+using Carbon.Desktop.Scenes.Frame;
 using Carbon.Desktop.Scenes.Joining;
 using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Desktop.Ui.Menu.Widgets;

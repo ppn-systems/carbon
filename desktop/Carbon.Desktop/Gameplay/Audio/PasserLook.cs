@@ -5,9 +5,11 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Audio;
+using Carbon.Desktop.Abstractions.World.Views;
+using Carbon.Desktop.Audio.Tracking;
 using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Actors.Mounts;
+using Carbon.Desktop.Rendering.World.Actors.Poses;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Gameplay.Audio;

@@ -1,10 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Abstractions.World.Sinks;
-using Carbon.Desktop.Networking.Core;
-using Carbon.Simulation.Clock;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -13,26 +8,28 @@ using System.Net.Sockets;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.World;
 using Carbon.Contracts.Identity.Characters;
+using Carbon.Contracts.Maps.Building;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.World.Construction;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Host.Configuration;
+using Carbon.Host.Launch;
+using Carbon.Host.Launch.Settings;
 using Carbon.Host.Networking;
-using Carbon.Infrastructure.Config;
-using Carbon.Infrastructure.Configuration;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
-using Carbon.Infrastructure.Security;
+using Carbon.Host.Security;
+using Carbon.Host.Tests;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Data;
+using Carbon.Simulation.Clock;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Hosting;
 using Xunit;
-using Carbon.Host.Tests;
 
 namespace Carbon.Desktop.Tests;
 
@@ -47,12 +44,10 @@ public sealed class StructureRefreshBakeTests
         _ = Directory.CreateDirectory(root);
         try
         {
-            using SqliteConnectionFactory database = new($"Data Source={Path.Combine(root, "world.db")}");
-            await new DatabaseSchema(database).EnsureAsync().ConfigureAwait(true);
-            SqlCharacterStore characters = new(new SqliteDatabase(database));
-            using TestAccounts auth = new(new SqlAccountStore(new SqliteDatabase(database)), characters, new Pbkdf2PasswordHasher());
+            using CarbonDatabase database = CarbonDatabase.CreateInMemory();
+            using TestAccounts auth = new(database.Accounts, database.Characters, new Pbkdf2PasswordHasher(), rememberTokens: database.RememberTokens);
             SessionTransportRegistry registry = new();
-            WorldSinks sink = global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
+            WorldSinks sink = global::Carbon.Host.Composition.Steps.WireStep.CreateSinks(new StreamSender(registry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
             ushort tcpPort = FreeTcpPort();
             HostRuntimeOptions file = new();
             ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = FreeUdpPort() };
@@ -60,9 +55,9 @@ public sealed class StructureRefreshBakeTests
             {
                 WorldSeed = file.WorldSeed,
                 TickRate = FixedTickClock.WorldTickRate,
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(database)),
-                CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(database))),
+                ChunkDeltaStore = database.ChunkDeltas,
+                CharacterStore = database.Characters,
+                WorldRows = database.WorldRows,
             });
             AuthoritativeWorld world = worlds.DefaultWorld;
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -162,7 +157,6 @@ public sealed class StructureRefreshBakeTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             Directory.Delete(root, recursive: true);
         }
     }

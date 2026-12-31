@@ -6,7 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
@@ -14,14 +14,12 @@ using Carbon.Contracts.Common.Discovery;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Host.Composition;
-using Carbon.Host.Configuration;
-using Carbon.Host.Lifecycle;
+using Carbon.Host.Composition.Steps;
+using Carbon.Host.Lifecycle.Singleplayer;
 using Carbon.Host.Networking;
-using Carbon.Testing;
-using Carbon.Infrastructure.Configuration;
 using Carbon.Items.Containers;
+using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -34,30 +32,25 @@ public sealed class LanDoorWorldTests : IDisposable
 
     private readonly string _root = Directory.CreateTempSubdirectory("carbon-door-").FullName;
 
-    public void Dispose()
-    {
-        SqliteConnection.ClearAllPools();
-        Directory.Delete(_root, recursive: true);
-    }
+    public void Dispose() => Directory.Delete(_root, recursive: true);
 
     [Fact]
     public async Task TheCalls_GoOutOnlyWhileTheDoorIsOpen()
     {
         Dictionary<string, string> env = new()
         {
-            ["CARBON_DB_PROVIDER"] = "sqlite",
-            ["CARBON_DB_CONNECTION"] = $"Data Source={Path.Combine(_root, "world.db")}",
+            ["CARBON_DB_DIR"] = Path.Combine(_root, "db"),
         };
         ServerLaunch launch = LaunchReader.Read(new HostRuntimeOptions(), env.GetValueOrDefault, ["--singleplayer"]);
         using HostStores stores = await StoreStep.OpenAsync(launch).ConfigureAwait(true);
         HostWorlds worlds = WorldStep.Create(
-            new HostSettings(launch, OperationsOptions.FromEnvironment(static _ => null)), ContentStep.Load(launch, NullLogger.Instance),
+            new HostSettings(launch, OperationsSettings.FromEnvironment(static _ => null)), ContentStep.Load(launch, NullLogger.Instance),
             stores, await EntropyStep.LoadAsync(stores, launch).ConfigureAwait(true), WireStep.Create(NullLoggerFactory.Instance),
             NullLogger.Instance);
         TimerClock clock = new(DateTimeOffset.UnixEpoch);
         int calls = 0;
         using CountingWire wire = new(() => calls++);
-        using WorldCaller caller = new(static () => new LanCall(1, "Valley", 57210, 1, 8), wire, clock, NullLogger.Instance);
+        using LanWorldBeacon caller = new(static () => new LanCall(1, "Valley", 57210, 1, 8), wire, clock, NullLogger.Instance);
         GuestFarewell farewell = new(
             new SessionCloser(worlds.Wire.Transports, NullLogger.Instance), worlds.Directory, worlds.Directory.Operator);
         LocalNetworkControl control = new(worlds.Seats, worlds.Door, farewell, caller, static _ => { }, NullLogger.Instance);
@@ -82,13 +75,12 @@ public sealed class LanDoorWorldTests : IDisposable
     {
         Dictionary<string, string> env = new()
         {
-            ["CARBON_DB_PROVIDER"] = "sqlite",
-            ["CARBON_DB_CONNECTION"] = $"Data Source={Path.Combine(_root, "world.db")}",
+            ["CARBON_DB_DIR"] = Path.Combine(_root, "db"),
         };
         ServerLaunch launch = LaunchReader.Read(new HostRuntimeOptions(), env.GetValueOrDefault, ["--singleplayer"]);
         using HostStores stores = await StoreStep.OpenAsync(launch).ConfigureAwait(true);
         HostWorlds worlds = WorldStep.Create(
-            new HostSettings(launch, OperationsOptions.FromEnvironment(static _ => null)), ContentStep.Load(launch, NullLogger.Instance),
+            new HostSettings(launch, OperationsSettings.FromEnvironment(static _ => null)), ContentStep.Load(launch, NullLogger.Instance),
             stores, await EntropyStep.LoadAsync(stores, launch).ConfigureAwait(true), WireStep.Create(NullLoggerFactory.Instance),
             NullLogger.Instance);
         // The default world is a city where nobody builds; the Overworld is where the ground of arrival matters.
@@ -111,7 +103,7 @@ public sealed class LanDoorWorldTests : IDisposable
         Build().Should().NotBe(OpStatus.Forbidden);
     }
 
-    private sealed class CountingWire(Action sent) : IWorldCallWire
+    private sealed class CountingWire(Action sent) : ILanBeaconWire
     {
         public void Send(ReadOnlySpan<byte> datagram) => sent();
 

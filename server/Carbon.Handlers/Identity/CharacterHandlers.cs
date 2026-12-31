@@ -8,9 +8,10 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Permissions;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Identity;
@@ -18,7 +19,6 @@ using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Identity.Characters.C2S;
 using Carbon.Contracts.Identity.Characters.S2C;
 using Carbon.Contracts.Social.Commands.S2C;
-using Carbon.Handlers.Internal;
 using Carbon.Handlers.Session;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
@@ -182,7 +182,9 @@ public sealed class CharacterHandlers
         bool hasLook = context.Packet.HasLook;
         ushort raceId = context.Packet.RaceId;
         byte bodyType = context.Packet.BodyType;
-        byte[]? lookOptions = hasLook ? [.. context.Packet.AppearanceOptions] : null;
+        CharacterLook? look = hasLook && CharacterLook.TryCreate(raceId, bodyType, context.Packet.AppearanceOptions, out CharacterLook desired)
+            ? desired
+            : null;
         ulong connectionId = _transports.ResolveLogicalConnectionId(context.Connection);
         if (!context.Connection.TryGetAccountId(out Guid accountId))
         {
@@ -190,9 +192,6 @@ public sealed class CharacterHandlers
             return;
         }
 
-        CharacterLook? look = hasLook && CharacterLook.TryCreate(raceId, bodyType, lookOptions, out CharacterLook desired)
-            ? desired
-            : null;
         CharacterRecord? owned;
         EnterWorldOutcome enter;
 

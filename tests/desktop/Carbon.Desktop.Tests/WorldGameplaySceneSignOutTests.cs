@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Tests.Fakes;
 using System.Numerics;
 using System.Threading;
 using Carbon.Desktop.Abstractions.Identity;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Testing;
 using Nalix.Abstractions.Primitives;

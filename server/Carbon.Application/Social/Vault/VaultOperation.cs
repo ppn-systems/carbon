@@ -2,8 +2,9 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Social;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.Social.Vault;
+using Carbon.Abstractions.World.Lifecycle;
+using Carbon.Application.Social.Guilds;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.GuildVault;
 using Carbon.Contracts.Social.Guilds;

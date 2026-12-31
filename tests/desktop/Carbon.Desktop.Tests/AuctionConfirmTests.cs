@@ -1,25 +1,26 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Gameplay.Input;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Hud.Auction;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Hud.Composition;
+using Carbon.Desktop.Hud.Economy.Auction;
+using Carbon.Desktop.Hud.Economy.Auction.Selling;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.Ui.Skin.Elements;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
-using Carbon.Desktop.Ui.Skin;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Testing;
-using NSubstitute;
 using FluentAssertions;
-using Carbon.Desktop.Abstractions.World;
+using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;

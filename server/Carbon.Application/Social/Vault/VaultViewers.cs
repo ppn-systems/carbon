@@ -3,7 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Vault;
+using Carbon.Application.Social.Guilds;
+using Carbon.Application.Social.State;
 using Carbon.Contracts.Social.GuildVault;
 using Carbon.Economy.Vault;
 using Carbon.Social.Guilds;

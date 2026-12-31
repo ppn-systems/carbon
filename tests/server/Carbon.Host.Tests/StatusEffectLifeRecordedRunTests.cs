@@ -6,7 +6,7 @@ using System.Globalization;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Player;
 using Carbon.Combat.Events;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;

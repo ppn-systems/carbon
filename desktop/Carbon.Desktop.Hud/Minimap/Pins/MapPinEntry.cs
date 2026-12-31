@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Localization.Text;
 
 namespace Carbon.Desktop.Hud.Minimap.Pins;
 
@@ -35,7 +36,7 @@ public sealed class MapPinEntry
     /// <summary>Chosen pin icon symbol.</summary>
     public MapPinIconKind Icon { get; internal set; }
 
-    /// <summary>User-editable pin label (mutated through <see cref="MapPins.Rename"/>).</summary>
+    /// <summary>User-editable pin label (mutated through <see cref="Markers.MapPins.Rename"/>).</summary>
     public string Name { get; internal set; }
 
     /// <summary>Gets the name as a pin keeps it: trimmed and cut to <see cref="MaxNameLength"/>, empty when there is none.</summary>

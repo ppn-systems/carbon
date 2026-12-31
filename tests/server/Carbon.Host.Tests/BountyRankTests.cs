@@ -7,11 +7,11 @@ using Carbon.Application.Bounties;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
+using Carbon.Economy.Bounties;
 using Carbon.Maps.Biomes;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Economy.Bounties;
 
 namespace Carbon.Host.Tests;
 

@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Social.GuildVault;
 using Carbon.Contracts.Social.Guilds;
+using Carbon.Contracts.Social.GuildVault;
 using Carbon.Items.Containers;
 using Carbon.Social.Guilds;
 

@@ -3,6 +3,7 @@
 using System;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Economy;
 using Carbon.Application.World.Progression;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.WorldChat;

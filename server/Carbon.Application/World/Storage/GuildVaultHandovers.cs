@@ -1,11 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Core;
-using Carbon.Maps.Streaming;
 using System;
 using System.Numerics;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Vault;
 using Carbon.Application.World.Commands;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Social.GuildVault;
 using Carbon.Economy.Currency;
@@ -13,6 +12,7 @@ using Carbon.Economy.Handover;
 using Carbon.Economy.Vault;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
+using Carbon.Maps.Streaming;
 
 namespace Carbon.Application.World.Storage;
 

@@ -4,9 +4,11 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Progression;
 using Carbon.Abstractions.World.Codex;
+using Carbon.Application.Data.Stores.Progression;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Ports;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World.Codex;
@@ -18,7 +20,7 @@ namespace Carbon.Application.World.Codex;
 internal sealed class CodexLoader(
     Lock gate,
     PlayerRegistry players,
-    ICodexStore? store,
+    CodexStore? store,
     CodexTransferCache cache,
     CodexDiscoveries discoveries,
     CodexSender sender,

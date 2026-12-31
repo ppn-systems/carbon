@@ -45,7 +45,7 @@ internal static class CreatureRegistration
             entropy,
             effects,
             body => new AiBehaviorSystem(body, chunkWorld.NavGrid, tileSize, monsterLayer),
-            content.Spawning.BossLairs is { } lairs && chunkWorld.Generator is not Carbon.Maps.Caverns.ICavernPocketSites
+            content.Spawning.BossLairs is { } lairs && chunkWorld.Generator is not Maps.Caverns.ICavernPocketSites
                 ? new ChunkWorldLairSource(chunkWorld, lairs.LairChance)
                 : null,
             landLairFactory: lairCfg => new LandBossLairSource(chunkWorld, lairCfg),

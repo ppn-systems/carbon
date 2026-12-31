@@ -2,11 +2,12 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Replication.Messages.Combat;
+using Carbon.Application.World.WorldBoss.Rewards;
 using Carbon.Contracts.Adventures.WorldBosses;
 using Carbon.Economy.WorldBoss;
 using Carbon.Simulation.ECS.Components;

@@ -5,8 +5,9 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Snapshots.Entities;
 using Carbon.Application.World;
 using Carbon.Application.World.Core;
 using Carbon.Contracts.Common;
@@ -15,18 +16,13 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Identity.SignIn;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
-using Carbon.Infrastructure.Security;
+using Carbon.Host.Security;
 using Carbon.Progression.Races;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
-using FluentAssertions;
-using Microsoft.Data.Sqlite;
-using Xunit;
-using Carbon.Abstractions.World.Snapshots;
 using Carbon.Testing;
+using FluentAssertions;
+using Xunit;
 
 namespace Carbon.Host.Tests;
 
@@ -55,15 +51,13 @@ public sealed class CharacterLookTests : IDisposable
            "statModifiers":{"maxHealth":30}}]}
         """;
 
-    private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"carbon-look-{Guid.NewGuid():N}.db");
-    private readonly SqliteConnectionFactory _factory;
-    private readonly SqlCharacterStore _characters;
+    private readonly CarbonDatabase _db;
+    private readonly CharacterStore _characters;
 
     public CharacterLookTests()
     {
-        _factory = new SqliteConnectionFactory($"Data Source={_dbPath}");
-        new DatabaseSchema(_factory).EnsureAsync().GetAwaiter().GetResult();
-        _characters = new SqlCharacterStore(new SqliteDatabase(_factory));
+        _db = CarbonDatabase.CreateInMemory();
+        _characters = _db.Characters;
     }
 
     [Fact]
@@ -206,15 +200,7 @@ public sealed class CharacterLookTests : IDisposable
             .Should().Be(updatedLook, "invalid looks from races.json are ignored");
     }
 
-    public void Dispose()
-    {
-        _factory.Dispose();
-        SqliteConnection.ClearAllPools();
-        if (File.Exists(_dbPath))
-        {
-            File.Delete(_dbPath);
-        }
-    }
+    public void Dispose() => _db.Dispose();
 
     private static CharacterRecord Character(Guid account, string name, CharacterLook look) =>
         new(Guid.NewGuid(), account, name, 1, look, 16f * 32f, 16f * 32f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch);
@@ -241,15 +227,15 @@ public sealed class CharacterLookTests : IDisposable
     }
 
     private TestAccounts CreateAuth(RaceCatalog races) =>
-        new(new SqlAccountStore(new SqliteDatabase(_factory)), _characters, new Pbkdf2PasswordHasher(), races: () => races);
+        new(_db.Accounts, _characters, new Pbkdf2PasswordHasher(), races: () => races);
 
     private async Task<AuthoritativeWorld> CreateWorldAsync(RecordingOutboundSink sink, RaceCatalog races)
     {
         AuthoritativeWorld world = TestWorld.Create(sink, d => d with
         {
-            ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(_factory)),
+            ChunkDeltaStore = _db.ChunkDeltas,
             CharacterStore = _characters,
-            WorldRows = new InMemoryWorldRowsStore(characters: _characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(_factory))),
+            WorldRows = _db.WorldRows,
             Entropy = TestGameplayEntropy.Create(1337UL),
         });
         await world.InitializeFromStoreAsync().ConfigureAwait(true);

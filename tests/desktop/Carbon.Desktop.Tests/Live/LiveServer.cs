@@ -1,42 +1,39 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.World.Sinks;
-using Carbon.Application.World.Core;
-using Carbon.Simulation.Clock;
 using System;
-using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.Auction;
 using Carbon.Application.Chat;
-using Carbon.Application.Identity;
+using Carbon.Application.Identity.Passwords;
 using Carbon.Application.Mail;
+using Carbon.Application.Mail.Delivery;
 using Carbon.Application.Parties;
 using Carbon.Application.Social;
 using Carbon.Application.World;
-using Carbon.Application.World.Hosting;
-using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Bounties;
+using Carbon.Application.World.Core.Text;
+using Carbon.Application.World.Entropy;
+using Carbon.Application.World.Hosting;
 using Carbon.Creatures;
 using Carbon.Economy;
-using Carbon.Host.Composition;
+using Carbon.Host.Composition.Community;
 using Carbon.Host.Configuration;
+using Carbon.Host.Launch.Settings;
 using Carbon.Host.Networking;
-using Carbon.Host.Networking.Sinks;
-using Carbon.Infrastructure.Config;
-using Carbon.Infrastructure.Configuration;
-using Carbon.Infrastructure.Persistence;
-using Carbon.Infrastructure.Security;
+using Carbon.Host.Networking.Sinks.Economy;
+using Carbon.Host.Networking.Sinks.Social;
+using Carbon.Host.Security;
+using Carbon.Host.Tests;
 using Carbon.Maps.Worlds;
+using Carbon.Simulation.Clock;
 using Carbon.Testing;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Networking;
 using Nalix.Hosting;
-using Carbon.Host.Tests;
 
 namespace Carbon.Desktop.Tests.Live;
 
@@ -51,14 +48,12 @@ internal sealed class LiveServer : IAsyncDisposable
     // An hour of ticks: the world boss turns up 90 minutes after the clock's start.
     internal const ulong ClockTicks = 60UL * 60UL * 30UL;
 
-    private readonly string _dbPath = Path.Combine(Path.GetTempPath(), $"carbon-live-{Guid.NewGuid():N}.db");
-    private PersistenceStores _stores = null!;
+    private CarbonDatabase _stores = null!;
     private TestAccounts _auth = null!;
     private SocialParts _social = null!;
     private NetworkApplication _app = null!;
     private ChatRoster _roster = null!;
     private readonly SessionTransportRegistry _transports = new();
-    private ICharacterStore _characters = null!;
 
     private LiveServer()
     {
@@ -68,7 +63,9 @@ internal sealed class LiveServer : IAsyncDisposable
 
     public GameEconomy Economy { get; private set; } = null!;
 
-    public ICharacterStore Characters => _characters;
+    public CharacterStore Characters => _stores.Characters;
+
+    public CarbonDatabase Database => _stores;
 
     /// <summary>Closes every connection from the server's side, as a lost line does.</summary>
     public void DropConnections()
@@ -94,11 +91,11 @@ internal sealed class LiveServer : IAsyncDisposable
     /// <summary>Gets the packets that reached a handler.</summary>
     public SentPackets Sent { get; } = new();
 
-    /// <summary>Starts the server; <paramref name="characters"/> may stand in front of the character store.</summary>
-    public static async Task<LiveServer> StartAsync(Func<ICharacterStore, ICharacterStore>? characters = null)
+    /// <summary>Starts the live test server.</summary>
+    public static async Task<LiveServer> StartAsync()
     {
         LiveServer server = new();
-        await server.BuildAsync(characters).ConfigureAwait(true);
+        await server.BuildAsync().ConfigureAwait(true);
         return server;
     }
 
@@ -117,11 +114,6 @@ internal sealed class LiveServer : IAsyncDisposable
         _social.Dispose();
         _auth.Dispose();
         _stores.Dispose();
-        SqliteConnection.ClearAllPools();
-        if (File.Exists(_dbPath))
-        {
-            File.Delete(_dbPath);
-        }
     }
 
     internal static ushort FreeTcpPort()
@@ -137,14 +129,12 @@ internal sealed class LiveServer : IAsyncDisposable
         return (ushort)((IPEndPoint)udp.Client.LocalEndPoint!).Port;
     }
 
-    private async Task BuildAsync(Func<ICharacterStore, ICharacterStore>? characters)
+    private async Task BuildAsync()
     {
-        _stores = PersistenceStoreFactory.Create(DatabaseProvider.Sqlite, $"Data Source={_dbPath}");
-        await _stores.Schema.EnsureAsync().ConfigureAwait(true);
-        _characters = characters?.Invoke(_stores.Characters) ?? _stores.Characters;
+        _stores = CarbonDatabase.CreateInMemory();
         SessionTransportRegistry transports = _transports;
         StreamSender sender = new(transports, NullLogger<StreamSender>.Instance);
-        WorldSinks sinks = global::Carbon.Host.Composition.WireStep.CreateSinks(sender, NullLogger.Instance);
+        WorldSinks sinks = global::Carbon.Host.Composition.Steps.WireStep.CreateSinks(sender, NullLogger.Instance);
         this.TcpPort = FreeTcpPort();
         this.UdpPort = FreeUdpPort();
         ListenerSettings listeners = new()
@@ -154,7 +144,7 @@ internal sealed class LiveServer : IAsyncDisposable
             UdpPort = this.UdpPort,
         };
         string configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
-        GameConfigStore config = GameConfigStore.Load(configDir, Carbon.Host.Composition.ContentStep.ServerOnlyDocuments);
+        GameConfigStore config = GameConfigStore.Load(configDir, Carbon.Host.Composition.Steps.ContentStep.ServerOnlyDocuments);
         ServerGameConfig data = ServerGameConfig.Load(config.Catalog);
         this.Economy = data.Economy;
         // No wandering monsters: a scenario is about what two players see, and one beside a hero takes their actions.
@@ -170,8 +160,8 @@ internal sealed class LiveServer : IAsyncDisposable
             TileSize = TileSize,
             TickRate = FixedTickClock.WorldTickRate,
             ChunkDeltaStore = _stores.ChunkDeltas,
-            CharacterStore = _characters,
-            WorldRows = new InMemoryWorldRowsStore(characters: _characters, chunks: _stores.ChunkDeltas),
+            CharacterStore = _stores.Characters,
+            WorldRows = _stores.WorldRows,
             NeedsConfig = data.Needs,
             FoodCatalog = data.Food,
             Economy = data.Economy,
@@ -230,7 +220,7 @@ internal sealed class LiveServer : IAsyncDisposable
         await this.Worlds.InitializeAllFromStoreAsync().ConfigureAwait(true);
 
         Pbkdf2PasswordHasher hasher = new();
-        _auth = new TestAccounts(_stores.Accounts, _characters, hasher, rememberTokens: _stores.RememberTokens);
+        _auth = new TestAccounts(_stores.Accounts, _stores.Characters, hasher, rememberTokens: _stores.RememberTokens);
         PasswordChangeService passwords = _auth.PasswordChange(transports);
         _app = new TestHostNetwork(listeners, _auth.Services, this.Worlds, transports) { Config = config, Chat = new ChatRequestPorts(chatRouter, chat.BlockLists, chat.Answers), Social = _social.Requests, Roster = chat.Roster, Auction = auction, Party = party.Service, PartyPings = party.Pings, Mail = mail, Passwords = passwords, Probe = this.Sent }.Build();
         await _app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);

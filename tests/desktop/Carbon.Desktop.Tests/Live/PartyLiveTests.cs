@@ -8,7 +8,7 @@ using Carbon.Contracts.Social.Parties;
 using Carbon.Contracts.Social.Parties.C2S;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Chat.Messages;
 using FluentAssertions;
 using Xunit;
 

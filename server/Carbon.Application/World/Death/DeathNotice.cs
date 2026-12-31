@@ -1,14 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.World.Snapshots;
+using System;
+using System.Collections.Generic;
+using Carbon.Abstractions.World.Snapshots.Player;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Replication.Messages.Combat;
 using Carbon.Contracts.Entities.Death;
-using System;
-using System.Collections.Generic;
 
 namespace Carbon.Application.World.Death;
 

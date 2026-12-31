@@ -2,14 +2,14 @@
 
 using System;
 using System.Numerics;
-using FluentAssertions;
-using Xunit;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Contracts.Entities.Attacks.S2C;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Networking.Core;
+using Carbon.Desktop.Networking.Core.Entities;
+using FluentAssertions;
+using Xunit;
 
 namespace Carbon.Desktop.Tests;
 

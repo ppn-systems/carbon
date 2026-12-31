@@ -3,11 +3,13 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Adventures.Fishing;
-using Carbon.Desktop.Abstractions.World.Fishing;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World.Activities;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Rendering.Camera;
-using Carbon.Desktop.Rendering.World.Actors;
-using Carbon.Desktop.Rendering.World.Fishing;
+using Carbon.Desktop.Rendering.Overlays.Nameplates;
+using Carbon.Desktop.Rendering.World.Actors.Badges;
+using Carbon.Desktop.Rendering.World.Fishing.Painters;
 using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
@@ -16,7 +18,6 @@ using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Definitions;
-using Carbon.Desktop.Abstractions.Localization;
 
 namespace Carbon.Desktop.Rendering.Overlays;
 

@@ -7,9 +7,9 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
-using Carbon.Desktop.Abstractions.Configuration;
-using Nalix.Abstractions.Primitives;
 using Carbon.Configuration.Ini;
+using Carbon.Desktop.Abstractions.Configuration.Profiles;
+using Nalix.Abstractions.Primitives;
 
 namespace Carbon.Desktop.Abstractions.Identity;
 

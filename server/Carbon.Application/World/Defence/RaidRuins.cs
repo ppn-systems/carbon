@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Construction;
-using Carbon.Application.World.Farming;
+using Carbon.Application.World.Construction.Damage;
+using Carbon.Application.World.Farming.Plots;
 using Carbon.Application.World.Grounds;
 using Carbon.Application.World.Smelting;
 using Carbon.Maps.Building.Defence;

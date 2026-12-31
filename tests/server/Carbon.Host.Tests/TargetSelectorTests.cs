@@ -6,21 +6,18 @@ using System.IO;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.Chat;
 using Carbon.Application.Commands;
+using Carbon.Application.Commands.BuiltIn;
 using Carbon.Application.Commands.Selectors;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social.Commands;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Containers;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Xunit;
@@ -154,14 +151,13 @@ public sealed class TargetSelectorTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-selector-test-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             RecordingOutboundSink worldSink = new();
             WorldDirectory directory = TestWorld.CreateDirectoryOfOne(worldSink, d => d with
             {
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-                CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
-                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
+                ChunkDeltaStore = factory.ChunkDeltas,
+                CharacterStore = factory.Characters,
+                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             AuthoritativeWorld world = directory.DefaultWorld;
@@ -211,8 +207,8 @@ public sealed class TargetSelectorTests
                 OutboundSink = worldSink,
                 Authorization = auth,
                 RoleTracker = tracker,
-                Accounts = Substitute.For<IAccountStore>(),
-                RememberTokens = new InMemoryRememberTokenStore(),
+                Accounts = TestWorld.EphemeralDatabase.Accounts,
+                RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,
                 Logger = NullLogger.Instance,
                 DisconnectPort = disconnectPort,
             });
@@ -258,7 +254,6 @@ public sealed class TargetSelectorTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);

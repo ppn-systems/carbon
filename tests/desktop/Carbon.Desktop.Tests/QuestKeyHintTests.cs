@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Input;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Quests;
+using Carbon.Desktop.Hud.Activities.Quests;
 using FluentAssertions;
 using Xunit;
 

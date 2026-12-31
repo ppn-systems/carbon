@@ -4,8 +4,9 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
-using Carbon.Application.World.Core;
+using Carbon.Abstractions.Persistence.Progression;
+using Carbon.Application.Data.Stores.Progression;
+using Carbon.Application.World.Core.Persistence;
 
 namespace Carbon.Application.World.Bounties;
 
@@ -15,7 +16,7 @@ namespace Carbon.Application.World.Bounties;
 /// bounty again. A board that could not be written is still changed, and the next flush takes it as it is then, so nothing
 /// older covers it.
 /// </summary>
-internal sealed class BountyBoardWriter(BountyBoardMemory memory, IBountyStore store)
+internal sealed class BountyBoardWriter(BountyBoardMemory memory, BountyStore store)
 {
     private readonly FlushTurns _flushes = new();
 

@@ -9,7 +9,6 @@ using Carbon.Abstractions.Permissions;
 using Carbon.Application.Permissions;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
-using Carbon.Infrastructure.Config;
 
 namespace Carbon.Host.Configuration;
 

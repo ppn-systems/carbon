@@ -4,19 +4,19 @@ using System;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World.Commerce;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Commerce.Trading;
+using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Economy;
+using Carbon.Economy.Bounties;
 using Carbon.Economy.Currency;
 using Carbon.Items.Containers;
 using FluentAssertions;
 using Xunit;
 using Hero = Carbon.Host.Tests.RiftWorldFixture.Hero;
-using Carbon.Economy.Bounties;
 
 namespace Carbon.Host.Tests;
 
@@ -33,6 +33,7 @@ public sealed class RewardsThatArriveTests
     public async Task BountyClaim_WithNoRoomForTheMoney_IsRefusedAndPaysAfterSpending(CurrencyKind currency)
     {
         (BountyBoardFixture board, byte slot, BountyContractTemplate contract) = await ReadyContractAsync(currency).ConfigureAwait(true);
+        using BountyBoardFixture _ = board;
         long amount = currency == CurrencyKind.Gold
             ? Math.Min(contract.RewardGold, s_economy.Config.Bounty.GetGoldCap(1))
             : contract.RewardDiamonds;
@@ -155,6 +156,7 @@ public sealed class RewardsThatArriveTests
     public async Task ClaimedContract_IsNamedByWhatItPaid(CurrencyKind currency, string named)
     {
         (BountyBoardFixture board, byte slot, BountyContractTemplate contract) = await ReadyContractAsync(currency).ConfigureAwait(true);
+        using BountyBoardFixture _ = board;
 
         (await board.ActAsync(WorldAsks.Bounty.Claim, slot).ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
         board.Step();

@@ -4,9 +4,9 @@ using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
-using Carbon.Primitives.Random;
 using Carbon.Configuration.Modding.Scripting.Model;
 using Carbon.Configuration.Modding.Scripting.Ports;
+using Carbon.Primitives.Random;
 
 namespace Carbon.Configuration.Modding.Scripting;
 

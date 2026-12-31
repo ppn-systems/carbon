@@ -4,9 +4,10 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.Chat;
 using Carbon.Application.Commands;
+using Carbon.Application.Commands.BuiltIn;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
@@ -111,13 +112,14 @@ public sealed class CommandExecutionTests
     {
         WorldTemplateCatalog catalog = WorldTemplateCatalog.LoadEmbedded();
         TestSinks sink = new();
-        IAccountStore accounts = NSubstitute.Substitute.For<IAccountStore>();
-        InMemoryRememberTokenStore tokens = new();
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        AccountStore accounts = db.Accounts;
+        RememberTokenStore tokens = db.RememberTokens;
         WorldDirectory directory = new(catalog, t => TestWorld.Dependencies(t, sink) with
         {
-            ChunkDeltaStore = NSubstitute.Substitute.For<IChunkDeltaStore>(),
-            CharacterStore = NSubstitute.Substitute.For<ICharacterStore>(),
-            WorldRows = new InMemoryWorldRowsStore(characters: NSubstitute.Substitute.For<ICharacterStore>(), chunks: NSubstitute.Substitute.For<IChunkDeltaStore>()),
+            ChunkDeltaStore = db.ChunkDeltas,
+            CharacterStore = db.Characters,
+            WorldRows = db.WorldRows,
         });
 
         CharacterRecord hero = new(Guid.NewGuid(), Guid.NewGuid(), "Traveler", 1, default, 0f, 0f, 100f, 100f, 0, [], ManualClock.DefaultStart);
@@ -203,8 +205,8 @@ public sealed class CommandExecutionTests
             OutboundSink = world.Sinks.Commands,
             Authorization = auth,
             RoleTracker = tracker,
-            Accounts = NSubstitute.Substitute.For<IAccountStore>(),
-            RememberTokens = new InMemoryRememberTokenStore(),
+            Accounts = TestWorld.EphemeralDatabase.Accounts,
+            RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,
             Logger = NullLogger.Instance,
             Time = clock,
         });

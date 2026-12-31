@@ -2,7 +2,7 @@
 
 using Carbon.Application.World.Defence;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.WorldBoss;
+using Carbon.Application.World.WorldBoss.Spawning;
 using Carbon.Items.Definitions;
 
 namespace Carbon.Application.World.Actions;

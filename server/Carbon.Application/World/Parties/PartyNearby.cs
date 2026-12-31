@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Parties;
 using Carbon.Application.Parties;
 using Carbon.Application.World.Players;
 using Carbon.Progression.Rewards;

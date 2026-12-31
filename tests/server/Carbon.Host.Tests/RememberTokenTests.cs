@@ -1,24 +1,22 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
-using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Abstractions.Identity;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Security;
-using Carbon.Application.Identity;
+using Carbon.Application.Identity.Security;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Identity.SignIn;
-using Carbon.Infrastructure.Security;
+using Carbon.Host.Security;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
+using NSubstitute;
 using Nalix.Abstractions.Primitives;
 using Nalix.Codec.Security.Hashing;
 using Nalix.Environment.Random;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -29,7 +27,7 @@ public sealed class RememberTokenTests
     [Fact]
     public async Task LoginWithRememberTokenAsync_WithIssuedToken_SignsInTheAccount()
     {
-        Harness h = new();
+        using Harness h = new();
         using TestAccounts auth = h.CreateService();
 
         RememberTokenIssue issued = await auth.RememberTokens.IssueAsync(h.Account.Id).ConfigureAwait(true);
@@ -44,12 +42,12 @@ public sealed class RememberTokenTests
     [Fact]
     public async Task IssueRememberTokenAsync_StoresOnlyTheKeccak256OfTheToken()
     {
-        Harness h = new();
+        using Harness h = new();
         using TestAccounts auth = h.CreateService();
 
         RememberTokenIssue issued = await auth.RememberTokens.IssueAsync(h.Account.Id).ConfigureAwait(true);
 
-        RememberTokenRecord stored = h.Tokens.Snapshot().Should().ContainSingle().Subject;
+        RememberTokenRecord stored = h.Snapshot().Should().ContainSingle().Subject;
         (stored.TokenHash == Keccak256.HashDataToFixed(issued.Token.AsSpan())).Should().BeTrue("the server keeps the hash, never the token");
         (stored.TokenHash == issued.Token).Should().BeFalse();
     }
@@ -57,7 +55,7 @@ public sealed class RememberTokenTests
     [Fact]
     public async Task LoginWithRememberTokenAsync_AfterRevoke_RejectsOnlyTheRevokedToken()
     {
-        Harness h = new();
+        using Harness h = new();
         using TestAccounts auth = h.CreateService();
         RememberTokenIssue issued = await auth.RememberTokens.IssueAsync(h.Account.Id).ConfigureAwait(true);
         RememberTokenIssue otherDevice = await auth.RememberTokens.IssueAsync(h.Account.Id).ConfigureAwait(true);
@@ -66,7 +64,7 @@ public sealed class RememberTokenTests
         AuthOutcome outcome = await auth.SignIn.LoginWithRememberTokenAsync(issued.Token, WireProtocol.Version).ConfigureAwait(true);
 
         outcome.Status.Should().Be(AuthStatus.InvalidCredentials, "log out revokes the token on the server");
-        h.Tokens.Count.Should().Be(1, "only the logged-out device's token is deleted");
+        h.Count().Should().Be(1, "only the logged-out device's token is deleted");
         (await auth.SignIn.LoginWithRememberTokenAsync(otherDevice.Token, WireProtocol.Version).ConfigureAwait(true))
             .Status.Should().Be(AuthStatus.Ok, "other remembered devices stay signed in");
     }
@@ -74,7 +72,7 @@ public sealed class RememberTokenTests
     [Fact]
     public async Task LoginWithRememberTokenAsync_AfterLifetime_RejectsAndDeletesTheToken()
     {
-        Harness h = new();
+        using Harness h = new();
         using TestAccounts auth = h.CreateService();
         RememberTokenIssue issued = await auth.RememberTokens.IssueAsync(h.Account.Id).ConfigureAwait(true);
 
@@ -82,17 +80,16 @@ public sealed class RememberTokenTests
         AuthOutcome outcome = await auth.SignIn.LoginWithRememberTokenAsync(issued.Token, WireProtocol.Version).ConfigureAwait(true);
 
         outcome.Status.Should().Be(AuthStatus.InvalidCredentials, "an expired token must type the password again");
-        h.Tokens.Count.Should().Be(0, "the expired row is cleaned up");
+        h.Count().Should().Be(0, "the expired row is cleaned up");
     }
 
     [Fact]
     public async Task LoginWithRememberTokenAsync_ForBannedAccount_ReturnsLocked()
     {
-        Harness h = new();
+        using Harness h = new();
         using TestAccounts auth = h.CreateService();
         RememberTokenIssue issued = await auth.RememberTokens.IssueAsync(h.Account.Id).ConfigureAwait(true);
-        h.Accounts.FindStoredByIdAsync(h.Account.Id, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<AccountRecord?>(h.Account with { IsBanned = true }));
+        (await h.Accounts.SetBannedAsync(h.Account.Id, isBanned: true).ConfigureAwait(true)).Should().BeTrue();
 
         AuthOutcome outcome = await auth.SignIn.LoginWithRememberTokenAsync(issued.Token, WireProtocol.Version).ConfigureAwait(true);
 
@@ -102,7 +99,7 @@ public sealed class RememberTokenTests
     [Fact]
     public async Task LoginWithRememberTokenAsync_WithWrongTokenOfTheRightLength_RejectsIt()
     {
-        Harness h = new();
+        using Harness h = new();
         using TestAccounts auth = h.CreateService();
         RememberTokenIssue issued = await auth.RememberTokens.IssueAsync(h.Account.Id).ConfigureAwait(true);
         byte[] nearMiss = issued.Token.ToByteArray();
@@ -119,7 +116,7 @@ public sealed class RememberTokenTests
     [Fact]
     public async Task LoginWithRememberTokenAsync_WithOldClientVersion_ReturnsProtocolMismatch()
     {
-        Harness h = new();
+        using Harness h = new();
         using TestAccounts auth = h.CreateService();
         RememberTokenIssue issued = await auth.RememberTokens.IssueAsync(h.Account.Id).ConfigureAwait(true);
 
@@ -131,7 +128,7 @@ public sealed class RememberTokenTests
     [Fact]
     public async Task IssueRememberTokenAsync_BeyondThePerAccountCap_DropsTheOldestToken()
     {
-        Harness h = new();
+        using Harness h = new();
         using TestAccounts auth = h.CreateService();
         RememberTokenIssue oldest = await auth.RememberTokens.IssueAsync(h.Account.Id).ConfigureAwait(true);
         for (int i = 0; i < RememberTokenIssuer.MaxRememberTokensPerAccount; i++)
@@ -139,20 +136,19 @@ public sealed class RememberTokenTests
             _ = await auth.RememberTokens.IssueAsync(h.Account.Id).ConfigureAwait(true);
         }
 
-        h.Tokens.Count.Should().Be(RememberTokenIssuer.MaxRememberTokensPerAccount, "asking again and again must not grow the table");
+        h.Count().Should().Be(RememberTokenIssuer.MaxRememberTokensPerAccount, "asking again and again must not grow the table");
         (await auth.SignIn.LoginWithRememberTokenAsync(oldest.Token, WireProtocol.Version).ConfigureAwait(true))
             .Status.Should().Be(AuthStatus.InvalidCredentials, "the oldest device is forgotten first");
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task RememberTokenStore_IssueSignInRevoke_RoundTripsThroughTheDatabase(DatabaseProvider provider)
+    [Fact]
+    public async Task RememberTokenStore_IssueSignInRevoke_RoundTripsThroughTheDatabase()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         Bytes32 tokenCopy;
         {
-            IRememberTokenStore tokens = database.RememberTokens;
+            RememberTokenStore tokens = database.RememberTokens;
             using TestAccounts auth = new(database.Accounts, database.Characters, new Pbkdf2PasswordHasher(), rememberTokens: tokens);
             AuthOutcome registered = await auth.Registration.RegisterAsync("remembered", "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
 
@@ -171,25 +167,18 @@ public sealed class RememberTokenTests
             tokenCopy = second.Token;
         }
 
-        if (provider == DatabaseProvider.Sqlite)
+        database.Close();
+        foreach (string file in Directory.GetFiles(database.Directory!, "*", SearchOption.AllDirectories))
         {
-            SqliteConnection.ClearAllPools();
-            (await File.ReadAllBytesAsync(database.File).ConfigureAwait(true)).AsSpan().IndexOf(tokenCopy.AsSpan()).Should().Be(-1, "the database holds only token hashes");
-        }
-        else
-        {
-            (await database.ScalarAsync($"SELECT COUNT(*) FROM remember_tokens WHERE position({database.Blob(tokenCopy.ToByteArray())} IN token_hash) > 0")
-                .ConfigureAwait(true)).Should().Be(0L, "the database holds only token hashes");
+            (await File.ReadAllBytesAsync(file).ConfigureAwait(true)).AsSpan().IndexOf(tokenCopy.AsSpan()).Should().Be(-1, "the database holds only token hashes");
         }
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task RememberTokenStore_BeyondThePerAccountCap_DropsTheOldestRow(DatabaseProvider provider)
+    [Fact]
+    public async Task RememberTokenStore_BeyondThePerAccountCap_DropsTheOldestRow()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = database.Open();
-        await stores.Schema.EnsureAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         using TestAccounts auth = new(database.Accounts, database.Characters, new Pbkdf2PasswordHasher(), rememberTokens: database.RememberTokens);
         AuthOutcome registered = await auth.Registration.RegisterAsync("many_devices", "secret-pass", WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
         RememberTokenIssue oldest = await auth.RememberTokens.IssueAsync(registered.AccountId).ConfigureAwait(true);
@@ -205,24 +194,40 @@ public sealed class RememberTokenTests
             .Status.Should().Be(AuthStatus.Ok);
     }
 
-    private sealed class Harness
+    private sealed class Harness : IDisposable
     {
+        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
+
         public Harness()
         {
             this.Account = new AccountRecord(Guid.NewGuid(), "hero", "HERO", new PasswordVerifier(string.Empty), this.Time.GetUtcNow(), IsBanned: false);
-            this.Accounts.FindStoredByIdAsync(this.Account.Id, Arg.Any<CancellationToken>())
-                .Returns(Task.FromResult<AccountRecord?>(this.Account));
+            _ = _db.Accounts.TryCreateAsync(this.Account).GetAwaiter().GetResult();
         }
 
         public AccountRecord Account { get; }
 
-        public IAccountStore Accounts { get; } = Substitute.For<IAccountStore>();
+        public AccountStore Accounts => _db.Accounts;
 
-        public InMemoryRememberTokenStore Tokens { get; } = new();
+        public RememberTokenStore Tokens => _db.RememberTokens;
 
         public ManualClock Time { get; } = new(new DateTimeOffset(2026, 11, 27, 12, 0, 0, TimeSpan.Zero));
 
+        public List<RememberTokenRecord> Snapshot() => _db.Read(static snap =>
+        {
+            List<RememberTokenRecord> list = [];
+            foreach (Carbon.Application.Data.Tables.Identity.RememberToken row in snap.Scan<ulong, Carbon.Application.Data.Tables.Identity.RememberToken>())
+            {
+                list.Add(new RememberTokenRecord(row.TokenHash, row.AccountId, DateTimeOffset.FromUnixTimeMilliseconds(row.ExpiresAtMs)));
+            }
+
+            return list;
+        });
+
+        public int Count() => this.Snapshot().Count;
+
         public TestAccounts CreateService() =>
-            new(this.Accounts, Substitute.For<ICharacterStore>(), Substitute.For<IPasswordHasher>(), this.Time, rememberTokens: this.Tokens);
+            new(this.Accounts, _db.Characters, Substitute.For<IPasswordHasher>(), this.Time, rememberTokens: this.Tokens);
+
+        public void Dispose() => _db.Dispose();
     }
 }

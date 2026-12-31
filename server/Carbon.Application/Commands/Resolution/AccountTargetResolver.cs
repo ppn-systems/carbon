@@ -5,10 +5,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
-using Carbon.Abstractions.Persistence;
-using Carbon.Application.Commands.Selectors;
-using Carbon.Contracts.Social.Commands;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.World.Admin;
+using Carbon.Application.Commands.Selectors;
+using Carbon.Application.Data.Stores.Identity;
+using Carbon.Contracts.Social.Commands;
 
 namespace Carbon.Application.Commands.Resolution;
 
@@ -27,7 +28,7 @@ internal static class AccountTargetResolver
         IOnlinePlayerRoster roster,
         IWorldAdminService world,
         IConnectionRoleTracker roleTracker,
-        IAccountStore accounts,
+        AccountStore accounts,
         string consoleUsage,
         CancellationToken ct)
     {
@@ -66,7 +67,7 @@ internal static class AccountTargetResolver
     private static async Task<AccountRecord?> FindByHeroAsync(
         OnlinePlayerEntry hero,
         IConnectionRoleTracker roleTracker,
-        IAccountStore accounts,
+        AccountStore accounts,
         CancellationToken ct) =>
         roleTracker.TryGetCaller(hero.ConnectionId, hero.Name, out CommandCaller? signedIn) &&
         signedIn is not null &&

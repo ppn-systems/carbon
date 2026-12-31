@@ -2,13 +2,13 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Hud.Minimap.Exploration;
 using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;

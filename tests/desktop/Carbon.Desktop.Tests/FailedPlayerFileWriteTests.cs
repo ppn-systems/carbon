@@ -2,9 +2,10 @@
 
 using System;
 using System.IO;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Abstractions.Singleplayer;
-using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.Abstractions.Singleplayer.Storage;
+using Carbon.Desktop.Hud.Minimap.Exploration;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

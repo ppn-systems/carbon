@@ -4,7 +4,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.World;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Core;

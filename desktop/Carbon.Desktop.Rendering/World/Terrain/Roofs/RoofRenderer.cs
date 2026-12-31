@@ -4,6 +4,9 @@ using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Common.LightingAndWeather;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs.Geometry;
+using Carbon.Desktop.Rendering.World.Terrain.Roofs.Painters;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building;
 

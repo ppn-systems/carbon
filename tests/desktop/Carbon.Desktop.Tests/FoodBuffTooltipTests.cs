@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Ui.Controls;
 using System.Collections.Generic;
 using System.Linq;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Ui.Controls.Text;
 using Carbon.Items.Containers;
 using FluentAssertions;
 using Xunit;

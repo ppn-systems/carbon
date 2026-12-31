@@ -6,11 +6,16 @@ using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Auction;
-using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Configuration;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Mail;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.Social.Guilds;
+using Carbon.Abstractions.Social.Vault;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Lifecycle;
+using Carbon.Abstractions.World.Players;
+using Carbon.Abstractions.World.Travel;
+using Carbon.Application.Data.Stores.Social;
 using Carbon.Application.World.Arenas;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Hosting;
@@ -74,7 +79,7 @@ public sealed class WorldDirectory : IWorldSessionGateway, IWorldVisibilityServi
     }
 
     /// <summary>Starts guild wars (boot, after the guilds are loaded). Without a battlefield world there are none.</summary>
-    public Task OpenGuildWarsAsync(IGuildWarRoster roster, IGuildWarStore store)
+    public Task OpenGuildWarsAsync(IGuildWarRoster roster, GuildWarStore store)
     {
         ArgumentNullException.ThrowIfNull(roster);
         ArgumentNullException.ThrowIfNull(store);
@@ -274,9 +279,9 @@ public sealed class WorldDirectory : IWorldSessionGateway, IWorldVisibilityServi
     internal DungeonRecall SurvivalRequests => new(
         this.SurvivalPlaceOf, _transfers, _set.DefaultWorldId, this.DefaultWorld.DefaultSpawnWorldPosition);
 
-    private Construction.BuildRightsRequests[] BuildRightsOfEveryWorld()
+    private Construction.Permissions.BuildRightsRequests[] BuildRightsOfEveryWorld()
     {
-        Construction.BuildRightsRequests[] every = new Construction.BuildRightsRequests[_set.All.Count];
+        Construction.Permissions.BuildRightsRequests[] every = new Construction.Permissions.BuildRightsRequests[_set.All.Count];
         for (int i = 0; i < every.Length; i++)
         {
             every[i] = _set.All[i].Features.BuildRightsRequests;

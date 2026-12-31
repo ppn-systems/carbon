@@ -1,21 +1,21 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Hud.Elements;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Environment;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Views;
+using Carbon.Desktop.Hud.Banners;
+using Carbon.Desktop.Hud.Elements.Notices;
 using Carbon.Desktop.Rendering.Atmospherics;
-using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.Composition;
-using Carbon.Desktop.Rendering.Overlays;
+using Carbon.Desktop.Rendering.Overlays.Plates;
 using Carbon.Desktop.Rendering.PostProcessing;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.Hud.Banners;
 
 namespace Carbon.Desktop.Tests;
 

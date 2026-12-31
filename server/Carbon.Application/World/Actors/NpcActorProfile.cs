@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Progression.Rewards;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Progression.Rewards;
 
 namespace Carbon.Application.World.Actors;
 
