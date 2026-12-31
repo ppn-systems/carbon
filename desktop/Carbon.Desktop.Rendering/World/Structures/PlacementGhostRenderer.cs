@@ -8,7 +8,7 @@ using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Rendering.Camera;
-using Carbon.Desktop.Rendering.Overlays;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Structures.Bakers;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
@@ -18,6 +18,7 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World.Structures;
 
@@ -63,29 +64,30 @@ internal sealed class PlacementGhostRenderer
     /// <returns><c>true</c> when a ghost was drawn (the caller then skips the plain tile highlight).</returns>
     public bool TryDraw(
         GeometryBatch batch,
-        IWorldReadModel world,
+        IWorldInventoryView inventory,
+        IWorldConstructionView construction,
+        ChunkWorld2D chunks,
         IVectorArtLibrary? art,
-        float tileSize,
-        int tileX,
-        int tileY,
+        (int X, int Y) tile,
         BuildPaletteState? palette = null)
     {
-        if (!BlueprintInHand.TryResolve(world, palette, out StructureKind type))
+        if (!BlueprintInHand.TryResolve(inventory, palette, out StructureKind type))
         {
             return false;
         }
 
+        float tileSize = chunks.TileSize;
         _dragTiles.Clear();
         if (palette is { IsDragging: true, ToolMode: BuildToolMode.Place } && palette.SelectedStructure == type)
         {
-            BuildDragPlanner.CollectTiles(palette.DrawMode, palette.DragStartTileX, palette.DragStartTileY, tileX, tileY, _dragTiles);
+            BuildDragPlanner.CollectTiles(palette.DrawMode, palette.DragStartTileX, palette.DragStartTileY, tile.X, tile.Y, _dragTiles);
         }
         else
         {
-            _dragTiles.Add((tileX, tileY));
+            _dragTiles.Add(tile);
         }
 
-        StructureCatalog? catalog = world.StructureDefinitions;
+        StructureCatalog? catalog = construction.StructureDefinitions;
         StructureDefinition? definition = catalog is not null && catalog.TryGet(type, out StructureDefinition def) ? def : null;
         StructureRotation rotation = palette?.RotationFor(catalog, type) ?? StructureRotation.North;
 
@@ -93,7 +95,7 @@ internal sealed class PlacementGhostRenderer
         for (int i = 0; i < _dragTiles.Count; i++)
         {
             (int tx, int ty) = _dragTiles[i];
-            BuildOutcomeCode code = world.PreviewPlacement(tx, ty, type, rotation, out int width, out int height);
+            BuildOutcomeCode code = construction.PreviewPlacement(tx, ty, type, rotation, out int width, out int height);
             if (i == _dragTiles.Count - 1)
             {
                 primaryCode = code;
@@ -106,17 +108,16 @@ internal sealed class PlacementGhostRenderer
             RectangleF area = new(tx * tileSize, ty * tileSize, width * tileSize, height * tileSize);
 
             // A floor under what stands is shown by its rim, so the piece stays in front of it.
-            if (valid && world.ChunkWorld is { } standingWorld && FloorSitesUnderPieces.Covers(standingWorld, tx, ty, type))
+            if (valid && FloorSitesUnderPieces.Covers(chunks, tx, ty, type))
             {
                 batch.DrawRectangle(FootprintArt.Inset(area, 1f), s_validBorder, 3f);
                 continue;
             }
 
             byte previewAlpha = valid ? (byte)130 : (byte)90;
-            if (type is StructureKind.WoodDoor or StructureKind.StoneDoor or StructureKind.MetalDoor &&
-                world.ChunkWorld is { } chunkWorld)
+            if (type is StructureKind.WoodDoor or StructureKind.StoneDoor or StructureKind.MetalDoor)
             {
-                DoorBaker.DrawDoorPreview(batch, chunkWorld, type, tx, ty, rotation, tileSize, isOpen: false, previewAlpha);
+                DoorBaker.DrawDoorPreview(batch, chunks, type, tx, ty, rotation, tileSize, isOpen: false, previewAlpha);
             }
             else
             {
@@ -136,7 +137,7 @@ internal sealed class PlacementGhostRenderer
         {
             if (definition.HasInteractionCell)
             {
-                (int ix, int iy) = definition.GetRotatedInteractionCell(tileX, tileY, rotation);
+                (int ix, int iy) = definition.GetRotatedInteractionCell(tile.X, tile.Y, rotation);
                 RectangleF spot = FootprintArt.Inset(new RectangleF(ix * tileSize, iy * tileSize, tileSize, tileSize), 4f);
                 batch.FillRectangle(spot, s_interactionFill);
                 batch.DrawRectangle(spot, s_interactionCell, 1.4f);
@@ -145,7 +146,7 @@ internal sealed class PlacementGhostRenderer
             if (definition.SupportOverlayRadius > 0)
             {
                 int r = definition.SupportOverlayRadius;
-                RectangleF roofSpan = new((tileX - r) * tileSize, (tileY - r) * tileSize, ((r * 2) + 1) * tileSize, ((r * 2) + 1) * tileSize);
+                RectangleF roofSpan = new((tile.X - r) * tileSize, (tile.Y - r) * tileSize, ((r * 2) + 1) * tileSize, ((r * 2) + 1) * tileSize);
                 FootprintArt.DrawDashedRectangle(batch, roofSpan, s_roofSupportRing, 1.4f, dash: 7f, gap: 5f);
             }
         }
@@ -159,7 +160,7 @@ internal sealed class PlacementGhostRenderer
         {
             MaterialCost first = definition.Cost[0];
             _batchNeed = first.Quantity * _batchCount;
-            _batchHave = BlueprintInHand.CountInBag(world, first.ItemId);
+            _batchHave = BlueprintInHand.CountInBag(inventory, first.ItemId);
         }
 
         return true;

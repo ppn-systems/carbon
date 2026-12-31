@@ -4,9 +4,11 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Vitals;
+using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Actors.Badges;
 using Carbon.Desktop.Rendering.World.Actors.Mounts;
 using Carbon.Desktop.Rendering.World.Actors.Poses;
@@ -69,90 +71,90 @@ internal readonly record struct ActorFooting(
     public bool CanGetOnOrOff => !this.Aboard && !this.Wade.IsWading && !this.OnWaterTile;
 
     /// <summary>The footing of the local player; <see langword="false"/> when the entity is not the local player.</summary>
-    public static bool TryLocal(IWorldReadModel world, Entity entity, IVectorArtLibrary? art, bool previewDowned, float animTime, out ActorFooting footing)
+    public static bool TryLocal(in FigureViews views, in HeroViews own, Entity entity, IVectorArtLibrary? art, bool previewDowned, float animTime, out ActorFooting footing)
     {
         footing = default;
-        WorldSimulation sim = world.Simulation;
-        if (entity != world.LocalPlayer || !sim.Entities.HasTransform(entity) || !sim.Entities.HasCollider(entity))
+        WorldSimulation sim = views.Terrain.Simulation;
+        if (entity != own.Combat.LocalPlayer || !sim.Entities.HasTransform(entity) || !sim.Entities.HasCollider(entity))
         {
             return false;
         }
 
-        Vector2 position = world.LocalPlayerInterpolatedPosition;
-        bool flying = world.IsLocalPlayerFlying;
+        Vector2 position = views.Terrain.LocalPlayerInterpolatedPosition;
+        bool flying = own.Combat.IsLocalPlayerFlying;
         float hoverBob = flying ? MathF.Sin(animTime * 3.0f) * 2.0f : 0f;
-        float jump = MathF.Max(0f, MathF.Max(0f, world.LocalPlayerJumpHeight) + hoverBob);
+        float jump = MathF.Max(0f, MathF.Max(0f, views.Terrain.LocalPlayerJumpHeight) + hoverBob);
         float radius = sim.Entities.GetCollider(entity).Radius;
         Vector2 velocity = sim.Entities.HasVelocity(entity) ? sim.Entities.GetVelocity(entity).Linear : Vector2.Zero;
-        float height = art is not null && CharacterLookResolver.TryResolve(art, world.Races.Current, world.LocalPlayerLook, out CompiledVectorRig? rig, out _)
+        float height = art is not null && CharacterLookResolver.TryResolve(art, views.Profile.Races.Current, views.Profile.LocalPlayerLook, out CompiledVectorRig? rig, out _)
             ? rig!.WorldHeight
             : DefaultHeight;
-        bool fallen = WorldActorRenderer.IsLocalFallen(world);
-        uint held = world.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount ? world.GetInventorySlot(world.SelectedHotbarSlot).ItemId : 0U;
-        bool aboard = BoatAboard.IsLocal(world);
+        bool fallen = WorldActorRenderer.IsLocalFallen(own);
+        uint held = views.Inventory.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount ? views.Inventory.GetInventorySlot(views.Inventory.SelectedHotbarSlot).ItemId : 0U;
+        bool aboard = BoatAboard.IsLocal(views, own);
         WadingRenderer.Wade wade = flying || aboard
             ? default
-            : WadingRenderer.Resolve(world.ChunkWorld, position, height, radius);
+            : WadingRenderer.Resolve(views.Terrain.ChunkWorld, position, height, radius);
         CompiledRideArt? mount = flying || fallen
             ? null
-            : MountRiding.ArtUnder(art, world, held, WorldActorRenderer.ResolveLocalStatusVisuals(world).VisualEffects, position);
+            : MountRiding.ArtUnder(art, views.Terrain, views.Inventory, held, WorldActorRenderer.ResolveLocalStatusVisuals(own.Combat).VisualEffects, position);
 
-        wade = InSpring(world, new Vector2(position.X, position.Y + radius), height, radius, flying || aboard || mount is not null) ?? wade;
+        wade = InSpring(views.Terrain, new Vector2(position.X, position.Y + radius), height, radius, flying || aboard || mount is not null) ?? wade;
 
         bool downed = previewDowned || fallen;
-        bool still = !ActorGait.IsDrawnWalking(velocity) && !world.Pose.Action.IsActive && world.Pose.SwingTimer <= 0f;
-        RestMode rest = downed || wade.IsWading || !still || ActorClipResolver.RestClip(world.Needs.RestMode) is null
+        bool still = !ActorGait.IsDrawnWalking(velocity) && !own.Combat.Pose.Action.IsActive && own.Combat.Pose.SwingTimer <= 0f;
+        RestMode rest = downed || wade.IsWading || !still || ActorClipResolver.RestClip(own.Combat.Needs.RestMode) is null
             ? RestMode.None
-            : world.Needs.RestMode;
+            : own.Combat.Needs.RestMode;
         Vector2 foot = new(position.X, position.Y + radius);
         footing = new ActorFooting(foot, mount?.ShadowRadius ?? radius, radius, mount?.Behind.WorldHeight ?? height, jump, aboard, aboard ? BoatAboard.ArtOf(art, held) : null, wade, mount, rest)
         {
-            InBed = !downed && world.Needs.RestPicture.InBed,
-            OnWaterTile = world.ChunkWorld.Water.GetWaterTierAt(position) != WaterDepthTier.Dry,
+            InBed = !downed && own.Combat.Needs.RestPicture.InBed,
+            OnWaterTile = views.Terrain.ChunkWorld.Water.GetWaterTierAt(position) != WaterDepthTier.Dry,
         };
         return true;
     }
 
     /// <summary>The footing of a replicated actor (a player, villager, monster or pet).</summary>
-    public static ActorFooting Remote(IWorldReadModel world, in RemoteEntityView remote, IVectorArtLibrary? art)
+    public static ActorFooting Remote(in FigureViews views, in RemoteEntityView remote, IVectorArtLibrary? art)
     {
         float radius = remote.Radius > 0f ? remote.Radius : 7f;
         float jump = MathF.Max(0f, remote.JumpHeight);
         float height = DefaultHeight;
-        if (art is not null && TryRig(world, in remote, art, out CompiledVectorRig? rig, out _))
+        if (art is not null && TryRig(views.Profile, in remote, art, out CompiledVectorRig? rig, out _))
         {
             height = rig!.WorldHeight;
         }
 
         bool alivePlayer = remote.Kind == EntityKind.Player && (remote.MaxHealth <= 0f || remote.CurrentHealth > 0f);
-        bool aboard = BoatAboard.Is(world, in remote);
-        WadingRenderer.Wade wade = aboard ? default : WadingRenderer.Resolve(world.ChunkWorld, remote.Position, height, radius);
+        bool aboard = BoatAboard.Is(views.Terrain, views.Inventory, in remote);
+        WadingRenderer.Wade wade = aboard ? default : WadingRenderer.Resolve(views.Terrain.ChunkWorld, remote.Position, height, radius);
         CompiledRideArt? mount = alivePlayer
-            ? MountRiding.ArtUnder(art, world, remote.EquippedWeaponId, remote.VisualEffects, remote.Position)
+            ? MountRiding.ArtUnder(art, views.Terrain, views.Inventory, remote.EquippedWeaponId, remote.VisualEffects, remote.Position)
             : null;
         Vector2 foot = new(remote.Position.X, remote.Position.Y + radius);
-        wade = InSpring(world, foot, height, radius, aboard || mount is not null) ?? wade;
+        wade = InSpring(views.Terrain, foot, height, radius, aboard || mount is not null) ?? wade;
         bool still = !ActorGait.IsDrawnWalking(remote.Velocity) && remote.AttackAnimRemaining <= 0f;
         RestMode rest = !alivePlayer || wade.IsWading || !still ? RestMode.None : remote.Rest.Mode;
         return new ActorFooting(foot, mount?.ShadowRadius ?? radius, radius, mount?.Behind.WorldHeight ?? height, jump, aboard, aboard ? BoatAboard.ArtOf(art, remote.EquippedWeaponId) : null, wade, mount, rest)
         {
             InBed = alivePlayer && remote.Rest.InBed,
-            OnWaterTile = world.ChunkWorld.Water.GetWaterTierAt(remote.Position) != WaterDepthTier.Dry,
+            OnWaterTile = views.Terrain.ChunkWorld.Water.GetWaterTierAt(remote.Position) != WaterDepthTier.Dry,
         };
     }
 
     // A hot spring is no water of the terrain (ADR-213): only the picture stands a body in it to the waist.
-    private static WadingRenderer.Wade? InSpring(IWorldReadModel world, Vector2 foot, float height, float radius, bool carried) =>
-        !carried && SpringPool.IsBathing(world.ChunkWorld, foot) ? WadingRenderer.Bathing(height, radius) : null;
+    private static WadingRenderer.Wade? InSpring(IWorldTerrainView terrain, Vector2 foot, float height, float radius, bool carried) =>
+        !carried && SpringPool.IsBathing(terrain.ChunkWorld, foot) ? WadingRenderer.Bathing(height, radius) : null;
 
     /// <summary>The rig a replicated actor is drawn with, and the colours of a player's look.</summary>
-    public static bool TryRig(IWorldReadModel world, in RemoteEntityView remote, IVectorArtLibrary art, out CompiledVectorRig? rig, out CharacterPalette palette)
+    public static bool TryRig(ICharacterProfile profile, in RemoteEntityView remote, IVectorArtLibrary art, out CompiledVectorRig? rig, out CharacterPalette palette)
     {
         rig = null;
         palette = CharacterPalette.Default;
         return remote.Kind switch
         {
-            EntityKind.Player => CharacterLookResolver.TryResolve(art, world.Races.Current, remote.Look, out rig, out palette),
+            EntityKind.Player => CharacterLookResolver.TryResolve(art, profile.Races.Current, remote.Look, out rig, out palette),
             EntityKind.Npc => art.TryGetNpc(remote.ArchetypeId, out rig),
             EntityKind.Monster or EntityKind.Pet => art.TryGetMonster(remote.ArchetypeId, out rig),
             EntityKind.Projectile or EntityKind.LootDrop or _ => false,

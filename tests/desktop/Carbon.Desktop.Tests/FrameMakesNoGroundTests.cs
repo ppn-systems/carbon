@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using System.Runtime.CompilerServices;
+using System.Threading.Tasks;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.Identity;
@@ -33,7 +35,7 @@ namespace Carbon.Desktop.Tests;
 public sealed class FrameMakesNoGroundTests
 {
     [Fact]
-    public void AFrame_AtTheEdgeOfTheLoadedGround_LoadsNoChunk()
+    public async Task AFrame_AtTheEdgeOfTheLoadedGround_LoadsNoChunk()
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
         _ = world.Chunks.GetOrCreate(0, 0);
@@ -41,6 +43,7 @@ public sealed class FrameMakesNoGroundTests
         // The last tile of the loaded chunk: what is beside it is not loaded.
         Vector2 hero = new((Chunk2D.Size - 0.5f) * tile, 8.5f * tile);
         SubstituteWorldSession session = new();
+        await using ConfiguredAsyncDisposable lifetime = session.ConfigureAwait(true);
         SyncedItemCatalog items = new();
         items.Rules.ItemCatalog.TryGetByCode("sapling", out ItemCatalogEntry? sapling).Should().BeTrue();
         session.Inventory[0] = new ItemSlot(sapling!.Id, 1);
@@ -54,8 +57,8 @@ public sealed class FrameMakesNoGroundTests
         using (GeometryCapture capture = new())
         {
             AimPass aim = new(new LoadedArt(null, new LootDropTracker()));
-            WorldFrame frame = new() { World = session, Chunks = world };
-            _ = capture.Draw(batch => aim.Draw(in frame, batch, new PlacementPreview(true, Chunk2D.Size, 8), palette: null));
+            WorldFrame frame = new() { Chunks = world };
+            _ = capture.Draw(batch => aim.Draw(in frame, batch, new PlacementPreview(true, Chunk2D.Size, 8), palette: null, session, session));
         }
 
         world.Chunks.ActiveCount.Should().Be(loaded, "the aim");

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Rendering.World.Underground.Motherlode;
+using Carbon.Desktop.Rendering.Common.Mines;
 using Carbon.Desktop.Ui.Menu;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;

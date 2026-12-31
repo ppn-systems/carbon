@@ -2,14 +2,13 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Rendering.World.Terrain.Shores.Edges;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Biomes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
 
-namespace Carbon.Desktop.Rendering.Water;
+namespace Carbon.Desktop.Rendering.World.Terrain;
 
 /// <summary>What colour the water takes a body to, and how far.</summary>
 internal static class WaterTint

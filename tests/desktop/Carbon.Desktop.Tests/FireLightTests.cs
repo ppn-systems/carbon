@@ -231,7 +231,8 @@ public sealed class FireLightTests
         for (int frame = 0; frame < 60; frame++)
         {
             float time = frame / 60f;
-            _ = capture.Draw(b => actors.DrawRemoteEntity(b, session, in session.RemoteEntities.ToArray()[0], impact, feel, others, time, plain: false, isNight: true));
+            _ = capture.Draw(b => actors.DrawRemoteEntity(
+                b, session.Figures(), session, in session.RemoteEntities.ToArray()[0], impact, others, new DrawMoment(feel, time, IsNight: true)));
             atmosphere.Update(1f / 60f);
             HeroLantern.Collect(own, Vector2.Zero, in profile, coreless: false, atmosphere.Frame(rich: true));
         }
@@ -319,7 +320,7 @@ public sealed class FireLightTests
         List<PointLight> lights = [];
 
         IReadOnlyList<VertexColor> ground = capture.Draw(
-            b => atmosphere.Ground.Draw(b, session, world, lights, atmosphere.Frame(rich: true), new ViewBounds(0f, 0f, 320f, 200f)));
+            b => atmosphere.Ground.Draw(b, session, world, lights, atmosphere.Frame(rich: true), new ViewBounds(0f, 0f, 320f, 200f), new GroundUnder(session.Tower)));
         IReadOnlyList<VertexColor> overlay = capture.Draw(b => atmosphere.Overhead.Draw(b, atmosphere.Frame(rich: true), new ViewBounds(0f, 0f, 320f, 200f)));
 
         ground.Should().Contain(v => IsFlame(v), "the ground of the sky draws the flames");
@@ -446,7 +447,7 @@ public sealed class FireLightTests
         List<PointLight> lights = [];
         SkyFrame frame = sky.Frame(rich: true);
 
-        _ = capture.Draw(b => sky.Ground.Draw(b, world, world.ChunkWorld, lights, in frame, new ViewBounds(0f, 0f, 640f, 360f)));
+        _ = capture.Draw(b => sky.Ground.Draw(b, world, world.ChunkWorld, lights, in frame, new ViewBounds(0f, 0f, 640f, 360f), new GroundUnder(world.Tower)));
 
         sky.Ground.LanternGlass.Shining.Length.Should().Be(0);
     }

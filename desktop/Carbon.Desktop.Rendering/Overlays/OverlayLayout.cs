@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Overlays.LootAndFishing;
 using Carbon.Desktop.Rendering.Overlays.Nameplates;
 using Carbon.Desktop.Rendering.Overlays.Plates;
@@ -46,15 +47,15 @@ internal sealed class OverlayLayout
     }
 
     /// <summary>Chooses, sizes and places everything of this frame.</summary>
-    public void Layout(in OverlayFrame frame)
+    public void Layout(in OverlayFrame frame, in FigureViews views, in HeroViews own, in PlateRoll roll)
     {
         float dt = Math.Clamp(frame.Time - _lastTime, 0f, 0.1f);
         _lastTime = frame.Time;
         _placement.Clear(frame.Scale);
         _memories.BeginFrame();
-        this.Names.Ask(in frame, dt);
-        this.Loot.Ask(in frame, _placement, _memories);
-        OverlayReserve reserve = PlateClearance.Of(in frame, this.Names.TargetHead);
+        this.Names.Ask(in frame, in views, in own, in roll, dt);
+        this.Loot.Ask(in frame, _placement, _memories, in views, in own);
+        OverlayReserve reserve = PlateClearance.Of(in frame, this.Names.TargetHead, in views, in own);
         _placement.Solve(in reserve, dt);
         this.Names.Settle(dt, frame.Feel.ReduceMotion);
         this.Loot.Settle(_placement, _memories, dt, frame.Feel.ReduceMotion);

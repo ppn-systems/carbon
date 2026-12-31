@@ -11,6 +11,7 @@ using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.Rendering.World.Actors.Badges;
 using Carbon.Desktop.Rendering.World.Boats;
+using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;

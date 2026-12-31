@@ -8,6 +8,7 @@ using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Flight;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
@@ -154,7 +155,7 @@ public sealed class HudFramePainter
 
         if (_flight.Remaining > 0f)
         {
-            FlightRequest flight = new(resources.Device, _surface.Art, world, spriteBatch, resources.UiSkin, hudFont, screenProj, (windowWidth, windowHeight), (viewportWidth, viewportHeight))
+            FlightRequest flight = new(resources.Device, _surface.Art, new FigureViews(world, world, world, world.Season), spriteBatch, resources.UiSkin, hudFont, screenProj, (windowWidth, windowHeight), (viewportWidth, viewportHeight))
             {
                 Time = _stepper.AnimTime,
                 Hour = world.Sky.TimeHour ?? behind.TimeOfDayHour,

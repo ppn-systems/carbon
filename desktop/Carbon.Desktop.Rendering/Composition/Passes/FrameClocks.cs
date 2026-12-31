@@ -81,10 +81,10 @@ internal sealed class FrameClocks
             step.Dt,
             step.TimeScale);
 
-        _feedback.Update(world, world, step.Dt, this.Time, aimed);
+        _feedback.Update(world, world, world.Events, step.Dt, this.Time, aimed);
         this.Air.Advance(world, chunks, _sky, step.Dt);
         this.UpdateImpact(world, ImpactView(rig, in step), feel, step.Dt);
-        _props.Update(world, world, step.Dt, this.Time, feel, this.Plain);
+        _props.Update(world, world, world.Events, world, new PropFrame(step.Dt, this.Time, feel, this.Plain));
         this.Strikes.Advance(world, chunks.TileSize, step.Dt, feel);
         _art.Actors.BeginFrame(step.Dt, this.Time, _sky.Wind, this.Plain);
     }
@@ -95,7 +95,7 @@ internal sealed class FrameClocks
         _targets.Bind(world, world, _art.Library);
         _impact.AlliesAndStains = !this.Plain;
         _impact.ViewBounds = view;
-        _impact.Update(world, dt, feel, _feedback);
+        _impact.Update(world, world.Events, dt, feel, _feedback);
     }
 
     // The presentation of hits measures the view from its centre and size, not from the edges a frame is culled by.

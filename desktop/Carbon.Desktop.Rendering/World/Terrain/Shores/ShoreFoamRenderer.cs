@@ -2,14 +2,13 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.World.Terrain;
-using Carbon.Desktop.Rendering.World.Terrain.Shores;
 using Carbon.Desktop.Rendering.World.Terrain.Shores.Edges;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
-namespace Carbon.Desktop.Rendering.Atmospherics.Weather;
+namespace Carbon.Desktop.Rendering.World.Terrain.Shores;
 
 /// <summary>
 /// Foam along the coast: a broken line one art pixel wide that runs up to the waterline and dissolves there, one wave

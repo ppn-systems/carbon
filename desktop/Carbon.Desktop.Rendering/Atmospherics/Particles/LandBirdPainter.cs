@@ -4,14 +4,13 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Cells;
 using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.World.Sky.Clouds;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Rendering.Atmospherics.Particles;
 
 /// <summary>
-/// Draws the flocks of <see cref="AmbientLife"/> in the figures of <see cref="BirdPainter"/>, and their shadows on the
+/// Draws the flocks of <see cref="AmbientLife"/> in the figures of <see cref="BirdFigure"/>, and their shadows on the
 /// ground south-east of them. Reduced motion keeps the sky empty.
 /// </summary>
 internal sealed class LandBirdPainter
@@ -50,14 +49,14 @@ internal sealed class LandBirdPainter
         float cell = WildPixels.Of(batch);
         GeometryCellCanvas canvas = this.CanvasOf(batch);
         canvas.CellSize = cell;
-        ColorRgba back = shadow ? s_shadow.WithAlphaFactor(activity) : BirdPainter.Back.WithAlphaFactor(activity * 0.95f);
-        ColorRgba belly = shadow ? back : BirdPainter.Belly.WithAlphaFactor(activity * 0.95f);
+        ColorRgba back = shadow ? s_shadow.WithAlphaFactor(activity) : BirdFigure.Back.WithAlphaFactor(activity * 0.95f);
+        ColorRgba belly = shadow ? back : BirdFigure.Belly.WithAlphaFactor(activity * 0.95f);
         for (int f = 0; f < count; f++)
         {
             for (int i = 0; i < flocks[f].Birds; i++)
             {
                 Vector2 at = AmbientLife.PlaceOf(in flocks[f], i, sky.Time) + offset;
-                BirdPainter.Figure(
+                BirdFigure.Draw(
                     canvas, (int)MathF.Floor(at.X / cell), (int)MathF.Floor(at.Y / cell),
                     BirdFlight.Wing(flocks[f].Number, i, sky.Time), back, belly);
             }

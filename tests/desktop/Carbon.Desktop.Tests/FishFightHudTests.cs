@@ -9,7 +9,7 @@ using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Gameplay.Input.HudPresses;
 using Carbon.Desktop.Gameplay.Input.WorldPresses;
 using Carbon.Desktop.Rendering.Camera;
-using Carbon.Desktop.Rendering.Overlays;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Overlays.LootAndFishing;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Fonts;

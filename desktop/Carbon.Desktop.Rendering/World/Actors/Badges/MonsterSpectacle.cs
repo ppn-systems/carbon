@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts;
@@ -26,11 +25,11 @@ internal sealed class MonsterSpectacle(IVectorArtLibrary? art)
     public int CellsDrawn => _cells.Count;
 
     /// <summary>Takes this frame's arrivals and phases.</summary>
-    public void Collect(IWorldReadModel world, IReadOnlyList<RemoteEntityView> remotes, ImpactPresenter impact, ImpactFeelOptions feel, bool low, float dt)
+    public void Collect(in FigureViews views, IReadOnlyList<RemoteEntityView> remotes, ImpactPresenter impact, ImpactFeelOptions feel, bool low, float dt)
     {
         _cells.Begin();
-        _phases.Collect(world, remotes, impact, feel, low, dt, _cells);
-        _arrivals.Collect(world, remotes, impact, feel, low, _cells);
+        _phases.Collect(in views, remotes, impact, feel, low, dt, _cells);
+        _arrivals.Collect(in views, remotes, impact, feel, low, _cells);
     }
 
     /// <summary>Gets the figure of <paramref name="networkId"/> while it arrives or rears.</summary>

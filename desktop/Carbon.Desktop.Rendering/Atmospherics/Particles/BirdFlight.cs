@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Cells;
 
-namespace Carbon.Desktop.Rendering.World.Sky.Clouds;
+namespace Carbon.Desktop.Rendering.Atmospherics.Particles;
 
 /// <summary>How a loose flock flies: where each bird is and which of its three pictures it shows.</summary>
 internal static class BirdFlight

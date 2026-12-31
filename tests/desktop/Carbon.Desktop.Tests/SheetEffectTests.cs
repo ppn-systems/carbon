@@ -47,7 +47,7 @@ public sealed class SheetEffectTests : IDisposable
             _ = _library.TryLoad(played.ClipId, _layer.Presentation.ArtPixel > 0f, out _);
         }
 
-        _layer.Update(world, _library, seconds);
+        _layer.Update(world, world.Events, _library, seconds);
     }
 
     private List<SpriteVfxLayer.SheetDraw> Drawn()

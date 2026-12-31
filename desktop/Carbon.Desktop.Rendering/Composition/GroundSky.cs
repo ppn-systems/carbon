@@ -13,10 +13,8 @@ using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.Common.Mines;
 using Carbon.Desktop.Rendering.World.Structures.Lighting;
-using Carbon.Desktop.Rendering.World.Terrain.Roofs.Geometry;
 using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Desktop.Rendering.World.Weathering;
-using Carbon.Desktop.Rendering.World.Weathering.Trails;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Hydrology;
@@ -48,15 +46,15 @@ internal sealed class GroundSky(Wilds wilds, UndergroundArrival arrival, Outpost
     /// anything stands on it).
     /// </summary>
     public void Draw(
-        GeometryBatch batch, IWorldReadModel world, ChunkWorld2D chunkWorld, List<PointLight> lights, in SkyFrame sky, in ViewBounds view,
-        RoofOpacity? roofs = null, PuddleLayer? puddles = null)
+        GeometryBatch batch, IWorldTerrainView terrain, ChunkWorld2D chunkWorld, List<PointLight> lights, in SkyFrame sky, in ViewBounds view,
+        in GroundUnder under)
     {
         float tileSize = chunkWorld.TileSize;
         RectangleF seen = view.Rect;
         FireScene scene = new(
             sky.Time, WildPixels.Length(Cell, WildPixels.Of(batch)), sky.Rain, sky.Rich && !sky.ReduceMotion, !sky.Rich || sky.ReduceMotion,
             sky.ReduceFlashes, sky.Gloom > 0.02f, sky.Wind);
-        if (world.WorldKind == WorldKind.Dungeon)
+        if (terrain.WorldKind == WorldKind.Dungeon)
         {
             wilds.Clear();
             _lamps.Glass.Clear(); // the lanterns of the last world are not hung here
@@ -69,26 +67,26 @@ internal sealed class GroundSky(Wilds wilds, UndergroundArrival arrival, Outpost
             }
 
             ArenaFloorEffects.Draw(
-                batch, in spot, world.Tower.View.Floor, world.LocalPlayerInterpolatedPosition, tileSize, lights, sky.Time,
+                batch, in spot, under.Tower.View.Floor, terrain.LocalPlayerInterpolatedPosition, tileSize, lights, sky.Time,
                 sky.ReduceMotion, scene.CollectLights);
-            ArenaTorches.Draw(batch, arrival, world.LocalPlayerInterpolatedPosition, lights, tileSize, in seen, in scene, sky.ReduceMotion);
+            ArenaTorches.Draw(batch, arrival, terrain.LocalPlayerInterpolatedPosition, lights, tileSize, in seen, in scene, sky.ReduceMotion);
             return;
         }
 
-        WaterView water = world.LocalWater;
+        WaterView water = terrain.LocalWater;
         WildsFrame frame = new(
             sky.Time, sky.Rich, water.SwimState == SwimState.Diving, new Vector2(view.MinX, view.MinY), new Vector2(view.MaxX, view.MaxY),
-            world.LocalPlayerInterpolatedPosition);
+            terrain.LocalPlayerInterpolatedPosition);
         float moon = sky.NightDepth * SkyLightRule.MoonBrightness(sky.Moon);
         wilds.DrawGround(
             batch, chunkWorld, tileSize, lights, in frame, MoonPools.Intensity(moon, sky.Rain), sky.ReduceFlashes, sky.ReduceMotion);
         if (sky.Rich)
         {
-            _splashes.Draw(batch, chunkWorld, in seen, sky.Rain * (1f - sky.SnowShare), sky.Time, puddles);
+            _splashes.Draw(batch, chunkWorld, in seen, sky.Rain * (1f - sky.SnowShare), sky.Time, under.Puddles);
         }
 
-        _fires.Draw(batch, chunkWorld, lights, in seen, in scene, roofs);
+        _fires.Draw(batch, chunkWorld, lights, in seen, in scene, under.Roofs);
         outposts.Find(chunkWorld, lights, in seen, in scene);
-        _lamps.Draw(batch, chunkWorld, world.WorldKind, lights, in seen, in scene, sky.Gloom, sky.Rich);
+        _lamps.Draw(batch, chunkWorld, terrain.WorldKind, lights, in seen, in scene, sky.Gloom, sky.Rich);
     }
 }

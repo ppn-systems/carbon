@@ -6,7 +6,6 @@ using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Creatures.Spawning;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Common.LightingAndWeather;
@@ -32,7 +31,7 @@ internal sealed class ArrivalPresenter(IVectorArtLibrary? art)
     private int _count;
 
     /// <summary>Takes this frame's arrivals, bosses first, so that the budget of squares serves them first.</summary>
-    public void Collect(IWorldReadModel world, IReadOnlyList<RemoteEntityView> remotes, ImpactPresenter impact, ImpactFeelOptions feel, bool low, SpectacleCells cells)
+    public void Collect(in FigureViews views, IReadOnlyList<RemoteEntityView> remotes, ImpactPresenter impact, ImpactFeelOptions feel, bool low, SpectacleCells cells)
     {
         Span<Arrival> before = stackalloc Arrival[_count];
         _arrivals.AsSpan(0, _count).CopyTo(before);
@@ -42,8 +41,8 @@ internal sealed class ArrivalPresenter(IVectorArtLibrary? art)
             return;
         }
 
-        this.Take(world, remotes, before, impact, feel, low, cells, bosses: true);
-        this.Take(world, remotes, before, impact, feel, low, cells, bosses: false);
+        this.Take(in views, remotes, before, impact, feel, low, cells, bosses: true);
+        this.Take(in views, remotes, before, impact, feel, low, cells, bosses: false);
     }
 
     /// <summary>Gets the figure of <paramref name="networkId"/> while it arrives.</summary>
@@ -63,7 +62,7 @@ internal sealed class ArrivalPresenter(IVectorArtLibrary? art)
     }
 
     private void Take(
-        IWorldReadModel world,
+        in FigureViews views,
         IReadOnlyList<RemoteEntityView> remotes,
         ReadOnlySpan<Arrival> before,
         ImpactPresenter impact,
@@ -82,7 +81,7 @@ internal sealed class ArrivalPresenter(IVectorArtLibrary? art)
                 continue;
             }
 
-            Arrival arrival = Known(before, monster.NetworkId, out Arrival known) ? known : this.Meet(world, remotes, in monster);
+            Arrival arrival = Known(before, monster.NetworkId, out Arrival known) ? known : this.Meet(in views, remotes, in monster);
             float height = ActorClipResolver.DrawnHeight(rig, in monster);
             ArrivalSubject subject = new(
                 monster.ArrivalSeconds,
@@ -104,7 +103,7 @@ internal sealed class ArrivalPresenter(IVectorArtLibrary? art)
 
             if (boss && arrival.Seconds < ArrivalBeats.ThumpSeconds && monster.ArrivalSeconds >= ArrivalBeats.ThumpSeconds &&
                 feel.ScreenShake && !feel.ReduceMotion &&
-                Vector2.DistanceSquared(world.LocalPlayerInterpolatedPosition, arrival.Ground) <= ThumpSight * ThumpSight)
+                Vector2.DistanceSquared(views.Terrain.LocalPlayerInterpolatedPosition, arrival.Ground) <= ThumpSight * ThumpSight)
             {
                 impact.AddTrauma(ThumpTrauma);
             }
@@ -131,10 +130,10 @@ internal sealed class ArrivalPresenter(IVectorArtLibrary? art)
     }
 
     // What is read once: where the nearest player stands, and the tile the newcomer comes out of or onto.
-    private Arrival Meet(IWorldReadModel world, IReadOnlyList<RemoteEntityView> remotes, in RemoteEntityView monster)
+    private Arrival Meet(in FigureViews views, IReadOnlyList<RemoteEntityView> remotes, in RemoteEntityView monster)
     {
-        Vector2 ground = ActorFooting.Remote(world, in monster, art).Foot;
-        Vector2 player = world.LocalPlayerInterpolatedPosition;
+        Vector2 ground = ActorFooting.Remote(views, in monster, art).Foot;
+        Vector2 player = views.Terrain.LocalPlayerInterpolatedPosition;
         float nearest = Vector2.DistanceSquared(player, monster.Position);
         for (int i = 0; i < remotes.Count; i++)
         {
@@ -147,8 +146,8 @@ internal sealed class ArrivalPresenter(IVectorArtLibrary? art)
 
         Vector2 away = monster.Position - player;
         ArrivalGround under = new(
-            GroundColour.At(world, art, monster.Position),
-            ActorFooting.Remote(world, in monster, art).Wade.IsWading);
+            GroundColour.At(views.Terrain, art, monster.Position),
+            ActorFooting.Remote(views, in monster, art).Wade.IsWading);
         return new Arrival
         {
             NetworkId = monster.NetworkId,

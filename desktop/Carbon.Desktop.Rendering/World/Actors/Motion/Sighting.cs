@@ -16,7 +16,7 @@ namespace Carbon.Desktop.Rendering.World.Actors.Motion;
 internal readonly record struct Sighting(Vector2? ToPlayer, float HealthShare, bool Boss, bool Striking)
 {
     /// <summary>Gets what is seen of <paramref name="figure"/>, or <see langword="null"/> for what is no living monster.</summary>
-    public static Sighting? Of(IWorldReadModel world, in RemoteEntityView figure)
+    public static Sighting? Of(IWorldCombatView combat, IWorldTerrainView terrain, in RemoteEntityView figure)
     {
         if (figure.Kind != EntityKind.Monster || (figure.MaxHealth > 0f && figure.CurrentHealth <= 0f))
         {
@@ -24,12 +24,12 @@ internal readonly record struct Sighting(Vector2? ToPlayer, float HealthShare, b
         }
 
         Vector2? nearest = null;
-        if (world.LocalPlayerHealth > 0f)
+        if (combat.LocalPlayerHealth > 0f)
         {
-            nearest = world.LocalPlayerInterpolatedPosition - figure.Position;
+            nearest = terrain.LocalPlayerInterpolatedPosition - figure.Position;
         }
 
-        IReadOnlyList<RemoteEntityView> others = world.RemoteEntities;
+        IReadOnlyList<RemoteEntityView> others = terrain.RemoteEntities;
         for (int i = 0; i < others.Count; i++)
         {
             RemoteEntityView other = others[i];

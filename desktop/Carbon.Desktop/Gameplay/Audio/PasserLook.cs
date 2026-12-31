@@ -47,7 +47,7 @@ internal sealed class PasserLook
         int tileX = (int)MathF.Floor(remote.Position.X / world.TileSize);
         int tileY = (int)MathF.Floor(remote.Position.Y / world.TileSize);
         bool player = remote.Kind == EntityKind.Player;
-        bool aboard = BoatAboard.Is(session, in remote);
+        bool aboard = BoatAboard.Is(session, session, in remote);
         return new Passer(
             remote.NetworkId,
             remote.Position,

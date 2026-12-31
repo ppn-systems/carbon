@@ -83,7 +83,7 @@ public sealed class SpentShrineTests
         PropImpactPresenter impacts = new(new CombatFeedbackTracker(), new ImpactPresenter(), s_art, new LootDropTracker());
         PropsInView props = new(art, impacts);
         WorldFrame frame = Frame(session);
-        props.Collect(in frame, default, 1.5f);
+        props.Collect(in frame, default, 1.5f, session.Travel);
         int shrine = 0;
         while (props.Standing[shrine].Prop.WorldPosition != s_centre)
         {
@@ -99,7 +99,6 @@ public sealed class SpentShrineTests
 
     private static WorldFrame Frame(RecordingWorldSession session) => new()
     {
-        World = session,
         Chunks = session.ChunkWorld,
         View = new ViewBounds(-1000f, -1000f, 1000f, 1000f),
         Feel = ImpactFeelOptions.Default,
@@ -121,7 +120,7 @@ public sealed class SpentShrineTests
         PropsInView props = new(new LoadedArt(s_art, new LootDropTracker()), impacts);
         WorldFrame frame = Frame(session);
         List<PointLight> lights = [];
-        props.Collect(in frame, default, 1.5f);
+        props.Collect(in frame, default, 1.5f, session.Travel);
         props.HandLightsTo(lights);
         return AtTheShrine(lights);
     }

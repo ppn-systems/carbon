@@ -45,38 +45,38 @@ internal sealed class JourneyStage
     public void Begin() => (_flares, _lit) = (0, 0);
 
     /// <summary>Draws the runes of the player's own journey, if one is being prepared.</summary>
-    public void DrawOwn(GeometryBatch batch, IWorldReadModel world, Vector2 foot, float time, bool reduceMotion, bool reduceFlashes)
+    public void DrawOwn(GeometryBatch batch, IWorldTerrainView terrain, ITravelSession travel, Vector2 foot, float time, bool reduceMotion, bool reduceFlashes)
     {
-        ArgumentNullException.ThrowIfNull(world);
-        JourneyView journey = world.Travel.Journey;
+        ArgumentNullException.ThrowIfNull(travel);
+        JourneyView journey = travel.Journey;
         if (journey.Preparing)
         {
-            this.Draw(batch, world, foot, OwnKey, journey.Serial, journey.Kind, journey.Milliseconds / 1000f, time, reduceMotion, reduceFlashes);
+            this.Draw(batch, terrain, foot, OwnKey, journey.Serial, journey.Kind, journey.Milliseconds / 1000f, time, reduceMotion, reduceFlashes);
         }
     }
 
     /// <summary>Draws the runes of another player who prepares.</summary>
     public void DrawOther(
-        GeometryBatch batch, IWorldReadModel world, ulong networkId, Vector2 foot, float time, bool reduceMotion, bool reduceFlashes)
+        GeometryBatch batch, IWorldTerrainView terrain, ulong networkId, Vector2 foot, float time, bool reduceMotion, bool reduceFlashes)
     {
-        ArgumentNullException.ThrowIfNull(world);
-        JourneyKind kind = Near(world, foot, StructureKind.AirshipBalloon, out _)
+        ArgumentNullException.ThrowIfNull(terrain);
+        JourneyKind kind = Near(terrain, foot, StructureKind.AirshipBalloon, out _)
             ? JourneyKind.Balloon
-            : Near(world, foot, StructureKind.Waystone, out _) ? JourneyKind.Waystone : JourneyKind.Recall;
+            : Near(terrain, foot, StructureKind.Waystone, out _) ? JourneyKind.Waystone : JourneyKind.Recall;
         float seconds = kind == JourneyKind.Balloon ? OtherBalloonFill : OtherRingFill;
-        this.Draw(batch, world, foot, networkId, 0U, kind, seconds, time, reduceMotion, reduceFlashes);
+        this.Draw(batch, terrain, foot, networkId, 0U, kind, seconds, time, reduceMotion, reduceFlashes);
     }
 
-    private static bool Near(IWorldReadModel world, Vector2 position, StructureKind kind, out (int X, int Y) found)
+    private static bool Near(IWorldTerrainView terrain, Vector2 position, StructureKind kind, out (int X, int Y) found)
     {
-        float tile = world.ChunkWorld.TileSize;
+        float tile = terrain.ChunkWorld.TileSize;
         int cx = (int)MathF.Floor(position.X / tile);
         int cy = (int)MathF.Floor(position.Y / tile);
         for (int dy = -2; dy <= 2; dy++)
         {
             for (int dx = -2; dx <= 2; dx++)
             {
-                if (world.ChunkWorld.Buildings.TryGetStructure(cx + dx, cy + dy, out StructureTile standing) && standing.Type == kind)
+                if (terrain.ChunkWorld.Buildings.TryGetStructure(cx + dx, cy + dy, out StructureTile standing) && standing.Type == kind)
                 {
                     found = (cx + dx, cy + dy);
                     return true;
@@ -89,11 +89,11 @@ internal sealed class JourneyStage
     }
 
     private void Draw(
-        GeometryBatch batch, IWorldReadModel world, Vector2 foot, ulong key, uint serial, JourneyKind kind, float seconds, float time,
+        GeometryBatch batch, IWorldTerrainView terrain, Vector2 foot, ulong key, uint serial, JourneyKind kind, float seconds, float time,
         bool reduceMotion, bool reduceFlashes)
     {
         float elapsed = this.Elapsed(key, serial, time);
-        if (kind == JourneyKind.Balloon && _flares < _flaring.Length && Near(world, foot, StructureKind.AirshipBalloon, out (int X, int Y) balloon))
+        if (kind == JourneyKind.Balloon && _flares < _flaring.Length && Near(terrain, foot, StructureKind.AirshipBalloon, out (int X, int Y) balloon))
         {
             _flaring[_flares++] = balloon;
         }

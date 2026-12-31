@@ -15,10 +15,10 @@ internal static class GroundColour
     private static readonly ColorRgba s_plain = new(110, 104, 92, 255);
 
     /// <summary>Gets the ground colour of the tile under <paramref name="position"/>; a plain one for a biome without art.</summary>
-    public static ColorRgba At(IWorldReadModel world, IVectorArtLibrary? art, Vector2 position)
+    public static ColorRgba At(IWorldTerrainView terrain, IVectorArtLibrary? art, Vector2 position)
     {
-        float tile = world.ChunkWorld.TileSize;
-        byte biome = (byte)world.ChunkWorld.Ground.PeekTile((int)MathF.Floor(position.X / tile), (int)MathF.Floor(position.Y / tile)).Biome;
+        float tile = terrain.ChunkWorld.TileSize;
+        byte biome = (byte)terrain.ChunkWorld.Ground.PeekTile((int)MathF.Floor(position.X / tile), (int)MathF.Floor(position.Y / tile)).Biome;
         return art is not null && art.TryGetBiome(biome, out CompiledBiomeArt? look) ? look.Ground.Color : s_plain;
     }
 }

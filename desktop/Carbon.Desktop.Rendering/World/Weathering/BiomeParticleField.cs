@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
+using Carbon.Desktop.Rendering.Atmospherics.Biomes;
 using Carbon.Desktop.Rendering.Atmospherics.Particles;
 using Carbon.Desktop.Rendering.Atmospherics.Weather;
 using Carbon.Desktop.Rendering.Common;
@@ -14,7 +15,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building;
 
-namespace Carbon.Desktop.Rendering.Atmospherics.Biomes;
+namespace Carbon.Desktop.Rendering.World.Weathering;
 
 /// <summary>
 /// Draws the particles of the biome under the camera (<see cref="BiomeParticles"/>, <see cref="SandStreaks"/>),

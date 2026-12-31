@@ -5,7 +5,7 @@ using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Rendering.Overlays;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs.Geometry;
@@ -26,18 +26,24 @@ internal sealed class AimPass(LoadedArt art)
     private readonly PlacementGhostRenderer _ghost = new();
     private readonly ConstructionSiteRenderer _sites = new();
 
-    public void Draw(in WorldFrame frame, GeometryBatch batch, in PlacementPreview aim, BuildPaletteState? palette)
+    public void Draw(
+        in WorldFrame frame,
+        GeometryBatch batch,
+        in PlacementPreview aim,
+        BuildPaletteState? palette,
+        IWorldInventoryView inventory,
+        IWorldConstructionView construction)
     {
         _ghost.BeginFrame();
-        _sites.BeginFrame(frame.World);
-        if (aim.HasTile && !_ghost.TryDraw(batch, frame.World, art.Library, frame.TileSize, aim.TileX, aim.TileY, palette))
+        _sites.BeginFrame(construction);
+        if (aim.HasTile && !_ghost.TryDraw(batch, inventory, construction, frame.Chunks, art.Library, (aim.TileX, aim.TileY), palette))
         {
-            Highlight(batch, frame.World, frame.Chunks, aim.TileX, aim.TileY);
+            Highlight(batch, inventory, frame.Chunks, aim.TileX, aim.TileY);
         }
     }
 
     public void DrawSites(in WorldFrame frame, GeometryBatch batch, RoofCover? cover) =>
-        _sites.DrawMarkers(batch, art.Library, frame.TileSize, frame.View, frame.Time, cover, frame.World.ChunkWorld);
+        _sites.DrawMarkers(batch, art.Library, frame.TileSize, frame.View, frame.Time, cover, frame.Chunks);
 
     /// <summary>Draws the bars of the sites on the screen, under their labels.</summary>
     public void DrawBars(in WorldFrame frame, GeometryBatch batch, OverlayScale scale) =>
@@ -49,17 +55,17 @@ internal sealed class AimPass(LoadedArt art)
         _sites.DrawText(sprites, font, scale, frame.Camera, frame.Hero, frame.TileSize);
     }
 
-    private static void Highlight(GeometryBatch batch, IWorldInventoryView world, ChunkWorld2D chunks, int tileX, int tileY)
+    private static void Highlight(GeometryBatch batch, IWorldInventoryView inventory, ChunkWorld2D chunks, int tileX, int tileY)
     {
         float tileSize = chunks.TileSize;
         float x = tileX * tileSize;
         float y = tileY * tileSize;
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
-        ItemSlot active = world.SelectedHotbarSlot < slots.Length ? slots[world.SelectedHotbarSlot] : ItemSlot.Empty;
+        inventory.CopyInventorySlots(slots);
+        ItemSlot active = inventory.SelectedHotbarSlot < slots.Length ? slots[inventory.SelectedHotbarSlot] : ItemSlot.Empty;
         // A sapling is the one thing put down from the hand that is no structure.
         bool isSapling = active.Quantity > 0 &&
-            world.Items.Rules.Items.TryGet(active.ItemId, out ItemArchetype? archetype) &&
+            inventory.Items.Rules.Items.TryGet(active.ItemId, out ItemArchetype? archetype) &&
             archetype is { Category: ItemCategory.Placeable, PlaceableStructureType: (byte)StructureKind.None };
 
         if (isSapling)

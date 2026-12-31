@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.World.Activities;
+using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Frame;
@@ -12,16 +13,16 @@ namespace Carbon.Desktop.Rendering.Composition.Passes;
 /// <summary>Lightning and fireworks: what flashes over the lit world, each in a batch only when there is something.</summary>
 internal static class StrikePass
 {
-    public static void Draw(in WorldFrame frame, GeometryBatch batch)
+    public static void Draw(in WorldFrame frame, GeometryBatch batch, ILightningSession lightning, ISeasonSession season)
     {
-        DrawLightning(in frame, batch);
-        DrawFireworks(in frame, batch);
+        DrawLightning(in frame, batch, lightning);
+        DrawFireworks(in frame, batch, season);
     }
 
-    private static void DrawLightning(in WorldFrame frame, GeometryBatch batch)
+    private static void DrawLightning(in WorldFrame frame, GeometryBatch batch, ILightningSession lightning)
     {
         Span<LightningView> strikes = stackalloc LightningView[16];
-        int count = frame.World.Lightning.Copy(strikes);
+        int count = lightning.Copy(strikes);
         if (count == 0)
         {
             return;
@@ -36,10 +37,10 @@ internal static class StrikePass
         batch.End();
     }
 
-    private static void DrawFireworks(in WorldFrame frame, GeometryBatch batch)
+    private static void DrawFireworks(in WorldFrame frame, GeometryBatch batch, ISeasonSession season)
     {
         Span<FireworkView> shots = stackalloc FireworkView[FireworkLights.Shots];
-        int count = frame.World.Season.CopyFireworks(shots);
+        int count = season.CopyFireworks(shots);
         if (count == 0)
         {
             return;

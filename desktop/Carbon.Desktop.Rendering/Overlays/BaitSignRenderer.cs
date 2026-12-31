@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Camera;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
@@ -47,9 +48,9 @@ internal sealed class BaitSignRenderer
     public RectangleF Sign => _sign;
 
     /// <summary>Places this frame's sign.</summary>
-    public void Layout(IWorldReadModel world, CameraRig2D cameraRig, BitmapFont font, OverlayScale scale)
+    public void Layout(IWorldTerrainView terrain, IWorldInventoryView inventory, CameraRig2D cameraRig, BitmapFont font, OverlayScale scale)
     {
-        FishingView line = world.Fishing.View;
+        FishingView line = terrain.Fishing.View;
         _sign = default;
         if (line.BaitId == 0U || line.Phase is not (FishingPhase.Waiting or FishingPhase.Bite))
         {
@@ -57,7 +58,7 @@ internal sealed class BaitSignRenderer
         }
 
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
+        inventory.CopyInventorySlots(slots);
         int count = PlayerInventoryLayout.CountItem(slots, line.BaitId);
         if (count != _count)
         {
@@ -72,7 +73,7 @@ internal sealed class BaitSignRenderer
         float icon = scale.Round(Icon);
         float width = (pad * 2f) + icon + scale.Round(Gap) + scale.Span(text.Width);
         float height = (pad * 2f) + icon;
-        Vector2 water = cameraRig.Camera.WorldToScreen(CastDirector.WaterOf(line.TileX, line.TileY, world.ChunkWorld.TileSize));
+        Vector2 water = cameraRig.Camera.WorldToScreen(CastDirector.WaterOf(line.TileX, line.TileY, terrain.ChunkWorld.TileSize));
         _sign = new RectangleF(MathF.Floor(water.X + scale.Round(Beside)), MathF.Floor(water.Y - scale.Round(Above) - height), width, height);
         _textAt = new Vector2(_sign.X + pad + icon + scale.Round(Gap), _sign.Y + MathF.Floor((height - scale.Span(text.Height)) * 0.5f));
     }

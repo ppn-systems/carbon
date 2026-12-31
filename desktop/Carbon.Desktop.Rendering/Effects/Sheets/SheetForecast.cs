@@ -26,16 +26,16 @@ internal sealed class SheetForecast
     /// <summary>Forgets what was asked for, for a library that has nothing yet.</summary>
     public void Forget() => _seen.Clear();
 
-    public void Ask(IWorldReadModel world, SpriteVfxLibrary library, bool pixelArt)
+    public void Ask(IWorldTerrainView terrain, IWorldCombatView combat, SpriteVfxLibrary library, bool pixelArt)
     {
-        MonsterCatalog monsters = world.Monsters.Current;
+        MonsterCatalog monsters = combat.Monsters.Current;
         if (!ReferenceEquals(monsters, _monsters) || pixelArt != _pixelArt)
         {
             (_monsters, _pixelArt) = (monsters, pixelArt);
             _seen.Clear();
         }
 
-        IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
+        IReadOnlyList<RemoteEntityView> remotes = terrain.RemoteEntities;
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView entity = remotes[i];
@@ -45,7 +45,7 @@ internal sealed class SheetForecast
             }
         }
 
-        AskForSkills(world, library, pixelArt);
+        AskForSkills(combat, library, pixelArt);
     }
 
     // Monsters can share a look, and then an archetype id: each of them may be the one in view.
@@ -70,17 +70,17 @@ internal sealed class SheetForecast
         }
     }
 
-    private static void AskForSkills(IWorldReadModel world, SpriteVfxLibrary library, bool pixelArt)
+    private static void AskForSkills(IWorldCombatView combat, SpriteVfxLibrary library, bool pixelArt)
     {
         Span<ushort> equipped = stackalloc ushort[SkillSlots];
         equipped.Clear();
-        world.Growth.CopyEquippedSkillSlots(equipped);
+        combat.Growth.CopyEquippedSkillSlots(equipped);
         for (int i = 0; i < equipped.Length; i++)
         {
             ushort id = equipped[i];
-            if (id != 0 && world.Skills.Current.TryGet(id, out SkillDefinition? skill) && skill.EffectKind == SkillEffectKind.GroundNova)
+            if (id != 0 && combat.Skills.Current.TryGet(id, out SkillDefinition? skill) && skill.EffectKind == SkillEffectKind.GroundNova)
             {
-                SkillSpec spec = skill.EvaluateRank(world.Growth.GetSkillRank(id));
+                SkillSpec spec = skill.EvaluateRank(combat.Growth.GetSkillRank(id));
                 _ = library.Request(spec.PrimaryVfx, pixelArt, out _);
                 _ = library.Request(spec.AccentVfx, pixelArt, out _);
             }

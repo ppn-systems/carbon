@@ -69,10 +69,11 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
     }
 
     /// <summary>Drains feedback events from <paramref name="combat"/> and advances particles, timers, and ghost HP trails.</summary>
-    public void Update(IWorldReadModel combat, IWorldTerrainView terrain, float frameDt, float animTime, Vector2? aimedWorldPos)
+    public void Update(IWorldCombatView combat, IWorldTerrainView terrain, ICombatEventFeed events, float frameDt, float animTime, Vector2? aimedWorldPos)
     {
         ArgumentNullException.ThrowIfNull(combat);
         ArgumentNullException.ThrowIfNull(terrain);
+        ArgumentNullException.ThrowIfNull(events);
 
         this.AimedWorldPosition = aimedWorldPos;
         if (_engagedTargetTimer > 0f)
@@ -83,7 +84,7 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
         _vitals.Step(VitalsRatios.From(combat), frameDt);
 
         _itemBreakScratch.Clear();
-        combat.Events.DrainItemBreakEvents(_itemBreakScratch);
+        events.DrainItemBreakEvents(_itemBreakScratch);
         for (int i = 0; i < _itemBreakScratch.Count; i++)
         {
             _debris.SpawnItemBreakShatter(_itemBreakScratch[i], animTime);
@@ -95,7 +96,7 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
 
         _fight.Step(frameDt);
         _combatScratch.Clear();
-        combat.Events.DrainCombatEvents(_combatScratch);
+        events.DrainCombatEvents(_combatScratch);
         _texts.Update(frameDt);
         for (int i = 0; i < _combatScratch.Count; i++)
         {
@@ -115,7 +116,7 @@ public sealed class CombatFeedbackTracker : IImpactParticleSink
     /// Gets whether the hero is in a fight: a monster is locked, or a blow was given to or taken from one a moment ago. The
     /// pointer over a monster is no fight.
     /// </summary>
-    internal bool InFight(IWorldReadModel world) => _fight.Holds(world.LockedTargetNetworkId, world.RemoteEntities);
+    internal bool InFight(IWorldTerrainView terrain, IWorldCombatView combat) => _fight.Holds(combat.LockedTargetNetworkId, terrain.RemoteEntities);
 
     /// <summary>Gets the smoothed ghost-damage HP ratio (<c>[0..1]</c>) for a remote entity.</summary>
     public float GetEntityGhostRatio(ulong networkId, float currentHealth, float maxHealth)

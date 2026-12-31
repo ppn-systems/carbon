@@ -39,4 +39,5 @@ area under `World` does.
 - A project without a list has no pair and may not get one.
 - The guard does not see a ring of three or more areas, an attribute named in its short form, or a dependency that shows
   only through `var` or an extension method.
-- `Carbon.Desktop.Rendering` is held under `World` only: `World` as one area beside the others is not read there.
+- `Carbon.Desktop.Rendering` is read at both levels, as the application is: between the areas under `World`, and with
+  `World` as one area beside the others (prompt 428).
