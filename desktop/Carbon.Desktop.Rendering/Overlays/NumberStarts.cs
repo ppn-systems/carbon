@@ -3,8 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts;
 using Carbon.Desktop.Rendering.Overlays.Nameplates;
 using Carbon.Graphics.Batching.Common;
@@ -24,7 +24,9 @@ internal static class NumberStarts
     /// <summary>Places every number that has no place yet.</summary>
     /// <param name="frame">The frame.</param>
     /// <param name="names">The plates as placed this frame; <see langword="null"/> without plates.</param>
-    public static void Place(in OverlayFrame frame, NameplateLayout? names)
+    /// <param name="views">What a figure is read from.</param>
+    /// <param name="own">What the local player's own state is read from.</param>
+    public static void Place(in OverlayFrame frame, NameplateLayout? names, in FigureViews views, in HeroViews own)
     {
         CombatTextFeed feed = frame.Feedback.Texts;
         for (int i = 0; i < CombatTextFeed.Capacity; i++)
@@ -36,7 +38,7 @@ internal static class NumberStarts
             }
 
             if (text.Kind is CombatTextKind.Label or CombatTextKind.Xp ||
-                !TryFindFigure(in frame, in text, out Vector2 top, out float halfWidth, out float height))
+                !TryFindFigure(in frame, in views, in own, in text, out Vector2 top, out float halfWidth, out float height))
             {
                 feed.Place(i, text.Position, NumberStand.AsSent);
                 continue;
@@ -61,18 +63,23 @@ internal static class NumberStarts
 
     // The top of the figure a number is about, with its size, in world units.
     private static bool TryFindFigure(
-        in OverlayFrame frame, in FloatingCombatText text, out Vector2 top, out float halfWidth, out float height)
+        in OverlayFrame frame,
+        in FigureViews views,
+        in HeroViews own,
+        in FloatingCombatText text,
+        out Vector2 top,
+        out float halfWidth,
+        out float height)
     {
-        IWorldReadModel world = frame.World;
         if (text.OnHero)
         {
-            height = HeroOutline.LocalHeight(world, frame.Art);
-            top = HeroOutline.LocalFeet(world, frame.Art) - new Vector2(0f, height);
+            height = HeroOutline.LocalHeight(views, own, frame.Art);
+            top = HeroOutline.LocalFeet(views, own, frame.Art) - new Vector2(0f, height);
             halfWidth = HeroOutline.HalfWidth;
             return true;
         }
 
-        IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
+        IReadOnlyList<RemoteEntityView> remotes = views.Terrain.RemoteEntities;
         for (int i = 0; text.TargetNetworkId != 0UL && i < remotes.Count; i++)
         {
             RemoteEntityView r = remotes[i];
@@ -81,8 +88,8 @@ internal static class NumberStarts
                 continue;
             }
 
-            height = FigureCrown.Height(in r, frame.Art, world);
-            top = FigureCrown.Over(in r, frame.Art, world) + new Vector2(0f, FigureCrown.Clearance);
+            height = FigureCrown.Height(in r, frame.Art, views);
+            top = FigureCrown.Over(in r, frame.Art, views) + new Vector2(0f, FigureCrown.Clearance);
             halfWidth = MathF.Max(HeroOutline.HalfWidth, height * WidthShare);
             return true;
         }

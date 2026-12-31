@@ -57,7 +57,7 @@ public sealed class WholePixelTests
 
         for (int frame = 1; frame <= 3; frame++)
         {
-            layout.Layout(TestOverlay.Frame(world, feedback, camera, fonts, frame * 0.1f) with { Scale = scale });
+            layout.Layout(TestOverlay.Frame(feedback, camera, fonts, frame * 0.1f) with { Scale = scale }, world.Figures(), world.Own(), world.Roll());
         }
 
         int checkedPlates = 0;

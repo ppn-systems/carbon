@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World.Activities.Runs;
-using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts;
@@ -39,7 +38,7 @@ internal sealed class BossPhasePresenter(IVectorArtLibrary? art)
     private ArrivalFigure _figure;
 
     /// <summary>Watches the bosses in view and advances the one being shown.</summary>
-    public void Collect(IWorldReadModel world, IReadOnlyList<RemoteEntityView> remotes, ImpactPresenter impact, ImpactFeelOptions feel, bool low, float dt, SpectacleCells cells)
+    public void Collect(in FigureViews views, IReadOnlyList<RemoteEntityView> remotes, ImpactPresenter impact, ImpactFeelOptions feel, bool low, float dt, SpectacleCells cells)
     {
         _age += dt;
         _figure = default;
@@ -63,7 +62,7 @@ internal sealed class BossPhasePresenter(IVectorArtLibrary? art)
 
             if (boss.NetworkId == _shown && _age < RingSeconds)
             {
-                this.Show(world, in boss, feel, low, cells, rage);
+                this.Show(in views, in boss, feel, low, cells, rage);
             }
         }
     }
@@ -75,9 +74,9 @@ internal sealed class BossPhasePresenter(IVectorArtLibrary? art)
         return networkId == _shown && _figure.Frame.Opacity > 0f;
     }
 
-    private void Show(IWorldReadModel world, in RemoteEntityView boss, ImpactFeelOptions feel, bool low, SpectacleCells cells, bool rage)
+    private void Show(in FigureViews views, in RemoteEntityView boss, ImpactFeelOptions feel, bool low, SpectacleCells cells, bool rage)
     {
-        Vector2 ground = ActorFooting.Remote(world, in boss, art).Foot;
+        Vector2 ground = ActorFooting.Remote(views, in boss, art).Foot;
         float radius = MathF.Max(boss.Radius * 1.4f, 20f);
         float k = _age / RingSeconds;
         float out01 = 1f - ((1f - k) * (1f - k));

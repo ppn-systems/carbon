@@ -231,7 +231,8 @@ public sealed class FireLightTests
         for (int frame = 0; frame < 60; frame++)
         {
             float time = frame / 60f;
-            _ = capture.Draw(b => actors.DrawRemoteEntity(b, session, in session.RemoteEntities.ToArray()[0], impact, feel, others, time, plain: false, isNight: true));
+            _ = capture.Draw(b => actors.DrawRemoteEntity(
+                b, session.Figures(), session, in session.RemoteEntities.ToArray()[0], impact, others, new DrawMoment(feel, time, IsNight: true)));
             atmosphere.Update(1f / 60f);
             HeroLantern.Collect(own, Vector2.Zero, in profile, coreless: false, atmosphere.Frame(rich: true));
         }

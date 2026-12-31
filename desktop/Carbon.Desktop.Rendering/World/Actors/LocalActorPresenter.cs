@@ -6,7 +6,7 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Vitals;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Common.LightingAndWeather;
@@ -38,7 +38,7 @@ using Carbon.Simulation.World;
 namespace Carbon.Desktop.Rendering.World.Actors;
 
 /// <summary>Draws the local player: the figure, what it rides or wades in, and what surrounds it (SRP).</summary>
-internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator motion, JumpMotionTracker jumpMotion, JumpDustVfx jumpDust, MountChoreography mounts, BoatChoreography boats, ActContactEffects acts)
+internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator motion, JumpTrack jumps, MountChoreography mounts, BoatChoreography boats, ActContactEffects acts, BodySigns signs)
 {
     private const string DownedClip = "downed";
     internal const ulong LocalActorTrackKey = ulong.MaxValue;
@@ -54,45 +54,44 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
 
     public void Draw(
         GeometryBatch batch,
-        IWorldReadModel world,
+        in FigureViews views,
+        in HeroViews own,
+        ITravelSession travel,
         Entity entity,
         ImpactPresenter impact,
-        ImpactFeelOptions feel,
-        bool previewDowned,
-        bool plain,
-        float animTime,
-        BodySigns signs)
+        in DrawMoment moment)
     {
+        (ImpactFeelOptions feel, float animTime, bool plain, bool previewDowned) = (moment.Feel, moment.Time, moment.Plain, moment.Downed);
         // ADR-202 D11: who looks on has no body to show.
-        if (world.Death.IsLookingOn)
+        if (own.Combat.Death.IsLookingOn)
         {
-            SpectatorWisp.Draw(batch, world.LocalPlayerInterpolatedPosition, animTime, feel.ReduceMotion);
+            SpectatorWisp.Draw(batch, views.Terrain.LocalPlayerInterpolatedPosition, animTime, feel.ReduceMotion);
             return;
         }
 
-        if (!ActorFooting.TryLocal(world, entity, art, previewDowned, animTime, out ActorFooting footing))
+        if (!ActorFooting.TryLocal(views, own, entity, art, previewDowned, animTime, out ActorFooting footing))
         {
             return;
         }
 
-        WorldSimulation sim = world.Simulation;
-        Vector2 entityPos = world.LocalPlayerInterpolatedPosition;
-        bool isFlying = world.IsLocalPlayerFlying;
-        float jumpHeight = MathF.Max(0f, world.LocalPlayerJumpHeight);
+        WorldSimulation sim = views.Terrain.Simulation;
+        Vector2 entityPos = views.Terrain.LocalPlayerInterpolatedPosition;
+        bool isFlying = own.Combat.IsLocalPlayerFlying;
+        float jumpHeight = MathF.Max(0f, views.Terrain.LocalPlayerJumpHeight);
         float effectiveJumpHeight = footing.Jump;
         ref readonly Collider2D col = ref sim.Entities.GetCollider(entity);
         Vector2 velocity = sim.Entities.HasVelocity(entity) ? sim.Entities.GetVelocity(entity).Linear : Vector2.Zero;
-        float tileSize = world.ChunkWorld.TileSize;
+        float tileSize = views.Terrain.ChunkWorld.TileSize;
         Vector2 footPos = footing.Foot;
         Vector2 jumpOffset = new(0f, -effectiveJumpHeight);
         CompiledVectorRig? rig = null;
         CharacterPalette palette = CharacterPalette.Default;
-        bool hasRig = art is not null && CharacterLookResolver.TryResolve(art, world.Races.Current, world.LocalPlayerLook, out rig, out palette);
-        bool fallen = WorldActorRenderer.IsLocalFallen(world);
+        bool hasRig = art is not null && CharacterLookResolver.TryResolve(art, views.Profile.Races.Current, views.Profile.LocalPlayerLook, out rig, out palette);
+        bool fallen = WorldActorRenderer.IsLocalFallen(own);
         // ADR-206 D2: in a bed the figure is all there is to draw.
         if (footing.InBed && art is not null && hasRig && rig is not null)
         {
-            RestPicture rest = world.Needs.RestPicture;
+            RestPicture rest = own.Combat.Needs.RestPicture;
             SleeperPainter.Draw(batch, art, rig, palette, in rest, rest.Body + new Vector2(0f, col.Radius), tileSize, feel.ReduceMotion ? 0f : animTime);
             SleeperPainter.DrawSigns(batch, in rest, tileSize, animTime);
             this.Catch = null;
@@ -100,15 +99,15 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
         }
 
         WadingRenderer.Wade wade = footing.Wade;
-        ActorVisualEffectMask localVfx = WorldActorRenderer.ResolveLocalStatusVisuals(world).VisualEffects;
+        ActorVisualEffectMask localVfx = WorldActorRenderer.ResolveLocalStatusVisuals(own.Combat).VisualEffects;
         bool riding = footing.IsRiding;
-        ActionState action = ActorClipResolver.ShownAction(world.Pose.Action, impact);
+        ActionState action = ActorClipResolver.ShownAction(own.Combat.Pose.Action, impact);
         Vector2 facing = action.IsActive
             ? action.AimDirection
-            : (world.Pose.Facing.LengthSquared() > 1e-4f ? world.Pose.Facing : world.Pose.AimDirection);
+            : (own.Combat.Pose.Facing.LengthSquared() > 1e-4f ? own.Combat.Pose.Facing : own.Combat.Pose.AimDirection);
         // ADR-187 D5: a traveller preparing a journey turns to the viewer.
-        bool atOnce = action.IsActive || world.Pose.SwingTimer > 0f || world.Pose.HitFlashTimer > 0f;
-        Direction8 dir8 = world.Travel.Journey.Preparing ? Direction8.South : motion.Face(LocalActorTrackKey, facing, atOnce, feel.ReduceMotion, animTime);
+        bool atOnce = action.IsActive || own.Combat.Pose.SwingTimer > 0f || own.Combat.Pose.HitFlashTimer > 0f;
+        Direction8 dir8 = travel.Journey.Preparing ? Direction8.South : motion.Face(LocalActorTrackKey, facing, atOnce, feel.ReduceMotion, animTime);
         bool downed = previewDowned || fallen;
         bool moving = ActorGait.IsDrawnWalking(velocity);
         bool carried = riding || footing.Aboard || wade.State != SwimState.Walking;
@@ -118,19 +117,19 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
         }
 
         bool acting = !downed && action.IsActive && ActPicture.IsAct(action.Kind);
-        bool eating = !downed && world.Needs.EatProgress >= 0f;
+        bool eating = !downed && own.Combat.Needs.EatProgress >= 0f;
         bool consuming = !downed && action.IsActive && action.Kind is ActionAnimationKind.ConsumeItem or ActionAnimationKind.Drink;
-        string clip = downed ? DownedClip : ActorClipResolver.ResolveCharacterClip(rig, action, world.Pose.SwingTimer, moving);
-        ItemSlot activeItem = world.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount
-            ? world.GetInventorySlot(world.SelectedHotbarSlot)
+        string clip = downed ? DownedClip : ActorClipResolver.ResolveCharacterClip(rig, action, own.Combat.Pose.SwingTimer, moving);
+        ItemSlot activeItem = views.Inventory.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount
+            ? views.Inventory.GetInventorySlot(views.Inventory.SelectedHotbarSlot)
             : ItemSlot.Empty;
-        bool hasRod = CastDirector.HoldsRod(ActorMotion.HeldDefinition(world, activeItem.ItemId), downed, riding, footing.Aboard);
-        FishingView line = world.Fishing.View;
-        bool slipping = world.Fishing.Fight is { IsRunning: true, IsCovering: false };
+        bool hasRod = CastDirector.HoldsRod(ActorMotion.HeldDefinition(views.Inventory, activeItem.ItemId), downed, riding, footing.Aboard);
+        FishingView line = views.Terrain.Fishing.View;
+        bool slipping = views.Terrain.Fishing.Fight is { IsRunning: true, IsCovering: false };
         CastScene fishing = _fishing.Prepare(in line, entityPos, tileSize, hasRod, feel, animTime, slipping);
         CastBody body = CastBody.Of(in fishing, entityPos, moving);
         dir8 = body.Facing(dir8);
-        float swingTimer = world.Pose.SwingTimer;
+        float swingTimer = own.Combat.Pose.SwingTimer;
         if (body.Posed)
         {
             // The cast's own action is not a swing.
@@ -177,11 +176,11 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
 
         if (acting)
         {
-            clip = ActClips.Of(action.Kind, dir8, ActSpot.IsChest(world.ChunkWorld, entityPos, action.AimDirection), action.Mends) ?? clip;
+            clip = ActClips.Of(action.Kind, dir8, ActSpot.IsChest(views.Terrain.ChunkWorld, entityPos, action.AimDirection), action.Mends) ?? clip;
         }
 
         ActionState worked = acting ? action : default;
-        acts.Observe(LocalActorTrackKey, in worked, world, footPos, action.AimDirection, !plain && !feel.ReduceMotion);
+        acts.Observe(LocalActorTrackKey, in worked, views.Terrain, footPos, action.AimDirection, !plain && !feel.ReduceMotion);
 
         Vector2 stand = boat.Boat is not null ? boat.SailorFoot : footPos;
         bool suppressWade = isFlying || footing.ClearOfWater;
@@ -198,7 +197,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
         }
         else if (boat.Boat is not null)
         {
-            BoatPresenter.DrawBehind(batch, in boat, world.ChunkWorld);
+            BoatPresenter.DrawBehind(batch, in boat, views.Terrain.ChunkWorld);
         }
 
         if (mounted.Mount is null && !boat.ShowsHull && wade.IsWading && !suppressWade)
@@ -211,7 +210,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
             : action.IsActive
                 ? action.Progress
                 : (swingTimer > 0f ? 1f - Math.Clamp(swingTimer / 0.24f, 0f, 1f) : animTime);
-        float flash = feel.ScaleFlash(world.Pose.HitFlashTimer > 0f ? Math.Clamp(world.Pose.HitFlashTimer / HurtWindow.Seconds, 0f, 0.8f) : 0f);
+        float flash = feel.ScaleFlash(own.Combat.Pose.HitFlashTimer > 0f ? Math.Clamp(own.Combat.Pose.HitFlashTimer / HurtWindow.Seconds, 0f, 0.8f) : 0f);
 
         // The body commits toward the target in every facing (docs/art/combat-animation.md §3.3).
         Vector2 lean = action.IsActive ? ActorClipResolver.AttackLean(in action) : Vector2.Zero;
@@ -220,12 +219,12 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
         JumpVisualState jumpPose;
         if (isFlying)
         {
-            jumpMotion.ClearTrack(LocalActorTrackKey);
+            jumps.Motion.ClearTrack(LocalActorTrackKey);
             jumpPose = default;
         }
         else
         {
-            jumpPose = jumpMotion.Sample(
+            jumpPose = jumps.Motion.Sample(
                 LocalActorTrackKey,
                 jumpHeight,
                 animTime,
@@ -233,7 +232,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
                 col.Radius,
                 wade.IsWading,
                 suppressArmJump,
-                jumpDust);
+                jumps.Dust);
             if (riding)
             {
                 jumpPose = default; // the saddle holds a rider still
@@ -241,7 +240,7 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
         }
 
         // ADR-187 D5: a traveller stands still with their arms raised while the journey is prepared.
-        if (world.Travel.Journey.Preparing && !isNorm && !riding && !footing.Aboard && JourneyPose.Fits(rig))
+        if (travel.Journey.Preparing && !isNorm && !riding && !footing.Aboard && JourneyPose.Fits(rig))
         {
             (clip, eval) = (JourneyPose.Clip, JourneyPose.At(animTime, feel.ReduceMotion));
             isNorm = true;
@@ -270,10 +269,10 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
 
             if (acting)
             {
-                (equipped, shownId) = ActTool.Of(art, world.Items.Rules, action.Kind, shownId, ActorMotion.BagBuildTool(world), VectorRigRenderer.IsMirrored(dir8));
+                (equipped, shownId) = ActTool.Of(art, views.Inventory.Items.Rules, action.Kind, shownId, ActorMotion.BagBuildTool(views.Inventory), VectorRigRenderer.IsMirrored(dir8));
             }
 
-            VisualEquipmentLoadout loadout = WornLoadout.Of(world, (ushort)shownId, activeItem.UpgradeLevel, world.Items.Rules.Enchantments.GetGlow(activeItem.Enchantments).Pack());
+            VisualEquipmentLoadout loadout = WornLoadout.Of(views.Inventory, (ushort)shownId, activeItem.UpgradeLevel, views.Inventory.Items.Rules.Enchantments.GetGlow(activeItem.Enchantments).Pack());
             if (acting)
             {
                 loadout = ActTool.Holding(loadout, shownId);
@@ -291,15 +290,15 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
                 Flying = isFlying,
                 Down = downed,
                 Held = body.Pose.Clip,
-                Blow = CapeBlow.Radians(world.ChunkWorld, footPos, motion.Wind, wade.IsWading),
+                Blow = CapeBlow.Radians(views.Terrain.ChunkWorld, footPos, motion.Wind, wade.IsWading),
                 Mirrored = VectorRigRenderer.IsMirrored(dir8),
-                HitFlash = world.Pose.HitFlashTimer,
+                HitFlash = own.Combat.Pose.HitFlashTimer,
                 BlowShare = impact.BlowShareOnHero,
                 LegsClip = legs,
                 LegsTime = legsTime,
                 Upright = acting && feel.ReduceMotion,
             });
-            ActorMotion.DrawBehindFigure(batch, entityPos, world.Pose.Action);
+            ActorMotion.DrawBehindFigure(batch, entityPos, own.Combat.Pose.Action);
             float glyphTime = feel.ReduceMotion || plain ? 0f : animTime;
             SignLevels levels = signs.Of(LocalActorTrackKey, localVfx);
             if (!downed)
@@ -364,14 +363,14 @@ internal sealed class LocalActorPresenter(IVectorArtLibrary? art, FigureAnimator
 
         if (eating || consuming)
         {
-            ActorFeedbackRenderer.DrawEatFeedback(batch, stand + jumpOffset, dir8, world.Needs.EatProgress, animTime);
+            ActorFeedbackRenderer.DrawEatFeedback(batch, stand + jumpOffset, dir8, own.Combat.Needs.EatProgress, animTime);
         }
 
-        BoatPresenter.DrawFront(batch, in boat, world.ChunkWorld);
+        BoatPresenter.DrawFront(batch, in boat, views.Terrain.ChunkWorld);
         MountPresenter.DrawFront(batch, in mounted);
         // What is held up sinks with a wader and rises with a jump.
         Vector2 standing = entityPos + jumpOffset + new Vector2(0f, suppressWade ? 0f : wade.Sink);
-        FishingPresenter.Draw(batch, art, in fishing, rodTip, standing, ItemRarities.Of(world.Items.Rules, fishing.ItemId));
+        FishingPresenter.Draw(batch, art, in fishing, rodTip, standing, ItemRarities.Of(views.Inventory.Items.Rules, fishing.ItemId));
         FishingPresenter.DrawBiteMark(batch, in fishing, standing);
         this.Catch = CatchCard.Of(in fishing, standing) is { } card ? card with { IsPerfect = line.IsPerfect, Grams = line.Grams, IsRecord = line.IsRecord } : null;
     }

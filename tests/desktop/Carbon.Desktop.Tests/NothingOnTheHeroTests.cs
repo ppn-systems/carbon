@@ -62,7 +62,7 @@ public sealed class NothingOnTheHeroTests
 
         OverlayLayout layout = LayOut(world, out CameraRig2D camera, frames: 40);
 
-        RectangleF box = HeroOutline.LocalBox(world, HeroArt.Library);
+        RectangleF box = HeroOutline.LocalBox(world.Figures(), world.Own(), HeroArt.Library);
         Vector2 top = camera.Camera.WorldToScreen(new Vector2(box.X, box.Y));
         Vector2 chest = camera.Camera.WorldToScreen(new Vector2(box.X + box.Width, box.Y + (box.Height * 0.66f)));
         RectangleF head = new(top.X, top.Y, chest.X - top.X, chest.Y - top.Y);
@@ -96,16 +96,16 @@ public sealed class NothingOnTheHeroTests
             ? new CombatFeedbackEvent(at, 7f, false, false, IsLocalVictim: true)
             : new CombatFeedbackEvent(foe, 7f, false, false, TargetNetworkId: 7UL);
         tracker.Texts.Add(in blow, ColorRgba.White);
-        NumberStarts.Place(TestOverlay.Frame(world, tracker, camera, fonts) with { Art = HeroArt.Library }, names: null);
+        NumberStarts.Place(TestOverlay.Frame(tracker, camera, fonts) with { Art = HeroArt.Library }, names: null, world.Figures(), world.Own());
 
         RectangleF number = CombatTextRenderer.BoxOf(
             in tracker.Texts.FromOldest(CombatTextFeed.Capacity - 1), font, camera, OverlayScale.One, reduceMotion: true);
 
         RectangleF figure = hero
-            ? HeroOutline.LocalBox(world, HeroArt.Library)
+            ? HeroOutline.LocalBox(world.Figures(), world.Own(), HeroArt.Library)
             : new RectangleF(
-                foe.X - HeroOutline.HalfWidth, foe.Y + radius - FigureCrown.Height(world.Entities[0], HeroArt.Library, world),
-                HeroOutline.HalfWidth * 2f, FigureCrown.Height(world.Entities[0], HeroArt.Library, world));
+                foe.X - HeroOutline.HalfWidth, foe.Y + radius - FigureCrown.Height(world.Entities[0], HeroArt.Library, world.Figures()),
+                HeroOutline.HalfWidth * 2f, FigureCrown.Height(world.Entities[0], HeroArt.Library, world.Figures()));
         Vector2 min = camera.Camera.WorldToScreen(new Vector2(figure.X, figure.Y));
         Vector2 max = camera.Camera.WorldToScreen(new Vector2(figure.X + figure.Width, figure.Y + figure.Height));
         (number.X >= max.X - 1f || number.X + number.Width <= min.X + 1f).Should().BeTrue($"{number} beside {min}..{max}");
@@ -133,7 +133,7 @@ public sealed class NothingOnTheHeroTests
             {
                 time += 0.1f;
                 feedback.Update(world, world, world.Events, 0.1f, time, null);
-                layout.Layout(TestOverlay.Frame(world, feedback, camera, fonts, time) with { Art = HeroArt.Library, RealmTitles = true });
+                layout.Layout(TestOverlay.Frame(feedback, camera, fonts, time) with { Art = HeroArt.Library, RealmTitles = true }, world.Figures(), world.Own(), world.Roll());
             }
 
             return layout.Plates.ToArray().Where(static p => p.Id == ulong.MaxValue).Select(static p => p.Alpha).FirstOrDefault();
@@ -172,14 +172,14 @@ public sealed class NothingOnTheHeroTests
         CombatFeedbackTracker feedback = new();
         feedback.Update(world, world, world.Events, 0.1f, 0f, foe);
         OverlayLayout layout = new(new LootLabelLayout(new LootDropTracker()));
-        OverlayFrame frame = TestOverlay.Frame(world, feedback, camera, fonts) with
+        OverlayFrame frame = TestOverlay.Frame(feedback, camera, fonts) with
         {
             Art = HeroArt.Library,
             RealmTitles = true,
             Scale = new OverlayScale(2f),
         };
 
-        layout.Layout(in frame);
+        layout.Layout(in frame, world.Figures(), world.Own(), world.Roll());
 
         float heroX = camera.Camera.WorldToScreen(hero).X;
         float foeX = camera.Camera.WorldToScreen(foe).X;
@@ -187,7 +187,7 @@ public sealed class NothingOnTheHeroTests
         RectangleF target = layout.Names.PlateBoxOf(7UL);
         (own.X + (own.Width * 0.5f)).Should().BeApproximately(heroX, 1.5f, $"the hero's name {own} is over their head");
         (target.X + (target.Width * 0.5f)).Should().BeApproximately(foeX, 1.5f, $"the target's name {target} is over its head");
-        RectangleF body = frame.OnScreen(HeroOutline.LocalBox(world, HeroArt.Library));
+        RectangleF body = frame.OnScreen(HeroOutline.LocalBox(world.Figures(), world.Own(), HeroArt.Library));
         (own.Y + own.Height).Should().BeInRange(body.Y - 10f, body.Y - 8f, $"the hero's name {own} sits just over {body}");
         RectangleF head = layout.Names.TargetHead;
         (target.Y + target.Height).Should().BeInRange(head.Y - 10f, head.Y - 8f, $"the target's name {target} sits just over {head}");
@@ -213,7 +213,7 @@ public sealed class NothingOnTheHeroTests
         {
             time += seconds;
             feedback.Update(world, world, world.Events, seconds, time, pointer);
-            layout.Layout(TestOverlay.Frame(world, feedback, camera, fonts, time) with { Art = HeroArt.Library });
+            layout.Layout(TestOverlay.Frame(feedback, camera, fonts, time) with { Art = HeroArt.Library }, world.Figures(), world.Own(), world.Roll());
         }
 
         for (int i = 0; i < 4; i++)
@@ -256,11 +256,11 @@ public sealed class NothingOnTheHeroTests
         CombatFeedbackTracker feedback = new();
         feedback.Update(world, world, world.Events, 0.1f, 0f, foe);
         OverlayLayout layout = new(new LootLabelLayout(new LootDropTracker()));
-        OverlayFrame frame = TestOverlay.Frame(world, feedback, camera, fonts) with { Art = HeroArt.Library };
-        layout.Layout(in frame);
+        OverlayFrame frame = TestOverlay.Frame(feedback, camera, fonts) with { Art = HeroArt.Library };
+        layout.Layout(in frame, world.Figures(), world.Own(), world.Roll());
         CombatFeedbackEvent blow = new(foe, 41f, IsCritical: true, IsHeal: false, TargetNetworkId: 7UL);
         feedback.Texts.Add(in blow, ColorRgba.White);
-        NumberStarts.Place(in frame, layout.Names);
+        NumberStarts.Place(in frame, layout.Names, world.Figures(), world.Own());
         RectangleF plate = layout.Names.PlateBoxOf(7UL);
 
         for (int step = 0; step < 4; step++)
@@ -395,7 +395,7 @@ public sealed class NothingOnTheHeroTests
         OverlayLayout layout = LayOut(world, out CameraRig2D camera, frames: 40);
         using GameFontSet fonts = new(font);
         OverlayLayout labels = new(new LootLabelLayout(new LootDropTracker()));
-        labels.Layout(TestOverlay.Frame(world, new CombatFeedbackTracker(), camera, fonts) with { Art = HeroArt.Library });
+        labels.Layout(TestOverlay.Frame(new CombatFeedbackTracker(), camera, fonts) with { Art = HeroArt.Library }, world.Figures(), world.Own(), world.Roll());
         RectangleF text = drop ? labels.TextBoxOf(6UL) : layout.TextBoxOf(6UL);
         text.Width.Should().BeGreaterThan(0f);
         float textTop = text.Y;
@@ -482,7 +482,7 @@ public sealed class NothingOnTheHeroTests
         CombatFeedbackEvent bleed = poison with { Amount = 3f, StatusEffectId = 2, StatusEffectLevel = 3 };
         CameraRig2D camera = new(new Camera2D(1280, 720), false);
         camera.SnapTo(hero);
-        RectangleF body = HeroOutline.LocalBox(world, HeroArt.Library);
+        RectangleF body = HeroOutline.LocalBox(world.Figures(), world.Own(), HeroArt.Library);
         Vector2 top = camera.Camera.WorldToScreen(new Vector2(body.X, body.Y));
         Vector2 chest = camera.Camera.WorldToScreen(new Vector2(body.X + body.Width, body.Y + (body.Height * 0.66f)));
         RectangleF head = new(top.X, top.Y, chest.X - top.X, chest.Y - top.Y);
@@ -493,7 +493,7 @@ public sealed class NothingOnTheHeroTests
         tracker.Texts.Update(0.05f);
         tracker.Texts.Add(in bleed, ColorRgba.White);
         CombatTextFeed feed = tracker.Texts;
-        NumberStarts.Place(TestOverlay.Frame(world, tracker, camera, fonts) with { Art = HeroArt.Library }, names: null);
+        NumberStarts.Place(TestOverlay.Frame(tracker, camera, fonts) with { Art = HeroArt.Library }, names: null, world.Figures(), world.Own());
 
         for (int step = 0; step < 8; step++)
         {
@@ -576,7 +576,8 @@ public sealed class NothingOnTheHeroTests
         using GameFontSet fonts = new(font);
         LootLabelLayout names = new(new LootDropTracker());
         new OverlayLayout(names).Layout(
-            TestOverlay.Frame(world, new CombatFeedbackTracker(), new CameraRig2D(new Camera2D(1280, 720), false), fonts) with { Art = HeroArt.Library });
+            TestOverlay.Frame(new CombatFeedbackTracker(), new CameraRig2D(new Camera2D(1280, 720), false), fonts) with { Art = HeroArt.Library },
+            world.Figures(), world.Own(), world.Roll());
         names.Lines.Length.Should().Be(1);
 
         world.Entities.Clear(); // picked up between the layout and the draw calls
@@ -705,7 +706,7 @@ public sealed class NothingOnTheHeroTests
         OverlayLayout layout = new(new LootLabelLayout(new LootDropTracker()));
         for (int frame = 1; frame <= frames; frame++)
         {
-            layout.Layout(TestOverlay.Frame(world, feedback, camera, fonts, frame * Frame) with { Art = HeroArt.Library, RealmTitles = true });
+            layout.Layout(TestOverlay.Frame(feedback, camera, fonts, frame * Frame) with { Art = HeroArt.Library, RealmTitles = true }, world.Figures(), world.Own(), world.Roll());
         }
 
         return layout;

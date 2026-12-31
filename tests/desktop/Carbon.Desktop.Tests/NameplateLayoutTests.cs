@@ -135,7 +135,7 @@ public sealed class NameplateLayoutTests
         // A second frame, past the 150 ms fade.
         for (int frame = 1; frame <= 3; frame++)
         {
-            layout.Layout(TestOverlay.Frame(world, feedback, camera, fonts, frame * 0.1f));
+            layout.Layout(TestOverlay.Frame(feedback, camera, fonts, frame * 0.1f), world.Figures(), world.Own(), world.Roll());
         }
 
         return layout.Plates.ToArray();

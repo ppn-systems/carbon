@@ -112,7 +112,7 @@ public sealed class DyingMonsterPresentationTests
     {
         Scene scene = new();
         scene.Position = scene.FindWater();
-        WadingRenderer.Wade alive = ActorFooting.Remote(scene.World, scene.Monster, s_art).Wade;
+        WadingRenderer.Wade alive = ActorFooting.Remote(scene.World.Figures(), scene.Monster, s_art).Wade;
 
         scene.Die(0f);
         scene.Die(0.3f);
@@ -200,7 +200,7 @@ public sealed class DyingMonsterPresentationTests
         {
             _dying.Clear();
             _dying.Add(new DyingMonsterView(this.Monster, elapsed));
-            this.Presenter.Collect(_model, this.Impact, this.Feel, low: false, animTime: elapsed);
+            this.Presenter.Collect(_model, _model.Figures(), _model, this.Impact, new DrawMoment(this.Feel, elapsed));
             return this.Presenter.FrameOf(0);
         }
 

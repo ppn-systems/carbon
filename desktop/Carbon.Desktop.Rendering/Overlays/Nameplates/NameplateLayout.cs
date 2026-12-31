@@ -5,8 +5,8 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Overlays.Plates;
 using Carbon.Desktop.Rendering.World.Actors;
@@ -42,28 +42,33 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
     /// <summary>Gets the head of the target as <see cref="Ask"/> saw it; empty without a target.</summary>
     public RectangleF TargetHead => _targetHead;
 
+    // What the pass now being laid out is drawn from; taken again with every call.
+    private FigureViews _views;
+    private HeroViews _own;
+    private PlateRoll _roll;
+
     /// <summary>Chooses and sizes every plate of this frame and asks for its place.</summary>
-    public void Ask(in OverlayFrame frame, float dt)
+    public void Ask(in OverlayFrame frame, in FigureViews views, in HeroViews own, in PlateRoll roll, float dt)
     {
+        (_views, _own, _roll) = (views, own, roll);
         _targetHead = default;
         _count = 0;
 
-        IWorldReadModel world = frame.World;
-        ulong target = frame.Feedback.TryResolveTargetEntity(world, world, frame.Feedback.AimedWorldPosition, out RemoteEntityView current, out _)
+        ulong target = frame.Feedback.TryResolveTargetEntity(_own.Combat, _views.Terrain, frame.Feedback.AimedWorldPosition, out RemoteEntityView current, out _)
             ? current.NetworkId
             : 0UL;
-        ulong hovered = CombatFeedbackTracker.TryResolveHovered(world, frame.Feedback.AimedWorldPosition, out RemoteEntityView aimed)
+        ulong hovered = CombatFeedbackTracker.TryResolveHovered(_views.Terrain, frame.Feedback.AimedWorldPosition, out RemoteEntityView aimed)
             ? aimed.NetworkId
             : 0UL;
         ulong primary = target != 0UL ? target : hovered;
 
         // ADR-202: where a life ends, no name crosses what is said of it.
-        if (world.Death.View is { IsFinal: true })
+        if (_own.Combat.Death.View is { IsFinal: true })
         {
             return;
         }
 
-        IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
+        IReadOnlyList<RemoteEntityView> remotes = _views.Terrain.RemoteEntities;
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView r = remotes[i];
@@ -75,7 +80,7 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
             this.Consider(in r, in frame, primary, r.NetworkId == target || r.NetworkId == hovered, dt);
         }
 
-        if (frame.RealmTitles && world.LocalPlayerHealth > 0f && !string.IsNullOrWhiteSpace(world.ActiveCharacterName))
+        if (frame.RealmTitles && _own.Combat.LocalPlayerHealth > 0f && !string.IsNullOrWhiteSpace(_views.Profile.ActiveCharacterName))
         {
             this.LayoutHero(in frame);
         }
@@ -98,13 +103,12 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
     // Asks for a place for one actor, if it has a plate at all.
     private void Consider(in RemoteEntityView r, in OverlayFrame frame, ulong primary, bool isTarget, float dt)
     {
-        IWorldReadModel world = frame.World;
-        float distSq = Vector2.DistanceSquared(world.LocalPlayerInterpolatedPosition, r.Position);
+        float distSq = Vector2.DistanceSquared(_views.Terrain.LocalPlayerInterpolatedPosition, r.Position);
         this.ShowFace(in r, in frame);
         bool attacking = r.Kind == EntityKind.Monster && _memories.Attacking(r.NetworkId, r.AttackAnimRemaining > 0f, dt);
-        bool goal = r.Kind == EntityKind.Npc && world.Quests.IsGoalNpc(r.ArchetypeId);
-        bool smith = r.Kind == EntityKind.Npc && (world.GetNpcCapabilities(r.ArchetypeId) & NpcCapabilities.ForgeArtisan) != 0 &&
-            world.ChunkWorld.Hand.ReachesPoint(world.LocalPlayerInterpolatedPosition, r.Position, InteractionReach.TalkPx);
+        bool goal = r.Kind == EntityKind.Npc && _roll.Quests.IsGoalNpc(r.ArchetypeId);
+        bool smith = r.Kind == EntityKind.Npc && (_roll.Npcs.GetNpcCapabilities(r.ArchetypeId) & NpcCapabilities.ForgeArtisan) != 0 &&
+            _views.Terrain.ChunkWorld.Hand.ReachesPoint(_views.Terrain.LocalPlayerInterpolatedPosition, r.Position, InteractionReach.TalkPx);
         PlateSubject subject = new(r.Kind, r.Rank, distSq, isTarget, PlateRule.IsHurt(in r), attacking, goal, smith);
         PlateContent shows = PlateRule.For(in subject);
         // A newcomer gets its plate once it is there (ADR-134).
@@ -118,8 +122,8 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
         // It fades with what it said last.
         shows = _memories.Said(r.NetworkId, in shows, wanted);
 
-        Vector2 crownWorld = FigureCrown.Over(in r, frame.Art, world);
-        crownWorld.Y = MathF.Min(crownWorld.Y, FigureCrown.AboveCatch(world, frame.Art, in r, frame.Feel.ReduceMotion));
+        Vector2 crownWorld = FigureCrown.Over(in r, frame.Art, _views);
+        crownWorld.Y = MathF.Min(crownWorld.Y, FigureCrown.AboveCatch(_views, frame.Art, in r, frame.Feel.ReduceMotion));
         Vector2 head = frame.Camera.Camera.WorldToScreen(in crownWorld);
         if (head.X < -90f || head.X > frame.Width + 90f || head.Y < -70f || head.Y > frame.Height + 70f)
         {
@@ -143,8 +147,8 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
             Bottom = bottom,
             Attacking = r.AttackAnimRemaining > 0f,
         };
-        _writer.Write(ref plate, in r, in frame);
-        if (BoatAboard.Is(world, in r))
+        _writer.Write(ref plate, in r, in frame, _own.Combat, in _roll);
+        if (BoatAboard.Is(_views.Terrain, _views.Inventory, in r))
         {
             plate.Sail = PlateClearance.Sail(in frame, r.EquippedWeaponId, ActorClipResolver.Facing(in r), r.Position);
         }
@@ -166,24 +170,23 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
     {
         if (r.Kind is EntityKind.Player or EntityKind.Npc || (r.Kind == EntityKind.Monster && r.Rank >= MonsterRank.Elite))
         {
-            _placement.AddFace(r.NetworkId, PlateClearance.HeadUnder(in frame, FigureCrown.Over(in r, frame.Art, frame.World)));
+            _placement.AddFace(r.NetworkId, PlateClearance.HeadUnder(in frame, FigureCrown.Over(in r, frame.Art, _views)));
         }
     }
 
     private void LayoutHero(in OverlayFrame frame)
     {
-        IWorldReadModel world = frame.World;
-        if (world.Death.IsLookingOn)
+        if (_own.Combat.Death.IsLookingOn)
         {
             // ADR-202 D11: a light in the air has no name to show.
             return;
         }
 
-        Vector2 feet = HeroOutline.LocalFeet(world, frame.Art);
-        Vector2 crown = new(feet.X, feet.Y - HeroOutline.LocalHeight(world, frame.Art) - FigureCrown.Clearance);
-        if (world.Needs.RestPicture.InBed)
+        Vector2 feet = HeroOutline.LocalFeet(_views, _own, frame.Art);
+        Vector2 crown = new(feet.X, feet.Y - HeroOutline.LocalHeight(_views, _own, frame.Art) - FigureCrown.Clearance);
+        if (_own.Combat.Needs.RestPicture.InBed)
         {
-            crown = world.Needs.RestPicture.Over(crown, world.ChunkWorld.TileSize, FigureCrown.Clearance);
+            crown = _own.Combat.Needs.RestPicture.Over(crown, _views.Terrain.ChunkWorld.TileSize, FigureCrown.Clearance);
         }
 
         Vector2 head = frame.Camera.Camera.WorldToScreen(in crown);
@@ -192,14 +195,14 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
             return;
         }
 
-        bool wanted = PlateRule.ShowsHero(frame.InFight);
+        bool wanted = PlateRule.ShowsHero(frame.Feedback.InFight(_views.Terrain, _own.Combat));
         if (!wanted && _memories.AlphaOf(LocalPlateId) <= 0f)
         {
             // Gone, it takes no room: numbers and the prompt stand where it was.
             return;
         }
 
-        RectangleF body = frame.OnScreen(HeroOutline.LocalBox(world, frame.Art));
+        RectangleF body = frame.OnScreen(HeroOutline.LocalBox(_views, _own, frame.Art));
         NameplatePlate plate = new()
         {
             Id = LocalPlateId,
@@ -208,10 +211,10 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
             CentreX = MathF.Floor(head.X),
             Bottom = PlateClearance.Above(MathF.Floor(head.Y), in body, frame.Scale),
         };
-        _writer.WriteHero(ref plate, in frame);
-        if (BoatAboard.IsLocal(world))
+        _writer.WriteHero(ref plate, in frame, _own.Combat, _views.Profile, _roll.Achievements);
+        if (BoatAboard.IsLocal(_views, _own))
         {
-            plate.Sail = PlateClearance.Sail(in frame, HeroOutline.HeldItemId(world), world.Pose.Facing, world.LocalPlayerInterpolatedPosition);
+            plate.Sail = PlateClearance.Sail(in frame, HeroOutline.HeldItemId(_views.Inventory), _own.Combat.Pose.Facing, _views.Terrain.LocalPlayerInterpolatedPosition);
         }
 
         PlatePriority priority = plate.Wanted ? PlatePriority.Near : PlatePriority.Leaving;

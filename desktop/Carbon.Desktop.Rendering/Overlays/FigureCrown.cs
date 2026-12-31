@@ -4,8 +4,9 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.World.Views;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Actors.Mounts;
 using Carbon.Desktop.Rendering.World.Actors.Poses;
@@ -33,10 +34,10 @@ internal static class FigureCrown
     /// <summary>
     /// Gets the height the figure is drawn with: its rig's, at its rank and pet scale, and the hat of a festival on it.
     /// </summary>
-    public static float Height(in RemoteEntityView remote, IVectorArtLibrary? art, IWorldReadModel world) =>
-        FestivalHat.Top(RigHeight(in remote, art, world), FestivalHat.WornBy(world.Season, in remote));
+    public static float Height(in RemoteEntityView remote, IVectorArtLibrary? art, in FigureViews views) =>
+        FestivalHat.Top(RigHeight(in remote, art, views.Profile), FestivalHat.WornBy(views.Season, in remote));
 
-    private static float RigHeight(in RemoteEntityView remote, IVectorArtLibrary? art, IWorldReadModel world)
+    private static float RigHeight(in RemoteEntityView remote, IVectorArtLibrary? art, ICharacterProfile profile)
     {
         if (art is not null)
         {
@@ -51,7 +52,7 @@ internal static class FigureCrown
             }
 
             if (remote.Kind == EntityKind.Player &&
-                CharacterLookResolver.TryResolve(art, world.Races.Current, remote.Look, out CompiledVectorRig? person, out _) && person is not null)
+                CharacterLookResolver.TryResolve(art, profile.Races.Current, remote.Look, out CompiledVectorRig? person, out _) && person is not null)
             {
                 return HeroOutline.Height(art, person, remote.EquippedHeadId);
             }
@@ -67,34 +68,34 @@ internal static class FigureCrown
     /// Gets the point above a figure's head that its health bar, name and title hang from: raised by the saddle when it
     /// rides, and moved with the deck of a boat.
     /// </summary>
-    public static Vector2 Over(in RemoteEntityView remote, IVectorArtLibrary? art, IWorldReadModel world)
+    public static Vector2 Over(in RemoteEntityView remote, IVectorArtLibrary? art, in FigureViews views)
     {
         // A dead player lies on the ground, not in the saddle.
         float lift = remote.Kind == EntityKind.Player && (remote.MaxHealth <= 0f || remote.CurrentHealth > 0f) &&
-            MountRiding.ArtUnder(art, world, world, remote.EquippedWeaponId, remote.VisualEffects, remote.Position) is { } mount
+            MountRiding.ArtUnder(art, views.Terrain, views.Inventory, remote.EquippedWeaponId, remote.VisualEffects, remote.Position) is { } mount
                 ? RiderSeat.Lift(mount)
                 : 0f;
-        Vector2 sailing = BoatAboard.Is(world, in remote) && BoatAboard.ArtOf(art, remote.EquippedWeaponId) is { } boat
+        Vector2 sailing = BoatAboard.Is(views.Terrain, views.Inventory, in remote) && BoatAboard.ArtOf(art, remote.EquippedWeaponId) is { } boat
             ? BoatSeat.Of(boat, DirectionExtensions.FromVector(ActorClipResolver.Facing(in remote), Direction8.South))
             : Vector2.Zero;
-        Vector2 crown = new Vector2(remote.Position.X, FootY(in remote) - Height(in remote, art, world) - lift - Clearance) + sailing;
+        Vector2 crown = new Vector2(remote.Position.X, FootY(in remote) - Height(in remote, art, views) - lift - Clearance) + sailing;
         // ADR-206 D5: the plate of a sleeper hangs over the bed.
-        return remote.Rest.InBed ? remote.Rest.Over(crown, world.ChunkWorld.TileSize, Clearance) : crown;
+        return remote.Rest.InBed ? remote.Rest.Over(crown, views.Terrain.ChunkWorld.TileSize, Clearance) : crown;
     }
 
     /// <summary>
     /// Where a plate must stay so as not to cover the fish an angler holds up, jumping or not; no limit without one
     /// (ADR-153 D10).
     /// </summary>
-    public static float AboveCatch(IWorldReadModel world, IVectorArtLibrary? art, in RemoteEntityView remote, bool reduceMotion)
+    public static float AboveCatch(in FigureViews views, IVectorArtLibrary? art, in RemoteEntityView remote, bool reduceMotion)
     {
         if (remote.Cast.Cast != SeenCast.Landed)
         {
             return float.PositiveInfinity;
         }
 
-        ActorFooting footing = ActorFooting.Remote(world, in remote, art);
-        return SeenAngler.HoldsUpCatch(world, in remote, in footing, reduceMotion)
+        ActorFooting footing = ActorFooting.Remote(views, in remote, art);
+        return SeenAngler.HoldsUpCatch(views.Inventory, in remote, in footing, reduceMotion)
             ? remote.Position.Y - footing.Jump - FishingCatchPainter.HeldTop(remote.Cast.Size) - Clearance
             : float.PositiveInfinity;
     }

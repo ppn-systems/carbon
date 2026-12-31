@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
-using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Common.LightingAndWeather;
@@ -20,8 +19,6 @@ namespace Carbon.Desktop.Rendering.Overlays;
 /// <summary>What one frame hands to everything that floats over the world.</summary>
 internal readonly record struct OverlayFrame
 {
-    public required IWorldReadModel World { get; init; }
-
     public IVectorArtLibrary? Art { get; init; }
 
     public required CombatFeedbackTracker Feedback { get; init; }
@@ -47,9 +44,6 @@ internal readonly record struct OverlayFrame
 
     /// <summary>Gets the lights of the frame, which a plate is bright by.</summary>
     public List<PointLight>? Lights { get; init; }
-
-    /// <summary>Gets whether the hero is in a fight, when nothing stands over them.</summary>
-    public bool InFight => this.Feedback.InFight(this.World, this.World);
 
     public bool RealmTitles { get; init; }
 

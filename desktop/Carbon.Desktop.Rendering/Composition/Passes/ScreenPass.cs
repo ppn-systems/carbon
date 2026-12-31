@@ -3,6 +3,8 @@
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.Overlays.LootAndFishing;
@@ -34,7 +36,7 @@ internal sealed class ScreenPass(
     private readonly FishFightRenderer _fight = new();
 
     public void Draw(
-        in WorldFrame frame, GeometryBatch batch, SpriteBatch? sprites, in OverlayText text, List<PointLight> lights)
+        in WorldFrame frame, GeometryBatch batch, SpriteBatch? sprites, in OverlayText text, List<PointLight> lights, IWorldReadModel world)
     {
         BitmapFont? font = text.Fonts?.Ui;
         if (sprites is null || font is null)
@@ -44,6 +46,9 @@ internal sealed class ScreenPass(
 
         HousesInView? maskHouses = frame.Camera.InteriorBlend > 0.5f ? bound.Houses?.InView : null;
         int activeBuilding = maskHouses is not null ? bound.Houses!.Place.ActiveOrFading : -1;
+        FigureViews views = new(world, world, world, world.Season);
+        HeroViews own = new(world, world.Rift);
+        PlateRoll roll = new(world.Quests, world, world.Achievements, world);
         Matrix4x4 screen = ScreenProjection.TopLeft(frame.Width, frame.Height);
         // Text is written in layout units, so that a font baked at the UI scale lands texel on pixel.
         OverlayScale scale = new(text.UiScale);
@@ -56,15 +61,15 @@ internal sealed class ScreenPass(
         {
             Matrix4x4 viewProj = frame.ViewProj;
             sky.Ground.LanternGlass.Draw(
-                batch, in viewProj, frame.Width, frame.Height, HeroOutline.LocalBox(frame.World, art.Library), CollectionsMarshal.AsSpan(figures.Remotes));
+                batch, in viewProj, frame.Width, frame.Height, HeroOutline.LocalBox(views, own, art.Library), CollectionsMarshal.AsSpan(figures.Remotes));
         }
 
-        RectangleF kept = _catch.Layout(art.Actors.LocalCatch, frame.World, frame.Camera, font, scale, frame.Feel.ReduceMotion);
+        RectangleF kept = _catch.Layout(art.Actors.LocalCatch, world, frame.Camera, font, scale, frame.Feel.ReduceMotion);
         OverlayFrame over = overlays.FrameOf(in frame, in text, lights, (maskHouses, activeBuilding), kept);
-        _bait.Layout(frame.World, frame.World, frame.Camera, font, scale);
+        _bait.Layout(world, world, frame.Camera, font, scale);
         _fight.Layout(
-            frame.World, frame.Camera, font, scale, frame.Width, frame.Height, new FightMoment(frame.Time, frame.Dt, frame.Feel, frame.Plain));
-        overlays.DrawGeometry(batch, in over, props.Damaged);
+            world, frame.Camera, font, scale, frame.Width, frame.Height, new FightMoment(frame.Time, frame.Dt, frame.Feel, frame.Plain));
+        overlays.DrawGeometry(batch, in over, props.Damaged, in views, in own, in roll);
         _catch.DrawGeometry(batch);
         _bait.DrawGeometry(batch, art.Library);
         aim.DrawBars(in frame, batch, scale);
@@ -72,7 +77,7 @@ internal sealed class ScreenPass(
         batch.End();
 
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: units);
-        overlays.DrawText(sprites, in over);
+        overlays.DrawText(sprites, in over, world);
         _catch.DrawText(sprites, font);
         _bait.DrawText(sprites, font);
         aim.DrawText(in frame, sprites, font, scale);

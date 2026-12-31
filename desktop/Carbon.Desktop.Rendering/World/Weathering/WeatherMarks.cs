@@ -3,7 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Rendering.Atmospherics;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
@@ -45,11 +47,11 @@ internal sealed class WeatherMarks
     }
 
     /// <summary>Finds who walks the soft ground or the snow and fills the trail, before anything of the frame is drawn.</summary>
-    public void Advance(in WorldFrame frame, IVectorArtLibrary? art)
+    public void Advance(in WorldFrame frame, IVectorArtLibrary? art, in FigureViews views, in HeroViews own)
     {
         SkyFrame sky = frame.Sky;
         RectangleF view = frame.View.Rect;
-        _walkers.Collect(frame.World, art, in view, frame.Downed, sky.Time);
+        _walkers.Collect(in views, in own, art, in view, frame.Downed, sky.Time);
         this.Puddles.Follow(frame.Chunks, sky.Ground.Puddles);
         this.Drips.Begin(in view, sky.Rich && !sky.ReduceMotion ? sky.Ground.SinceRain : float.PositiveInfinity);
         this.Caps.Snow = sky.Ground.Snow;
@@ -86,10 +88,10 @@ internal sealed class WeatherMarks
     }
 
     /// <summary>Draws what is in the air: the drips of the places gathered this frame, breath and steam.</summary>
-    public void DrawAir(in WorldFrame frame, GeometryBatch batch, Houses? houses)
+    public void DrawAir(in WorldFrame frame, GeometryBatch batch, Houses? houses, IWorldTerrainView terrain)
     {
         SkyFrame sky = frame.Sky;
-        if (!sky.Rich || frame.World.WorldKind == Carbon.Contracts.Common.Worlds.WorldKind.Dungeon)
+        if (!sky.Rich || terrain.WorldKind == Carbon.Contracts.Common.Worlds.WorldKind.Dungeon)
         {
             return;
         }

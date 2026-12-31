@@ -3,6 +3,8 @@
 using System.Numerics;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Common.Worlds;
+using Carbon.Desktop.Abstractions.World.Activities;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Desktop.VectorArt;
@@ -19,12 +21,12 @@ namespace Carbon.Desktop.Rendering.World.Festivals;
 /// </summary>
 internal sealed class FestivalDecorationPainter(IArtInUse art)
 {
-    public void Draw(in WorldFrame frame, GeometryBatch batch)
+    public void Draw(in WorldFrame frame, GeometryBatch batch, ISeasonSession festivals, IWorldTerrainView terrain)
     {
-        SeasonKind season = frame.World.Season.View.Season;
+        SeasonKind season = festivals.View.Season;
         IVectorArtLibrary? library = art.Library;
-        if (season == SeasonKind.None || frame.World.WorldKind != WorldKind.TownHub || library is null ||
-            frame.World.Season.Festivals.Get(season) is not { } festival)
+        if (season == SeasonKind.None || terrain.WorldKind != WorldKind.TownHub || library is null ||
+            festivals.Festivals.Get(season) is not { } festival)
         {
             return;
         }

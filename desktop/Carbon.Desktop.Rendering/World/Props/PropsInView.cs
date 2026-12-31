@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Runtime.InteropServices;
+using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.Overlays;
@@ -48,7 +49,8 @@ internal sealed class PropsInView(IArtInUse art, PropImpactPresenter impacts) : 
     /// <param name="frame">The frame.</param>
     /// <param name="aim">The aimed tile, whose prop shows its durability.</param>
     /// <param name="artPixel">The side of an art pixel a struck prop moves by.</param>
-    public void Collect(in WorldFrame frame, in PlacementPreview aim, float artPixel)
+    /// <param name="travel">The journeys whose stages stand among the props.</param>
+    public void Collect(in WorldFrame frame, in PlacementPreview aim, float artPixel, ITravelSession travel)
     {
         _standing.Clear();
         _canopyKeys.Clear();
@@ -66,7 +68,7 @@ internal sealed class PropsInView(IArtInUse art, PropImpactPresenter impacts) : 
 
             for (int i = 0; i < chunk.Props.Count; i++)
             {
-                this.Take(in frame, in aim, chunk, i, artPixel);
+                this.Take(in frame, in aim, chunk, i, artPixel, travel);
             }
         }
     }
@@ -89,7 +91,7 @@ internal sealed class PropsInView(IArtInUse art, PropImpactPresenter impacts) : 
         }
     }
 
-    private void Take(in WorldFrame frame, in PlacementPreview aim, Chunk2D chunk, int index, float artPixel)
+    private void Take(in WorldFrame frame, in PlacementPreview aim, Chunk2D chunk, int index, float artPixel, ITravelSession travel)
     {
         MapProp prop = chunk.Props[index];
         if (!frame.View.Reaches(prop.WorldPosition, Margin))
@@ -119,7 +121,7 @@ internal sealed class PropsInView(IArtInUse art, PropImpactPresenter impacts) : 
         bool struck = impacts.TryGetHit(tileX, tileY, out PropHitState hit);
         StruckLook look = StruckPropLook.Of(in prop, struck, in hit, frame.Feel, frame.Plain, artPixel);
         // Only a shrine asks what was prayed at: the list is read under its session's lock.
-        bool asleep = prop.Type == MapPropKind.AncientShrine && frame.World.Travel.Shrines.IsSpent(tileX, tileY);
+        bool asleep = prop.Type == MapPropKind.AncientShrine && travel.Shrines.IsSpent(tileX, tileY);
         _standing.Add(new PropPayload(in prop, look.Trunk, look.HitFlash, look.ScaleY, look.Shine, asleep));
         if (prop.Type == MapPropKind.Motherlode)
         {

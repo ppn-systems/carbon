@@ -3,7 +3,7 @@
 using System.Numerics;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Festivals;
@@ -29,11 +29,11 @@ internal sealed class FestivalHatPainter(IArtInUse art)
     /// Puts the festival's hat on a monster that wears its costume, at <paramref name="seat"/>: where its head was just
     /// drawn, or <see langword="null"/> when the figure was not.
     /// </summary>
-    public void DrawCostume(GeometryBatch batch, IWorldReadModel world, in RemoteEntityView remote, Vector2? seat)
+    public void DrawCostume(GeometryBatch batch, ISeasonSession season, in RemoteEntityView remote, Vector2? seat)
     {
-        SeasonKind season = FestivalHat.WornBy(world.Season, in remote);
+        SeasonKind worn = FestivalHat.WornBy(season, in remote);
         IVectorArtLibrary? library = art.Library;
-        if (season == SeasonKind.None || seat is not { } brim ||
+        if (worn == SeasonKind.None || seat is not { } brim ||
             ArrivalBeats.IsArriving(remote.Rank, remote.ArrivalSeconds) ||
             library is null || !library.TryGetMonster(remote.ArchetypeId, out CompiledVectorRig? rig))
         {
@@ -42,7 +42,7 @@ internal sealed class FestivalHatPainter(IArtInUse art)
 
         (_, float spawnScale) = MonsterSpawnPose.Sample(remote.SpawnAgeSeconds);
         float height = ActorClipResolver.DrawnHeight(rig, in remote) * spawnScale;
-        DrawHat(batch, season, brim, FestivalHat.ScaleFor(height));
+        DrawHat(batch, worn, brim, FestivalHat.ScaleFor(height));
     }
 
     private static void DrawHat(GeometryBatch batch, SeasonKind season, Vector2 brim, float s)

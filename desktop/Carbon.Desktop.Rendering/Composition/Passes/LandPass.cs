@@ -3,6 +3,8 @@
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Atmospherics.Biomes;
@@ -29,23 +31,23 @@ namespace Carbon.Desktop.Rendering.Composition.Passes;
 /// </summary>
 internal sealed class LandPass(WorldSky sky, TownSky town, ImpactPresenter impact, BoundWorld bound, WeatherMarks marks, SeaPlaceRenderer sea)
 {
-    public void Draw(in WorldFrame frame, GeometryBatch batch, List<PointLight> lights, ChunkMeshStore meshes)
+    public void Draw(in WorldFrame frame, GeometryBatch batch, List<PointLight> lights, ChunkMeshStore meshes, IWorldTerrainView terrain, ITowerSession tower)
     {
-        bool dungeon = frame.World.WorldKind == Contracts.Common.Worlds.WorldKind.Dungeon;
+        bool dungeon = terrain.WorldKind == Contracts.Common.Worlds.WorldKind.Dungeon;
         SkyFrame skyFrame = frame.Sky;
-        WaterView water = frame.World.LocalWater;
-        this.DrawSkyBelow(in frame, batch);
+        WaterView water = terrain.LocalWater;
+        this.DrawSkyBelow(in frame, batch, terrain);
 
         // Under the foam and the waterfalls, which lie on the water.
         WaterBody.Draw(batch, in water, frame.Light.NightDepth, sky.Scene.NightVisionActive, frame.Chunks, frame.View.Rect);
-        sea.DrawBed(in frame, batch, lights, sky.Scene.NightVisionActive);
+        sea.DrawBed(in frame, batch, terrain, lights, sky.Scene.NightVisionActive);
         this.DrawOnTheWater(in frame, batch, in water, dungeon);
-        DrawFoamAndFalls(in frame, batch, meshes);
-        sea.DrawBubbles(in frame, batch);
+        DrawFoamAndFalls(in frame, batch, meshes, terrain);
+        sea.DrawBubbles(in frame, batch, terrain);
         if (!dungeon)
         {
             marks.DrawGround(in frame, batch, AmbientAnimator.SkyTint(sky.Clock.Hour, frame.Light.BloodMoon));
-            SkyShadows.Draw(batch, AmbientLife.Flocks(sky.Overhead.Birds, frame.World.WorldKind, water.SwimState), in skyFrame, frame.TileSize, frame.View);
+            SkyShadows.Draw(batch, AmbientLife.Flocks(sky.Overhead.Birds, terrain.WorldKind, water.SwimState), in skyFrame, frame.TileSize, frame.View);
         }
 
         // Haze and stains lie on the ground: everything that stands, drops or warns is drawn over them. The haze goes
@@ -57,23 +59,23 @@ internal sealed class LandPass(WorldSky sky, TownSky town, ImpactPresenter impac
                 frame.Mood.HazeColor, frame.Mood.HazeDensity);
         }
 
-        sky.Ground.Draw(batch, frame.World, frame.Chunks, lights, in skyFrame, frame.View, new GroundUnder(frame.World.Tower, bound.Houses?.Opacity, marks.Puddles));
+        sky.Ground.Draw(batch, terrain, frame.Chunks, lights, in skyFrame, frame.View, new GroundUnder(tower, bound.Houses?.Opacity, marks.Puddles));
         if (!dungeon)
         {
             marks.DrawGleams(in frame, batch, lights);
         }
 
         impact.Stains.Draw(batch);
-        FarmPlotRenderer.Draw(batch, frame.World, frame.Chunks, frame.View, frame.Time, frame.Wind);
+        FarmPlotRenderer.Draw(batch, terrain, frame.Chunks, frame.View, frame.Time, frame.Wind);
         if (frame.ShowSolids)
         {
             DrawSolids(in frame, batch);
         }
     }
 
-    private void DrawSkyBelow(in WorldFrame frame, GeometryBatch batch)
+    private void DrawSkyBelow(in WorldFrame frame, GeometryBatch batch, IWorldTerrainView terrain)
     {
-        if (frame.World.WorldKind != Contracts.Common.Worlds.WorldKind.TownHub)
+        if (terrain.WorldKind != Contracts.Common.Worlds.WorldKind.TownHub)
         {
             return;
         }
@@ -101,7 +103,7 @@ internal sealed class LandPass(WorldSky sky, TownSky town, ImpactPresenter impac
         }
     }
 
-    private static void DrawFoamAndFalls(in WorldFrame frame, GeometryBatch batch, ChunkMeshStore meshes)
+    private static void DrawFoamAndFalls(in WorldFrame frame, GeometryBatch batch, ChunkMeshStore meshes, IWorldTerrainView terrain)
     {
         foreach (Chunk2D chunk in frame.Chunks.Chunks.Active)
         {
@@ -113,7 +115,7 @@ internal sealed class LandPass(WorldSky sky, TownSky town, ImpactPresenter impac
             AmbientAnimator.DrawShoreFoam(
                 batch, meshes.GetShoreSpots(chunk.Key), frame.Time, frame.TileSize, frame.Plain || frame.Feel.ReduceMotion, frame.View);
             // A town in the sky draws its own falls.
-            if (frame.World.WorldKind != Contracts.Common.Worlds.WorldKind.TownHub)
+            if (terrain.WorldKind != Contracts.Common.Worlds.WorldKind.TownHub)
             {
                 AmbientAnimator.DrawWaterfalls(batch, meshes.GetWaterfalls(chunk.Key), frame.Time, frame.View);
             }

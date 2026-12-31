@@ -4,9 +4,9 @@ using System.Collections.Generic;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Common.LightingAndWeather;
-using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Rendering.Composition.Passes;
@@ -17,7 +17,7 @@ internal sealed class HousesPass(BoundWorld bound, LoadedArt art)
     private readonly List<HouseLayer> _layers = new(128);
 
     /// <summary>Follows the houses, draws their shadows, adds their lights and puts their layers into the depth order.</summary>
-    public void Draw(in WorldFrame frame, GeometryBatch batch, List<PointLight> lights, DepthOrder order)
+    public void Draw(in WorldFrame frame, GeometryBatch batch, List<PointLight> lights, DepthOrder order, RectangleF hero)
     {
         if (bound.Houses is not { } houses)
         {
@@ -31,7 +31,7 @@ internal sealed class HousesPass(BoundWorld bound, LoadedArt art)
         houses.Survey.Refresh(frame.Chunks.Buildings, in view);
         houses.Renderer.Weather = frame.Sky.Ground;
         houses.Place.Follow(frame.Chunks.Buildings, frame.Hero, frame.Camera.InteriorBlend);
-        houses.Opacity.Follow(HeroOutline.LocalBox(frame.World, art.Library), frame.Dt, frame.Feel.ReduceMotion);
+        houses.Opacity.Follow(hero, frame.Dt, frame.Feel.ReduceMotion);
         houses.Renderer.DrawShadows(batch, in view, in sun);
         houses.Lights.Collect(lights, in view, frame.Time, frame.Light.Night, frame.Feel.ReduceFlashes);
         order.PutUnderRoofs(houses.Cover);

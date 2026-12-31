@@ -6,6 +6,7 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
@@ -36,50 +37,49 @@ internal sealed class Walkers
 
     public ReadOnlySpan<Walker> All => _walkers.AsSpan(0, this.Count);
 
-    public void Collect(IWorldReadModel world, IVectorArtLibrary? art, in RectangleF view, bool previewDowned, float time)
+    public void Collect(in FigureViews views, in HeroViews own, IVectorArtLibrary? art, in RectangleF view, bool previewDowned, float time)
     {
-        ArgumentNullException.ThrowIfNull(world);
         this.Count = 0;
-        if (world.WorldKind == Carbon.Contracts.Common.Worlds.WorldKind.Dungeon)
+        if (views.Terrain.WorldKind == Carbon.Contracts.Common.Worlds.WorldKind.Dungeon)
         {
             return;
         }
 
-        Vector2 hero = world.LocalPlayerInterpolatedPosition;
-        if (ActorFooting.TryLocal(world, world.LocalPlayer, art, previewDowned, time, out ActorFooting own))
+        Vector2 hero = views.Terrain.LocalPlayerInterpolatedPosition;
+        if (ActorFooting.TryLocal(views, own, own.Combat.LocalPlayer, art, previewDowned, time, out ActorFooting stood))
         {
-            bool fallen = previewDowned || WorldActorRenderer.IsLocalFallen(world);
-            this.Add(world, Hero, in own, world.Pose.Facing, fallen, 0f);
+            bool fallen = previewDowned || WorldActorRenderer.IsLocalFallen(own);
+            this.Add(views.Terrain, Hero, in stood, own.Combat.Pose.Facing, fallen, 0f);
         }
 
-        for (int i = 0; i < world.RemoteEntities.Count; i++)
+        for (int i = 0; i < views.Terrain.RemoteEntities.Count; i++)
         {
-            RemoteEntityView remote = world.RemoteEntities[i];
+            RemoteEntityView remote = views.Terrain.RemoteEntities[i];
             if (remote.Kind is not (EntityKind.Player or EntityKind.Npc) || !Contains(in view, remote.Position))
             {
                 continue;
             }
 
-            ActorFooting footing = ActorFooting.Remote(world, in remote, art);
+            ActorFooting footing = ActorFooting.Remote(views, in remote, art);
             bool fallen = remote.MaxHealth > 0f && remote.CurrentHealth <= 0f;
-            this.Add(world, remote.NetworkId, in footing, remote.FacingDirection, fallen, Vector2.DistanceSquared(hero, remote.Position));
+            this.Add(views.Terrain, remote.NetworkId, in footing, remote.FacingDirection, fallen, Vector2.DistanceSquared(hero, remote.Position));
         }
     }
 
-    private void Add(IWorldReadModel world, ulong id, in ActorFooting footing, Vector2 facing, bool fallen, float distance)
+    private void Add(IWorldTerrainView terrain, ulong id, in ActorFooting footing, Vector2 facing, bool fallen, float distance)
     {
-        int tx = (int)MathF.Floor(footing.Foot.X / world.ChunkWorld.TileSize);
-        int ty = (int)MathF.Floor(footing.Foot.Y / world.ChunkWorld.TileSize);
-        BiomeKind biome = world.ChunkWorld.Ground.PeekTile(tx, ty).Biome;
+        int tx = (int)MathF.Floor(footing.Foot.X / terrain.ChunkWorld.TileSize);
+        int ty = (int)MathF.Floor(footing.Foot.Y / terrain.ChunkWorld.TileSize);
+        BiomeKind biome = terrain.ChunkWorld.Ground.PeekTile(tx, ty).Biome;
         bool snow = SnowLand.Is(biome);
         Soil soil = SoilRule.Of(biome);
-        if (soil == Soil.None || world.ChunkWorld.Buildings.Roofs.IsRoofedAt(tx, ty))
+        if (soil == Soil.None || terrain.ChunkWorld.Buildings.Roofs.IsRoofedAt(tx, ty))
         {
             return;
         }
 
         // A floor laid on the land keeps no print of it.
-        bool laid = world.ChunkWorld.Buildings.TryGetStructure(tx, ty, out StructureTile under) && (under.Category == StructureCategory.Floor || under.Type == StructureKind.HotSpring);
+        bool laid = terrain.ChunkWorld.Buildings.TryGetStructure(tx, ty, out StructureTile under) && (under.Category == StructureCategory.Floor || under.Type == StructureKind.HotSpring);
         Walker walker = new(
             id,
             footing.Foot,

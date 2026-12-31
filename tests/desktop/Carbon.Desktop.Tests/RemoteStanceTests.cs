@@ -82,7 +82,7 @@ public sealed class RemoteStanceTests
     public void Player_AboardABoat_HoldsNothing()
     {
         RemoteEntityView player = Player();
-        ActorFooting aboard = ActorFooting.Remote(s_world, in player, s_art) with { Aboard = true };
+        ActorFooting aboard = ActorFooting.Remote(s_world.Figures(), in player, s_art) with { Aboard = true };
 
         RemoteStance stance = OfPlayer(player, aboard);
 
@@ -93,7 +93,7 @@ public sealed class RemoteStanceTests
     public void Player_WhoSits_HoldsNothing()
     {
         RemoteEntityView player = Player();
-        ActorFooting sitting = ActorFooting.Remote(s_world, in player, s_art) with { Rest = RestMode.Sitting };
+        ActorFooting sitting = ActorFooting.Remote(s_world.Figures(), in player, s_art) with { Rest = RestMode.Sitting };
 
         RemoteStance stance = OfPlayer(player, sitting);
 
@@ -207,7 +207,7 @@ public sealed class RemoteStanceTests
     private static RemoteStance OfPlayer(RemoteEntityView player, ActorFooting? stands = null, ImpactFeelOptions? feel = null)
     {
         ActorFooting.TryRig(s_world, in player, s_art, out CompiledVectorRig? rig, out _).Should().BeTrue();
-        ActorFooting footing = stands ?? ActorFooting.Remote(s_world, in player, s_art);
+        ActorFooting footing = stands ?? ActorFooting.Remote(s_world.Figures(), in player, s_art);
         return RemoteStance.OfPlayer(
             s_art, rig!, in player, in footing, default, default, posedByCast: false, moving: player.Velocity != Vector2.Zero, feel ?? ImpactFeelOptions.Default, Now);
     }
@@ -223,7 +223,7 @@ public sealed class RemoteStanceTests
         using GeometryCapture capture = new();
         WorldActorRenderer actors = new(s_art, new LootDropTracker());
         return capture.Draw(batch => actors.DrawRemoteEntity(
-            batch, s_world, in body, new ImpactPresenter(), ImpactFeelOptions.Default, [], now, plain: false, isNight: false));
+            batch, s_world.Figures(), s_world, in body, new ImpactPresenter(), [], new DrawMoment(ImpactFeelOptions.Default, now)));
     }
 
     private static float ShareMovedBy(IReadOnlyList<VertexColor> before, IReadOnlyList<VertexColor> after, float shift)

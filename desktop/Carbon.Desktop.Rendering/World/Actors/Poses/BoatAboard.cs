@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Items.Containers;
@@ -30,32 +31,34 @@ public static class BoatAboard
     }
 
     /// <summary>Gets whether the own character is on board: one who flies or has fallen is not.</summary>
-    /// <param name="world">The hero, the hand and the terrain.</param>
-    public static bool IsLocal(IWorldReadModel world)
+    /// <param name="views">The hand and the terrain.</param>
+    /// <param name="own">The hero's state.</param>
+    public static bool IsLocal(in FigureViews views, in HeroViews own)
     {
-        ArgumentNullException.ThrowIfNull(world);
-        if (world.IsLocalPlayerFlying || WorldActorRenderer.IsLocalFallen(world))
+        if (own.Combat.IsLocalPlayerFlying || WorldActorRenderer.IsLocalFallen(own))
         {
             return false;
         }
 
-        uint held = world.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount ? world.GetInventorySlot(world.SelectedHotbarSlot).ItemId : 0U;
-        return Is(world.ChunkWorld, ActorMotion.HeldDefinition(world, held), world.LocalPlayerInterpolatedPosition);
+        uint held = views.Inventory.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount ? views.Inventory.GetInventorySlot(views.Inventory.SelectedHotbarSlot).ItemId : 0U;
+        return Is(views.Terrain.ChunkWorld, ActorMotion.HeldDefinition(views.Inventory, held), views.Terrain.LocalPlayerInterpolatedPosition);
     }
 
     /// <summary>Gets whether another entity is on board: only a living player sails.</summary>
-    /// <param name="world">Terrain and item definitions.</param>
+    /// <param name="terrain">The water.</param>
+    /// <param name="inventory">The item definitions.</param>
     /// <param name="remote">The entity.</param>
-    public static bool Is(IWorldReadModel world, in RemoteEntityView remote)
+    public static bool Is(IWorldTerrainView terrain, IWorldInventoryView inventory, in RemoteEntityView remote)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(terrain);
+        ArgumentNullException.ThrowIfNull(inventory);
         if (remote.Kind != EntityKind.Player || (remote.MaxHealth > 0f && remote.CurrentHealth <= 0f) || remote.EquippedWeaponId == 0)
         {
             return false;
         }
 
-        _ = world.Items.Rules.Items.TryGet(remote.EquippedWeaponId, out ItemArchetype? held);
-        return Is(world.ChunkWorld, held, remote.Position);
+        _ = inventory.Items.Rules.Items.TryGet(remote.EquippedWeaponId, out ItemArchetype? held);
+        return Is(terrain.ChunkWorld, held, remote.Position);
     }
 
     /// <summary>Gets the art of the boat a held item calls, or <see langword="null"/>.</summary>
