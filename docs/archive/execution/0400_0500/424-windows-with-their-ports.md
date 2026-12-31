@@ -13,6 +13,16 @@
 > - `docs/`: only a moved path in a document that names it
 > - `docs/execution/424-windows-with-their-ports.md`, `docs/archive/execution/0400_0500/`
 
+## Scope as delivered
+
+Narrowed by the decision on issue #953. This prompt delivered the test of a change of world and character (task 1), and task 2 for the windows that get their ports when built: the storage windows, the station windows except the forge, the menu windows except the codex, the player window with its bag, skills and character tabs, and the world map. The context, findings and tasks below are the prompt as it was written.
+
+Left to prompt 426: the forge, codex and crafting with their widgets, then taking the session out of the methods of `HudWindow`, `HudPlayerTab`, `HudServerWindow` and `HudWindowRegistry`, and `StationScreenSwitcher`.
+
+Left to prompt 427: the frames, `HitPlate`, `ITopBanner` and the elements, the renames that are left, and the members nobody reads through the large interfaces any more.
+
+`Composition/HudWindows.cs` names the session by right: it hands out the ports.
+
 ## Context
 
 Prompt 423 gave the widgets, painters and helpers of the HUD narrow ports and put a guard on the rest. The windows and the frames still pass `IWorldSession` and `IWorldReadModel` around, so 89 files of the HUD stay on `WideSessionPortAllowlist.txt`. Issue #949 lists them.
@@ -50,10 +60,9 @@ Prompt 423 gave the widgets, painters and helpers of the HUD narrow ports and pu
 
 ## Definition of done
 
-- [ ] No file of `desktop/Carbon.Desktop.Hud/` outside `Composition` names one of the three interfaces or reads the whole read model through a frame, or the pull request gives the reason for each that does.
-- [ ] The test of task 1 stands in a commit before the change and passes at the head.
-- [ ] The pull request states the files on the list and the members of the large interfaces before and after.
-- [ ] Every Verification command ends with 0 warnings and 0 errors.
+- [x] The test of task 1 stands in a commit before the change and passes at the head.
+- [x] The pull request states the files on the list and the members of the large interfaces before and after.
+- [x] Every Verification command ends with 0 warnings and 0 errors.
 
 ## Verification
 
