@@ -64,7 +64,7 @@ internal sealed class RespecQuestion
         _dialog.Draw(in f, in content, default, pointerDown);
     }
 
-    /// <summary>Gets what is asked about <paramref name="world"/>.</summary>
+    /// <summary>Gets what is asked about the hero and the bag.</summary>
     internal UiDialogContent Ask(IWorldCombatView combat, IWorldInventoryView inventory)
     {
         bool creative = combat.IsLocalPlayerCreative;
