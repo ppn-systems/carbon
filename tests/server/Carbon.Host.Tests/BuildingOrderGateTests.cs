@@ -16,7 +16,7 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
-using Carbon.Maps.Generators;
+using Carbon.Maps.Worlds;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -104,7 +104,7 @@ public sealed class BuildingOrderGateTests
     private static AuthoritativeWorld Arena() => TestWorld.Create(new RecordingOutboundSink(), d => d with
     {
         WorldId = "tower",
-        GeneratorKind = WorldGeneratorFactory.TowerKind,
+        GeneratorKind = WorldGeneratorKinds.Tower,
     });
 
     private static (int X, int Y) PlaceOwned(AuthoritativeWorld world, Guid owner, StructureKind type)

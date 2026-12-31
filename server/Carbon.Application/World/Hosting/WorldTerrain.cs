@@ -20,7 +20,7 @@ internal static class WorldTerrain
     public static ChunkWorld2D Ground(IWorldGenerator generator, AuthoritativeWorldDependencies world)
     {
         ChunkWorld2D ground = new(generator, world.TileSize, world.Frequency);
-        if (string.Equals(world.GeneratorKind, WorldGeneratorFactory.SkyhavenKind, StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(world.GeneratorKind, WorldGeneratorKinds.Skyhaven, StringComparison.OrdinalIgnoreCase))
         {
             SkyhavenLayout.MaterializeSkyhaven(ground, world.StructureCatalog);
         }

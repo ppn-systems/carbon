@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Maps.Building.Beds;
+using Carbon.Maps.Days;
 using FluentAssertions;
 using Xunit;
 

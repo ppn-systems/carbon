@@ -10,6 +10,7 @@ using Carbon.Application.World.StatusEffects;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Vitals;
 using Carbon.Maps.Building.Beds;
+using Carbon.Maps.Days;
 using Carbon.Maps.Hydrology;
 using Carbon.Progression.Quests;
 using Carbon.Simulation.ECS.Components;

@@ -5,8 +5,8 @@ using System.Threading;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Desktop.Networking.Core.Entities;
 using Carbon.Desktop.Networking.Core.Transport;
-using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Maps.Worlds;
 using Carbon.Simulation.World;
 
 namespace Carbon.Desktop.Networking.Core;
@@ -34,7 +34,7 @@ internal sealed class ReplicatedWorld
     public int AdvanceGeneration() => Interlocked.Increment(ref _generation);
 
     /// <summary>Gets <paramref name="name"/>, or the home world when there is none.</summary>
-    public static string Named(string? name) => string.IsNullOrWhiteSpace(name) ? WorldGeneratorFactory.SkyhavenKind : name;
+    public static string Named(string? name) => string.IsNullOrWhiteSpace(name) ? WorldGeneratorKinds.Skyhaven : name;
 
     /// <summary>Gets the world lock. Every read or write of the members below holds it.</summary>
     public Lock Gate { get; } = new();
@@ -61,13 +61,13 @@ internal sealed class ReplicatedWorld
     public ulong Seed { get; set; }
 
     /// <summary>Gets or sets the world id.</summary>
-    public string Id { get; set; } = WorldGeneratorFactory.SkyhavenKind;
+    public string Id { get; set; } = WorldGeneratorKinds.Skyhaven;
 
     /// <summary>Gets or sets the world kind.</summary>
     public WorldKind Kind { get; set; } = WorldKind.TownHub;
 
     /// <summary>Gets or sets the terrain generator key (ADR-050).</summary>
-    public string GeneratorKind { get; set; } = WorldGeneratorFactory.SkyhavenKind;
+    public string GeneratorKind { get; set; } = WorldGeneratorKinds.Skyhaven;
 
     /// <summary>Queues a world change from any thread.</summary>
     public void Post(in WorldInboxEvent evt) => _inbox.Enqueue(evt);

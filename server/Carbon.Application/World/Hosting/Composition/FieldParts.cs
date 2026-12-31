@@ -7,7 +7,6 @@ using Carbon.Application.World.FastTravel;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Placement;
-using Carbon.Maps.Generators;
 using Carbon.Maps.Worlds;
 
 namespace Carbon.Application.World.Hosting.Composition;
@@ -84,7 +83,7 @@ internal sealed class FieldParts
         this.BalloonArrivals = new FastTravel.BalloonArrivals(
             built.Gate,
             built.Ground.ChunkWorld,
-            string.Equals(built.Dependencies.GeneratorKind, WorldGeneratorFactory.SkyhavenKind, StringComparison.OrdinalIgnoreCase)
+            string.Equals(built.Dependencies.GeneratorKind, WorldGeneratorKinds.Skyhaven, StringComparison.OrdinalIgnoreCase)
                 ? HandCraftedMapCatalog.Skyhaven.BalloonDockTile
                 : null);
     }

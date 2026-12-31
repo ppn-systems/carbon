@@ -1,9 +1,7 @@
 # ADR-217: the pairs of areas of Carbon.Maps that still name each other. The list only shrinks.
-Building <> Generators
 Building <> Landmarks
 Building <> Streaming
 Caverns <> Generators
 Caverns <> Landmarks
 Generators <> Landmarks
-Generators <> Worlds
 Landmarks <> Streaming

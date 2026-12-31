@@ -12,7 +12,7 @@ using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Core.Transport;
-using Carbon.Maps.Generators;
+using Carbon.Maps.Worlds;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;
 using Nalix.SDK.Transport;
@@ -132,7 +132,7 @@ internal sealed class TowerSession(Func<TcpSession?> tcp, Action<TowerEndReason>
     /// <summary>Leaves the arena on a journey, unless it leads to the tower.</summary>
     public void LeaveArenaUnlessTo(string? worldId)
     {
-        if (!string.Equals(worldId, WorldGeneratorFactory.TowerKind, StringComparison.Ordinal))
+        if (!string.Equals(worldId, WorldGeneratorKinds.Tower, StringComparison.Ordinal))
         {
             this.LeaveArena();
         }

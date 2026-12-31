@@ -23,7 +23,7 @@ using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Spawning;
 using Carbon.Economy;
 using Carbon.Items.Containers;
-using Carbon.Maps.Generators;
+using Carbon.Maps.Worlds;
 using Carbon.Simulation.ECS;
 using Carbon.Testing;
 using FluentAssertions;
@@ -81,7 +81,7 @@ public sealed class MonsterBirthTableTests
             rows.Add(Born(world, sky, "guard", "skeleton_archer", MonsterRank.Veteran, isNight, isBloodMoon, monster =>
                 WorldProbe.TreasureGuards(world).AddLocked(
                     new TreasureHunt(new TreasureHuntRecord(Guid.NewGuid(), 1, "overworld", 0, 0, 0, 0)), monster)));
-            rows.Add(Born(Create(WorldKind.Dungeon, WorldGeneratorFactory.TowerKind), sky, "arena", "death_knight", MonsterRank.Elite, isNight, isBloodMoon, null));
+            rows.Add(Born(Create(WorldKind.Dungeon, WorldGeneratorKinds.Tower), sky, "arena", "death_knight", MonsterRank.Elite, isNight, isBloodMoon, null));
         }
 
         rows.Should().Equal(s_expected);
