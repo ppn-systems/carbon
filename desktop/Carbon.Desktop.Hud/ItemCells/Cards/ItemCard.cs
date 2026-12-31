@@ -38,7 +38,8 @@ internal sealed class ItemCard(bool showValue = true, bool comparesHeld = true, 
     public ItemCardContent Content { get; } = new();
 
     /// <summary>Fills the card of <paramref name="item"/>.</summary>
-    /// <param name="world">The player's slots, the selected hotbar slot and the item tables.</param>
+    /// <param name="combat">The hero's figures and state.</param>
+    /// <param name="inventoryView">The bag and the item tables.</param>
     /// <param name="item">Hovered item.</param>
     /// <param name="slot">
     /// Inventory slot the item sits in, which it is then not compared with; -1 for an item that is not in the inventory.
@@ -46,9 +47,10 @@ internal sealed class ItemCard(bool showValue = true, bool comparesHeld = true, 
     /// <param name="actions">What a click does on the hovered cell.</param>
     /// <param name="favorite">Whether the item is a favourite.</param>
     public ItemCardContent Fill(
-        IWorldReadModel world, in ItemSlot item, int slot = -1, ItemCardActions actions = ItemCardActions.None, bool favorite = false)
+        IWorldCombatView combat, IWorldInventoryView inventoryView, in ItemSlot item, int slot = -1, ItemCardActions actions = ItemCardActions.None, bool favorite = false)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(inventoryView);
         if (item.IsEmpty)
         {
             this.Content.Clear();
@@ -57,8 +59,8 @@ internal sealed class ItemCard(bool showValue = true, bool comparesHeld = true, 
         }
 
         Span<ItemSlot> inventory = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(inventory);
-        this.Fill(world.Items, world.Foods, in item, slot, inventory, comparesHeld ? world.SelectedHotbarSlot : -1, actions, favorite, world.Skills.Current);
+        inventoryView.CopyInventorySlots(inventory);
+        this.Fill(inventoryView.Items, inventoryView.Foods, in item, slot, inventory, comparesHeld ? inventoryView.SelectedHotbarSlot : -1, actions, favorite, combat.Skills.Current);
         return this.Content;
     }
 
