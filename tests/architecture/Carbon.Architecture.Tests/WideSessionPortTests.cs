@@ -25,11 +25,8 @@ public sealed class WideSessionPortTests
     private const string Gameplay = "desktop/Carbon.Desktop/Gameplay/";
     private const string Desktop = "desktop/Carbon.Desktop/";
     private const string ComposesApp = "it composes the application and hands each part its ports";
-    private const string HoldsSession = "it holds the session and hands it to the scenes that compose from it";
-    private const string CapturesWorld = "the capture tool composes its world capture from the session";
     private const string ComposesScene = "it composes the world scene and hands each part its ports";
     private const string ComposesFeatures = "it composes the features between players and hands each its ports";
-    private const string ComposesSound = "it composes the sound of the scene and hands the probe the session";
     private const string ComposesWindowSync = "it composes the parts that follow the session and hands each its ports";
     private const string ComposesPresses = "it composes the presses and hands each its ports";
     private const string ComposesPreviews = "it composes the capture previews and hands each its ports";
@@ -50,10 +47,7 @@ public sealed class WideSessionPortTests
         [Composition + "HudOverlayRenderer.cs"] = HandsOut,
         [Composition + "HudWindows.cs"] = HandsOut,
         [Desktop + "DesktopApplication.cs"] = ComposesApp,
-        [Desktop + "Menu/ICaptureSession.cs"] = CapturesWorld,
-        [Desktop + "Menu/MenuFlow.cs"] = HoldsSession,
         [Desktop + "Scenes/InWorld/PlayerFeatures.cs"] = ComposesFeatures,
-        [Desktop + "Scenes/InWorld/SceneSound.cs"] = ComposesSound,
         [Desktop + "Scenes/InWorld/WindowSync.cs"] = ComposesWindowSync,
         [Desktop + "Scenes/WorldGameplayScene.cs"] = ComposesScene,
         [Gameplay + "Audio/WorldSoundProbe.cs"] = ComposesLooks,
