@@ -161,8 +161,6 @@ desktop/Carbon.Desktop/Gameplay/Input/Striking.cs
 desktop/Carbon.Desktop/Gameplay/Input/WindowKeyboard.cs
 desktop/Carbon.Desktop/Gameplay/Input/WorldPresses/WheelInput.cs
 desktop/Carbon.Desktop/Gameplay/Interaction/RestPromptBuilder.cs
-desktop/Carbon.Desktop/Gameplay/LocalWorldSettings.cs
-desktop/Carbon.Desktop/Gameplay/PauseMenu.cs
 desktop/Carbon.Desktop/Gameplay/PlayerTrade/PlayerTradeCaptureAutomation.cs
 desktop/Carbon.Desktop/Gameplay/PlayerTrade/TradeRequests.cs
 desktop/Carbon.Desktop/Gameplay/Rifts/RiftAutomation.cs

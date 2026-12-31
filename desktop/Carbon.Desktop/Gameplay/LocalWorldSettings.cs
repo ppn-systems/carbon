@@ -5,8 +5,8 @@ using System.IO;
 using Carbon.Contracts.Common.Sidecar;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Menu;
@@ -14,7 +14,7 @@ using Carbon.Desktop.Menu;
 namespace Carbon.Desktop.Gameplay;
 
 /// <summary>The settings of a local world changed from inside it: its game mode and whether cheats are allowed.</summary>
-internal sealed class LocalWorldSettings(IWorldSession session, HudOverlayRenderer hud, LocalWorlds worlds, PlayTarget target)
+internal sealed class LocalWorldSettings(IWorldCombatView combat, HudOverlayRenderer hud, LocalWorlds worlds, PlayTarget target)
 {
     public void ToggleGameMode()
     {
@@ -23,7 +23,7 @@ internal sealed class LocalWorldSettings(IWorldSession session, HudOverlayRender
             return;
         }
 
-        bool creative = hud.State.AskedGameMode is { } asked ? asked == GameMode.Creative : session.IsLocalPlayerCreative;
+        bool creative = hud.State.AskedGameMode is { } asked ? asked == GameMode.Creative : combat.IsLocalPlayerCreative;
         GameMode next = creative ? GameMode.Survival : GameMode.Creative;
         if (this.TrySetGameMode(next))
         {
