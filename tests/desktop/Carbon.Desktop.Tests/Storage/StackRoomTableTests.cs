@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Adventures.Fishing.S2C;
 using Carbon.Contracts.Common;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Economy;

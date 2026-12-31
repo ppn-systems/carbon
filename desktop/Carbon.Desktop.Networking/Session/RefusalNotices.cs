@@ -8,7 +8,7 @@ using Carbon.Contracts.Entities;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;

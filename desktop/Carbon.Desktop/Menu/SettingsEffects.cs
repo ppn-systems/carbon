@@ -5,8 +5,8 @@ using Carbon.Desktop.Abstractions.Configuration.Input;
 using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Audio;
-using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Audio.Playback;
+using Carbon.Desktop.Ui.Fonts;
 
 namespace Carbon.Desktop.Menu;
 

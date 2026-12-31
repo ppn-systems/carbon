@@ -3,7 +3,7 @@
 using System;
 using System.IO;
 using Carbon.Creatures.Definitions;
-using Carbon.Desktop.VectorArt.Animation.Compiled;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 
 namespace Carbon.ScreenshotTool.Sheets.Animation;
 

@@ -9,8 +9,8 @@ using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Audio;
-using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Audio.Playback;
+using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.VectorArt;
 
 namespace Carbon.Desktop.Menu;

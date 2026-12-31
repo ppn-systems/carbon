@@ -31,7 +31,6 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Graphics.Scenes.Abstractions;
-using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Testing;

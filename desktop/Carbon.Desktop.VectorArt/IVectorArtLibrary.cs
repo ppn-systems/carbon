@@ -2,9 +2,9 @@
 
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Biomes;
 using Carbon.Desktop.VectorArt.Compiled;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 
 namespace Carbon.Desktop.VectorArt;
 

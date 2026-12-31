@@ -3,7 +3,7 @@
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.World.Actors.Badges;
 using Carbon.Desktop.Rendering.World.Actors.Motion;
-using Carbon.Desktop.VectorArt.Animation.Compiled;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 
 namespace Carbon.Desktop.Rendering.World.Actors.Poses;
 

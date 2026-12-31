@@ -3,7 +3,7 @@
 using System;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Maps.Environment.S2C;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Networking.Activities;
 using FluentAssertions;
 using Xunit;

@@ -5,7 +5,7 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Contracts.Social.Notices.S2C;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.Connection;
 using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Core;
 using Nalix.SDK.Transport;

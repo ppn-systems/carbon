@@ -6,6 +6,7 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Menu.Forms.Character;
 using Carbon.Desktop.VectorArt.Characters;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Progression.Races;
 using FluentAssertions;

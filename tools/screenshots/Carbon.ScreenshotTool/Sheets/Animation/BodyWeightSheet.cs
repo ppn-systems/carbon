@@ -6,7 +6,7 @@ using System.Numerics;
 using Carbon.Desktop.Rendering.World.Actors.Motion;
 using Carbon.Desktop.Rendering.World.Actors.Poses;
 using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Desktop.VectorArt.Animation.Compiled;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Graphics.Animation.Directions;
 
 namespace Carbon.ScreenshotTool.Sheets.Animation;

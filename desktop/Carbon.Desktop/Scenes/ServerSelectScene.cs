@@ -5,7 +5,7 @@ using Carbon.Desktop.Menu.Browsing;
 using Carbon.Desktop.Menu.Browsing.Servers;
 using Carbon.Desktop.Scenes.Browsing;
 using Carbon.Desktop.Scenes.Browsing.Servers;
-using Carbon.Graphics.Scenes.Director;
+using Carbon.Graphics.Scenes.Abstractions;
 
 namespace Carbon.Desktop.Scenes;
 

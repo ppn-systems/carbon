@@ -4,8 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.VectorArt.Animation.Compiled;
-using Carbon.Desktop.VectorArt.Animation.Poses;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Desktop.VectorArt.Dtos.Rigs;
 
 namespace Carbon.Desktop.VectorArt.Compilation.Rigs;
@@ -46,6 +45,6 @@ internal static class RigFightCompiler
     // A rig that names no material is flesh.
     public static ImpactMaterial ImpactMaterial(CvgEntityRigDto dto, string filePath) =>
         dto.ImpactMaterial is null
-            ? Animation.Poses.ImpactMaterial.Flesh
+            ? Compiled.Rigs.ImpactMaterial.Flesh
             : ArtWord<ImpactMaterial>.Read(dto.ImpactMaterial, ArtKind.Rig, dto.Id, "impactMaterial", filePath);
 }

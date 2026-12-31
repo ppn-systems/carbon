@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.Rendering.World.Actors.Poses;
-using Carbon.Desktop.VectorArt.Animation.Compiled;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 
 namespace Carbon.Desktop.Rendering.World.Actors.Motion;
 

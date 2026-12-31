@@ -5,6 +5,7 @@ using System.Linq;
 using Carbon.Application.Bounties;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Creatures;
+using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Spawning.Config;
 using Carbon.Testing;
 using FluentAssertions;
@@ -16,8 +17,8 @@ namespace Carbon.Host.Tests;
 public sealed class BountyPayoutTests
 {
     private static readonly CreatureContent s_creatures = CreatureContent.FromJson(
-        File.ReadAllText(Path.Combine(RepositoryPaths.ConfigDirectory, CreatureContent.MonstersFileName)),
-        File.ReadAllText(Path.Combine(RepositoryPaths.ConfigDirectory, CreatureContent.SpawningFileName)));
+        File.ReadAllText(Path.Combine(RepositoryPaths.ConfigDirectory, MonsterCompiler.FileName)),
+        File.ReadAllText(Path.Combine(RepositoryPaths.ConfigDirectory, SpawningCompiler.FileName)));
 
     [Fact]
     public void MythrilTargets_AreTheBossesWithALairOnLand()
@@ -36,7 +37,7 @@ public sealed class BountyPayoutTests
     [Fact]
     public void MythrilTargets_WithNoBossInReach_AreTheElitesOfThatLevel()
     {
-        SpawningConfig noLairs = SpawningCompiler.LoadFromJson(File.ReadAllText(Path.Combine(RepositoryPaths.ConfigDirectory, CreatureContent.SpawningFileName)));
+        SpawningConfig noLairs = SpawningCompiler.LoadFromJson(File.ReadAllText(Path.Combine(RepositoryPaths.ConfigDirectory, SpawningCompiler.FileName)));
         noLairs = noLairs with { LandBossLairs = [] };
 
         BountyBoardPolicy policy = BountyBoardPolicy.FromCatalogs(s_creatures.Catalog, items: null, noLairs);

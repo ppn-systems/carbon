@@ -9,6 +9,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
+using Carbon.Host.Composition;
 using Carbon.Host.Composition.Accounts;
 using Carbon.Host.Composition.Runtime;
 using Carbon.Host.Composition.Steps;

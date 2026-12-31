@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Text.Json;
+using Carbon.Graphics.Audio.Mixing;
 
 namespace Carbon.Graphics.Audio.Catalog;
 

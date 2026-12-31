@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.VectorArt.Characters;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Streaming;
 

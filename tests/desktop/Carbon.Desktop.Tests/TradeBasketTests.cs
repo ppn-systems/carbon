@@ -7,7 +7,7 @@ using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Traders;
 using Carbon.Contracts.Items.Traders.S2C;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.World.Economy.Trading;
 using Carbon.Desktop.Hud.Economy.Trade;
 using Carbon.Desktop.Tests.Fakes;

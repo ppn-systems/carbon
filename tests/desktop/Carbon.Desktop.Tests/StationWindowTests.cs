@@ -6,7 +6,7 @@ using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Smelting;
 using Carbon.Desktop.Abstractions.Auction;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Activities.Runs;

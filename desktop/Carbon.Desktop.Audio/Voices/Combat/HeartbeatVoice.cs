@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Audio.Playback;
 using Carbon.Desktop.Audio.Tracking;
 
 namespace Carbon.Desktop.Audio.Voices.Combat;

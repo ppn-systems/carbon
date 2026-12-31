@@ -7,7 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.Json;
-using Carbon.Desktop.VectorArt.Compilation;
+using Carbon.Desktop.VectorArt;
 using FluentAssertions;
 using Nalix.Codec.Security.Hashing;
 using Xunit;

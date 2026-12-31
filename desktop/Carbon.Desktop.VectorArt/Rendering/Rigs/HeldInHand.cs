@@ -2,9 +2,9 @@
 
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt.Compiled;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
 

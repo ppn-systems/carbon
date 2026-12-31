@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using Carbon.Graphics.Audio.Catalog;
 using Carbon.Graphics.Audio.Decoding;
+using Carbon.Graphics.Audio.Mixing;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

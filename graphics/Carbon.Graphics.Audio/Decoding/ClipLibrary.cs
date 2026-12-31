@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Graphics.Audio.Backend;
 using Carbon.Graphics.Audio.Catalog;
+using Carbon.Graphics.Audio.Mixing;
 
 namespace Carbon.Graphics.Audio.Decoding;
 

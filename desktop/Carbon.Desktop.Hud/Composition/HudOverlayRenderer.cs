@@ -17,7 +17,6 @@ using Carbon.Desktop.Hud.Windows.PlayerTabs;
 using Carbon.Desktop.Hud.Windows.Stations;
 using Carbon.Desktop.Hud.Windows.Storage;
 using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 

@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Lifecycle;
+using Carbon.Host.Launch.Settings;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Lifecycle.Shutdown;

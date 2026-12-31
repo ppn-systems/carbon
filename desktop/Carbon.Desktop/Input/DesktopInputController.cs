@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Social.Parties;
 using Carbon.Desktop.Abstractions.Configuration.Input;
-using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using Silk.NET.Input;
 

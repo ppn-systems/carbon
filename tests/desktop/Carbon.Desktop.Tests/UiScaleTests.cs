@@ -31,7 +31,6 @@ using Carbon.Graphics.Fonts.TrueType;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.Scenes.Abstractions;
 using Carbon.Graphics.Scenes.Base;
-using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Scenes.Transitions;
 using Carbon.Graphics.Ui.NineSlice;
 using Carbon.Graphics.Windowing.Abstractions;

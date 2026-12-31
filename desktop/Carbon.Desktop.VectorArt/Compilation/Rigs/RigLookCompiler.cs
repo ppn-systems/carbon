@@ -2,8 +2,8 @@
 
 using System.Globalization;
 using System.IO;
-using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt.Characters.Face;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Desktop.VectorArt.Dtos.Rigs;
 using Carbon.Graphics.Batching.Common;
 

@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Rendering.Capture;
+using Carbon.Graphics.Scenes.Abstractions;
 using Carbon.Graphics.Scenes.Director;
 
 namespace Carbon.ScreenshotTool;

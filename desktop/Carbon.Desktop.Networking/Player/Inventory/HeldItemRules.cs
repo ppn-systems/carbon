@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Data.Registry;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;

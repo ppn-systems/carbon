@@ -2,7 +2,7 @@
 
 using System;
 using System.Threading;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.Connection;
 using Carbon.Desktop.Networking.Connection.Transport;
 
 namespace Carbon.Desktop.Networking.Connection;

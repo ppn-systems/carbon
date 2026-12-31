@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.Menu.Backdrop;
-using Carbon.Graphics.Scenes.Director;
+using Carbon.Graphics.Scenes.Abstractions;
 
 namespace Carbon.Desktop.Scenes.Frame;
 

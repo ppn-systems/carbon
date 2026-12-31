@@ -1,10 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Desktop.VectorArt.Characters;
-using Carbon.Desktop.VectorArt.Rendering;
-using Carbon.Desktop.VectorArt.Rendering.Shapes;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.VectorArt.Compiled;
@@ -174,5 +171,22 @@ public readonly struct CompiledVectorShape
             default:
                 break;
         }
+    }
+
+    /// <summary>Gets a representative point of the shape in design units (its centre, or its vertex mean).</summary>
+    public Vector2 Anchor()
+    {
+        if (this.Kind == VectorShapeKind.Polygon && this.PolygonPoints is { Length: > 0 } points)
+        {
+            Vector2 sum = Vector2.Zero;
+            for (int i = 0; i < points.Length; i++)
+            {
+                sum += points[i];
+            }
+
+            return sum / points.Length;
+        }
+
+        return this.Kind is VectorShapeKind.Capsule or VectorShapeKind.Line ? (this.P0 + this.P1) * 0.5f : this.P0;
     }
 }

@@ -10,7 +10,7 @@ using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
-using Carbon.Graphics.Windowing.Abstractions;
+using Carbon.Graphics.Windowing.Input;
 
 namespace Carbon.Desktop.Gameplay;
 

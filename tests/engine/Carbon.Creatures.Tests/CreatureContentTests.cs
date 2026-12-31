@@ -2,6 +2,7 @@
 
 using System;
 using System.IO;
+using Carbon.Creatures.Definitions;
 using FluentAssertions;
 using Xunit;
 using Carbon.Creatures.Spawning.Config;
@@ -28,7 +29,7 @@ public sealed class CreatureContentTests
         string tempRoot = Path.Combine(Path.GetTempPath(), $"carbon-creature-cfg-{Guid.NewGuid():N}");
         string publishedConfig = Path.Combine(tempRoot, "config");
         Directory.CreateDirectory(publishedConfig);
-        File.WriteAllText(Path.Combine(publishedConfig, CreatureContent.MonstersFileName), "{}");
+        File.WriteAllText(Path.Combine(publishedConfig, MonsterCompiler.FileName), "{}");
 
         try
         {
@@ -50,7 +51,7 @@ public sealed class CreatureContentTests
         string nestedBin = Path.Combine(tempRoot, "artifacts", "bin", "release");
         Directory.CreateDirectory(repoConfig);
         Directory.CreateDirectory(nestedBin);
-        File.WriteAllText(Path.Combine(repoConfig, CreatureContent.MonstersFileName), "{}");
+        File.WriteAllText(Path.Combine(repoConfig, MonsterCompiler.FileName), "{}");
 
         try
         {

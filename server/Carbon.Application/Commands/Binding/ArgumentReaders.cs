@@ -3,7 +3,7 @@
 using System;
 using System.Globalization;
 using Carbon.Application.Commands.Parsing;
-using Carbon.Application.Commands.Selectors;
+using Carbon.Application.World.Admin.Selectors;
 using Carbon.Contracts.Social.Commands;
 using Carbon.Maps.Worlds;
 

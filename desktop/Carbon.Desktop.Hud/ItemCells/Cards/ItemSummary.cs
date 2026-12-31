@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Contracts.Items.Inventory;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;

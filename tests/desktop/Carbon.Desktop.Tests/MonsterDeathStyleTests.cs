@@ -6,10 +6,9 @@ using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Animation.Poses;
-using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Desktop.VectorArt.Compilation.Rigs;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using FluentAssertions;
 using Xunit;
 

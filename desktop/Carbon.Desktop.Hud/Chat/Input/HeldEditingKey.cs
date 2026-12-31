@@ -9,7 +9,7 @@ namespace Carbon.Desktop.Hud.Chat.Input;
 
 /// <summary>
 /// The editing key that repeats while it is held: the one pressed last. The press itself arrives with the typed letters
-/// (<see cref="Carbon.Graphics.Windowing.Abstractions.IInputState.EditingKeyTyped"/>).
+/// (<see cref="Carbon.Graphics.Windowing.Input.IInputState.EditingKeyTyped"/>).
 /// </summary>
 internal sealed class HeldEditingKey
 {

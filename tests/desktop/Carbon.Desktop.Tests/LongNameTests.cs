@@ -3,7 +3,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Carbon.Contracts.Adventures.Bounties;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Abstractions.World.Ports;

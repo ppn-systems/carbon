@@ -7,7 +7,7 @@ using System.Text;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Items.Forge;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Hud.Economy.Repair;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Items.Catalog;

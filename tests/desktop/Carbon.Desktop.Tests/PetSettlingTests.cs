@@ -15,7 +15,7 @@ using Carbon.Desktop.Networking.Core.Companions;
 using Carbon.Desktop.Networking.Core.Entities;
 using Carbon.Desktop.Rendering.World.Actors.Badges;
 using Carbon.Desktop.Rendering.World.Actors.Mounts;
-using Carbon.Desktop.VectorArt.Animation.Compiled;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Testing;
 using FluentAssertions;

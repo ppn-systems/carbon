@@ -2,7 +2,7 @@
 
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.Connection;
 using Nalix.Abstractions.Primitives;
 
 namespace Carbon.Desktop.Abstractions.Identity;

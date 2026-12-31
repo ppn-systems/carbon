@@ -2,7 +2,7 @@
 
 using System.Numerics;
 using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Ui.Fonts;
 
 namespace Carbon.Desktop.Gameplay.Interaction;
 

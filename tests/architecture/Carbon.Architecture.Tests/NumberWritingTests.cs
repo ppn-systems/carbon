@@ -65,7 +65,7 @@ public sealed partial class NumberWritingTests
         ["desktop/Carbon.Desktop.VectorArt/Compilation/CvgGeometryParser.cs"] = "reads a colour",
         ["desktop/Carbon.Desktop.VectorArt/Compilation/Rigs/RigLookCompiler.cs"] = "reads a colour",
         ["desktop/Carbon.Desktop.VectorArt/Items/EnhancementTierStyles.cs"] = "badge of an enhancement level, below a thousand",
-        ["desktop/Carbon.Desktop/Diagnostics/DebugFactsSource.cs"] = "a port in an address",
+        ["desktop/Carbon.Desktop/Menu/DebugFactsSource.cs"] = "a port in an address",
         ["desktop/Carbon.Desktop/Diagnostics/FrameStatsSampler.cs"] = "a log line",
         ["desktop/Carbon.Desktop/Gameplay/Automation/RepairAutomation.cs"] = "environment variable and a log line",
         ["desktop/Carbon.Desktop/Gameplay/Automation/ForgeAutomation.cs"] = "environment variable and a log line",

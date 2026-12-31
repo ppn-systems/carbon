@@ -81,7 +81,7 @@ internal sealed class GuildWarInteraction(IWorldSession session, HudOverlayRende
             return false;
         }
 
-        Carbon.Desktop.Ui.Skin.UiScaleState ui = _hud.UiScale;
+        Carbon.Desktop.Ui.Fonts.UiScaleState ui = _hud.UiScale;
         ui.Resize(width, height);
         Vector2 mouse = ui.ToCanvas(input.MouseScreenPosition);
         GuildWarView? war = _hud.State.GuildWar;

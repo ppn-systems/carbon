@@ -4,6 +4,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.World;
+using Carbon.Host.Launch.Settings;
 using Carbon.Host.Lifecycle.Shutdown;
 using Carbon.Host.Lifecycle.Singleplayer;
 using Carbon.Primitives.Time;
