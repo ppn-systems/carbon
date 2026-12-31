@@ -69,7 +69,7 @@ internal sealed class CodexAchievementsPage : ICodexPage
         }
 
         _lastPrepared = frame.Time;
-        this.Read(frame.Layout, frame.State, frame.World);
+        this.Read(frame.Layout, frame.State, frame.World.Achievements);
     }
 
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in CodexFrame frame)
@@ -180,12 +180,12 @@ internal sealed class CodexAchievementsPage : ICodexPage
             if (layout.GroupRect(g).Contains(point))
             {
                 state.SelectedAchievementGroup = (AchievementGroup)g;
-                this.Read(modal, state, world);
+                this.Read(modal, state, world.Achievements);
                 return;
             }
         }
 
-        this.Read(modal, state, world);
+        this.Read(modal, state, world.Achievements);
         if (_bar.HandlePointer(layout.Track, state.AchievementScroll, point, pressed: true, down: true))
         {
             return;
@@ -211,7 +211,7 @@ internal sealed class CodexAchievementsPage : ICodexPage
 
     public void Scroll(int rows, Vector2 point, in CodexModalLayout layout, CodexModalState state, IWorldReadModel world)
     {
-        this.Read(layout, state, world);
+        this.Read(layout, state, world.Achievements);
         _ = state.AchievementScroll.Step(rows);
     }
 
@@ -221,7 +221,7 @@ internal sealed class CodexAchievementsPage : ICodexPage
     public void CollectFocus(HudFocusTargets targets, in CodexModalLayout modal, CodexModalState state, IWorldReadModel world)
     {
         CodexAchievementsLayout layout = new(modal);
-        this.Read(modal, state, world);
+        this.Read(modal, state, world.Achievements);
         for (int g = 0; g < Groups; g++)
         {
             targets.Add(layout.GroupRect(g));
@@ -266,7 +266,7 @@ internal sealed class CodexAchievementsPage : ICodexPage
             : text;
     }
 
-    private void Read(in CodexModalLayout modal, CodexModalState state, IWorldReadModel world)
+    private void Read(in CodexModalLayout modal, CodexModalState state, IAchievementSession achievements)
     {
         if (state.SelectedAchievementGroup != _shownGroup)
         {
@@ -274,8 +274,8 @@ internal sealed class CodexAchievementsPage : ICodexPage
             _ = state.AchievementScroll.MoveTo(0);
         }
 
-        _view = world.Achievements.View;
-        _catalog = world.Achievements.Catalog;
+        _view = achievements.View;
+        _catalog = achievements.Catalog;
         _rows.Clear();
         Array.Clear(_earnedByGroup);
         Array.Clear(_totalByGroup);

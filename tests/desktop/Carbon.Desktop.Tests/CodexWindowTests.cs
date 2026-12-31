@@ -147,7 +147,7 @@ public sealed class CodexWindowTests : IDisposable
         CodexModalState state = Compendium(id);
 
         this.Draw(state);
-        ItemCellState cell = CodexCompendiumPage.CellState(_world, id);
+        ItemCellState cell = CodexCompendiumPage.CellState(_world, _world, _world.Codex, id);
 
         cell.Empty.Should().BeTrue();
         cell.ItemId.Should().Be(0U);
@@ -192,11 +192,11 @@ public sealed class CodexWindowTests : IDisposable
     [Fact]
     public void NeverEnteredBiome_HasNoName()
     {
-        CodexDiscovery.BiomeNameKey(_world, BiomeKind.Cavern).Should().Be("codex.unknown_entry");
+        CodexDiscovery.BiomeNameKey(_world, _world.Codex, BiomeKind.Cavern).Should().Be("codex.unknown_entry");
 
         this.Discover();
 
-        CodexDiscovery.BiomeNameKey(_world, BiomeKind.Cavern).Should().Be(CodexBiomeNames.Key(BiomeKind.Cavern));
+        CodexDiscovery.BiomeNameKey(_world, _world.Codex, BiomeKind.Cavern).Should().Be(CodexBiomeNames.Key(BiomeKind.Cavern));
     }
 
     [Theory]

@@ -3,6 +3,7 @@
 using System.Numerics;
 using Carbon.Creatures.Definitions;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Controls;
@@ -28,7 +29,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
     public void Prepare(in CodexFrame frame)
     {
         CodexBestiaryLayout layout = this.Rebuild(frame.Layout, frame.State, frame.World);
-        _ = this.FitDrops(layout, frame.State, frame.World);
+        _ = this.FitDrops(layout, frame.State, frame.World, frame.World.Codex);
     }
 
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in CodexFrame frame)
@@ -52,7 +53,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
         _bar.Draw(spriteBatch, skin, layout.Track, state.BestiaryScroll, frame.Mouse);
         if (chosen is not null)
         {
-            CreatureStudy study = CreatureStudy.Of(frame.World, chosen);
+            CreatureStudy study = CreatureStudy.Of(frame.World, frame.World.Codex, chosen);
             _page.DrawSkin(spriteBatch, skin, in frame, layout, in study);
             _drops.DrawSkin(spriteBatch, skin, in frame, layout.Drops(study.Places, state.DropScroll), in study);
         }
@@ -64,13 +65,13 @@ internal sealed class CodexBestiaryPage : ICodexPage
         CodexCellGrid wall = layout.Wall(frame.State.BestiaryScroll);
         for (int c = 0; frame.Art is { } art && wall.TryGet(c, _bestiary.Species.Count, out int index, out RectangleF cell); c++)
         {
-            CreatureStudy shown = CreatureStudy.Of(frame.World, _bestiary.Species[index]);
+            CreatureStudy shown = CreatureStudy.Of(frame.World, frame.World.Codex, _bestiary.Species[index]);
             CreatureCell.DrawFigure(batch, art, in shown, in cell);
         }
 
         if (_bestiary.Chosen(frame.State.SelectedMonsterArchetypeId) is { } chosen)
         {
-            CreatureStudy study = CreatureStudy.Of(frame.World, chosen);
+            CreatureStudy study = CreatureStudy.Of(frame.World, frame.World.Codex, chosen);
             CreaturePage.DrawGeometry(batch, in frame, layout, in study);
             CreatureDrops.DrawGeometry(batch, in frame, layout.Drops(study.Places, frame.State.DropScroll), in study);
         }
@@ -91,7 +92,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
         CodexCellGrid wall = layout.Wall(state.BestiaryScroll);
         for (int c = 0; wall.TryGet(c, _bestiary.Species.Count, out int index, out RectangleF cell); c++)
         {
-            CreatureStudy shown = CreatureStudy.Of(frame.World, _bestiary.Species[index]);
+            CreatureStudy shown = CreatureStudy.Of(frame.World, frame.World.Codex, _bestiary.Species[index]);
             CreatureCell.DrawText(spriteBatch, frame.Font, in shown, in cell);
             if (Over(cell, frame.Mouse))
             {
@@ -102,7 +103,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
 
         if (_bestiary.Chosen(state.SelectedMonsterArchetypeId) is { } chosen)
         {
-            CreatureStudy study = CreatureStudy.Of(frame.World, chosen);
+            CreatureStudy study = CreatureStudy.Of(frame.World, frame.World.Codex, chosen);
             _page.DrawText(spriteBatch, in frame, layout, in study);
             CreatureDrops.DrawText(
                 spriteBatch, skin, in frame, layout.Drops(study.Places, state.DropScroll), layout.DropsCaptionY(study.Places), in study);
@@ -118,7 +119,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
     {
         if (_bestiary.Chosen(frame.State.SelectedMonsterArchetypeId) is { } chosen)
         {
-            CreatureStudy study = CreatureStudy.Of(frame.World, chosen);
+            CreatureStudy study = CreatureStudy.Of(frame.World, frame.World.Codex, chosen);
             CodexCellGrid grid = new CodexBestiaryLayout(frame.Layout).Drops(study.Places, frame.State.DropScroll);
             _drops.DrawCard(spriteBatch, geometryBatch, skin, in frame, grid, in study);
         }
@@ -140,7 +141,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
         }
 
         _ = this.Rebuild(modal, state, world);
-        CodexCellGrid drops = this.FitDrops(layout, state, world);
+        CodexCellGrid drops = this.FitDrops(layout, state, world, world.Codex);
         if (_bar.HandlePointer(layout.Track, state.BestiaryScroll, point, pressed: true, down: true)
             || _drops.HandlePointer(drops, state, point, pressed: true, down: true))
         {
@@ -155,10 +156,10 @@ internal sealed class CodexBestiaryPage : ICodexPage
 
         if (_bestiary.Chosen(state.SelectedMonsterArchetypeId) is { } chosen)
         {
-            CreatureStudy study = CreatureStudy.Of(world, chosen);
+            CreatureStudy study = CreatureStudy.Of(world, world.Codex, chosen);
             if (!CreaturePage.HandleClick(point, layout, in study, state))
             {
-                _ = CreatureDrops.HandleClick(point, drops, state, world, in study);
+                _ = CreatureDrops.HandleClick(point, drops, state, world.Codex, in study);
             }
         }
     }
@@ -166,7 +167,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
     public void Scroll(int rows, Vector2 point, in CodexModalLayout modal, CodexModalState state, IWorldReadModel world)
     {
         CodexBestiaryLayout layout = this.Rebuild(modal, state, world);
-        _ = this.FitDrops(layout, state, world);
+        _ = this.FitDrops(layout, state, world, world.Codex);
 
         // The wheel moves what it is over: the drops when they overflow, else the wall.
         ScrollRange range = modal.RightPane.Contains(point) && state.DropScroll.IsScrollable ? state.DropScroll : state.BestiaryScroll;
@@ -184,7 +185,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
     public void CollectFocus(HudFocusTargets targets, in CodexModalLayout modal, CodexModalState state, IWorldReadModel world)
     {
         CodexBestiaryLayout layout = this.Rebuild(modal, state, world);
-        CodexCellGrid drops = this.FitDrops(layout, state, world);
+        CodexCellGrid drops = this.FitDrops(layout, state, world, world.Codex);
         for (int f = 0; f < CodexBestiaryLayout.Filters; f++)
         {
             targets.Add(layout.FilterRect(f));
@@ -198,15 +199,15 @@ internal sealed class CodexBestiaryPage : ICodexPage
 
         if (_bestiary.Chosen(state.SelectedMonsterArchetypeId) is { } chosen)
         {
-            CreatureStudy study = CreatureStudy.Of(world, chosen);
+            CreatureStudy study = CreatureStudy.Of(world, world.Codex, chosen);
             CreaturePage.CollectFocus(targets, layout, in study);
-            CreatureDrops.CollectFocus(targets, drops, world, in study);
+            CreatureDrops.CollectFocus(targets, drops, world.Codex, in study);
         }
     }
 
     private static bool Over(in RectangleF rect, Vector2? mouse) => mouse is { } point && rect.Contains(point);
 
-    private CodexBestiaryLayout Rebuild(in CodexModalLayout modal, CodexModalState state, IWorldReadModel world)
+    private CodexBestiaryLayout Rebuild(in CodexModalLayout modal, CodexModalState state, IWorldCombatView world)
     {
         CodexBestiaryLayout layout = new(modal);
         _bestiary.Filter(world, state.BestiaryFilter);
@@ -214,7 +215,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
         return layout;
     }
 
-    private CodexCellGrid FitDrops(CodexBestiaryLayout layout, CodexModalState state, IWorldReadModel world)
+    private CodexCellGrid FitDrops(CodexBestiaryLayout layout, CodexModalState state, IWorldCombatView combat, ICodexSession codex)
     {
         if (_bestiary.Chosen(state.SelectedMonsterArchetypeId) is not { } chosen)
         {
@@ -222,7 +223,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
             return layout.Drops(0, state.DropScroll);
         }
 
-        CreatureStudy study = CreatureStudy.Of(world, chosen);
-        return _drops.Fit(layout, state, world, in study);
+        CreatureStudy study = CreatureStudy.Of(combat, codex, chosen);
+        return _drops.Fit(layout, state, codex, in study);
     }
 }
