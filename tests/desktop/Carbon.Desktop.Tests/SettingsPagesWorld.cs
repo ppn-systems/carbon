@@ -26,20 +26,19 @@ internal sealed class SettingsPagesWorld : IDisposable
 {
     private readonly UiScaleState _ui = new(static () => null);
     private readonly HudOverlayRenderer _hud;
-    private readonly bool _inRun;
+    private readonly IWorldSession _session = QuietWorld.For<IWorldSession>();
     private readonly bool _solo;
 
     public SettingsPagesWorld(SettingsPagesStage stage, SettingsPage page, bool solo, bool inRun)
     {
         _solo = solo;
+        _session.Rift.View.Returns(new RiftView { Phase = inRun ? RiftPhase.Run : default });
         this.Path = stage.PathOf($"world-{Guid.NewGuid():N}.ini");
         PlayerFiles files = SettingsFiles.At(this.Path);
         this.Settings = files.Settings.Settings;
         HudUiState state = new() { IsOwnWorld = solo };
-        _hud = new HudOverlayRenderer(
-            Substitute.For<IGraphicsDevice>(), string.Empty, Substitute.For<IVectorArtLibrary>(), state, _ui, files);
+        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, files), Substitute.For<IVectorArtLibrary>(), state, _ui);
         _ui.Choice = null;
-        _inRun = inRun;
         this.Window = SettingsPagesStage.Window();
         _hud.Surface.Window = this.Window;
         _hud.OpenSettings(page);
@@ -60,9 +59,7 @@ internal sealed class SettingsPagesWorld : IDisposable
     public IReadOnlyList<RectangleF> Stops()
     {
         HudFocusTargets targets = new();
-        IWorldSession session = Substitute.For<IWorldSession>();
-        session.Rift.View.Returns(new RiftView { Phase = _inRun ? RiftPhase.Run : default });
-        _hud.SettingsWindow.CollectFocus(targets, session, SettingsPagesStage.Width, SettingsPagesStage.Height);
+        _hud.SettingsWindow.CollectFocus(targets, _session, SettingsPagesStage.Width, SettingsPagesStage.Height);
         List<RectangleF> stops = new(targets.Count);
         for (int i = 0; i < targets.Count; i++)
         {
@@ -94,6 +91,7 @@ internal sealed class SettingsPagesWorld : IDisposable
 
     public void Dispose()
     {
+        _session.DisposeAsync().AsTask().GetAwaiter().GetResult();
         _hud.Dispose();
         _ui.Dispose();
     }

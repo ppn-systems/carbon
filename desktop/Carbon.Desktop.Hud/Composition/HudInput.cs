@@ -273,7 +273,7 @@ public sealed class HudInput
     }
 
     /// <summary>Opens the world map (the minimap click and screenshot previews).</summary>
-    public void OpenWorldMapModal(IWorldReadModel world) => _worldMap.OpenWorldMapModal(world);
+    public void OpenWorldMapModal() => _worldMap.OpenWorldMapModal();
 
     /// <summary>Opens the Codex window locally (ADR-079).</summary>
     public void OpenCodexModal() => _codex.Open();

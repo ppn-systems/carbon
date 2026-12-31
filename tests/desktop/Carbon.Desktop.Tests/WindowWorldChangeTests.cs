@@ -63,7 +63,7 @@ public sealed class WindowWorldChangeTests : IDisposable
         using WindowRecordStage stage = new();
         Change(
             stage,
-                        static s => s.Hud.PlayerWindow, static s => _ = s.Hud.PlayerWindow.OpenOrToggle(s.World, PlayerModalTab.Inventory));
+                        static s => s.Hud.PlayerWindow, static s => _ = s.Hud.PlayerWindow.OpenOrToggle(PlayerModalTab.Inventory));
 
         PlayerModalLayout layout = InventoryModalLayout.Compute(ScreenWidth, ScreenHeight, showCreativeCatalog: false);
         RectangleF slot = InventoryModalLayout.GetSlotRect(in layout, PlayerInventoryLayout.BackpackStart + 1);
@@ -153,8 +153,8 @@ public sealed class WindowWorldChangeTests : IDisposable
         Change(
             stage,
                         static s => s.Hud.WorldMapWindow,
-            static s => s.Hud.WorldMapWindow.OpenWorldMapModal(s.World),
-            after: static s => s.Hud.WorldMapWindow.OpenWorldMapModal(s.World));
+            static s => s.Hud.WorldMapWindow.OpenWorldMapModal(),
+            after: static s => s.Hud.WorldMapWindow.OpenWorldMapModal());
 
         float tileSize = new ChunkWorld2D(new ProceduralWorldGenerator(1UL)).TileSize;
         stage.Hud.WorldMapWindow.Map.Camera.Centre.Should().Be(PositionOf(Side.Second) / tileSize);

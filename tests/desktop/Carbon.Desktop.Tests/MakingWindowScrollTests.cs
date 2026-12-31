@@ -86,8 +86,7 @@ public sealed class MakingWindowScrollTests : IDisposable
     public void Repair_HeldPointerOnTheThumb_DragsTheListAndANewPressEndsTheDrag()
     {
         this.Damage(RepairLayout.MaxRows + 4);
-        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), new HudUiState());
+        using HudOverlayRenderer hud = new(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), new HudUiState());
         hud.RepairWindow.Open(RepairVenue.Station);
         (float ox, float oy) = RepairLayout.Origin(Width, Height);
         Vector2 row = Center(RepairLayout.ItemRowRect(ox, oy, 0));

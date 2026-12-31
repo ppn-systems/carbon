@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Elements;
@@ -27,8 +28,16 @@ public sealed class SocialWindow : HudWindow
     private readonly SocialModalWidget _widget;
     private readonly PlayerTargetElement _playerTarget;
 
-    internal SocialWindow(HudSurface surface, PlayerTargetElement playerTarget)
+    private readonly ISocialSession _social;
+    private readonly IChatSession _chat;
+    private readonly IWorldEconomyView _economy;
+
+    internal SocialWindow(HudSurface surface, PlayerTargetElement playerTarget,
+        ISocialSession social, IChatSession chat, IWorldEconomyView economy)
     {
+        _social = social;
+        _chat = chat;
+        _economy = economy;
         this.State = new SocialModalState(() => this.Registry.Close(this));
         _surface = surface;
         _widget = new SocialModalWidget(this.State);
@@ -63,7 +72,7 @@ public sealed class SocialWindow : HudWindow
 
             f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
             _widget.DrawSkin(
-                f.SpriteBatch, f.Skin, f.ViewportWidth, f.ViewportHeight, f.Mouse, state.Chat, f.World.LocalPlayerGold, state.PointerDown, f.ReduceMotion);
+                f.SpriteBatch, f.Skin, f.ViewportWidth, f.ViewportHeight, f.Mouse, state.Chat, _economy.LocalPlayerGold, state.PointerDown, f.ReduceMotion);
             f.SpriteBatch.End();
 
             f.Geometry.Begin(f.ScreenProj);
@@ -140,14 +149,14 @@ public sealed class SocialWindow : HudWindow
             return false;
         }
 
-        return _widget.HandleClick(session.Social, _surface.State.Chat, p.Mouse, p.ViewportWidth, p.ViewportHeight, session.Chat, session.LocalPlayerGold);
+        return _widget.HandleClick(_social, _surface.State.Chat, p.Mouse, p.ViewportWidth, p.ViewportHeight, _chat, _economy.LocalPlayerGold);
     }
 
     internal override void HandleDrag(IWorldSession session, in HudWindowInput p)
     {
         if (!_surface.State.IsAlone)
         {
-            _widget.HandleDrag(session.Social, _surface.State.Chat, p.Mouse, p.ViewportWidth, p.ViewportHeight);
+            _widget.HandleDrag(_social, _surface.State.Chat, p.Mouse, p.ViewportWidth, p.ViewportHeight);
         }
     }
 
@@ -165,7 +174,7 @@ public sealed class SocialWindow : HudWindow
     {
         if (this.IsOpen)
         {
-            _ = _widget.HandleEnterPressed(session.Social, session.LocalPlayerGold);
+            _ = _widget.HandleEnterPressed(_social, _economy.LocalPlayerGold);
         }
     }
 

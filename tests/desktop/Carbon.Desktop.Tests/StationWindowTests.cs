@@ -61,8 +61,8 @@ public sealed class StationWindowTests : IDisposable
         _tileX = 10;
         _tileY = 10;
         this.StandAt(new Vector2((_tileX + 0.5f) * world.TileSize, (_tileY + 0.5f) * world.TileSize));
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state);
+        _session.Social = Substitute.For<ISocialSession>();
+        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _state);
         _hud.UiScale.Resize(Width, Height);
     }
 
@@ -227,7 +227,6 @@ public sealed class StationWindowTests : IDisposable
     [Fact]
     public void GuildVault_WalkingAway_ClosesItOnTheServer()
     {
-        _session.Social = Substitute.For<ISocialSession>();
         _session.Social.Vault.Active.Returns(new GuildVaultContents(1, 54, 0L, 0L, 100L, 1, new ItemSlot[54], []));
         this.StandAt(s_far);
 
@@ -275,7 +274,7 @@ public sealed class StationWindowTests : IDisposable
     [Fact]
     public void AViewThatArrivesUnderAnOpenInventory_IsClosed_AndTheInventoryStays()
     {
-        _ = _hud.PlayerWindow.OpenOrToggle(_session, PlayerModalTab.Inventory);
+        _ = _hud.PlayerWindow.OpenOrToggle(PlayerModalTab.Inventory);
         _session.Inner.Smelting.Active.Returns(this.Furnace());
         _session.Inner.Storage.Active.Returns(this.Chest());
 
@@ -318,7 +317,7 @@ public sealed class StationWindowTests : IDisposable
     {
         _session.Inner.Smelting.Active.Returns(this.Furnace());
         this.Sync(_hud.FurnaceWindow);
-        _ = _hud.PlayerWindow.OpenOrToggle(_session, PlayerModalTab.Inventory);
+        _ = _hud.PlayerWindow.OpenOrToggle(PlayerModalTab.Inventory);
 
         this.Sync(_hud.FurnaceWindow);
 

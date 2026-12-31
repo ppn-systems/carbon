@@ -148,7 +148,7 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
     public bool IsReady => this.World is not null || Unused<bool>();
 
-    public ITraderSession Trading => this.World is null ? Unused<ITraderSession>() : new RecordingTrader(this);
+    public ITraderSession Trading => new RecordingTrader(this);
 
     public NpcCapabilities GetNpcCapabilities(ushort archetypeId) => this.NpcRoles.GetValueOrDefault(archetypeId);
 
@@ -313,17 +313,17 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
         return true;
     }
     public bool TryCraftRecipe(ushort recipeId, ushort quantity = 1) => Unused<bool>();
-    public IRepairSession Repair => Unused<IRepairSession>();
+    public IRepairSession Repair => UnusedPort<IRepairSession>.Instance;
 
     // A recorded session has no clocks to stop.
     public void HoldWorld(bool held)
     {
     }
 
-    public global::Carbon.Desktop.Abstractions.World.Economy.IFurnaceSession Smelting => Unused<global::Carbon.Desktop.Abstractions.World.Economy.IFurnaceSession>();
-    public global::Carbon.Desktop.Abstractions.Auction.IAuctionSession Auction => Unused<global::Carbon.Desktop.Abstractions.Auction.IAuctionSession>();
-    public global::Carbon.Desktop.Abstractions.Mail.IMailSession Mail => Unused<global::Carbon.Desktop.Abstractions.Mail.IMailSession>();
-    public global::Carbon.Desktop.Abstractions.World.Economy.IChestSession Storage => this.Chests ?? s_unusedChests;
+    public global::Carbon.Desktop.Abstractions.World.Economy.IFurnaceSession Smelting => UnusedPort<global::Carbon.Desktop.Abstractions.World.Economy.IFurnaceSession>.Instance;
+    public global::Carbon.Desktop.Abstractions.Auction.IAuctionSession Auction => UnusedPort<global::Carbon.Desktop.Abstractions.Auction.IAuctionSession>.Instance;
+    public global::Carbon.Desktop.Abstractions.Mail.IMailSession Mail => UnusedPort<global::Carbon.Desktop.Abstractions.Mail.IMailSession>.Instance;
+    public global::Carbon.Desktop.Abstractions.World.Economy.IChestSession Storage => this.Chests ?? UnusedPort<global::Carbon.Desktop.Abstractions.World.Economy.IChestSession>.Instance;
     public Carbon.Desktop.Abstractions.World.Activities.ISeasonSession Season => QuietFeatures.Instance;
 
     public Carbon.Desktop.Abstractions.World.Activities.Runs.IQuestSession Quests => QuietFeatures.Instance;
@@ -335,18 +335,18 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     public Carbon.Desktop.Abstractions.World.Activities.IAchievementSession Achievements => QuietFeatures.Instance;
 
     public global::Carbon.Desktop.Abstractions.World.Activities.Runs.IBountySession Bounties => new RecordingBounties(this);
-    public global::Carbon.Desktop.Abstractions.World.Social.IDuelSession Duels => Unused<global::Carbon.Desktop.Abstractions.World.Social.IDuelSession>();
+    public global::Carbon.Desktop.Abstractions.World.Social.IDuelSession Duels => UnusedPort<global::Carbon.Desktop.Abstractions.World.Social.IDuelSession>.Instance;
 
-    public global::Carbon.Desktop.Abstractions.World.Social.IGuildWarSession GuildWars => Unused<global::Carbon.Desktop.Abstractions.World.Social.IGuildWarSession>();
+    public global::Carbon.Desktop.Abstractions.World.Social.IGuildWarSession GuildWars => UnusedPort<global::Carbon.Desktop.Abstractions.World.Social.IGuildWarSession>.Instance;
 
-    public global::Carbon.Desktop.Abstractions.World.Social.IPartySession Parties => Unused<global::Carbon.Desktop.Abstractions.World.Social.IPartySession>();
+    public global::Carbon.Desktop.Abstractions.World.Social.IPartySession Parties => UnusedPort<global::Carbon.Desktop.Abstractions.World.Social.IPartySession>.Instance;
 
-    public global::Carbon.Desktop.Abstractions.World.Economy.IPlayerTradeSession PlayerTrade => this.Trade ?? Unused<global::Carbon.Desktop.Abstractions.World.Economy.IPlayerTradeSession>();
+    public global::Carbon.Desktop.Abstractions.World.Economy.IPlayerTradeSession PlayerTrade => this.Trade ?? UnusedPort<global::Carbon.Desktop.Abstractions.World.Economy.IPlayerTradeSession>.Instance;
 
     /// <summary>Gets or sets the trade session, for tests of the trade.</summary>
     public global::Carbon.Desktop.Abstractions.World.Economy.IPlayerTradeSession? Trade { get; set; }
-    public global::Carbon.Desktop.Abstractions.Chat.IChatSession Chat => Unused<global::Carbon.Desktop.Abstractions.Chat.IChatSession>();
-    public global::Carbon.Desktop.Abstractions.Social.ISocialSession Social => Unused<global::Carbon.Desktop.Abstractions.Social.ISocialSession>();
+    public global::Carbon.Desktop.Abstractions.Chat.IChatSession Chat => UnusedPort<global::Carbon.Desktop.Abstractions.Chat.IChatSession>.Instance;
+    public global::Carbon.Desktop.Abstractions.Social.ISocialSession Social => UnusedPort<global::Carbon.Desktop.Abstractions.Social.ISocialSession>.Instance;
     public bool TryHarvestNearbyProp() => throw NotUsed();
     public bool TryPlaceStructure(int tileX, int tileY, Carbon.Contracts.Maps.Building.StructureKind structureType, Carbon.Contracts.Maps.Building.StructureRotation rotation = Carbon.Contracts.Maps.Building.StructureRotation.North) => throw NotUsed();
     public bool TryPlaceStructureBatch(ReadOnlySpan<(int X, int Y)> tiles, Carbon.Contracts.Maps.Building.StructureKind structureType, Carbon.Contracts.Maps.Building.StructureRotation rotation = Carbon.Contracts.Maps.Building.StructureRotation.North) => throw NotUsed();
@@ -569,27 +569,4 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
         public bool TryCombineGems(ushort slotIndex) => false;
     }
 
-    // Handing the port over is no use of it: a window is given it with its input. Every call on it still fails the test.
-    private static readonly UnusedChests s_unusedChests = new();
-
-    private sealed class UnusedChests : global::Carbon.Desktop.Abstractions.World.Economy.IChestSession
-    {
-        public global::Carbon.Desktop.Abstractions.World.Economy.ChestView? Active => throw NotUsed();
-
-        public bool TryOpen(int tileX, int tileY) => throw NotUsed();
-
-        public bool TryPut(byte chestSlot, ushort bagSlot, ushort quantity, ushort expectedItemId) => throw NotUsed();
-
-        public bool TryTake(byte chestSlot, ushort bagSlot, ushort quantity, ushort expectedItemId) => throw NotUsed();
-
-        public void Close() => throw NotUsed();
-
-        public bool TryTakeAccessLost() => throw NotUsed();
-
-        public void WatchStorage(global::Carbon.Contracts.Items.Storage.StorageWatchPurpose purpose) => throw NotUsed();
-
-        public bool TryQuickStack(ulong excludedSlots) => throw NotUsed();
-
-        public int? TryTakeQuickStack() => throw NotUsed();
-    }
 }

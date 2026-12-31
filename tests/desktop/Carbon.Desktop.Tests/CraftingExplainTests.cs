@@ -14,6 +14,7 @@ using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Crafting.Recipes;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.ItemCells.Cards;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Economy;
 using Carbon.Graphics.OpenGL.Abstractions;
@@ -182,8 +183,7 @@ public sealed class CraftingExplainTests
     public void IsCapturingText_FocusedRecipeSearch_HoldsTheKeyboardOnlyWhileTheCraftingTabIsOpen()
     {
         HudUiState state = new();
-        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), state);
+        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), state);
         state.Windows.Open(hud.PlayerWindow);
         hud.PlayerWindow.ActiveTab = PlayerModalTab.Crafting;
         hud.CraftingTab.Search.IsFocused = true;

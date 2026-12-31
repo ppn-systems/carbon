@@ -81,7 +81,7 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
     public void HoldWorld(bool held) => this.Inner.HoldWorld(held);
 
-    global::System.Threading.Tasks.Task global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.RequestPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY) =>
+    global::System.Threading.Tasks.Task global::Carbon.Desktop.Abstractions.World.Ports.IPortalRequests.RequestPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY) =>
         this.Inner.RequestPortalInteractAsync(targetWorldId, portalTileX, portalTileY);
 
     string global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.GetGuildTag(string playerName) => this.Inner.GetGuildTag(playerName);

@@ -59,7 +59,7 @@ internal sealed class WindowOpener(IWorldSession session, HudOverlayRenderer hud
                 _hud.BountyBoardWindow.Open(_session.Bounties, target.TileX, target.TileY);
                 return true;
             case InteractionKind.InnBoard:
-                _hud.InnBoardWindow.Open(_session, target.TileX, target.TileY);
+                _hud.InnBoardWindow.Open(target.TileX, target.TileY);
                 return true;
             case InteractionKind.SkillMaster:
                 _hud.SkillMasterWindow.Open(target.NetworkId);
@@ -85,7 +85,7 @@ internal sealed class WindowOpener(IWorldSession session, HudOverlayRenderer hud
             case InteractionKind.Craft:
             case InteractionKind.Cook:
             case InteractionKind.Brew:
-                _hud.PlayerWindow.OpenCraftingAt(_session, StationAct.StationOf(target.Kind));
+                _hud.PlayerWindow.OpenCraftingAt(StationAct.StationOf(target.Kind));
                 return true;
             case InteractionKind.None:
             case InteractionKind.PickUp:

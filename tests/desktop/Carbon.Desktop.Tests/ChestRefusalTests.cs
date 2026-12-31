@@ -44,8 +44,7 @@ public sealed class ChestRefusalTests : IDisposable
         _ = localizer.SetLanguage("en");
         GameText.Current = localizer;
         _world.Chests = _storage;
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state);
+        _hud = new HudOverlayRenderer(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _state);
     }
 
     public void Dispose()

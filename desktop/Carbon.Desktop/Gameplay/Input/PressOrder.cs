@@ -23,7 +23,7 @@ internal static class PressOrder
         return new PressList(
             new FishFightPress(session),               // ADR-208 D9: a press in a contest is only the zone's
             new NavigationBannerPress(session, hud),
-            new MinimapPress(session, hud),
+            new MinimapPress(hud),
             new BuildPalettePress(session, hud),       // the palette is drawn over the hotbar's corner
             new StatusStripPress(session, hud),        // open details take a click anywhere, to close
             new HotbarPress(session, hud),

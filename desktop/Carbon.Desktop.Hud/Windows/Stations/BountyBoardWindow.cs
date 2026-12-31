@@ -7,6 +7,7 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Activities.Runs;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Activities.Bounties;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
@@ -26,7 +27,16 @@ public sealed class BountyBoardWindow : HudWindow
     private readonly AbandonConfirm _abandon = new();
     private BountyDayWatch? _dayWatch;
 
-    internal BountyBoardWindow(HudSurface surface) => _surface = surface;
+    private readonly IBountySession _bounties;
+    private readonly IWorldTerrainView _terrain;
+
+    internal BountyBoardWindow(HudSurface surface,
+        IBountySession bounties, IWorldTerrainView terrain)
+    {
+        _surface = surface;
+        _bounties = bounties;
+        _terrain = terrain;
+    }
 
     /// <summary>Gets the tile of the bounty board the window was opened at.</summary>
     public (int TileX, int TileY) BoardTile { get; private set; }
@@ -57,18 +67,18 @@ public sealed class BountyBoardWindow : HudWindow
     }
 
     internal override bool StaysOpen(IWorldSession session) =>
-        StationWindowReach.CanStillReach(session, this.BoardTile.TileX, this.BoardTile.TileY, InteractionReach.Of(StructureKind.BountyBoard));
+        StationWindowReach.CanStillReach(_terrain, this.BoardTile.TileX, this.BoardTile.TileY, InteractionReach.Of(StructureKind.BountyBoard));
 
     // Follows the game day, puts the board away under the settings or out of reach, and takes back a question it dropped.
     internal override void Sync(IWorldSession session, float dt)
     {
-        _dayWatch ??= new BountyDayWatch(session);
+        _dayWatch ??= new BountyDayWatch(_bounties);
         _dayWatch.Update(this.IsOpen, Stopwatch.GetElapsedTime(0).TotalSeconds);
         if (!this.IsOpen)
         {
-            if (session.Bounties.Board.PendingAbandonSlot is not null)
+            if (_bounties.Board.PendingAbandonSlot is not null)
             {
-                session.Bounties.AskAbandon(null);
+                _bounties.AskAbandon(null);
             }
 
             return;
@@ -87,7 +97,7 @@ public sealed class BountyBoardWindow : HudWindow
             return;
         }
 
-        BountyPage page = this.Page(session.Bounties);
+        BountyPage page = this.Page(_bounties);
         RectangleF panel = BountyBoardLayout.Panel(input.ViewportWidth, input.ViewportHeight);
         BountyBoardTarget target = BountyBoardLayout.HitTest(
             input.Mouse, in panel, page.Board.Contracts.Count, page.Button is not null, out byte slot);
@@ -102,11 +112,11 @@ public sealed class BountyBoardWindow : HudWindow
         this.HandIn.End();
         if (target == BountyBoardTarget.Poster)
         {
-            this.Choose(session.Bounties, slot);
+            this.Choose(_bounties, slot);
         }
         else if (!ending && target == BountyBoardTarget.Button && page.Contract is { } contract)
         {
-            this.Act(session.Bounties, contract, page.Pane);
+            this.Act(_bounties, contract, page.Pane);
         }
     }
 
@@ -155,7 +165,7 @@ public sealed class BountyBoardWindow : HudWindow
     internal override void Render(in HudWindowFrame f)
     {
         f.DrawScrim(138);
-        BountyBoardView board = f.World.Bounties.Board;
+        BountyBoardView board = _bounties.Board;
         this.HandIn.Follow(in board, f.AnimTime);
         BountyPage page = BountyPage.Of(in board, this.Choice, this.HandIn);
         DisplaySettings display = _surface.Settings.Display;
@@ -180,7 +190,7 @@ public sealed class BountyBoardWindow : HudWindow
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
-        BountyPage page = this.Page(world.Bounties);
+        BountyPage page = this.Page(_bounties);
         RectangleF panel = BountyBoardLayout.Panel(width, height);
         for (int i = 0; i < Math.Min(page.Board.Contracts.Count, BountyBoardLayout.MaxSlots); i++)
         {

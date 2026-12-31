@@ -3,8 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Runtime.CompilerServices;
-using System.Threading.Tasks;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Profiles;
@@ -12,7 +10,6 @@ using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Economy.Trading;
-using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Composition;
@@ -50,14 +47,13 @@ public sealed class HudUiScaleTests : IDisposable
     private const float Step = 16f;
 
     private readonly HudUiState _state = new();
-    private readonly IWorldReadModel _world = QuietWorld.For<IWorldReadModel>();
+    private readonly RecordingWorldSession _session = new();
     private readonly UiScaleState _ui = new(() => null);
     private readonly HudOverlayRenderer _hud;
 
     public HudUiScaleTests()
     {
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state, _ui, PlayerFiles.InMemory());
+        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
         _ui.Choice = null; // Auto, whatever the machine's settings.ini says
         _hud.Settings.Display.ShowMinimap = true; // Deterministic regardless of the machine's settings.ini
     }
@@ -65,6 +61,7 @@ public sealed class HudUiScaleTests : IDisposable
     public void Dispose()
     {
         _hud.Dispose();
+        _session.DisposeAsync().AsTask().GetAwaiter().GetResult();
         _ui.Dispose();
     }
 
@@ -119,10 +116,9 @@ public sealed class HudUiScaleTests : IDisposable
     }
 
     [Fact]
-    public async Task InventorySlots_AtFullHd_CentreAndHitAtOnePointFiveTimesTheirOneXPlace()
+    public void InventorySlots_AtFullHd_CentreAndHitAtOnePointFiveTimesTheirOneXPlace()
     {
-        RecordingWorldSession session = new();
-        await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
+        RecordingWorldSession session = _session;
         uint item = session.Items.Rules.ItemCatalog.All[0].Id;
         for (int slot = 0; slot < 42; slot += 5)
         {
@@ -206,11 +202,10 @@ public sealed class HudUiScaleTests : IDisposable
     }
 
     [Fact]
-    public async Task RepairWindow_AtFullHd_AClickInsideItsDrawnCornerKeepsItOpen()
+    public void RepairWindow_AtFullHd_AClickInsideItsDrawnCornerKeepsItOpen()
     {
         _hud.RepairWindow.Open(RepairVenue.Blacksmith);
-        RecordingWorldSession session = new();
-        await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
+        RecordingWorldSession session = _session;
         (float ox, float oy) = RepairLayout.Origin(1280, 720);
 
         _hud.Input.DeliverInput(session, WindowFrames.Of(Click(new Vector2(ox + RepairLayout.PanelW - 6f, oy + RepairLayout.PanelH - 6f) * 1.5f), 1920, 1080));
@@ -221,10 +216,9 @@ public sealed class HudUiScaleTests : IDisposable
     }
 
     [Fact]
-    public async Task TradeWindow_AtFullHd_AClickOnTheDrawnRepairButtonOpensRepair()
+    public void TradeWindow_AtFullHd_AClickOnTheDrawnRepairButtonOpensRepair()
     {
-        RecordingWorldSession session = new();
-        await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
+        RecordingWorldSession session = _session;
         TraderView smith = new(1, Carbon.Contracts.Items.Traders.TraderKind.Blacksmith, 0, DateTimeOffset.MaxValue, [], [], CanRepair: true);
         _hud.TradeWindow.Show(smith);
         Vector2? repairButton = null;
@@ -265,8 +259,7 @@ public sealed class HudUiScaleTests : IDisposable
         flow.Ui.Resize(1920, 1080);
         _ = flow.Ui.Font;
 
-        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), new HudUiState(), flow.Ui);
+        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), new HudUiState(), flow.Ui);
         hud.UiScale.Should().BeSameAs(flow.Ui, "the world's HUD draws with the menus' scale");
         flow.Ui.EnsureFonts(() => throw new InvalidOperationException("a second font cache"));
         _ = hud.UiScale.Font;
@@ -293,10 +286,9 @@ public sealed class HudUiScaleTests : IDisposable
     }
 
     [Fact]
-    public async Task HudSteadyFrame_ScaleAndHitTests_AllocateNothing()
+    public void HudSteadyFrame_ScaleAndHitTests_AllocateNothing()
     {
-        RecordingWorldSession session = new();
-        await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
+        RecordingWorldSession session = _session;
         _ui.EnsureFonts(() => new ScaledFontCache(FakeFont));
         this.Open("inventory");
         Vector2 slot = _hud.InventoryTab.SlotCenter(7, 1920, 1080);
@@ -367,13 +359,13 @@ public sealed class HudUiScaleTests : IDisposable
                 _hud.OpenSettings(SettingsPage.Menu);
                 break;
             case "inventory":
-                _ = _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Inventory);
+                _ = _hud.PlayerWindow.OpenOrToggle(PlayerModalTab.Inventory);
                 break;
             case "character":
-                _ = _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Character);
+                _ = _hud.PlayerWindow.OpenOrToggle(PlayerModalTab.Character);
                 break;
             case "crafting":
-                _ = _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Crafting);
+                _ = _hud.PlayerWindow.OpenOrToggle(PlayerModalTab.Crafting);
                 break;
             case "forge":
                 _hud.State.Windows.Open(_hud.ForgeWindow);

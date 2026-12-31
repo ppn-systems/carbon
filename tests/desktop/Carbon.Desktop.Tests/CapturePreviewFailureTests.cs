@@ -23,7 +23,7 @@ public sealed class CapturePreviewFailureTests
     [Fact]
     public void Apply_Death_StagesAFreshLootCountdownEveryFrame()
     {
-        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty, Substitute.For<IVectorArtLibrary>(), new HudUiState());
+        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), new HudUiState());
         UiPreview death = PreviewList.Create(
             new PreviewSeed(QuietWorld.For<IWorldSession>(), hud, ToolWords.Read(static _ => null), "death", Argument: string.Empty));
 

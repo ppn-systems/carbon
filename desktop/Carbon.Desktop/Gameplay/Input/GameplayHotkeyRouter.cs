@@ -113,7 +113,7 @@ internal sealed class GameplayHotkeyRouter
             }
             else
             {
-                _hud.Input.OpenWorldMapModal(_session);
+                _hud.Input.OpenWorldMapModal();
             }
         }
 
@@ -129,12 +129,12 @@ internal sealed class GameplayHotkeyRouter
 
         if (input.ToggleInventoryPressed)
         {
-            _ = _hud.PlayerWindow.OpenOrToggle(_session, PlayerModalTab.Inventory);
+            _ = _hud.PlayerWindow.OpenOrToggle(PlayerModalTab.Inventory);
         }
 
         if (input.ToggleCraftPressed)
         {
-            _ = _hud.PlayerWindow.OpenOrToggle(_session, PlayerModalTab.Crafting);
+            _ = _hud.PlayerWindow.OpenOrToggle(PlayerModalTab.Crafting);
         }
 
         if (input.ToggleForgePressed)
@@ -144,7 +144,7 @@ internal sealed class GameplayHotkeyRouter
 
         if (input.ToggleRepairPressed)
         {
-            _hud.RepairWindow.Toggle(_session);
+            _hud.RepairWindow.Toggle();
         }
 
         if (input.ToggleBuildPalettePressed)

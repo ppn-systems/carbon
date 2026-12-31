@@ -1,7 +1,6 @@
 # Files of desktop/ that name IWorldSession, IWorldReadModel or IGameplayController (WideSessionPortTests).
 # Remove a line when the file takes narrower ports. This list only shrinks.
 desktop/Carbon.Desktop.Abstractions/World/ItemUseRules.cs
-desktop/Carbon.Desktop.Hud/Activities/Bounties/BountyDayWatch.cs
 desktop/Carbon.Desktop.Hud/Chat/Autocomplete/ChatAutocompleteController.cs
 desktop/Carbon.Desktop.Hud/Chat/Autocomplete/ChatCompletionSources.cs
 desktop/Carbon.Desktop.Hud/Chat/ChatPanelWidget.cs
@@ -26,7 +25,6 @@ desktop/Carbon.Desktop.Hud/Crafting/Forge/ForgeContext.cs
 desktop/Carbon.Desktop.Hud/Crafting/Recipes/CraftRecipePane.cs
 desktop/Carbon.Desktop.Hud/Crafting/Recipes/RecipeBrowser.cs
 desktop/Carbon.Desktop.Hud/Crafting/Recipes/RecipeRows.cs
-desktop/Carbon.Desktop.Hud/Economy/Stations/StationSwitch.cs
 desktop/Carbon.Desktop.Hud/Elements/Bars/HotbarElement.cs
 desktop/Carbon.Desktop.Hud/Elements/Bars/MinimapElement.cs
 desktop/Carbon.Desktop.Hud/Elements/Bars/NightSleepElement.cs
@@ -39,7 +37,6 @@ desktop/Carbon.Desktop.Hud/Elements/HudElementView.cs
 desktop/Carbon.Desktop.Hud/Elements/HudFrame.cs
 desktop/Carbon.Desktop.Hud/Elements/HudStep.cs
 desktop/Carbon.Desktop.Hud/Elements/ITopBanner.cs
-desktop/Carbon.Desktop.Hud/Elements/IWorldMapOpener.cs
 desktop/Carbon.Desktop.Hud/Elements/Notices/AchievementBannerElement.cs
 desktop/Carbon.Desktop.Hud/Elements/Notices/DefenceBannerElement.cs
 desktop/Carbon.Desktop.Hud/Elements/Notices/DuelBannerElement.cs
@@ -60,7 +57,6 @@ desktop/Carbon.Desktop.Hud/Minimap/WorldMap/WorldMapModalWidget.cs
 desktop/Carbon.Desktop.Hud/Windows/HudPlayerTab.cs
 desktop/Carbon.Desktop.Hud/Windows/HudServerWindow.cs
 desktop/Carbon.Desktop.Hud/Windows/Menus/CodexWindow.cs
-desktop/Carbon.Desktop.Hud/Windows/Menus/MailClicks.cs
 desktop/Carbon.Desktop.Hud/Windows/Menus/MailWindow.cs
 desktop/Carbon.Desktop.Hud/Windows/Menus/PetsWindow.cs
 desktop/Carbon.Desktop.Hud/Windows/Menus/SettingsWindow.cs
@@ -72,7 +68,6 @@ desktop/Carbon.Desktop.Hud/Windows/PlayerTabs/InventoryTab.cs
 desktop/Carbon.Desktop.Hud/Windows/PlayerTabs/SkillsTab.cs
 desktop/Carbon.Desktop.Hud/Windows/PlayerWindow.cs
 desktop/Carbon.Desktop.Hud/Windows/StationScreenSwitcher.cs
-desktop/Carbon.Desktop.Hud/Windows/Stations/AuctionClicks.cs
 desktop/Carbon.Desktop.Hud/Windows/Stations/AuctionWindow.cs
 desktop/Carbon.Desktop.Hud/Windows/Stations/BountyBoardWindow.cs
 desktop/Carbon.Desktop.Hud/Windows/Stations/FestivalWindow.cs
@@ -177,7 +172,6 @@ desktop/Carbon.Desktop/Gameplay/Input/HudPresses/DeathScreenInput.cs
 desktop/Carbon.Desktop/Gameplay/Input/HudPresses/FishFightPress.cs
 desktop/Carbon.Desktop/Gameplay/Input/HudPresses/HotbarPress.cs
 desktop/Carbon.Desktop/Gameplay/Input/HudPresses/HudButtonPresses.cs
-desktop/Carbon.Desktop/Gameplay/Input/HudPresses/MinimapPress.cs
 desktop/Carbon.Desktop/Gameplay/Input/HudPresses/NavigationBannerPress.cs
 desktop/Carbon.Desktop/Gameplay/Input/HudPresses/PartyPingPress.cs
 desktop/Carbon.Desktop/Gameplay/Input/HudPresses/RadarPingPress.cs

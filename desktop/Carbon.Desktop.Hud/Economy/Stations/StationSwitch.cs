@@ -5,7 +5,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Input;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Localization.Text;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Ui.Skin;
@@ -30,14 +30,14 @@ internal sealed class StationSwitch
 
     private readonly CachedText[] _tips = CachedText.CreateArray(3);
 
-    /// <summary>Raised with the shown window, the asked one and the session when another window is pressed.</summary>
-    public event Action<StationScreen, StationScreen, IWorldSession>? Chosen;
+    /// <summary>Raised with the shown window and the asked one when another window is pressed.</summary>
+    public event Action<StationScreen, StationScreen>? Chosen;
 
     /// <summary>Takes a press; returns whether it was on the switch.</summary>
-    public bool TryPress(Vector2 mouse, in RectangleF window, StationScreen shown, IWorldSession session)
+    public bool TryPress(Vector2 mouse, in RectangleF window, StationScreen shown, IWorldEconomyView economy)
     {
-        ArgumentNullException.ThrowIfNull(session);
-        StationOffer offer = StationScreens.Read(session, shown);
+        ArgumentNullException.ThrowIfNull(economy);
+        StationOffer offer = StationScreens.Read(economy, shown);
         if (!TryHit(mouse, in window, in offer, out StationScreen screen))
         {
             return false;
@@ -45,7 +45,7 @@ internal sealed class StationSwitch
 
         if (screen != shown)
         {
-            this.Chosen?.Invoke(shown, screen, session);
+            this.Chosen?.Invoke(shown, screen);
         }
 
         return true;

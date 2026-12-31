@@ -4,6 +4,7 @@ using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 using FluentAssertions;
@@ -96,8 +97,7 @@ public sealed class ModalTransitionTests
     public void DisplayedRepair_AfterCloseWhileAnimating_KeepsSnapshotOpen()
     {
         HudUiState state = new();
-        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), state);
+        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), state);
         hud.RepairWindow.Open(RepairVenue.Station);
         state.Windows.Step(0.05f);
 

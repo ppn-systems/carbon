@@ -129,8 +129,7 @@ public sealed class HudCardOverlapTests
     [Fact]
     public void Toasts_StartUnderTheFootOfTheTopStack()
     {
-        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), new HudUiState());
+        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), new HudUiState());
         IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         hud.Surface.TopStack.Arrange(new TopCards(new TopCard(440f, 116f), new TopCard(420f, 30f), default, s_targetCard, default, default, default, default, default), 248f, 720, 0f);
 
@@ -145,8 +144,7 @@ public sealed class HudCardOverlapTests
         HudUiState state = new() { GuildWar = War() };
         HudFrameStepper.WarCardOf(state).Height.Should().BeGreaterThan(0f);
 
-        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), state);
+        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), state);
         hud.State.Windows.Open(hud.ForgeWindow);
         HudFrameStepper.WarCardOf(state).Height.Should().Be(0f);
 

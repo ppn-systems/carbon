@@ -48,9 +48,8 @@ public sealed class BagInputTests : IAsyncDisposable
 
     public BagInputTests()
     {
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state, _ui, PlayerFiles.InMemory());
-        _ = _hud.PlayerWindow.OpenOrToggle(_session, PlayerModalTab.Inventory);
+        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
+        _ = _hud.PlayerWindow.OpenOrToggle(PlayerModalTab.Inventory);
         ItemCatalogEntry[] all = _session.Items.Rules.ItemCatalog.All.ToArray();
         _commonStackable = all.First(static i => i.Rarity == ItemRarity.Common && i.MaxStack > 1).Id;
         _rareStackable = all.First(static i => i.Rarity >= ItemRarity.Rare && i.MaxStack > 1).Id;
@@ -109,7 +108,7 @@ public sealed class BagInputTests : IAsyncDisposable
         _session[BackpackSlot] = new ItemSlot(_commonStackable, 5);
         this.Press(SlotAt(BackpackSlot));
 
-        _ = _hud.PlayerWindow.OpenOrToggle(_session, tab);
+        _ = _hud.PlayerWindow.OpenOrToggle(tab);
 
         this.Carried.Should().Be(-1);
         _session.Commands.Should().BeEmpty();
@@ -633,7 +632,7 @@ public sealed class BagInputTests : IAsyncDisposable
     }
 
     private bool BindToHotbar(byte index, Vector2 mouse) =>
-        _hud.InventoryTab.TryTakeNumberKey(_session, _session, _session.Bag, index, shift: false, mouse, Width, Height);
+        _hud.InventoryTab.TryTakeNumberKey(index, shift: false, mouse, Width, Height);
 
     private BagRequests Requests => new(this.Question, _hud.State.Marks, this.Feed);
 

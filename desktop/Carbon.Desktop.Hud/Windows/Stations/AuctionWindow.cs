@@ -1,14 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.Views;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Common.Toasts;
@@ -18,8 +16,6 @@ using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Ui.Controls.Text;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Windowing.Input;
-using Carbon.Maps.Building;
-using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Hud.Windows.Stations;
 
@@ -30,17 +26,26 @@ public sealed class AuctionWindow : HudServerWindow<AuctionContents>
     private readonly AuctionTooltip _tooltip = new();
     private readonly AuctionModalWidget _widget;
 
-    private const float CloseSlackPx = 16f;
-
     private readonly ToastFeedWidget _toasts;
     private readonly AuctionClicks _clicks;
 
-    internal AuctionWindow(HudSurface surface, ToastFeedWidget toasts, TimeProvider time)
+    private readonly IAuctionSession _auction;
+    private readonly IWorldInventoryView _inventory;
+    private readonly IWorldEconomyView _economy;
+    private readonly AuctioneerReach _reach;
+
+    internal AuctionWindow(HudSurface surface, ToastFeedWidget toasts, TimeProvider time,
+        IAuctionSession auction, IWorldInventoryView inventory, IWorldEconomyView economy, AuctioneerReach reach)
     {
         _surface = surface;
+        _auction = auction;
+        _inventory = inventory;
+        _economy = economy;
+        _reach = reach;
         _widget = new AuctionModalWidget(surface);
         _toasts = toasts;
-        _clicks = new AuctionClicks(this, toasts, time);
+        _clicks = new AuctionClicks(this, toasts, time, auction, inventory, economy);
+        _clicks.Listen();
     }
 
     /// <summary>Gets the window's own state.</summary>
@@ -82,8 +87,7 @@ public sealed class AuctionWindow : HudServerWindow<AuctionContents>
 
     internal override void Follow(IWorldSession session, float dt)
     {
-        _clicks.Follow(session);
-        if (session.Auction.TryTakeReply(out AuctionReply reply))
+        if (_auction.TryTakeReply(out AuctionReply reply))
         {
             _toasts.Push(AuctionText.Reply(reply), reply.Result == AuctionResultCode.Ok ? NoticeTone.Info : NoticeTone.Warning);
             this.View.Done.Answer(reply);
@@ -91,28 +95,11 @@ public sealed class AuctionWindow : HudServerWindow<AuctionContents>
         }
     }
 
-    internal override AuctionContents? Active(IWorldSession session) => session.Auction.Active;
+    internal override AuctionContents? Active(IWorldSession session) => _auction.Active;
 
-    internal override void Dismiss(IWorldSession session) => session.Auction.Close();
+    internal override void Dismiss(IWorldSession session) => _auction.Close();
 
-    // Any auctioneer near enough will do; the slack keeps the window from closing at the edge of the reach that opens it.
-    internal override bool IsInReach(IWorldSession session, AuctionContents view)
-    {
-        Vector2 me = session.LocalPlayerInterpolatedPosition;
-        IReadOnlyList<RemoteEntityView> remotes = session.RemoteEntities;
-        float reach = InteractionReach.TalkPx + CloseSlackPx;
-        for (int i = 0; i < remotes.Count; i++)
-        {
-            RemoteEntityView entity = remotes[i];
-            if (entity.Kind == EntityKind.Npc && (session.GetNpcCapabilities(entity.ArchetypeId) & NpcCapabilities.Auction) != 0 &&
-                session.ChunkWorld.Hand.ReachesPoint(me, entity.Position, reach))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    internal override bool IsInReach(IWorldSession session, AuctionContents view) => _reach.IsNear();
 
     internal override void Showing(AuctionContents? next, bool wasShown)
     {
@@ -132,7 +119,6 @@ public sealed class AuctionWindow : HudServerWindow<AuctionContents>
     {
         if (this.Content is AuctionContents contents)
         {
-            _clicks.Follow(session);
             _clicks.Handle(contents, in input);
         }
     }
@@ -169,6 +155,6 @@ public sealed class AuctionWindow : HudServerWindow<AuctionContents>
         }
 
         AuctionLayout layout = AuctionLayout.For(width, height);
-        AuctionFocus.Collect(targets, world, world, contents, this.View, in layout);
+        AuctionFocus.Collect(targets, _economy, _inventory, contents, this.View, in layout);
     }
 }

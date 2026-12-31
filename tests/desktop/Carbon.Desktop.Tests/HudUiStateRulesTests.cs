@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.World.Economy.Trading;
-using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
@@ -31,10 +31,9 @@ public sealed class HudUiStateRulesTests : IDisposable
 
     private readonly HudUiState _state = new();
     private readonly HudOverlayRenderer _hud;
-    private readonly IWorldReadModel _world = QuietWorld.For<IWorldReadModel>();
+    private readonly IWorldSession _world = QuietWorld.For<IWorldSession>();
 
-    public HudUiStateRulesTests() => _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-        Substitute.For<IVectorArtLibrary>(), _state);
+    public HudUiStateRulesTests() => _hud = new HudOverlayRenderer(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _state);
 
     [Fact]
     public void NewHud_StartsVisibleWithNoWindowOpen()
@@ -53,7 +52,7 @@ public sealed class HudUiStateRulesTests : IDisposable
         _hud.TradeWindow.Show(Trader());
         _hud.State.Windows.Open(_hud.SettingsWindow);
 
-        _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Crafting).Should().BeTrue();
+        _hud.PlayerWindow.OpenOrToggle(PlayerModalTab.Crafting).Should().BeTrue();
 
         _hud.PlayerWindow.IsOpen.Should().BeTrue();
         _hud.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Crafting);
@@ -64,10 +63,10 @@ public sealed class HudUiStateRulesTests : IDisposable
     [Fact]
     public void OpenOrTogglePlayerTab_TheShownTab_ClosesTheWindowAndDropsTheCarriedSlot()
     {
-        _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Inventory);
+        _hud.PlayerWindow.OpenOrToggle(PlayerModalTab.Inventory);
         _hud.InventoryTab.CarriedSlot = 7;
 
-        _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Inventory).Should().BeTrue();
+        _hud.PlayerWindow.OpenOrToggle(PlayerModalTab.Inventory).Should().BeTrue();
 
         _hud.PlayerWindow.IsOpen.Should().BeFalse();
         _hud.InventoryTab.CarriedSlot.Should().Be(-1);
@@ -79,10 +78,10 @@ public sealed class HudUiStateRulesTests : IDisposable
     [InlineData(PlayerModalTab.Crafting, -1)]
     public void OpenOrTogglePlayerTab_SwitchingAwayFromInventory_DropsTheCarriedSlot(PlayerModalTab tab, int expectedCarried)
     {
-        _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Inventory);
+        _hud.PlayerWindow.OpenOrToggle(PlayerModalTab.Inventory);
         _hud.InventoryTab.CarriedSlot = 7;
 
-        _hud.PlayerWindow.OpenOrToggle(_world, tab);
+        _hud.PlayerWindow.OpenOrToggle(tab);
 
         _hud.PlayerWindow.ActiveTab.Should().Be(tab);
         _hud.InventoryTab.CarriedSlot.Should().Be(expectedCarried);
@@ -91,10 +90,10 @@ public sealed class HudUiStateRulesTests : IDisposable
     [Fact]
     public void OpenOrTogglePlayerTab_SwitchingToInventory_KeepsTheCarriedSlot()
     {
-        _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Character);
+        _hud.PlayerWindow.OpenOrToggle(PlayerModalTab.Character);
         _hud.InventoryTab.CarriedSlot = 7;
 
-        _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Inventory);
+        _hud.PlayerWindow.OpenOrToggle(PlayerModalTab.Inventory);
 
         _hud.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Inventory);
         _hud.InventoryTab.CarriedSlot.Should().Be(7);
@@ -106,7 +105,7 @@ public sealed class HudUiStateRulesTests : IDisposable
         _world.Growth.RaceId.Returns((ushort)99);
         _hud.State.Windows.Open(_hud.ForgeWindow);
 
-        _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Skills).Should().BeFalse();
+        _hud.PlayerWindow.OpenOrToggle(PlayerModalTab.Skills).Should().BeFalse();
 
         _hud.PlayerWindow.IsOpen.Should().BeFalse();
         _hud.ForgeWindow.IsOpen.Should().BeTrue("a refused tab closes nothing");
@@ -117,7 +116,7 @@ public sealed class HudUiStateRulesTests : IDisposable
     {
         _world.Growth.RaceId.Returns((ushort)1);
 
-        _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Skills).Should().BeTrue();
+        _hud.PlayerWindow.OpenOrToggle(PlayerModalTab.Skills).Should().BeTrue();
 
         _hud.PlayerWindow.IsOpen.Should().BeTrue();
         _hud.PlayerWindow.ActiveTab.Should().Be(PlayerModalTab.Skills);
@@ -126,7 +125,7 @@ public sealed class HudUiStateRulesTests : IDisposable
     [Fact]
     public void CloseAll_ClosesSettingsAndTheWindowUnderIt()
     {
-        _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Inventory);
+        _hud.PlayerWindow.OpenOrToggle(PlayerModalTab.Inventory);
         _hud.InventoryTab.CarriedSlot = 3;
         _hud.State.Windows.Open(_hud.SettingsWindow);
 
@@ -141,7 +140,7 @@ public sealed class HudUiStateRulesTests : IDisposable
     [Fact]
     public void OpenSettings_ClosesTheOtherWindowsAndOpensSettings()
     {
-        _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Character);
+        _hud.PlayerWindow.OpenOrToggle(PlayerModalTab.Character);
         _hud.TradeWindow.Show(Trader());
 
         _hud.OpenSettings(SettingsPage.Controls);
@@ -229,7 +228,11 @@ public sealed class HudUiStateRulesTests : IDisposable
         _hud.Elements.Minimap.TryZoomMinimap(overMap, 1, ViewportWidth).Should().BeFalse("a hidden minimap takes nothing");
     }
 
-    public void Dispose() => _hud.Dispose();
+    public void Dispose()
+    {
+        _hud.Dispose();
+        _world.DisposeAsync().AsTask().GetAwaiter().GetResult();
+    }
 
     private static Vector2 PointOverMinimap()
     {

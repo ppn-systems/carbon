@@ -41,6 +41,7 @@ public sealed class ConfirmationTests : IDisposable
     private const ulong Trader = 5UL;
 
     private readonly SubstituteWorldSession _session = new();
+    private readonly ISocialSession _social = Substitute.For<ISocialSession>();
     private readonly HudUiState _state = new();
     private readonly ManualClock _clock = new();
     private readonly HudOverlayRenderer _hud;
@@ -49,8 +50,8 @@ public sealed class ConfirmationTests : IDisposable
     {
         _session.Inner.Items.Returns(new SyncedItemCatalog());
         _session.Inner.LocalPlayerGold.Returns(100_000L);
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
+        _session.Social = _social;
+        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
     }
 
     private void Deliver(DesktopInputFrame input) => _hud.Input.DeliverInput(_session, WindowFrames.Of(in input, Width, Height));
@@ -151,8 +152,6 @@ public sealed class ConfirmationTests : IDisposable
     [Fact]
     public void GuildDonation_DoubleClick_DoesNotDonate_AndALevelGainedAsksAgain()
     {
-        ISocialSession social = Substitute.For<ISocialSession>();
-        _session.Social = social;
         _hud.GuildVaultWindow.Show(Vault(next: 35_000L));
         GuildVaultLayout layout = GuildVaultLayout.For(Width, Height);
         // The next level's button asks; Confirm, across the first two places, answers.
@@ -163,10 +162,10 @@ public sealed class ConfirmationTests : IDisposable
         _clock.Advance(TimeSpan.FromSeconds(1.0));
         Click();
 
-        _ = social.Vault.DidNotReceiveWithAnyArgs().TryDonate(default);
+        _ = _social.Vault.DidNotReceiveWithAnyArgs().TryDonate(default);
         _clock.Advance(TimeSpan.FromSeconds(1.0));
         Click();
-        _ = social.Vault.Received(1).TryDonate(80_000L);
+        _ = _social.Vault.Received(1).TryDonate(80_000L);
     }
 
     [Fact]

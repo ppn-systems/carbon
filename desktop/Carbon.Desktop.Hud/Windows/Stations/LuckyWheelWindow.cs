@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Economy;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Common.Labels;
@@ -19,7 +20,20 @@ public sealed class LuckyWheelWindow : HudWindow
     private readonly HudSurface _surface;
     private readonly LuckyWheelModalWidget _widget = new();
 
-    internal LuckyWheelWindow(HudSurface surface) => _surface = surface;
+    private readonly ILuckyWheelSession _luckyWheel;
+    private readonly IWorldCombatView _combat;
+    private readonly IWorldInventoryView _inventory;
+    private readonly IWorldTerrainView _terrain;
+
+    internal LuckyWheelWindow(HudSurface surface,
+        ILuckyWheelSession luckyWheel, IWorldCombatView combat, IWorldInventoryView inventory, IWorldTerrainView terrain)
+    {
+        _surface = surface;
+        _luckyWheel = luckyWheel;
+        _combat = combat;
+        _inventory = inventory;
+        _terrain = terrain;
+    }
 
     internal override bool TakesPointerOnly => true;
 
@@ -34,7 +48,7 @@ public sealed class LuckyWheelWindow : HudWindow
         _widget.Render(in f, _surface.State.PointerDown);
     }
 
-    internal override bool StaysOpen(IWorldSession session) => StationNpcReach.IsWithin(session, this.NpcNetworkId);
+    internal override bool StaysOpen(IWorldSession session) => StationNpcReach.IsWithin(_terrain, this.NpcNetworkId);
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height) => LuckyWheelLayout.For(width, height).Close.Contains(mouse);
 
@@ -60,14 +74,14 @@ public sealed class LuckyWheelWindow : HudWindow
         }
 
         LuckyWheelModalWidget.ActionKind action = _widget.TryHandleClick(
-            session, session, session.LuckyWheel,
+            _combat, _inventory, _luckyWheel,
             p.Mouse,
             p.ViewportWidth,
             p.ViewportHeight,
             out byte spinCount);
         if (action is LuckyWheelModalWidget.ActionKind.SpinSingle or LuckyWheelModalWidget.ActionKind.SpinMulti && spinCount > 0)
         {
-            _ = session.LuckyWheel.TrySpin(this.NpcNetworkId, spinCount);
+            _ = _luckyWheel.TrySpin(this.NpcNetworkId, spinCount);
         }
 
         return true;
@@ -90,7 +104,7 @@ public sealed class LuckyWheelWindow : HudWindow
     }
 
     // A running spin is skipped, or the reward put away, before the window closes (ADR-082).
-    internal override bool HandleEscape(IWorldSession session) => _widget.HandleEscape(session);
+    internal override bool HandleEscape(IWorldSession session) => _widget.HandleEscape(_inventory);
 
     /// <summary>Drains one-shot audio cues produced by the Lucky Wheel animation this frame (ADR-082).</summary>
     public void ConsumeLuckyWheelAudio(

@@ -93,7 +93,7 @@ public sealed class MinimapElement : HudElementView
 
         if (MinimapNavigationBanner.GetRect(viewportWidth, _surface.Settings.Display.ShowMinimap, _surface.TopStack.SideTop).Contains(mousePos))
         {
-            _worldMap.OpenWorldMapModal(world);
+            _worldMap.OpenWorldMapModal();
             if (target.OtherWorldId is null)
             {
                 _worldMap.CentreOn(new Vector2(target.TileX, target.TileY));

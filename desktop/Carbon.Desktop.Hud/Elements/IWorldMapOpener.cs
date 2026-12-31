@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World.Ports;
 
 namespace Carbon.Desktop.Hud.Elements;
 
@@ -12,7 +11,7 @@ namespace Carbon.Desktop.Hud.Elements;
 internal interface IWorldMapOpener
 {
     /// <summary>Opens the world map.</summary>
-    void OpenWorldMapModal(IWorldReadModel world);
+    void OpenWorldMapModal();
 
     /// <summary>Puts the map's middle on <paramref name="tile"/>.</summary>
     void CentreOn(Vector2 tile);

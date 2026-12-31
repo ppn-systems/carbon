@@ -34,6 +34,7 @@ public sealed class WideSessionPortTests
         [Composition + "HudFrameStepper.cs"] = HandsOut,
         [Composition + "HudInput.cs"] = HandsOut,
         [Composition + "HudOverlayRenderer.cs"] = HandsOut,
+        [Composition + "HudWindows.cs"] = HandsOut,
     };
 
     [Fact]

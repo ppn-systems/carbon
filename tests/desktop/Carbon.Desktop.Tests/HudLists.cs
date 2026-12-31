@@ -4,6 +4,7 @@ using System;
 using System.Linq;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 using NSubstitute;
@@ -15,7 +16,7 @@ internal static class HudLists
 {
     public static Type[] Of(Func<HudComposition, HudElementView[]> list)
     {
-        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty, Substitute.For<IVectorArtLibrary>(), new HudUiState());
+        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), new HudUiState());
         return [.. list(hud.Elements.Composition).Select(element => element.GetType())];
     }
 }
