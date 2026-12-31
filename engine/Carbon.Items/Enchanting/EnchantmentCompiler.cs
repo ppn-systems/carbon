@@ -229,14 +229,9 @@ public static class EnchantmentCompiler
             (byte)entry.NumericId,
             entry.Id,
             entry.Category,
-            targets,
-            slots,
-            entry.RangedOnly,
-            entry.Effect,
-            values,
-            entry.BudgetScale,
+            new EnchantFit(targets, slots, entry.RangedOnly, entry.MinItemTier),
+            new EnchantPower(entry.Effect, values, entry.BudgetScale),
             entry.Weight,
-            entry.MinItemTier,
             new byte[(entry.IncompatibleWith ?? []).Count]);
     }
 

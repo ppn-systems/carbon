@@ -262,25 +262,13 @@ public sealed class EnchantmentCatalog
     public static bool FitsItem(EnchantDefinition def, ItemArchetype item, int itemTier)
     {
         ArgumentNullException.ThrowIfNull(def);
-        EnchantTargets kind = GetTargetKind(item);
-        if (kind == EnchantTargets.None || (def.AppliesTo & kind) == 0 || itemTier < def.MinItemTier)
-        {
-            return false;
-        }
-
-        if (def.RangedOnly && !(item.ProjectileSpeed > 0f))
+        if (!def.AllowsOn(item, GetTargetKind(item), itemTier))
         {
             return false;
         }
 
         // Nothing wears on an item without durability, so there is no loss to slow and nothing to repair.
-        if (def.Effect is EnchantEffect.DurabilityLossPercent or EnchantEffect.SelfRepairPerMinute && !(item.MaxDurability > 0f))
-        {
-            return false;
-        }
-
-        ReadOnlySpan<EquipmentSlotKind> slots = def.Slots.Span;
-        return slots.IsEmpty || slots.IndexOf(item.EquipSlot) >= 0;
+        return def.Effect is not (EnchantEffect.DurabilityLossPercent or EnchantEffect.SelfRepairPerMinute) || item.MaxDurability > 0f;
     }
 
     /// <summary>
