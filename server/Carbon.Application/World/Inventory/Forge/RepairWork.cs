@@ -39,7 +39,8 @@ internal sealed class RepairWork(BagWorkRunner runner, CraftingVenueQuery venues
         RepairTable table = tables.ItemRules.Repair;
         ulong tick = clock.CurrentTick;
         int tier = venues.GetRepairStationTier(position, venue, table);
-        return RepairWorkshop.TryRepair(table, state.Wallet, state.Inventory, slotIndex, expectedItemId, steps, venue, tier, tick);
+        RepairOrder order = new(slotIndex, ExpectedItemId: expectedItemId, steps, venue);
+        return RepairWorkshop.TryRepair(table, state.Wallet, state.Inventory, in order, tier, tick);
     }
 
     /// <summary>

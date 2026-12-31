@@ -270,7 +270,7 @@ public sealed class GameplayEntropyTests
     private static TraderOffer[] Offers(TraderBook book, TraderCatalog catalog, PriceBook prices, TraderIdentity trader, long now)
     {
         TraderOffer[] offers = new TraderOffer[TraderCatalog.MaxSlots];
-        int count = book.GetOffers(catalog, prices, trader, now, 10, offers, out _, out _);
+        int count = book.GetOffers(catalog, prices, new TraderVisit(trader, now, BuyerLevel: 10), offers, out _, out _);
         count.Should().BeGreaterThan(0);
         return offers[..count];
     }

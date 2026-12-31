@@ -19,17 +19,14 @@ namespace Carbon.Economy.Chests;
 public static class VillageChestLootRoller
 {
     /// <summary>
-    /// Decides whether a chest in site (<paramref name="siteX"/>, <paramref name="siteY"/>) is filled, by the limit of its
+    /// Decides whether a chest of the village <paramref name="village"/> is filled, by the limit of its
     /// village and the chance of its building, and rolls its stacks when it is. The limit does not count for shrines.
     /// </summary>
     public static bool TryRollForSite(
         VillageChestTable table,
         VillageBuildingRole role,
-        int tileX,
-        int tileY,
-        int siteX,
-        int siteY,
-        int alreadySeededInSite,
+        (int X, int Y) tile,
+        in VillageSiteStock village,
         ItemRules rules,
         in GameplayKey entropyKey,
         out ChestState chest)
@@ -37,14 +34,15 @@ public static class VillageChestLootRoller
         ArgumentNullException.ThrowIfNull(table);
         ArgumentNullException.ThrowIfNull(rules);
         chest = new ChestState();
+        (int tileX, int tileY) = tile;
 
         if (role != VillageBuildingRole.Shrine)
         {
-            DeterministicRandom siteRng = entropyKey.CreateRandom(GameplayDomain.ChestLoot, (ulong)Chunk2D.PackKey(siteX, siteY), 0x56494C4C414745UL);
+            DeterministicRandom siteRng = entropyKey.CreateRandom(GameplayDomain.ChestLoot, (ulong)Chunk2D.PackKey(village.Site.X, village.Site.Y), 0x56494C4C414745UL);
             int budget = siteRng.NextInt(0, 100) < table.EmptyVillagePercent
                 ? 0
                 : siteRng.NextInt(table.MinStockedChests, table.MaxStockedChests + 1);
-            if (alreadySeededInSite >= budget)
+            if (village.SeededChests >= budget)
             {
                 return false;
             }

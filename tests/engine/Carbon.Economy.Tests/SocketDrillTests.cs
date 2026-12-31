@@ -5,6 +5,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Gems.Drilling;
+using Carbon.Economy.Series;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Sockets;
@@ -220,7 +221,14 @@ public sealed class SocketDrillTests
         DrillSeriesReport report = new();
         ulong nonce = 0UL;
         DrillSeriesOrder order = new(slot, count);
-        OpStatus status = DrillSeries.Run(Rules, wallet, bag, in order, TestGameplayKeys.Key(secret), Tick, Owner, ref nonce, report);
+        OpStatus status = DrillSeries.Run(
+            Rules,
+            new Holdings(wallet, bag),
+            in order,
+            TestGameplayKeys.Key(secret),
+            new SeriesActor(OwnerId: Owner, Tick: Tick),
+            ref nonce,
+            report);
         return (status, report, nonce);
     }
 

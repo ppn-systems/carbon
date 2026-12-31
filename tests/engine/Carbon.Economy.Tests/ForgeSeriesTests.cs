@@ -6,6 +6,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Economy.Currency;
 using Carbon.Economy.Enhancement;
+using Carbon.Economy.Series;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enhancement;
@@ -250,7 +251,14 @@ public sealed class ForgeSeriesTests
         ForgeSeriesReport report = new();
         ulong nonce = 0UL;
 
-        ForgeSeries.Run(Rules, kit.Wallet, kit.Bag, new ForgeSeriesOrder(slot, 0U, count), TestGameplayKeys.Key(1UL), Tick, Owner, ref nonce, report)
+        ForgeSeries.Run(
+            Rules,
+            new Holdings(kit.Wallet, kit.Bag),
+            new ForgeSeriesOrder(slot, 0U, count),
+            TestGameplayKeys.Key(1UL),
+            new SeriesActor(OwnerId: Owner, Tick: Tick),
+            ref nonce,
+            report)
             .Should().Be(OpStatus.Invalid);
         report.Attempts.Should().Be(0);
     }
@@ -263,7 +271,14 @@ public sealed class ForgeSeriesTests
         for (int run = 0; run < 2; run++)
         {
             Kit kit = new(level: 0);
-            _ = ForgeSeries.Run(Rules, kit.Wallet, kit.Bag, new ForgeSeriesOrder(TargetSlot, 0U, 5), TestGameplayKeys.Key(1UL), Tick, Owner, ref nonce, report);
+            _ = ForgeSeries.Run(
+                Rules,
+                new Holdings(kit.Wallet, kit.Bag),
+                new ForgeSeriesOrder(TargetSlot, 0U, 5),
+                TestGameplayKeys.Key(1UL),
+                new SeriesActor(OwnerId: Owner, Tick: Tick),
+                ref nonce,
+                report);
         }
 
         report.Attempts.Should().Be(1);
@@ -365,8 +380,13 @@ public sealed class ForgeSeriesTests
             ForgeSeriesReport report = new();
             ulong nonce = 0UL;
             OpStatus status = ForgeSeries.Run(
-                _economy.ItemRules, this.Wallet, this.Bag, new ForgeSeriesOrder(TargetSlot, scroll, count), TestGameplayKeys.Key(secret), Tick, Owner,
-                ref nonce, report);
+                _economy.ItemRules,
+                new Holdings(this.Wallet, this.Bag),
+                new ForgeSeriesOrder(TargetSlot, scroll, count),
+                TestGameplayKeys.Key(secret),
+                new SeriesActor(OwnerId: Owner, Tick: Tick),
+                ref nonce,
+                report);
             return (report, status, nonce);
         }
     }

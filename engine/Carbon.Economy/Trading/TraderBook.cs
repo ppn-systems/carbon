@@ -31,9 +31,7 @@ public sealed class TraderBook
     /// </summary>
     /// <param name="catalog">Trader profiles.</param>
     /// <param name="prices">Price rules.</param>
-    /// <param name="trader">The trader.</param>
-    /// <param name="unixSeconds">Server wall-clock time.</param>
-    /// <param name="buyerLevel">Buyer level (consumable price bands).</param>
+    /// <param name="visit">The trader, the time and the buyer's level.</param>
     /// <param name="destination">Receives the offers.</param>
     /// <param name="epoch">The current restock epoch.</param>
     /// <param name="secondsToRestock">Seconds until the next restock.</param>
@@ -41,15 +39,14 @@ public sealed class TraderBook
     public int GetOffers(
         TraderCatalog catalog,
         PriceBook prices,
-        in TraderIdentity trader,
-        long unixSeconds,
-        int buyerLevel,
+        in TraderVisit visit,
         Span<TraderOffer> destination,
         out long epoch,
         out int secondsToRestock)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(prices);
+        (TraderIdentity trader, long unixSeconds, int buyerLevel) = visit;
         epoch = 0;
         secondsToRestock = 0;
         if (!catalog.TryGet(trader.ProfileId, out TraderProfile profile))
@@ -74,46 +71,37 @@ public sealed class TraderBook
     /// <summary>
     /// Buys a whole cart of stock lines (ADR-025 D18): the epoch must be current, every line must name a distinct stock
     /// slot that still offers the item the buyer saw with enough units left, the server's total must equal
-    /// <paramref name="expectedGold"/>, the wallet must pay it and everything must fit in the bag. Then wallet, bag and
+    /// the total the buyer confirmed, the wallet must pay it and everything must fit in the bag. Then wallet, bag and
     /// sold counts change together; on any failure nothing changes.
     /// </summary>
     /// <param name="catalog">Trader profiles.</param>
     /// <param name="prices">Price rules.</param>
-    /// <param name="trader">The trader.</param>
-    /// <param name="unixSeconds">Server wall-clock time.</param>
-    /// <param name="wallet">Buyer wallet.</param>
-    /// <param name="inventory">Buyer inventory.</param>
-    /// <param name="lines">Cart lines (stock slot, item, units).</param>
-    /// <param name="expectedEpoch">The epoch the buyer's view was priced in.</param>
-    /// <param name="expectedGold">The total the buyer confirmed.</param>
-    /// <param name="buyerLevel">Buyer level.</param>
-    /// <param name="slotLimit">Only the first <paramref name="slotLimit"/> inventory slots receive items (the bag).</param>
+    /// <param name="visit">The trader, the time and the buyer's level.</param>
+    /// <param name="cart">What the buyer confirmed.</param>
+    /// <param name="buyer">What pays and receives.</param>
     /// <param name="tick">Simulation tick (ledger).</param>
     /// <returns>The outcome.</returns>
     public TradeBatchOutcome TryBuyBatch(
         TraderCatalog catalog,
         PriceBook prices,
-        in TraderIdentity trader,
-        long unixSeconds,
-        Wallet wallet,
-        InventoryContainer inventory,
-        ReadOnlySpan<TradeLine> lines,
-        long expectedEpoch,
-        long expectedGold,
-        int buyerLevel,
-        int slotLimit,
+        in TraderVisit visit,
+        in ConfirmedCart cart,
+        in TradeBuyer buyer,
         ulong tick = 0)
     {
-        ArgumentNullException.ThrowIfNull(wallet);
-        ArgumentNullException.ThrowIfNull(inventory);
+        (Wallet wallet, InventoryContainer inventory, int slotLimit) = buyer;
+        ArgumentNullException.ThrowIfNull(wallet, nameof(buyer));
+        ArgumentNullException.ThrowIfNull(inventory, nameof(buyer));
+        ReadOnlySpan<TradeLine> lines = cart.Lines;
+        TraderIdentity trader = visit.Trader;
         Span<TraderOffer> offers = stackalloc TraderOffer[TraderCatalog.MaxSlots];
-        int count = this.GetOffers(catalog, prices, trader, unixSeconds, buyerLevel, offers, out long epoch, out _);
+        int count = this.GetOffers(catalog, prices, in visit, offers, out long epoch, out _);
         if (count < 0 || lines.IsEmpty || lines.Length > count)
         {
             return TradeBatchOutcome.Fail(TradeBatchError.InvalidRequest);
         }
 
-        if (epoch != expectedEpoch)
+        if (epoch != cart.Epoch)
         {
             return TradeBatchOutcome.Fail(TradeBatchError.PricesChanged);
         }
@@ -156,7 +144,7 @@ public sealed class TraderBook
             }
         }
 
-        if (total != expectedGold)
+        if (total != cart.Gold)
         {
             return TradeBatchOutcome.Fail(TradeBatchError.PricesChanged);
         }

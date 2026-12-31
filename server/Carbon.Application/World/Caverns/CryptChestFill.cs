@@ -47,9 +47,8 @@ internal sealed class CryptChestFill
         if (_tables.Treasure?.MineLoot is { } bands)
         {
             (int tier, double tiles) = _strength.At(tileX, tileY);
-            count = CavernChestLootRoller.Roll(
-                _entropy, bands.For(tier, tiles).Crypt, GameplayDomain.ChestLoot, (4, 6), tileX, tileY, _clock.CurrentTick,
-                filledAt, loot[..6]);
+            ChestFill fill = new(TileX: tileX, TileY: tileY, _clock.CurrentTick, filledAt);
+            count = CavernChestLootRoller.Roll(_entropy, bands.For(tier, tiles).Crypt, GameplayDomain.ChestLoot, (4, 6), in fill, loot[..6]);
         }
 
         uint mapId = _maps.RollCryptChestMapLocked(tileX, tileY, filledAt);

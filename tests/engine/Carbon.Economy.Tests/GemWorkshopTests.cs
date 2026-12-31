@@ -62,7 +62,8 @@ public sealed class GemWorkshopTests
             Wallet wallet = GemKit.Wallet(Purse);
             DeterministicRandom random = new(seed);
 
-            SocketAttempt attempt = GemWorkshop.TryApply(GemKit.Economy.ItemRules, wallet, bag, SocketAction.Cut, 0, 0, 0, ref random);
+            SocketAttempt attempt = GemWorkshop.TryApply(
+                GemKit.Economy.ItemRules, wallet, bag, new SocketOrder(SocketAction.Cut, SlotIndex: 0), ref random);
 
             attempt.IsOk.Should().BeTrue();
             attempt.CutItems.Should().HaveCount(2).And.OnlyContain(item => GemKit.Economy.ItemRules.Gems.GemOf(item).Level == 1);
@@ -82,7 +83,8 @@ public sealed class GemWorkshopTests
         {
             InventoryContainer bag = GemKit.Bag((0, new ItemSlot(Rough, 1)));
             DeterministicRandom random = new(seed);
-            SocketAttempt attempt = GemWorkshop.TryApply(GemKit.Economy.ItemRules, GemKit.Wallet(0L), bag, SocketAction.Cut, 0, 0, 0, ref random);
+            SocketAttempt attempt = GemWorkshop.TryApply(
+                GemKit.Economy.ItemRules, GemKit.Wallet(0L), bag, new SocketOrder(SocketAction.Cut, SlotIndex: 0), ref random);
             kinds.UnionWith(attempt.CutItems.Select(item => GemKit.Economy.ItemRules.Gems.GemOf(item).Kind));
             pairs += attempt.CutItems[0] == attempt.CutItems[1] ? 0 : 1;
         }
@@ -208,6 +210,11 @@ public sealed class GemWorkshopTests
     private static SocketAttempt Apply(Wallet wallet, InventoryContainer bag, SocketAction action, int slot, int socket = 0, int gemSlot = 0)
     {
         DeterministicRandom random = new(7UL);
-        return GemWorkshop.TryApply(GemKit.Economy.ItemRules, wallet, bag, action, slot, socket, gemSlot, ref random);
+        return GemWorkshop.TryApply(
+            GemKit.Economy.ItemRules,
+            wallet,
+            bag,
+            new SocketOrder(action, SlotIndex: slot, SocketIndex: socket, GemSlotIndex: gemSlot),
+            ref random);
     }
 }

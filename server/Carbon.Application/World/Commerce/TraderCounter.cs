@@ -91,19 +91,10 @@ internal sealed class TraderCounter
         InventoryContainer bag = state.Inventory;
         Span<ItemSlot> before = stackalloc ItemSlot[bag.Slots.Length];
         bag.Slots.CopyTo(before);
-        TradeBatchOutcome bought = _book.TryBuyBatch(
-            counter.Traders,
-            counter.Prices,
-            counter.Trader,
-            _time.GetUtcNow().ToUnixTimeSeconds(),
-            state.Wallet,
-            bag,
-            lines,
-            epoch,
-            expectedGold,
-            counter.PriceStage,
-            Math.Min(PlayerInventoryLayout.BagLimit, bag.Capacity),
-            _clock.CurrentTick);
+        TraderVisit visit = new(counter.Trader, _time.GetUtcNow().ToUnixTimeSeconds(), counter.PriceStage);
+        ConfirmedCart cart = new(lines, epoch: epoch, gold: expectedGold);
+        TradeBuyer buyer = new(state.Wallet, bag, Math.Min(PlayerInventoryLayout.BagLimit, bag.Capacity));
+        TradeBatchOutcome bought = _book.TryBuyBatch(counter.Traders, counter.Prices, in visit, in cart, in buyer, _clock.CurrentTick);
         return this.Finish(bought, in counter, before);
     }
 

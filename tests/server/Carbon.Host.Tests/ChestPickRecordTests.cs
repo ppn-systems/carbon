@@ -70,7 +70,12 @@ public sealed class ChestPickRecordTests
         {
             Span<StoredItemSlot> slots = stackalloc StoredItemSlot[8];
             int count = CavernChestLootRoller.Roll(
-                entropy, pool, GameplayDomain.ChestLoot, (4, 6), (int)seed, (int)seed * 3, tick: seed, filledAtUnixMs: (long)seed * 1000L, slots);
+                entropy,
+                pool,
+                GameplayDomain.ChestLoot,
+                (4, 6),
+                new ChestFill(TileX: (int)seed, TileY: (int)seed * 3, Tick: seed, FilledAtUnixMs: (long)seed * 1000L),
+                slots);
             StringBuilder text = new();
             for (int i = 0; i < count; i++)
             {

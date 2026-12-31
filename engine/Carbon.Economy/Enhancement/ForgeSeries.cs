@@ -21,29 +21,26 @@ public static class ForgeSeries
 {
     /// <summary>Runs the series <paramref name="order"/> asks for and writes what it did to <paramref name="report"/>.</summary>
     /// <param name="rules">Item rules holding the enhancement table.</param>
-    /// <param name="wallet">Wallet charged the gold fees.</param>
-    /// <param name="inventory">Inventory holding the item, materials and scrolls.</param>
+    /// <param name="holdings">What the attempts spend from.</param>
     /// <param name="order">What is asked.</param>
     /// <param name="key">Secret roll key of the tick's epoch (server-only, never the world seed).</param>
-    /// <param name="tick">Current server tick.</param>
-    /// <param name="ownerId">Character or wallet owner id.</param>
+    /// <param name="actor">Who makes the attempts, and when.</param>
     /// <param name="nonce">The last attempt number taken; advanced by one for every attempt made.</param>
     /// <param name="report">Takes what the series did.</param>
     /// <returns><see cref="OpStatus.Ok"/> once an attempt ran; otherwise why nothing was spent.</returns>
     public static OpStatus Run(
         ItemRules rules,
-        Wallet wallet,
-        InventoryContainer inventory,
+        in Holdings holdings,
         in ForgeSeriesOrder order,
         in GameplayKey key,
-        ulong tick,
-        ulong ownerId,
+        in SeriesActor actor,
         ref ulong nonce,
         ForgeSeriesReport report)
     {
         ArgumentNullException.ThrowIfNull(rules);
-        ArgumentNullException.ThrowIfNull(wallet);
-        ArgumentNullException.ThrowIfNull(inventory);
+        (Wallet wallet, InventoryContainer inventory) = holdings;
+        ArgumentNullException.ThrowIfNull(wallet, nameof(holdings));
+        ArgumentNullException.ThrowIfNull(inventory, nameof(holdings));
         ArgumentNullException.ThrowIfNull(report);
         if (order.MaxAttempts < 1 || (uint)order.SlotIndex >= (uint)inventory.Capacity)
         {
@@ -59,7 +56,7 @@ public static class ForgeSeries
             return first is ForgeReadiness.NotForgeable or ForgeReadiness.ScrollMisfit ? OpStatus.Invalid : OpStatus.Conflict;
         }
 
-        ForgeSeriesStep step = new(rules, wallet, inventory, order, key, tick, ownerId, nonce, report);
+        ForgeSeriesStep step = new(rules, wallet, inventory, order, key, actor.Tick, actor.OwnerId, nonce, report);
         SeriesStop stop = AttemptSeries.Run(order.MaxAttempts, ref step, out _);
         nonce = step.Nonce;
         report.End(stop);

@@ -248,10 +248,15 @@ public sealed class TraderTests
     private static TradeBatchOutcome Buy(TraderBook book, TraderIdentity trader, long now, Wallet wallet, InventoryContainer bag, int slot, int quantity, long epoch)
     {
         Span<TraderOffer> offers = stackalloc TraderOffer[TraderCatalog.MaxSlots];
-        int count = book.GetOffers(Catalog, Prices, trader, now, 10, offers, out _, out _);
+        int count = book.GetOffers(Catalog, Prices, new TraderVisit(trader, now, BuyerLevel: 10), offers, out _, out _);
         TraderOffer offer = slot < count ? offers[slot] : default;
         TradeLine[] cart = [new TradeLine(slot, offer.ItemId, quantity)];
-        return book.TryBuyBatch(Catalog, Prices, trader, now, wallet, bag, cart, epoch, offer.UnitPrice * quantity, 10, 40);
+        return book.TryBuyBatch(
+            Catalog,
+            Prices,
+            new TraderVisit(trader, now, BuyerLevel: 10),
+            new ConfirmedCart(cart, epoch: epoch, gold: offer.UnitPrice * quantity),
+            new TradeBuyer(wallet, bag, SlotLimit: 40));
     }
 
     [Fact]
@@ -273,7 +278,7 @@ public sealed class TraderTests
         long later = Now + TraderClock.SecondsUntilRestock(trader.Key, Profile("general"), Now);
         Buy(book, trader, later, wallet, bag, 0, 1, epoch).Error.Should().Be(TradeBatchError.PricesChanged, "a restock changes what a click buys");
         Span<TraderOffer> fresh = stackalloc TraderOffer[TraderCatalog.MaxSlots];
-        int n = book.GetOffers(Catalog, Prices, trader, later, 10, fresh, out long nextEpoch, out _);
+        int n = book.GetOffers(Catalog, Prices, new TraderVisit(trader, later, BuyerLevel: 10), fresh, out long nextEpoch, out _);
         nextEpoch.Should().Be(epoch + 1);
         for (int i = 0; i < n; i++)
         {
@@ -395,7 +400,7 @@ public sealed class TraderTests
     private static (TraderOffer Offer, long Epoch) FirstOffer(TraderBook book, in TraderIdentity trader, long now)
     {
         Span<TraderOffer> offers = stackalloc TraderOffer[TraderCatalog.MaxSlots];
-        int n = book.GetOffers(Catalog, Prices, trader, now, 10, offers, out long epoch, out _);
+        int n = book.GetOffers(Catalog, Prices, new TraderVisit(trader, now, BuyerLevel: 10), offers, out long epoch, out _);
         n.Should().BeGreaterThan(0);
         return (offers[0], epoch);
     }

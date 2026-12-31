@@ -33,7 +33,8 @@ public sealed class RepairWorkshopTests
     {
         (InventoryContainer bag, Wallet wallet) = Kit(swordDurability: 100f, ingots: 5, gold: 1_000);
 
-        RepairAttempt attempt = RepairWorkshop.TryRepair(Table, wallet, bag, SwordSlot, Sword, 5, RepairVenue.Blacksmith, Table.Stations.Blacksmith);
+        RepairAttempt attempt = RepairWorkshop.TryRepair(
+            Table, wallet, bag, new RepairOrder(SwordSlot, ExpectedItemId: Sword, Steps: 5, RepairVenue.Blacksmith), Table.Stations.Blacksmith);
 
         attempt.Error.Should().Be(RepairError.None);
         attempt.Durability.Should().Be(200f);
@@ -48,7 +49,8 @@ public sealed class RepairWorkshopTests
     {
         (InventoryContainer bag, Wallet wallet) = Kit(swordDurability: 100f, ingots: 1, gold: 1_000);
 
-        RepairAttempt attempt = RepairWorkshop.TryRepair(Table, wallet, bag, SwordSlot, Sword, 2, RepairVenue.Station, Table.Stations.ForgeAnvil);
+        RepairAttempt attempt = RepairWorkshop.TryRepair(
+            Table, wallet, bag, new RepairOrder(SwordSlot, ExpectedItemId: Sword, Steps: 2, RepairVenue.Station), Table.Stations.ForgeAnvil);
 
         attempt.Error.Should().Be(RepairError.None);
         bag.GetSlot(SwordSlot).Durability.Should().Be(140f);
@@ -61,7 +63,8 @@ public sealed class RepairWorkshopTests
     {
         (InventoryContainer bag, Wallet wallet) = Kit(swordDurability: 100f, ingots: 1, gold: 1_000);
 
-        RepairAttempt attempt = RepairWorkshop.TryRepair(Table, wallet, bag, SwordSlot, Sword, 5, RepairVenue.Blacksmith, Table.Stations.Blacksmith);
+        RepairAttempt attempt = RepairWorkshop.TryRepair(
+            Table, wallet, bag, new RepairOrder(SwordSlot, ExpectedItemId: Sword, Steps: 5, RepairVenue.Blacksmith), Table.Stations.Blacksmith);
 
         attempt.Error.Should().Be(RepairError.MissingMaterials);
         AssertUnchanged(bag, wallet, ingots: 1, gold: 1_000);
@@ -72,7 +75,8 @@ public sealed class RepairWorkshopTests
     {
         (InventoryContainer bag, Wallet wallet) = Kit(swordDurability: 100f, ingots: 5, gold: 16);
 
-        RepairAttempt attempt = RepairWorkshop.TryRepair(Table, wallet, bag, SwordSlot, Sword, 5, RepairVenue.Blacksmith, Table.Stations.Blacksmith);
+        RepairAttempt attempt = RepairWorkshop.TryRepair(
+            Table, wallet, bag, new RepairOrder(SwordSlot, ExpectedItemId: Sword, Steps: 5, RepairVenue.Blacksmith), Table.Stations.Blacksmith);
 
         attempt.Error.Should().Be(RepairError.NotEnoughGold);
         AssertUnchanged(bag, wallet, ingots: 5, gold: 16);
@@ -83,9 +87,11 @@ public sealed class RepairWorkshopTests
     {
         (InventoryContainer bag, Wallet wallet) = Kit(swordDurability: 100f, ingots: 5, gold: 0);
 
-        RepairWorkshop.TryRepair(Table, wallet, bag, SwordSlot, Sword, 5, RepairVenue.Station, Table.Stations.Workbench)
+        RepairWorkshop.TryRepair(
+            Table, wallet, bag, new RepairOrder(SwordSlot, ExpectedItemId: Sword, Steps: 5, RepairVenue.Station), Table.Stations.Workbench)
             .Error.Should().Be(RepairError.StationTierTooLow, "iron needs a forge anvil, a workbench is not enough");
-        RepairWorkshop.TryRepair(Table, wallet, bag, SwordSlot, Sword, 5, RepairVenue.Station, stationTier: 0)
+        RepairWorkshop.TryRepair(
+            Table, wallet, bag, new RepairOrder(SwordSlot, ExpectedItemId: Sword, Steps: 5, RepairVenue.Station), stationTier: 0)
             .Error.Should().Be(RepairError.OutOfRange);
         AssertUnchanged(bag, wallet, ingots: 5, gold: 0);
     }
@@ -95,7 +101,8 @@ public sealed class RepairWorkshopTests
     {
         (InventoryContainer bag, Wallet wallet) = Kit(swordDurability: 200f, ingots: 5, gold: 1_000);
 
-        RepairWorkshop.TryRepair(Table, wallet, bag, SwordSlot, Sword, 1, RepairVenue.Blacksmith, Table.Stations.Blacksmith)
+        RepairWorkshop.TryRepair(
+            Table, wallet, bag, new RepairOrder(SwordSlot, ExpectedItemId: Sword, Steps: 1, RepairVenue.Blacksmith), Table.Stations.Blacksmith)
             .Error.Should().Be(RepairError.NotDamaged);
         bag.CountItem(Ingot).Should().Be(5);
         wallet.Gold.Should().Be(1_000);
@@ -106,7 +113,8 @@ public sealed class RepairWorkshopTests
     {
         (InventoryContainer bag, Wallet wallet) = Kit(swordDurability: 100f, ingots: 5, gold: 1_000);
 
-        RepairWorkshop.TryRepair(Table, wallet, bag, IngotSlot, Ingot, 1, RepairVenue.Blacksmith, Table.Stations.Blacksmith)
+        RepairWorkshop.TryRepair(
+            Table, wallet, bag, new RepairOrder(IngotSlot, ExpectedItemId: Ingot, Steps: 1, RepairVenue.Blacksmith), Table.Stations.Blacksmith)
             .Error.Should().Be(RepairError.NotRepairable);
         AssertUnchanged(bag, wallet, ingots: 5, gold: 1_000);
     }
@@ -116,7 +124,8 @@ public sealed class RepairWorkshopTests
     {
         (InventoryContainer bag, Wallet wallet) = Kit(swordDurability: 100f, ingots: 5, gold: 1_000);
 
-        RepairWorkshop.TryRepair(Table, wallet, bag, SwordSlot, Ingot, 5, RepairVenue.Blacksmith, Table.Stations.Blacksmith)
+        RepairWorkshop.TryRepair(
+            Table, wallet, bag, new RepairOrder(SwordSlot, ExpectedItemId: Ingot, Steps: 5, RepairVenue.Blacksmith), Table.Stations.Blacksmith)
             .Error.Should().Be(RepairError.ItemMismatch);
         AssertUnchanged(bag, wallet, ingots: 5, gold: 1_000);
     }
@@ -128,7 +137,12 @@ public sealed class RepairWorkshopTests
         ItemSlot other = new(Sword, 1, InstanceId: 22, Durability: 60f);
         bag.SetSlot(OtherSwordSlot, in other);
 
-        RepairWorkshop.TryRepair(Table, wallet, bag, SwordSlot, Sword, 5, RepairVenue.Blacksmith, Table.Stations.Blacksmith).Error.Should().Be(RepairError.None);
+        RepairWorkshop.TryRepair(
+            Table,
+            wallet,
+            bag,
+            new RepairOrder(SwordSlot, ExpectedItemId: Sword, Steps: 5, RepairVenue.Blacksmith),
+            Table.Stations.Blacksmith).Error.Should().Be(RepairError.None);
 
         bag.GetSlot(SwordSlot).Durability.Should().Be(200f);
         bag.GetSlot(OtherSwordSlot).Should().Be(other, "repair is one item at a time");

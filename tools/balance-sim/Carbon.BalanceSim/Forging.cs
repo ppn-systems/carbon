@@ -158,7 +158,13 @@ internal sealed class Forging(
             work.SetSlot(1, new ItemSlot(scroll, 1));
             state.Tick++;
             DeterministicRandom random = Enchanter.CreateRandom(key, state.Tick, OwnerId, state.Tick);
-            EnchantAttempt attempt = Enchanter.TryApply(economy.ItemRules, state.Wallet, work, 0, 0U, EnchantAction.Enchant, scroll, 0, ref random, state.Tick);
+            EnchantAttempt attempt = Enchanter.TryApply(
+                economy.ItemRules,
+                state.Wallet,
+                work,
+                new EnchantOrder(0, ExpectedItemId: 0U, EnchantAction.Enchant, ScrollItemId: scroll),
+                ref random,
+                state.Tick);
             state.Equip(slot, work.GetSlot(0));
             if (!attempt.IsOk)
             {

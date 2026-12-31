@@ -50,8 +50,8 @@ internal sealed class SocketWork(
 
         ulong tick = clock.CurrentTick;
         DeterministicRandom random = GemWorkshop.CreateRandom(entropy.KeyAt(tick), tick, state.Session.PlayerNetworkId, ++_cuts);
-        SocketAttempt attempt = GemWorkshop.TryApply(
-            tables.ItemRules, state.Wallet, state.Inventory, action, command.Arg0, (byte)((command.Arg2 >> 8) & 0xFF), command.Arg1, ref random, tick);
+        SocketOrder order = new(action, SlotIndex: command.Arg0, SocketIndex: (byte)((command.Arg2 >> 8) & 0xFF), GemSlotIndex: command.Arg1);
+        SocketAttempt attempt = GemWorkshop.TryApply(tables.ItemRules, state.Wallet, state.Inventory, in order, ref random, tick);
         if (!attempt.IsOk)
         {
             return WorkDone<SocketAttempt>.Refuse(attempt.Error == SocketError.OutOfRange ? OpStatus.OutOfRange : OpStatus.Conflict);

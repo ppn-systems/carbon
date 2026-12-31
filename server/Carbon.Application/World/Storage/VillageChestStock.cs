@@ -29,11 +29,8 @@ internal sealed class VillageChestStock(ChestContents contents, WorldTables tabl
             !VillageChestLootRoller.TryRollForSite(
                 table,
                 role,
-                tileX,
-                tileY,
-                siteX,
-                siteY,
-                alreadySeededInSite,
+                (tileX, tileY),
+                new VillageSiteStock((siteX, siteY), alreadySeededInSite),
                 _tables.ItemRules,
                 _entropy.KeyAt(_clock.CurrentTick),
                 out ChestState rolled))
