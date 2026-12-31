@@ -2,8 +2,8 @@
 
 using System.Numerics;
 using Carbon.Contracts.Items.Inventory;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Gameplay.Input.WorldPresses;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Items.Containers;
@@ -15,7 +15,7 @@ namespace Carbon.Desktop.Gameplay.Input;
 /// The attack: the press that strikes, the strikes repeated while it is held, and the reason given when the server would
 /// refuse the item in hand. A press that struck is the world's until it is let go; every other press is someone else's.
 /// </summary>
-internal sealed class Striking(IWorldSession session, HudOverlayRenderer hud, PointerOverHud pointer) : IPressHandler
+internal sealed class Striking(IWorldReadModel world, IHeroRequests hero, HudOverlayRenderer hud, PointerOverHud pointer) : IPressHandler
 {
     private bool _pressIsTheWorlds;
 
@@ -52,7 +52,7 @@ internal sealed class Striking(IWorldSession session, HudOverlayRenderer hud, Po
     public void Repeat(in WorldPress press)
     {
         if (_pressIsTheWorlds && press.Input.AttackDown && !press.Input.AttackPressed && !press.Input.PingHeld &&
-            !session.Pose.Action.IsActive && !hud.State.BuildPalette.HasActiveTool &&
+            !world.Pose.Action.IsActive && !hud.State.BuildPalette.HasActiveTool &&
             !pointer.IsOver(in press) && !this.RepeatIsBlocked())
         {
             this.Strike(press.Cursor);
@@ -61,19 +61,19 @@ internal sealed class Striking(IWorldSession session, HudOverlayRenderer hud, Po
 
     // Holding the button must not use a consumable or a kit again, nor reel at once.
     private bool RepeatIsBlocked() =>
-        session.TryGetHeld(out ItemArchetype? item) &&
+        world.TryGetHeld(out ItemArchetype? item) &&
         (item.Category is ItemCategory.Consumable or ItemCategory.Placeable || (item.Capabilities & ToolCapabilities.Fishing) != 0);
 
     // The server says nothing when it will not use an item, so the reason is said here and nothing is sent or played.
     private void Strike(Vector2 aim)
     {
-        ItemSlot held = session.GetInventorySlot(session.SelectedHotbarSlot);
-        if (ItemUseRules.Refusal(session, in held) is { } refusal)
+        ItemSlot held = world.GetInventorySlot(world.SelectedHotbarSlot);
+        if (ItemUseRules.Refusal(world, in held) is { } refusal)
         {
             hud.Toasts.Push(refusal.Text, refusal.Tone);
             return;
         }
 
-        _ = session.TryTriggerPrimaryAction(aim);
+        _ = hero.TryTriggerPrimaryAction(aim);
     }
 }

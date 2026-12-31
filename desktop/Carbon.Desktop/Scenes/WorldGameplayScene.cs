@@ -182,13 +182,13 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _pauseMenu = new PauseMenu(_session, _hudRenderer, _flow.Entrance, _flow.Worlds, localWorld, this.ApplyZoomPreset, _exit.Begin);
         _modChoices = new ModChoiceOnLeave(_hudRenderer, new ModChoiceStore(_options.Paths, _session, _flow.Stage.Mods.ReloadLocalModAssets));
         _wheel = new WheelInput(_session, _hudRenderer);
-        _hotbarKeys = new HotbarKeys(_session, _hudRenderer.InventoryTab, _hudState);
+        _hotbarKeys = new HotbarKeys(_session.Bag, _hudRenderer.InventoryTab, _hudState);
         _chatInput = new ChatInput(_session, _hudRenderer.Elements.Chat, _hudRenderer.SocialWindow, _hudState, _players.Duels, _players.GuildWars, _players.Party);
         _accountPassword = new AccountPasswordInteraction(_hudRenderer, _flow.Entrance.SignIns);
         _pointer = new PointerOverHud(_session, _hudRenderer);
-        _hudButtons = new HudButtonPresses(_session, _hudRenderer, _treasure,
+        _hudButtons = new HudButtonPresses(_session, _session, _session, _hudRenderer, _treasure,
             new SocialButtonPresses(_players.Party, _players.GuildWars, _players.Duels, _players.TradeRequests, _players.TargetFrame));
-        _flight = new CreativeFlight(_session, _hudRenderer.Toasts.Push, _hudState, _options.Automation);
+        _flight = new CreativeFlight(_session, _session, _hudRenderer.Toasts.Push, _hudState, _options.Automation);
         _follow = new HeroFollow(_session, _options.Automation, _cameraRig, _worldRenderer, _hudRenderer.Map);
         _feeds = new SessionFeeds(_session, _flow.Entrance.Notice, _screenshots, _worldRenderer, _hudRenderer.Map, _hudRenderer.Toasts, _sound?.Director);
         _picture = new WorldPicture(_session, _options.Automation, _worldRenderer, _hudRenderer, _cameraRig, _interaction, _arenaGround);
@@ -294,7 +294,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _hudState.Chat.InputLine.Cancel();
         }
 
-        if (DeathScreenInput.Handle(_session, _hudRenderer, input.ConfirmPressed && !_hudState.IsCapturingText, input.LeftClickPressed, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight, _leave ??= () => _exit.Begin(_flow.Entrance.ReturnToTitleAsync())))
+        if (DeathScreenInput.Handle(_session, _session, _hudRenderer, input.ConfirmPressed && !_hudState.IsCapturingText, input.LeftClickPressed, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight, _leave ??= () => _exit.Begin(_flow.Entrance.ReturnToTitleAsync())))
         {
             if (_hudState.Windows.HasOpen)
             {

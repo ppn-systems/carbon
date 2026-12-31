@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Gameplay.Input.WorldPresses;
 using Carbon.Desktop.Hud.Composition;
 
 namespace Carbon.Desktop.Gameplay.Input.HudPresses;
 
 /// <summary>A middle click or the ping button on the radar points at the tile shown there for the party (ADR-122).</summary>
-internal sealed class RadarPingPress(IWorldSession session, HudOverlayRenderer hud) : IPressHandler
+internal sealed class RadarPingPress(IPartySession parties, HudOverlayRenderer hud) : IPressHandler
 {
     public bool TryHandle(in WorldPress press)
     {
@@ -17,7 +17,7 @@ internal sealed class RadarPingPress(IWorldSession session, HudOverlayRenderer h
             return false;
         }
 
-        _ = session.Parties.TryPing(tileX, tileY, press.Input.PingKind);
+        _ = parties.TryPing(tileX, tileY, press.Input.PingKind);
         return true;
     }
 }

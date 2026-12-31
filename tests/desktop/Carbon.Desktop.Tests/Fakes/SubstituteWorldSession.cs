@@ -269,9 +269,9 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
     void global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Update(global::System.Double dt, global::System.Numerics.Vector2 moveDir, global::System.Boolean sprint, global::System.Boolean jump) => this.Inner.Update(dt, moveDir, sprint, jump);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.TryTriggerPrimaryAction(global::System.Numerics.Vector2 aimWorldPosition) => this.Inner.TryTriggerPrimaryAction(aimWorldPosition);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IHeroRequests.TryTriggerPrimaryAction(global::System.Numerics.Vector2 aimWorldPosition) => this.Inner.TryTriggerPrimaryAction(aimWorldPosition);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.TryHarvestNearbyProp() => this.Inner.TryHarvestNearbyProp();
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IHeroRequests.TryHarvestNearbyProp() => this.Inner.TryHarvestNearbyProp();
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IBuildingRequests.TryPlaceStructure(global::System.Int32 tileX, global::System.Int32 tileY, global::Carbon.Contracts.Maps.Building.StructureKind structureType, global::Carbon.Contracts.Maps.Building.StructureRotation rotation) => this.Inner.Building.TryPlaceStructure(tileX, tileY, structureType, rotation);
 
@@ -293,19 +293,19 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IBuildingRequests.TryUpdateBuildPermission(global::System.String targetCharacterName, global::System.Boolean allow) => this.Inner.Building.TryUpdateBuildPermission(targetCharacterName, allow);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.TryCastSkill(global::System.UInt16 skillId, global::System.Numerics.Vector2 aimWorldPosition) => this.Inner.TryCastSkill(skillId, aimWorldPosition);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IHeroRequests.TryCastSkill(global::System.UInt16 skillId, global::System.Numerics.Vector2 aimWorldPosition) => this.Inner.TryCastSkill(skillId, aimWorldPosition);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.TryPickupLoot(global::System.UInt64 lootNetworkId) => this.Inner.TryPickupLoot(lootNetworkId);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IHeroRequests.TryPickupLoot(global::System.UInt64 lootNetworkId) => this.Inner.TryPickupLoot(lootNetworkId);
 
-    void global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.SetLockedTarget(global::System.UInt64 networkId) => this.Inner.SetLockedTarget(networkId);
+    void global::Carbon.Desktop.Abstractions.World.Ports.IHeroRequests.SetLockedTarget(global::System.UInt64 networkId) => this.Inner.SetLockedTarget(networkId);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.CycleNearestHostileTarget(global::System.Single maxRange) => this.Inner.CycleNearestHostileTarget(maxRange);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IHeroRequests.CycleNearestHostileTarget(global::System.Single maxRange) => this.Inner.CycleNearestHostileTarget(maxRange);
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.IsLocalPlayerCreative => this.Inner.IsLocalPlayerCreative;
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.IsLocalPlayerFlying => this.Inner.IsLocalPlayerFlying;
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.TrySetCreativeFlight(global::System.Boolean isFlying) => this.Inner.TrySetCreativeFlight(isFlying);
+    global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IHeroRequests.TrySetCreativeFlight(global::System.Boolean isFlying) => this.Inner.TrySetCreativeFlight(isFlying);
 
     global::Carbon.Configuration.Catalog.ConfigCatalog? global::Carbon.Desktop.Abstractions.Configuration.IGameConfigSource.GameConfig => this.Inner.GameConfig;
 

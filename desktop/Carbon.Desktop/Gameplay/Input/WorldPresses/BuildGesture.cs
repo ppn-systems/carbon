@@ -3,15 +3,15 @@
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Construction;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Composition;
 
 namespace Carbon.Desktop.Gameplay.Input.WorldPresses;
 
 /// <summary>What building does in a frame without a press: turning the blueprint, the palette's wheel, the end of a drag.</summary>
-internal sealed class BuildGesture(IWorldSession session, HudOverlayRenderer hud)
+internal sealed class BuildGesture(IBuildingRequests building, IWorldConstructionView construction, IWorldInventoryView inventory, HudOverlayRenderer hud)
 {
     private readonly List<(int X, int Y)> _dragTiles = new(32);
 
@@ -20,7 +20,7 @@ internal sealed class BuildGesture(IWorldSession session, HudOverlayRenderer hud
     /// <summary>Turns the blueprint in hand, when the rotate key was pressed with one.</summary>
     public void Rotate(bool pressed)
     {
-        if (pressed && (this.IsPlacing || session.TryGetHeldKit(out _)))
+        if (pressed && (this.IsPlacing || inventory.TryGetHeldKit(out _)))
         {
             this.Palette.RotateClockwise();
         }
@@ -38,15 +38,15 @@ internal sealed class BuildGesture(IWorldSession session, HudOverlayRenderer hud
         if (this.IsPlacing)
         {
             StructureKind type = palette.SelectedStructure;
-            StructureRotation rotation = palette.RotationFor(session.StructureDefinitions, type);
+            StructureRotation rotation = palette.RotationFor(construction.StructureDefinitions, type);
             BuildDragPlanner.CollectTiles(palette.DrawMode, palette.DragStartTileX, palette.DragStartTileY, press.TileX, press.TileY, _dragTiles);
             if (_dragTiles.Count == 1)
             {
-                _ = session.Building.TryPlaceStructure(_dragTiles[0].X, _dragTiles[0].Y, type, rotation);
+                _ = building.TryPlaceStructure(_dragTiles[0].X, _dragTiles[0].Y, type, rotation);
             }
             else if (_dragTiles.Count > 1)
             {
-                _ = session.Building.TryPlaceStructureBatch(CollectionsMarshal.AsSpan(_dragTiles), type, rotation);
+                _ = building.TryPlaceStructureBatch(CollectionsMarshal.AsSpan(_dragTiles), type, rotation);
             }
         }
 
@@ -58,7 +58,7 @@ internal sealed class BuildGesture(IWorldSession session, HudOverlayRenderer hud
     {
         if (press.HudShown && press.Input.ScrollSlotDelta != 0)
         {
-            _ = hud.Elements.BuildPalette.TryHandleBuildPaletteWheel(session, press.Input.MouseScreenPosition, press.Input.ScrollSlotDelta, press.Width, press.Height);
+            _ = hud.Elements.BuildPalette.TryHandleBuildPaletteWheel(construction, press.Input.MouseScreenPosition, press.Input.ScrollSlotDelta, press.Width, press.Height);
         }
     }
 

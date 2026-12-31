@@ -2,6 +2,7 @@
 
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Gameplay.Duels;
 using Carbon.Desktop.Gameplay.GuildWars;
 using Carbon.Desktop.Gameplay.Parties;
@@ -35,7 +36,7 @@ internal sealed class ChatInput
         _chatPanel = chatPanel;
         _socialWindow = socialWindow;
         _hudState = hudState;
-        chatPanel.Connect(new ChatSessionActions(session, hudState, duels, guildWars, party));
+        chatPanel.Connect(new ChatSessionActions(session.Social, session.PlayerTrade, hudState, duels, guildWars, party));
     }
 
     /// <summary>
@@ -63,7 +64,7 @@ internal sealed class ChatInput
         if (chat.InputLine.IsTyping)
         {
             _chatPanel.HandleTypingKeys(_session.Chat, input.ChatUpPressed, input.ChatDownPressed, input.ChatTabPressed, input.ShiftHeld);
-            if (input.ConfirmPressed && !TrySubmitTrust(chat, _session))
+            if (input.ConfirmPressed && !TrySubmitTrust(chat, _session.Building))
             {
                 _chatPanel.Submit(_session.Chat, _session.LocalPlayerDiamonds);
             }
@@ -88,7 +89,7 @@ internal sealed class ChatInput
     /// Sends the line when it is <c>/trust</c> or <c>/untrust</c>: a building request, which the chat panel cannot send.
     /// </summary>
     /// <returns><see langword="true"/> when it was one of them.</returns>
-    internal static bool TrySubmitTrust(ChatPanelState chat, IWorldSession session)
+    internal static bool TrySubmitTrust(ChatPanelState chat, IBuildingRequests building)
     {
         if (!BuildTrustCommand.TryParse(chat.Draft.Text, out string name, out bool allow))
         {
@@ -98,7 +99,7 @@ internal sealed class ChatInput
         string typed = chat.InputLine.Take();
         chat.View.ToNewest();
         chat.History.Record(typed);
-        _ = session.Building.TryUpdateBuildPermission(name, allow);
+        _ = building.TryUpdateBuildPermission(name, allow);
         return true;
     }
 }

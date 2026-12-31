@@ -117,6 +117,6 @@ public sealed class FishFightHudTests
         session.Inner.Fishing.Returns(world.Fishing);
         WorldPress press = default;
 
-        new FishFightPress(session).TryHandle(in press).Should().Be(fighting);
+        new FishFightPress(session.Fishing).TryHandle(in press).Should().Be(fighting);
     }
 }

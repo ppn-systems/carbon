@@ -3,7 +3,7 @@
 using System;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -16,11 +16,16 @@ namespace Carbon.Desktop.Gameplay.Input.WorldPresses;
 /// A middle click in Creative Mode takes what stands under the cursor into the selected slot (ADR-078); on the HUD it
 /// picks nothing.
 /// </summary>
-internal sealed class CreativePickPress(IWorldSession session, HudOverlayRenderer hud, PointerOverHud pointer) : IPressHandler
+internal sealed class CreativePickPress(
+    IBagRequests bag,
+    IWorldTerrainView terrain,
+    IWorldCombatView combat,
+    IWorldInventoryView inventory,
+    HudOverlayRenderer hud, PointerOverHud pointer) : IPressHandler
 {
     public bool TryHandle(in WorldPress press)
     {
-        if (!press.Input.MiddleClickPressed || !session.IsLocalPlayerCreative || pointer.IsOver(in press))
+        if (!press.Input.MiddleClickPressed || !combat.IsLocalPlayerCreative || pointer.IsOver(in press))
         {
             return false;
         }
@@ -31,11 +36,11 @@ internal sealed class CreativePickPress(IWorldSession session, HudOverlayRendere
 
     private void Pick(int tileX, int tileY)
     {
-        if (session.ChunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) &&
+        if (terrain.ChunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) &&
             !structure.IsDestroyed &&
             structure.Type != StructureKind.None)
         {
-            foreach (ItemCatalogEntry item in session.Items.Rules.ItemCatalog.All)
+            foreach (ItemCatalogEntry item in inventory.Items.Rules.ItemCatalog.All)
             {
                 if (item.Category == ItemCategory.Placeable && item.PlaceableStructureType == (byte)structure.Type)
                 {
@@ -48,10 +53,10 @@ internal sealed class CreativePickPress(IWorldSession session, HudOverlayRendere
             return;
         }
 
-        if (session.ChunkWorld.Props.TryPeekPropAt(tileX, tileY, out MapProp prop) &&
+        if (terrain.ChunkWorld.Props.TryPeekPropAt(tileX, tileY, out MapProp prop) &&
             !prop.Destructibility.IsDestroyed &&
             PropYields.All.TryGetValue(prop.Type, out string? code) &&
-            session.Items.Rules.ItemCatalog.TryGetByCode(code, out ItemCatalogEntry? yield))
+            inventory.Items.Rules.ItemCatalog.TryGetByCode(code, out ItemCatalogEntry? yield))
         {
             this.Take(yield.Id);
         }
@@ -59,7 +64,7 @@ internal sealed class CreativePickPress(IWorldSession session, HudOverlayRendere
 
     private void Take(uint itemId)
     {
-        ushort slot = (ushort)Math.Clamp((int)session.SelectedHotbarSlot, 0, PlayerInventoryLayout.HotbarCount - 1);
-        _ = session.Bag.TryCreativeSetSlot((ushort)itemId, 1, slot);
+        ushort slot = (ushort)Math.Clamp((int)inventory.SelectedHotbarSlot, 0, PlayerInventoryLayout.HotbarCount - 1);
+        _ = bag.TryCreativeSetSlot((ushort)itemId, 1, slot);
     }
 }

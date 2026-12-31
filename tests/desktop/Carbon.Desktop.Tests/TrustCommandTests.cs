@@ -24,7 +24,7 @@ public sealed class TrustCommandTests
         chat.RestoreInput(typed);
         RecordingWorldSession session = NewSession();
 
-        ChatInput.TrySubmitTrust(chat, session).Should().BeTrue();
+        ChatInput.TrySubmitTrust(chat, session.Building).Should().BeTrue();
 
         session.Commands.Should().Equal(sent);
         chat.Draft.Text.Should().BeEmpty();
@@ -40,7 +40,7 @@ public sealed class TrustCommandTests
         chat.RestoreInput(typed);
         RecordingWorldSession session = NewSession();
 
-        ChatInput.TrySubmitTrust(chat, session).Should().BeFalse();
+        ChatInput.TrySubmitTrust(chat, session.Building).Should().BeFalse();
 
         session.Commands.Should().BeEmpty();
         chat.Draft.Text.Should().Be(typed);

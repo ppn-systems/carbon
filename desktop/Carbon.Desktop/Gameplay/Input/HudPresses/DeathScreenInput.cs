@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities.Death;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Composition;
@@ -18,12 +17,13 @@ internal static class DeathScreenInput
 {
     /// <summary>Handles one frame of input; returns <see langword="true"/> while the player is dead (the scene skips the rest).</summary>
     public static bool Handle(
-        IWorldSession session, HudOverlayRenderer hud, bool confirmPressed, bool leftClickPressed, Vector2 mouseScreen,
+        IWorldCombatView combat, IWorldEconomyView economy, HudOverlayRenderer hud, bool confirmPressed, bool leftClickPressed, Vector2 mouseScreen,
         int viewportWidth, int viewportHeight, Action? leave = null)
     {
-        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(economy);
         ArgumentNullException.ThrowIfNull(hud);
-        if (session.Death.View is not DeathView death)
+        if (combat.Death.View is not DeathView death)
         {
             return false;
         }
@@ -42,23 +42,23 @@ internal static class DeathScreenInput
             }
             else if (confirmPressed || clickedRespawn)
             {
-                _ = session.Death.LookOn();
+                _ = combat.Death.LookOn();
             }
 
             return true;
         }
 
         bool clickedReviveHere = leftClickPressed &&
-            death.AffordsRevival(session.LocalPlayerDiamonds) &&
+            death.AffordsRevival(economy.LocalPlayerDiamonds) &&
             hud.Elements.DeathScreen.GetReviveInPlaceButtonRect(viewportWidth, viewportHeight).Contains(in mouseScreen);
 
         if (clickedReviveHere)
         {
-            _ = session.Death.TryRequestRespawn(RespawnMode.InPlaceWithDiamond);
+            _ = combat.Death.TryRequestRespawn(RespawnMode.InPlaceWithDiamond);
         }
         else if (confirmPressed || clickedRespawn)
         {
-            _ = session.Death.TryRequestRespawn(RespawnMode.Sanctuary);
+            _ = combat.Death.TryRequestRespawn(RespawnMode.Sanctuary);
         }
 
         return true;

@@ -1,12 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Composition;
 
 namespace Carbon.Desktop.Gameplay.Input.WorldPresses;
 
 /// <summary>A right press on a hotbar slot quick-moves what is in it.</summary>
-internal sealed class QuickMovePress(IWorldSession session, HudOverlayRenderer hud) : IPressHandler
+internal sealed class QuickMovePress(IBagRequests bag, HudOverlayRenderer hud) : IPressHandler
 {
     public bool TryHandle(in WorldPress press)
     {
@@ -16,7 +16,7 @@ internal sealed class QuickMovePress(IWorldSession session, HudOverlayRenderer h
             return false;
         }
 
-        _ = session.Bag.TryQuickMoveInventorySlot(slot);
+        _ = bag.TryQuickMoveInventorySlot(slot);
         return true;
     }
 }
