@@ -58,7 +58,7 @@ internal sealed class EnchantCaptureDriver(CaptureSetup setup) : CaptureDriver
             _hud.State.Windows.Open(_hud.ForgeWindow);
             _hud.ForgeWindow.EnchantMode = true;
             _hud.ForgeWindow.PickEnchantScroll(0);
-            _slot = _hud.ForgeWindow.ResolveTargetSlot(_session);
+            _slot = _hud.ForgeWindow.ResolveTargetSlot();
             _lastSerial = _session.Forge.EnchantResultSerial;
             Console.WriteLine($"[EnchantPreview] slot {_slot.ToString(CultureInfo.InvariantCulture)}, {_count.ToString(CultureInfo.InvariantCulture)} enchant(s)");
             return;

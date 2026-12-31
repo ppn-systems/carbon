@@ -70,7 +70,7 @@ public sealed class BountyBoardBehaviourTests : IDisposable
         this.Window.Choice.Pick(third == BountySlotState.Available ? 0 : third == BountySlotState.Accepted ? chosen : 2);
         HudFocusTargets targets = new();
 
-        this.Window.CollectFocus(targets, _stage.World, Width, Height);
+        this.Window.CollectFocus(targets, Width, Height);
 
         RectangleF panel = BountyBoardLayout.Panel(Width, Height);
         RectangleF[] expected =
@@ -106,7 +106,7 @@ public sealed class BountyBoardBehaviourTests : IDisposable
         this.Hang(Offers(BountySlotState.Completed));
         RectangleF panel = BountyBoardLayout.Panel(Width, Height);
         HudWindowInput press = new(BountyBoardLayout.Button(in panel).Center, Width, Height, LeftPressed: true);
-        this.Window.HandleInput(_stage.World, in press);
+        this.Window.HandleInput(in press);
         _stage.Draw(this.Window, Width, Height, at: 1f);
         this.Window.HandIn.Shown.Should().BeNull("no answer has come");
 

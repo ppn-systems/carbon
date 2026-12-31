@@ -44,7 +44,7 @@ internal sealed class ForgeSeriesAutomation(IWorldSession session, ForgeWindow w
             return;
         }
 
-        if (!window.IsOpen || window.ResolveTargetSlot(session) < 0)
+        if (!window.IsOpen || window.ResolveTargetSlot() < 0)
         {
             return;
         }
@@ -78,7 +78,7 @@ internal sealed class ForgeSeriesAutomation(IWorldSession session, ForgeWindow w
     private void Click(RectangleF rect)
     {
         Vector2 centre = new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
-        if (window.Widget.Click(centre, session, Width, Height) is { } request && request.TrySend(session.Forge))
+        if (window.Widget.Click(centre, Width, Height) is { } request && request.TrySend(session.Forge))
         {
             window.Widget.Sent();
             _sent = true;

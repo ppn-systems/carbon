@@ -3,6 +3,7 @@
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Localization.Text;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Crafting.Forge;
 using Carbon.Desktop.Hud.Crafting.Recipes;
 using Carbon.Desktop.Hud.ItemCells;
@@ -32,7 +33,15 @@ internal sealed class EnchantingView
     private readonly EnchantingItemNotes _notes = new();
     private readonly CachedText _name = new();
     private readonly CachedText _tooWeak = new();
+    private readonly IWorldInventoryView _inventory;
+    private readonly IWorldEconomyView _economy;
     private ItemIdentity _shown;
+
+    public EnchantingView(IWorldInventoryView inventory, IWorldEconomyView economy)
+    {
+        _inventory = inventory;
+        _economy = economy;
+    }
 
     /// <summary>Lets the stage know when the piece on it is another, or changed.</summary>
     public void Follow(in ForgeContext context)
@@ -168,7 +177,7 @@ internal sealed class EnchantingView
     {
         ForgeContext forge = frame.Forge;
         _notes.Read(forge.Rules, in target);
-        string name = forge.World.Items.GetDisplayName(target.ItemId);
+        string name = _inventory.Items.GetDisplayName(target.ItemId);
         if (target.UpgradeLevel > 0)
         {
             name = _name.Format("inventory.enhanced_name", new TextArg("name", name), new TextArg("level", target.UpgradeLevel));
@@ -218,7 +227,7 @@ internal sealed class EnchantingView
                 _ => "enchanting.button.enchant",
             }),
             price,
-            forge.World.LocalPlayerGold >= price,
+            _economy.LocalPlayerGold >= price,
             in button,
             State(in frame, tab, in button));
     }

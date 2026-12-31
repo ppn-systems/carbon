@@ -72,7 +72,7 @@ public sealed class CharacterSheetRecordTests : IDisposable
         _session.Inner.LocalPlayerPotential.Returns(potential);
         this.Open();
         HudFocusTargets targets = new();
-        _hud.CharacterTab.CollectFocus(targets, _session, Width, Height);
+        _hud.CharacterTab.CollectFocus(targets, Width, Height);
         RectangleF[] stops = [.. Enumerable.Range(0, targets.Count).Select(i => targets[i])];
         StringBuilder answers = new();
 
@@ -127,9 +127,9 @@ public sealed class CharacterSheetRecordTests : IDisposable
     private string Press(Vector2 at)
     {
         HudWindowInput pointer = new(at, Width, Height);
-        _ = _hud.CharacterTab.HandlePointer(_session, in pointer);
-        _ = _hud.CharacterTab.HandleWheel(_session, in pointer, 1).Should().BeFalse();
-        _hud.CharacterTab.HandleDrag(_session, in pointer);
+        _ = _hud.CharacterTab.HandlePointer(in pointer);
+        _ = _hud.CharacterTab.HandleWheel(in pointer, 1).Should().BeFalse();
+        _hud.CharacterTab.HandleDrag(in pointer);
         string? bought = _session.Inner.Growth.ReceivedCalls().Where(c => c.GetMethodInfo().Name == nameof(_session.Inner.Growth.TryAllocateCharacterPoint))
             .Select(c => $"buy {(ushort)c.GetArguments()[1]!}x{(ushort)c.GetArguments()[2]!}").FirstOrDefault();
         return bought

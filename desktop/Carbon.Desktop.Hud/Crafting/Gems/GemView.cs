@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Crafting.Forge;
 using Carbon.Desktop.Hud.Crafting.Recipes;
 using Carbon.Desktop.Hud.ItemCells;
@@ -32,7 +33,15 @@ internal sealed class GemView
     private readonly GemWords _words = new();
     private readonly float[] _set = [-100f, -100f];
     private ItemIdentity _shown;
+    private readonly IWorldInventoryView _inventory;
+    private readonly IWorldEconomyView _economy;
     private int _slot = -1;
+
+    public GemView(IWorldInventoryView inventory, IWorldEconomyView economy)
+    {
+        _inventory = inventory;
+        _economy = economy;
+    }
 
     /// <summary>Follows the piece: another or a changed one arrives on the stage, a gem that was set falls into its socket.</summary>
     public void Follow(in ForgeContext context)
@@ -149,7 +158,7 @@ internal sealed class GemView
     {
         ForgeContext forge = frame.Forge;
         int held = plan.Sockets > 0 ? GemPlanner.CarriedOfKind(forge.Rules, forge.Slots, shown.Kind) : 0;
-        _words.Read(forge.Rules, forge.World, in plan, shown, held);
+        _words.Read(forge.Rules, _inventory, in plan, shown, held);
         RectangleF name = GetNoteRect(forge.Ox, forge.Oy, 0f, 40f);
         if (plan.Target.IsEmpty)
         {
@@ -200,7 +209,7 @@ internal sealed class GemView
             frame.Window.Font,
             _words.Button,
             plan.Price,
-            forge.World.LocalPlayerGold >= plan.Price,
+            _economy.LocalPlayerGold >= plan.Price,
             in action,
             UiButton.Resolve(in action, frame.Window.Mouse, frame.PointerDown, plan.Enabled));
     }

@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Hud.Common;
@@ -64,11 +63,11 @@ public sealed class WorldMapWindow : HudWindow, IWorldMapOpener
 
     internal override TextFieldBuffer? TextField => this.Map.PinName;
 
-    internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches) =>
+    internal override bool HandleWheel(in HudWindowInput p, int notches) =>
         _widget.HandleWheel(notches, p.Mouse, this.Map, _exploration.Map.Pins, _exploration.Map.Way, p.ViewportWidth, p.ViewportHeight);
 
     /// <summary>Enter commits a pin's name, the ping buttons tell the party a tile, and the rest is the map's own.</summary>
-    internal override void HandleInput(IWorldSession session, in HudWindowInput input)
+    internal override void HandleInput(in HudWindowInput input)
     {
         if (this.IsCapturingText && input.Confirm)
         {
@@ -116,7 +115,7 @@ public sealed class WorldMapWindow : HudWindow, IWorldMapOpener
         this.Map.IsEditingPinName = false;
     }
 
-    internal override bool HandleEscape(IWorldSession session)
+    internal override bool HandleEscape()
     {
         if (!this.IsCapturingText)
         {
@@ -127,7 +126,7 @@ public sealed class WorldMapWindow : HudWindow, IWorldMapOpener
         return true;
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
     {
         WorldMapLayout layout = WorldMapLayout.Compute(width, height);
         WorldMapSidePanel panel = WorldMapSidePanel.For(in layout, _exploration.Map.Pins, _exploration.Map.Way, this.Map);

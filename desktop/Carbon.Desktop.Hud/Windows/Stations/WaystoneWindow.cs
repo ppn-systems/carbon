@@ -5,7 +5,6 @@ using System.Numerics;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Travel;
 using Carbon.Desktop.Abstractions.Localization.Text;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
@@ -86,7 +85,7 @@ public sealed class WaystoneWindow : HudWindow, IWaystoneStone
         this.Registry.Open(this);
     }
 
-    internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches)
+    internal override bool HandleWheel(in HudWindowInput p, int notches)
     {
         WaystoneView view = _travel.Waystones;
         if (!WaystoneWindowModel.IsFor(in view, this.Tile) || !WaystoneWindowLayout.Contains(p.Mouse, p.ViewportWidth, p.ViewportHeight))
@@ -99,7 +98,7 @@ public sealed class WaystoneWindow : HudWindow, IWaystoneStone
     }
 
     // ADR-126: the window belongs to the stone it was opened at.
-    internal override bool StaysOpen(IWorldSession session) =>
+    internal override bool StaysOpen() =>
         StationWindowReach.CanStillReach(_terrain, this.Tile.TileX, this.Tile.TileY, InteractionReach.Of(StructureKind.Waystone));
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height)
@@ -110,7 +109,7 @@ public sealed class WaystoneWindow : HudWindow, IWaystoneStone
 
     internal override bool Contains(Vector2 mouse, int width, int height) => WaystoneWindowLayout.Contains(mouse, width, height);
 
-    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
+    internal override bool HandlePointer(in HudWindowInput p)
     {
         RectangleF panel = WaystoneWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight);
         WaystoneView view = _travel.Waystones;
@@ -163,7 +162,7 @@ public sealed class WaystoneWindow : HudWindow, IWaystoneStone
 
     internal override TextFieldBuffer? TextField => this.Name;
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
     {
         WaystoneView view = _travel.Waystones;
         RectangleF panel = WaystoneWindowLayout.Panel(width, height);

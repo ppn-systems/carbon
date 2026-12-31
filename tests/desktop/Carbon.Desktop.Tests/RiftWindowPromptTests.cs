@@ -33,9 +33,9 @@ public sealed class RiftWindowPromptTests : IDisposable
     public void EnteringAWorldAgain_AfterEarlierPrompts_OpensNothing()
     {
         _session.Rift.View.Returns(new RiftView { Prompt = 3U });
-        _hud.RiftWindow.Sync(_session, 0f);
+        _hud.RiftWindow.Sync(0f);
 
-        _hud.RiftWindow.Sync(_session, 0f);
+        _hud.RiftWindow.Sync(0f);
 
         _hud.RiftWindow.IsOpen.Should().BeFalse();
     }
@@ -44,10 +44,10 @@ public sealed class RiftWindowPromptTests : IDisposable
     public void APromptThatArrivesWhileTheWorldIsShown_OpensTheWindow()
     {
         _session.Rift.View.Returns(new RiftView { Prompt = 3U });
-        _hud.RiftWindow.Sync(_session, 0f);
+        _hud.RiftWindow.Sync(0f);
         _session.Rift.View.Returns(new RiftView { Prompt = 4U });
 
-        _hud.RiftWindow.Sync(_session, 0f);
+        _hud.RiftWindow.Sync(0f);
 
         _hud.RiftWindow.IsOpen.Should().BeTrue();
     }

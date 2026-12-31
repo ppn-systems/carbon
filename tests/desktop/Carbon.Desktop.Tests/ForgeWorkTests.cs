@@ -36,10 +36,11 @@ public sealed class ForgeWorkTests : IDisposable
 
     private readonly SubstituteWorldSession _world = new();
     private readonly SyncedItemCatalog _items = new();
-    private readonly ForgeAnvilModalWidget _forge = new();
+    private readonly ForgeAnvilModalWidget _forge;
 
     public ForgeWorkTests()
     {
+        _forge = new ForgeAnvilModalWidget(_world, _world);
         _world.Inner.Items.Returns(_items);
         _world.Inner.IsNearForgeStation().Returns(true);
         _world.Inner.IsNearForgeStation(Arg.Any<float>()).Returns(true);
@@ -62,7 +63,7 @@ public sealed class ForgeWorkTests : IDisposable
         _world.Inventory[0] = outcome == EnhancementOutcome.Destroyed ? ItemSlot.Empty : sword with { UpgradeLevel = (byte)(sword.UpgradeLevel + change) };
         _world.Inner.Forge.LastOutcome.Returns(outcome);
         _world.Inner.Forge.ForgeResultSerial.Returns(1U);
-        _forge.Update(Step, _world);
+        _forge.Update(Step);
         int frames = 0;
         while (_forge.Vfx.IsActive)
         {
@@ -72,7 +73,7 @@ public sealed class ForgeWorkTests : IDisposable
             EnhancePlan shown = _forge.Enhance.Plan(in during);
             shown.Level.Should().Be(plan.Level);
             shown.Odds.Should().Be(plan.Odds);
-            _forge.Update(Step, _world);
+            _forge.Update(Step);
             frames++;
         }
 
@@ -100,14 +101,14 @@ public sealed class ForgeWorkTests : IDisposable
 
         for (int i = 0; i < 100; i++)
         {
-            _forge.Update(Step, _world);
+            _forge.Update(Step);
         }
 
         this.Look().Slot.Should().Be(-1);
 
         // The sword left in the bag is now the first cell of the grid.
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
-        _ = _forge.Click(Centre(ForgeAnvilLayout.GetGearCellRect(ox, oy, 0)), _world, Width, Height);
+        _ = _forge.Click(Centre(ForgeAnvilLayout.GetGearCellRect(ox, oy, 0)), Width, Height);
 
         this.Look().Slot.Should().Be(1);
     }
@@ -319,11 +320,11 @@ public sealed class ForgeWorkTests : IDisposable
         _world.Inventory[0] = new ItemSlot(piece, 1) { Sockets = default(ItemSockets).DrillNext() };
         _world.Inventory[1] = new ItemSlot(_items.Rules.Gems.ItemOf(Gem.Of(GemKind.Ruby, 2)), 1);
         _forge.Tab = ForgeTab.Gems;
-        _ = _forge.ResolveTargetSlot(_world);
-        _forge.Update(Step, _world);
+        _ = _forge.ResolveTargetSlot();
+        _forge.Update(Step);
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
 
-        IForgeRequest? request = _forge.Click(Centre(ForgeAnvilLayout.GetForgeButtonRect(ox, oy)), _world, Width, Height);
+        IForgeRequest? request = _forge.Click(Centre(ForgeAnvilLayout.GetForgeButtonRect(ox, oy)), Width, Height);
 
         request.Should().BeOfType<SocketRequest>().Which.Should().Be(new SocketRequest(SocketAction.Insert, 0, 0, 1));
     }
@@ -339,7 +340,7 @@ public sealed class ForgeWorkTests : IDisposable
     private void PickCell(int cell)
     {
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
-        _ = _forge.Click(Centre(ForgeAnvilLayout.GetGearCellRect(ox, oy, cell)), _world, Width, Height);
+        _ = _forge.Click(Centre(ForgeAnvilLayout.GetGearCellRect(ox, oy, cell)), Width, Height);
     }
 
     private void Destroy()
@@ -353,16 +354,16 @@ public sealed class ForgeWorkTests : IDisposable
     {
         for (int i = 0; i < 100; i++)
         {
-            _forge.Update(Step, _world);
+            _forge.Update(Step);
         }
     }
 
     private void Press()
     {
         // A frame has run, as in the game: the answer that follows is a new one.
-        _forge.Update(Step, _world);
+        _forge.Update(Step);
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
-        _ = _forge.Click(Centre(ForgeAnvilLayout.GetForgeButtonRect(ox, oy)), _world, Width, Height).Should().BeOfType<EnhanceRequest>();
+        _ = _forge.Click(Centre(ForgeAnvilLayout.GetForgeButtonRect(ox, oy)), Width, Height).Should().BeOfType<EnhanceRequest>();
         _forge.Sent();
     }
 
@@ -377,7 +378,7 @@ public sealed class ForgeWorkTests : IDisposable
             _world.Inventory[10 + i] = new ItemSlot(step.Materials[i].ItemId, (ushort)step.Materials[i].Quantity);
         }
 
-        _ = _forge.ResolveTargetSlot(_world);
+        _ = _forge.ResolveTargetSlot();
         return sword;
     }
 }

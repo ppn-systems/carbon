@@ -41,7 +41,7 @@ public sealed class RiftWindowFocusTests : IDisposable
     {
         _session.Rift.View.Returns(view);
         HudFocusTargets targets = new();
-        _hud.RiftWindow.CollectFocus(targets, _session, 1280, 720);
+        _hud.RiftWindow.CollectFocus(targets, 1280, 720);
         return [.. Enumerable.Range(0, targets.Count).Select(i => targets[i])];
     }
 

@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Geometry;
@@ -30,15 +29,15 @@ internal interface ICodexPage
     {
     }
 
-    void HandleClick(Vector2 point, in CodexModalLayout layout, CodexModalState state, IWorldReadModel world);
+    void HandleClick(Vector2 point, in CodexModalLayout layout, CodexModalState state);
 
     /// <summary>Moves what the wheel is over at <paramref name="point"/>; a positive count shows later rows.</summary>
-    void Scroll(int rows, Vector2 point, in CodexModalLayout layout, CodexModalState state, IWorldReadModel world);
+    void Scroll(int rows, Vector2 point, in CodexModalLayout layout, CodexModalState state);
 
     /// <summary>Follows a held scroll bar.</summary>
     void Drag(Vector2 point, bool down, in CodexModalLayout layout, CodexModalState state)
     {
     }
 
-    void CollectFocus(HudFocusTargets targets, in CodexModalLayout layout, CodexModalState state, IWorldReadModel world);
+    void CollectFocus(HudFocusTargets targets, in CodexModalLayout layout, CodexModalState state);
 }

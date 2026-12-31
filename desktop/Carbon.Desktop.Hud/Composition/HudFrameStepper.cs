@@ -97,7 +97,7 @@ public sealed class HudFrameStepper
         // What counts down with the world stands with it (ADR-199 D5); the interface itself goes on moving.
         float worldDt = state.IsWorldHeld ? 0f : frameDt;
         state.IsCreativeMode = world.IsLocalPlayerCreative;
-        _forge.Step(worldDt, world);
+        _forge.Step(worldDt);
         HudStep step = new(world, worldDt, viewportWidth, BackgroundMouse: null, feedback, aimedWorldPos, Covered: state.Windows.IsCovering);
         HudComposition composition = _elements.Composition;
         HudElementPasses.Step(composition.StepOrder, in step);

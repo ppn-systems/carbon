@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Social.GuildVault;
 using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
@@ -52,7 +51,7 @@ public sealed class GuildVaultWindow : HudServerWindow<GuildVaultContents>
 
     internal override bool KeepsUnsentContent => true;
 
-    internal override void Follow(IWorldSession session, float dt)
+    internal override void Follow(float dt)
     {
         GuildVaultResult refusal = _social.Vault.TryTakeRefusal();
         if (refusal != GuildVaultResult.Ok)
@@ -61,14 +60,14 @@ public sealed class GuildVaultWindow : HudServerWindow<GuildVaultContents>
         }
     }
 
-    internal override GuildVaultContents? Active(IWorldSession session) => _social.Vault.Active;
+    internal override GuildVaultContents? Active() => _social.Vault.Active;
 
-    internal override void Dismiss(IWorldSession session) => _social.Vault.Close();
+    internal override void Dismiss() => _social.Vault.Close();
 
-    internal override bool IsInReach(IWorldSession session, GuildVaultContents view) =>
+    internal override bool IsInReach(GuildVaultContents view) =>
         GuildVaultChest.TryGet(_terrain.WorldId, out int tileX, out int tileY) && StationWindowReach.CanStillReach(_terrain, tileX, tileY);
 
-    internal override void Followed(IWorldSession session, GuildVaultContents? active)
+    internal override void Followed(GuildVaultContents? active)
     {
         if (active is null)
         {
@@ -77,7 +76,7 @@ public sealed class GuildVaultWindow : HudServerWindow<GuildVaultContents>
         }
     }
 
-    internal override void HandleInput(IWorldSession session, in HudWindowInput input)
+    internal override void HandleInput(in HudWindowInput input)
     {
         if (this.Content is GuildVaultContents vault)
         {
@@ -104,7 +103,7 @@ public sealed class GuildVaultWindow : HudServerWindow<GuildVaultContents>
 
     internal override bool Contains(Vector2 mouse, int width, int height) => GuildVaultLayout.For(width, height).Window.Contains(mouse);
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
     {
         GuildVaultLayout layout = GuildVaultLayout.For(width, height);
         if (this.View.ConfirmDonate >= 0)

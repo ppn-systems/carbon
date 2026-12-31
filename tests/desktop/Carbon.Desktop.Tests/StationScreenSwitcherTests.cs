@@ -69,12 +69,12 @@ public sealed class StationScreenSwitcherTests : IDisposable
 
         _hud.ForgeWindow.IsOpen.Should().BeTrue();
         _hud.RepairWindow.IsOpen.Should().BeFalse();
-        _hud.ForgeWindow.ResolveTargetSlot(_world).Should().Be(BowSlot);
+        _hud.ForgeWindow.ResolveTargetSlot().Should().Be(BowSlot);
 
         this.Press(ForgeWindowRect(), StationScreen.Craft);
 
         _hud.ForgeWindow.IsOpen.Should().BeFalse();
-        _hud.CraftingTab.ChosenItem(_world).Should().Be(_bow);
+        _hud.CraftingTab.ChosenItem().Should().Be(_bow);
 
         this.Press(CraftingWindowRect(), StationScreen.Repair);
 
@@ -124,6 +124,6 @@ public sealed class StationScreenSwitcherTests : IDisposable
             ToggleCraftPressed: false, ToggleForgePressed: false, ToggleMinimapPressed: false, ToggleRestPressed: false, ToggleHudPressed: false,
             HarvestPressed: false, ToggleDoorPressed: false, DemolishStructurePressed: false, ToggleDebugPressed: false, ScreenshotPressed: false,
             EscapePressed: false);
-        _hud.Input.DeliverInput(_world, WindowFrames.Of(click, Width, Height));
+        _hud.Input.DeliverInput(WindowFrames.Of(click, Width, Height));
     }
 }

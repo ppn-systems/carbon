@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Localization.Text;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Labels;
 using Carbon.Desktop.Hud.Crafting.Forge;
@@ -38,8 +39,11 @@ internal sealed class EnhanceFootView
 
     private readonly AttemptChoice _choice;
 
-    public EnhanceFootView(ForgeEnhancementVfx vfx, AttemptChoice choice)
+    private readonly IWorldInventoryView _inventory;
+
+    public EnhanceFootView(ForgeEnhancementVfx vfx, AttemptChoice choice, IWorldInventoryView inventory)
     {
+        _inventory = inventory;
         _vfx = vfx;
         _choice = choice;
     }
@@ -192,7 +196,7 @@ internal sealed class EnhanceFootView
                 frame.Window.Skin,
                 frame.Window.Font,
                 GetMaterialRect(forge.Ox, forge.Oy, i),
-                forge.World.Items.GetDisplayName(materials[i].ItemId),
+                _inventory.Items.GetDisplayName(materials[i].ItemId),
                 _counts[i].Get((have, need, GameText.Current.Version), static k => $"{GameText.Numbers.Quantity(k.Have)}/{GameText.Numbers.Quantity(k.Need)}"),
                 have >= need,
 

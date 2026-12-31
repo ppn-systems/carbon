@@ -32,10 +32,11 @@ public sealed class CodexBestiaryRecordTests : IDisposable
     private const int Height = 720;
 
     private readonly MultiplayerSession _world = new(new ServerOptions(), new PathOptions());
-    private readonly CodexModalWidget _codex = new();
+    private readonly CodexModalWidget _codex;
 
     public CodexBestiaryRecordTests()
     {
+        _codex = new CodexModalWidget(_world, _world, _world.Codex, _world.Achievements);
         _world.Feature<GameConfigSession>().Apply(ShippedConfig.Catalog("items", "food", "recipes", "enhancement", "repair", "monsters", "progression", "enchantments"));
         this.Discover();
     }
@@ -72,7 +73,7 @@ public sealed class CodexBestiaryRecordTests : IDisposable
         CodexModalLayout layout = CodexModalLayout.Compute(Width, Height);
         Vector2 left = WindowRecordStage.Middle(layout.LeftPane);
 
-        _codex.HandleScroll(1, left, state, _world, Width, Height);
+        _codex.HandleScroll(1, left, state, Width, Height);
 
         (state.BestiaryScroll.First, state.SelectedMonsterArchetypeId, state.ActiveTab)
             .Should().Be((1, 0, CodexModalTab.Bestiary));
@@ -86,7 +87,7 @@ public sealed class CodexBestiaryRecordTests : IDisposable
         RectangleF track = new CodexBestiaryLayout(layout).Track;
         Vector2 top = new(track.X + (track.Width * 0.5f), track.Y + 2f);
 
-        _ = _codex.HandleClick(top, state, _world, Width, Height);
+        _ = _codex.HandleClick(top, state, Width, Height);
         _codex.HandleDrag(new Vector2(top.X, track.Bottom + 100f), true, state, Width, Height);
 
         state.BestiaryScroll.First.Should().Be(state.BestiaryScroll.Max).And.BePositive();
@@ -98,9 +99,9 @@ public sealed class CodexBestiaryRecordTests : IDisposable
         CodexModalState state = new() { ActiveTab = CodexModalTab.Bestiary };
         CodexModalLayout layout = CodexModalLayout.Compute(Width, Height);
 
-        _codex.HandleClick(new Vector2(layout.RightPane.X + 2f, layout.RightPane.Y + 2f), state, _world, Width, Height).Should().BeTrue();
+        _codex.HandleClick(new Vector2(layout.RightPane.X + 2f, layout.RightPane.Y + 2f), state, Width, Height).Should().BeTrue();
         (state.ActiveTab, state.BestiaryFilter, state.SelectedMonsterArchetypeId).Should().Be((CodexModalTab.Bestiary, CodexBestiaryFilter.All, 0));
-        _codex.HandleClick(new Vector2(2f, 2f), state, _world, Width, Height).Should().BeFalse();
+        _codex.HandleClick(new Vector2(2f, 2f), state, Width, Height).Should().BeFalse();
     }
 
     private static string Collapsed(List<string> answers)
@@ -128,7 +129,7 @@ public sealed class CodexBestiaryRecordTests : IDisposable
     {
         CodexModalState state = this.Fresh(tab);
         HudFocusTargets targets = new();
-        _codex.CollectFocus(targets, state, _world, Width, Height);
+        _codex.CollectFocus(targets, state, Width, Height);
         return [.. Enumerable.Range(0, targets.Count).Select(i => WindowRecordStage.Middle(targets[i]))];
     }
 
@@ -143,7 +144,7 @@ public sealed class CodexBestiaryRecordTests : IDisposable
     {
         CodexModalState state = this.Fresh(tab);
         CodexModalLayout layout = CodexModalLayout.Compute(Width, Height);
-        if (!_codex.HandleClick(at, state, _world, Width, Height))
+        if (!_codex.HandleClick(at, state, Width, Height))
         {
             return "close";
         }

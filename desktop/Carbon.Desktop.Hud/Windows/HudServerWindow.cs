@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Session;
 
 namespace Carbon.Desktop.Hud.Windows;
 
@@ -17,14 +16,14 @@ public abstract class HudServerWindow<TView> : HudViewWindow<TView>
     /// <summary>Gets whether a window the server holds nothing for is left as it is: screenshots show sample contents.</summary>
     internal virtual bool KeepsUnsentContent => false;
 
-    internal sealed override void Sync(IWorldSession session, float dt)
+    internal sealed override void Sync(float dt)
     {
-        this.Follow(session, dt);
-        TView? active = this.Active(session);
+        this.Follow(dt);
+        TView? active = this.Active();
         if (active is not null &&
-            ((_shown && this.Content is null) || (!_shown && this.Registry.IsAnotherOpen(this)) || !this.IsInReach(session, active)))
+            ((_shown && this.Content is null) || (!_shown && this.Registry.IsAnotherOpen(this)) || !this.IsInReach(active)))
         {
-            this.Dismiss(session);
+            this.Dismiss();
             active = null;
         }
 
@@ -36,14 +35,14 @@ public abstract class HudServerWindow<TView> : HudViewWindow<TView>
         this.Showing(active, _shown);
         this.Show(active);
         _shown = active is not null;
-        this.Followed(session, active);
+        this.Followed(active);
     }
 
-    internal sealed override void LetGo(IWorldSession session)
+    internal sealed override void LetGo()
     {
-        if (this.Active(session) is not null)
+        if (this.Active() is not null)
         {
-            this.Dismiss(session);
+            this.Dismiss();
         }
 
         this.Showing(null, _shown);
@@ -52,18 +51,18 @@ public abstract class HudServerWindow<TView> : HudViewWindow<TView>
     }
 
     /// <summary>Reads what came from the server beside the view, such as the answer to a request.</summary>
-    internal virtual void Follow(IWorldSession session, float dt)
+    internal virtual void Follow(float dt)
     {
     }
 
     /// <summary>Gets the view the server holds open, or <see langword="null"/>.</summary>
-    internal abstract TView? Active(IWorldSession session);
+    internal abstract TView? Active();
 
     /// <summary>Tells the server the view is closed.</summary>
-    internal abstract void Dismiss(IWorldSession session);
+    internal abstract void Dismiss();
 
     /// <summary>Gets whether the player is still where <paramref name="view"/> may be open.</summary>
-    internal abstract bool IsInReach(IWorldSession session, TView view);
+    internal abstract bool IsInReach(TView view);
 
     /// <summary>Follows the next view before the window shows it.</summary>
     internal virtual void Showing(TView? next, bool wasShown)
@@ -71,7 +70,7 @@ public abstract class HudServerWindow<TView> : HudViewWindow<TView>
     }
 
     /// <summary>Follows the frame's view after the window took it.</summary>
-    internal virtual void Followed(IWorldSession session, TView? active)
+    internal virtual void Followed(TView? active)
     {
     }
 }

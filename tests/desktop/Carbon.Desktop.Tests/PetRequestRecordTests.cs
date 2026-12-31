@@ -70,7 +70,7 @@ public sealed class PetRequestRecordTests : IDisposable
     {
         _clock.Advance(TimeSpan.FromSeconds(1.0));
         _pets.ClearReceivedCalls();
-        _ = this.Window.HandlePointer(_session, new HudWindowInput(drawn.Center, Width, Height, LeftPressed: true));
+        _ = this.Window.HandlePointer(new HudWindowInput(drawn.Center, Width, Height, LeftPressed: true));
         return string.Join(
             ";",
             _pets.ReceivedCalls().Where(static c => c.GetMethodInfo().Name.StartsWith("Try", StringComparison.Ordinal))

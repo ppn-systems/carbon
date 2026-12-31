@@ -2,7 +2,6 @@
 
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
@@ -59,7 +58,7 @@ public sealed class PlayerWindow : HudWindow
     public void PutDown() => _inventory.PutDown();
 
     // The bag's page takes its own frame: a drag, a question, the catalog. The other pages hear it as any window does.
-    internal override void HandleInput(IWorldSession session, in HudWindowInput input)
+    internal override void HandleInput(in HudWindowInput input)
     {
         if (this.ActiveTab == PlayerModalTab.Inventory)
         {
@@ -67,7 +66,7 @@ public sealed class PlayerWindow : HudWindow
         }
         else
         {
-            base.HandleInput(session, in input);
+            base.HandleInput(in input);
         }
     }
 
@@ -95,7 +94,7 @@ public sealed class PlayerWindow : HudWindow
     }
 
     // The character sheet's questions, then a page opened from the bag goes back to it.
-    internal override bool HandleEscape(IWorldSession session)
+    internal override bool HandleEscape()
     {
         if (this.ActiveTab == PlayerModalTab.Character && (_character.IsCharacterRespecPopupOpen || _character.IsCharacterUpgradePopupOpen))
         {
@@ -207,16 +206,16 @@ public sealed class PlayerWindow : HudWindow
 
     internal override TextFieldBuffer? TextField => this.Active.TextField;
 
-    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p) => this.Active.HandlePointer(session, in p);
+    internal override bool HandlePointer(in HudWindowInput p) => this.Active.HandlePointer(in p);
 
-    internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches) => this.Active.HandleWheel(session, in p, notches);
+    internal override bool HandleWheel(in HudWindowInput p, int notches) => this.Active.HandleWheel(in p, notches);
 
-    internal override void HandleDrag(IWorldSession session, in HudWindowInput p) => this.Active.HandleDrag(session, in p);
+    internal override void HandleDrag(in HudWindowInput p) => this.Active.HandleDrag(in p);
 
-    internal override void HandleConfirm(IWorldSession session, in HudWindowInput p) => this.Active.HandleConfirm(session, in p);
+    internal override void HandleConfirm(in HudWindowInput p) => this.Active.HandleConfirm(in p);
 
     internal override void CycleTextFields() => this.Active.CycleTextFields();
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height) =>
-        this.Active.CollectFocus(targets, world, width, height);
+    internal override void CollectFocus(HudFocusTargets targets, int width, int height) =>
+        this.Active.CollectFocus(targets, width, height);
 }

@@ -5,7 +5,6 @@ using System.Numerics;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
@@ -85,7 +84,7 @@ public sealed class AuctionWindow : HudServerWindow<AuctionContents>
         this.View.Touch();
     }
 
-    internal override void Follow(IWorldSession session, float dt)
+    internal override void Follow(float dt)
     {
         if (_auction.TryTakeReply(out AuctionReply reply))
         {
@@ -95,11 +94,11 @@ public sealed class AuctionWindow : HudServerWindow<AuctionContents>
         }
     }
 
-    internal override AuctionContents? Active(IWorldSession session) => _auction.Active;
+    internal override AuctionContents? Active() => _auction.Active;
 
-    internal override void Dismiss(IWorldSession session) => _auction.Close();
+    internal override void Dismiss() => _auction.Close();
 
-    internal override bool IsInReach(IWorldSession session, AuctionContents view) => _reach.IsNear();
+    internal override bool IsInReach(AuctionContents view) => _reach.IsNear();
 
     internal override void Showing(AuctionContents? next, bool wasShown)
     {
@@ -115,7 +114,7 @@ public sealed class AuctionWindow : HudServerWindow<AuctionContents>
         }
     }
 
-    internal override void HandleInput(IWorldSession session, in HudWindowInput input)
+    internal override void HandleInput(in HudWindowInput input)
     {
         if (this.Content is AuctionContents contents)
         {
@@ -147,7 +146,7 @@ public sealed class AuctionWindow : HudServerWindow<AuctionContents>
     internal override TextFieldBuffer? TextField =>
         this.View.Name.IsFocused ? this.View.Name : this.View.Price;
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
     {
         if (this.Content is not AuctionContents contents)
         {

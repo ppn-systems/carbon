@@ -65,7 +65,7 @@ internal sealed class ForgeDrillAutomation(IWorldSession session, ForgeWindow wi
 
     private void PickSocket(int frame)
     {
-        int target = window.IsOpen ? window.ResolveTargetSlot(session) : -1;
+        int target = window.IsOpen ? window.ResolveTargetSlot() : -1;
         if (target < 0)
         {
             return;
@@ -120,7 +120,7 @@ internal sealed class ForgeDrillAutomation(IWorldSession session, ForgeWindow wi
     private bool Click(RectangleF rect)
     {
         Vector2 centre = new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
-        if (window.Widget.Click(centre, session, Width, Height) is not { } request || !request.TrySend(session.Forge))
+        if (window.Widget.Click(centre, Width, Height) is not { } request || !request.TrySend(session.Forge))
         {
             return false;
         }

@@ -60,7 +60,7 @@ public sealed class PetWindowLookTests : IDisposable
     [Fact]
     public void Feed_WithAnEmptyHand_IsOff()
     {
-        _ = this.Window.HandlePointer(_session, new HudWindowInput(Layout.Feed.Center, Width, Height, LeftPressed: true));
+        _ = this.Window.HandlePointer(new HudWindowInput(Layout.Feed.Center, Width, Height, LeftPressed: true));
 
         _pets.ReceivedCalls().Should().NotContain(static c => c.GetMethodInfo().Name.StartsWith("Try", StringComparison.Ordinal));
         this.Focus().Should().NotContain(Layout.Feed);
@@ -139,7 +139,7 @@ public sealed class PetWindowLookTests : IDisposable
     }
 
     private void Press(System.Numerics.Vector2 at) =>
-        _ = this.Window.HandlePointer(_session, new HudWindowInput(at, Width, Height, LeftPressed: true));
+        _ = this.Window.HandlePointer(new HudWindowInput(at, Width, Height, LeftPressed: true));
 
     [Fact]
     public void APetIsLarger_FromTheLevelsTheWorldDrawsItLargerFrom()
@@ -152,7 +152,7 @@ public sealed class PetWindowLookTests : IDisposable
     private RectangleF[] Focus()
     {
         HudFocusTargets targets = new();
-        this.Window.CollectFocus(targets, _session, Width, Height);
+        this.Window.CollectFocus(targets, Width, Height);
         return [.. Enumerable.Range(0, targets.Count).Select(i => targets[i])];
     }
 

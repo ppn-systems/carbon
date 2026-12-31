@@ -172,7 +172,7 @@ public sealed class StationWindowTests : IDisposable
             show();
             HudWindow window = _hud.State.Windows.Current!;
 
-            _hud.State.Windows.CloseOutOfReach(_session);
+            _hud.State.Windows.CloseOutOfReach();
 
             window.IsOpen.Should().Be(stays, "{0} stands {1} px away", window.GetType().Name, distance);
         }
@@ -183,16 +183,16 @@ public sealed class StationWindowTests : IDisposable
     {
         this.StandAt(s_far);
         _hud.QuestWindow.Open(0UL);
-        _hud.State.Windows.CloseOutOfReach(_session);
+        _hud.State.Windows.CloseOutOfReach();
         _hud.QuestWindow.IsOpen.Should().BeTrue();
 
         _hud.ForgeWindow.IsPreview = true;
         _hud.State.Windows.Open(_hud.ForgeWindow);
-        _hud.State.Windows.CloseOutOfReach(_session);
+        _hud.State.Windows.CloseOutOfReach();
         _hud.ForgeWindow.IsOpen.Should().BeTrue();
 
         _hud.ForgeWindow.IsPreview = false;
-        _hud.State.Windows.CloseOutOfReach(_session);
+        _hud.State.Windows.CloseOutOfReach();
         _hud.ForgeWindow.IsOpen.Should().BeFalse();
     }
 
@@ -325,9 +325,9 @@ public sealed class StationWindowTests : IDisposable
         _hud.State.Windows.Current.Should().BeSameAs(_hud.PlayerWindow);
     }
 
-    private void Sync(HudWindow window) => window.Sync(_session, 0.1f);
+    private void Sync(HudWindow window) => window.Sync(0.1f);
 
-    private void Deliver(DesktopInputFrame input, int width, int height) => _hud.Input.DeliverInput(_session, WindowFrames.Of(in input, width, height));
+    private void Deliver(DesktopInputFrame input, int width, int height) => _hud.Input.DeliverInput(WindowFrames.Of(in input, width, height));
 
     private static AuctionContents Auction() => new(new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 0, [], [], []);
 

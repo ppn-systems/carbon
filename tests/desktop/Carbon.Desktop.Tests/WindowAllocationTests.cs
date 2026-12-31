@@ -122,17 +122,20 @@ public sealed class WindowAllocationTests : IDisposable
     private readonly Texture2D _atlasTexture;
     private readonly BitmapFont _font;
     private readonly MultiplayerSession _world = new(new ServerOptions(), new PathOptions());
-    private readonly CodexModalWidget _codex = new();
+    private readonly CodexModalWidget _codex;
     private readonly CharacterSheetModalWidget _sheet = new();
     private readonly LuckyWheelModalWidget _wheel = new();
-    private readonly ForgeAnvilModalWidget _forge = new();
-    private readonly CraftingModalWidget _crafting = new();
+    private readonly ForgeAnvilModalWidget _forge;
+    private readonly CraftingModalWidget _crafting;
 
     private readonly ILocalizer _previous = GameText.Current;
     private readonly Localizer _localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
 
     public WindowAllocationTests()
     {
+        _codex = new CodexModalWidget(_world, _world, _world.Codex, _world.Achievements);
+        _forge = new ForgeAnvilModalWidget(_world, _world);
+        _crafting = new CraftingModalWidget(_world, _world, _world, _world);
         _ = _localizer.SetLanguage("en");
         GameText.Current = _localizer;
         _sprites = new SpriteBatch(_device);
@@ -310,7 +313,7 @@ public sealed class WindowAllocationTests : IDisposable
         _world.Items.Rules.ItemCatalog.TryGetByCode("enchant_scroll_minor", out ItemCatalogEntry? scroll).Should().BeTrue();
         this.Put(1, scroll!.Id, 3);
         _forge.EnchantMode = true;
-        _forge.ResolveTargetSlot(_world).Should().Be(0);
+        _forge.ResolveTargetSlot().Should().Be(0);
 
         this.Allocated(this.DrawForge).Should().Be(0L);
     }
@@ -323,7 +326,7 @@ public sealed class WindowAllocationTests : IDisposable
     {
         this.Put(0, StarterGameCatalog.IronSword, 1);
         _forge.Tab = (ForgeTab)tab;
-        _ = _forge.ResolveTargetSlot(_world);
+        _ = _forge.ResolveTargetSlot();
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
         RectangleF row = ForgeAnvilLayout.GetGearCellRect(ox, oy, 0);
         Vector2 mouse = ForgeAnvilLayout.Center(in row);
@@ -1019,13 +1022,13 @@ public sealed class WindowAllocationTests : IDisposable
     {
         _fonts ??= new GameFontSet(_font);
         _sprites.Begin(DepthSortMode.Immediate);
-        _crafting.DrawSkin(_sprites, _skin, _world, Width, Height, mouse);
+        _crafting.DrawSkin(_sprites, _skin, Width, Height, mouse);
         _sprites.End();
         _geometry.Begin(Matrix4x4.Identity);
-        _crafting.DrawGeometry(_geometry, _world, null, Width, Height);
+        _crafting.DrawGeometry(_geometry, null, Width, Height);
         _geometry.End();
         _sprites.Begin(DepthSortMode.Immediate);
-        _crafting.DrawText(_sprites, _skin, _fonts, _world, Width, Height, mouse);
+        _crafting.DrawText(_sprites, _skin, _fonts, Width, Height, mouse);
         _sprites.End();
         _crafting.DrawCard(this.Frame(mouse));
         _crafting.DrawCard(this.Frame(mouse, CardShown));
@@ -1066,7 +1069,7 @@ public sealed class WindowAllocationTests : IDisposable
     private long Allocated(Action frame) => AllocationProbe.Measure(50, warmupIterations: 50, _ => frame()).Bytes;
 
     private void DrawCodex(CodexModalState state) =>
-        _codex.Render(_sprites, _geometry, _skin, _fonts ??= new GameFontSet(_font), Matrix4x4.Identity, _world, null, state, Width, Height, null, 0f);
+        _codex.Render(new HudWindowFrame(_world, null, _sprites, _geometry, _skin, _fonts ??= new GameFontSet(_font), Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, null, 0f, 1f), state, pointerDown: false);
 
     private void DrawSheet()
     {

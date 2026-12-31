@@ -1,7 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Activities;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
@@ -13,9 +14,13 @@ namespace Carbon.Desktop.Hud.Windows.Menus;
 public sealed class CodexWindow : HudWindow
 {
     private readonly HudSurface _surface;
-    private readonly CodexModalWidget _widget = new();
+    private readonly CodexModalWidget _widget;
 
-    internal CodexWindow(HudSurface surface) => _surface = surface;
+    internal CodexWindow(HudSurface surface, IWorldCombatView combat, IWorldInventoryView inventory, ICodexSession codex, IAchievementSession achievements)
+    {
+        _surface = surface;
+        _widget = new CodexModalWidget(combat, inventory, codex, achievements);
+    }
 
     /// <summary>Gets the Codex and Cosmetic Wardrobe state (ADR-079).</summary>
     public CodexModalState State { get; } = new();
@@ -33,18 +38,16 @@ public sealed class CodexWindow : HudWindow
         }
 
         f.DrawScrim(138);
-        _widget.Render(
-            f.SpriteBatch, f.Geometry, f.Skin, f.Fonts, f.ScreenProj, f.World, f.Art, this.State, f.ViewportWidth, f.ViewportHeight,
-            f.Mouse, f.AnimTime, _surface.State.PointerDown, f.Quality, f.ReduceMotion);
+        _widget.Render(in f, this.State, _surface.State.PointerDown);
     }
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height) => CodexModalLayout.HitClose(mouse, width, height);
 
     internal override bool Contains(Vector2 mouse, int width, int height) => CodexModalLayout.Contains(mouse, width, height);
 
-    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
+    internal override bool HandlePointer(in HudWindowInput p)
     {
-        if (!_widget.HandleClick(p.Mouse, this.State, session, p.ViewportWidth, p.ViewportHeight))
+        if (!_widget.HandleClick(p.Mouse, this.State, p.ViewportWidth, p.ViewportHeight))
         {
             this.Registry.Close(this);
             return false;
@@ -53,9 +56,9 @@ public sealed class CodexWindow : HudWindow
         return true;
     }
 
-    internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches)
+    internal override bool HandleWheel(in HudWindowInput p, int notches)
     {
-        _widget.HandleScroll(notches, p.Mouse, this.State, session, p.ViewportWidth, p.ViewportHeight);
+        _widget.HandleScroll(notches, p.Mouse, this.State, p.ViewportWidth, p.ViewportHeight);
         return true;
     }
 
@@ -67,6 +70,6 @@ public sealed class CodexWindow : HudWindow
         this.Registry.Open(this);
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height) =>
-        _widget.CollectFocus(targets, this.State, world, width, height);
+    internal override void CollectFocus(HudFocusTargets targets, int width, int height) =>
+        _widget.CollectFocus(targets, this.State, width, height);
 }

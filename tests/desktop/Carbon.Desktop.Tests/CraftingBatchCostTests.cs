@@ -34,13 +34,13 @@ public sealed class CraftingBatchCostTests : IDisposable
         items.TryGetCraftingFee(recipe!, out long fee).Should().BeTrue();
         RecipeIngredient ingredient = recipe!.Ingredients[0];
         _world.Inventory[0] = new ItemSlot(ingredient.ItemId, 50);
-        CraftingModalWidget widget = new();
+        CraftingModalWidget widget = new(_world, _world, _world, _world);
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
         RectangleF plus = UiStepper.PlusRect(CraftingModalLayout.GetStepperRect(in layout), hasMax: true);
         Vector2 click = new(plus.X + (plus.Width * 0.5f), plus.Y + (plus.Height * 0.5f));
 
-        _ = widget.TryHandleClick(click, _world, 1280, 720, out _, out _);
-        _ = widget.TryHandleClick(click, _world, 1280, 720, out _, out _);
+        _ = widget.TryHandleClick(click, 1280, 720, out _, out _);
+        _ = widget.TryHandleClick(click, 1280, 720, out _, out _);
 
         widget.Pane.BatchFee.Should().Be(fee * 3);
         widget.Pane.BatchNeed(in ingredient).Should().Be(ingredient.Quantity * 3);

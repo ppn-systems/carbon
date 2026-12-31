@@ -92,12 +92,12 @@ public sealed class ChestRefusalTests : IDisposable
         Vector2 me = _world.LocalPlayerInterpolatedPosition;
         float tile = _world.ChunkWorld.TileSize;
         _storage.Active.Returns(new ChestView((int)MathF.Floor(me.X / tile), (int)MathF.Floor(me.Y / tile), 27, held));
-        _hud.ChestWindow.Sync(_world, 0.1f);
+        _hud.ChestWindow.Sync(0.1f);
         RectangleF slot = ChestLayout.For(1280, 720, 27).SlotRect(0);
         Vector2 at = new(slot.X + (slot.Width * 0.5f), slot.Y + (slot.Height * 0.5f));
 
-        _hud.Input.DeliverInput(_world, WindowFrames.Of(Press(at, down: true), 1280, 720));
-        _hud.Input.DeliverInput(_world, WindowFrames.Of(Press(at, down: false), 1280, 720));
+        _hud.Input.DeliverInput(WindowFrames.Of(Press(at, down: true), 1280, 720));
+        _hud.Input.DeliverInput(WindowFrames.Of(Press(at, down: false), 1280, 720));
 
         _ = _storage.DidNotReceive().TryTake(Arg.Any<byte>(), Arg.Any<ushort>(), Arg.Any<ushort>(), Arg.Any<ushort>());
         _hud.Toasts.Count.Should().Be(1);
@@ -125,8 +125,8 @@ public sealed class ChestRefusalTests : IDisposable
         ChestView? reply = new((int)MathF.Floor(me.X / tile), (int)MathF.Floor(me.Y / tile), 27, new ItemSlot[27]);
         _storage.Active.Returns(_ => reply);
         _storage.When(chest => chest.Close()).Do(_ => reply = null);
-        _hud.ChestWindow.Sync(_world, 0.1f);
-        _hud.ChestWindow.Sync(_world, 0.1f);
+        _hud.ChestWindow.Sync(0.1f);
+        _hud.ChestWindow.Sync(0.1f);
 
         _hud.State.Windows.Current.Should().BeSameAs(_hud.PlayerTradeWindow);
         _storage.Received(1).Close();

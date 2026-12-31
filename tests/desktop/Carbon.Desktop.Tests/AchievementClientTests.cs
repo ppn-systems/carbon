@@ -8,7 +8,7 @@ using Carbon.Contracts.Adventures.Achievements;
 using Carbon.Contracts.Adventures.Achievements.S2C;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Contracts.Social.Notices.S2C;
-using Carbon.Desktop.Abstractions.Configuration.Settings;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
@@ -84,7 +84,7 @@ public sealed class AchievementClientTests
         world.Achievements.View.Returns(new AchievementView(new uint[AchievementCatalog.CounterCount], FrozenSet.ToFrozenSet(["fish_250"]), string.Empty));
         world.Achievements.Catalog.Returns(AchievementCatalog.Embedded);
         IAchievementSession achievements = world.Achievements;
-        CodexAchievementsPage page = new();
+        CodexAchievementsPage page = new(achievements);
         CodexModalState state = new() { ActiveTab = CodexModalTab.Achievements, SelectedAchievementGroup = AchievementGroup.Life };
         CodexModalLayout layout = CodexModalLayout.Compute(1280, 720);
         CodexAchievementsLayout tab = new(layout);
@@ -95,13 +95,13 @@ public sealed class AchievementClientTests
 
         int angler = RowOf(AchievementGroup.Life, "fish_250");
         int forager = RowOf(AchievementGroup.Life, "harvest_1000");
-        page.HandleClick(Centre(tab.UseTitleRect(forager)), in layout, state, world);
+        page.HandleClick(Centre(tab.UseTitleRect(forager)), in layout, state);
         achievements.DidNotReceive().SelectTitle(Arg.Any<string>());
-        page.HandleClick(Centre(tab.UseTitleRect(angler)), in layout, state, world);
+        page.HandleClick(Centre(tab.UseTitleRect(angler)), in layout, state);
         achievements.Received(1).SelectTitle("angler");
-        page.HandleClick(Centre(tab.ClearTitleRect), in layout, state, world);
+        page.HandleClick(Centre(tab.ClearTitleRect), in layout, state);
         achievements.Received(1).SelectTitle(string.Empty);
-        page.HandleClick(Centre(tab.GroupRect((int)AchievementGroup.Challenge)), in layout, state, world);
+        page.HandleClick(Centre(tab.GroupRect((int)AchievementGroup.Challenge)), in layout, state);
         state.SelectedAchievementGroup.Should().Be(AchievementGroup.Challenge);
     }
 
@@ -147,7 +147,7 @@ public sealed class AchievementClientTests
     }
 
     private static CodexFrame Frame(IWorldReadModel world, CodexModalState state, CodexModalLayout layout, float time) =>
-        new(world, state, layout, null, null!, Matrix4x4.Identity, 1280, 720, null, false, time, GraphicsQuality.High);
+        new(new HudWindowFrame(world, null, null!, null!, null!, null!, default, Matrix4x4.Identity, 1280, 720, null, time, 1f), state, layout, PointerDown: false);
 
     private static int RowOf(AchievementGroup group, string id) =>
         AchievementCatalog.Embedded.Achievements.Where(a => a.Group == group).Select(a => a.Id).ToList().IndexOf(id);

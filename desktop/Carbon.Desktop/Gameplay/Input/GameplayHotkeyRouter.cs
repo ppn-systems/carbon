@@ -56,7 +56,7 @@ internal sealed class GameplayHotkeyRouter
             {
                 // ADR-029: Esc closes the status effect details first.
             }
-            else if (top?.HandleEscape(_session) == true)
+            else if (top?.HandleEscape() == true)
             {
                 // Something inside the window on top closed.
             }
@@ -139,7 +139,7 @@ internal sealed class GameplayHotkeyRouter
 
         if (input.ToggleForgePressed)
         {
-            _hud.ForgeWindow.Toggle(_session);
+            _hud.ForgeWindow.Toggle();
         }
 
         if (input.ToggleRepairPressed)
