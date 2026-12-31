@@ -45,7 +45,7 @@ internal sealed class StationScreenSwitcher
                 _player.OpenCraftingAt(station: null);
                 if (item != 0U)
                 {
-                    _crafting.ShowRecipeOf(session, item);
+                    _crafting.ShowRecipeOf(item);
                 }
 
                 break;
@@ -73,7 +73,7 @@ internal sealed class StationScreenSwitcher
     {
         if (shown == StationScreen.Craft)
         {
-            return _crafting.ChosenItem(session);
+            return _crafting.ChosenItem();
         }
 
         int slot = shown == StationScreen.Enhance ? _forge.ResolveTargetSlot() : _repair.State.SelectedSlot;

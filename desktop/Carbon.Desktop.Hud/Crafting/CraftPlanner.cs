@@ -14,9 +14,18 @@ namespace Carbon.Desktop.Hud.Crafting;
 /// </summary>
 internal sealed class CraftPlanner
 {
-    private readonly CraftingStationProbe _station = new();
+    private readonly CraftingStationProbe _station;
+    private readonly IWorldInventoryView _inventory;
+    private readonly IWorldEconomyView _economy;
     private readonly InventoryContainer _scratch = new(PlayerInventoryLayout.TotalCapacity);
     private readonly Dictionary<uint, ((CraftingRecipe Recipe, int Bag, long Gold, long Fee, bool InReach, int Storage) Key, CraftPlan Plan)> _plans = new(256);
+
+    public CraftPlanner(IWorldInventoryView inventory, IWorldEconomyView economy, IWorldTerrainView terrain, INpcCapabilityLookup npcs)
+    {
+        _inventory = inventory;
+        _economy = economy;
+        _station = new CraftingStationProbe(terrain, npcs);
+    }
 
     /// <summary>A number that changes with what the slots hold.</summary>
     public static int Stamp(ReadOnlySpan<ItemSlot> slots)
@@ -32,18 +41,17 @@ internal sealed class CraftPlanner
     }
 
     /// <summary>Gets whether <paramref name="station"/> serves the player where they stand.</summary>
-    public bool IsStationInReach(IWorldReadModel world, CraftingStation station) => _station.IsInReach(world, station);
+    public bool IsStationInReach(CraftingStation station) => _station.IsInReach(station);
 
-    public CraftOutlook Outlook(IWorldReadModel world, ReadOnlySpan<ItemSlot> slots, CraftingRecipe recipe)
+    public CraftOutlook Outlook(ReadOnlySpan<ItemSlot> slots, CraftingRecipe recipe)
     {
-        ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(recipe);
-        bool inReach = _station.IsInReach(world, recipe.Station);
-        bool feeKnown = world.Items.TryGetCraftingFee(recipe, out long fee);
-        (CraftingRecipe, int, long, long, bool, int) key = (recipe, Stamp(slots), world.LocalPlayerGold, fee, inReach, world.StorageRevision);
+        bool inReach = _station.IsInReach(recipe.Station);
+        bool feeKnown = _inventory.Items.TryGetCraftingFee(recipe, out long fee);
+        (CraftingRecipe, int, long, long, bool, int) key = (recipe, Stamp(slots), _economy.LocalPlayerGold, fee, inReach, _inventory.StorageRevision);
         if (!_plans.TryGetValue(recipe.Id, out ((CraftingRecipe, int, long, long, bool, int) Key, CraftPlan Plan) planned) || planned.Key != key)
         {
-            planned = (key, CraftPlan.Compute(_scratch, slots, recipe, world.Items.Rules.ItemCatalog, world.LocalPlayerGold, fee, inReach, world));
+            planned = (key, CraftPlan.Compute(_scratch, slots, recipe, _inventory.Items.Rules.ItemCatalog, _economy.LocalPlayerGold, fee, inReach, _inventory));
             _plans[recipe.Id] = planned;
         }
 

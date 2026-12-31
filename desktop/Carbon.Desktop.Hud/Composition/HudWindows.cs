@@ -24,7 +24,7 @@ internal sealed class HudWindows : IDisposable
         this.InventoryTab = new InventoryTab(surface, feed, session, session, session.Bag, session.Storage);
         this.CharacterTab = new CharacterTab(surface, session, session);
         StationSwitch stations = new();
-        this.CraftingTab = new CraftingTab(surface, stations);
+        this.CraftingTab = new CraftingTab(surface, stations, session, session, session, session, session.Bag);
         this.SkillsTab = new SkillsTab(surface, session);
         HudWindowRegistry windows = surface.State.Windows;
         this.SettingsWindow = windows.Register(new SettingsWindow(surface, this.Icons, session.Rift, session.Tower, session));

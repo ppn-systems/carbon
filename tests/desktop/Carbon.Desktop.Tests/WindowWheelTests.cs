@@ -128,7 +128,7 @@ public sealed class WindowWheelTests : IDisposable
                 this.Hud.State.Windows.Open(this.Hud.PlayerWindow);
                 CraftingModalWidget crafting = WidgetOf<CraftingModalWidget>(this.Hud.CraftingTab);
                 // A list knows how far it can turn once the window has looked at the world.
-                crafting.CollectFocus(new HudFocusTargets(), _config, Width, Height);
+                crafting.CollectFocus(new HudFocusTargets(), Width, Height);
                 return (middle, () => crafting.Browser.List.Range.First);
             case "forge":
                 this.Hud.State.Windows.Open(this.Hud.ForgeWindow);

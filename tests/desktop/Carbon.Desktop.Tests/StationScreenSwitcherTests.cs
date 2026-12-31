@@ -74,7 +74,7 @@ public sealed class StationScreenSwitcherTests : IDisposable
         this.Press(ForgeWindowRect(), StationScreen.Craft);
 
         _hud.ForgeWindow.IsOpen.Should().BeFalse();
-        _hud.CraftingTab.ChosenItem(_world).Should().Be(_bow);
+        _hud.CraftingTab.ChosenItem().Should().Be(_bow);
 
         this.Press(CraftingWindowRect(), StationScreen.Repair);
 

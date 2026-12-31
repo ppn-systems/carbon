@@ -24,17 +24,18 @@ internal sealed class RecipeBrowser
     private readonly RecipeSearch _search = new();
     private readonly ItemSlot[] _bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
     private readonly Func<int, int> _rank;
-    private IWorldReadModel? _world;
+    private readonly IWorldInventoryView _inventory;
     private bool _reveal;
 
     /// <summary>Creates the browser of a window whose right side is <paramref name="pane"/>, which holds the chosen recipe.</summary>
-    public RecipeBrowser(CraftRecipePane pane, CraftPlanner planner, TextFieldBuffer searchInput)
+    public RecipeBrowser(CraftRecipePane pane, CraftPlanner planner, TextFieldBuffer searchInput, IWorldInventoryView inventory)
     {
         ArgumentNullException.ThrowIfNull(pane);
         ArgumentNullException.ThrowIfNull(planner);
         ArgumentNullException.ThrowIfNull(searchInput);
         _pane = pane;
         _planner = planner;
+        _inventory = inventory;
         this.SearchInput = searchInput;
         _rank = this.RankOf;
     }
@@ -83,9 +84,9 @@ internal sealed class RecipeBrowser
     }
 
     /// <summary>Lists every recipe again once the player has left the station listed; the window stays.</summary>
-    public void LeaveStationOutOfReach(IWorldReadModel world)
+    public void LeaveStationOutOfReach()
     {
-        if (this.Station is { } station && !_planner.IsStationInReach(world, station))
+        if (this.Station is { } station && !_planner.IsStationInReach(station))
         {
             this.Station = null;
         }
@@ -107,10 +108,9 @@ internal sealed class RecipeBrowser
     /// Shows the recipe that makes the item, with the filters cleared. A raw material and an item only a furnace makes have
     /// none here.
     /// </summary>
-    public void SelectRecipeOf(IWorldReadModel world, uint itemId)
+    public void SelectRecipeOf(uint itemId)
     {
-        ArgumentNullException.ThrowIfNull(world);
-        ReadOnlySpan<CraftingRecipe> recipes = world.Items.Rules.Recipes.All;
+        ReadOnlySpan<CraftingRecipe> recipes = _inventory.Items.Rules.Recipes.All;
         for (int i = 0; i < recipes.Length; i++)
         {
             if (recipes[i].Output.ItemId != itemId || !IsMadeHere(recipes[i]))
@@ -127,7 +127,7 @@ internal sealed class RecipeBrowser
 
             this.SearchInput.Clear();
             this.Select((ushort)recipes[i].Id);
-            this.Refresh(world);
+            this.Refresh();
             return;
         }
     }
@@ -147,13 +147,11 @@ internal sealed class RecipeBrowser
     }
 
     /// <summary>Copies the bag, and orders the list again when a filter or the tables changed.</summary>
-    public void Refresh(IWorldReadModel world)
+    public void Refresh()
     {
-        ArgumentNullException.ThrowIfNull(world);
-        _world = world;
-        world.CopyInventorySlots(_bag);
+        _inventory.CopyInventorySlots(_bag);
         _ = _search.SetQuery(this.SearchInput.Text);
-        ItemRules rules = world.Items.Rules;
+        ItemRules rules = _inventory.Items.Rules;
         (object?, int, int, CraftingStation?, bool, string) key =
             (rules.Recipes, GameText.Current.Version, (int)this.Category, this.Station, this.ReadyOnly, this.SearchInput.Text);
         if (this.List.Refresh(key, rules.Recipes.All.Length, _rank) && !_reveal)
@@ -200,17 +198,17 @@ internal sealed class RecipeBrowser
     // What can be made stands first, what lacks material last; -1 leaves the recipe out.
     private int RankOf(int index)
     {
-        ItemRules rules = _world!.Items.Rules;
+        ItemRules rules = _inventory.Items.Rules;
         CraftingRecipe recipe = rules.Recipes.All[index];
         if (!IsListed(recipe, this.Station) ||
             !this.InCategory(rules, recipe) ||
-            !_search.Matches(_world.Items, index) ||
-            (this.ReadyOnly && !CraftStock.CanCraft(_world, _bag, recipe)))
+            !_search.Matches(_inventory.Items, index) ||
+            (this.ReadyOnly && !CraftStock.CanCraft(_inventory, _bag, recipe)))
         {
             return -1;
         }
 
-        return _planner.Outlook(_world, _bag, recipe).Plan.Block switch
+        return _planner.Outlook(_bag, recipe).Plan.Block switch
         {
             CraftBlock.None => 0,
             CraftBlock.Materials => 2,

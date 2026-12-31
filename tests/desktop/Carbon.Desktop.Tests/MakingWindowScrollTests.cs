@@ -46,17 +46,17 @@ public sealed class MakingWindowScrollTests : IDisposable
     [Fact]
     public void Crafting_PressAfterAThumbDrag_DoesNotMoveTheList()
     {
-        CraftingModalWidget widget = new();
+        CraftingModalWidget widget = new(_world, _world, _world, _world);
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(Width, Height);
-        widget.CollectFocus(new HudFocusTargets(), _world, Width, Height);
+        widget.CollectFocus(new HudFocusTargets(), Width, Height);
         RectangleF thumb = UiScrollBar.ThumbRect(CraftingModalLayout.GetScrollTrackRect(in layout), widget.Browser.List.Range);
-        _ = widget.TryHandleClick(Center(thumb), _world, Width, Height, out _, out _);
+        _ = widget.TryHandleClick(Center(thumb), Width, Height, out _, out _);
         widget.Drag(Center(thumb) + new Vector2(0f, 100f), Width, Height);
         int dragged = widget.Browser.List.Range.First;
         dragged.Should().BePositive();
 
         Vector2 row = Center(ListRows.Of(CraftingModalLayout.GetListBounds(in layout), 0));
-        _ = widget.TryHandleClick(row, _world, Width, Height, out _, out _);
+        _ = widget.TryHandleClick(row, Width, Height, out _, out _);
         widget.Drag(row, Width, Height);
 
         widget.Browser.List.Range.First.Should().Be(dragged);

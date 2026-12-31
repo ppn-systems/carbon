@@ -36,21 +36,22 @@ internal sealed class RecipeRows
     private readonly CachedText[] _names = CachedText.CreateArray(VisibleRows);
     private readonly UiScrollBar _scrollBar = new();
     private readonly Func<uint, int> _stored;
-    private IWorldReadModel? _world;
+    private readonly IWorldInventoryView _inventory;
 
-    public RecipeRows(RecipeBrowser browser, CraftRecipePane pane, CraftPlanner planner)
+    public RecipeRows(RecipeBrowser browser, CraftRecipePane pane, CraftPlanner planner, IWorldInventoryView inventory)
     {
         _browser = browser;
         _pane = pane;
         _planner = planner;
-        _stored = id => _world!.CountInStorage(id);
+        _inventory = inventory;
+        _stored = id => _inventory.CountInStorage(id);
     }
 
     /// <summary>Lets go of a held scroll bar.</summary>
     public void Release() => _scrollBar.Release();
 
     /// <summary>Takes a click on the scroll bar or a row; returns whether it was on one.</summary>
-    public bool Click(Vector2 mouse, in PlayerModalLayout layout, IWorldInventoryView world)
+    public bool Click(Vector2 mouse, in PlayerModalLayout layout)
     {
         if (_scrollBar.HandlePointer(GetScrollTrackRect(in layout), _browser.List.Range, mouse, pressed: true, down: true))
         {
@@ -62,7 +63,7 @@ internal sealed class RecipeRows
             return false;
         }
 
-        _browser.Choose(world.Items.Rules, row);
+        _browser.Choose(_inventory.Items.Rules, row);
         return true;
     }
 
@@ -75,9 +76,9 @@ internal sealed class RecipeRows
         }
     }
 
-    public void CollectFocus(HudFocusTargets targets, in PlayerModalLayout layout, IWorldInventoryView world)
+    public void CollectFocus(HudFocusTargets targets, in PlayerModalLayout layout)
     {
-        foreach (ShownRecipe row in this.Shown(in layout, world))
+        foreach (ShownRecipe row in this.Shown(in layout))
         {
             targets.Add(row.Rect);
         }
@@ -86,20 +87,20 @@ internal sealed class RecipeRows
     }
 
     public void DrawSkin(
-        SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldInventoryView world, in PlayerModalLayout layout, Vector2? mouse, bool pointerDown)
+        SpriteBatch spriteBatch, NineSliceUiSkin skin, in PlayerModalLayout layout, Vector2? mouse, bool pointerDown)
     {
         UiSurface.DrawCard(spriteBatch, skin, GetListCardRect(in layout));
-        foreach (ShownRecipe row in this.Shown(in layout, world))
+        foreach (ShownRecipe row in this.Shown(in layout))
         {
             RectangleF rect = row.Rect;
             ItemRow.Draw(
                 spriteBatch,
                 skin,
                 in rect,
-                ItemCellState.OfStack(world.Items.Rules, row.Recipe.Output.ItemId, row.Recipe.Output.Quantity),
+                ItemCellState.OfStack(_inventory.Items.Rules, row.Recipe.Output.ItemId, row.Recipe.Output.Quantity),
                 mouse is { } point && rect.Contains(point),
                 row.Recipe.Id == _pane.RecipeId);
-            if (this.ShowsIngredients(world, in row))
+            if (this.ShowsIngredients(in row))
             {
                 RecipeRowIngredients.DrawSkin(spriteBatch, skin, in rect, row.Recipe);
             }
@@ -114,38 +115,37 @@ internal sealed class RecipeRows
     }
 
     public void DrawIcons(
-        GeometryBatch batch, IVectorArtLibrary? art, IWorldInventoryView world, in PlayerModalLayout layout, float time, GraphicsQuality quality)
+        GeometryBatch batch, IVectorArtLibrary? art, in PlayerModalLayout layout, float time, GraphicsQuality quality)
     {
-        foreach (ShownRecipe row in this.Shown(in layout, world))
+        foreach (ShownRecipe row in this.Shown(in layout))
         {
-            ItemRow.DrawIcon(batch, art, row.Rect, ItemCellState.OfStack(world.Items.Rules, row.Recipe.Output.ItemId), time, quality);
-            if (this.ShowsIngredients(world, in row))
+            ItemRow.DrawIcon(batch, art, row.Rect, ItemCellState.OfStack(_inventory.Items.Rules, row.Recipe.Output.ItemId), time, quality);
+            if (this.ShowsIngredients(in row))
             {
-                RecipeRowIngredients.Draw(batch, art, world, _browser.Bag, row.Rect, row.Recipe, time, quality);
+                RecipeRowIngredients.Draw(batch, art, _inventory, _browser.Bag, row.Rect, row.Recipe, time, quality);
             }
         }
     }
 
     /// <summary>Writes the recipe cells' numbers, which have a font of their own, before the window's words.</summary>
-    public void DrawCellText(SpriteBatch spriteBatch, NineSliceUiSkin skin, GameFontSet fonts, IWorldInventoryView world, in PlayerModalLayout layout)
+    public void DrawCellText(SpriteBatch spriteBatch, NineSliceUiSkin skin, GameFontSet fonts, in PlayerModalLayout layout)
     {
-        foreach (ShownRecipe row in this.Shown(in layout, world))
+        foreach (ShownRecipe row in this.Shown(in layout))
         {
             ItemCell.DrawText(
-                spriteBatch, skin, fonts, ItemRow.CellRect(row.Rect), ItemCellState.OfStack(world.Items.Rules, row.Recipe.Output.ItemId));
+                spriteBatch, skin, fonts, ItemRow.CellRect(row.Rect), ItemCellState.OfStack(_inventory.Items.Rules, row.Recipe.Output.ItemId));
         }
     }
 
     /// <summary>Writes the rows' names and second lines, or that nothing passes the filters.</summary>
-    public void DrawText(SpriteBatch spriteBatch, NineSliceUiSkin skin, GameFontSet fonts, IWorldReadModel world, in PlayerModalLayout layout)
+    public void DrawText(SpriteBatch spriteBatch, NineSliceUiSkin skin, GameFontSet fonts, in PlayerModalLayout layout)
     {
-        _world = world;
         ReadOnlySpan<ItemSlot> bag = _browser.Bag;
-        foreach (ShownRecipe row in this.Shown(in layout, world))
+        foreach (ShownRecipe row in this.Shown(in layout))
         {
             CraftingRecipe recipe = row.Recipe;
-            CraftOutlook outlook = _planner.Outlook(world, bag, recipe);
-            string name = world.Items.GetDisplayName(recipe.Output.ItemId);
+            CraftOutlook outlook = _planner.Outlook(bag, recipe);
+            string name = _inventory.Items.GetDisplayName(recipe.Output.ItemId);
             string label = recipe.Output.Quantity > 1
                 ? _names[row.Shown].Format("craft.output", new TextArg("item", name), new TextArg("count", recipe.Output.Quantity))
                 : name;
@@ -154,12 +154,12 @@ internal sealed class RecipeRows
                 skin,
                 fonts,
                 row.Rect,
-                ItemCellState.OfStack(world.Items.Rules, recipe.Output.ItemId),
+                ItemCellState.OfStack(_inventory.Items.Rules, recipe.Output.ItemId),
                 label,
-                _notes.Get(row.Shown, world.Items, recipe, outlook.Plan, bag, _stored),
+                _notes.Get(row.Shown, _inventory.Items, recipe, outlook.Plan, bag, _stored),
                 right: 14f,
                 cellText: false,
-                secondRight: this.ShowsIngredients(world, in row) ? RecipeRowIngredients.Room(recipe) : 0f);
+                secondRight: this.ShowsIngredients(in row) ? RecipeRowIngredients.Room(recipe) : 0f);
         }
 
         if (_browser.List.Count == 0)
@@ -190,11 +190,11 @@ internal sealed class RecipeRows
     }
 
     // Two recipes that make one thing read alike: their rows show what each of them takes.
-    private bool ShowsIngredients(IWorldInventoryView world, in ShownRecipe row) =>
-        _browser.List.SharesOutput(world.Items.Rules.Recipes.All, _browser.List.Range.First + row.Shown);
+    private bool ShowsIngredients(in ShownRecipe row) =>
+        _browser.List.SharesOutput(_inventory.Items.Rules.Recipes.All, _browser.List.Range.First + row.Shown);
 
     private UiRowList Rows(in PlayerModalLayout layout) => new(GetListBounds(in layout), ItemRow.Height, ItemRow.Pitch, _browser.List.Range);
 
-    private ShownRecipes Shown(in PlayerModalLayout layout, IWorldInventoryView world) =>
-        new(this.Rows(in layout), _browser.List, world.Items.Rules.Recipes.All);
+    private ShownRecipes Shown(in PlayerModalLayout layout) =>
+        new(this.Rows(in layout), _browser.List, _inventory.Items.Rules.Recipes.All);
 }

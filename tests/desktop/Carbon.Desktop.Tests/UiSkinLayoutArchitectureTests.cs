@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Composition;
@@ -30,9 +31,10 @@ public sealed class UiSkinLayoutArchitectureTests
     [Fact]
     public void StandalonePlayerModals_ShouldCenterWithoutTabsOrCloseButtonsAndStayWithinViewport()
     {
-        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), new HudUiState());
+        IWorldSession quiet = QuietWorld.Session();
+        using HudOverlayRenderer hud = new(quiet, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), new HudUiState());
         InventoryModalWidget bag = hud.InventoryTab.Widget;
-        CraftingModalWidget crafting = new();
+        CraftingModalWidget crafting = new(quiet, quiet, quiet, quiet);
         ClassSkillsModalWidget skills = new();
 
         (int Width, int Height)[] viewports =

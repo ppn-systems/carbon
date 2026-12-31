@@ -161,7 +161,7 @@ public sealed class WindowFrameTests : IAsyncDisposable
         switch (window)
         {
             case "crafting":
-                new CraftingModalWidget().DrawGeometry(batch, world, null, Width, Height);
+                new CraftingModalWidget(world, world, world, world).DrawGeometry(batch, null, Width, Height);
                 PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(Width, Height);
                 return UiWindowFrame.CloseRect(PlayerModalTabs.WindowRect(in layout));
             case "forge":

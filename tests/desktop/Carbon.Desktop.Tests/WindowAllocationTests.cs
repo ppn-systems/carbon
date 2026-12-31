@@ -126,7 +126,7 @@ public sealed class WindowAllocationTests : IDisposable
     private readonly CharacterSheetModalWidget _sheet = new();
     private readonly LuckyWheelModalWidget _wheel = new();
     private readonly ForgeAnvilModalWidget _forge;
-    private readonly CraftingModalWidget _crafting = new();
+    private readonly CraftingModalWidget _crafting;
 
     private readonly ILocalizer _previous = GameText.Current;
     private readonly Localizer _localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
@@ -135,6 +135,7 @@ public sealed class WindowAllocationTests : IDisposable
     {
         _codex = new CodexModalWidget(_world, _world, _world.Codex, _world.Achievements);
         _forge = new ForgeAnvilModalWidget(_world, _world);
+        _crafting = new CraftingModalWidget(_world, _world, _world, _world);
         _ = _localizer.SetLanguage("en");
         GameText.Current = _localizer;
         _sprites = new SpriteBatch(_device);
@@ -1021,13 +1022,13 @@ public sealed class WindowAllocationTests : IDisposable
     {
         _fonts ??= new GameFontSet(_font);
         _sprites.Begin(DepthSortMode.Immediate);
-        _crafting.DrawSkin(_sprites, _skin, _world, Width, Height, mouse);
+        _crafting.DrawSkin(_sprites, _skin, Width, Height, mouse);
         _sprites.End();
         _geometry.Begin(Matrix4x4.Identity);
-        _crafting.DrawGeometry(_geometry, _world, null, Width, Height);
+        _crafting.DrawGeometry(_geometry, null, Width, Height);
         _geometry.End();
         _sprites.Begin(DepthSortMode.Immediate);
-        _crafting.DrawText(_sprites, _skin, _fonts, _world, Width, Height, mouse);
+        _crafting.DrawText(_sprites, _skin, _fonts, Width, Height, mouse);
         _sprites.End();
         _crafting.DrawCard(this.Frame(mouse));
         _crafting.DrawCard(this.Frame(mouse, CardShown));
