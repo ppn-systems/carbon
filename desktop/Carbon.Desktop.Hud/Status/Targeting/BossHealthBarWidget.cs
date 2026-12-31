@@ -80,13 +80,13 @@ internal sealed class BossHealthBarWidget
     };
 
     /// <summary>Picks the boss to show: the target if it is a boss, else the nearest living boss within sight.</summary>
-    /// <param name="world">The world read model.</param>
+    /// <param name="terrain">The land and who stands on it.</param>
     /// <param name="target">The currently targeted entity, if any.</param>
     /// <param name="frameDt">Seconds since the last frame.</param>
     /// <param name="reduceMotion">The ReduceMotion setting: the bar stays in place.</param>
     /// <param name="reduceFlashes">The ReduceFlashes setting: the phase flash is weak.</param>
     /// <param name="art">The art the portrait comes from, if any.</param>
-    public void Update(IWorldTerrainView world, in RemoteEntityView? target, float frameDt, bool reduceMotion, bool reduceFlashes,
+    public void Update(IWorldTerrainView terrain, in RemoteEntityView? target, float frameDt, bool reduceMotion, bool reduceFlashes,
         IVectorArtLibrary? art = null)
     {
         _visible = false;
@@ -97,9 +97,9 @@ internal sealed class BossHealthBarWidget
         }
         else
         {
-            Vector2 player = world.LocalPlayerInterpolatedPosition;
+            Vector2 player = terrain.LocalPlayerInterpolatedPosition;
             float best = SightRange * SightRange;
-            IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
+            IReadOnlyList<RemoteEntityView> remotes = terrain.RemoteEntities;
             for (int i = 0; i < remotes.Count; i++)
             {
                 RemoteEntityView r = remotes[i];

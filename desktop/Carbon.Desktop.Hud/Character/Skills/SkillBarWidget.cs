@@ -34,7 +34,7 @@ internal sealed class SkillBarWidget
     public SkillBarWidget(SlotReactions? reactions = null) => _reactions = reactions ?? new SlotReactions();
 
     public bool TryHitTestSkill(
-        IWorldCombatView world,
+        IWorldCombatView combat,
         Vector2 mousePos,
         int viewportWidth,
         int viewportHeight,
@@ -42,7 +42,7 @@ internal sealed class SkillBarWidget
         bool hideBar = false)
     {
         skillId = 0;
-        if (hideBar || _slots.Load(world) == 0)
+        if (hideBar || _slots.Load(combat) == 0)
         {
             return false;
         }
@@ -63,7 +63,7 @@ internal sealed class SkillBarWidget
     public void DrawSkin(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
-        IWorldCombatView world,
+        IWorldCombatView combat,
         int viewportWidth,
         int viewportHeight,
         float animTime = 0f,
@@ -74,7 +74,7 @@ internal sealed class SkillBarWidget
         _reactions.Step(animTime);
         _reduceMotion = reduceMotion;
         _reduceFlashes = reduceFlashes;
-        if (hideBar || _slots.Load(world) == 0)
+        if (hideBar || _slots.Load(combat) == 0)
         {
             return;
         }
@@ -84,10 +84,10 @@ internal sealed class SkillBarWidget
         for (int i = 0; i < _slots.Count; i++)
         {
             int slot = _slots.Slot(i);
-            _reactions.ObserveSkill(slot, _slots.SkillId(i), world.Waits.Cooldown(_slots.SkillId(i)));
+            _reactions.ObserveSkill(slot, _slots.SkillId(i), combat.Waits.Cooldown(_slots.SkillId(i)));
             RectangleF rect = this.PoppedRect(in frame, i, slot, viewportWidth);
             skin.DrawFill(spriteBatch, in rect, s_slotFill);
-            if (SkillBarSlots.Catalog(world).TryGet(_slots.SkillId(i), out SkillDefinition? skill))
+            if (SkillBarSlots.Catalog(combat).TryGet(_slots.SkillId(i), out SkillDefinition? skill))
             {
                 // The skill's colour, so the slots are told apart and the veil has something to darken.
                 skin.DrawFill(spriteBatch, in rect, SkillGlyphRenderer.ResolveAccentColor(skill) with { A = TintAlpha });
@@ -97,7 +97,7 @@ internal sealed class SkillBarWidget
 
     public ushort DrawGeometry(
         GeometryBatch batch,
-        IWorldCombatView world,
+        IWorldCombatView combat,
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos,
@@ -105,7 +105,7 @@ internal sealed class SkillBarWidget
         bool rings = true)
     {
         _rings = rings;
-        if (hideBar || _slots.Load(world) == 0)
+        if (hideBar || _slots.Load(combat) == 0)
         {
             return 0;
         }
@@ -116,7 +116,7 @@ internal sealed class SkillBarWidget
         for (int i = 0; i < _slots.Count; i++)
         {
             RectangleF rect = HudBarLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
-            if (!SkillBarSlots.Catalog(world).TryGet(_slots.SkillId(i), out SkillDefinition? skill))
+            if (!SkillBarSlots.Catalog(combat).TryGet(_slots.SkillId(i), out SkillDefinition? skill))
             {
                 continue;
             }
@@ -127,11 +127,11 @@ internal sealed class SkillBarWidget
                 hoveredX = rect.X;
             }
 
-            SkillSpec spec = skill.EvaluateRank(world.Growth.GetSkillRank(skill.Id));
+            SkillSpec spec = skill.EvaluateRank(combat.Growth.GetSkillRank(skill.Id));
             int slot = _slots.Slot(i);
             // Pixel icons keep whole cells (docs/art/hud-ui.md), so a press sinks one by a unit instead of shrinking it.
             Vector2 sink = _reactions.IconScale(SlotReactions.Skill(slot), _reduceMotion) < 1f ? Vector2.UnitY : Vector2.Zero;
-            SkillSlotReading reading = Read(world, skill.Id, in spec);
+            SkillSlotReading reading = Read(combat, skill.Id, in spec);
             SkillSlotPainter.Draw(batch, in rect, skill, spec.VisualTier, in reading, sink, _reactions.ReadyWhite(slot, _reduceFlashes));
             if (_rings)
             {
@@ -144,7 +144,7 @@ internal sealed class SkillBarWidget
             return 0;
         }
 
-        this.UpdateTooltip(world, hovered);
+        this.UpdateTooltip(combat, hovered);
         RectangleF anchor = TooltipAnchor(in frame, hoveredX);
         _tooltip.DrawPanel(batch, in anchor, viewportWidth, viewportHeight, frame, frame.X);
         return hovered.Id;
@@ -153,13 +153,13 @@ internal sealed class SkillBarWidget
     public void DrawText(
         SpriteBatch spriteBatch,
         GameFontSet fonts,
-        IWorldCombatView world,
+        IWorldCombatView combat,
         int viewportWidth,
         int viewportHeight,
         ushort hoveredSkillId,
         bool hideBar = false)
     {
-        if (hideBar || _slots.Load(world) == 0)
+        if (hideBar || _slots.Load(combat) == 0)
         {
             return;
         }
@@ -173,7 +173,7 @@ internal sealed class SkillBarWidget
         for (int i = 0; i < _slots.Count; i++)
         {
             RectangleF rect = HudBarLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
-            if (!SkillBarSlots.Catalog(world).TryGet(_slots.SkillId(i), out SkillDefinition? skill))
+            if (!SkillBarSlots.Catalog(combat).TryGet(_slots.SkillId(i), out SkillDefinition? skill))
             {
                 continue;
             }
@@ -184,41 +184,41 @@ internal sealed class SkillBarWidget
                 hoveredX = rect.X;
             }
 
-            SkillSlotText.DrawKeyOrWait(spriteBatch, fonts.Numeric, in rect, world.Waits.Cooldown(skill.Id), _slots.Slot(i));
+            SkillSlotText.DrawKeyOrWait(spriteBatch, fonts.Numeric, in rect, combat.Waits.Cooldown(skill.Id), _slots.Slot(i));
         }
 
         for (int i = 0; i < _slots.Count; i++)
         {
             RectangleF rect = HudBarLayout.GetSkillBarSlotRect(in frame, i, viewportWidth);
             // A waiting slot shows its number alone.
-            if (SkillBarSlots.Catalog(world).TryGet(_slots.SkillId(i), out SkillDefinition? skill) && !SkillSlotFace.IsWaiting(world.Waits.Cooldown(skill.Id)))
+            if (SkillBarSlots.Catalog(combat).TryGet(_slots.SkillId(i), out SkillDefinition? skill) && !SkillSlotFace.IsWaiting(combat.Waits.Cooldown(skill.Id)))
             {
-                SkillSlotText.DrawCost(spriteBatch, fonts.NumericCaption, in rect, Cost(world, skill, out bool lacks), lacks);
+                SkillSlotText.DrawCost(spriteBatch, fonts.NumericCaption, in rect, Cost(combat, skill, out bool lacks), lacks);
             }
         }
 
         if (hovered is not null)
         {
-            this.UpdateTooltip(world, hovered);
+            this.UpdateTooltip(combat, hovered);
             RectangleF anchor = TooltipAnchor(in frame, hoveredX);
             _tooltip.DrawLines(spriteBatch, fonts, in anchor, viewportWidth, viewportHeight, frame, frame.X);
         }
     }
 
-    private static SkillSlotReading Read(IWorldCombatView world, ushort skillId, in SkillSpec spec) => SkillSlotReading.Of(
+    private static SkillSlotReading Read(IWorldCombatView combat, ushort skillId, in SkillSpec spec) => SkillSlotReading.Of(
         in spec,
-        world.Waits.Cooldown(skillId),
-        world.Waits.LockRemaining,
-        world.Waits.LockDuration,
-        world.LocalPlayerMana,
-        world.LocalPlayerMaxMana,
-        world.LocalPlayerStamina,
-        world.LocalPlayerMaxStamina);
+        combat.Waits.Cooldown(skillId),
+        combat.Waits.LockRemaining,
+        combat.Waits.LockDuration,
+        combat.LocalPlayerMana,
+        combat.LocalPlayerMaxMana,
+        combat.LocalPlayerStamina,
+        combat.LocalPlayerMaxStamina);
 
-    private static SkillSpec Cost(IWorldCombatView world, SkillDefinition skill, out bool lacks)
+    private static SkillSpec Cost(IWorldCombatView combat, SkillDefinition skill, out bool lacks)
     {
-        SkillSpec spec = skill.EvaluateRank(world.Growth.GetSkillRank(skill.Id));
-        lacks = Read(world, skill.Id, in spec).Lacks;
+        SkillSpec spec = skill.EvaluateRank(combat.Growth.GetSkillRank(skill.Id));
+        lacks = Read(combat, skill.Id, in spec).Lacks;
         return spec;
     }
 
@@ -243,9 +243,9 @@ internal sealed class SkillBarWidget
     // The hovered slot's column over the whole bar, so the tooltip goes above the bar and covers no other slot.
     private static RectangleF TooltipAnchor(in RectangleF frame, float slotX) => new(slotX, frame.Y, SlotSize, frame.Height);
 
-    private void UpdateTooltip(IWorldCombatView world, SkillDefinition skill)
+    private void UpdateTooltip(IWorldCombatView combat, SkillDefinition skill)
     {
-        byte rank = world.Growth.GetSkillRank(skill.Id);
-        _ = _tooltip.Update(skill, rank, world.LocalPlayerMaxMana, world.LocalPlayerMaxStamina, SkillNeed.Of(world, skill, rank));
+        byte rank = combat.Growth.GetSkillRank(skill.Id);
+        _ = _tooltip.Update(skill, rank, combat.LocalPlayerMaxMana, combat.LocalPlayerMaxStamina, SkillNeed.Of(combat, skill, rank));
     }
 }

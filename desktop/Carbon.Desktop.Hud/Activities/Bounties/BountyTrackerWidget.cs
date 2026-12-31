@@ -198,7 +198,7 @@ internal sealed class BountyTrackerWidget
 
     private (string Target, string Count) GetOrFormatRow(
         int row,
-        IWorldCombatView world,
+        IWorldCombatView combat,
         in BountyContractView c,
         int langVersion,
         int itemCount,
@@ -217,7 +217,7 @@ internal sealed class BountyTrackerWidget
             return (_rowTargetsText[row], _rowCountsText[row]);
         }
 
-        string target = BountyTextFormatter.ResolveTargetName(world, c.TargetId);
+        string target = BountyTextFormatter.ResolveTargetName(combat, c.TargetId);
         string count = ready
             ? _readyLabel.Format("bounty.ready")
             : $"{GameText.Numbers.Quantity(c.CurrentCount)}/{GameText.Numbers.Quantity(c.RequiredCount)}";

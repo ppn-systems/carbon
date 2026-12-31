@@ -19,12 +19,12 @@ internal sealed class LowHealthWatch
     public float Alpha { get; private set; }
 
     /// <summary>Takes this frame's health. It holds still for players who turned motion or flashes down.</summary>
-    public void Step(IWorldCombatView world, float time, bool inMenu, DisplaySettings display)
+    public void Step(IWorldCombatView combat, float time, bool inMenu, DisplaySettings display)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(combat);
         ArgumentNullException.ThrowIfNull(display);
         _active = LowHealthWarning.IsActive(
-            _active, world.LocalPlayerHealth, world.LocalPlayerMaxHealth, world.Death.View is not null, inMenu);
+            _active, combat.LocalPlayerHealth, combat.LocalPlayerMaxHealth, combat.Death.View is not null, inMenu);
         this.Alpha = _active ? LowHealthBeat.Alpha(time, display.ReduceMotion || display.ReduceFlashes) : 0f;
     }
 }

@@ -51,7 +51,7 @@ internal sealed class CraftHeadView
 
     public void DrawGeometry(
         GeometryBatch batch,
-        IWorldInventoryView world,
+        IWorldInventoryView inventory,
         IVectorArtLibrary? art,
         in PlayerModalLayout layout,
         CraftingRecipe recipe,
@@ -67,25 +67,25 @@ internal sealed class CraftHeadView
         }
 
         RectangleF stage = GetStageRect(in layout);
-        _stage.DrawThing(batch, art, OutputState(world, recipe), in stage, stage.Center, ResultSize, time, in style);
+        _stage.DrawThing(batch, art, OutputState(inventory, recipe), in stage, stage.Center, ResultSize, time, in style);
     }
 
     public void DrawText(
         SpriteBatch spriteBatch,
         BitmapFont font,
-        IWorldInventoryView world,
+        IWorldInventoryView inventory,
         ReadOnlySpan<ItemSlot> slots,
         in PlayerModalLayout layout,
         CraftingRecipe recipe,
         bool inReach)
     {
-        this.DrawNames(spriteBatch, font, world, slots, in layout, recipe, inReach);
-        _ = TwoLineText.Draw(spriteBatch, font, this.Summary(world, recipe.Output.ItemId), GetUseRect(in layout), UiPalette.TextPrimary);
+        this.DrawNames(spriteBatch, font, inventory, slots, in layout, recipe, inReach);
+        _ = TwoLineText.Draw(spriteBatch, font, this.Summary(inventory, recipe.Output.ItemId), GetUseRect(in layout), UiPalette.TextPrimary);
         this.DrawRise(spriteBatch, font, GetStageRect(in layout));
     }
 
-    private static ItemCellState OutputState(IWorldInventoryView world, CraftingRecipe recipe) =>
-        ItemCellState.OfStack(world.Items.Rules, recipe.Output.ItemId, recipe.Output.Quantity);
+    private static ItemCellState OutputState(IWorldInventoryView inventory, CraftingRecipe recipe) =>
+        ItemCellState.OfStack(inventory.Items.Rules, recipe.Output.ItemId, recipe.Output.Quantity);
 
     // How many more the player has now, over the stage for a moment.
     private void DrawRise(SpriteBatch spriteBatch, BitmapFont font, in RectangleF stage)
@@ -116,14 +116,14 @@ internal sealed class CraftHeadView
     }
 
     // The name; under what it is good for, the station at the left and how many are owned at the right.
-    private void DrawNames(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView world, ReadOnlySpan<ItemSlot> slots,
+    private void DrawNames(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView inventory, ReadOnlySpan<ItemSlot> slots,
         in PlayerModalLayout layout, CraftingRecipe recipe, bool inReach)
     {
         RectangleF use = GetUseRect(in layout);
         float top = GetStageRect(in layout).Y;
         float line = GetStageRect(in layout).Bottom - 18f;
         uint outId = recipe.Output.ItemId;
-        string title = _text.Title(world.Items.GetDisplayName(outId), recipe.Output.Quantity);
+        string title = _text.Title(inventory.Items.GetDisplayName(outId), recipe.Output.Quantity);
         float room = use.Width;
         UiText.DrawTruncatedOutlinedString(
             spriteBatch, font, title, new Vector2(use.X, top + 2f), room, UiPalette.TextWarm, UiPalette.TextOutline, TitleScale(font, title, room));
@@ -135,13 +135,13 @@ internal sealed class CraftHeadView
             spriteBatch, font, GameText.Get(CraftingStationNames.Key(recipe.Station)), new Vector2(use.X, line), use.Width - ownedWidth - UiMetrics.Space1, station, UiPalette.TextOutline, UiMetrics.BodyScale);
     }
 
-    private string Summary(IWorldInventoryView world, uint itemId)
+    private string Summary(IWorldInventoryView inventory, uint itemId)
     {
-        (uint, ItemRules?, FoodCatalog?, int) key = (itemId, world.Items.Rules, world.Foods.Current, GameText.Current.Version);
+        (uint, ItemRules?, FoodCatalog?, int) key = (itemId, inventory.Items.Rules, inventory.Foods.Current, GameText.Current.Version);
         if (key != _summaryKey)
         {
             _summaryKey = key;
-            _summary = ItemSummary.Of(world.Items, itemId, world.Foods);
+            _summary = ItemSummary.Of(inventory.Items, itemId, inventory.Foods);
         }
 
         return _summary;

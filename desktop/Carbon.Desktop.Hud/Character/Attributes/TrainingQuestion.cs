@@ -97,10 +97,10 @@ internal sealed class TrainingQuestion
     }
 
     /// <summary>Gets the Potential the running training cost when it started; a cancel does not return it.</summary>
-    internal static ulong SpentPotential(IWorldCombatView world, SkillDefinition skill)
+    internal static ulong SpentPotential(IWorldCombatView combat, SkillDefinition skill)
     {
-        ProgressionConfig? cfg = world.Progression?.Current;
-        return cfg is not null && cfg.SkillTraining.TryGetScaled(world.Growth.TrainingTargetRank, skill.TrainingTier, out _, out ulong potential, out _, out _, out _)
+        ProgressionConfig? cfg = combat.Progression?.Current;
+        return cfg is not null && cfg.SkillTraining.TryGetScaled(combat.Growth.TrainingTargetRank, skill.TrainingTier, out _, out ulong potential, out _, out _, out _)
             ? potential
             : 0UL;
     }

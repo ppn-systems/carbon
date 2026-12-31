@@ -54,12 +54,12 @@ public sealed class TradeModalWidget
         TradeModalLayout.For(viewportWidth, viewportHeight, 0, 0).Close.Contains(mouse);
 
     /// <summary>Gets what the pointer is over: a button, a stepper, a good, an occupied bag cell or a card.</summary>
-    public static TradeWindowHit HitTest(Vector2 mouse, TraderView trader, TradeBasket basket, IWorldInventoryView world, int viewportWidth, int viewportHeight, int stockScrollOffset = 0)
+    public static TradeWindowHit HitTest(Vector2 mouse, TraderView trader, TradeBasket basket, IWorldInventoryView inventory, int viewportWidth, int viewportHeight, int stockScrollOffset = 0)
     {
         ArgumentNullException.ThrowIfNull(trader);
         ArgumentNullException.ThrowIfNull(basket);
         TradeModalLayout layout = Layout(viewportWidth, viewportHeight, trader, basket, stockScrollOffset);
-        return TradeHitTest.At(mouse, in layout, trader, basket, world);
+        return TradeHitTest.At(mouse, in layout, trader, basket, inventory);
     }
 
     /// <summary>Gets the window title of a trader kind.</summary>
@@ -83,7 +83,7 @@ public sealed class TradeModalWidget
 
     /// <summary>Finds the item under <paramref name="mouse"/>: a good (as the piece a purchase gives) or an occupied bag cell.</summary>
     internal static bool TryGetHovered(
-        Vector2 mouse, TraderView trader, IWorldInventoryView world, int viewportWidth, int viewportHeight, int stockScrollOffset,
+        Vector2 mouse, TraderView trader, IWorldInventoryView inventory, int viewportWidth, int viewportHeight, int stockScrollOffset,
         out ItemSlot item, out RectangleF anchor, out int bagSlot)
     {
         bagSlot = -1;
@@ -94,14 +94,14 @@ public sealed class TradeModalWidget
             if (anchor.Contains(mouse))
             {
                 uint id = trader.Offers[layout.FirstStock + i].ItemId;
-                float durability = world.Items.Rules.Items.TryGet(id, out ItemArchetype? def) && def is not null ? def.MaxDurability : 0f;
+                float durability = inventory.Items.Rules.Items.TryGet(id, out ItemArchetype? def) && def is not null ? def.MaxDurability : 0f;
                 item = new ItemSlot(id, 1, Durability: durability);
                 return true;
             }
         }
 
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
+        inventory.CopyInventorySlots(slots);
         if (layout.Bag.TryHit(mouse, out int slot) && !slots[slot].IsEmpty)
         {
             item = slots[slot];

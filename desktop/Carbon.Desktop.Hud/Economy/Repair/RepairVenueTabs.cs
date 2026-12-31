@@ -30,17 +30,17 @@ internal static class RepairVenueTabs
     }
 
     /// <summary>Takes a press on a venue; nothing where only one is in reach.</summary>
-    public static bool TryHit(Vector2 mouse, float ox, float oy, IWorldEconomyView world, out RepairVenue venue)
+    public static bool TryHit(Vector2 mouse, float ox, float oy, IWorldEconomyView economy, out RepairVenue venue)
     {
         venue = Rect(ox, oy, RepairVenue.Station).Contains(mouse) ? RepairVenue.Station
             : Rect(ox, oy, RepairVenue.Blacksmith).Contains(mouse) ? RepairVenue.Blacksmith
             : RepairVenue.None;
-        return venue != RepairVenue.None && RepairPlaces.HasBoth(world);
+        return venue != RepairVenue.None && RepairPlaces.HasBoth(economy);
     }
 
-    public static void CollectFocus(HudFocusTargets targets, float ox, float oy, IWorldEconomyView world)
+    public static void CollectFocus(HudFocusTargets targets, float ox, float oy, IWorldEconomyView economy)
     {
-        if (RepairPlaces.HasBoth(world))
+        if (RepairPlaces.HasBoth(economy))
         {
             targets.Add(Rect(ox, oy, RepairVenue.Station));
             targets.Add(Rect(ox, oy, RepairVenue.Blacksmith));

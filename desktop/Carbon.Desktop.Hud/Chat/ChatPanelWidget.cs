@@ -95,25 +95,25 @@ internal sealed class ChatPanelWidget
     }
 
     /// <summary>Drains the lines the server pushed and advances line ages and the box.</summary>
-    /// <param name="session">Chat session.</param>
+    /// <param name="chat">Chat session.</param>
     /// <param name="dt">Frame seconds.</param>
     /// <param name="mouse">Mouse on the canvas, if any.</param>
     /// <param name="viewportWidth">Canvas width.</param>
     /// <param name="viewportHeight">Canvas height.</param>
     /// <param name="social">The social session, if any, for online friend/guild player command completions.</param>
     internal void Update(
-        IChatSession session,
+        IChatSession chat,
         float dt,
         Vector2? mouse,
         int viewportWidth,
         int viewportHeight,
         ISocialSession? social)
     {
-        ArgumentNullException.ThrowIfNull(session);
-        _state.Fee.Diamonds = session.WorldFeeDiamonds;
-        _autocomplete.SyncSessionCommands(session.AvailableCommands);
+        ArgumentNullException.ThrowIfNull(chat);
+        _state.Fee.Diamonds = chat.WorldFeeDiamonds;
+        _autocomplete.SyncSessionCommands(chat.AvailableCommands);
         _autocomplete.SyncCompletionSources(social);
-        _intake.Drain(session);
+        _intake.Drain(chat);
 
         _hoverMouse = mouse;
         RectangleF full = ChatPanelLayout.GetPanelRect(viewportWidth, viewportHeight);
@@ -126,25 +126,25 @@ internal sealed class ChatPanelWidget
     }
 
     /// <summary>Processes Up/Down history &amp; autocomplete selection plus Tab/Shift+Tab completion while typing (ADR-065).</summary>
-    internal void HandleTypingKeys(IChatSession session, bool upPressed, bool downPressed, bool tabPressed, bool shiftHeld)
+    internal void HandleTypingKeys(IChatSession chat, bool upPressed, bool downPressed, bool tabPressed, bool shiftHeld)
     {
-        ArgumentNullException.ThrowIfNull(session);
-        _keys.Handle(session, upPressed, downPressed, tabPressed, shiftHeld);
+        ArgumentNullException.ThrowIfNull(chat);
+        _keys.Handle(chat, upPressed, downPressed, tabPressed, shiftHeld);
     }
 
     /// <summary>Sends or runs the typed line.</summary>
-    /// <param name="session">Chat session.</param>
+    /// <param name="chat">Chat session.</param>
     /// <param name="diamonds">The player's diamond balance.</param>
-    internal void Submit(IChatSession session, long diamonds) => _submission.Submit(session, diamonds);
+    internal void Submit(IChatSession chat, long diamonds) => _submission.Submit(chat, diamonds);
 
     /// <summary>Whether <paramref name="mouse"/> is on the box, its name menu or the command suggestions.</summary>
     internal bool Covers(Vector2 mouse, int viewportWidth, int viewportHeight) => _clicks.Covers(mouse, viewportWidth, viewportHeight);
 
     /// <summary>Handles a left click; returns whether the panel used it.</summary>
-    internal bool HandleClick(IChatSession session, Vector2 mouse, int viewportWidth, int viewportHeight)
+    internal bool HandleClick(IChatSession chat, Vector2 mouse, int viewportWidth, int viewportHeight)
     {
-        ArgumentNullException.ThrowIfNull(session);
-        return _clicks.Click(session, _actions, mouse, viewportWidth, viewportHeight);
+        ArgumentNullException.ThrowIfNull(chat);
+        return _clicks.Click(chat, _actions, mouse, viewportWidth, viewportHeight);
     }
 
     /// <summary>Scrolls the log when the wheel turns over the panel.</summary>
@@ -213,13 +213,13 @@ internal sealed class ChatPanelWidget
     internal string GetInputChannelLabel() => _input.GetChannelLabel();
 
     /// <summary>Accepts the newest unanswered offer (screenshot automation: a client with nobody at the keyboard).</summary>
-    internal bool AcceptOpenOffer(IChatSession session)
+    internal bool AcceptOpenOffer(IChatSession chat)
     {
         for (int i = _state.Log.Count - 1; i >= 0; i--)
         {
             if (_state.Log[i] is { HasOpenOffer: true } line)
             {
-                ChatOfferAnswer.Send(_state, session, line, accept: true);
+                ChatOfferAnswer.Send(_state, chat, line, accept: true);
                 return true;
             }
         }

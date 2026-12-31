@@ -33,9 +33,9 @@ internal sealed class BuildPaletteWidget
     public bool ContainsPoint(Vector2 mousePos, BuildPaletteState state, int viewportWidth, int viewportHeight) =>
         IsShown(state, viewportWidth, viewportHeight) && ComputePanelBounds(viewportWidth, viewportHeight).Contains(mousePos);
 
-    public bool TryHandleClick(Vector2 mousePos, IWorldConstructionView world, BuildPaletteState state, int viewportWidth, int viewportHeight)
+    public bool TryHandleClick(Vector2 mousePos, IWorldConstructionView construction, BuildPaletteState state, int viewportWidth, int viewportHeight)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(construction);
         if (!this.ContainsPoint(mousePos, state, viewportWidth, viewportHeight))
         {
             return false;
@@ -48,7 +48,7 @@ internal sealed class BuildPaletteWidget
         }
         else if (!BuildCategoryTabs.TryClick(mousePos, in panel, state))
         {
-            BuildPieceList pieces = this.Collect(world, state, in panel);
+            BuildPieceList pieces = this.Collect(construction, state, in panel);
             if (!BuildControlsView.TryClick(mousePos, in panel, state, pieces))
             {
                 if (state.IsOrdersTabSelected)
@@ -67,15 +67,15 @@ internal sealed class BuildPaletteWidget
 
     /// <summary>Turns the page of the category under the wheel: a notch down goes on, a notch up goes back.</summary>
     /// <returns><see langword="true"/> when the wheel was over the palette.</returns>
-    public bool TryHandleWheel(Vector2 mousePos, int notches, IWorldConstructionView world, BuildPaletteState state, int viewportWidth, int viewportHeight)
+    public bool TryHandleWheel(Vector2 mousePos, int notches, IWorldConstructionView construction, BuildPaletteState state, int viewportWidth, int viewportHeight)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(construction);
         if (!this.ContainsPoint(mousePos, state, viewportWidth, viewportHeight))
         {
             return false;
         }
 
-        BuildPieceList pieces = this.Collect(world, state, ComputePanelBounds(viewportWidth, viewportHeight));
+        BuildPieceList pieces = this.Collect(construction, state, ComputePanelBounds(viewportWidth, viewportHeight));
         state.CategoryPage = Math.Clamp(pieces.Page + Math.Sign(notches), 0, pieces.Pages - 1);
         return true;
     }
@@ -202,9 +202,9 @@ internal sealed class BuildPaletteWidget
     }
 
     // A click or a notch may come before the palette was ever drawn, so the page is read from the catalog again.
-    private BuildPieceList Collect(IWorldConstructionView world, BuildPaletteState state, in RectangleF panel)
+    private BuildPieceList Collect(IWorldConstructionView construction, BuildPaletteState state, in RectangleF panel)
     {
-        if (state.IsOrdersTabSelected || world.StructureDefinitions is not { } catalog)
+        if (state.IsOrdersTabSelected || construction.StructureDefinitions is not { } catalog)
         {
             _snapshot.Pieces.Clear();
         }

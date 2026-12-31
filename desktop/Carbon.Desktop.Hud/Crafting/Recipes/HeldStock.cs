@@ -11,6 +11,6 @@ internal readonly record struct HeldStock(int Bag, int Stored)
 {
     public int Total => this.Bag + this.Stored;
 
-    public static HeldStock Of(IWorldInventoryView world, ReadOnlySpan<ItemSlot> bag, uint itemId) =>
-        new(PlayerInventoryLayout.CountItem(bag, itemId), world.CountInStorage(itemId));
+    public static HeldStock Of(IWorldInventoryView inventory, ReadOnlySpan<ItemSlot> bag, uint itemId) =>
+        new(PlayerInventoryLayout.CountItem(bag, itemId), inventory.CountInStorage(itemId));
 }

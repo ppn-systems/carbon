@@ -39,9 +39,9 @@ public sealed class SkillBarElement : HudElementView
         this.IsOverSkillBar(_combat, mouse, windowWidth, windowHeight) ? PlateKind.Plate : PlateKind.None;
 
     /// <summary>Gets whether <paramref name="mousePos"/> is on the drawn plate, on a slot or beside one.</summary>
-    public bool IsOverSkillBar(IWorldCombatView world, Vector2 mousePos, int viewportWidth, int viewportHeight)
+    public bool IsOverSkillBar(IWorldCombatView combat, Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(combat);
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
         if (!_surface.State.IsVisible || _surface.State.IsBuildPaletteShown || viewportWidth <= 0 || viewportHeight <= 0)
         {
@@ -49,17 +49,17 @@ public sealed class SkillBarElement : HudElementView
         }
 
         Span<ushort> equipped = stackalloc ushort[HudBarLayout.SkillBarSlotCount];
-        int shown = SkillBarSlots.CountShown(world, equipped);
+        int shown = SkillBarSlots.CountShown(combat, equipped);
         return shown > 0 && HudBarLayout.GetSkillBarFrameRect(viewportWidth, viewportHeight, shown).Contains(mousePos);
     }
 
     /// <summary>Hit-tests screen-space coordinates against the 5-slot active skill bar above vitals.</summary>
-    public bool TryHitTestSkill(IWorldCombatView world, Vector2 mousePos, int viewportWidth, int viewportHeight, out ushort skillId)
+    public bool TryHitTestSkill(IWorldCombatView combat, Vector2 mousePos, int viewportWidth, int viewportHeight, out ushort skillId)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(combat);
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
         skillId = 0;
         return _surface.State.IsVisible && viewportWidth > 0 && viewportHeight > 0 &&
-            _skillBar.TryHitTestSkill(world, mousePos, viewportWidth, viewportHeight, out skillId, hideBar: _surface.State.IsBuildPaletteShown);
+            _skillBar.TryHitTestSkill(combat, mousePos, viewportWidth, viewportHeight, out skillId, hideBar: _surface.State.IsBuildPaletteShown);
     }
 }

@@ -61,7 +61,7 @@ internal sealed class AuctionBrowsing(AuctionViewState view)
         _ = auction.TrySearch(new AuctionSearch(page, view.Category, view.Tier, view.Sort, Matching(inventory, view.Name.Text)));
 
     // Names are the client's language, so the client turns the typed words into item ids; id 0 matches nothing.
-    private static IReadOnlyList<ushort> Matching(IWorldInventoryView session, string text)
+    private static IReadOnlyList<ushort> Matching(IWorldInventoryView inventory, string text)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
@@ -70,10 +70,10 @@ internal sealed class AuctionBrowsing(AuctionViewState view)
 
         List<ushort> ids = new(AuctionLimits.MaxSearchItemIds);
         CompareInfo compare = CultureInfo.InvariantCulture.CompareInfo;
-        foreach (ItemCatalogEntry item in session.Items.Rules.ItemCatalog.All)
+        foreach (ItemCatalogEntry item in inventory.Items.Rules.ItemCatalog.All)
         {
             if (item.Id <= ushort.MaxValue &&
-                compare.IndexOf(session.Items.GetDisplayName(item.Id), text.Trim(), CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0)
+                compare.IndexOf(inventory.Items.GetDisplayName(item.Id), text.Trim(), CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) >= 0)
             {
                 ids.Add((ushort)item.Id);
                 if (ids.Count == AuctionLimits.MaxSearchItemIds)

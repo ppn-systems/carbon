@@ -70,12 +70,12 @@ internal sealed class ClassSkillsModalWidget
     /// </summary>
     /// <returns>Whether <paramref name="slot"/> is to hold <paramref name="skillId"/>.</returns>
     public bool TryHandleClick(
-        IWorldCombatView world, Vector2 mouse, int viewportWidth, int viewportHeight, bool isRightClick, out byte slot, out ushort skillId)
+        IWorldCombatView combat, Vector2 mouse, int viewportWidth, int viewportHeight, bool isRightClick, out byte slot, out ushort skillId)
     {
         slot = 0;
         skillId = 0;
-        _book.Populate(world);
-        world.Growth.CopyEquippedSkillSlots(_equipped);
+        _book.Populate(combat);
+        combat.Growth.CopyEquippedSkillSlots(_equipped);
         SkillWindowLayout layout = SkillWindowLayout.For(viewportWidth, viewportHeight, strip: true);
         if (!isRightClick && SkillWallView.TryFind(in layout, _book, mouse, out SkillDefinition? clicked))
         {
@@ -96,7 +96,7 @@ internal sealed class ClassSkillsModalWidget
                 return _equipped[i] != 0;
             }
 
-            if (!this.CanAssign(world.Growth))
+            if (!this.CanAssign(combat.Growth))
             {
                 return false;
             }
@@ -110,14 +110,14 @@ internal sealed class ClassSkillsModalWidget
     }
 
     /// <summary>Lists everything of the window that the keyboard reaches and can press, in reading order.</summary>
-    public void CollectFocus(HudFocusTargets targets, IWorldCombatView world, int viewportWidth, int viewportHeight)
+    public void CollectFocus(HudFocusTargets targets, IWorldCombatView combat, int viewportWidth, int viewportHeight)
     {
-        _book.Populate(world);
+        _book.Populate(combat);
         SkillWindowLayout layout = SkillWindowLayout.For(viewportWidth, viewportHeight, strip: true);
         PlayerModalLayout window = layout.Window;
         targets.AddFixed(PlayerModalTabs.GetBackToInventoryButtonRect(in window));
         SkillWallView.CollectFocus(targets, in layout, _book);
-        for (int slot = 0; this.CanAssign(world.Growth) && slot < HudBarLayout.SkillBarSlotCount; slot++)
+        for (int slot = 0; this.CanAssign(combat.Growth) && slot < HudBarLayout.SkillBarSlotCount; slot++)
         {
             targets.AddFixed(layout.BarSlot(slot));
         }

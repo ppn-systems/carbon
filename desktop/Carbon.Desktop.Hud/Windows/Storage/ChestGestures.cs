@@ -179,7 +179,7 @@ internal sealed class ChestGestures(ChestWindow window, ChestBulkTransfer bulk, 
         _ = storage.TryTake((byte)chestSlot, targetBagSlot, quantity, (ushort)item.ItemId);
     }
 
-    private bool IsOccupiedBagSlot(IWorldInventoryView session, int bagSlot)
+    private bool IsOccupiedBagSlot(IWorldInventoryView inventory, int bagSlot)
     {
         if ((uint)bagSlot >= PlayerInventoryLayout.BagLimit)
         {
@@ -187,7 +187,7 @@ internal sealed class ChestGestures(ChestWindow window, ChestBulkTransfer bulk, 
         }
 
         Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        session.CopyInventorySlots(bag);
+        inventory.CopyInventorySlots(bag);
         return !bag[bagSlot].IsEmpty;
     }
 

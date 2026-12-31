@@ -16,9 +16,9 @@ namespace Carbon.Desktop.Hud.Elements.Trackers;
 internal static class RunCardFold
 {
     /// <summary>Whether a boss in view is arriving, or the view still leans from it.</summary>
-    public static bool IsFolded(IWorldTerrainView world)
+    public static bool IsFolded(IWorldTerrainView terrain)
     {
-        IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
+        IReadOnlyList<RemoteEntityView> remotes = terrain.RemoteEntities;
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView boss = remotes[i];

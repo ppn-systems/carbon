@@ -18,7 +18,7 @@ internal sealed class LuckyWheelStatus
     private readonly CachedText _text = new();
 
     /// <summary>Gets the line and its colour; empty while there is nothing to report.</summary>
-    public (string Text, ColorRgba Color) Resolve(IWorldInventoryView world, LuckyWheelTable table, LuckyWheelSpin spin, bool pending)
+    public (string Text, ColorRgba Color) Resolve(IWorldInventoryView inventory, LuckyWheelTable table, LuckyWheelSpin spin, bool pending)
     {
         if (spin.FlashingError != LuckyWheelError.None)
         {
@@ -50,9 +50,9 @@ internal sealed class LuckyWheelStatus
             LuckyWheelWedge won = table.Wedges[spin.Wedges[0]];
             string line = _text.Format(
                 "lucky_wheel.status_won_one",
-                new TextArg("prize", LuckyWheelPrize.Name(world, won)),
+                new TextArg("prize", LuckyWheelPrize.Name(inventory, won)),
                 new TextArg("amount", won.Amount));
-            return (line, ItemRarityColors.GetTitle(LuckyWheelPrize.Rarity(world.Items.Rules, won)));
+            return (line, ItemRarityColors.GetTitle(LuckyWheelPrize.Rarity(inventory.Items.Rules, won)));
         }
 
         return spin.Wedges.Length > 1

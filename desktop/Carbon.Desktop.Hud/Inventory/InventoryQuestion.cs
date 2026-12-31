@@ -126,7 +126,7 @@ internal sealed class InventoryQuestion
     private UiDialogLayout LayoutFor(int viewportWidth, int viewportHeight) =>
         UiDialogLayout.For(viewportWidth, viewportHeight, hasCell: true, hasStepper: this.State.Kind == InventoryDialogKind.Split);
 
-    private void Describe(IWorldInventoryView world)
+    private void Describe(IWorldInventoryView inventory)
     {
         InventoryDialogState d = this.State;
         _item = d.Item;
@@ -140,9 +140,9 @@ internal sealed class InventoryQuestion
 
         ItemSlot item = d.Item;
         byte upg = item.UpgradeLevel;
-        string name = world.Items.Rules.ItemCatalog.TryGet(item.ItemId, out ItemCatalogEntry? entry)
-            ? GameText.ItemName(entry.Code, world.Items.GetDisplayName(item.ItemId))
-            : world.Items.GetDisplayName(item.ItemId);
+        string name = inventory.Items.Rules.ItemCatalog.TryGet(item.ItemId, out ItemCatalogEntry? entry)
+            ? GameText.ItemName(entry.Code, inventory.Items.GetDisplayName(item.ItemId))
+            : inventory.Items.GetDisplayName(item.ItemId);
         if (upg > 0)
         {
             name = GameText.Format("inventory.enhanced_name", new TextArg("name", name), new TextArg("level", upg));
@@ -168,7 +168,7 @@ internal sealed class InventoryQuestion
                 GameText.Plural(favorite ? "inventory.drop.favorite_body" : "inventory.drop.body", qty, new TextArg("count", qty)),
                 GameText.Get("inventory.drop.confirm")),
         };
-        ItemRarity rarity = ItemRarities.Of(world.Items.Rules, item.ItemId);
+        ItemRarity rarity = ItemRarities.Of(inventory.Items.Rules, item.ItemId);
         _content = new UiDialogContent(
             title, name, ItemRarityColors.GetTitle(rarity), text, confirm, GameText.Get("inventory.cancel"), ConfirmKind(d.Kind),
             HasCell: true, HasStepper: d.Kind == InventoryDialogKind.Split);

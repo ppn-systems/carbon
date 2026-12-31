@@ -25,11 +25,11 @@ internal static class LuckyWheelPrize
     public static ItemRarity Rarity(ItemRules rules, LuckyWheelWedge wedge) =>
         wedge.RewardKind == LuckyWheelRewardKind.Item ? ItemRarities.Of(rules, wedge.ItemId) : wedge.Rarity;
 
-    public static string Name(IWorldInventoryView world, LuckyWheelWedge wedge) => wedge.RewardKind switch
+    public static string Name(IWorldInventoryView inventory, LuckyWheelWedge wedge) => wedge.RewardKind switch
     {
         LuckyWheelRewardKind.Gold => GameText.Get("lucky_wheel.reward_gold"),
         LuckyWheelRewardKind.Diamond => GameText.Get("lucky_wheel.reward_diamonds"),
-        LuckyWheelRewardKind.Item or _ => world.Items.GetDisplayName(wedge.ItemId),
+        LuckyWheelRewardKind.Item or _ => inventory.Items.GetDisplayName(wedge.ItemId),
     };
 
     public static ItemCellState Cell(ItemRules rules, LuckyWheelWedge wedge)

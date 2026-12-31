@@ -14,16 +14,16 @@ internal sealed class BagSigns
 {
     private readonly List<SkillDefinition> _scratch = new(8);
 
-    public BagSignState Of(IWorldCombatView world, InventoryButton button)
+    public BagSignState Of(IWorldCombatView combat, InventoryButton button)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(combat);
         switch (button)
         {
             case InventoryButton.Potentials:
-                return new BagSignState(true, PotentialHeader.PaysForSomething(world));
+                return new BagSignState(true, PotentialHeader.PaysForSomething(combat));
             case InventoryButton.Skills:
-                bool hasClassSkills = PlayerModalTabs.HasClassSkills(world, _scratch);
-                return new BagSignState(hasClassSkills, hasClassSkills && world.Growth.TrainingSkillId != 0);
+                bool hasClassSkills = PlayerModalTabs.HasClassSkills(combat, _scratch);
+                return new BagSignState(hasClassSkills, hasClassSkills && combat.Growth.TrainingSkillId != 0);
             case InventoryButton.QuickStack:
             case InventoryButton.Sort:
             case InventoryButton.Close:

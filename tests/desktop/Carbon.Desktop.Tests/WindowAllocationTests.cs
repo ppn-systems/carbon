@@ -746,7 +746,7 @@ public sealed class WindowAllocationTests : IDisposable
     {
         this.PutInBag(9, StarterGameCatalog.IronSword, upgradeLevel: 3);
         HudUiState state = new();
-        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), state);
+        using HudOverlayRenderer hud = new(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), state);
         InventoryModalWidget widget = hud.InventoryTab.Widget;
         PlayerModalLayout layout = InventoryModalLayout.Compute(Width, Height, showCreativeCatalog: false);
         RectangleF slot = InventoryModalLayout.GetSlotRect(in layout, 9);
@@ -766,6 +766,7 @@ public sealed class WindowAllocationTests : IDisposable
             _sprites.End();
             widget.DrawCard(in frame, hovered);
         }).Should().Be(0L);
+        widget.PointerCards.Slot.Bounds.Width.Should().BeGreaterThan(0f, "the card of the hovered item was drawn");
     }
 
     [Theory]

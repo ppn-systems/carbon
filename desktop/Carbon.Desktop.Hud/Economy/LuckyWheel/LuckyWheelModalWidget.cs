@@ -81,7 +81,7 @@ internal sealed class LuckyWheelModalWidget
     public void OnOpened(ILuckyWheelSession luckyWheel) => _spin.Reset(luckyWheel);
 
     /// <summary>Skips an active spin animation (or dismisses the reward showcase) on Escape; returns <see langword="true"/> when consumed.</summary>
-    public bool HandleEscape(IWorldInventoryView world) => _spin.HandleEscape(world);
+    public bool HandleEscape(IWorldInventoryView inventory) => _spin.HandleEscape(inventory);
 
     /// <summary>Drains one-shot audio flags produced since the last frame.</summary>
     public void ConsumeAudioFlags(
@@ -364,10 +364,10 @@ internal sealed class LuckyWheelModalWidget
         return table.CheckSpin(in bag, cost, spins, combat.IsLocalPlayerCreative);
     }
 
-    private static int CountTickets(IWorldInventoryView world, uint ticketItemId)
+    private static int CountTickets(IWorldInventoryView inventory, uint ticketItemId)
     {
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
+        inventory.CopyInventorySlots(slots);
         return InventoryDraft.Begin(slots[..PlayerInventoryLayout.BagLimit], stackalloc ItemSlot[PlayerInventoryLayout.BagLimit]).Count(ticketItemId);
     }
 

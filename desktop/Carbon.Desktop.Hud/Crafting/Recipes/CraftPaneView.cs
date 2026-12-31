@@ -44,7 +44,7 @@ internal sealed class CraftPaneView
 
     public void DrawGeometry(
         GeometryBatch batch,
-        IWorldInventoryView world,
+        IWorldInventoryView inventory,
         IVectorArtLibrary? art,
         in PlayerModalLayout layout,
         CraftingRecipe recipe,
@@ -53,8 +53,8 @@ internal sealed class CraftPaneView
         float time,
         in ThingStageStyle style)
     {
-        _head.DrawGeometry(batch, world, art, in layout, recipe, slots, time, in style);
-        CraftIngredientsView.DrawGeometry(batch, world, art, in layout, recipe, rows, time, style.Sheen);
+        _head.DrawGeometry(batch, inventory, art, in layout, recipe, slots, time, in style);
+        CraftIngredientsView.DrawGeometry(batch, inventory, art, in layout, recipe, rows, time, style.Sheen);
     }
 
     public void DrawText(

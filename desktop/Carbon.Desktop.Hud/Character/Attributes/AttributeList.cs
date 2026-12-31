@@ -59,16 +59,16 @@ internal sealed class AttributeList
     }
 
     /// <summary>Gets the attribute a point of which is being considered: the one whose plus is under the pointer and can be paid.</summary>
-    public static PrimaryAttributeId? Considered(IWorldCombatView world, in CharacterSheetLayout layout, Vector2? mouse) =>
-        mouse is { } at && TryHitPlus(in layout, at, out PrimaryAttributeId attribute) && AttributeOffer.For(world, attribute).CanBuy ? attribute : null;
+    public static PrimaryAttributeId? Considered(IWorldCombatView combat, in CharacterSheetLayout layout, Vector2? mouse) =>
+        mouse is { } at && TryHitPlus(in layout, at, out PrimaryAttributeId attribute) && AttributeOffer.For(combat, attribute).CanBuy ? attribute : null;
 
     /// <summary>Draws the rows, gauges, price signs and buttons in a skin pass.</summary>
-    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, IWorldCombatView world, in CharacterSheetLayout layout,
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, IWorldCombatView combat, in CharacterSheetLayout layout,
         Vector2? mouse, bool pointerDown)
     {
         for (int row = 0; row < s_count; row++)
         {
-            AttributeOffer offer = AttributeOffer.For(world, CharacterStatsPreview.Attributes[row]);
+            AttributeOffer offer = AttributeOffer.For(combat, CharacterStatsPreview.Attributes[row]);
             RectangleF box = layout.AttributeRow(row);
             RectangleF plus = layout.Plus(row);
             UiRow.Draw(spriteBatch, skin, in box, offer.CanBuy && mouse is { } at && plus.Contains(at));
@@ -88,14 +88,14 @@ internal sealed class AttributeList
     }
 
     /// <summary>Draws the plus signs and the crosses of the prices that cannot be paid.</summary>
-    public void DrawGeometry(GeometryBatch batch, BitmapFont font, IWorldCombatView world, in CharacterSheetLayout layout)
+    public void DrawGeometry(GeometryBatch batch, BitmapFont font, IWorldCombatView combat, in CharacterSheetLayout layout)
     {
         for (int row = 0; row < s_count; row++)
         {
-            AttributeOffer offer = AttributeOffer.For(world, CharacterStatsPreview.Attributes[row]);
+            AttributeOffer offer = AttributeOffer.For(combat, CharacterStatsPreview.Attributes[row]);
             RectangleF plus = layout.Plus(row);
             UiGlyphs.DrawPlus(batch, in plus, offer.CanBuy ? UiPalette.TextPrimary : UiPalette.TextDisabled);
-            if (this.LackingMark(font, world, row, in layout) is { } cross)
+            if (this.LackingMark(font, combat, row, in layout) is { } cross)
             {
                 UiGlyphs.DrawLacking(batch, in cross);
             }
@@ -103,21 +103,21 @@ internal sealed class AttributeList
     }
 
     /// <summary>Gets the cross of row <paramref name="row"/>: an open price the Potential does not pay has one.</summary>
-    public RectangleF? LackingMark(BitmapFont font, IWorldCombatView world, int row, in CharacterSheetLayout layout)
+    public RectangleF? LackingMark(BitmapFont font, IWorldCombatView combat, int row, in CharacterSheetLayout layout)
     {
-        AttributeOffer offer = AttributeOffer.For(world, CharacterStatsPreview.Attributes[row]);
+        AttributeOffer offer = AttributeOffer.For(combat, CharacterStatsPreview.Attributes[row]);
         return offer.Open && !offer.Affordable ? this.Cross(font, row, offer.Cost, in layout) : null;
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldCombatView world, CharacterStatsPreview preview,
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldCombatView combat, CharacterStatsPreview preview,
         in CharacterSheetLayout layout)
     {
         ArgumentNullException.ThrowIfNull(preview);
-        ProgressionConfig? config = world.Progression?.Current;
+        ProgressionConfig? config = combat.Progression?.Current;
         for (int row = 0; row < s_count; row++)
         {
             PrimaryAttributeId attribute = CharacterStatsPreview.Attributes[row];
-            AttributeOffer offer = AttributeOffer.For(world, attribute);
+            AttributeOffer offer = AttributeOffer.For(combat, attribute);
             RectangleF box = layout.AttributeRow(row);
             float left = box.X + UiMetrics.Space2;
             float width = LineWidth(in layout);
@@ -143,7 +143,7 @@ internal sealed class AttributeList
 
             if (!offer.Open)
             {
-                (string reason, ColorRgba color) = this.Reason(row, config, attribute, offer.Points, world.LocalPlayerPower);
+                (string reason, ColorRgba color) = this.Reason(row, config, attribute, offer.Points, combat.LocalPlayerPower);
                 SheetText.Draw(spriteBatch, font, reason, left, box.Y + 20f, width, color, UiMetrics.CaptionScale);
             }
             else if (config.Attributes.Get(attribute) is { } block)

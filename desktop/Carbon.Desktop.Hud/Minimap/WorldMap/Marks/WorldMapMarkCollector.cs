@@ -191,11 +191,11 @@ internal sealed class WorldMapMarkCollector(
         }
     }
 
-    private static void AddBoss(MapMarkList list, IWorldTerrainView world, in WorldMapView view, in WorldMapPlot plot)
+    private static void AddBoss(MapMarkList list, IWorldTerrainView terrain, in WorldMapView view, in WorldMapPlot plot)
     {
-        if (world.WorldBoss.View is { IsOnMap: true } boss)
+        if (terrain.WorldBoss.View is { IsOnMap: true } boss)
         {
-            Vector2 at = view.ProjectWorld(boss.Position, MathF.Max(1f, world.ChunkWorld.TileSize));
+            Vector2 at = view.ProjectWorld(boss.Position, MathF.Max(1f, terrain.ChunkWorld.TileSize));
             if (plot.Contains(at, MarkMargin))
             {
                 list.Add(new MapMark(MapMarkKind.Boss, MapMarkRank.Boss, at, new Vector2(12f))

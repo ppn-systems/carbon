@@ -23,15 +23,15 @@ internal sealed class SkillBarSlots
     /// <summary>Gets the skill of the <paramref name="index"/>th shown slot.</summary>
     public ushort SkillId(int index) => _skills[index];
 
-    public static DefinitionRegistry<ushort, SkillDefinition> Catalog(IWorldCombatView world) => world.Skills?.Current ?? SkillBookCatalog.Embedded;
+    public static DefinitionRegistry<ushort, SkillDefinition> Catalog(IWorldCombatView combat) => combat.Skills?.Current ?? SkillBookCatalog.Embedded;
 
-    public int Load(IWorldCombatView world)
+    public int Load(IWorldCombatView combat)
     {
-        world.Growth.CopyEquippedSkillSlots(_equipped);
+        combat.Growth.CopyEquippedSkillSlots(_equipped);
         this.Count = 0;
         for (int i = 0; i < _equipped.Length; i++)
         {
-            if (IsShown(world, _equipped[i]))
+            if (IsShown(combat, _equipped[i]))
             {
                 _slots[this.Count] = i;
                 _skills[this.Count] = _equipped[i];
@@ -42,13 +42,13 @@ internal sealed class SkillBarSlots
         return this.Count;
     }
 
-    public static int CountShown(IWorldCombatView world, Span<ushort> buffer)
+    public static int CountShown(IWorldCombatView combat, Span<ushort> buffer)
     {
-        world.Growth.CopyEquippedSkillSlots(buffer);
+        combat.Growth.CopyEquippedSkillSlots(buffer);
         int count = 0;
         for (int i = 0; i < buffer.Length && i < HudBarLayout.SkillBarSlotCount; i++)
         {
-            if (IsShown(world, buffer[i]))
+            if (IsShown(combat, buffer[i]))
             {
                 count++;
             }
@@ -57,6 +57,6 @@ internal sealed class SkillBarSlots
         return count;
     }
 
-    private static bool IsShown(IWorldCombatView world, ushort skillId) =>
-        skillId != 0 && Catalog(world).TryGet(skillId, out _) && world.Growth.GetSkillRank(skillId) > 0;
+    private static bool IsShown(IWorldCombatView combat, ushort skillId) =>
+        skillId != 0 && Catalog(combat).TryGet(skillId, out _) && combat.Growth.GetSkillRank(skillId) > 0;
 }

@@ -19,14 +19,14 @@ internal static class StationScreens
     /// Reads what stands within reach while <paramref name="shown"/> is open. The open forge window reads at the reach it
     /// stays open at, so its own button does not vanish under it.
     /// </summary>
-    public static StationOffer Read(IWorldEconomyView world, StationScreen shown)
+    public static StationOffer Read(IWorldEconomyView economy, StationScreen shown)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(economy);
         float forgeReach = shown == StationScreen.Enhance ? ForgeStayReach : InteractionReach.TalkPx;
         return StationOffer.Serving(
-            world.IsNearForgeStation(forgeReach),
-            world.GetRepairStationTier(RepairVenue.Station) > 0,
-            world.GetRepairStationTier(RepairVenue.Blacksmith) > 0);
+            economy.IsNearForgeStation(forgeReach),
+            economy.GetRepairStationTier(RepairVenue.Station) > 0,
+            economy.GetRepairStationTier(RepairVenue.Blacksmith) > 0);
     }
 
     /// <summary>Gets whether <paramref name="screen"/> is served.</summary>

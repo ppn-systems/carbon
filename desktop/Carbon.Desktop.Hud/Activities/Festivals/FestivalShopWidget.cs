@@ -124,10 +124,10 @@ internal sealed class FestivalShopWidget
         }
     }
 
-    private static int CountHeld(IWorldInventoryView world, uint itemId)
+    private static int CountHeld(IWorldInventoryView inventory, uint itemId)
     {
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
+        inventory.CopyInventorySlots(slots);
         return InventoryContainer.CountItem(slots[..PlayerInventoryLayout.BagLimit], itemId);
     }
 

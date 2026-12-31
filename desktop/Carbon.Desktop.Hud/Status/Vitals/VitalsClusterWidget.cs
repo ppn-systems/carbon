@@ -35,15 +35,15 @@ internal sealed class VitalsClusterWidget
     private readonly NeedTilePainter _tiles = new();
     private float _shake;
 
-    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont captionFont, IWorldCombatView world, float startX, float barsY)
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont captionFont, IWorldCombatView combat, float startX, float barsY)
     {
         VitalsLayout r = VitalsLayout.At(startX, barsY);
-        _tiles.DrawSkin(spriteBatch, skin, captionFont, world, in r);
+        _tiles.DrawSkin(spriteBatch, skin, captionFont, combat, in r);
     }
 
     public void DrawGeometry(
         GeometryBatch batch,
-        IWorldCombatView world,
+        IWorldCombatView combat,
         CombatFeedbackTracker? feedback,
         float startX,
         float barsY,
@@ -54,7 +54,7 @@ internal sealed class VitalsClusterWidget
         VitalsLayout r = VitalsLayout.At(startX, barsY);
 
         // Displayed (eased) fills and ghost trails when the tracker is present; otherwise the true ratios.
-        VitalsRatios raw = VitalsRatios.From(world);
+        VitalsRatios raw = VitalsRatios.From(combat);
         VitalsDisplayState? display = feedback?.Vitals;
 
         float hp = display?.Hp ?? raw.Hp;
@@ -66,7 +66,7 @@ internal sealed class VitalsClusterWidget
         bool low = lowHealth > 0f;
         float rise = LowHealthBeat.Rise(lowHealth);
         ColorRgba rim = !low ? MeterPainter.Rim : s_lowRim with { A = (byte)(RimRest + ((255f - RimRest) * rise)) };
-        MeterPainter.Draw(batch, in health, hp, display is null ? hp : Math.Max(display.HpGhost, hp), ghost, in MeterColors.Health, MeterPainter.NotchShare(world.LocalPlayerMaxHealth), rim);
+        MeterPainter.Draw(batch, in health, hp, display is null ? hp : Math.Max(display.HpGhost, hp), ghost, in MeterColors.Health, MeterPainter.NotchShare(combat.LocalPlayerMaxHealth), rim);
         if (low)
         {
             float fill = MathF.Round(health.Width * Math.Clamp(hp, 0f, 1f));
@@ -76,23 +76,23 @@ internal sealed class VitalsClusterWidget
 
         float mp = display?.Mp ?? raw.Mp;
         RectangleF mana = r.Mp;
-        MeterPainter.Draw(batch, in mana, mp, display?.MpGhost ?? mp, UiPalette.BorderActive, in MeterColors.Mana, MeterPainter.NotchShare(world.LocalPlayerMaxMana), MeterPainter.Rim);
+        MeterPainter.Draw(batch, in mana, mp, display?.MpGhost ?? mp, UiPalette.BorderActive, in MeterColors.Mana, MeterPainter.NotchShare(combat.LocalPlayerMaxMana), MeterPainter.Rim);
 
         float stamina = display?.Stamina ?? raw.Stamina;
         RectangleF staminaRect = r.Stamina;
-        MeterColors staminaColors = world.LocalPlayerStaminaExhausted ? MeterColors.Exhausted : MeterColors.Stamina;
-        MeterPainter.Draw(batch, in staminaRect, stamina, display?.StaminaGhost ?? stamina, UiPalette.BorderActive, in staminaColors, MeterPainter.NotchShare(world.LocalPlayerMaxStamina), MeterPainter.Rim);
-        MeterPainter.DrawStaminaCues(batch, in staminaRect, world.LocalPlayerStaminaExhausted, world.LocalPlayerStaminaFlash);
+        MeterColors staminaColors = combat.LocalPlayerStaminaExhausted ? MeterColors.Exhausted : MeterColors.Stamina;
+        MeterPainter.Draw(batch, in staminaRect, stamina, display?.StaminaGhost ?? stamina, UiPalette.BorderActive, in staminaColors, MeterPainter.NotchShare(combat.LocalPlayerMaxStamina), MeterPainter.Rim);
+        MeterPainter.DrawStaminaCues(batch, in staminaRect, combat.LocalPlayerStaminaExhausted, combat.LocalPlayerStaminaFlash);
 
-        NeedTilePainter.DrawGeometry(batch, world, display, in raw, in r);
-        CosinessBadge.DrawGeometry(batch, world.LocalPlayerCosinessLevel, r.CosinessBadge);
+        NeedTilePainter.DrawGeometry(batch, combat, display, in raw, in r);
+        CosinessBadge.DrawGeometry(batch, combat.LocalPlayerCosinessLevel, r.CosinessBadge);
     }
 
     public void DrawText(
         SpriteBatch spriteBatch,
         BitmapFont font,
         BitmapFont captionFont,
-        IWorldCombatView world,
+        IWorldCombatView combat,
         float startX,
         float barsY)
     {
@@ -103,20 +103,20 @@ internal sealed class VitalsClusterWidget
         health = new RectangleF(health.X + _shake, health.Y, health.Width, health.Height);
 
         Span<char> hpBuffer = stackalloc char[24];
-        ReadOnlySpan<char> hpText = FormatCompactRatio(hpBuffer, (int)MathF.Ceiling(world.LocalPlayerHealth), (int)MathF.Ceiling(world.LocalPlayerMaxHealth));
+        ReadOnlySpan<char> hpText = FormatCompactRatio(hpBuffer, (int)MathF.Ceiling(combat.LocalPlayerHealth), (int)MathF.Ceiling(combat.LocalPlayerMaxHealth));
         UiText.DrawCenteredText(spriteBatch, font, hpText, health, UiPalette.TextPrimary, black, valueScale);
 
         Span<char> mpBuffer = stackalloc char[24];
-        ReadOnlySpan<char> mpText = FormatCompactRatio(mpBuffer, (int)MathF.Floor(world.LocalPlayerMana), (int)MathF.Ceiling(world.LocalPlayerMaxMana));
+        ReadOnlySpan<char> mpText = FormatCompactRatio(mpBuffer, (int)MathF.Floor(combat.LocalPlayerMana), (int)MathF.Ceiling(combat.LocalPlayerMaxMana));
         UiText.DrawCenteredText(spriteBatch, font, mpText, r.Mp, UiPalette.TextPrimary, black, valueScale);
 
         // The stamina bar is too thin for numbers; only the exhausted state is spelled out, centred on it.
-        if (world.LocalPlayerStaminaExhausted)
+        if (combat.LocalPlayerStaminaExhausted)
         {
             UiText.DrawCenteredText(spriteBatch, captionFont, GameText.Get("stamina.exhausted"), r.Stamina, UiPalette.TextPrimary, black, 1f);
         }
 
-        _tiles.DrawText(spriteBatch, captionFont, world, in r);
+        _tiles.DrawText(spriteBatch, captionFont, combat, in r);
     }
 
     internal static ReadOnlySpan<char> FormatCompactRatio(Span<char> buffer, int current, int max)

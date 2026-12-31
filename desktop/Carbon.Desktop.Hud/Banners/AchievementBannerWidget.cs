@@ -84,14 +84,14 @@ internal sealed class AchievementBannerWidget
     }
 
     /// <summary>Advances time and takes the next earned achievement when the banner is free.</summary>
-    public void Step(float frameDt, IAchievementSession? session, bool covered = false)
+    public void Step(float frameDt, IAchievementSession? achievements, bool covered = false)
     {
         // Behind a window the banner waits, and keeps its full time for later.
         float dt = MathF.Max(0f, frameDt);
         _age = covered ? 0f : _age + dt;
         _remaining = !covered ? MathF.Max(0f, _remaining - dt)
             : _remaining > 0f ? ShowSeconds : 0f;
-        if (!this.IsVisible && session is not null && session.TryTakeEarnedAchievement(out string id))
+        if (!this.IsVisible && achievements is not null && achievements.TryTakeEarnedAchievement(out string id))
         {
             this.Show(id);
         }

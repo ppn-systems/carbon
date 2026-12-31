@@ -87,16 +87,16 @@ internal static class PlayerTargetWidget
     public static float HeightOf(int count) => count <= 1 ? CardH : RowRect(count - 2, 0f).Bottom;
 
     /// <summary>Resolves the targeted players still in view, focused first.</summary>
-    /// <param name="world">The world (remote entities).</param>
+    /// <param name="terrain">Who stands on the land.</param>
     /// <param name="targets">Targeted network ids, focused first.</param>
     /// <param name="resolved">Receives the views.</param>
     /// <returns>How many were resolved.</returns>
-    public static int Resolve(IWorldTerrainView world, IReadOnlyList<ulong> targets, Span<RemoteEntityView> resolved)
+    public static int Resolve(IWorldTerrainView terrain, IReadOnlyList<ulong> targets, Span<RemoteEntityView> resolved)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(terrain);
         ArgumentNullException.ThrowIfNull(targets);
         int count = 0;
-        IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
+        IReadOnlyList<RemoteEntityView> remotes = terrain.RemoteEntities;
         for (int t = 0; t < targets.Count && count < resolved.Length; t++)
         {
             for (int i = 0; i < remotes.Count; i++)

@@ -59,7 +59,7 @@ internal static class AuctionFocus
 
     // No Buy without the gold for it, no pager for one page.
     private static void Search(
-        HudFocusTargets targets, IWorldEconomyView world, AuctionContents contents, AuctionViewState view, in AuctionLayout layout)
+        HudFocusTargets targets, IWorldEconomyView economy, AuctionContents contents, AuctionViewState view, in AuctionLayout layout)
     {
         targets.Add(layout.Name);
         targets.Add(layout.Category);
@@ -70,7 +70,7 @@ internal static class AuctionFocus
             targets.Add(layout.Found(i));
         }
 
-        if (!view.Done.StandsOn(AuctionTab.Search) && AuctionPick.Found(contents, view) is { Own: false } found && found.Gold <= world.LocalPlayerGold)
+        if (!view.Done.StandsOn(AuctionTab.Search) && AuctionPick.Found(contents, view) is { Own: false } found && found.Gold <= economy.LocalPlayerGold)
         {
             targets.Add(layout.PaneButton);
         }
@@ -84,7 +84,7 @@ internal static class AuctionFocus
 
     // A press on a bag slot only chooses what to sell, so the slots that hold something take focus.
     private static void Mine(
-        HudFocusTargets targets, IWorldInventoryView world, AuctionContents contents, AuctionViewState view, in AuctionLayout layout)
+        HudFocusTargets targets, IWorldInventoryView inventory, AuctionContents contents, AuctionViewState view, in AuctionLayout layout)
     {
         for (int i = 0; i < contents.Mine.Count && i < AuctionLayout.MineRows; i++)
         {
@@ -92,7 +92,7 @@ internal static class AuctionFocus
         }
 
         Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(bag);
+        inventory.CopyInventorySlots(bag);
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
             if (!bag[i].IsEmpty)

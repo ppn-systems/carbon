@@ -14,11 +14,11 @@ namespace Carbon.Desktop.Hud.Chat.Input;
 internal sealed class ChatSubmission(ChatPanelState state, IChatActions actions)
 {
     /// <summary>Takes the typed line and stops typing, unless the line stays or only switches the channel.</summary>
-    /// <param name="session">Chat session.</param>
+    /// <param name="chat">Chat session.</param>
     /// <param name="diamonds">The player's diamond balance.</param>
-    public void Submit(IChatSession session, long diamonds)
+    public void Submit(IChatSession chat, long diamonds)
     {
-        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(chat);
         string typed = state.InputLine.Take();
         ChatAddress address = state.Address;
         ChatCommand command = ChatCommand.Parse(typed, address.Channel, address.WhisperTarget, address.TypingReplyTarget);
@@ -32,7 +32,7 @@ internal sealed class ChatSubmission(ChatPanelState state, IChatActions actions)
         state.History.Record(command.Kind == ChatCommandKind.Send && command.Channel == ChatChannel.Whisper
             ? $"/w {command.TargetName} {command.Text}"
             : typed);
-        this.CarryOut(session, in command);
+        this.CarryOut(chat, in command);
     }
 
     // A line that cannot go is put back, so nothing typed is lost.
@@ -63,16 +63,16 @@ internal sealed class ChatSubmission(ChatPanelState state, IChatActions actions)
         return false;
     }
 
-    private void CarryOut(IChatSession session, in ChatCommand command)
+    private void CarryOut(IChatSession chat, in ChatCommand command)
     {
         switch (command.Kind)
         {
             case ChatCommandKind.Send:
                 this.UseChannel(in command);
-                _ = session.TrySend(command.Channel, command.TargetName, command.Text);
+                _ = chat.TrySend(command.Channel, command.TargetName, command.Text);
                 break;
             case ChatCommandKind.ServerCommand:
-                _ = session.TrySendCommand(command.Text);
+                _ = chat.TrySendCommand(command.Text);
                 break;
             case ChatCommandKind.SwitchChannel:
                 this.KeepOpenOn(in command);
@@ -80,7 +80,7 @@ internal sealed class ChatSubmission(ChatPanelState state, IChatActions actions)
                 break;
             case ChatCommandKind.Block:
             case ChatCommandKind.Unblock:
-                _ = session.TrySetBlocked(command.TargetName, command.Kind == ChatCommandKind.Block);
+                _ = chat.TrySetBlocked(command.TargetName, command.Kind == ChatCommandKind.Block);
                 break;
             case ChatCommandKind.Friend:
                 actions.RequestFriend(command.TargetName);

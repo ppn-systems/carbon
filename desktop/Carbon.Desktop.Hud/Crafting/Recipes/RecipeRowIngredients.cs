@@ -55,8 +55,8 @@ internal static class RecipeRowIngredients
     }
 
     /// <summary>Gets whether the bag and the storage in reach hold one craft's worth of an ingredient.</summary>
-    public static bool Holds(IWorldInventoryView world, ReadOnlySpan<ItemSlot> bag, in RecipeIngredient ingredient) =>
-        HeldStock.Of(world, bag, ingredient.ItemId).Total >= ingredient.Quantity;
+    public static bool Holds(IWorldInventoryView inventory, ReadOnlySpan<ItemSlot> bag, in RecipeIngredient ingredient) =>
+        HeldStock.Of(inventory, bag, ingredient.ItemId).Total >= ingredient.Quantity;
 
     /// <summary>Draws the ground of each icon, on which a faded one still has its shape.</summary>
     public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in RectangleF row, CraftingRecipe recipe)
@@ -72,7 +72,7 @@ internal static class RecipeRowIngredients
     public static void Draw(
         GeometryBatch batch,
         IVectorArtLibrary? art,
-        IWorldInventoryView world,
+        IWorldInventoryView inventory,
         ReadOnlySpan<ItemSlot> bag,
         in RectangleF row,
         CraftingRecipe recipe,
@@ -93,7 +93,7 @@ internal static class RecipeRowIngredients
             }
 
             RectangleF box = IconRect(in row, recipe, i);
-            byte alpha = Holds(world, bag, in ingredient) ? byte.MaxValue : MissingAlpha;
+            byte alpha = Holds(inventory, bag, in ingredient) ? byte.MaxValue : MissingAlpha;
             InterfaceArt.Gear(batch, icon, new Vector2(box.X + (Side * 0.5f), box.Y + (Side * 0.5f)), Side, 0, default, time, quality, alpha);
         }
     }

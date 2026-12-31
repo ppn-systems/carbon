@@ -47,21 +47,21 @@ public sealed class StatusEffectsElement : HudElementView
     /// Routes a left click to the top-right status strip: an icon opens its details, and any click closes an open panel.
     /// </summary>
     /// <returns>Whether the _strip consumed the click.</returns>
-    public bool TryHandleStatusStripClick(IWorldCombatView world, Vector2 mouseScreenPos, int viewportWidth)
+    public bool TryHandleStatusStripClick(IWorldCombatView combat, Vector2 mouseScreenPos, int viewportWidth)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(combat);
         (mouseScreenPos, viewportWidth) = _surface.ToCanvas(mouseScreenPos, viewportWidth);
         _strip.ShowMinimap = _surface.Settings.Display.ShowMinimap;
-        return _strip.HandleClick(mouseScreenPos, world.LocalStatusEffects, viewportWidth);
+        return _strip.HandleClick(mouseScreenPos, combat.LocalStatusEffects, viewportWidth);
     }
 
     /// <summary>Gets whether <paramref name="mouseScreenPos"/> is over a status icon or the open details panel.</summary>
-    public bool IsOverStatusStrip(IWorldCombatView world, Vector2 mouseScreenPos, int viewportWidth)
+    public bool IsOverStatusStrip(IWorldCombatView combat, Vector2 mouseScreenPos, int viewportWidth)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(combat);
         (mouseScreenPos, viewportWidth) = _surface.ToCanvas(mouseScreenPos, viewportWidth);
         _strip.ShowMinimap = _surface.Settings.Display.ShowMinimap;
-        return _strip.IsOver(mouseScreenPos, world.LocalStatusEffects, viewportWidth);
+        return _strip.IsOver(mouseScreenPos, combat.LocalStatusEffects, viewportWidth);
     }
 
     /// <summary>Gets the window-pixel centre of status icon <paramref name="index"/> (screenshot previews).</summary>

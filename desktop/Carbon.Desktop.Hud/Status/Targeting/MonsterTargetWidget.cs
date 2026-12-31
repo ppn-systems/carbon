@@ -233,7 +233,7 @@ internal sealed class MonsterTargetWidget
     }
 
     // The village a guard or a trader stands in; a monster or anyone else is not said to be of one.
-    private static string? VillageOf(IWorldTerrainView world, in RemoteEntityView target)
+    private static string? VillageOf(IWorldTerrainView terrain, in RemoteEntityView target)
     {
         if (target.Kind != EntityKind.Npc || !NpcCatalog.Embedded.TryGetSpec(target.ArchetypeId, out NpcArchetypeSpec spec) ||
             (spec.Capabilities & (NpcCapabilities.TownGuard | NpcCapabilities.Trader)) == 0)
@@ -241,8 +241,8 @@ internal sealed class MonsterTargetWidget
             return null;
         }
 
-        float size = world.ChunkWorld.TileSize;
-        return VillageLookup.NameAt(world, (int)MathF.Floor(target.Position.X / size), (int)MathF.Floor(target.Position.Y / size));
+        float size = terrain.ChunkWorld.TileSize;
+        return VillageLookup.NameAt(terrain, (int)MathF.Floor(target.Position.X / size), (int)MathF.Floor(target.Position.Y / size));
     }
 
     private ColorRgba RankColor() => _activeTarget.Kind == EntityKind.Monster

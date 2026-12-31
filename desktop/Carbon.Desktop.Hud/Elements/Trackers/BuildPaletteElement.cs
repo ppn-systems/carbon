@@ -62,20 +62,20 @@ public sealed class BuildPaletteElement : HudElementView
     }
 
     /// <summary>Hit-tests and applies clicks inside the Architect Build Palette.</summary>
-    public bool TryHandleBuildPaletteClick(IWorldConstructionView world, Vector2 mousePos, int viewportWidth, int viewportHeight)
+    public bool TryHandleBuildPaletteClick(IWorldConstructionView construction, Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(construction);
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
         return _surface.State.IsVisible && !_surface.State.Windows.HasOpen &&
-            _palette.TryHandleClick(mousePos, world, _surface.State.BuildPalette, viewportWidth, viewportHeight);
+            _palette.TryHandleClick(mousePos, construction, _surface.State.BuildPalette, viewportWidth, viewportHeight);
     }
 
     /// <summary>Turns the palette's page when the wheel is over it.</summary>
-    public bool TryHandleBuildPaletteWheel(IWorldConstructionView world, Vector2 mousePos, int notches, int viewportWidth, int viewportHeight)
+    public bool TryHandleBuildPaletteWheel(IWorldConstructionView construction, Vector2 mousePos, int notches, int viewportWidth, int viewportHeight)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(construction);
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
         return _surface.State.IsVisible && !_surface.State.Windows.HasOpen &&
-            _palette.TryHandleWheel(mousePos, notches, world, _surface.State.BuildPalette, viewportWidth, viewportHeight);
+            _palette.TryHandleWheel(mousePos, notches, construction, _surface.State.BuildPalette, viewportWidth, viewportHeight);
     }
 }

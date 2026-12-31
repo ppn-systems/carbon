@@ -15,10 +15,10 @@ internal static class NearbyVillageSign
     public const float CaptionTiles = 3f;
 
     /// <summary>Finds the nearest sign within <see cref="CaptionTiles"/> of the hero. Allocation-free.</summary>
-    public static bool TryFind(IWorldTerrainView world, out int tileX, out int tileY)
+    public static bool TryFind(IWorldTerrainView terrain, out int tileX, out int tileY)
     {
-        float size = world.ChunkWorld.TileSize;
-        Vector2 hero = world.LocalPlayerInterpolatedPosition / size;
+        float size = terrain.ChunkWorld.TileSize;
+        Vector2 hero = terrain.LocalPlayerInterpolatedPosition / size;
         int heroX = (int)MathF.Floor(hero.X);
         int heroY = (int)MathF.Floor(hero.Y);
         const int Span = (int)CaptionTiles + 1;
@@ -31,7 +31,7 @@ internal static class NearbyVillageSign
             for (int x = heroX - Span; x <= heroX + Span; x++)
             {
                 float away = Vector2.DistanceSquared(hero, new Vector2(x + 0.5f, y + 0.5f));
-                if (away <= best && world.ChunkWorld.Buildings.TryGetStructure(x, y, out StructureTile structure) &&
+                if (away <= best && terrain.ChunkWorld.Buildings.TryGetStructure(x, y, out StructureTile structure) &&
                     structure.Type == StructureKind.VillageSign)
                 {
                     best = away;

@@ -33,7 +33,7 @@ internal sealed class RepairList
     public void DrawSkin(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
-        IWorldInventoryView world,
+        IWorldInventoryView inventory,
         RepairWindowState state,
         ReadOnlySpan<ItemSlot> slots,
         int chosen,
@@ -42,14 +42,14 @@ internal sealed class RepairList
         Vector2? mouse,
         bool pointerDown)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(state);
         UiSurface.DrawCard(spriteBatch, skin, RepairLayout.ListCard(ox, oy));
         for (int i = 0; TryGet(state, i, out ushort slot); i++)
         {
             RectangleF row = RepairLayout.ItemRowRect(ox, oy, i);
-            ItemRow.Draw(spriteBatch, skin, in row, State(world, slots[slot]), mouse is { } m && row.Contains(m), slot == chosen);
-            if (ItemWear.Of(world.Items.Rules, in slots[slot]) is { } wear)
+            ItemRow.Draw(spriteBatch, skin, in row, State(inventory, slots[slot]), mouse is { } m && row.Contains(m), slot == chosen);
+            if (ItemWear.Of(inventory.Items.Rules, in slots[slot]) is { } wear)
             {
                 UiGauge.Draw(spriteBatch, skin, RepairLayout.RowGauge(in row), wear.Share, wear.Color);
             }
@@ -60,7 +60,7 @@ internal sealed class RepairList
 
     public static void DrawGeometry(
         GeometryBatch batch,
-        IWorldInventoryView world,
+        IWorldInventoryView inventory,
         IVectorArtLibrary? art,
         RepairWindowState state,
         ReadOnlySpan<ItemSlot> slots,
@@ -69,12 +69,12 @@ internal sealed class RepairList
         float time,
         GraphicsQuality quality)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(state);
         for (int i = 0; TryGet(state, i, out ushort slot); i++)
         {
             RectangleF row = RepairLayout.ItemRowRect(ox, oy, i);
-            ItemRow.DrawIcon(batch, art, in row, State(world, slots[slot]), time, quality);
+            ItemRow.DrawIcon(batch, art, in row, State(inventory, slots[slot]), time, quality);
         }
     }
 
@@ -83,18 +83,18 @@ internal sealed class RepairList
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
         GameFontSet fonts,
-        IWorldInventoryView world,
+        IWorldInventoryView inventory,
         RepairWindowState state,
         ReadOnlySpan<ItemSlot> slots,
         float ox,
         float oy)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(state);
         for (int i = 0; TryGet(state, i, out ushort slot); i++)
         {
             RectangleF row = RepairLayout.ItemRowRect(ox, oy, i);
-            ItemCell.DrawText(spriteBatch, skin, fonts, ItemRow.CellRect(in row), State(world, slots[slot]));
+            ItemCell.DrawText(spriteBatch, skin, fonts, ItemRow.CellRect(in row), State(inventory, slots[slot]));
         }
     }
 
@@ -102,14 +102,14 @@ internal sealed class RepairList
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
         GameFontSet fonts,
-        IWorldInventoryView world,
+        IWorldInventoryView inventory,
         RepairWindowState state,
         ReadOnlySpan<ItemSlot> slots,
         float ox,
         float oy)
     {
         ArgumentNullException.ThrowIfNull(fonts);
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(state);
         for (int i = 0; TryGet(state, i, out ushort slot); i++)
         {
@@ -119,13 +119,13 @@ internal sealed class RepairList
                 : slot < PlayerInventoryLayout.HotbarCount ? _places[i].Format("repair.tag.slot", new TextArg("slot", slot + 1))
                 : GameText.Get("repair.tag.bag");
             // The effective maximum as the synced repair table quotes it, enhancement included.
-            long max = world.Items.Rules.Repair.TryQuote(in item, 1, RepairVenue.Station, out RepairQuote quote) == RepairError.None
+            long max = inventory.Items.Rules.Repair.TryQuote(in item, 1, RepairVenue.Station, out RepairQuote quote) == RepairError.None
                 ? (long)MathF.Round(quote.MaxDurability)
                 : 0L;
             string second = _seconds[i].Get(
                 (tag, (long)MathF.Round(item.Durability), max, GameText.Current.Version),
                 static k => $"{k.Tag}  {GameText.Numbers.Quantity(k.Durability)}/{GameText.Numbers.Quantity(k.Max)}");
-            ItemRow.DrawText(spriteBatch, skin, fonts, in row, State(world, item), world.Items.GetDisplayName(item.ItemId), second, GaugeRoom, cellText: false);
+            ItemRow.DrawText(spriteBatch, skin, fonts, in row, State(inventory, item), inventory.Items.GetDisplayName(item.ItemId), second, GaugeRoom, cellText: false);
         }
 
         RectangleF count = RepairLayout.ListCount(ox, oy);
@@ -141,8 +141,8 @@ internal sealed class RepairList
     }
 
     // The gauge at the right of the row says how worn it is, so the cell does not say it again.
-    private static ItemCellState State(IWorldInventoryView world, in ItemSlot item) =>
-        ItemCellState.Of(world.Items.Rules, in item) with { Wear = null };
+    private static ItemCellState State(IWorldInventoryView inventory, in ItemSlot item) =>
+        ItemCellState.Of(inventory.Items.Rules, in item) with { Wear = null };
 
     private static bool TryGet(RepairWindowState state, int row, out ushort slot)
     {

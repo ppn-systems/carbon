@@ -64,7 +64,7 @@ internal sealed class MinimapNavigationBanner
     /// <summary>Draws the HUD navigation banner compass &amp; player-orbiting guide arrow regardless of minimap toggle.</summary>
     public static void DrawGeometry(
         GeometryBatch batch,
-        IWorldTerrainView world,
+        IWorldTerrainView terrain,
         WayMarker way,
         int viewportWidth,
         bool showMinimap,
@@ -77,8 +77,8 @@ internal sealed class MinimapNavigationBanner
             return;
         }
 
-        float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
-        Vector2 playerTile = world.LocalPlayerInterpolatedPosition / tileSize;
+        float tileSize = MathF.Max(1f, terrain.ChunkWorld.TileSize);
+        Vector2 playerTile = terrain.LocalPlayerInterpolatedPosition / tileSize;
         Vector2 deltaTiles = new(target.TileX - playerTile.X, target.TileY - playerTile.Y);
         Vector2 dir = deltaTiles.LengthSquared() > 1e-4f ? Vector2.Normalize(deltaTiles) : new Vector2(0f, -1f);
         ColorRgba pinColor = MapPinGlyphs.GetPinColor(target.Icon);
@@ -104,7 +104,7 @@ internal sealed class MinimapNavigationBanner
     public void DrawText(
         SpriteBatch spriteBatch,
         GameFontSet fonts,
-        IWorldTerrainView world,
+        IWorldTerrainView terrain,
         WayMarker way,
         int viewportWidth,
         bool showMinimap,
@@ -120,8 +120,8 @@ internal sealed class MinimapNavigationBanner
         ReadOnlySpan<char> label = target.Label.AsSpan(0, Math.Min(15, target.Label.Length));
         spriteBatch.DrawOutlinedString(fonts.Ui, label, new Vector2(banner.X + 30f, banner.Y + 4f), UiPalette.TextPrimary, outline, 0.78f);
 
-        float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
-        int distTiles = Math.Max(0, (int)MathF.Round(Vector2.Distance(world.LocalPlayerInterpolatedPosition / tileSize, new Vector2(target.TileX, target.TileY))));
+        float tileSize = MathF.Max(1f, terrain.ChunkWorld.TileSize);
+        int distTiles = Math.Max(0, (int)MathF.Round(Vector2.Distance(terrain.LocalPlayerInterpolatedPosition / tileSize, new Vector2(target.TileX, target.TileY))));
         Span<char> distBuf = stackalloc char[48];
         ReadOnlySpan<char> distText = this.DescribeRoute(in target, distTiles, distBuf);
         if (!distText.IsEmpty)

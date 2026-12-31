@@ -145,40 +145,40 @@ internal sealed class StatusEffectStripWidget
     public void Open(ushort effectId) => this.SelectedEffectId = effectId;
 
     /// <summary>Computes hover, panel text and panel size for this frame. Call before the three draw passes.</summary>
-    public void Prepare(IWorldCombatView world, BitmapFont font, Vector2? mouse, int viewportWidth)
+    public void Prepare(IWorldCombatView combat, BitmapFont font, Vector2? mouse, int viewportWidth)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(combat);
         ArgumentNullException.ThrowIfNull(font);
         if (_suppressed)
         {
             return;
         }
 
-        IReadOnlyList<LocalStatusEffect> effects = world.LocalStatusEffects;
+        IReadOnlyList<LocalStatusEffect> effects = combat.LocalStatusEffects;
         _count = Math.Min(effects.Count, Math.Min(MaxIcons, StatusEffectStripLayout.Capacity(viewportWidth)));
         this.Rows = StatusEffectStripLayout.Rows(_count, viewportWidth);
         _hovered = mouse is Vector2 m ? StatusEffectStripLayout.HitTest(m, _count, viewportWidth, this.ShowMinimap, this.ColumnInset) : -1;
         _details.Clear();
-        this.PrepareTooltip(world, font, effects, viewportWidth);
+        this.PrepareTooltip(combat, font, effects, viewportWidth);
         if (!this.IsPanelOpen)
         {
             return;
         }
 
         int selected = this.IndexOf(effects, this.SelectedEffectId);
-        if (selected < 0 || !world.StatusEffectDefinitions.TryGet(this.SelectedEffectId, out StatusEffectDefinition def))
+        if (selected < 0 || !combat.StatusEffectDefinitions.TryGet(this.SelectedEffectId, out StatusEffectDefinition def))
         {
             this.SelectedEffectId = 0; // The effect ended (or is unknown): the panel closes with it.
             return;
         }
 
-        _details.Prepare(world, font, def, effects[selected], viewportWidth, this.ShowMinimap, this.ColumnInset);
+        _details.Prepare(combat, font, def, effects[selected], viewportWidth, this.ShowMinimap, this.ColumnInset);
     }
 
-    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldCombatView world, int viewportWidth)
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldCombatView combat, int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(skin);
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(combat);
         if (_count > 0)
         {
             RectangleF strip = StatusEffectStripLayout.Plate(_count, viewportWidth, this.ShowMinimap, this.ColumnInset);
@@ -195,12 +195,12 @@ internal sealed class StatusEffectStripWidget
         }
     }
 
-    public void DrawGeometry(GeometryBatch batch, IWorldCombatView world, IVectorArtLibrary? art, int viewportWidth)
+    public void DrawGeometry(GeometryBatch batch, IWorldCombatView combat, IVectorArtLibrary? art, int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(batch);
-        ArgumentNullException.ThrowIfNull(world);
-        IReadOnlyList<LocalStatusEffect> effects = world.LocalStatusEffects;
-        StatusEffectCatalog catalog = world.StatusEffectDefinitions;
+        ArgumentNullException.ThrowIfNull(combat);
+        IReadOnlyList<LocalStatusEffect> effects = combat.LocalStatusEffects;
+        StatusEffectCatalog catalog = combat.StatusEffectDefinitions;
         int count = Math.Min(_count, effects.Count);
         for (int i = 0; i < count; i++)
         {
@@ -211,15 +211,15 @@ internal sealed class StatusEffectStripWidget
 
     }
 
-    public void DrawText(SpriteBatch spriteBatch, GameFontSet fonts, IWorldCombatView world, int viewportWidth)
+    public void DrawText(SpriteBatch spriteBatch, GameFontSet fonts, IWorldCombatView combat, int viewportWidth)
     {
         ArgumentNullException.ThrowIfNull(fonts);
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(combat);
         BitmapFont numericFont = fonts.Numeric;
         BitmapFont uiFont = fonts.Ui;
         BitmapFont captionFont = fonts.NumericCaption;
-        IReadOnlyList<LocalStatusEffect> effects = world.LocalStatusEffects;
-        StatusEffectCatalog catalog = world.StatusEffectDefinitions;
+        IReadOnlyList<LocalStatusEffect> effects = combat.LocalStatusEffects;
+        StatusEffectCatalog catalog = combat.StatusEffectDefinitions;
         ColorRgba outline = UiPalette.TextOutline;
         int count = Math.Min(_count, effects.Count);
         for (int i = 0; i < count; i++)
@@ -260,11 +260,11 @@ internal sealed class StatusEffectStripWidget
     /// Lays out the hover tooltip in a backed box to the left of the strip (see
     /// <see cref="StatusEffectStripLayout.Tooltip"/>).
     /// </summary>
-    private void PrepareTooltip(IWorldCombatView world, BitmapFont font, IReadOnlyList<LocalStatusEffect> effects, int viewportWidth)
+    private void PrepareTooltip(IWorldCombatView combat, BitmapFont font, IReadOnlyList<LocalStatusEffect> effects, int viewportWidth)
     {
         _tooltipText = null;
         if (_hovered < 0 || _hovered >= effects.Count || this.IsPanelOpen ||
-            !world.StatusEffectDefinitions.TryGet(effects[_hovered].EffectId, out StatusEffectDefinition def))
+            !combat.StatusEffectDefinitions.TryGet(effects[_hovered].EffectId, out StatusEffectDefinition def))
         {
             return;
         }

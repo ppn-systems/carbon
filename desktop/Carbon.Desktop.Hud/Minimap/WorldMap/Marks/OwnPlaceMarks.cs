@@ -61,12 +61,12 @@ internal static class OwnPlaceMarks
     }
 
     // Ground the server has told of that no longer holds it: the list is older than the world.
-    private static bool IsGone(IWorldTerrainView world, int tileX, int tileY, StructureKind kind)
+    private static bool IsGone(IWorldTerrainView terrain, int tileX, int tileY, StructureKind kind)
     {
         int chunkX = Chunk2D.ToChunkCoord(tileX);
         int chunkY = Chunk2D.ToChunkCoord(tileY);
-        return world.ChunkWorld.Told.Has(chunkX, chunkY) &&
-            world.ChunkWorld.Chunks.TryGet(chunkX, chunkY, out _) &&
-            !(world.ChunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) && structure.Type == kind);
+        return terrain.ChunkWorld.Told.Has(chunkX, chunkY) &&
+            terrain.ChunkWorld.Chunks.TryGet(chunkX, chunkY, out _) &&
+            !(terrain.ChunkWorld.Buildings.TryGetStructure(tileX, tileY, out StructureTile structure) && structure.Type == kind);
     }
 }

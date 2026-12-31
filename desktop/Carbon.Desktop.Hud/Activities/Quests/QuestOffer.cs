@@ -58,16 +58,16 @@ internal static class QuestOffer
     }
 
     /// <summary>The archetype of the character the player talks to, or 0 when the book was opened with its key.</summary>
-    public static int SpeakerOf(IWorldTerrainView world, ulong npcNetworkId)
+    public static int SpeakerOf(IWorldTerrainView terrain, ulong npcNetworkId)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(terrain);
         if (npcNetworkId == 0UL)
         {
             return 0;
         }
 
         // Indexed: enumerating the interface would allocate an enumerator on every frame.
-        IReadOnlyList<RemoteEntityView> entities = world.RemoteEntities;
+        IReadOnlyList<RemoteEntityView> entities = terrain.RemoteEntities;
         for (int i = 0; i < entities.Count; i++)
         {
             RemoteEntityView entity = entities[i];

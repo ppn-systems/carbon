@@ -31,16 +31,16 @@ internal sealed class DamageVignetteWidget
 
     /// <summary>Gets the edge tint and its peak alpha for this frame (alpha 0 = nothing to draw).</summary>
     internal static (ColorRgba Color, float Alpha) Resolve(
-        IWorldCombatView world, float animTime, float lowHealth = 0f)
+        IWorldCombatView combat, float animTime, float lowHealth = 0f)
     {
-        ArgumentNullException.ThrowIfNull(world);
-        float hit = Math.Clamp(world.Pose.VignetteTimer / IHeroPose.HitVignetteFadeSeconds, 0f, 1f);
+        ArgumentNullException.ThrowIfNull(combat);
+        float hit = Math.Clamp(combat.Pose.VignetteTimer / IHeroPose.HitVignetteFadeSeconds, 0f, 1f);
         if (hit > 0f)
         {
             return (s_hit, 150f * hit);
         }
 
-        (bool poisoned, bool slowed, float view) = ActiveFlags(world.StatusEffectDefinitions, world.LocalStatusEffects);
+        (bool poisoned, bool slowed, float view) = ActiveFlags(combat.StatusEffectDefinitions, combat.LocalStatusEffects);
         if (view < 1f)
         {
             // The server already shrank the view (AoI); the dark edge tells the player why monsters vanished.
@@ -73,10 +73,10 @@ internal sealed class DamageVignetteWidget
 
     /// <summary>Draws the edge; <paramref name="lowHealth"/> is the alpha of the low-health warning, 0 for none.</summary>
     public void DrawGeometry(
-        GeometryBatch batch, IWorldCombatView world, int viewportWidth, int viewportHeight, float animTime, float lowHealth)
+        GeometryBatch batch, IWorldCombatView combat, int viewportWidth, int viewportHeight, float animTime, float lowHealth)
     {
         ArgumentNullException.ThrowIfNull(batch);
-        (ColorRgba Color, float Alpha) tint = Resolve(world, animTime, lowHealth);
+        (ColorRgba Color, float Alpha) tint = Resolve(combat, animTime, lowHealth);
         if (tint.Alpha <= 0.5f && lowHealth <= 0f)
         {
             return;

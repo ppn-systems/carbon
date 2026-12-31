@@ -68,7 +68,7 @@ internal sealed class WorldMapStatusPainter
     public void DrawText(
         SpriteBatch spriteBatch,
         GameFontSet fonts,
-        IWorldTerrainView world,
+        IWorldTerrainView terrain,
         ExploredChunks chunks,
         WorldMapUiState state,
         in WorldMapLayout layout,
@@ -83,7 +83,7 @@ internal sealed class WorldMapStatusPainter
         bool under = plot.Contains(mouse, 2f);
         if (under)
         {
-            string readout = this.Readout(world, chunks, view.ScreenToTile(mouse), out _);
+            string readout = this.Readout(terrain, chunks, view.ScreenToTile(mouse), out _);
             UiText.DrawTruncatedOutlinedString(
                 spriteBatch, fonts.Ui, readout, at, room, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
         }
@@ -105,13 +105,13 @@ internal sealed class WorldMapStatusPainter
     private CachedText ScaleText(int tiles) => _scaleTexts[BitOperations.Log2((uint)tiles)] ??= new CachedText();
 
     /// <summary>Names the tile under the cursor: its place, the land there and, on a made world, how wild it is.</summary>
-    internal string Readout(IWorldTerrainView world, ExploredChunks chunks, (float X, float Y) tile, out bool explored)
+    internal string Readout(IWorldTerrainView terrain, ExploredChunks chunks, (float X, float Y) tile, out bool explored)
     {
         int x = (int)MathF.Floor(tile.X);
         int y = (int)MathF.Floor(tile.Y);
         explored = chunks.TryGetBiome(x, y, out BiomeKind biome);
-        bool isProc = world.ChunkWorld.Generator is ProceduralWorldGenerator;
-        byte zone = isProc ? Math.Min(world.GetZoneTier(x, y), (byte)(s_zoneKeys.Length - 1)) : (byte)0;
+        bool isProc = terrain.ChunkWorld.Generator is ProceduralWorldGenerator;
+        byte zone = isProc ? Math.Min(terrain.GetZoneTier(x, y), (byte)(s_zoneKeys.Length - 1)) : (byte)0;
         return _readout.Get(
             (x, y, (byte)biome, zone, explored, isProc, GameText.Current.Version),
             static k =>

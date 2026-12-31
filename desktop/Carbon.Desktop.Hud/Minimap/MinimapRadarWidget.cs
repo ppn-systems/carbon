@@ -98,11 +98,11 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
     public void DrawSkin(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
-        IWorldTerrainView world,
+        IWorldTerrainView terrain,
         IVectorArtLibrary? art,
         int viewportWidth)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(terrain);
         RectangleF map = HudColumnLayout.GetMinimapMapRect(viewportWidth, this.ColumnInset);
         int strips = MinimapDisc.StripCount(in map);
         for (int i = 0; i < strips; i++)
@@ -110,7 +110,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
             skin.DrawFill(spriteBatch, MinimapDisc.Strip(in map, i), s_mapBackground);
         }
 
-        ChunkWorld2D chunkWorld = world.ChunkWorld;
+        ChunkWorld2D chunkWorld = terrain.ChunkWorld;
         if (!ReferenceEquals(chunkWorld, _boundWorld) || !ReferenceEquals(art, _boundArt))
         {
             _cache.Clear();
@@ -118,7 +118,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
             _boundArt = art;
         }
 
-        _view = MinimapView.Create(world.LocalPlayerInterpolatedPosition, chunkWorld.TileSize, _zoomLevel, map);
+        _view = MinimapView.Create(terrain.LocalPlayerInterpolatedPosition, chunkWorld.TileSize, _zoomLevel, map);
         this.EnsureAtlas();
         if (_atlas is null)
         {
@@ -132,7 +132,7 @@ internal sealed class MinimapRadarWidget : IMinimapTextureSink, IDisposable
         float minTy = _view.MinTileY;
         float maxTx = minTx + (_view.RadiusTiles * 2f);
         float maxTy = minTy + (_view.RadiusTiles * 2f);
-        ColorRgba tint = MinimapDaylight.Tint(world.Sky.TimeHour);
+        ColorRgba tint = MinimapDaylight.Tint(terrain.Sky.TimeHour);
         for (int cy = range.MinY; cy <= range.MaxY; cy++)
         {
             for (int cx = range.MinX; cx <= range.MaxX; cx++)

@@ -28,7 +28,7 @@ internal sealed class CreativeCatalogPanel(CreativeCatalogState catalog)
     public CatalogGrid Grid { get; } = new(catalog);
 
     /// <summary>Draws what goes over the window's frame; <see cref="CatalogTabs.DrawInactiveSkin"/> goes under it.</summary>
-    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldInventoryView world, in PlayerModalLayout layout, Vector2? mouse)
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldInventoryView inventory, in PlayerModalLayout layout, Vector2? mouse)
     {
         this.Tabs.DrawActiveSkin(spriteBatch, skin, in layout);
         CatalogDestroySlot.DrawSkin(spriteBatch, skin, in layout, mouse);
@@ -38,17 +38,17 @@ internal sealed class CreativeCatalogPanel(CreativeCatalogState catalog)
         }
 
         this.SearchLine.DrawSkin(spriteBatch, skin, in layout, mouse);
-        this.Grid.DrawSkin(spriteBatch, skin, world, in layout, mouse);
+        this.Grid.DrawSkin(spriteBatch, skin, inventory, in layout, mouse);
     }
 
     public void DrawGeometry(
-        GeometryBatch batch, IWorldInventoryView world, IVectorArtLibrary? art, in PlayerModalLayout layout, float animTime, GraphicsQuality quality)
+        GeometryBatch batch, IWorldInventoryView inventory, IVectorArtLibrary? art, in PlayerModalLayout layout, float animTime, GraphicsQuality quality)
     {
-        this.Tabs.DrawIcons(batch, world, art, in layout, animTime, quality);
+        this.Tabs.DrawIcons(batch, inventory, art, in layout, animTime, quality);
         CatalogDestroySlot.DrawCross(batch, in layout);
         if (!catalog.IsSurvivalTab)
         {
-            this.Grid.DrawIcons(batch, world, art, in layout, animTime, quality);
+            this.Grid.DrawIcons(batch, inventory, art, in layout, animTime, quality);
         }
     }
 
