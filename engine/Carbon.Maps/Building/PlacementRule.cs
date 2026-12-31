@@ -99,7 +99,7 @@ public sealed class PlacementRule
         Footprint footprint = new(worldTileX, worldTileY, width, height);
         foreach ((int x, int y) in footprint)
         {
-            BuildOutcomeCode code = this.ValidateTile(definition, x, y, anchorHeight, width, height, actor, out bool tileReplacement);
+            BuildOutcomeCode code = this.ValidateTile(definition, x, y, anchorHeight, in footprint, actor, out bool tileReplacement);
             if (code != BuildOutcomeCode.Ok)
             {
                 return code;
@@ -162,8 +162,7 @@ public sealed class PlacementRule
         int x,
         int y,
         byte anchorHeight,
-        int width,
-        int height,
+        in Footprint footprint,
         BuildActor? actor,
         out bool tileReplacement)
     {
@@ -195,7 +194,7 @@ public sealed class PlacementRule
             hasFloor = existing.Category == StructureCategory.Floor && !existing.IsDestroyed;
             if (!hasFloor || definition.Category == StructureCategory.Floor)
             {
-                if (width == 1 && height == 1 && existing.Type != definition.Type &&
+                if (footprint.Width == 1 && footprint.Height == 1 && existing.Type != definition.Type &&
                     this.CanReplaceExisting(definition, existing, x, y, actor, out BuildOutcomeCode denyCode))
                 {
                     if (denyCode != BuildOutcomeCode.Ok)

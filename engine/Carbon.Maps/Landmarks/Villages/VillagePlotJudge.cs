@@ -28,8 +28,9 @@ internal static class VillagePlotJudge
     }
 
     // Cheap checks first (radius, square, other buildings, paths), terrain last: every terrain sample is expensive.
-    public static bool IsValid(VillageDraft c, VillageSiteTerrain terrain, in VillagePlot plot, int clearance, int fx, int fy, float streetX, float streetY)
+    public static bool IsValid(VillageDraft c, VillageSiteTerrain terrain, in VillageCandidate candidate, int clearance)
     {
+        (VillagePlot plot, int fx, int fy, float streetX, float streetY, _, _) = candidate;
         int minX = plot.OriginX;
         int minY = plot.OriginY;
         int maxX = minX + plot.Width - 1;

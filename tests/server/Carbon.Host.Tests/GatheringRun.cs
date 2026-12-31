@@ -137,7 +137,7 @@ internal sealed partial class GatheringRun
     {
         Vector2 at = Centre(x, y);
         this.World.Chunks.Chunks.GetOrCreate(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y)).Props.Add(
-            MapProp.Create(kind, Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), at.X, at.Y, 10f, isSolid: false, 0u, 0u));
+            MapProp.Create(kind, new PropSite((Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y)), at), 10f, isSolid: false, default));
         if (stage != TreeGrowthStage.Mature)
         {
             PropRegrowthRules rules = RegrowthWorldFixture.Rules();

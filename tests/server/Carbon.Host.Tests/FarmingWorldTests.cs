@@ -118,8 +118,9 @@ public sealed partial class FarmingWorldTests
         open.Clock.Advance(TimeSpan.FromSeconds(open.Weather.PeriodSeconds / 2));
         open.Grown(x, y).Should().Be(open.Weather.PeriodSeconds / 2);
 
-        CropGrowth.GrownAt(0, 0, 0, 600, 1200, roofed: true, 300, _ => true).Should().Be(0);
-        CropGrowth.GrownAt(0, 0, 0, 600, 1200, roofed: false, 300, _ => true).Should().Be(600);
+        GrowthConditions rainy = new(Rules: null!, RainPeriodSeconds: 300, RainsIn: _ => true, Now: 600);
+        CropGrowth.GrownAt(grown: 0, settled: 0, wateredUntil: 0, growSeconds: 1200, roofed: true, in rainy).Should().Be(0);
+        CropGrowth.GrownAt(grown: 0, settled: 0, wateredUntil: 0, growSeconds: 1200, roofed: false, in rainy).Should().Be(600);
     }
 
     [Fact]

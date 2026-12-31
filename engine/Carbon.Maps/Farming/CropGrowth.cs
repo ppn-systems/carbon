@@ -8,27 +8,18 @@ namespace Carbon.Maps.Farming;
 public static class CropGrowth
 {
     /// <summary>
-    /// Gets the seconds of growth at <paramref name="now"/>, at most <paramref name="growSeconds"/>. The soil is wet while
+    /// Gets the seconds of growth at the time <paramref name="conditions"/> asks about, at most <paramref name="growSeconds"/>. The soil is wet while
     /// watered and, under the open sky, while it rains. Times are UTC unix seconds.
     /// </summary>
     /// <param name="grown">Growth already counted at <paramref name="settled"/>.</param>
     /// <param name="settled">When <paramref name="grown"/> was counted.</param>
     /// <param name="wateredUntil">When the last watering dries.</param>
-    /// <param name="now">The time asked for.</param>
     /// <param name="growSeconds">Growth that makes the crop ripe.</param>
     /// <param name="roofed">Whether a roof keeps rain off.</param>
-    /// <param name="periodSeconds">Length of a weather period, or <c>0</c> where it never rains.</param>
-    /// <param name="rainsIn">Whether it rains in a weather period (time divided by its length).</param>
-    public static long GrownAt(
-        long grown,
-        long settled,
-        long wateredUntil,
-        long now,
-        long growSeconds,
-        bool roofed,
-        long periodSeconds,
-        Func<long, bool>? rainsIn)
+    /// <param name="conditions">The time asked about and the rain until then.</param>
+    public static long GrownAt(long grown, long settled, long wateredUntil, long growSeconds, bool roofed, in GrowthConditions conditions)
     {
+        (_, long periodSeconds, Func<long, bool>? rainsIn, long now) = conditions;
         if (grown >= growSeconds || now <= settled)
         {
             return Math.Min(grown, growSeconds);

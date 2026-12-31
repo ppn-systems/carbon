@@ -17,9 +17,9 @@ internal static class MotherlodeSelector
     private const int Room = 2;
 
     public static bool TrySelect(
-        ulong pocketSeed, CavernLayout layout, CavernFloor floor, in CaveEntranceSite site, MineCatalog mines,
-        CavernWays ways, out (int X, int Y) tile, out MapPropKind ore)
+        ulong pocketSeed, in CarvedPocket pocket, MineCatalog mines, CavernWays ways, out (int X, int Y) tile, out MapPropKind ore)
     {
+        (CaveEntranceSite site, CavernFloor floor, CavernLayout layout) = pocket;
         tile = default;
         ore = mines[mines.KindOf(site.SurfaceBiome)].OresAt(site.ZoneTier).Motherlode;
         if (ore == MapPropKind.None ||

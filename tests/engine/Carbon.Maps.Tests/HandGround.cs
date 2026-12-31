@@ -93,7 +93,7 @@ internal static class HandGround
     public static ChunkWorld2D Prop(this ChunkWorld2D world, MapPropKind kind, int x, int y)
     {
         Vector2 centre = Centre(x, y);
-        world.Chunks.GetOrCreate(0, 0).Props.Add(MapProp.Create(kind, x, y, centre.X, centre.Y, 14f, isSolid: true, 0u, 0u, 1f));
+        world.Chunks.GetOrCreate(0, 0).Props.Add(MapProp.Create(kind, new PropSite((x, y), centre), 14f, isSolid: true, default, 1f));
         return world;
     }
 

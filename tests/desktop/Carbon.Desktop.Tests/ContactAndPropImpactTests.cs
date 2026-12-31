@@ -233,7 +233,7 @@ public sealed class ContactAndPropImpactTests
     public void Blow_StillOnItsWay_LeavesThePropAsItWasBeforeIt()
     {
         Scene scene = new();
-        MapProp before = MapProp.Create(MapPropKind.OakTree, 5, 4, 176f, 144f, 14f, true, 0u, 0u);
+        MapProp before = MapProp.Create(MapPropKind.OakTree, new PropSite((5, 4), new Vector2(176f, 144f)), 14f, isSolid: true, default);
         scene.Swing(Swing(ActionAnimationKind.AxeChop, 0f));
         scene.Strike(scene.Tile(1, 0) with { Previous = before });
 
@@ -264,7 +264,7 @@ public sealed class ContactAndPropImpactTests
     public void Tree_OnLow_IsHeardBreakingWithTheAxeNotBeforeIt()
     {
         Scene scene = new() { Low = true };
-        MapProp tree = MapProp.Create(MapPropKind.OakTree, 5, 4, 176f, 144f, 14f, true, 0u, 0u);
+        MapProp tree = MapProp.Create(MapPropKind.OakTree, new PropSite((5, 4), new Vector2(176f, 144f)), 14f, isSolid: true, default);
         scene.Swing(Swing(ActionAnimationKind.AxeChop, 0f));
         scene.Strike(scene.Tile(1, 0) with { IsDestroyed = true, Previous = tree });
 

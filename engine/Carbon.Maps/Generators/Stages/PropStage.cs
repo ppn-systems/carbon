@@ -121,21 +121,17 @@ public sealed class PropStage : IChunkStage
             float foliage = _foliage.Evaluate(s.WorldX * 0.015f, s.WorldY * 0.015f, octaves: 3);
             float minerals = _minerals.Evaluate(s.WorldX * 0.008f, s.WorldY * 0.008f, octaves: 2);
             byte zoneTier = ZoneProgression.GetZoneTier(_seed, s.WorldX, s.WorldY);
-            if (BiomePropResolver.TryResolveProp(
-                s.WorldX,
-                s.WorldY,
-                lx,
-                ly,
-                s.Tile.Biome,
-                s.Tile.Elevation,
-                foliage,
-                minerals,
-                s.IsNearWater,
-                context.TileSize,
-                _seed,
-                keepClear: false,
-                zoneTier,
-                out MapProp prop))
+            PropTile propTile = new(World: (s.WorldX, s.WorldY), Local: (lx, ly));
+            PropGround ground = new()
+            {
+                Biome = s.Tile.Biome,
+                Elevation = s.Tile.Elevation,
+                FoliageDensity = foliage,
+                MineralNoise = minerals,
+                IsNearWater = s.IsNearWater,
+                ZoneTier = zoneTier,
+            };
+            if (BiomePropResolver.TryResolveProp(in propTile, in ground, context.TileSize, _seed, out MapProp prop))
             {
                 chunk.Props.Add(prop);
             }

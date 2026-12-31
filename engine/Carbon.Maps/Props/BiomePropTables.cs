@@ -92,7 +92,8 @@ public static class BiomePropTables
     {
         PropRule rule = TryGetTreeRule(type, out PropRule found) ? found : new PropRule(type, 1f, 24f, true, 0x2D6A4FFF, 0x7C4A26FF);
         Vector2 middle = TileSpace.Middle(worldTileX, worldTileY, tileSize);
-        return MapProp.Create(type, localX, localY, middle.X, middle.Y, rule.Radius, rule.IsSolid, rule.Primary, rule.Secondary);
+        PropColors colors = new(Primary: rule.Primary, Secondary: rule.Secondary);
+        return MapProp.Create(type, new PropSite((localX, localY), middle), rule.Radius, rule.IsSolid, colors);
     }
 
     private static PropRule Ore(MapPropKind type, float roll, float radius, uint a, uint b) => new(type, roll, radius, true, a, b);

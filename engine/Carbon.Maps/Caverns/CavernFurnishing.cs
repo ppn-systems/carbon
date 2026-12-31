@@ -12,25 +12,22 @@ internal static class CavernFurnishing
     public static void Furnish(
         ulong seed,
         ulong pocketSeed,
-        in CaveEntranceSite site,
+        in CarvedPocket pocket,
+        in CavernReservedSpots reserved,
         float tileSize,
-        CavernFloor floor,
-        CavernLayout layout,
-        GrandHallSites? hall,
-        (int X, int Y)[] caches,
-        (int X, int Y)? motherlode,
         MineCatalog mines,
         List<CavernPropEntry> props)
     {
         const int HalfExtent = CavernPocketPlan.HalfExtent;
+        (CaveEntranceSite site, CavernFloor floor, CavernLayout layout) = pocket;
         MineRow row = mines[mines.KindOf(site.SurfaceBiome)];
-        List<(int X, int Y)> clear = [.. caches];
-        if (motherlode is { } mass)
+        List<(int X, int Y)> clear = [.. reserved.Caches];
+        if (reserved.Motherlode is { } mass)
         {
             clear.Add(mass);
         }
 
-        if (hall is GrandHallSites sites)
+        if (reserved.Hall is GrandHallSites sites)
         {
             clear.Add((sites.BossTile.TileX - site.TileX + HalfExtent, sites.BossTile.TileY - site.TileY + HalfExtent));
             clear.Add((sites.ChestTile.TileX - site.TileX + HalfExtent, sites.ChestTile.TileY - site.TileY + HalfExtent));

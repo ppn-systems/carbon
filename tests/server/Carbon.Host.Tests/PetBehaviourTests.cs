@@ -199,7 +199,12 @@ public sealed class PetBehaviourTests
 
     private static void AddOre(PetWorldFixture f, int x, int y) =>
         f.World.Chunks.Chunks.GetOrCreate(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y)).Props.Add(
-            MapProp.Create(MapPropKind.CopperVein, Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y), x * 32f, y * 32f, 12f, false, 0U, 0U));
+            MapProp.Create(
+                MapPropKind.CopperVein,
+                new PropSite((Chunk2D.ToLocalCoord(x), Chunk2D.ToLocalCoord(y)), new Vector2(x * 32f, y * 32f)),
+                12f,
+                isSolid: false,
+                default));
 
     // A sturdy monster that stands still, beside the event boss.
     private static Entity Golem(AuthoritativeWorld world, Vector2 at)

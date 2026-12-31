@@ -41,21 +41,21 @@ public sealed class PropDomainTests
     {
         // Oak Tree located at (100, 100)
         // Trunk collision radius = 8f, Overhead canopy radius = 42f, CanopyOffsetY = -22f
-        MapProp oak = MapProp.Create(
-            type: MapPropKind.OakTree,
-            category: PropCategory.Flora,
-            destructibility: PropDestructibility.Create(100f, 1),
-            localX: 3,
-            localY: 3,
-            worldX: 100f,
-            worldY: 100f,
-            radius: 42f,
-            collisionRadius: 8f,
-            canopyRadius: 42f,
-            canopyOffsetY: -22f,
-            isSolid: true,
-            colorPrimary: 0x166534FF,
-            colorSecondary: 0x78350FFF);
+        MapProp oak = new(
+            Type: MapPropKind.OakTree,
+            Category: PropCategory.Flora,
+            Destructibility: PropDestructibility.Create(100f, 1),
+            LocalTileX: 3,
+            LocalTileY: 3,
+            WorldPositionX: 100f,
+            WorldPositionY: 100f,
+            Radius: 42f,
+            CollisionRadius: 8f,
+            CanopyRadius: 42f,
+            CanopyOffsetY: -22f,
+            IsSolid: true,
+            ColorPrimary: 0x166534FF,
+            ColorSecondary: 0x78350FFF, Scale: 1f);
 
         Assert.True(oak.HasCollision);
         Assert.True(oak.HasCanopy);
@@ -74,21 +74,21 @@ public sealed class PropDomainTests
         Data.Chunk2D chunk = world.Chunks.GetOrCreate(0, 0);
 
         // Place a custom test tree at (200, 200)
-        MapProp testTree = MapProp.Create(
-            type: MapPropKind.OakTree,
-            category: PropCategory.Flora,
-            destructibility: PropDestructibility.Create(100f, 1),
-            localX: 6,
-            localY: 6,
-            worldX: 200f,
-            worldY: 200f,
-            radius: 42f,
-            collisionRadius: 8f,
-            canopyRadius: 42f,
-            canopyOffsetY: -22f,
-            isSolid: true,
-            colorPrimary: 0x166534FF,
-            colorSecondary: 0x78350FFF);
+        MapProp testTree = new(
+            Type: MapPropKind.OakTree,
+            Category: PropCategory.Flora,
+            Destructibility: PropDestructibility.Create(100f, 1),
+            LocalTileX: 6,
+            LocalTileY: 6,
+            WorldPositionX: 200f,
+            WorldPositionY: 200f,
+            Radius: 42f,
+            CollisionRadius: 8f,
+            CanopyRadius: 42f,
+            CanopyOffsetY: -22f,
+            IsSolid: true,
+            ColorPrimary: 0x166534FF,
+            ColorSecondary: 0x78350FFF, Scale: 1f);
         chunk.Props.Add(testTree);
 
         // 1. Entity walking under canopy at (200, 180) -> 20px from trunk (outside collision radius 8 + 7 = 15)
@@ -109,7 +109,12 @@ public sealed class PropDomainTests
     [Fact]
     public void A_cactus_drawn_above_its_origin_lifts_its_collider_with_it()
     {
-        MapProp cactus = MapProp.Create(MapPropKind.Cactus, 3, 3, 100f, 100f, 20f, true, 0x166534FF, 0x78350FFF);
+        MapProp cactus = MapProp.Create(
+            MapPropKind.Cactus,
+            new PropSite((3, 3), new Vector2(100f, 100f)),
+            20f,
+            isSolid: true,
+            new PropColors(Primary: 0x166534FF, Secondary: 0x78350FFF));
 
         Assert.True(cactus.StandsOnOrigin);
         Assert.Equal(new Vector2(100f, 100f - (cactus.CollisionRadius * 0.5f)), cactus.CollisionCenter);
@@ -119,22 +124,22 @@ public sealed class PropDomainTests
     public void MapProp_ComputesGroundFootprintY_ForDepthSorting()
     {
         // Oak Tree at (100, 100) with scale 1.0f
-        MapProp oak = MapProp.Create(
-            type: MapPropKind.OakTree,
-            category: PropCategory.Flora,
-            destructibility: PropDestructibility.Create(100f, 1),
-            localX: 3,
-            localY: 3,
-            worldX: 100f,
-            worldY: 100f,
-            radius: 42f,
-            collisionRadius: 8f,
-            canopyRadius: 42f,
-            canopyOffsetY: -22f,
-            isSolid: true,
-            colorPrimary: 0x166534FF,
-            colorSecondary: 0x78350FFF,
-            scale: 1.0f);
+        MapProp oak = new(
+            Type: MapPropKind.OakTree,
+            Category: PropCategory.Flora,
+            Destructibility: PropDestructibility.Create(100f, 1),
+            LocalTileX: 3,
+            LocalTileY: 3,
+            WorldPositionX: 100f,
+            WorldPositionY: 100f,
+            Radius: 42f,
+            CollisionRadius: 8f,
+            CanopyRadius: 42f,
+            CanopyOffsetY: -22f,
+            IsSolid: true,
+            ColorPrimary: 0x166534FF,
+            ColorSecondary: 0x78350FFF,
+            Scale: 1.0f);
 
         // Ground footprint Y should be worldY + (14f * scale) = 114f
         Assert.Equal(114f, oak.GroundFootprintY);
@@ -148,42 +153,42 @@ public sealed class PropDomainTests
         Assert.True(southPlayerFootY > oak.GroundFootprintY, "South entity must have larger FootY to be rendered in front of trunk");
 
         // Mineral deposit at (50, 50) with radius 16f
-        MapProp ore = MapProp.Create(
-            type: MapPropKind.CopperVein,
-            category: PropCategory.Mineral,
-            destructibility: PropDestructibility.Create(200f, 1),
-            localX: 1,
-            localY: 1,
-            worldX: 50f,
-            worldY: 50f,
-            radius: 16f,
-            collisionRadius: 16f,
-            canopyRadius: 0f,
-            canopyOffsetY: 0f,
-            isSolid: true,
-            colorPrimary: 0xB45309FF,
-            colorSecondary: 0xFDE68AFF,
-            scale: 1.0f);
+        MapProp ore = new(
+            Type: MapPropKind.CopperVein,
+            Category: PropCategory.Mineral,
+            Destructibility: PropDestructibility.Create(200f, 1),
+            LocalTileX: 1,
+            LocalTileY: 1,
+            WorldPositionX: 50f,
+            WorldPositionY: 50f,
+            Radius: 16f,
+            CollisionRadius: 16f,
+            CanopyRadius: 0f,
+            CanopyOffsetY: 0f,
+            IsSolid: true,
+            ColorPrimary: 0xB45309FF,
+            ColorSecondary: 0xFDE68AFF,
+            Scale: 1.0f);
 
         Assert.Equal(66f, ore.GroundFootprintY);
 
         // Birch Tree at (200, 200) with scale 1.0f -> footprint at 200 + 22 = 222f
-        MapProp birch = MapProp.Create(
-            type: MapPropKind.BirchTree,
-            category: PropCategory.Flora,
-            destructibility: PropDestructibility.Create(80f, 1),
-            localX: 6,
-            localY: 6,
-            worldX: 200f,
-            worldY: 200f,
-            radius: 36f,
-            collisionRadius: 8f,
-            canopyRadius: 36f,
-            canopyOffsetY: -22f,
-            isSolid: true,
-            colorPrimary: 0x15803DFF,
-            colorSecondary: 0xE2E8F0FF,
-            scale: 1.0f);
+        MapProp birch = new(
+            Type: MapPropKind.BirchTree,
+            Category: PropCategory.Flora,
+            Destructibility: PropDestructibility.Create(80f, 1),
+            LocalTileX: 6,
+            LocalTileY: 6,
+            WorldPositionX: 200f,
+            WorldPositionY: 200f,
+            Radius: 36f,
+            CollisionRadius: 8f,
+            CanopyRadius: 36f,
+            CanopyOffsetY: -22f,
+            IsSolid: true,
+            ColorPrimary: 0x15803DFF,
+            ColorSecondary: 0xE2E8F0FF,
+            Scale: 1.0f);
 
         Assert.Equal(222f, birch.GroundFootprintY);
     }
@@ -192,22 +197,22 @@ public sealed class PropDomainTests
     public void GroundYSorting_MaintainsCorrectDepthOrderingBetweenEntitiesAndObstacles()
     {
         // Oak Tree at (100, 100) -> GroundFootprintY = 114f
-        MapProp oak = MapProp.Create(
-            type: MapPropKind.OakTree,
-            category: PropCategory.Flora,
-            destructibility: PropDestructibility.Create(100f, 1),
-            localX: 3,
-            localY: 3,
-            worldX: 100f,
-            worldY: 100f,
-            radius: 42f,
-            collisionRadius: 8f,
-            canopyRadius: 42f,
-            canopyOffsetY: -22f,
-            isSolid: true,
-            colorPrimary: 0x166534FF,
-            colorSecondary: 0x78350FFF,
-            scale: 1.0f);
+        MapProp oak = new(
+            Type: MapPropKind.OakTree,
+            Category: PropCategory.Flora,
+            Destructibility: PropDestructibility.Create(100f, 1),
+            LocalTileX: 3,
+            LocalTileY: 3,
+            WorldPositionX: 100f,
+            WorldPositionY: 100f,
+            Radius: 42f,
+            CollisionRadius: 8f,
+            CanopyRadius: 42f,
+            CanopyOffsetY: -22f,
+            IsSolid: true,
+            ColorPrimary: 0x166534FF,
+            ColorSecondary: 0x78350FFF,
+            Scale: 1.0f);
 
         // Simulation items list
         List<(float SortY, string Id)> renderList = new(4);
@@ -247,12 +252,16 @@ public sealed class PropDomainTests
             for (int x = 0; x < 20; x++)
             {
                 if (BiomePropResolver.TryResolveProp(
-                    x, y, x, y,
-                    Biomes.BiomeKind.LushPlains,
-                    elevation: 0.40f,
-                    foliageDensity: 0.25f,
-                    mineralNoise: 0.10f,
-                    isNearWater: false,
+                    new PropTile(World: (x, y), Local: (x, y)),
+                    new PropGround
+                    {
+                        Biome = Biomes.BiomeKind.LushPlains,
+                        Elevation = 0.40f,
+                        FoliageDensity = 0.25f,
+                        MineralNoise = 0.10f,
+                        IsNearWater = false,
+                        ZoneTier = 1,
+                    },
                     tileSize: 32f,
                     seed,
                     out MapProp prop) && prop.IsSolid)
@@ -271,12 +280,16 @@ public sealed class PropDomainTests
             for (int x = 0; x < 20; x++)
             {
                 if (BiomePropResolver.TryResolveProp(
-                    x, y, x, y,
-                    Biomes.BiomeKind.LushPlains,
-                    elevation: 0.40f,
-                    foliageDensity: 0.85f,
-                    mineralNoise: 0.10f,
-                    isNearWater: false,
+                    new PropTile(World: (x, y), Local: (x, y)),
+                    new PropGround
+                    {
+                        Biome = Biomes.BiomeKind.LushPlains,
+                        Elevation = 0.40f,
+                        FoliageDensity = 0.85f,
+                        MineralNoise = 0.10f,
+                        IsNearWater = false,
+                        ZoneTier = 1,
+                    },
                     tileSize: 32f,
                     seed,
                     out MapProp prop) && prop.IsSolid)
@@ -301,12 +314,16 @@ public sealed class PropDomainTests
             for (int x = 0; x < 30; x++)
             {
                 if (BiomePropResolver.TryResolveProp(
-                    x, y, x % 32, y % 32,
-                    Biomes.BiomeKind.RedMesa,
-                    elevation: 0.60f,
-                    foliageDensity: 0.20f,
-                    mineralNoise: 0.30f,
-                    isNearWater: false,
+                    new PropTile(World: (x, y), Local: (x % 32, y % 32)),
+                    new PropGround
+                    {
+                        Biome = Biomes.BiomeKind.RedMesa,
+                        Elevation = 0.60f,
+                        FoliageDensity = 0.20f,
+                        MineralNoise = 0.30f,
+                        IsNearWater = false,
+                        ZoneTier = 1,
+                    },
                     tileSize: 32f,
                     seed,
                     out MapProp prop) && prop.Type is MapPropKind.CopperVein or MapPropKind.IronVein or MapPropKind.EmberiteVein or MapPropKind.GoldVein)
@@ -325,12 +342,16 @@ public sealed class PropDomainTests
             for (int x = 0; x < 10; x++)
             {
                 if (BiomePropResolver.TryResolveProp(
-                    x, y, x, y,
-                    Biomes.BiomeKind.RedMesa,
-                    elevation: 0.60f,
-                    foliageDensity: 0.20f,
-                    mineralNoise: 0.85f,
-                    isNearWater: false,
+                    new PropTile(World: (x, y), Local: (x, y)),
+                    new PropGround
+                    {
+                        Biome = Biomes.BiomeKind.RedMesa,
+                        Elevation = 0.60f,
+                        FoliageDensity = 0.20f,
+                        MineralNoise = 0.85f,
+                        IsNearWater = false,
+                        ZoneTier = 1,
+                    },
                     tileSize: 32f,
                     seed,
                     out MapProp prop) && prop.Type is MapPropKind.CopperVein or MapPropKind.IronVein or MapPropKind.EmberiteVein or MapPropKind.GoldVein)
@@ -353,12 +374,16 @@ public sealed class PropDomainTests
             for (int x = 0; x < 20; x++)
             {
                 if (BiomePropResolver.TryResolveProp(
-                    x, y, x, y,
-                    Biomes.BiomeKind.AncientForest,
-                    elevation: 0.40f,
-                    foliageDensity: 0.90f,
-                    mineralNoise: 0.90f,
-                    isNearWater: true,
+                    new PropTile(World: (x, y), Local: (x, y)),
+                    new PropGround
+                    {
+                        Biome = Biomes.BiomeKind.AncientForest,
+                        Elevation = 0.40f,
+                        FoliageDensity = 0.90f,
+                        MineralNoise = 0.90f,
+                        IsNearWater = true,
+                        ZoneTier = 1,
+                    },
                     tileSize: 32f,
                     seed,
                     out MapProp prop))
@@ -385,14 +410,18 @@ public sealed class PropDomainTests
             for (int x = originX; x < originX + 200; x++)
             {
                 if (BiomePropResolver.TryResolveProp(
-                    x, y, x % 32, y % 32,
-                    biome,
-                    elevation: 0.40f,
-                    foliageDensity: 0.90f,
-                    mineralNoise: 0.90f,
-                    isNearWater: false,
+                    new PropTile(World: (x, y), Local: (x % 32, y % 32)),
+                    new PropGround
+                    {
+                        Biome = biome,
+                        Elevation = 0.40f,
+                        FoliageDensity = 0.90f,
+                        MineralNoise = 0.90f,
+                        IsNearWater = false,
+                        ZoneTier = 1,
+                    },
                     tileSize: 32f,
-                    seed: 7UL,
+                    7UL,
                     out MapProp prop) && prop.Type == type)
                 {
                     placed.Add(prop);

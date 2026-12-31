@@ -41,9 +41,9 @@ internal static class VillageSigns
                 continue;
             }
 
-            if (TryFind(context, terrain, draft, paths, paved, in street, out int x, out int y))
+            if (TryFind(context, terrain, draft, paths, paved, in street, out (int X, int Y) sign))
             {
-                context.AddSign(x, y);
+                context.AddSign(sign.X, sign.Y);
             }
         }
     }
@@ -55,8 +55,7 @@ internal static class VillageSigns
         List<LandmarkPath> paths,
         IReadOnlySet<(int X, int Y)> paved,
         in LandmarkPath street,
-        out int x,
-        out int y)
+        out (int X, int Y) found)
     {
         bool horizontal = MathF.Abs(street.Y1 - street.Y0) < 1e-4f;
         int endX = (int)MathF.Floor(street.X1);
@@ -73,18 +72,18 @@ internal static class VillageSigns
                 for (int turn = 0; turn < 2; turn++)
                 {
                     int sign = turn == 0 ? first : -first;
-                    x = endX + (backX * back) + (horizontal ? 0 : sign * side);
-                    y = endY + (backY * back) + (horizontal ? sign * side : 0);
+                    int x = endX + (backX * back) + (horizontal ? 0 : sign * side);
+                    int y = endY + (backY * back) + (horizontal ? sign * side : 0);
                     if (IsFree(context, terrain, draft, paths, paved, x, y))
                     {
+                        found = (x, y);
                         return true;
                     }
                 }
             }
         }
 
-        x = 0;
-        y = 0;
+        found = default;
         return false;
     }
 

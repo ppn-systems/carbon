@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Numerics;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Data;
@@ -52,7 +53,7 @@ public sealed class BareHandHarvestTests
     [InlineData(MapPropKind.FallenBranch)]
     public void LooseForage_OneBareHandStrike_BreaksItAndDropsItsMaterial(MapPropKind type)
     {
-        MapProp forage = MapProp.Create(type, 0, 0, 16f, 16f, radius: 10f, isSolid: false, 0U, 0U);
+        MapProp forage = MapProp.Create(type, new PropSite((0, 0), new Vector2(16f, 16f)), 10f, isSolid: false, default);
         ToolTargetKind kind = forage.Category == PropCategory.Mineral ? ToolTargetKind.Mineral : ToolTargetKind.Flora;
 
         PropStrikeEvaluation punch = ToolUsagePolicy.EvaluatePropStrike(s_rules, ItemSlot.Empty, kind, forage.Destructibility.HarvestTier);

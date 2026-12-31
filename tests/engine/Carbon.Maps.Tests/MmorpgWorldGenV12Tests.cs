@@ -60,17 +60,18 @@ public sealed class MmorpgWorldGenV12Tests
             for (int x = 0; x < 32; x++)
             {
                 if (BiomePropResolver.TryResolveProp(
-                    x,
-                    y,
-                    x,
-                    y,
-                    BiomeKind.AncientForest,
-                    elevation: 0.52f,
-                    foliageDensity: 0.88f,
-                    mineralNoise: 0.20f,
-                    isNearWater: false,
+                    new PropTile(World: (x, y), Local: (x, y)),
+                    new PropGround
+                    {
+                        Biome = BiomeKind.AncientForest,
+                        Elevation = 0.52f,
+                        FoliageDensity = 0.88f,
+                        MineralNoise = 0.20f,
+                        IsNearWater = false,
+                        ZoneTier = 1,
+                    },
                     tileSize: 32f,
-                    seed: 42UL,
+                    42UL,
                     out MapProp prop))
                 {
                     spawned.Add(prop);
@@ -104,13 +105,31 @@ public sealed class MmorpgWorldGenV12Tests
     [Fact]
     public void Props_EnforceHarvestTiers_IndestructibleShrines_AndTickRespawn()
     {
-        MapProp shrine = MapProp.Create(MapPropKind.AncientShrine, 1, 1, 48f, 48f, 24f, isSolid: true, 0x818CF8FFu, 0x4338CAFFu, 1.2f);
+        MapProp shrine = MapProp.Create(
+            MapPropKind.AncientShrine,
+            new PropSite((1, 1), new Vector2(48f, 48f)),
+            24f,
+            isSolid: true,
+            new PropColors(Primary: 0x818CF8FFu, Secondary: 0x4338CAFFu),
+            1.2f);
         Assert.False(shrine.Destructibility.IsDestructible);
 
-        MapProp gold = MapProp.Create(MapPropKind.GoldVein, 2, 2, 80f, 80f, 20f, isSolid: true, 0xFFD700FFu, 0xB8860BFFu, 1f);
+        MapProp gold = MapProp.Create(
+            MapPropKind.GoldVein,
+            new PropSite((2, 2), new Vector2(80f, 80f)),
+            20f,
+            isSolid: true,
+            new PropColors(Primary: 0xFFD700FFu, Secondary: 0xB8860BFFu),
+            1f);
         Assert.Equal((byte)3, gold.Destructibility.HarvestTier);
 
-        MapProp bush = MapProp.Create(MapPropKind.Bush, 3, 3, 112f, 112f, 14f, isSolid: false, 0x22C55EFFu, 0x15803DFFu, 1f);
+        MapProp bush = MapProp.Create(
+            MapPropKind.Bush,
+            new PropSite((3, 3), new Vector2(112f, 112f)),
+            14f,
+            isSolid: false,
+            new PropColors(Primary: 0x22C55EFFu, Secondary: 0x15803DFFu),
+            1f);
         Assert.Equal((byte)0, bush.Destructibility.HarvestTier);
 
         ChunkWorld2D world = new(new ProceduralWorldGenerator(42UL), tileSize: 32f);

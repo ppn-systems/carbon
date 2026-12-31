@@ -57,13 +57,14 @@ public sealed class PropRegrowth
         ArgumentNullException.ThrowIfNull(rules);
         int respawned = 0;
         ulong retryAt = currentTick + rules.BlockedRetryTicks(tickRate);
+        RegrowthConditions conditions = new(rules, tickRate, isTileBlocked, isTileWatched);
         lock (_gate)
         {
             _deltas.CollectDue(_deltas.Respawns, currentTick, _dueChunks);
             for (int i = 0; i < _dueChunks.Count; i++)
             {
                 ChunkDelta delta = _dueChunks[i];
-                respawned += this.ProcessDeltaRespawns(delta, currentTick, retryAt, rules, tickRate, isTileBlocked, isTileWatched, respawnedProps);
+                respawned += this.ProcessDeltaRespawns(delta, currentTick: currentTick, retryAt: retryAt, in conditions, respawnedProps);
                 delta.Props.ReportEarliest();
             }
 
@@ -80,26 +81,20 @@ public sealed class PropRegrowth
     /// </summary>
     /// <param name="ticks">The ticks that passed.</param>
     /// <param name="currentTick">Current simulation tick.</param>
-    /// <param name="rules">Regrowth rules.</param>
-    /// <param name="tickRate">World ticks per second.</param>
-    /// <param name="isTileBlocked">As in <see cref="ProcessPropRespawns"/>.</param>
-    /// <param name="isTileWatched">As in <see cref="ProcessPropRespawns"/>.</param>
+    /// <param name="conditions">As the parameters of <see cref="ProcessPropRespawns"/>.</param>
     /// <param name="changedProps">Destination for the changed props.</param>
     /// <param name="changedChunks">Destination for the chunks whose waits changed, to be saved.</param>
     public void Pass(
         ulong ticks,
         ulong currentTick,
-        PropRegrowthRules rules,
-        int tickRate,
-        Func<int, int, bool>? isTileBlocked,
-        Func<int, int, int, bool>? isTileWatched,
+        in RegrowthConditions conditions,
         List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)> changedProps,
         List<(int ChunkX, int ChunkY)> changedChunks)
     {
-        ArgumentNullException.ThrowIfNull(rules);
+        ArgumentNullException.ThrowIfNull(conditions.Rules, nameof(conditions));
         ArgumentNullException.ThrowIfNull(changedChunks);
         ulong until = currentTick + ticks;
-        ulong retryAt = until + rules.BlockedRetryTicks(tickRate);
+        ulong retryAt = until + conditions.Rules.BlockedRetryTicks(conditions.TickRate);
         List<int> pending = [];
         lock (_gate)
         {
@@ -121,8 +116,7 @@ public sealed class PropRegrowth
                     {
                         // Each step counts from when it was due, so the next one is not late by the whole night.
                         _ = this.TryProcessSingleRespawn(
-                            delta, resident ? chunk : null, pending[k], delta.ChunkX * Chunk2D.Size, delta.ChunkY * Chunk2D.Size,
-                            due, retryAt, rules, tickRate, isTileBlocked, isTileWatched, changedProps);
+                            delta, resident ? chunk : null, pending[k], currentTick: due, retryAt: retryAt, in conditions, changedProps);
                     }
                 }
 
@@ -136,10 +130,7 @@ public sealed class PropRegrowth
         ChunkDelta delta,
         ulong currentTick,
         ulong retryAt,
-        PropRegrowthRules rules,
-        int tickRate,
-        Func<int, int, bool>? isTileBlocked,
-        Func<int, int, int, bool>? isTileWatched,
+        in RegrowthConditions conditions,
         List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)>? respawnedProps)
     {
         _respawnKeysScratch.Clear();
@@ -149,8 +140,6 @@ public sealed class PropRegrowth
         }
 
         bool resident = _streamer.TryGet(delta.ChunkX, delta.ChunkY, out Chunk2D? chunk) && chunk is not null;
-        int baseTx = delta.ChunkX * Chunk2D.Size;
-        int baseTy = delta.ChunkY * Chunk2D.Size;
         int respawned = 0;
 
         for (int k = 0; k < _respawnKeysScratch.Count; k++)
@@ -159,14 +148,9 @@ public sealed class PropRegrowth
                 delta,
                 resident ? chunk : null,
                 _respawnKeysScratch[k],
-                baseTx,
-                baseTy,
-                currentTick,
-                retryAt,
-                rules,
-                tickRate,
-                isTileBlocked,
-                isTileWatched,
+                currentTick: currentTick,
+                retryAt: retryAt,
+                in conditions,
                 respawnedProps))
             {
                 respawned++;
@@ -180,20 +164,16 @@ public sealed class PropRegrowth
         ChunkDelta delta,
         Chunk2D? chunk,
         int key,
-        int baseTx,
-        int baseTy,
         ulong currentTick,
         ulong retryAt,
-        PropRegrowthRules rules,
-        int tickRate,
-        Func<int, int, bool>? isTileBlocked,
-        Func<int, int, int, bool>? isTileWatched,
+        in RegrowthConditions conditions,
         List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)>? respawnedProps)
     {
         int lx = key & Chunk2D.SizeMask;
         int ly = key >> Chunk2D.SizeBits;
-        int tx = baseTx + lx;
-        int ty = baseTy + ly;
+        int tx = (delta.ChunkX * Chunk2D.Size) + lx;
+        int ty = (delta.ChunkY * Chunk2D.Size) + ly;
+        (PropRegrowthRules rules, int tickRate, Func<int, int, bool>? isTileBlocked, Func<int, int, int, bool>? isTileWatched) = conditions;
         TreeGrowth growth = delta.Props.GrowthAt(key);
         if (_taken.IsTaken(tx, ty) ||
             (isTileBlocked is not null && isTileBlocked(tx, ty)) ||

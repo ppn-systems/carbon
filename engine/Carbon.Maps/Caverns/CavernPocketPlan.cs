@@ -94,14 +94,16 @@ internal sealed class CavernPocketPlan
         CavernWays ways = CavernWays.From(floor, (HalfExtent, HalfExtent + 1));
         (int X, int Y)? lode = null;
         MapPropKind ore = MapPropKind.None;
-        if (MotherlodeSelector.TrySelect(pocketSeed, layout, floor, in site, mines, ways, out (int X, int Y) at, out ore))
+        CarvedPocket pocket = new(site, floor, layout);
+        if (MotherlodeSelector.TrySelect(pocketSeed, in pocket, mines, ways, out (int X, int Y) at, out ore))
         {
             lode = at;
         }
 
         (int X, int Y)[] caches = MinerCacheSites.Select(pocketSeed, layout, floor, in site, hall, lode);
         List<CavernPropEntry> rawProps = new(192);
-        CavernFurnishing.Furnish(seed, pocketSeed, in site, tileSize, floor, layout, hall, caches, lode, mines, rawProps);
+        CavernReservedSpots reserved = new(hall, caches, lode);
+        CavernFurnishing.Furnish(seed: seed, pocketSeed: pocketSeed, in pocket, in reserved, tileSize, mines, rawProps);
         MotherlodeSite? motherlode = null;
         if (lode is (int X, int Y) mass)
         {

@@ -97,7 +97,8 @@ internal sealed class PropFallSheet : IShowcaseSheet
         (MapPropKind kind, TreeGrowthStage stage, _, bool reduceMotion, bool low) = row;
         Vector2 at = s_spot;
         float radius = MapProp.IsTree(kind) ? 16f : 9f;
-        MapProp prop = MapProp.Create(kind, 0, 0, at.X, at.Y - 8f, radius, true, 0u, 0u) with { GrowthStage = stage };
+        PropSite site = new((0, 0), new Vector2(at.X, at.Y - 8f));
+        MapProp prop = MapProp.Create(kind, in site, radius, isSolid: true, default) with { GrowthStage = stage };
         MapProp gone = prop with { Destructibility = prop.Destructibility with { CurrentDurability = 0f, IsDestroyed = true } };
         PropFallKind fall = MapProp.IsTree(kind)
             ? stage == TreeGrowthStage.Young ? PropFallKind.YoungTree : PropFallKind.Tree

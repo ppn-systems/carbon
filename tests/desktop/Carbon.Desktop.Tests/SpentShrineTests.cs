@@ -109,7 +109,13 @@ public sealed class SpentShrineTests
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 2);
         world.Chunks.TryGet(0, 0, out Chunk2D? chunk).Should().BeTrue();
-        chunk!.Props.Add(MapProp.Create(MapPropKind.AncientShrine, Tx, Ty, s_centre.X, s_centre.Y, 24f, isSolid: false, 0x818CF8FFu, 0x4338CAFFu, 1f));
+        chunk!.Props.Add(MapProp.Create(
+            MapPropKind.AncientShrine,
+            new PropSite((Tx, Ty), s_centre),
+            24f,
+            isSolid: false,
+            new PropColors(Primary: 0x818CF8FFu, Secondary: 0x4338CAFFu),
+            1f));
         return world;
     }
 

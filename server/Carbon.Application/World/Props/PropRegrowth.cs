@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using Carbon.Application.World.Core;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
+using Carbon.Maps.Streaming.PropEditing;
 
 namespace Carbon.Application.World.Props;
 
@@ -58,8 +59,8 @@ internal sealed class PropRegrowth
     {
         List<(int ChunkX, int ChunkY)> waited = [];
         _respawned.Clear();
-        _chunkWorld.PropEdits.Regrowth.Pass(
-            ticks, _clock.CurrentTick, _tables.PropRegrowth, _tickRate, _isBlocked, _isWatched, _respawned, waited);
+        RegrowthConditions conditions = new(_tables.PropRegrowth, _tickRate, _isBlocked, _isWatched);
+        _chunkWorld.PropEdits.Regrowth.Pass(ticks, currentTick: _clock.CurrentTick, in conditions, _respawned, waited);
         this.TellRespawned();
 
         // What is left to wait is saved with the chunk.

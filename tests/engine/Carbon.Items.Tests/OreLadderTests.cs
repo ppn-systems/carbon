@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
@@ -139,7 +140,12 @@ public sealed class OreLadderTests
         }
     }
 
-    private static MapProp Vein(MapPropKind type) => MapProp.Create(type, 0, 0, 16f, 16f, 21f, true, 0u, 0u);
+    private static MapProp Vein(MapPropKind type) => MapProp.Create(
+        type,
+        new PropSite((0, 0), new Vector2(16f, 16f)),
+        21f,
+        isSolid: true,
+        default);
 
     private static byte PickaxeTier(string code) => s_rules.Items.TryGet(s_rules.ItemCatalog.ResolveId(code), out ItemArchetype? pick) ? pick.HarvestTier : (byte)0;
 
