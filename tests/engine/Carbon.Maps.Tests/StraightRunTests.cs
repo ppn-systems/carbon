@@ -3,7 +3,6 @@
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Navigation;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;

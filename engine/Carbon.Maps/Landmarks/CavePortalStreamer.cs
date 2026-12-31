@@ -3,10 +3,11 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Maps.Building;
+using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
-namespace Carbon.Maps.Caverns;
+namespace Carbon.Maps.Landmarks;
 
 /// <summary>
 /// Tracks which <see cref="CaveEntranceResolver"/> cells have already materialized their cave portal in a

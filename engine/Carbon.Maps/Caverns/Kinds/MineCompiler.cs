@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 using Carbon.Primitives.Validation;
 
 namespace Carbon.Maps.Caverns.Kinds;

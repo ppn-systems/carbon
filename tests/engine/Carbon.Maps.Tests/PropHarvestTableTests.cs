@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.IO;
+using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using FluentAssertions;
 using Xunit;

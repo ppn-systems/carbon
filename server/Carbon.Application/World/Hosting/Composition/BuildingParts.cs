@@ -10,6 +10,7 @@ using Carbon.Application.World.Core.Spatial;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Maps.Building;
 using Carbon.Maps.Data;
+using Carbon.Maps.Landmarks;
 
 namespace Carbon.Application.World.Hosting.Composition;
 
@@ -20,7 +21,7 @@ internal sealed class BuildingParts
     {
         float tileSize = built.Dependencies.TileSize;
         BuildingGrid buildings = built.Ground.ChunkWorld.Buildings;
-        this.Engine = ConstructionEngine.ForWorld(
+        this.Engine = WorldConstruction.Engine(
             built.Ground.ChunkWorld, built.Dependencies.StructureCatalog, built.Ground.BuildRights.Table, built.Ground.Occupancy.IsLivingEntityOnTile);
 
         ConstructionFeed feed = new(this.Engine, built.Ground.ChunkWorld, built.Ground.Outbound, built.Ground.DirtyChunks.Keys, built.Ground.Area.AppendTileRecipients);

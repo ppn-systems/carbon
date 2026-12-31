@@ -6,7 +6,7 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Props;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Caverns.Motherlodes;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Application.World.Caverns;

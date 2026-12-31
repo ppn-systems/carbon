@@ -77,7 +77,7 @@ public sealed class AreaDependencyTests
         ["Carbon.Data"] = Engine("Carbon.Data"),
         ["Carbon.Economy"] = Engine("Carbon.Economy", generated: Serialization),
         ["Carbon.Items"] = Engine("Carbon.Items", generated: Serialization),
-        ["Carbon.Maps"] = Engine("Carbon.Maps", pairs: true),
+        ["Carbon.Maps"] = Engine("Carbon.Maps"),
         ["Carbon.Physics"] = Engine("Carbon.Physics"),
         ["Carbon.Prediction"] = Engine("Carbon.Prediction"),
         ["Carbon.Primitives"] = Engine("Carbon.Primitives"),
@@ -100,8 +100,8 @@ public sealed class AreaDependencyTests
         IReadOnlyDictionary<string, string> NameTheComposition,
         string? Generated = null);
 
-    // One file's naming of a type that stands in another area.
-    private sealed record Use(string From, string To, string File, string Type);
+    // One file's naming of a type that stands in another area, and whether that type is a generated JSON context.
+    private sealed record Use(string From, string To, string File, string Type, bool IsContext);
 
     public static TheoryData<string> Projects => [.. s_projects.Keys];
 
@@ -190,7 +190,7 @@ public sealed class AreaDependencyTests
         AreaRules rules = Engine("Carbon.Items", generated: Serialization);
         IReadOnlySet<Use> uses = Uses(rules, Named(
         [
-            "namespace Carbon.Items.Serialization; using Carbon.Items.Sets; class SetsJsonContext { Set? Document; }",
+            "namespace Carbon.Items.Serialization; using Carbon.Items.Sets; class SetsJsonContext : System.Text.Json.Serialization.JsonSerializerContext { Set? Document; }",
             "namespace Carbon.Items.Sets; using Carbon.Items.Serialization; class Set { SetsJsonContext? Context; Codec? Other; }",
             "namespace Carbon.Items.Serialization; class Codec { }",
         ]));
@@ -198,11 +198,26 @@ public sealed class AreaDependencyTests
         Assert.Empty(NewPairs(rules, uses, []));
         Assert.Equal(["Codec"], StrangersInTheGeneratedArea(rules, Named(
         [
-            "namespace Carbon.Items.Serialization; class SetsJsonContext { Converter? Used; }",
+            "namespace Carbon.Items.Serialization; class SetsJsonContext : System.Text.Json.Serialization.JsonSerializerContext { Converter? Used; }",
             "namespace Carbon.Items.Serialization; class Converter { }",
             "namespace Carbon.Items.Serialization; class Codec { }",
         ])));
         Assert.Equal(["Codec"], uses.Where(use => IsMoreThanTheContext(rules, use)).Select(use => use.Type));
+    }
+
+    [Fact]
+    public void Rule_WhenAClassIsOnlyNamedLikeAJsonContext_RefusesIt()
+    {
+        AreaRules rules = Engine("Carbon.Items", generated: Serialization);
+        (string File, string Text)[] sources =
+        [.. Named(
+        [
+            "namespace Carbon.Items.Serialization; class SetsJsonContext { }",
+            "namespace Carbon.Items.Sets; using Carbon.Items.Serialization; class Set { SetsJsonContext? Context; }",
+        ])];
+
+        Assert.Equal(["SetsJsonContext"], StrangersInTheGeneratedArea(rules, sources));
+        Assert.Equal(["SetsJsonContext"], Uses(rules, sources).Where(use => IsMoreThanTheContext(rules, use)).Select(use => use.Type));
     }
 
     [Theory]
@@ -218,14 +233,14 @@ public sealed class AreaDependencyTests
         ])));
     }
 
-    private static AreaRules Engine(string project, bool pairs = false, string? shared = null, string? composition = null, string? generated = null) =>
+    private static AreaRules Engine(string project, string? shared = null, string? composition = null, string? generated = null) =>
         new(
             $"engine/{project}",
             project,
             Nest: null,
             Shared: shared,
             Composition: composition,
-            PairList: pairs ? $"{Lists}AreaPairAllowlist.{project["Carbon.".Length..]}.txt" : null,
+            PairList: null,
             NameTheComposition: new Dictionary<string, string>(StringComparer.Ordinal),
             Generated: generated);
 
@@ -239,17 +254,32 @@ public sealed class AreaDependencyTests
             return [];
         }
 
-        List<SyntaxNode> area = [.. sources.Select(source => CSharpSyntaxTree.ParseText(source.Text, path: source.File).GetRoot())
+        CSharpCompilation compilation = Compile(rules, sources);
+        List<SyntaxNode> area = [.. compilation.SyntaxTrees.Select(tree => tree.GetRoot())
             .Where(root => Area(rules, root.DescendantNodes().OfType<BaseNamespaceDeclarationSyntax>().FirstOrDefault()?.Name.ToString()) == rules.Generated)];
         return [.. area.SelectMany(root => root.DescendantNodes().OfType<BaseTypeDeclarationSyntax>()
-                .Where(type => type.Parent is BaseNamespaceDeclarationSyntax && !type.Identifier.ValueText.EndsWith("JsonContext", StringComparison.Ordinal))
+                .Where(type => type.Parent is BaseNamespaceDeclarationSyntax && !IsContext(compilation.GetSemanticModel(type.SyntaxTree).GetDeclaredSymbol(type)))
                 .Where(type => !area.Any(other => other != root && other.DescendantNodes().OfType<SimpleNameSyntax>().Any(name => name.Identifier.ValueText == type.Identifier.ValueText)))
                 .Select(type => type.Identifier.ValueText))
             .Order(StringComparer.Ordinal)];
     }
 
+    // A generated JSON context is known by what it derives from, not by how it is named.
+    private static bool IsContext(INamedTypeSymbol? type)
+    {
+        for (INamedTypeSymbol? parent = type?.BaseType; parent is not null; parent = parent.BaseType)
+        {
+            if (parent.ToDisplayString() == "System.Text.Json.Serialization.JsonSerializerContext")
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static bool IsMoreThanTheContext(AreaRules rules, Use use) =>
-        use.To == rules.Generated && !use.Type.EndsWith("JsonContext", StringComparison.Ordinal);
+        use.To == rules.Generated && !use.IsContext;
 
     private static string Sample(AreaRules rules, string name) => rules.Nest is null ? name : $"{rules.Nest}.{name}";
 
@@ -298,17 +328,22 @@ public sealed class AreaDependencyTests
             .Where(file => file.EndsWith(".cs", StringComparison.Ordinal) && File.Exists(Path.Combine(RepositoryLayout.Root, file)))
             .Select(file => (file[(rules.Source.Length + 1)..], File.ReadAllText(Path.Combine(RepositoryLayout.Root, file))));
 
-    // Which area names a type of which other one, as the compiler reads the names.
-    private static HashSet<Use> Uses(AreaRules rules, IEnumerable<(string File, string Text)> sources)
+    private static CSharpCompilation Compile(AreaRules rules, IEnumerable<(string File, string Text)> sources)
     {
-        List<SyntaxTree> trees = [.. sources.Select(source => CSharpSyntaxTree.ParseText(source.Text, path: source.File))];
         string platform = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
-        CSharpCompilation compilation = CSharpCompilation.Create(
+        return CSharpCompilation.Create(
             "Areas",
-            trees,
+            sources.Select(source => CSharpSyntaxTree.ParseText(source.Text, path: source.File)),
             platform.Split(Path.PathSeparator)
                 .Where(path => Path.GetFileName(path) != rules.Root + ".dll")
                 .Select(path => MetadataReference.CreateFromFile(path)));
+    }
+
+    // Which area names a type of which other one, as the compiler reads the names.
+    private static HashSet<Use> Uses(AreaRules rules, IEnumerable<(string File, string Text)> sources)
+    {
+        CSharpCompilation compilation = Compile(rules, sources);
+        IReadOnlyList<SyntaxTree> trees = [.. compilation.SyntaxTrees];
         HashSet<string> declared = [.. trees.SelectMany(tree => tree.GetRoot().DescendantNodes())
             .Select(node => node switch
             {
@@ -341,7 +376,7 @@ public sealed class AreaDependencyTests
                     string to = Area(rules, type.ContainingNamespace.ToDisplayString());
                     if (from.Length > 0 && to.Length > 0 && from != to)
                     {
-                        _ = uses.Add(new Use(from, to, tree.FilePath, type.Name));
+                        _ = uses.Add(new Use(from, to, tree.FilePath, type.Name, IsContext(type)));
                     }
                 }
             }

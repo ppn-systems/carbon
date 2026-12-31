@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Application.World.Players;
 using Carbon.Economy.Treasure;
 using Carbon.Maps.Data;
+using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Landmarks.Places;
 using Carbon.Maps.Streaming;

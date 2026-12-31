@@ -4,7 +4,6 @@ using System;
 using System.Threading;
 using Carbon.Maps.Landmarks.Balloons;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology.Rivers;

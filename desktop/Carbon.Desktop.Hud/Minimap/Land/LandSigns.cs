@@ -4,7 +4,6 @@ using System;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
-using Carbon.Maps.Hydrology;
 
 namespace Carbon.Desktop.Hud.Minimap.Land;
 

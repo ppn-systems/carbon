@@ -20,7 +20,6 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
-using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
 using Carbon.Progression.Achievements;
 using Carbon.Simulation.ECS;

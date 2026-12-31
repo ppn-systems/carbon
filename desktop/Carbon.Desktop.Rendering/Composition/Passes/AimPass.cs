@@ -72,7 +72,7 @@ internal sealed class AimPass(LoadedArt art)
             return;
         }
 
-        if (chunks.Props.TryPeekPropAt(tileX, tileY, out Maps.Props.MapProp aimed) &&
+        if (chunks.Props.TryPeekPropAt(tileX, tileY, out Maps.Data.MapProp aimed) &&
             !aimed.Destructibility.IsDestroyed &&
             aimed.Destructibility.IsDestructible)
         {

@@ -5,7 +5,6 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Generators.Stages;
-using Carbon.Maps.Landmarks;
 using Carbon.Maps.Props;
 using Xunit;
 

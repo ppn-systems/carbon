@@ -5,7 +5,6 @@ using System.Linq;
 using Carbon.Contracts.Maps.Chunks.S2C;
 using Carbon.Maps.Data;
 using Carbon.Maps.Networking;
-using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;

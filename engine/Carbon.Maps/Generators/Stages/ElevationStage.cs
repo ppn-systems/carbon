@@ -3,6 +3,7 @@
 using System;
 using Carbon.Maps.Hydrology.Rivers;
 using Carbon.Maps.Noise;
+using Carbon.Maps.Topography;
 
 namespace Carbon.Maps.Generators.Stages;
 
@@ -63,7 +64,7 @@ public sealed class ElevationStage : ITileStage, IRoutingTerrain
         float cont = _warp.EvaluateWithCoarse(fx, fy, warpStrength: 0.16f, fullOctaves: 4, coarseOctaves: 2, out float coarseCont);
 
         // Nudge the starter heartland gently toward fertile lowlands without erasing rivers or scenic ridges.
-        float starter = WorldProgression.GetStarterWeight(_seed, worldX, worldY) * 0.55f;
+        float starter = ZoneProgression.GetStarterWeight(_seed, worldX, worldY) * 0.55f;
         cont += (0.46f - cont) * starter;
         coarseCont += (0.46f - coarseCont) * starter;
 

@@ -43,7 +43,7 @@ public sealed class OutpostRuinTests
     {
         (ChunkWorld2D world, OutpostSite site) = Stand();
         (int x, int y, StructureKind kind) = PieceOf(world, site, StructureKind.Campfire);
-        ConstructionEngine engine = ConstructionEngine.ForWorld(world, TestStructures.Shipped, new BuildPermissionTable());
+        ConstructionEngine engine = WorldConstruction.Engine(world, TestStructures.Shipped, new BuildPermissionTable());
         BuildActor actor = new(Player, x + 1, y, 3);
         FakeInventory taken = new();
 
@@ -68,7 +68,7 @@ public sealed class OutpostRuinTests
         (ChunkWorld2D world, OutpostSite site) = Stand();
         (int x, int y, _) = PieceOf(world, site, StructureKind.Campfire);
         OutpostRuin.Release(world, in site);
-        ConstructionEngine engine = ConstructionEngine.ForWorld(world, TestStructures.Shipped, new BuildPermissionTable());
+        ConstructionEngine engine = WorldConstruction.Engine(world, TestStructures.Shipped, new BuildPermissionTable());
         BuildActor actor = new(Player, x + 1, y, 3);
         engine.Upkeep.ApplyDeconstructionWork(actor, x, y, 10_000f, new FakeInventory()).Code.Should().Be(BuildOutcomeCode.Ok);
 
@@ -79,7 +79,7 @@ public sealed class OutpostRuinTests
         Standing(again, site).Should().Be(left, "what nobody touched stands as it did");
 
         again.Buildings.TryGetStructure(x, y, out _).Should().BeFalse("what was taken down is not drawn again");
-        ConstructionEngine later = ConstructionEngine.ForWorld(again, TestStructures.Shipped, new BuildPermissionTable());
+        ConstructionEngine later = WorldConstruction.Engine(again, TestStructures.Shipped, new BuildPermissionTable());
         later.Sites.PlaceBlueprint(actor, x, y, StructureKind.WoodWall, StructureRotation.North).IsSuccess.Should().BeTrue();
     }
 

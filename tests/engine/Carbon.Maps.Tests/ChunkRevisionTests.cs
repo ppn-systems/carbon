@@ -7,7 +7,7 @@ using Carbon.Maps.Building.Defence;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;

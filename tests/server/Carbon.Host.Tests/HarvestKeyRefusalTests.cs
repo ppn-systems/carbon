@@ -10,7 +10,6 @@ using Carbon.Contracts.Common;
 using Carbon.Items.Containers;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;

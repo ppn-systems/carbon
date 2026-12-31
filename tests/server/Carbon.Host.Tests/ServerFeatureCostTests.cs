@@ -74,7 +74,7 @@ public sealed class ServerFeatureCostTests
 
         public PointOfInterestResolver? Landmarks => inner.Landmarks;
 
-        public Carbon.Maps.Caverns.CaveEntranceResolver? Caves => inner.Caves;
+        public Carbon.Maps.Landmarks.CaveEntranceResolver? Caves => inner.Caves;
 
         public Carbon.Contracts.Maps.Building.StructureKind CavePortalKind => inner.CavePortalKind;
 

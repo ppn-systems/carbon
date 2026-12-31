@@ -2,9 +2,10 @@
 
 using System;
 using Carbon.Maps.Caverns;
-using Carbon.Maps.Generators;
+using Carbon.Maps.Data;
+using Carbon.Maps.Landmarks.Places;
 
-namespace Carbon.Maps.Landmarks.Places;
+namespace Carbon.Maps.Generators;
 
 /// <summary>
 /// What the board of an inn says (ADR-212 D5): the nearest village and the nearest cave mouth. It comes from the public

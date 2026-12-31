@@ -5,7 +5,7 @@ using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics.Particles;
 using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

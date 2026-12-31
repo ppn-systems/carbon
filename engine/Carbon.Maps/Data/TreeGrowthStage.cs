@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Maps.Props.Growth;
+namespace Carbon.Maps.Data;
 
 /// <summary>
 /// How far a tree has grown back (ADR-040 D1). A felled tree leaves a stump, which grows back through sapling and young

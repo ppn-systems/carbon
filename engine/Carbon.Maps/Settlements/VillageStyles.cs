@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Maps.Landmarks;
+using Carbon.Maps.Data;
 
 namespace Carbon.Maps.Settlements;
 

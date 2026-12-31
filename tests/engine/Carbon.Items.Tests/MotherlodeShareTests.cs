@@ -3,6 +3,7 @@
 using System;
 using Carbon.Items.Catalog;
 using Carbon.Items.Harvesting;
+using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Testing;
 using FluentAssertions;

@@ -8,7 +8,6 @@ using System.Text.Json;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
-using Carbon.Maps.Props;
 
 namespace Carbon.Maps.Worlds;
 

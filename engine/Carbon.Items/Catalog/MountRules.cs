@@ -5,9 +5,9 @@ using System.Numerics;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
+using Carbon.Maps.Worlds;
 
 namespace Carbon.Items.Catalog;
 
@@ -66,7 +66,7 @@ public static class MountRules
     {
         ArgumentNullException.ThrowIfNull(world);
         return kind != WorldKind.Dungeon &&
-            !string.Equals(generatorKind, WorldGeneratorFactory.WarfieldKind, StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(generatorKind, WorldGeneratorKinds.Warfield, StringComparison.OrdinalIgnoreCase) &&
             world.Water.GetWaterTierAt(position) == WaterDepthTier.Dry;
     }
 }

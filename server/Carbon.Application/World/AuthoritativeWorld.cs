@@ -33,6 +33,7 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
+using Carbon.Maps.Topography;
 using Carbon.Progression.Config;
 using Carbon.Progression.Races;
 using Carbon.Simulation.World;
@@ -201,7 +202,7 @@ public sealed class AuthoritativeWorld
     internal IWorldGenerator Generator => _parts.Generator;
 
     /// <summary>Gets the world's cave entrance resolver when present (shared across overworld and matching cavern zones).</summary>
-    internal Carbon.Maps.Caverns.CaveEntranceResolver? CaveResolver => _parts.Generator.Caves;
+    internal Carbon.Maps.Landmarks.CaveEntranceResolver? CaveResolver => _parts.Generator.Caves;
 
     /// <summary>Gets the simulation, for tests that drive entities directly (kill and respawn guards).</summary>
     internal WorldSimulation Simulation => _parts.Simulation;
@@ -341,7 +342,7 @@ public sealed class AuthoritativeWorld
 
     /// <summary>Computes the progression zone tier at the given world-unit coordinates.</summary>
     public byte GetZoneTier(float positionX, float positionY) =>
-        WorldProgression.GetZoneTier(
+        ZoneProgression.GetZoneTier(
             this.WorldSeed,
             TileSpace.TileOf(positionX, this.TileSize),
             TileSpace.TileOf(positionY, this.TileSize));

@@ -7,7 +7,7 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Networking.Player.Combat;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 using FluentAssertions;
 using Xunit;
 

@@ -6,6 +6,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Catalog.Tools;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Primitives.Random;
 

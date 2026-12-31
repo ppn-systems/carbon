@@ -4,7 +4,7 @@ using System;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Items.Definitions;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Hud.Activities.Quests.Presentation;

@@ -7,7 +7,6 @@ using Carbon.Desktop.Rendering.World.Terrain.Shores.Edges;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
-using Carbon.Maps.Hydrology;
 
 namespace Carbon.Desktop.Rendering.World.Terrain.Shores.Painters;
 

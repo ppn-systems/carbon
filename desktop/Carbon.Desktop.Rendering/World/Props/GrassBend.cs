@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics.Particles;
 using Carbon.Desktop.Rendering.Common.LightingAndWeather;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 
 namespace Carbon.Desktop.Rendering.World.Props;
 

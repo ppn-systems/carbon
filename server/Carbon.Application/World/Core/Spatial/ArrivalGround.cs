@@ -4,6 +4,7 @@ using System;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
+using Carbon.Maps.Landmarks;
 
 namespace Carbon.Application.World.Core.Spatial;
 

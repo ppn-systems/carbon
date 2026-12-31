@@ -12,7 +12,6 @@ using Carbon.Desktop.Networking.World.Chunks;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Props;
-using Carbon.Maps.Props.Growth;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 

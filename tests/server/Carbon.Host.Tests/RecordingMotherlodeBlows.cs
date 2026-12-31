@@ -3,7 +3,7 @@
 using System.Collections.Generic;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Props;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 
 namespace Carbon.Host.Tests;
 

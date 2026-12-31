@@ -17,6 +17,7 @@ using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Settlements;
+using Carbon.Maps.Worlds;
 using FluentAssertions;
 using Xunit;
 
@@ -81,7 +82,7 @@ public sealed class SyncedStructureCatalogTests : IDisposable
             session.Feature<GameConfigSession>().Apply(Catalog(1, ShippedJson()));
 
             IWorldGenerator generator = session.Zone.Generators.CreateZoneGenerator(
-                WorldGeneratorFactory.WarfieldKind,
+                WorldGeneratorKinds.Warfield,
                 1337UL,
                 ProceduralWorldGenerator.DefaultFrequency,
                 WorldGenerationConfig.DefaultTileSize);
@@ -91,8 +92,8 @@ public sealed class SyncedStructureCatalogTests : IDisposable
     }
 
     [Theory]
-    [InlineData(WorldGeneratorFactory.TowerKind)]
-    [InlineData(WorldGeneratorFactory.RiftKind)]
+    [InlineData(WorldGeneratorKinds.Tower)]
+    [InlineData(WorldGeneratorKinds.Rift)]
     public async Task CreateZoneGenerator_Arenas_BuildTheArenaNotTheOverworld(string kind)
     {
         MultiplayerSession session = this.NewSession();

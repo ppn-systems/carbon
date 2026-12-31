@@ -3,7 +3,7 @@
 using Carbon.Economy.Settlements;
 using System.Linq;
 using Carbon.Economy.Trading;
-using Carbon.Maps.Landmarks;
+using Carbon.Maps.Data;
 using Carbon.Maps.Settlements.Buildings;
 using Carbon.Maps.Worlds;
 using Carbon.Progression.Actors;

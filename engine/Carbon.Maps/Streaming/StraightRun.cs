@@ -4,9 +4,8 @@ using System;
 using System.Numerics;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
-using Carbon.Maps.Streaming;
 
-namespace Carbon.Maps.Navigation;
+namespace Carbon.Maps.Streaming;
 
 /// <summary>Whether one can run straight from one point to another on foot.</summary>
 public static class StraightRun

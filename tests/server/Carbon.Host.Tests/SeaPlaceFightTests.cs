@@ -10,6 +10,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Growth;
 using Carbon.Economy;
 using Carbon.Items.Containers;
+using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks.Places;
 using Carbon.Progression.Characters;
 using Carbon.Progression.Config;

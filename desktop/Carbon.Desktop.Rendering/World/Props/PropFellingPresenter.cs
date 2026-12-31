@@ -11,8 +11,7 @@ using Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts;
 using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.VectorArt.Rendering.Props;
 using Carbon.Maps.Building;
-using Carbon.Maps.Props;
-using Carbon.Maps.Props.Growth;
+using Carbon.Maps.Data;
 
 namespace Carbon.Desktop.Rendering.World.Props;
 

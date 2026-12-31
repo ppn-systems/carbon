@@ -10,7 +10,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Generators.Stages;
-using Carbon.Maps.Props;
+using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
 using Xunit;
 
@@ -60,7 +60,7 @@ public sealed class WorldFeatureStageTests
     public void BuildingService_RejectsPlacementOverNonSolidActiveProp_UntilCleared()
     {
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL), 32f, 0.0008f);
-        ConstructionEngine service = ConstructionEngine.ForWorld(world, StructureCatalog.LoadEmbedded(), new BuildPermissionTable());
+        ConstructionEngine service = WorldConstruction.Engine(world, StructureCatalog.LoadEmbedded(), new BuildPermissionTable());
         (int sx, int sy) = world.SpawnTile;
 
         int propX = 0;

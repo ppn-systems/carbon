@@ -6,7 +6,6 @@ using Carbon.Desktop.Rendering.World.Terrain.Baking;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Data;
-using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Benchmarks;

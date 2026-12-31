@@ -1,9 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Maps.Biomes;
 
-namespace Carbon.Maps.Hydrology;
+namespace Carbon.Maps.Biomes;
 
 /// <summary>
 /// Deterministic, server-authoritative rules for wading through shallow water.

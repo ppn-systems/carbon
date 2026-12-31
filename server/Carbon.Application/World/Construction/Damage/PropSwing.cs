@@ -7,6 +7,7 @@ using Carbon.Application.World.Props;
 using Carbon.Items.Catalog.Tools;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Simulation.World;
 

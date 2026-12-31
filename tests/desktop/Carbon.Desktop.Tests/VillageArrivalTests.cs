@@ -3,7 +3,7 @@
 using System;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Status.Villages;
-using Carbon.Maps.Landmarks;
+using Carbon.Maps.Data;
 using Carbon.Testing;
 using Xunit;
 

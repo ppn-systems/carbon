@@ -2,7 +2,6 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Maps.Caverns;
 using Carbon.Maps.Landmarks.Balloons;
 using Carbon.Maps.Landmarks.Outposts;
 using Carbon.Maps.Landmarks.Places;

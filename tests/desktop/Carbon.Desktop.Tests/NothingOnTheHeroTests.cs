@@ -35,7 +35,6 @@ using Carbon.Items.Definitions;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
-using Carbon.Maps.Props;
 using Carbon.Testing;
 using FluentAssertions;
 using Silk.NET.OpenGL;

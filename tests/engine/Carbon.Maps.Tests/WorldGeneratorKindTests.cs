@@ -2,6 +2,7 @@
 
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
+using Carbon.Maps.Worlds;
 using FluentAssertions;
 using Xunit;
 
@@ -10,11 +11,11 @@ namespace Carbon.Maps.Tests;
 public sealed class WorldGeneratorKindTests
 {
     [Theory]
-    [InlineData(WorldGeneratorFactory.SkyhavenKind)]
-    [InlineData(WorldGeneratorFactory.CavernKind)]
-    [InlineData(WorldGeneratorFactory.TowerKind)]
-    [InlineData(WorldGeneratorFactory.RiftKind)]
-    [InlineData(WorldGeneratorFactory.WarfieldKind)]
+    [InlineData(WorldGeneratorKinds.Skyhaven)]
+    [InlineData(WorldGeneratorKinds.Cavern)]
+    [InlineData(WorldGeneratorKinds.Tower)]
+    [InlineData(WorldGeneratorKinds.Rift)]
+    [InlineData(WorldGeneratorKinds.Warfield)]
     [InlineData("WarField")]
     [InlineData("overworld")]
     [InlineData("")]

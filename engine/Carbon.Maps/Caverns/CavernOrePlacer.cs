@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using Carbon.Maps.Caverns.Kinds;
+using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Primitives.Hashing;
 using Carbon.Primitives.Random;

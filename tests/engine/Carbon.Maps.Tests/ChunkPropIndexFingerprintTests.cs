@@ -4,8 +4,6 @@ using System;
 using System.Globalization;
 using System.Text;
 using Carbon.Maps.Data;
-using Carbon.Maps.Props;
-using Carbon.Maps.Props.Growth;
 using Carbon.Primitives.Hashing;
 using Carbon.Primitives.Random;
 using FluentAssertions;

@@ -6,7 +6,7 @@ using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.World.Weathering.Trails;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Maps.Hydrology;
+using Carbon.Maps.Biomes;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World.Weathering;

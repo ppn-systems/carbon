@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Maps.Generators;
+using Carbon.Maps.Worlds;
 
 namespace Carbon.Desktop.Abstractions.World;
 
@@ -10,7 +10,7 @@ public static class ArenaWorlds
 {
     /// <summary>Gets whether <paramref name="worldId"/> is the tower (ADR-095), the rift (ADR-106) or the warfield (ADR-088).</summary>
     public static bool Contains(string? worldId) =>
-        string.Equals(worldId, WorldGeneratorFactory.TowerKind, StringComparison.Ordinal) ||
-        string.Equals(worldId, WorldGeneratorFactory.RiftKind, StringComparison.Ordinal) ||
-        string.Equals(worldId, WorldGeneratorFactory.WarfieldKind, StringComparison.Ordinal);
+        string.Equals(worldId, WorldGeneratorKinds.Tower, StringComparison.Ordinal) ||
+        string.Equals(worldId, WorldGeneratorKinds.Rift, StringComparison.Ordinal) ||
+        string.Equals(worldId, WorldGeneratorKinds.Warfield, StringComparison.Ordinal);
 }

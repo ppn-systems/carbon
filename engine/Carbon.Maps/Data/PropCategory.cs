@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Maps.Props;
+namespace Carbon.Maps.Data;
 
 /// <summary>
 /// Domain category classifying map environmental entities and interactive props.

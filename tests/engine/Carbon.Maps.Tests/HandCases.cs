@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Maps.Tests;

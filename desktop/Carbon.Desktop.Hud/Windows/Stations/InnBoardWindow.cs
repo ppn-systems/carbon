@@ -13,7 +13,6 @@ using Carbon.Desktop.Hud.Minimap.Markers;
 using Carbon.Desktop.Hud.Minimap.Travel;
 using Carbon.Maps.Building;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Landmarks.Places;
 
 namespace Carbon.Desktop.Hud.Windows.Stations;
 

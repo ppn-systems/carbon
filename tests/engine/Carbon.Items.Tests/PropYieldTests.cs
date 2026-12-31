@@ -7,6 +7,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Catalog.Tools;
 using Carbon.Items.Containers;
 using Carbon.Items.Harvesting;
+using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
 using Carbon.Primitives.Random;

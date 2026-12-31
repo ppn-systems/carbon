@@ -3,7 +3,7 @@
 using System;
 using Carbon.Abstractions.World.Snapshots.Entities;
 using Carbon.Application.World;
-using Carbon.Maps.Hydrology;
+using Carbon.Maps.Biomes;
 
 namespace Carbon.Host.Tests;
 

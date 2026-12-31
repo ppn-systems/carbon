@@ -26,7 +26,7 @@ using Carbon.Graphics.Audio.Catalog;
 using Carbon.Graphics.Audio.Decoding;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

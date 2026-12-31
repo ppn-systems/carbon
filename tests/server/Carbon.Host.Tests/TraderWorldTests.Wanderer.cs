@@ -15,6 +15,7 @@ using Carbon.Contracts.Items.Traders;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Economy.Trading;
 using Carbon.Items.Containers;
+using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Settlements;

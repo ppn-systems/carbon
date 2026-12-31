@@ -10,7 +10,7 @@ using Carbon.Desktop.VectorArt.Rendering.Rigs;
 using Carbon.Desktop.VectorArt.Rendering.Shapes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 
 namespace Carbon.Desktop.Menu.Backdrop.Camp;
 

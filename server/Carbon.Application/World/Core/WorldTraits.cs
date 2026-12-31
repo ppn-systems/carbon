@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Contracts.Common.Worlds;
-using Carbon.Maps.Generators;
+using Carbon.Maps.Worlds;
 
 namespace Carbon.Application.World.Core;
 
@@ -22,13 +22,13 @@ internal sealed class WorldTraits(WorldKind kind, string generatorKind)
     public bool IsSafeZone => this.IsTown;
 
     /// <summary>The guild war battlefield.</summary>
-    public bool IsWar => this.Grows(WorldGeneratorFactory.WarfieldKind);
+    public bool IsWar => this.Grows(WorldGeneratorKinds.Warfield);
 
     /// <summary>The challenge tower.</summary>
-    public bool IsTower => this.Grows(WorldGeneratorFactory.TowerKind);
+    public bool IsTower => this.Grows(WorldGeneratorKinds.Tower);
 
     /// <summary>The party rifts.</summary>
-    public bool IsRift => this.Grows(WorldGeneratorFactory.RiftKind);
+    public bool IsRift => this.Grows(WorldGeneratorKinds.Rift);
 
     /// <summary>Caverns, under the ground of another world.</summary>
     public bool IsCavern => GrowsCaverns(this.GeneratorKind);
@@ -41,7 +41,7 @@ internal sealed class WorldTraits(WorldKind kind, string generatorKind)
 
     /// <summary>Whether a terrain generator makes caverns; for a world that is not built yet.</summary>
     public static bool GrowsCaverns(string generatorKind) =>
-        string.Equals(generatorKind, WorldGeneratorFactory.CavernKind, StringComparison.OrdinalIgnoreCase);
+        string.Equals(generatorKind, WorldGeneratorKinds.Cavern, StringComparison.OrdinalIgnoreCase);
 
     private bool Grows(string generator) => string.Equals(this.GeneratorKind, generator, StringComparison.OrdinalIgnoreCase);
 }

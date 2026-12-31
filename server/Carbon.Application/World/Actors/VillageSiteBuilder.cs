@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Maps.Data;
-using Carbon.Maps.Landmarks;
+using Carbon.Maps.Landmarks.Villages;
 using Carbon.Maps.Settlements;
 using Carbon.Maps.Settlements.Buildings;
 using Carbon.Maps.Streaming;

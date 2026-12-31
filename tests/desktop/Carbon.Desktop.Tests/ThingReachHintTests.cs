@@ -10,7 +10,6 @@ using Carbon.Desktop.Tests.Fakes;
 using Carbon.Economy.Vault;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
 using NSubstitute;

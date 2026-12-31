@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Generators;
+using Carbon.Maps.Landmarks;
 using FluentAssertions;
 using Xunit;
 

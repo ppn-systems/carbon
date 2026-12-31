@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Maps.Caverns.Kinds;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 using Carbon.Primitives.Hashing;
 
 namespace Carbon.Maps.Caverns.Motherlodes;

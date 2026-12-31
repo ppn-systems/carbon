@@ -2,8 +2,8 @@
 
 using System.Collections.Generic;
 using System.Linq;
+using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Streaming.Changes;

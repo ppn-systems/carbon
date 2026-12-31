@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Maps.Building;
 using Carbon.Maps.Data;
-using Carbon.Maps.Navigation;
 using Carbon.Maps.Topography;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Separation;

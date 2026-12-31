@@ -7,11 +7,11 @@ using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
-using Carbon.Maps.Streaming;
+using Carbon.Maps.Navigation;
 using Carbon.Maps.Streaming.PropEditing;
 using Carbon.Physics.Obstacles;
 
-namespace Carbon.Maps.Navigation;
+namespace Carbon.Maps.Streaming;
 
 /// <summary>
 /// Spatial navigation grid resolving terrain walkability, pathfinding traversal costs,

@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 using Carbon.Progression.Quests;
 
 namespace Carbon.Desktop.Hud.Activities.Quests.Presentation;

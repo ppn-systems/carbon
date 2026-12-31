@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 
 namespace Carbon.BalanceSim;

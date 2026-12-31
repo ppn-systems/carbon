@@ -5,7 +5,6 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Streaming;
 
 namespace Carbon.Maps.Building;
 
@@ -40,30 +39,6 @@ public sealed class PlacementRule
         _ground = new GroundRule(grid, records, environment);
         _authority = authority;
         _underFloor = new UnderFloorRule(grid, records, catalog, authority);
-    }
-
-    /// <summary>Creates the rule over a streamed world, for who only asks and never builds.</summary>
-    /// <param name="world">The chunk world.</param>
-    /// <param name="catalog">Structure definitions and rules.</param>
-    /// <param name="permissions">Ownership policy.</param>
-    /// <param name="isEntityAt">Optional predicate reporting live entities on a tile.</param>
-    /// <returns>The rule.</returns>
-    public static PlacementRule ForWorld(
-        ChunkWorld2D world,
-        StructureCatalog catalog,
-        IBuildPermissions permissions,
-        Func<int, int, bool>? isEntityAt = null)
-    {
-        ArgumentNullException.ThrowIfNull(world);
-        ArgumentNullException.ThrowIfNull(catalog);
-        ArgumentNullException.ThrowIfNull(permissions);
-        return new PlacementRule(
-            world.Buildings,
-            world.SiteBook,
-            world.Records,
-            catalog,
-            new ChunkConstructionEnvironment(world, isEntityAt),
-            new BuildAuthority(world.Buildings, world.Records, permissions));
     }
 
     /// <summary>Judges a placement without changing anything.</summary>

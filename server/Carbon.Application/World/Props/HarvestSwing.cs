@@ -5,7 +5,7 @@ using Carbon.Application.World.Gear;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Items.Containers;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Application.World.Props;

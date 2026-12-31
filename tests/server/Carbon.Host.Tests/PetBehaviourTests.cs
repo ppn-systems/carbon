@@ -12,7 +12,6 @@ using Carbon.Creatures.Pets;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
 using Carbon.Maps.Data;
-using Carbon.Maps.Props;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using FluentAssertions;

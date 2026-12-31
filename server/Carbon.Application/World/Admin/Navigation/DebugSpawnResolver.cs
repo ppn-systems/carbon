@@ -3,6 +3,7 @@
 using System;
 using Carbon.Abstractions.Configuration;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Settlements;

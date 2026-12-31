@@ -12,7 +12,7 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Harvesting;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Application.World.Construction.Placement;

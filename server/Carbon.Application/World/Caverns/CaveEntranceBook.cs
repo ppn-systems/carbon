@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Maps.Caverns;
+using Carbon.Maps.Landmarks;
 
 namespace Carbon.Application.World.Caverns;
 

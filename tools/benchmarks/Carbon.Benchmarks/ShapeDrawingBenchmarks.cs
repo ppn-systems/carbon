@@ -16,8 +16,7 @@ using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Props;
-using Carbon.Maps.Props.Growth;
+using Carbon.Maps.Data;
 using Carbon.Testing;
 
 namespace Carbon.Benchmarks;

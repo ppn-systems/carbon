@@ -14,6 +14,7 @@ using Carbon.Maps.Noise;
 using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
+using Carbon.Maps.Topography;
 using Carbon.Testing;
 using Xunit;
 
@@ -207,11 +208,11 @@ public sealed class MmorpgWorldGenV12Tests
     [Fact]
     public void WorldProgression_ScalesStarterToEndgameAndPlansActiveLandmarks()
     {
-        Assert.True(WorldProgression.GetStarterWeight(42UL, 0, 0) > 0.90f);
-        Assert.Equal((byte)0, WorldProgression.GetZoneTier(42UL, 0, 0));
-        Assert.Equal((byte)1, WorldProgression.GetZoneTier(42UL, 1000, 0));
-        Assert.Equal((byte)2, WorldProgression.GetZoneTier(42UL, 2000, 0));
-        Assert.Equal((byte)3, WorldProgression.GetZoneTier(42UL, 3600, 3600));
+        Assert.True(ZoneProgression.GetStarterWeight(42UL, 0, 0) > 0.90f);
+        Assert.Equal((byte)0, ZoneProgression.GetZoneTier(42UL, 0, 0));
+        Assert.Equal((byte)1, ZoneProgression.GetZoneTier(42UL, 1000, 0));
+        Assert.Equal((byte)2, ZoneProgression.GetZoneTier(42UL, 2000, 0));
+        Assert.Equal((byte)3, ZoneProgression.GetZoneTier(42UL, 3600, 3600));
 
         for (int i = 0; i < s_expectedPois.Length; i++)
         {

@@ -14,7 +14,7 @@ using Carbon.Application.World.Tower;
 using Carbon.Application.World.War;
 using Carbon.Application.World.War.Arena;
 using Carbon.Application.World.War.Diplomacy;
-using Carbon.Maps.Generators;
+using Carbon.Maps.Worlds;
 using Carbon.Progression.Quests;
 
 namespace Carbon.Application.World;
@@ -119,7 +119,7 @@ internal sealed class WorldArenas : IStoredBests
     }
 
     private static bool IsLasting(AuthoritativeWorld world) =>
-        string.Equals(world.GeneratorKind, WorldGeneratorFactory.SkyhavenKind, StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(world.GeneratorKind, WorldGeneratorKinds.Skyhaven, StringComparison.OrdinalIgnoreCase) ||
         string.Equals(world.GeneratorKind, "procedural", StringComparison.OrdinalIgnoreCase) ||
         world.IsCavern;
 

@@ -14,6 +14,7 @@ using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Building.Beds;
+using Carbon.Maps.Days;
 using Carbon.Maps.Hydrology;
 
 namespace Carbon.Desktop.Gameplay.Interaction;

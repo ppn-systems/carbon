@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using Carbon.Application.World.Core;
 using Carbon.Maps.Data;
-using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Application.World.Props;

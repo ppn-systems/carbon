@@ -6,7 +6,6 @@ using Carbon.Desktop.Hud.Minimap.Exploration;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Caverns.Motherlodes;
 using Carbon.Maps.Data;
-using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Math;
 

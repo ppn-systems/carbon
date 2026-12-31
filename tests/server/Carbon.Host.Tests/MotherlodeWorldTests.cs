@@ -16,8 +16,9 @@ using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Caverns.Motherlodes;
+using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Props;
+using Carbon.Maps.Worlds;
 using Carbon.Simulation.ECS;
 using Carbon.Testing;
 using FluentAssertions;
@@ -102,7 +103,7 @@ public sealed class MotherlodeWorldTests
             {
                 WorldId = "caverns",
                 WorldKind = WorldKind.Dungeon,
-                GeneratorKind = WorldGeneratorFactory.CavernKind,
+                GeneratorKind = WorldGeneratorKinds.Cavern,
                 WorldSeed = Seed,
                 Creatures = Still(),
                 Economy = GameEconomy.Load(ShippedDocuments.With(("treasure.json", ShippedTreasure()))),

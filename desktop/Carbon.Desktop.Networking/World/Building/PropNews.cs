@@ -4,8 +4,6 @@ using System;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Maps.Data;
-using Carbon.Maps.Props;
-using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Desktop.Networking.World.Building;
 

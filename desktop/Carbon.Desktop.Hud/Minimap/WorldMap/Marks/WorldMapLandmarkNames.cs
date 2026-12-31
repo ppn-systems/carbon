@@ -3,6 +3,7 @@
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Minimap.Markers;
 using Carbon.Desktop.Hud.Minimap.Pins;
+using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
 
 namespace Carbon.Desktop.Hud.Minimap.WorldMap.Marks;

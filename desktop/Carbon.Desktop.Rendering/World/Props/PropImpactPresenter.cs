@@ -15,6 +15,7 @@ using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 
 namespace Carbon.Desktop.Rendering.World.Props;

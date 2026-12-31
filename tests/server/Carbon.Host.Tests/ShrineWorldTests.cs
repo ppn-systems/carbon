@@ -15,7 +15,7 @@ using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Maps.Shrines;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Testing;

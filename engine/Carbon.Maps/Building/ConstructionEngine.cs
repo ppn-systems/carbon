@@ -78,22 +78,4 @@ public sealed class ConstructionEngine
 
     /// <summary>Gets the ownership records.</summary>
     public RecordBook Records => _records;
-
-    /// <summary>
-    /// Creates a service over a streamed world, persisting every change into its chunk deltas.
-    /// </summary>
-    /// <param name="world">The chunk world.</param>
-    /// <param name="catalog">Structure definitions and rules.</param>
-    /// <param name="permissions">Ownership policy.</param>
-    /// <param name="isEntityAt">Optional predicate reporting live entities on a tile.</param>
-    /// <returns>The service.</returns>
-    public static ConstructionEngine ForWorld(
-        ChunkWorld2D world,
-        StructureCatalog catalog,
-        IBuildPermissions permissions,
-        Func<int, int, bool>? isEntityAt = null)
-    {
-        ArgumentNullException.ThrowIfNull(world);
-        return new ConstructionEngine(world.Buildings, world.SiteBook, world.Records, catalog, new ChunkConstructionEnvironment(world, isEntityAt), permissions);
-    }
 }

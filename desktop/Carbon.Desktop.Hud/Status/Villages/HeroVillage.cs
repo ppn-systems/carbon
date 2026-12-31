@@ -3,8 +3,8 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Landmarks;
 
 namespace Carbon.Desktop.Hud.Status.Villages;
 

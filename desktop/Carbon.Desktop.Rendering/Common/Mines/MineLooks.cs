@@ -2,7 +2,7 @@
 
 using System.Numerics;
 using Carbon.Maps.Caverns.Kinds;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 
 namespace Carbon.Desktop.Rendering.Common.Mines;
 

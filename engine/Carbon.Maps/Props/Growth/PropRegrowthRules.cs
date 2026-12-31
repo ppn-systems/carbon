@@ -5,6 +5,7 @@ using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using Carbon.Maps.Data;
 using Carbon.Primitives.Time;
 using Carbon.Primitives.Validation;
 

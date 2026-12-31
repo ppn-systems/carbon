@@ -9,7 +9,7 @@ using Carbon.Desktop.Rendering.World.Underground.Motherlode;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Caverns.Motherlodes;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts;

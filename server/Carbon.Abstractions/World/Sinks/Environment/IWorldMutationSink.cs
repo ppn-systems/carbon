@@ -13,7 +13,7 @@ public interface IWorldMutationSink
 {
     /// <summary>
     /// Broadcasts a natural prop state update to connections in range, with its tree growth stage
-    /// (<c>Carbon.Maps.Props.TreeGrowthStage</c>: 0 for every prop that is not a growing tree; ADR-040).
+    /// (<c>Carbon.Maps.Data.TreeGrowthStage</c>: 0 for every prop that is not a growing tree; ADR-040).
     /// </summary>
     void SendPropChanged(ReadOnlySpan<ulong> recipientConnectionIds, int tileX, int tileY, float durability, bool isDestroyed, byte growthStage);
 

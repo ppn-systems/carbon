@@ -21,6 +21,7 @@ using Carbon.Economy;
 using Carbon.Economy.Trading;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Worlds;

@@ -2,9 +2,8 @@
 
 using System;
 using System.Numerics;
-using Carbon.Maps.Props.Growth;
 
-namespace Carbon.Maps.Props;
+namespace Carbon.Maps.Data;
 
 /// <summary>
 /// Unmanaged record struct describing a physical or decorative environmental entity placed within a map chunk.

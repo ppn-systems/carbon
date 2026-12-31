@@ -2,6 +2,7 @@
 
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
+using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using FluentAssertions;
 using Xunit;

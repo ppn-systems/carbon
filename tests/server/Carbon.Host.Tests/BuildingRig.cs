@@ -28,6 +28,7 @@ using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 using Carbon.Testing;
@@ -50,7 +51,7 @@ internal sealed class BuildingRig
         BuildPermissionTable permissions = new();
         this.Outbound = outbound ?? new OutboundTickBuffer();
         this.DirtyChunks = dirtyChunks ?? [];
-        this.Engine = ConstructionEngine.ForWorld(chunks, catalog, permissions, static (_, _) => false);
+        this.Engine = WorldConstruction.Engine(chunks, catalog, permissions, static (_, _) => false);
 
         IWorldClock clock = TestClock.At(100UL);
         loot ??= new GroundLootRig(simulation, tables, new NetworkIds(50_000UL), clock);

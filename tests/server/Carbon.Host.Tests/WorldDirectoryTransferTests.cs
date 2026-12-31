@@ -18,6 +18,7 @@ using Carbon.Contracts.Maps.Chunks.S2C;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
+using Carbon.Maps.Landmarks;
 using Carbon.Maps.Worlds;
 using Carbon.Testing;
 using FluentAssertions;

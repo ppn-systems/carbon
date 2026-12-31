@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Maps.Building.Beds;
+namespace Carbon.Maps.Days;
 
 /// <summary>Where a player is and what carries them as they would rest.</summary>
 /// <param name="GeneratorKind">The terrain generator of the world (ADR-050).</param>

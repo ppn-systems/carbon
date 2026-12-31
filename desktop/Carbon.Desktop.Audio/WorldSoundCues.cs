@@ -8,8 +8,8 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Audio.Tracking;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
-using Carbon.Maps.Props;
 
 namespace Carbon.Desktop.Audio;
 

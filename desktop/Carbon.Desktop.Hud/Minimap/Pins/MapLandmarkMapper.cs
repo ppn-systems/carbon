@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Maps.Building;
-using Carbon.Maps.Landmarks;
+using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks.Places;
 
 namespace Carbon.Desktop.Hud.Minimap.Pins;

@@ -3,7 +3,7 @@
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
 using Carbon.Items.Containers;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 
 namespace Carbon.Application.World.Props;
 

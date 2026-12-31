@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Linq;
+using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Landmarks;
 using Carbon.Maps.Landmarks.Places;
 using FluentAssertions;
 using Xunit;

@@ -2,7 +2,6 @@
 
 using System.Numerics;
 using Carbon.Maps.Building;
-using Carbon.Maps.Navigation;
 using Carbon.Physics.Obstacles;
 
 namespace Carbon.Maps.Streaming;

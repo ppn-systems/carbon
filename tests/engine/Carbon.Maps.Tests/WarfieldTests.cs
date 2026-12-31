@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.War;
+using Carbon.Maps.Worlds;
 using FluentAssertions;
 using Xunit;
 
@@ -39,7 +40,7 @@ public sealed class WarfieldTests
     [Fact]
     public void Arenas_AreSeparatedByVoid_AndTheGeneratorDrawsTheLayout()
     {
-        IWorldGenerator generator = WorldGeneratorFactory.Create(WorldGeneratorFactory.WarfieldKind, 7UL, 0.01f, 32f, StructureCatalog.LoadEmbedded());
+        IWorldGenerator generator = WorldGeneratorFactory.Create(WorldGeneratorKinds.Warfield, 7UL, 0.01f, 32f, StructureCatalog.LoadEmbedded());
 
         for (int y = -2; y < 2 * WarfieldLayout.Spacing; y += 3)
         {

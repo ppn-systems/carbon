@@ -7,7 +7,7 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Core.Transport;
 using Carbon.Desktop.Networking.Player.Combat;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 
 namespace Carbon.Desktop.Networking.Player.Activities;
 

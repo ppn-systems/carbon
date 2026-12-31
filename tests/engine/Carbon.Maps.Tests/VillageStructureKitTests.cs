@@ -11,6 +11,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
+using Carbon.Maps.Landmarks.Villages;
 using Carbon.Maps.Settlements;
 using Carbon.Maps.Settlements.Buildings;
 using Carbon.Testing;

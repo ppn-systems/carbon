@@ -2,7 +2,7 @@
 
 using System.Collections.Frozen;
 using System.Collections.Generic;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 
 namespace Carbon.Desktop.Gameplay.Input;
 

@@ -31,6 +31,7 @@ public sealed partial class ServerAuthorityTests
         "ItemEnhancementPolicy",
         "ItemEnhancementRules",
         "WorldProgression",
+        "ZoneProgression",
         "ToolUsagePolicy",
         "RecipeMatcher",
         "ForgeEnhancer",
@@ -56,7 +57,8 @@ public sealed partial class ServerAuthorityTests
         // Debt: the client reads engine balance tables directly (finding SA-1 in the audit report).
         // Remove entries as config sync replaces each usage.
         "desktop/Carbon.Desktop.Networking/World/HeroBlowNotices.cs|ToolUsagePolicy",
-        "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.cs|WorldProgression",
+        // MOVED, not new (ADR-217): the zone tier left WorldProgression for a class of its own. Same file, same call.
+        "desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.cs|ZoneProgression",
         "desktop/Carbon.Desktop.Rendering/Effects/ActionVfxRenderer.cs|StarterGameCatalog",
         "desktop/Carbon.Desktop.Hud/Crafting/Enhancing/EnhancePlanner.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Hud/Inventory/Bags/HeroFigure.cs|ItemEnhancementPolicy",

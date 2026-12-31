@@ -4,6 +4,7 @@ using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Worlds;
 
 namespace Carbon.Maps.Generators;
 
@@ -13,33 +14,18 @@ namespace Carbon.Maps.Generators;
 /// </summary>
 public static class WorldGeneratorFactory
 {
-    /// <summary>Generator kind identifier for the hand-crafted Skyhaven hub.</summary>
-    public const string SkyhavenKind = "skyhaven";
-
-    /// <summary>Generator kind identifier for procedural subterranean cavern maps.</summary>
-    public const string CavernKind = "cavern";
-
-    /// <summary>Generator kind identifier for the challenge tower arenas (ADR-095).</summary>
-    public const string TowerKind = "tower";
-
-    /// <summary>Generator kind identifier for the party rift rooms (ADR-106).</summary>
-    public const string RiftKind = "rift";
-
-    /// <summary>Generator kind identifier for the guild war battlefield (ADR-097).</summary>
-    public const string WarfieldKind = "warfield";
-
     // Every kind with a generator of its own, named once; any other kind is the open world.
     private static readonly FrozenDictionary<string, Builder> s_fixed = new Dictionary<string, Builder>
     {
-        [SkyhavenKind] = static (seed, frequency, tileSize, structures, _) => new SkyhavenGenerator(seed, frequency, tileSize, structures),
-        [CavernKind] = static (seed, frequency, tileSize, structures, caves) => new CavernWorldGenerator(seed, frequency, tileSize, structures, caves),
-        [TowerKind] = static (seed, frequency, tileSize, structures, _) => new TowerGenerator(seed, frequency, tileSize, structures),
-        [RiftKind] = static (seed, frequency, tileSize, structures, _) => new TowerGenerator(seed, frequency, tileSize, structures, rift: true),
-        [WarfieldKind] = static (seed, frequency, tileSize, structures, _) => new WarfieldGenerator(seed, frequency, tileSize, structures),
+        [WorldGeneratorKinds.Skyhaven] = static (seed, frequency, tileSize, structures, _) => new SkyhavenGenerator(seed, frequency, tileSize, structures),
+        [WorldGeneratorKinds.Cavern] = static (seed, frequency, tileSize, structures, caves) => new CavernWorldGenerator(seed, frequency, tileSize, structures, caves),
+        [WorldGeneratorKinds.Tower] = static (seed, frequency, tileSize, structures, _) => new TowerGenerator(seed, frequency, tileSize, structures),
+        [WorldGeneratorKinds.Rift] = static (seed, frequency, tileSize, structures, _) => new TowerGenerator(seed, frequency, tileSize, structures, rift: true),
+        [WorldGeneratorKinds.Warfield] = static (seed, frequency, tileSize, structures, _) => new WarfieldGenerator(seed, frequency, tileSize, structures),
     }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     private delegate IWorldGenerator Builder(
-        ulong seed, float frequency, float tileSize, StructureCatalog structures, Caverns.CaveEntranceResolver? caves);
+        ulong seed, float frequency, float tileSize, StructureCatalog structures, Landmarks.CaveEntranceResolver? caves);
 
     /// <summary>
     /// Gets whether <paramref name="generatorKind"/> is built from the noise of a seed: every kind that has no generator of
@@ -53,7 +39,7 @@ public static class WorldGeneratorFactory
     /// <param name="frequency">Macro spatial noise frequency.</param>
     /// <param name="tileSize">World units per tile.</param>
     /// <param name="structures">Synced structure catalog.</param>
-    /// <param name="caves">Optional shared Overworld <see cref="Caverns.CaveEntranceResolver"/> for cavern worlds.</param>
+    /// <param name="caves">Optional shared Overworld <see cref="Landmarks.CaveEntranceResolver"/> for cavern worlds.</param>
     /// <returns>An <see cref="IWorldGenerator"/> instance.</returns>
     public static IWorldGenerator Create(
         string generatorKind,
@@ -61,7 +47,7 @@ public static class WorldGeneratorFactory
         float frequency,
         float tileSize,
         StructureCatalog structures,
-        Caverns.CaveEntranceResolver? caves = null)
+        Landmarks.CaveEntranceResolver? caves = null)
     {
         ArgumentNullException.ThrowIfNull(structures);
 

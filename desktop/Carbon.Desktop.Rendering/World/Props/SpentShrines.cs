@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.World.Exploration;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 
 namespace Carbon.Desktop.Rendering.World.Props;
 

@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Numerics;
 using Carbon.Economy.Trading;
-using Carbon.Maps.Landmarks;
+using Carbon.Maps.Data;
 
 namespace Carbon.Application.World.Commerce;
 

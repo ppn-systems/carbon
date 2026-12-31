@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
+using Carbon.Maps.Landmarks.Villages;
 using Carbon.Maps.Settlements;
 using Carbon.Maps.Streaming;
 

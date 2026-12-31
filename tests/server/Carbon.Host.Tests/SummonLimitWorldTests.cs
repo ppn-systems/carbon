@@ -12,7 +12,7 @@ using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
-using Carbon.Maps.Generators;
+using Carbon.Maps.Worlds;
 using Carbon.Simulation.ECS;
 using Carbon.Testing;
 using FluentAssertions;
@@ -48,7 +48,7 @@ public sealed class SummonLimitWorldTests
     [Fact]
     public void Summon_InAnArena_CallsMonstersOfTheCallersLevel()
     {
-        AuthoritativeWorld world = Create(WorldKind.Dungeon, WorldGeneratorFactory.TowerKind);
+        AuthoritativeWorld world = Create(WorldKind.Dungeon, WorldGeneratorKinds.Tower);
         Entity caller = Spawn(world, "wild_slime", 33);
         WorldProbe.BindSpawned(world);
         ulong[] before = [.. WorldProbe.Actors(world).Keys];

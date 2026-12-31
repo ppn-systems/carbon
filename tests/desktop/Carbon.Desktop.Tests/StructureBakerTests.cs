@@ -16,6 +16,7 @@ using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
+using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Worlds;
 using FluentAssertions;
@@ -326,7 +327,7 @@ public sealed class StructureBakerTests
 
     private static void BuildViaService(ChunkWorld2D world, int tx, int ty, StructureKind type, StructureRotation rotation = StructureRotation.North)
     {
-        ConstructionEngine service = ConstructionEngine.ForWorld(world, StructureCatalog.LoadEmbedded(), new BuildPermissionTable(), static (_, _) => false);
+        ConstructionEngine service = WorldConstruction.Engine(world, StructureCatalog.LoadEmbedded(), new BuildPermissionTable(), static (_, _) => false);
         BuildActor actor = new(1UL, tx, ty, 3);
         _ = service.Sites.PlaceBlueprint(actor, tx, ty, type, rotation);
         _ = service.Sites.DeliverMaterials(actor, new UnlimitedMaterials(), tx, ty);

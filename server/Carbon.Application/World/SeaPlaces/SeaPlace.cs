@@ -2,6 +2,7 @@
 
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks.Places;
 using Carbon.Simulation.ECS;
 

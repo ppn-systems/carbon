@@ -14,7 +14,7 @@ using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
-using Carbon.Maps.Generators;
+using Carbon.Maps.Worlds;
 using Carbon.Progression.Skills;
 
 namespace Carbon.Desktop.Abstractions.World;
@@ -88,7 +88,7 @@ public static class ItemUseRules
 
     // The war is fought in a world ruled as a town, and is open to its own blows (ADR-097).
     private static bool IsInTown(IWorldReadModel world) =>
-        world.WorldKind == WorldKind.TownHub && !string.Equals(world.WorldId, WorldGeneratorFactory.WarfieldKind, StringComparison.Ordinal);
+        world.WorldKind == WorldKind.TownHub && !string.Equals(world.WorldId, WorldGeneratorKinds.Warfield, StringComparison.Ordinal);
 
     private static bool IsTreasureMap(IWorldReadModel world, uint itemId) =>
         world.Items.Rules.ItemCatalog.TryGet(itemId, out ItemCatalogEntry? entry) && ConsumableRules.HasTag(entry, ConsumableRules.TreasureMapTag);

@@ -2,15 +2,15 @@
 
 using System;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Caverns;
 using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Data;
-using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology.Rivers;
-using Carbon.Maps.Landmarks;
+using Carbon.Maps.Topography;
 using Carbon.Primitives.Hashing;
 using Carbon.Primitives.Math;
 
-namespace Carbon.Maps.Caverns;
+namespace Carbon.Maps.Landmarks;
 
 /// <summary>
 /// Places sparse, deterministic Overworld cave entrances on dry, flat land clear of starter spawn, rivers, and
@@ -219,7 +219,7 @@ public sealed class CaveEntranceResolver
                 continue;
             }
 
-            byte tier = WorldProgression.GetZoneTier(_seed, tx, ty);
+            byte tier = ZoneProgression.GetZoneTier(_seed, tx, ty);
             return new CaveEntranceSite(true, cellX, cellY, tx, ty, center.Biome, tier);
         }
 

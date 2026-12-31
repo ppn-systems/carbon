@@ -4,7 +4,6 @@ using System.Numerics;
 using Carbon.Application.World.Players.Pets;
 using Carbon.Creatures.Pets;
 using Carbon.Maps.Data;
-using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;

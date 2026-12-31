@@ -5,7 +5,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Threading;
-using Carbon.Maps.Props;
 
 namespace Carbon.Maps.Data;
 

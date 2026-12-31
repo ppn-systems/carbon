@@ -13,7 +13,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Shrines;
 using Carbon.Contracts.Maps.Travel;
 using Carbon.Maps.Building;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 
 namespace Carbon.Application.World.Shrines;
 

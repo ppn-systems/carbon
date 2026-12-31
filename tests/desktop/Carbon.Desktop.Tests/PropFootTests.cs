@@ -11,7 +11,7 @@ using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Desktop.VectorArt.Rendering.Props;
 using Carbon.Desktop.VectorArt.Rendering.Shapes;
 using Carbon.Graphics.Batching.Vertices;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 using FluentAssertions;
 using Xunit;
 

@@ -9,7 +9,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Maps.Landmarks;
+using Carbon.Maps.Data;
 
 namespace Carbon.Desktop.Hud.Banners;
 

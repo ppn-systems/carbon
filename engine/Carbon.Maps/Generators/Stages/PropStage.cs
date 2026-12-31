@@ -10,6 +10,7 @@ using Carbon.Maps.Landmarks.Outposts;
 using Carbon.Maps.Landmarks.Places;
 using Carbon.Maps.Noise;
 using Carbon.Maps.Props;
+using Carbon.Maps.Topography;
 
 namespace Carbon.Maps.Generators.Stages;
 
@@ -119,7 +120,7 @@ public sealed class PropStage : IChunkStage
 
             float foliage = _foliage.Evaluate(s.WorldX * 0.015f, s.WorldY * 0.015f, octaves: 3);
             float minerals = _minerals.Evaluate(s.WorldX * 0.008f, s.WorldY * 0.008f, octaves: 2);
-            byte zoneTier = WorldProgression.GetZoneTier(_seed, s.WorldX, s.WorldY);
+            byte zoneTier = ZoneProgression.GetZoneTier(_seed, s.WorldX, s.WorldY);
             if (BiomePropResolver.TryResolveProp(
                 s.WorldX,
                 s.WorldY,

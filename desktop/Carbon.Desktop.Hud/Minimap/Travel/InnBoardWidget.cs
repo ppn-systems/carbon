@@ -11,6 +11,7 @@ using Carbon.Desktop.Ui.Skin.Panels;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
+using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks.Places;
 
 namespace Carbon.Desktop.Hud.Minimap.Travel;

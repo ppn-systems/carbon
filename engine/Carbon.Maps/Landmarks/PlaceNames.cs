@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks.Places;
 
 namespace Carbon.Maps.Landmarks;

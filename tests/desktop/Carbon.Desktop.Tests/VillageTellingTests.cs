@@ -17,7 +17,7 @@ using Carbon.Desktop.Hud.Minimap.Markers;
 using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Hud.Minimap.Travel;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Landmarks;
+using Carbon.Maps.Data;
 using FluentAssertions;
 using Xunit;
 

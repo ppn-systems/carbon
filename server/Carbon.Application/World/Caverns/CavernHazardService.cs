@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Data;
-using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Application.World.Caverns;
