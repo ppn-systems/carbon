@@ -14,7 +14,7 @@ using Carbon.Desktop.Hud.Elements.Notices;
 using Carbon.Desktop.Hud.Invitations;
 using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Desktop.Input;
-using Carbon.Desktop.Networking.PlayerTrade;
+using Carbon.Desktop.Networking.Economy;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;

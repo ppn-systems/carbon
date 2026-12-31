@@ -9,7 +9,7 @@ using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Tower;
-using Carbon.Desktop.Networking.Commerce;
+using Carbon.Desktop.Networking.Activities;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;

@@ -76,7 +76,7 @@ public sealed partial class ServerAuthorityTests
 
         // MOVED, not new (ADR-111 D6): these were read by parts of MultiplayerSession and now by the class that owns the
         // feature. Same calls.
-        "desktop/Carbon.Desktop.Networking/Crafting/AnvilChecks.cs|ItemEnhancementPolicy",
+        "desktop/Carbon.Desktop.Networking/Economy/Crafting/AnvilChecks.cs|ItemEnhancementPolicy",
         "desktop/Carbon.Desktop.Networking/Player/Combat/SkillCastRules.cs|SkillCatalog",
         "desktop/Carbon.Desktop.Networking/Replication/EnvironmentSession.cs|WorldProgression",
 
@@ -87,7 +87,7 @@ public sealed partial class ServerAuthorityTests
         "desktop/Carbon.Desktop.Hud/ItemCells/Cards/ItemCardDetails.cs|ItemEnhancementRules",
         "desktop/Carbon.Desktop.Hud/ItemCells/Cards/ItemCardStats.cs|ItemEnhancementRules",
         "desktop/Carbon.Desktop.Hud/ItemCells/ItemWear.cs|ItemEnhancementRules",
-        "desktop/Carbon.Desktop.Networking/Crafting/AnvilChecks.cs|ItemEnhancementRules",
+        "desktop/Carbon.Desktop.Networking/Economy/Crafting/AnvilChecks.cs|ItemEnhancementRules",
     };
 
     /// <summary>

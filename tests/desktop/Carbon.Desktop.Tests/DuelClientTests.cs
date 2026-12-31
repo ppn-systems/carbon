@@ -6,7 +6,7 @@ using Carbon.Contracts.Entities.Duels.S2C;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Hud.Text;
-using Carbon.Desktop.Networking.Duels;
+using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;

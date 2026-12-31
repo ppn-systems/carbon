@@ -6,7 +6,7 @@ using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Entities.Duels.S2C;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Networking.Duels;
+using Carbon.Desktop.Networking.Social;
 
 namespace Carbon.ScreenshotTool.Previews;
 

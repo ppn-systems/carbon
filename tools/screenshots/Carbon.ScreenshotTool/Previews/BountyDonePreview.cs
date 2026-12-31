@@ -4,7 +4,7 @@ using System.Numerics;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Adventures.Bounties.S2C;
 using Carbon.Contracts.Common;
-using Carbon.Desktop.Networking.Bounties;
+using Carbon.Desktop.Networking.Activities;
 
 namespace Carbon.ScreenshotTool.Previews;
 

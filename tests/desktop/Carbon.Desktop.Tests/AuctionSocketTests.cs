@@ -3,7 +3,7 @@
 using System;
 using Carbon.Abstractions.Auction;
 using Carbon.Contracts.Items.Auctions.S2C;
-using Carbon.Desktop.Networking.Auction;
+using Carbon.Desktop.Networking.Economy;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Host.Networking.Sinks.Economy;
 using Carbon.Items.Containers;

@@ -12,7 +12,7 @@ using Carbon.Desktop.Abstractions.World.PlayerTrade;
 using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.PlayerTrade;
-using Carbon.Desktop.Networking.PlayerTrade;
+using Carbon.Desktop.Networking.Economy;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;

@@ -10,7 +10,7 @@ using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Networking.Crafting;
+using Carbon.Desktop.Networking.Economy.Crafting;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Economy.Enchanting;
 using Carbon.Testing;

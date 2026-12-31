@@ -10,7 +10,7 @@ using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.World.Bounties;
 using Carbon.Desktop.Hud.Bounties.Rendering;
 using Carbon.Desktop.Hud.Chat.Messages;
-using Carbon.Desktop.Networking.Bounties;
+using Carbon.Desktop.Networking.Activities;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;

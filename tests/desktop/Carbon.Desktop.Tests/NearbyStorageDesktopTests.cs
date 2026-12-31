@@ -10,7 +10,7 @@ using Carbon.Desktop.Hud.Build;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Networking.Storage;
+using Carbon.Desktop.Networking.Economy;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;

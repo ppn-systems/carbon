@@ -7,7 +7,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Identity.Characters.S2C;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Networking.Bounties;
+using Carbon.Desktop.Networking.Activities;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Identity;

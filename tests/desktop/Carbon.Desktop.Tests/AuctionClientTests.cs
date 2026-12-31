@@ -6,7 +6,7 @@ using Carbon.Contracts.Items.Auctions.S2C;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Auction;
-using Carbon.Desktop.Networking.Auction;
+using Carbon.Desktop.Networking.Economy;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Containers;
 using Carbon.Testing;

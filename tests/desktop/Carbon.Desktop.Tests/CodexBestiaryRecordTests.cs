@@ -12,7 +12,7 @@ using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Codex.Bestiary;
 using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Networking.Codex;
+using Carbon.Desktop.Networking.Activities;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;

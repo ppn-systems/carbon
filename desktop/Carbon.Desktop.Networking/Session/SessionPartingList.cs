@@ -3,28 +3,16 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Maps.Travel;
-using Carbon.Desktop.Networking.Achievements;
-using Carbon.Desktop.Networking.Auction;
-using Carbon.Desktop.Networking.Bounties;
-using Carbon.Desktop.Networking.Chat;
-using Carbon.Desktop.Networking.Codex;
-using Carbon.Desktop.Networking.Commerce;
+using Carbon.Desktop.Networking.Activities;
 using Carbon.Desktop.Networking.Configuration;
-using Carbon.Desktop.Networking.Crafting;
-using Carbon.Desktop.Networking.Duels;
-using Carbon.Desktop.Networking.GuildWars;
-using Carbon.Desktop.Networking.Mail;
-using Carbon.Desktop.Networking.Parties;
-using Carbon.Desktop.Networking.Pets;
+using Carbon.Desktop.Networking.Economy;
+using Carbon.Desktop.Networking.Economy.Crafting;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Player.Activities;
 using Carbon.Desktop.Networking.Player.Combat;
 using Carbon.Desktop.Networking.Player.Movement;
-using Carbon.Desktop.Networking.PlayerTrade;
 using Carbon.Desktop.Networking.Replication;
-using Carbon.Desktop.Networking.Smelting;
 using Carbon.Desktop.Networking.Social;
-using Carbon.Desktop.Networking.Storage;
 using Carbon.Desktop.Networking.World;
 using Carbon.Desktop.Networking.World.Lifecycle;
 
@@ -87,7 +75,7 @@ internal static class SessionPartingList
             .Free(nameof(FarmingSession), Zone, services.Farming.Reset)
             .Free(nameof(QuestSession), Gone, services.Quests.Reset)
             .Free(nameof(TreasureSession), Zone, services.Treasure.Reset)
-            .Free(nameof(Bosses.WorldBossSession), Zone, services.WorldBoss.Reset)
+            .Free(nameof(Activities.WorldBossSession), Zone, services.WorldBoss.Reset)
             .Free(nameof(SeasonSession), Zone, services.Season.Reset)
             .Free(nameof(TowerSession), Gone, services.Tower.Reset)
             .Free(nameof(TowerSession), Partings.Journey, (in to) => services.Tower.LeaveArenaUnlessTo(to.WorldId))

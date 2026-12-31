@@ -23,7 +23,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Networking.Commerce;
+using Carbon.Desktop.Networking.Activities;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Replication;

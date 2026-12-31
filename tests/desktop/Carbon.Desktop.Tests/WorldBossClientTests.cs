@@ -8,7 +8,7 @@ using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.World.Bosses;
 using Carbon.Desktop.Hud.Chat.Messages;
-using Carbon.Desktop.Networking.Bosses;
+using Carbon.Desktop.Networking.Activities;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

@@ -27,7 +27,7 @@ using Carbon.Desktop.Hud.Quests.Presentation;
 using Carbon.Desktop.Hud.Rift;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Hud.Tower;
-using Carbon.Desktop.Networking.Commerce;
+using Carbon.Desktop.Networking.Activities;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;

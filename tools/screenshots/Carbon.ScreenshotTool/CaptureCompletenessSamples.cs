@@ -14,7 +14,7 @@ using Carbon.Desktop.Abstractions.World.Trading;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Networking.Commerce;
+using Carbon.Desktop.Networking.Economy;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Definitions;
 

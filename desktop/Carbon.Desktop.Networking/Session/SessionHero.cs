@@ -2,11 +2,11 @@
 
 using System;
 using Carbon.Contracts.Entities.Duels;
-using Carbon.Desktop.Networking.Commerce;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Core.Transport;
-using Carbon.Desktop.Networking.Crafting;
+using Carbon.Desktop.Networking.Economy;
+using Carbon.Desktop.Networking.Economy.Crafting;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Player.Activities;
 using Carbon.Desktop.Networking.Player.Combat;

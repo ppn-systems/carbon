@@ -5,7 +5,7 @@ using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Entities.Pets;
 using Carbon.Contracts.Entities.Pets.S2C;
-using Carbon.Desktop.Networking.Pets;
+using Carbon.Desktop.Networking.Activities;
 
 namespace Carbon.ScreenshotTool.Previews;
 

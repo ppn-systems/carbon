@@ -17,7 +17,7 @@ using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Elements.Notices;
-using Carbon.Desktop.Networking.Achievements;
+using Carbon.Desktop.Networking.Activities;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Progression.Achievements;
 using FluentAssertions;

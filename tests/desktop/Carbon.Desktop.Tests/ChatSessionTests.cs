@@ -8,8 +8,8 @@ using Carbon.Contracts.Social.Chat.S2C;
 using Carbon.Contracts.Social.Commands.S2C;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Networking.Chat;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Networking.Social;
 using FluentAssertions;
 using Xunit;
 

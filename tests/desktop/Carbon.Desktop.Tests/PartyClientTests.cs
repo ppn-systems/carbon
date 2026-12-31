@@ -10,7 +10,7 @@ using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Elements.Bars;
 using Carbon.Desktop.Hud.Party;
-using Carbon.Desktop.Networking.Parties;
+using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
