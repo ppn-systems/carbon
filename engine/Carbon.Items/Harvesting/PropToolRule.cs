@@ -4,7 +4,7 @@ using System;
 using Carbon.Items.Catalog;
 using Carbon.Items.Catalog.Tools;
 using Carbon.Items.Containers;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Items.Harvesting;

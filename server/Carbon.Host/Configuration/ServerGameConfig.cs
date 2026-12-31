@@ -23,6 +23,7 @@ using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
+using Carbon.Maps.Data;
 using Carbon.Maps.Farming;
 using Carbon.Maps.Hydrology;
 using Carbon.Maps.Landmarks.Outposts;

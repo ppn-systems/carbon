@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Maps.Props;
+
+namespace Carbon.Maps.Data;
 
 /// <summary>
 /// Identifies natural physical and decorative environmental props, trees, flora,

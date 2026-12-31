@@ -6,8 +6,7 @@ using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Maps.Props;
-using Carbon.Maps.Props.Growth;
+using Carbon.Maps.Data;
 
 namespace Carbon.Desktop.VectorArt.Rendering.Props;
 

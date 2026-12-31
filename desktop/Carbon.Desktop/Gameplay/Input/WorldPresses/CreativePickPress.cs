@@ -8,7 +8,7 @@ using Carbon.Desktop.Hud.Composition;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 
 namespace Carbon.Desktop.Gameplay.Input.WorldPresses;
 

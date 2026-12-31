@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 
 namespace Carbon.Desktop.Rendering.Atmospherics.Particles;
 

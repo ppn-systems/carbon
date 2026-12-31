@@ -18,7 +18,6 @@ using Carbon.Items.Containers;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Generators.Stages;
-using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS.Components;

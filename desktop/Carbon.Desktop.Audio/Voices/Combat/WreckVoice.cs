@@ -2,7 +2,7 @@
 
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Events;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 
 namespace Carbon.Desktop.Audio.Voices.Combat;
 

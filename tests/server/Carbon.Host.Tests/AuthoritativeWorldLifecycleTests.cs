@@ -15,7 +15,6 @@ using Carbon.Items.Containers;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
-using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;

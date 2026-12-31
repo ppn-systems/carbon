@@ -18,7 +18,7 @@ using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.Rendering.World.Structures.Lighting;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 using Carbon.Simulation.ECS;
 
 namespace Carbon.Desktop.Rendering.Composition;

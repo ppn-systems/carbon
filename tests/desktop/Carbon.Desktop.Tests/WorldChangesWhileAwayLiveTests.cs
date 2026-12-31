@@ -25,7 +25,6 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Farming;
-using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 using Carbon.Testing;

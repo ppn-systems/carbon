@@ -2,7 +2,7 @@
 
 using System.Numerics;
 using Carbon.Desktop.Rendering.Atmospherics.Particles;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 using FluentAssertions;
 using Xunit;
 

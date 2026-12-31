@@ -23,8 +23,6 @@ using Carbon.Maps.Building.Storage;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Props;
-using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;

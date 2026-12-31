@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 using FluentAssertions;
 using Xunit;
 

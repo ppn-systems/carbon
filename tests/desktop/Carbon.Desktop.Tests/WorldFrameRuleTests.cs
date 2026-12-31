@@ -15,7 +15,7 @@ using Carbon.Desktop.Rendering.World.Actors.Badges;
 using Carbon.Desktop.Rendering.World.Actors.Poses;
 using Carbon.Desktop.Rendering.World.Props;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 using FluentAssertions;
 using Xunit;
 

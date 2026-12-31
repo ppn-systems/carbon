@@ -11,8 +11,7 @@ using Carbon.Application.World.Props;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Harvesting;
-using Carbon.Maps.Props;
-using Carbon.Maps.Props.Growth;
+using Carbon.Maps.Data;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Caverns;

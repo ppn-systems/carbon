@@ -4,7 +4,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Maps.Building;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 
 namespace Carbon.Desktop.Gameplay.Interaction;
 

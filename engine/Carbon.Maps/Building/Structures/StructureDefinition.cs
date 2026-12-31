@@ -5,6 +5,7 @@ using System.Collections.ObjectModel;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
+using Carbon.Maps.Data;
 
 namespace Carbon.Maps.Building.Structures;
 
@@ -151,7 +152,7 @@ public sealed class StructureDefinition
         StructureCategory.Door => StructureTile.CreateDoor(this.Type, this.Material, this.HitPoints, this.ToolTier) with { Passability = this.Passability },
         StructureCategory.Floor => StructureTile.CreateFloor(this.Type, this.Material, this.MoveSpeedMultiplier, this.Passability) with
         {
-            Destructibility = Props.PropDestructibility.Create(this.HitPoints, this.ToolTier)
+            Destructibility = PropDestructibility.Create(this.HitPoints, this.ToolTier)
         },
         StructureCategory.Pillar => StructureTile.CreatePillar(this.Material, this.HitPoints) with { Passability = this.Passability },
         StructureCategory.Station => StructureTile.CreateStation(this.Type, this.Material, this.HitPoints, this.ToolTier) with { Passability = this.Passability },

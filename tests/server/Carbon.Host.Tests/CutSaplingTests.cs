@@ -2,8 +2,7 @@
 
 using System.Linq;
 using Carbon.Items.Harvesting;
-using Carbon.Maps.Props;
-using Carbon.Maps.Props.Growth;
+using Carbon.Maps.Data;
 using FluentAssertions;
 using Xunit;
 

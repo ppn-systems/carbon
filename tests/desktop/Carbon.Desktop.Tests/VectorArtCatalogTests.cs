@@ -16,7 +16,7 @@ using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 using Carbon.Progression.Races;
 using FluentAssertions;
 using Xunit;

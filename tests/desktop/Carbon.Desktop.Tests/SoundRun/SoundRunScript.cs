@@ -16,8 +16,8 @@ using Carbon.Desktop.Audio.Environment;
 using Carbon.Desktop.Audio.Tracking;
 using Carbon.Desktop.Networking.Player.Combat;
 using Carbon.Maps.Biomes;
+using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
-using Carbon.Maps.Props;
 using Carbon.Progression.Skills;
 
 namespace Carbon.Desktop.Tests.SoundRun;

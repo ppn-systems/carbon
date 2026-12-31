@@ -2,8 +2,6 @@
 
 using System.Threading;
 using Carbon.Maps.Data;
-using Carbon.Maps.Props;
-using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Maps.Streaming.PropEditing;
 

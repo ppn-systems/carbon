@@ -13,7 +13,6 @@ using Carbon.Desktop.Rendering.World.Underground.Motherlode;
 using Carbon.Desktop.VectorArt.Rendering.Props;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Data;
-using Carbon.Maps.Props;
 
 namespace Carbon.Desktop.Rendering.World.Props;
 

@@ -8,7 +8,7 @@ using Carbon.Application.World.Core;
 using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 using Carbon.Maps.Props.Growth;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;

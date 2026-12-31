@@ -3,7 +3,7 @@
 using System;
 using Carbon.Application.World.Replication;
 using Carbon.Application.World.Replication.Messages.Scene;
-using Carbon.Maps.Props.Growth;
+using Carbon.Maps.Data;
 
 namespace Carbon.Application.World.Props;
 

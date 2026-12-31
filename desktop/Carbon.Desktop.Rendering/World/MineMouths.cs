@@ -10,7 +10,7 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Caverns.Kinds;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World;

@@ -3,7 +3,7 @@
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 
 namespace Carbon.Desktop.Abstractions.Events;
 

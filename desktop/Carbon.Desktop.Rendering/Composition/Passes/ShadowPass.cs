@@ -7,7 +7,7 @@ using Carbon.Desktop.Rendering.World.Props;
 using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Geometry;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 
 namespace Carbon.Desktop.Rendering.Composition.Passes;
 

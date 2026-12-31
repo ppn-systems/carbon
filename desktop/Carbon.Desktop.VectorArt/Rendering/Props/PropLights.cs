@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 
 namespace Carbon.Desktop.VectorArt.Rendering.Props;
 

@@ -47,7 +47,6 @@ using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Farming;
-using Carbon.Maps.Props;
 using Carbon.Primitives.Random;
 using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS.Components;

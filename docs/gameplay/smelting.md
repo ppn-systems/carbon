@@ -74,7 +74,7 @@ Caves hold veins too, picked by the danger tier of the cave rather than by biome
 - Furnace recipes: `resources/config/recipes.json`, `"station": "furnace"`, with `smeltSeconds`, optional `fuelSmelts`
   (default 1). A furnace recipe has exactly one ingredient and one output, one unit each.
 - Fuels: `resources/config/recipes.json:fuels`.
-- Veins and their harvest tiers: `engine/Carbon.Maps/Props/MapProp.cs`, `BiomePropTables.cs` and `BiomePropResolver.cs` (starfall band).
+- Veins and their harvest tiers: `engine/Carbon.Maps/Data/MapProp.cs`, and `BiomePropTables.cs` and `BiomePropResolver.cs` in `engine/Carbon.Maps/Props/` (starfall band).
 - Drops: `engine/Carbon.Items/Catalog/Tools/PropHarvestDropResolver.cs` and `engine/Carbon.Maps/Props/PropHarvestTable.cs`.
 - Rules: `engine/Carbon.Items/Smelting/` (`FurnaceSmelter`) and `engine/Carbon.Items/Crafting/` (`SmeltingTable`). Server: `server/Carbon.Application/World/Smelting/` (`FurnaceService` is the port).
 - Prices: no smelting arbitrage, and an ingot always sells for at least its ore. See [economy.md § 4](economy.md#4-crafting--smelting-carbonitemscrafting).

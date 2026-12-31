@@ -4,8 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Carbon.Maps.Data;
-using Carbon.Maps.Props;
-using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming.Changes;
 
 namespace Carbon.Maps.Streaming.PropEditing;

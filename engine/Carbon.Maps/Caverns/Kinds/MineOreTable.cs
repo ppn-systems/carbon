@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Immutable;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 
 namespace Carbon.Maps.Caverns.Kinds;
 

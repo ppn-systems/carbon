@@ -10,6 +10,7 @@ using Carbon.Economy.Loot;
 using Carbon.Economy.Trading;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using Xunit;
 

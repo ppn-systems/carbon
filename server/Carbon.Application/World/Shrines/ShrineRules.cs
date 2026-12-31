@@ -7,7 +7,7 @@ using Carbon.Application.World.Players;
 using Carbon.Application.World.Players.Ports;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Contracts.Common;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Application.World.Shrines;

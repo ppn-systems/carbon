@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Core;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
 

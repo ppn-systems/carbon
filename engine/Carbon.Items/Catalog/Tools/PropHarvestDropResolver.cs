@@ -3,6 +3,7 @@
 using System;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 
 namespace Carbon.Items.Catalog.Tools;

@@ -8,7 +8,6 @@ using Carbon.Maps.Caverns;
 using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Props;
 using Carbon.Primitives.Random;
 using FluentAssertions;
 using Xunit;

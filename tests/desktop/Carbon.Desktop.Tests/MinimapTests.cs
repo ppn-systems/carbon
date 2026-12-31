@@ -412,9 +412,9 @@ public sealed class MinimapTests
             return false;
         }
 
-        foreach (Carbon.Maps.Props.MapProp prop in chunk.Props)
+        foreach (Carbon.Maps.Data.MapProp prop in chunk.Props)
         {
-            if (prop.LocalTileX == lx && prop.LocalTileY == ly && Carbon.Maps.Props.MapProp.IsTree(prop.Type))
+            if (prop.LocalTileX == lx && prop.LocalTileY == ly && Carbon.Maps.Data.MapProp.IsTree(prop.Type))
             {
                 return false;
             }

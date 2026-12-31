@@ -8,7 +8,6 @@ using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
-using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.Atmospherics.Particles;

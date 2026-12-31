@@ -3,7 +3,7 @@
 using System;
 using System.Runtime.InteropServices;
 
-namespace Carbon.Maps.Props;
+namespace Carbon.Maps.Data;
 
 /// <summary>
 /// Unmanaged value object defining the destructibility, health durability, and harvesting parameters

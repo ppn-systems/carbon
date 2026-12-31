@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Players;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 
 namespace Carbon.Application.World.Props;
 

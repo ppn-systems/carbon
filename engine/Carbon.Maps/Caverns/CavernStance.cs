@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 using Carbon.Primitives.Random;
 
 namespace Carbon.Maps.Caverns;

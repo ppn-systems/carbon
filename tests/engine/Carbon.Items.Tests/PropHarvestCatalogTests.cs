@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Maps.Data;
 using Carbon.Maps.Props;
 using FluentAssertions;
 using Xunit;

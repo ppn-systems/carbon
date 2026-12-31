@@ -10,7 +10,6 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Generators.Stages;
-using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Xunit;
 

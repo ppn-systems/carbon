@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Maps.Props;
+using Carbon.Maps.Data;
 
 namespace Carbon.Maps.Building;
 
