@@ -183,7 +183,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _chatInput = new ChatInput(_session, _hudRenderer.Elements.Chat, _hudRenderer.SocialWindow, _hudState, _players.Duels, _players.GuildWars, _players.Party);
         _accountPassword = new AccountPasswordInteraction(_hudRenderer, _flow.Entrance.SignIns);
         _pointer = new PointerOverHud(_session, _hudRenderer);
-        _hudButtons = new HudButtonPresses(_session, _hudRenderer, _treasure, _players.Party, _players.GuildWars, _players.Duels, _players.TradeRequests, _players.TargetFrame);
+        _hudButtons = new HudButtonPresses(_session, _hudRenderer, _treasure,
+            new SocialButtonPresses(_players.Party, _players.GuildWars, _players.Duels, _players.TradeRequests, _players.TargetFrame));
         _flight = new CreativeFlight(_session, _hudRenderer.Toasts.Push, _hudState, _options.Automation);
         _follow = new HeroFollow(_session, _options.Automation, _cameraRig, _worldRenderer, _hudRenderer.Map);
         _feeds = new SessionFeeds(_session, _flow.Entrance.Notice, _screenshots, _worldRenderer, _hudRenderer.Map, _hudRenderer.Toasts, _sound?.Director);
