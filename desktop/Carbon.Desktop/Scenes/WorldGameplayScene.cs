@@ -184,7 +184,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             new WindowOpener(_session, _session, _session.Auction, _session.Bounties, _hudRenderer));
         LocalWorldSettings localWorld = new(_session, _hudRenderer, _flow.Worlds, _flow.Entrance.Target);
         _pauseMenu = new PauseMenu(_session, _hudRenderer, _flow.Entrance, _flow.Worlds, localWorld, this.ApplyZoomPreset, _exit.Begin);
-        _modChoices = new ModChoiceOnLeave(_hudRenderer, new ModChoiceStore(_options.Paths, _session, _flow.Stage.Mods.ReloadLocalModAssets));
+        _modChoices = new ModChoiceOnLeave(_hudRenderer, new ModChoiceStore(_options.Paths, _session, _session, _flow.Stage.Mods.ReloadLocalModAssets));
         _wheel = new WheelInput(_session, _hudRenderer);
         _hotbarKeys = new HotbarKeys(_session.Bag, _hudRenderer.InventoryTab, _hudState);
         _chatInput = new ChatInput(_session, _hudRenderer.Elements.Chat, _hudRenderer.SocialWindow, _hudState, _players.Duels, _players.GuildWars, _players.Party);

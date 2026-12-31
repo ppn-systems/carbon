@@ -7,21 +7,20 @@ using Carbon.Contracts.Identity.Passwords;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
 
 namespace Carbon.Desktop.Menu;
 
 /// <summary>The sign-ins remembered per server: keeping, replacing, forgetting and signing out.</summary>
 internal sealed class RememberedSignIns
 {
-    private readonly IWorldSession _session;
+    private readonly IAuthenticationGateway _authentication;
     private readonly IRememberedAccountStore _accounts;
     private readonly PlayTarget _target;
     private readonly MenuNotice _notice;
 
-    public RememberedSignIns(IWorldSession session, IRememberedAccountStore accounts, PlayTarget target, MenuNotice notice)
+    public RememberedSignIns(IAuthenticationGateway authentication, IRememberedAccountStore accounts, PlayTarget target, MenuNotice notice)
     {
-        _session = session ?? throw new ArgumentNullException(nameof(session));
+        _authentication = authentication ?? throw new ArgumentNullException(nameof(authentication));
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         _target = target ?? throw new ArgumentNullException(nameof(target));
         _notice = notice ?? throw new ArgumentNullException(nameof(notice));
@@ -36,7 +35,7 @@ internal sealed class RememberedSignIns
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(username);
         ArgumentNullException.ThrowIfNull(server);
-        RememberTokenGrant? grant = await _session.RequestRememberTokenAsync().ConfigureAwait(false);
+        RememberTokenGrant? grant = await _authentication.RequestRememberTokenAsync().ConfigureAwait(false);
         if (grant is null)
         {
             return false;
@@ -55,7 +54,7 @@ internal sealed class RememberedSignIns
     {
         GameServer server = _target.SelectedServer;
         RememberedAccount? remembered = _accounts.LoadForServer(server.Host, server.Port);
-        PasswordChangeOutcome outcome = await _session.ChangePasswordAsync(currentPassword, newPassword, remembered?.Username).ConfigureAwait(false);
+        PasswordChangeOutcome outcome = await _authentication.ChangePasswordAsync(currentPassword, newPassword, remembered?.Username).ConfigureAwait(false);
         if (remembered is not null && outcome.Grant is { } grant)
         {
             _ = await this.SaveRememberedAsync(remembered with { Token = grant.Token, ExpiresAtUtc = grant.ExpiresAtUtc }).ConfigureAwait(false);
@@ -86,7 +85,7 @@ internal sealed class RememberedSignIns
         _ = this.TryClearRemembered(account);
         return account is null
             ? Task.CompletedTask
-            : _session.RevokeRememberTokenAsync(account.ServerHost, account.ServerPort, account.Token);
+            : _authentication.RevokeRememberTokenAsync(account.ServerHost, account.ServerPort, account.Token);
     }
 
     /// <summary>
@@ -138,7 +137,7 @@ internal sealed class RememberedSignIns
         }
 
         GameServer server = _target.SelectedServer;
-        await _session.LogoutAsync().ConfigureAwait(false);
+        await _authentication.LogoutAsync().ConfigureAwait(false);
         await this.ForgetSignInAsync(server).ConfigureAwait(false);
     }
 }

@@ -40,7 +40,7 @@ public sealed class ModPackFailureTests : IDisposable
 
     public void Dispose() => Directory.Delete(_mods, recursive: true);
 
-    private ModChoiceStore Store() => new(new PathOptions { ModsDirectory = _mods }, Substitute.For<IWorldSession>(), static () => { });
+    private ModChoiceStore Store() => new(new PathOptions { ModsDirectory = _mods }, Substitute.For<IWorldSession>(), Substitute.For<IWorldSession>(), static () => { });
 
     [Theory]
     [InlineData("missing_dependency", ModLeftOutReason.MissingDependency)]

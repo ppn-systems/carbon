@@ -60,7 +60,7 @@ internal sealed class ModsPage : IMenuPage, IDisposable
         Func<GameScene> back)
     {
         ArgumentNullException.ThrowIfNull(assets);
-        _store = new ModChoiceStore(options, session, assets.ReloadLocalModAssets);
+        _store = new ModChoiceStore(options, session, session, assets.ReloadLocalModAssets);
         _folder = new PackFolder(options);
         _sounds = sounds;
         _status = status ?? throw new ArgumentNullException(nameof(status));

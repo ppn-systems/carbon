@@ -145,9 +145,6 @@ desktop/Carbon.Desktop.Rendering/World/Structures/Lighting/JourneyStage.cs
 desktop/Carbon.Desktop.Rendering/World/Structures/PlacementGhostRenderer.cs
 desktop/Carbon.Desktop.Rendering/World/Structures/PlacementPreview.cs
 desktop/Carbon.Desktop.Rendering/World/Weathering/Trails/Walkers.cs
-desktop/Carbon.Desktop/Menu/ICaptureSession.cs
-desktop/Carbon.Desktop/DesktopApplication.cs
-desktop/Carbon.Desktop/Menu/DebugFactsSource.cs
 desktop/Carbon.Desktop/Gameplay/Audio/HeroLook.cs
 desktop/Carbon.Desktop/Gameplay/Audio/PasserLook.cs
 desktop/Carbon.Desktop/Gameplay/Automation/ForgeDrillAutomation.cs
@@ -160,11 +157,6 @@ desktop/Carbon.Desktop/Gameplay/Input/Striking.cs
 desktop/Carbon.Desktop/Gameplay/Input/WindowKeyboard.cs
 desktop/Carbon.Desktop/Gameplay/Input/WorldPresses/WheelInput.cs
 desktop/Carbon.Desktop/Gameplay/Interaction/RestPromptBuilder.cs
-desktop/Carbon.Desktop/Menu/EffectiveModAssets.cs
-desktop/Carbon.Desktop/Menu/HeroWorldEntry.cs
-desktop/Carbon.Desktop/Menu/MenuFlow.cs
-desktop/Carbon.Desktop/Menu/ModPacks/ModChoiceStore.cs
-desktop/Carbon.Desktop/Menu/RememberedSignIns.cs
 desktop/Carbon.Desktop/Scenes/InWorld/HeroFollow.cs
 desktop/Carbon.Desktop/Scenes/InWorld/PlayerFeatures.cs
 desktop/Carbon.Desktop/Scenes/InWorld/SceneSound.cs
