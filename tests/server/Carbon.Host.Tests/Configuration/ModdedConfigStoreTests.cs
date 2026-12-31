@@ -90,13 +90,9 @@ public sealed class ModdedConfigStoreTests : IDisposable
         ModPack scriptOnlyMod = new(
             ModManifest.LoadFromJson("""{"id":"script_only","name":"Script Only","version":"1.0.0"}"""),
             repoRoot,
-            isArchive: false,
             archivePath: null,
             configFiles: new Dictionary<string, string>(),
-            artDirectory: null,
-            audioDirectory: null,
-            vfxDirectory: null,
-            localizationDirectory: null,
+            assets: default,
             scriptFiles: ["scripts/a.script.json"]);
 
         MutableModSource source = new();

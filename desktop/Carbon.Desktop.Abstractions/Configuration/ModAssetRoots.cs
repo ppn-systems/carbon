@@ -68,22 +68,22 @@ public sealed class ModAssetRoots
         for (int i = 0; i < mods.Count; i++)
         {
             ModPack mod = mods[i];
-            if (mod.LocalizationDirectory is { Length: > 0 } locDir)
+            if (mod.Assets.Localization is { Length: > 0 } locDir)
             {
                 loc.Add(locDir);
             }
 
-            if (mod.ArtDirectory is { Length: > 0 } artDir)
+            if (mod.Assets.Art is { Length: > 0 } artDir)
             {
                 art.Add(artDir);
             }
 
-            if (mod.AudioDirectory is { Length: > 0 } audioDir)
+            if (mod.Assets.Audio is { Length: > 0 } audioDir)
             {
                 audio.Add(audioDir);
             }
 
-            if (mod.VfxDirectory is { Length: > 0 } vfxDir)
+            if (mod.Assets.Vfx is { Length: > 0 } vfxDir)
             {
                 vfx.Add(vfxDir);
             }

@@ -6,7 +6,6 @@ Carbon.Application.Identity.AccountRegistration
 Carbon.Application.Identity.AccountSignIn
 Carbon.Application.Identity.Passwords.PasswordChangeService
 Carbon.Application.Social.SocialParts
-Carbon.Configuration.Modding.ModPack
 Carbon.Handlers.Identity.SignInHandlers
 Carbon.Items.Catalog.ItemRules
 Carbon.Items.Enchanting.EnchantDefinition

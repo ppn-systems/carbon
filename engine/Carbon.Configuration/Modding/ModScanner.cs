@@ -108,7 +108,7 @@ internal sealed class ModScanner
                 new InvalidDataException($"Duplicate mod id '{manifest.Id}' discovered in '{root}'."), manifest.Id);
         }
 
-        _packs.Add(ModLayoutScanner.Scan(manifest, root, archivePath is not null, archivePath));
+        _packs.Add(ModLayoutScanner.Scan(manifest, root, archivePath));
         return null;
     }
 }

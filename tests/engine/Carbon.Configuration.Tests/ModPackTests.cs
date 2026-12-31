@@ -291,8 +291,8 @@ public sealed class ModPackTests : IDisposable
         ModManifest second = ModManifest.LoadFromJson("""{"id":"addon_pack","name":"Addon","version":"1.0.0","loadOrder":1,"dependencies":["core_lib"]}""");
 
         ModPack[] sorted = ModDependencySorter.Sort([
-            new ModPack(second, "b", false, null, new Dictionary<string, string>(), null, null, null, null, []),
-            new ModPack(first, "a", false, null, new Dictionary<string, string>(), null, null, null, null, []),
+            new ModPack(second, "b", null, new Dictionary<string, string>(), default, []),
+            new ModPack(first, "a", null, new Dictionary<string, string>(), default, []),
         ]);
         sorted.Should().HaveCount(2);
         sorted[0].Manifest.Id.Should().Be("core_lib");

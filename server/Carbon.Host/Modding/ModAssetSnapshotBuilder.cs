@@ -36,10 +36,10 @@ internal static class ModAssetSnapshotBuilder
             ModPack mod = mods[i];
             summaries[i] = new ServerModSummary(mod.Manifest.Id, mod.Manifest.Name, mod.Manifest.Version);
 
-            ScanCategory(mod.Manifest.Id, ModAssetPath.CategoryArt, mod.ArtDirectory, entries, ref totalBytes);
-            ScanCategory(mod.Manifest.Id, ModAssetPath.CategoryAudio, mod.AudioDirectory, entries, ref totalBytes);
-            ScanCategory(mod.Manifest.Id, ModAssetPath.CategoryVfx, mod.VfxDirectory, entries, ref totalBytes);
-            ScanCategory(mod.Manifest.Id, ModAssetPath.CategoryLocalization, mod.LocalizationDirectory, entries, ref totalBytes);
+            ScanCategory(mod.Manifest.Id, ModAssetPath.CategoryArt, mod.Assets.Art, entries, ref totalBytes);
+            ScanCategory(mod.Manifest.Id, ModAssetPath.CategoryAudio, mod.Assets.Audio, entries, ref totalBytes);
+            ScanCategory(mod.Manifest.Id, ModAssetPath.CategoryVfx, mod.Assets.Vfx, entries, ref totalBytes);
+            ScanCategory(mod.Manifest.Id, ModAssetPath.CategoryLocalization, mod.Assets.Localization, entries, ref totalBytes);
         }
 
         entries.Sort(static (a, b) => string.Compare(a.WirePath, b.WirePath, StringComparison.Ordinal));
