@@ -2,7 +2,7 @@
 
 using System;
 
-namespace Carbon.Host.Lifecycle.Shutdown;
+namespace Carbon.Host.Launch.Settings;
 
 /// <summary>
 /// The shares of the time a stop takes, in their order (ADR-175 D3). The compose file's <c>stop_grace_period</c> is more

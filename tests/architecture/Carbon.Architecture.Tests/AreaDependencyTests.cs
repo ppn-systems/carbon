@@ -93,7 +93,7 @@ public sealed class AreaDependencyTests
         ["Carbon.Survival"] = Plain("engine", "Carbon.Survival", generated: Serialization),
         ["Carbon.Abstractions"] = Plain("server", "Carbon.Abstractions"),
         ["Carbon.Handlers"] = Plain("server", "Carbon.Handlers"),
-        ["Carbon.Host"] = Plain("server", "Carbon.Host", list: "Host"),
+        ["Carbon.Host"] = Plain("server", "Carbon.Host"),
         ["Carbon.Desktop"] = Plain("desktop", "Carbon.Desktop", list: "Desktop"),
         ["Carbon.Desktop.Abstractions"] = Plain("desktop", "Carbon.Desktop.Abstractions", list: "Desktop.Abstractions"),
         ["Carbon.Desktop.Audio"] = Plain("desktop", "Carbon.Desktop.Audio", list: "Desktop.Audio"),

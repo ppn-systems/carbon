@@ -2,11 +2,11 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Host.Composition;
 using Carbon.Host.Composition.Steps;
+using Carbon.Host.Lifecycle;
 using Microsoft.Extensions.Logging;
 
-namespace Carbon.Host.Lifecycle;
+namespace Carbon.Host.Composition;
 
 /// <summary>
 /// Turns a start that fails into one line and a code: a refusal is a sentence on standard error without a stack trace,

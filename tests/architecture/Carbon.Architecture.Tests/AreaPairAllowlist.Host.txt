@@ -1,5 +1,0 @@
-# ADR-220: the pairs of areas of Carbon.Host that still name each other. The list only shrinks.
-(root) <> Composition
-Composition <> Lifecycle
-Launch <> Lifecycle
-Lifecycle <> Networking

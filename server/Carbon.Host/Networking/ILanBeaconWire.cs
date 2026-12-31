@@ -2,7 +2,7 @@
 
 using System;
 
-namespace Carbon.Host.Lifecycle.Singleplayer;
+namespace Carbon.Host.Networking;
 
 /// <summary>Where the calls of an open world go out (ADR-203 D10).</summary>
 internal interface ILanBeaconWire : IDisposable

@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.IO;
 using Carbon.Application.World;
 using Carbon.Handlers.Session;
-using Carbon.Host.Composition;
 using Carbon.Host.Composition.Accounts;
 using Carbon.Host.Composition.Bindings;
 using Carbon.Host.Composition.Commands;
@@ -32,7 +31,7 @@ using Nalix.Network.Connections;
 using Nalix.Network.Options;
 using Nalix.Observability;
 
-namespace Carbon.Host;
+namespace Carbon.Host.Composition;
 
 /// <summary>
 /// Configures dependency registrations, packet handler bindings, security, and network listeners for <c>Carbon.Host</c>.

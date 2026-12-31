@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Net;
 using System.Net.Sockets;
-using Carbon.Host.Lifecycle.Singleplayer;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Networking;

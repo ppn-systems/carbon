@@ -21,7 +21,7 @@ using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Economy;
-using Carbon.Host;
+using Carbon.Host.Composition;
 using Carbon.Host.Configuration;
 using Carbon.Host.Launch;
 using Carbon.Host.Launch.Settings;
