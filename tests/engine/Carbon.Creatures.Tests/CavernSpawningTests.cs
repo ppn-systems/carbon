@@ -150,11 +150,10 @@ public sealed class CavernSpawningTests
             sim,
             catalog,
             config.ForDungeon(),
-            new ChunkWorldSpawnSurface(world),
-            Vector2.Zero,
+            new SpawnGround(new ChunkWorldSpawnSurface(world), Vector2.Zero),
             TestGameplayKeys.Entropy(1337UL),
-            new TestCreatureAttackEffects(),
-            cavernLairs: new CavernBossLairSource(cavern, 32f));
+            new CreatureHooks(new TestCreatureAttackEffects()),
+            new LairSources(Cavern: new CavernBossLairSource(cavern, 32f)));
         systems.BossLairs.Should().BeNull();
         systems.CavernBossLairs.Should().NotBeNull();
     }

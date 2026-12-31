@@ -33,25 +33,25 @@ internal static class CreatureRegistration
                 nameof(content));
         }
 
-        return CreatureSystems.Register(
-            simulation,
-            content.Catalog,
-            content.Spawning,
+        SpawnGround ground = new(
             new ChunkWorldSpawnSurface(
                 chunkWorld,
                 content.Spawning.VillageSafeMarginTiles,
                 content.Spawning.Dungeon?.ExitSafeMarginTiles ?? 8),
-            chunkWorld.SpawnWorldPosition,
-            entropy,
+            chunkWorld.SpawnWorldPosition);
+        CreatureHooks hooks = new(
             effects,
             body => new AiBehaviorSystem(body, chunkWorld.NavGrid, tileSize, monsterLayer),
+            statusCatalogProvider);
+        LairSources lairSources = new(
             content.Spawning.BossLairs is { } lairs && chunkWorld.Generator is not Maps.Caverns.ICavernPocketSites
                 ? new ChunkWorldLairSource(chunkWorld, lairs.LairChance)
                 : null,
-            landLairFactory: lairCfg => new LandBossLairSource(chunkWorld, lairCfg),
-            statusCatalogProvider: statusCatalogProvider,
-            cavernLairs: chunkWorld.Generator is Carbon.Maps.Caverns.ICavernPocketSites sites
+            Land: lairCfg => new LandBossLairSource(chunkWorld, lairCfg),
+            Cavern: chunkWorld.Generator is Carbon.Maps.Caverns.ICavernPocketSites sites
                 ? new CavernBossLairSource(sites, tileSize)
                 : null);
+
+        return CreatureSystems.Register(simulation, content.Catalog, content.Spawning, in ground, entropy, in hooks, in lairSources);
     }
 }

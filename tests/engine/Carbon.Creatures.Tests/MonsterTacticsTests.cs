@@ -748,11 +748,9 @@ public sealed class MonsterTacticsTests(ITestOutputHelper output)
                 this.World,
                 this.Catalog,
                 _config,
-                new FixedBiomeSampler(BiomeKind.LushPlains),
-                Vector2.Zero,
-                entropy: TestGameplayKeys.Entropy(7UL),
-                effects: this.Effects,
-                ai: body => new AiBehaviorSystem(body, nav, Tile));
+                new SpawnGround(new FixedBiomeSampler(BiomeKind.LushPlains), Vector2.Zero),
+                TestGameplayKeys.Entropy(7UL),
+                new CreatureHooks(this.Effects, Ai: body => new AiBehaviorSystem(body, nav, Tile)));
         }
 
         public MonsterCatalog Catalog { get; } = CreatureTestData.LoadCatalog();

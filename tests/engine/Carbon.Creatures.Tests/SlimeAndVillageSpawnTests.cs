@@ -107,10 +107,9 @@ public sealed class SlimeAndVillageSpawnTests
             world,
             content.Catalog,
             content.Spawning,
-            new OpenGrassSurface(),
-            new Vector2(-1_000_000f, 0f),
+            new SpawnGround(new OpenGrassSurface(), new Vector2(-1_000_000f, 0f)),
             TestGameplayKeys.Entropy(7UL),
-            new TestCreatureAttackEffects());
+            new CreatureHooks(new TestCreatureAttackEffects()));
 
         Entity player = world.SpawnEntity(new Vector2(200f, 200f), radius: 7f);
         world.Entities.SetCollider(player, Collider2D.CreateCircle(7f) with { Layer = content.Spawning.TargetLayerMask });

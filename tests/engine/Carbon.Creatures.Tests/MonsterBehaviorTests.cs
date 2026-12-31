@@ -146,10 +146,9 @@ public sealed class MonsterBehaviorTests
                 this.World,
                 _catalog,
                 _config,
-                new FixedBiomeSampler(BiomeKind.LushPlains),
-                Vector2.Zero,
-                entropy: TestGameplayKeys.Entropy(7UL),
-                effects: this.Effects);
+                new SpawnGround(new FixedBiomeSampler(BiomeKind.LushPlains), Vector2.Zero),
+                TestGameplayKeys.Entropy(7UL),
+                new CreatureHooks(this.Effects));
         }
 
         public TestCreatureAttackEffects Effects { get; } = new();

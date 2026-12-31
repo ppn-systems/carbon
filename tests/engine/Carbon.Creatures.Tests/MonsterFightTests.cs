@@ -217,10 +217,9 @@ public sealed class MonsterFightTests
                 this.World,
                 this.Catalog,
                 _config,
-                new FixedBiomeSampler(BiomeKind.LushPlains),
-                new Vector2(-1_000_000f, 0f),
-                entropy: TestGameplayKeys.Entropy(5UL),
-                effects: new TestCreatureAttackEffects());
+                new SpawnGround(new FixedBiomeSampler(BiomeKind.LushPlains), new Vector2(-1_000_000f, 0f)),
+                TestGameplayKeys.Entropy(5UL),
+                new CreatureHooks(new TestCreatureAttackEffects()));
             this.Player = this.World.SpawnEntity(new Vector2(200f, 320f), radius: 6f);
             this.World.Entities.SetCollider(this.Player, Collider2D.CreateCircle(6f) with { Layer = _config.TargetLayerMask });
             this.World.Entities.SetHealth(this.Player, new HealthComponent(1_000_000f, 1_000_000f));

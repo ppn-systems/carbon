@@ -66,35 +66,28 @@ public sealed class CreatureSystems
     /// <param name="world">Target world simulation.</param>
     /// <param name="catalog">Monster catalog.</param>
     /// <param name="config">Spawning configuration.</param>
-    /// <param name="surface">Spawn surface (walkability + biome).</param>
-    /// <param name="worldOrigin">World origin / first player spawn point.</param>
+    /// <param name="ground">The ground they spawn on.</param>
     /// <param name="entropy">Secret roll key source for spawn rolls (ADR-026; never the world seed).</param>
-    /// <param name="effects">Host attack side effects.</param>
-    /// <param name="ai">Optional factory of the AI system (e.g. with a walkability grid), given the creatures' body.</param>
-    /// <param name="lairs">Optional boss lair source; with <c>spawning.json → bossLairs</c> it registers <see cref="BossLairSystem"/>.</param>
-    /// <param name="landLairFactory">Optional factory creating <see cref="ILairSource"/> instances for land boss lairs.</param>
-    /// <param name="statusCatalogProvider">Optional status effect catalog provider used to apply behavior effects (e.g. flee buff).</param>
-    /// <param name="cavernLairs">Optional cavern boss lair source; with <c>spawning.json → cavernBossLairs</c> it registers <see cref="CavernBossLairs"/>.</param>
+    /// <param name="hooks">What the host gives the systems to act through.</param>
+    /// <param name="lairs">Where the boss lairs are.</param>
     /// <returns>The registered systems.</returns>
     public static CreatureSystems Register(
         WorldSimulation world,
         MonsterCatalog catalog,
         SpawningConfig config,
-        ISpawnSurface surface,
-        Vector2 worldOrigin,
+        in SpawnGround ground,
         IGameplayEntropy entropy,
-        IAttackEffects effects,
-        Func<IAiBody, AiBehaviorSystem>? ai = null,
-        ILairSource? lairs = null,
-        Func<BossLairConfig, ILairSource>? landLairFactory = null,
-        Func<Carbon.Combat.Statuses.Config.StatusEffectCatalog>? statusCatalogProvider = null,
-        ILairSource? cavernLairs = null)
+        in CreatureHooks hooks,
+        in LairSources lairs = default)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(catalog);
-        ArgumentNullException.ThrowIfNull(effects);
+        (ISpawnSurface surface, Vector2 worldOrigin) = ground;
+        (IAttackEffects effects, Func<IAiBody, AiBehaviorSystem>? ai, Func<Carbon.Combat.Statuses.Config.StatusEffectCatalog>? statusCatalog) = hooks;
+        (ILairSource? abyssLairs, Func<BossLairConfig, ILairSource>? landLairFactory, ILairSource? cavernLairs) = lairs;
+        ArgumentNullException.ThrowIfNull(effects, nameof(hooks));
 
-        CreatureAiBody body = new(catalog, statusCatalogProvider);
+        CreatureAiBody body = new(catalog, statusCatalog);
         AiBehaviorSystem aiSystem = ai?.Invoke(body) ?? new AiBehaviorSystem(body);
         AttackSystem attacks = new(catalog.AttackProfiles, effects);
         MonsterBrainSystem brain = new(catalog, attacks);
@@ -105,8 +98,8 @@ public sealed class CreatureSystems
         world.RegisterSystem(attacks);
         world.RegisterSystem(new KnockbackSystem(catalog)); // after every system that steers, before movement
         world.RegisterSystem(spawner);
-        BossLairSystem? bossLairs = lairs is not null && config.BossLairs is not null
-            ? new BossLairSystem(catalog, config, spawner.Scaling, lairs, worldOrigin)
+        BossLairSystem? bossLairs = abyssLairs is not null && config.BossLairs is not null
+            ? new BossLairSystem(catalog, config, spawner.Scaling, abyssLairs, worldOrigin)
             : null;
         if (bossLairs is not null)
         {

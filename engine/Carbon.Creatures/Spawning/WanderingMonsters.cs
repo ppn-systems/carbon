@@ -60,7 +60,6 @@ internal sealed class WanderingMonsters
         Entity monster,
         MonsterDefinition def,
         Vector2 position,
-        float health,
         bool nightOnly,
         float sight)
     {
@@ -68,7 +67,7 @@ internal sealed class WanderingMonsters
         {
             Entity = monster,
             Position = position,
-            Health = health,
+            Health = world.Entities.GetHealth(monster).Max,
             NightOnly = nightOnly,
             Notice = this.NoticeRange(def),
         };
