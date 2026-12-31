@@ -168,7 +168,6 @@ desktop/Carbon.Desktop/Gameplay/PlayerTrade/TradeRequests.cs
 desktop/Carbon.Desktop/Gameplay/Rifts/RiftAutomation.cs
 desktop/Carbon.Desktop/Gameplay/Storage/NearbyStorage.cs
 desktop/Carbon.Desktop/Gameplay/Targeting/PlayerTargetFrame.cs
-desktop/Carbon.Desktop/Gameplay/Trade/TraderSearch.cs
 desktop/Carbon.Desktop/Menu/EffectiveModAssets.cs
 desktop/Carbon.Desktop/Menu/HeroWorldEntry.cs
 desktop/Carbon.Desktop/Menu/MenuFlow.cs

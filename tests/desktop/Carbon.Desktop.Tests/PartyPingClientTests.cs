@@ -55,7 +55,7 @@ public sealed class PartyPingClientTests : IDisposable
             _session,
             _hud,
             Interactions.Controller(_session),
-            new TraderSearch(_session),
+            new TraderSearch(_session, _session, _session.Trading),
             Interactions.Opener(_session, _hud));
     }
 

@@ -178,7 +178,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
         _worldCapture = _flow.Stage.Capture?.CreateWorldCapture(_session, _hudRenderer);
         _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState);
-        TraderSearch traders = new(_session);
+        TraderSearch traders = new(_session, _session, _session.Trading);
         _sync = new WindowSync(_session, _hudRenderer, _players, _treasure, traders, _options.Automation);
         _worldInput = new WorldInteractionInput(_session, _hudRenderer, _interaction, traders,
             new WindowOpener(_session, _session, _session.Auction, _session.Bounties, _hudRenderer));

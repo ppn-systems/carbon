@@ -82,7 +82,7 @@ public sealed class WorldInteractionInputAllocationTests : IDisposable
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 2);
         RecordingWorldSession session = new() { World = world };
         WorldInteractionInput input = new(session, _hud, Interactions.Controller(session),
-            new TraderSearch(session),
+            new TraderSearch(session, session, session.Trading),
             Interactions.Opener(session, _hud));
         return (session, input);
     }
