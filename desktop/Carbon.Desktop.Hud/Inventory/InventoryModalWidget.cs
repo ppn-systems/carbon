@@ -185,7 +185,8 @@ internal sealed class InventoryModalWidget
 
     // What the sign or the row under the pointer says, over everything of the window.
     private void DrawTip(
-        SpriteBatch spriteBatch, NineSliceUiSkin skin, GameFontSet fonts, IWorldCombatView world, in InventoryPage page, Vector2? mouse, int width, int height)
+        SpriteBatch spriteBatch, NineSliceUiSkin skin, GameFontSet fonts, IWorldCombatView world, in InventoryPage page, Vector2? mouse, int width,
+            int height)
     {
         if (BagSignTips.At(in page, mouse) is { } sign)
         {

@@ -93,7 +93,8 @@ internal sealed class FurnaceGestures(FurnaceWindow window, ToastFeedWidget toas
         }
     }
 
-    private void OnPress(IWorldInventoryView inventory, IFurnaceSession smelting, FurnaceTarget target, int bagIndex, Vector2 mouse, FurnaceView furnace)
+    private void OnPress(IWorldInventoryView inventory, IFurnaceSession smelting, FurnaceTarget target, int bagIndex, Vector2 mouse,
+        FurnaceView furnace)
     {
         switch (target)
         {

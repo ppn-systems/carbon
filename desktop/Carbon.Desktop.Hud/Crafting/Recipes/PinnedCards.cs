@@ -93,7 +93,8 @@ internal sealed class PinnedCards(CharacterMarks marks)
         return cards;
     }
 
-    private void Rebuild(IWorldEconomyView economy, IWorldInventoryView inventory, ReadOnlySpan<ItemSlot> slots, bool synced, ToastFeedWidget? announce)
+    private void Rebuild(IWorldEconomyView economy, IWorldInventoryView inventory, ReadOnlySpan<ItemSlot> slots, bool synced,
+        ToastFeedWidget? announce)
     {
         // Until the whole bag has arrived, what it holds did not just become craftable.
         Span<(uint Recipe, bool Ready)> before = stackalloc (uint, bool)[CharacterMarks.MaxPins];

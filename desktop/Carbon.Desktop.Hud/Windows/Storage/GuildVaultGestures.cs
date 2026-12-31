@@ -79,7 +79,8 @@ internal sealed class GuildVaultGestures(GuildVaultWindow window, TimeProvider t
         }
     }
 
-    private void Press(IWorldInventoryView inventory, ISocialSession social, GuildVaultContents vault, GuildVaultTarget target, int index, Vector2 mouse, GuildVaultLayout layout)
+    private void Press(IWorldInventoryView inventory, ISocialSession social, GuildVaultContents vault, GuildVaultTarget target, int index,
+        Vector2 mouse, GuildVaultLayout layout)
     {
         int confirming = this.View.ConfirmDonate;
         this.View.ConfirmDonate = -1;

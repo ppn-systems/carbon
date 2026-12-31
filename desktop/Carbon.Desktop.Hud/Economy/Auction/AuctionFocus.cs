@@ -18,7 +18,8 @@ namespace Carbon.Desktop.Hud.Economy.Auction;
 internal static class AuctionFocus
 {
     public static void Collect(
-        HudFocusTargets targets, IWorldEconomyView economy, IWorldInventoryView inventory, AuctionContents contents, AuctionViewState view, in AuctionLayout layout)
+        HudFocusTargets targets, IWorldEconomyView economy, IWorldInventoryView inventory, AuctionContents contents, AuctionViewState view,
+            in AuctionLayout layout)
     {
         if (view.Open != AuctionFilter.None)
         {

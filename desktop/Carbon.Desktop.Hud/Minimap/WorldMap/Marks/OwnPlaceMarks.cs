@@ -21,7 +21,8 @@ namespace Carbon.Desktop.Hud.Minimap.WorldMap.Marks;
 internal static class OwnPlaceMarks
 {
     /// <summary>Adds a mark for each destination of this world, unless the server's state of its tile holds no such structure.</summary>
-    public static void Add(MapMarkList list, IWorldTerrainView terrain, ITravelSession travel, float pixelsPerTile, float namedFrom, in WorldMapView view, in WorldMapPlot plot)
+    public static void Add(MapMarkList list, IWorldTerrainView terrain, ITravelSession travel, float pixelsPerTile, float namedFrom,
+        in WorldMapView view, in WorldMapPlot plot)
     {
         WaystoneDestinationView[]? entries = travel.Waystones.Entries;
         if (entries is null)

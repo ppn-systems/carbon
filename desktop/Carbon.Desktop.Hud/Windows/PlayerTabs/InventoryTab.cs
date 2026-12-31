@@ -45,7 +45,8 @@ public sealed class InventoryTab : HudPlayerTab, IInventoryHand
     /// <summary>Puts a carried stack back without a request.</summary>
     internal void PutDown() => _input.Drag.PutDown();
 
-    internal void HandleInput(IWorldCombatView combat, IWorldInventoryView inventory, IBagRequests bag, IChestSession storage, in HudWindowInput input) => _input.Handle(combat, inventory, bag, storage, in input);
+    internal void HandleInput(IWorldCombatView combat, IWorldInventoryView inventory, IBagRequests bag, IChestSession storage,
+        in HudWindowInput input) => _input.Handle(combat, inventory, bag, storage, in input);
 
     internal void CloseWindow() => this.Window!.Registry.Close(this.Window);
 
@@ -60,7 +61,8 @@ public sealed class InventoryTab : HudPlayerTab, IInventoryHand
     internal bool TryHitSlot(Vector2 mouse, int width, int height, out ushort slot) => _widget.TryHitTestSlot(mouse, width, height, out slot);
 
     /// <summary>Takes a number key over the bag or the catalog, the point in window pixels; returns whether it was used.</summary>
-    public bool TryTakeNumberKey(IWorldCombatView combat, IWorldInventoryView inventory, IBagRequests bag, byte hotbarIndex, bool shift, Vector2 mouseScreen, int windowWidth, int windowHeight)
+    public bool TryTakeNumberKey(IWorldCombatView combat, IWorldInventoryView inventory, IBagRequests bag, byte hotbarIndex, bool shift,
+        Vector2 mouseScreen, int windowWidth, int windowHeight)
     {
         ArgumentNullException.ThrowIfNull(combat);
         ArgumentNullException.ThrowIfNull(inventory);
@@ -103,7 +105,8 @@ public sealed class InventoryTab : HudPlayerTab, IInventoryHand
         f.SpriteBatch.End();
 
         f.Geometry.Begin(f.ScreenProj);
-        int hoveredSlot = _widget.DrawGeometry(f.Geometry, f.World, f.World, f.Art, f.ViewportWidth, f.ViewportHeight, f.Mouse, f.AnimTime, ForgeSheen.QualityFor(_surface.Settings.Display, _surface.QualityInUse));
+        int hoveredSlot = _widget.DrawGeometry(f.Geometry, f.World, f.World, f.Art, f.ViewportWidth, f.ViewportHeight, f.Mouse, f.AnimTime,
+            ForgeSheen.QualityFor(_surface.Settings.Display, _surface.QualityInUse));
         f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);

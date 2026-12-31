@@ -231,7 +231,8 @@ internal sealed class CraftingModalWidget
         if (this.Browser.TryGetChosen(world.Items.Rules, out CraftingRecipe? chosen))
         {
             this.Pane.Plan(_planner, world, this.Browser.Bag, chosen);
-            _paneView.DrawText(spriteBatch, _signs, skin, fonts, world, world, this.Browser.Bag, in layout, this.Pane, chosen, mouseScreenPos, pointerDown);
+            _paneView.DrawText(spriteBatch, _signs, skin, fonts, world, world, this.Browser.Bag, in layout, this.Pane, chosen, mouseScreenPos,
+                pointerDown);
         }
 
         _signs.Draw(spriteBatch, skin);

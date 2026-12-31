@@ -56,7 +56,8 @@ internal sealed class CreaturePage
             RectangleF row = layout.PlaceRect(i, study.Places);
             UiRow.Draw(spriteBatch, skin, in row, frame.Mouse is { } point && row.Contains(point));
             BiomeKind biome = study.Monster.PreferredBiomes[i];
-            ColorRgba swatch = CodexDiscovery.Biome(frame.World, frame.World.Codex, biome) ? MinimapPalette.GetBiomeColor(biome, frame.Art) : UiPalette.GlassCell;
+            ColorRgba swatch = CodexDiscovery.Biome(frame.World, frame.World.Codex, biome) ? MinimapPalette.GetBiomeColor(biome,
+                frame.Art) : UiPalette.GlassCell;
             skin.DrawFill(spriteBatch, new RectangleF(row.X + 8f, row.Y + 6f, 12f, 12f), swatch);
         }
     }

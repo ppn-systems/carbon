@@ -82,7 +82,8 @@ internal sealed class BountyTrackerWidget
                 continue;
             }
 
-            (string target, string count) = this.GetOrFormatRow(row, combat, in c, langVersion, inventory.Items.Rules.ItemCatalog.Count, combat.MonsterIds.Count);
+            (string target, string count) = this.GetOrFormatRow(row, combat, in c, langVersion, inventory.Items.Rules.ItemCatalog.Count,
+                combat.MonsterIds.Count);
             float countWidth = font.MeasureString(count, TextLayoutOptions.Default, UiMetrics.BodyScale).Width;
             _rowNameLines[row].Fit(font, target, NameWidth(countWidth), UiMetrics.BodyScale, keepCompany: true);
             _rowHeights[row] = CardHeight + ((_rowNameLines[row].Lines - 1) * NameLineHeight);

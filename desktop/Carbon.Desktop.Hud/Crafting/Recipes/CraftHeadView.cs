@@ -116,7 +116,8 @@ internal sealed class CraftHeadView
     }
 
     // The name; under what it is good for, the station at the left and how many are owned at the right.
-    private void DrawNames(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView world, ReadOnlySpan<ItemSlot> slots, in PlayerModalLayout layout, CraftingRecipe recipe, bool inReach)
+    private void DrawNames(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView world, ReadOnlySpan<ItemSlot> slots,
+        in PlayerModalLayout layout, CraftingRecipe recipe, bool inReach)
     {
         RectangleF use = GetUseRect(in layout);
         float top = GetStageRect(in layout).Y;

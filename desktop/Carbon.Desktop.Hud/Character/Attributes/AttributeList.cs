@@ -63,7 +63,8 @@ internal sealed class AttributeList
         mouse is { } at && TryHitPlus(in layout, at, out PrimaryAttributeId attribute) && AttributeOffer.For(world, attribute).CanBuy ? attribute : null;
 
     /// <summary>Draws the rows, gauges, price signs and buttons in a skin pass.</summary>
-    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, IWorldCombatView world, in CharacterSheetLayout layout, Vector2? mouse, bool pointerDown)
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, IWorldCombatView world, in CharacterSheetLayout layout,
+        Vector2? mouse, bool pointerDown)
     {
         for (int row = 0; row < s_count; row++)
         {
@@ -108,7 +109,8 @@ internal sealed class AttributeList
         return offer.Open && !offer.Affordable ? this.Cross(font, row, offer.Cost, in layout) : null;
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldCombatView world, CharacterStatsPreview preview, in CharacterSheetLayout layout)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldCombatView world, CharacterStatsPreview preview,
+        in CharacterSheetLayout layout)
     {
         ArgumentNullException.ThrowIfNull(preview);
         ProgressionConfig? config = world.Progression?.Current;

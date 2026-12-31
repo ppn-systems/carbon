@@ -53,7 +53,8 @@ internal sealed class BagInput
     }
 
     /// <summary>Takes a number key over the catalog or a slot, the point in canvas units; returns whether it was used.</summary>
-    public bool TryTakeNumberKey(IWorldCombatView combat, IWorldInventoryView inventory, IBagRequests bag, byte hotbarIndex, bool shift, Vector2 mouse, int width, int height)
+    public bool TryTakeNumberKey(IWorldCombatView combat, IWorldInventoryView inventory, IBagRequests bag, byte hotbarIndex, bool shift,
+        Vector2 mouse, int width, int height)
     {
         if (!_tab.IsShowing || width <= 0 || height <= 0)
         {

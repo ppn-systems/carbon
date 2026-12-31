@@ -53,7 +53,8 @@ internal sealed class CodexItemUses
     /// <summary>Gets whether the materials overflow their place.</summary>
     public bool Scrolls => _range.IsScrollable;
 
-    public void Prepare(IWorldCombatView combat, IWorldInventoryView inventory, ICodexSession codex, uint itemId, in CodexModalLayout modal, CodexModalState state)
+    public void Prepare(IWorldCombatView combat, IWorldInventoryView inventory, ICodexSession codex, uint itemId, in CodexModalLayout modal,
+        CodexModalState state)
     {
         bool known = CodexDiscovery.Item(combat, codex, itemId);
         _itemId = known ? itemId : 0U;
@@ -125,7 +126,8 @@ internal sealed class CodexItemUses
         {
             if (_lines[i].IsMaterial)
             {
-                ItemRow.Draw(spriteBatch, skin, in row, this.State(frame.World, frame.World, frame.World.Codex, i), Over(row, frame.Mouse), chosen: false);
+                ItemRow.Draw(spriteBatch, skin, in row, this.State(frame.World, frame.World, frame.World.Codex, i), Over(row, frame.Mouse),
+                    chosen: false);
             }
         }
 

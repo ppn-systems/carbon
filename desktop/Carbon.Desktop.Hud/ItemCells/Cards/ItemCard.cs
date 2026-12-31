@@ -47,7 +47,8 @@ internal sealed class ItemCard(bool showValue = true, bool comparesHeld = true, 
     /// <param name="actions">What a click does on the hovered cell.</param>
     /// <param name="favorite">Whether the item is a favourite.</param>
     public ItemCardContent Fill(
-        IWorldCombatView combat, IWorldInventoryView inventoryView, in ItemSlot item, int slot = -1, ItemCardActions actions = ItemCardActions.None, bool favorite = false)
+        IWorldCombatView combat, IWorldInventoryView inventoryView, in ItemSlot item, int slot = -1,
+            ItemCardActions actions = ItemCardActions.None, bool favorite = false)
     {
         ArgumentNullException.ThrowIfNull(combat);
         ArgumentNullException.ThrowIfNull(inventoryView);
@@ -60,7 +61,8 @@ internal sealed class ItemCard(bool showValue = true, bool comparesHeld = true, 
 
         Span<ItemSlot> inventory = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         inventoryView.CopyInventorySlots(inventory);
-        this.Fill(inventoryView.Items, inventoryView.Foods, in item, slot, inventory, comparesHeld ? inventoryView.SelectedHotbarSlot : -1, actions, favorite, combat.Skills.Current);
+        this.Fill(inventoryView.Items, inventoryView.Foods, in item, slot, inventory, comparesHeld ? inventoryView.SelectedHotbarSlot : -1,
+            actions, favorite, combat.Skills.Current);
         return this.Content;
     }
 

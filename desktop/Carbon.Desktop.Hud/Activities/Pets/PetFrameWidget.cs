@@ -50,7 +50,8 @@ internal sealed class PetFrameWidget
         }
     }
 
-    public static void DrawGeometry(GeometryBatch batch, IWorldTerrainView terrain, IPetSession petsFeature, IVectorArtLibrary? art, float top, float animTime)
+    public static void DrawGeometry(GeometryBatch batch, IWorldTerrainView terrain, IPetSession petsFeature, IVectorArtLibrary? art, float top,
+        float animTime)
     {
         PetView pets = petsFeature.View;
         if (!IsShown(pets))

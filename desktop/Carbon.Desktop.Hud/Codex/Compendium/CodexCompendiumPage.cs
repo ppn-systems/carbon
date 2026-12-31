@@ -207,7 +207,11 @@ internal sealed class CodexCompendiumPage : ICodexPage
     };
 
     private ItemCellState State(in CodexFrame frame, uint itemId, in RectangleF cell, uint chosen) =>
-        CellState(frame.World, frame.World, frame.World.Codex, itemId) with { Hover = frame.Mouse is { } m && cell.Contains(m), Chosen = itemId == chosen };
+        CellState(frame.World, frame.World, frame.World.Codex, itemId) with
+        {
+            Hover = frame.Mouse is { } m && cell.Contains(m),
+            Chosen = itemId == chosen,
+        };
 
     // The cell at a place of the grid as scrolled; false past the last one.
     private bool TryGetCell(CodexCompendiumLayout layout, CodexModalState state, int visible, out ItemCatalogEntry item, out RectangleF cell)

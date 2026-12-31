@@ -99,7 +99,8 @@ public sealed class SkillMasterWindow : HudWindow
             return true;
         }
 
-        SkillMasterModalWidget.ActionKind action = _widget.TryHandleClick(session, session, p.Mouse, p.ViewportWidth, p.ViewportHeight, out ushort skillId);
+        SkillMasterModalWidget.ActionKind action = _widget.TryHandleClick(session, session, p.Mouse, p.ViewportWidth, p.ViewportHeight,
+            out ushort skillId);
         switch (action)
         {
             case SkillMasterModalWidget.ActionKind.StartTraining:

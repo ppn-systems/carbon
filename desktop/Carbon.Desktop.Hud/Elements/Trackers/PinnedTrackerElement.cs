@@ -40,11 +40,15 @@ internal sealed class PinnedTrackerElement : HudElementView
     }
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) =>
-        _widget.DrawSkin(spriteBatch, f.Skin, f.Font, _column.Arrange(f.World.Treasure, f.World.WorldBoss, f.ViewportWidth, f.ViewportHeight), f.BackgroundMouse, f.ViewportWidth, _column.PinnedTrackerTop(f.World.Treasure, f.World.WorldBoss, f.ViewportWidth), _surface.Settings.Display.ReduceFlashes);
+        _widget.DrawSkin(spriteBatch, f.Skin, f.Font, _column.Arrange(f.World.Treasure, f.World.WorldBoss, f.ViewportWidth, f.ViewportHeight),
+            f.BackgroundMouse, f.ViewportWidth, _column.PinnedTrackerTop(f.World.Treasure, f.World.WorldBoss, f.ViewportWidth),
+                _surface.Settings.Display.ReduceFlashes);
 
     internal override void DrawGeometry(in HudFrame f) =>
-        _widget.DrawGeometry(f.Geometry, f.Art, _column.Arrange(f.World.Treasure, f.World.WorldBoss, f.ViewportWidth, f.ViewportHeight), f.ViewportWidth, _column.PinnedTrackerTop(f.World.Treasure, f.World.WorldBoss, f.ViewportWidth), f.AnimTime, _surface.QualityInUse);
+        _widget.DrawGeometry(f.Geometry, f.Art, _column.Arrange(f.World.Treasure, f.World.WorldBoss, f.ViewportWidth, f.ViewportHeight),
+            f.ViewportWidth, _column.PinnedTrackerTop(f.World.Treasure, f.World.WorldBoss, f.ViewportWidth), f.AnimTime, _surface.QualityInUse);
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) =>
-        _widget.DrawText(spriteBatch, f.Font, _column.Arrange(f.World.Treasure, f.World.WorldBoss, f.ViewportWidth, f.ViewportHeight), f.ViewportWidth, _column.PinnedTrackerTop(f.World.Treasure, f.World.WorldBoss, f.ViewportWidth));
+        _widget.DrawText(spriteBatch, f.Font, _column.Arrange(f.World.Treasure, f.World.WorldBoss, f.ViewportWidth, f.ViewportHeight),
+            f.ViewportWidth, _column.PinnedTrackerTop(f.World.Treasure, f.World.WorldBoss, f.ViewportWidth));
 }

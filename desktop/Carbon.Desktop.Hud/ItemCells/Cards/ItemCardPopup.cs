@@ -81,7 +81,8 @@ internal sealed class ItemCardPopup(bool showValue = true, bool comparesHeld = t
         ArgumentNullException.ThrowIfNull(canvas.SpriteBatch);
         ArgumentNullException.ThrowIfNull(canvas.Geometry);
         RectangleF box = this.Place(
-            surface.World, surface.World, canvas.Fonts, in item, in anchor, surface.ViewportWidth, surface.ViewportHeight, slot, in keepClear, actions, favorite);
+            surface.World, surface.World, canvas.Fonts, in item, in anchor, surface.ViewportWidth, surface.ViewportHeight, slot, in keepClear,
+                actions, favorite);
         if (box.Width <= 0f)
         {
             this.Hide();

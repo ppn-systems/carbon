@@ -223,7 +223,8 @@ public sealed class WindowAllocationTests : IDisposable
         RectangleF panel = WaystoneWindowLayout.Panel(Width, Height);
         Vector2 over = WaystoneWindowLayout.Row(in panel, 1).Center;
 
-        this.Allocated(() => widget.Render(_sprites, _geometry, _skin, _font, projection, _world.Travel, "overworld", hud.WaystoneWindow, Width, Height, over, false))
+        this.Allocated(() => widget.Render(_sprites, _geometry, _skin, _font, projection, _world.Travel, "overworld", hud.WaystoneWindow, Width,
+            Height, over, false))
             .Should().Be(0L);
     }
 

@@ -62,7 +62,8 @@ internal sealed class CharacterStatsPreview
     /// Recomputes from the read views. Returns <see langword="false"/> (and keeps no stats) until <c>progression.json</c>
     /// has been synced.
     /// </summary>
-    public bool Update(ICharacterProfile profile, IWorldCombatView combatView, IWorldInventoryView inventoryView, ProgressionConfig? config, PrimaryAttributeId? hovered)
+    public bool Update(ICharacterProfile profile, IWorldCombatView combatView, IWorldInventoryView inventoryView, ProgressionConfig? config,
+        PrimaryAttributeId? hovered)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(combatView);

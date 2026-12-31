@@ -128,7 +128,8 @@ internal sealed class LuckyWheelModalWidget
         return ActionKind.None;
     }
 
-    private ActionKind RequestSpin(IWorldCombatView combat, IWorldInventoryView inventory, LuckyWheelTable table, int cost, byte spins, ActionKind kind, out byte requestedSpinCount)
+    private ActionKind RequestSpin(IWorldCombatView combat, IWorldInventoryView inventory, LuckyWheelTable table, int cost, byte spins,
+        ActionKind kind, out byte requestedSpinCount)
     {
         requestedSpinCount = 0;
         switch (CheckSpin(combat, inventory, table, cost, spins))

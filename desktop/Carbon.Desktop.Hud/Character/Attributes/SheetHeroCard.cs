@@ -54,14 +54,16 @@ internal sealed class SheetHeroCard
         UiGauge.Draw(spriteBatch, skin, in gauge, world.Progression?.Current?.PowerRealms.ProgressOf(world.LocalPlayerPower).Share ?? 0f, UiPalette.XpFill);
     }
 
-    public void DrawGeometry(GeometryBatch batch, ICharacterProfile profile, IWorldCombatView combat, IVectorArtLibrary? art, float animTime, in CharacterSheetLayout layout)
+    public void DrawGeometry(GeometryBatch batch, ICharacterProfile profile, IWorldCombatView combat, IVectorArtLibrary? art, float animTime,
+        in CharacterSheetLayout layout)
     {
         ArgumentNullException.ThrowIfNull(batch);
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(combat);
         RectangleF well = layout.Well;
         float scale = layout.Window.Scale;
-        if (art is not null && CharacterLookResolver.TryResolve(art, profile.Races.Current, profile.LocalPlayerLook, out CompiledVectorRig? rig, out CharacterPalette palette) && rig is not null)
+        if (art is not null && CharacterLookResolver.TryResolve(art, profile.Races.Current, profile.LocalPlayerLook, out CompiledVectorRig? rig,
+            out CharacterPalette palette) && rig is not null)
         {
             InterfaceArt.Portrait(batch, _bust.Of(rig), well.Center + new Vector2(0f, 3f * scale), 60f * scale, art, animTime, palette: palette);
         }
@@ -70,7 +72,8 @@ internal sealed class SheetHeroCard
         batch.DrawRectangle(new RectangleF(well.X - 1f, well.Y - 1f, well.Width + 2f, well.Height + 2f), PowerRealmPalette.Accent(tier), 2f);
     }
 
-    public void DrawText(SpriteBatch spriteBatch, GameFontSet fonts, ICharacterProfile profile, IWorldCombatView combat, IAchievementSession achievements, int level, in CharacterSheetLayout layout)
+    public void DrawText(SpriteBatch spriteBatch, GameFontSet fonts, ICharacterProfile profile, IWorldCombatView combat,
+        IAchievementSession achievements, int level, in CharacterSheetLayout layout)
     {
         ArgumentNullException.ThrowIfNull(fonts);
         ArgumentNullException.ThrowIfNull(profile);

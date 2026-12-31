@@ -28,7 +28,8 @@ internal sealed class PlayerTradeGestures(PlayerTradeWindow window, HudUiState s
 
     /// <summary>Handles a press on <paramref name="current"/>, the trade the window holds.</summary>
     /// <returns><see langword="true"/> when the press cancelled the trade and closed the window.</returns>
-    public bool Handle(IWorldEconomyView economy, IWorldInventoryView inventory, IPlayerTradeSession playerTrade, PlayerTradeView current, in HudWindowInput input)
+    public bool Handle(IWorldEconomyView economy, IWorldInventoryView inventory, IPlayerTradeSession playerTrade, PlayerTradeView current,
+        in HudWindowInput input)
     {
         if (!(input.LeftPressed || input.RightPressed))
         {

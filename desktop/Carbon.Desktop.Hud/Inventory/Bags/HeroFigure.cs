@@ -33,7 +33,8 @@ internal sealed class HeroFigure
     private (CompiledVectorRig? Rig, CompiledItemVectorArt? Weapon, VisualEquipmentLoadout Worn, RectangleF Well) _shown;
     private (Vector2 Feet, float Height) _place;
 
-    public void Draw(GeometryBatch batch, ICharacterProfile profile, IWorldInventoryView inventory, IVectorArtLibrary? art, in RectangleF doll, float animTime)
+    public void Draw(GeometryBatch batch, ICharacterProfile profile, IWorldInventoryView inventory, IVectorArtLibrary? art, in RectangleF doll,
+        float animTime)
     {
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         inventory.CopyInventorySlots(slots);

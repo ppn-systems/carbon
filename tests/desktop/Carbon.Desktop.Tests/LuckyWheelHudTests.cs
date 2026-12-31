@@ -100,11 +100,13 @@ public sealed class LuckyWheelHudTests
 
             // Grant 10 tickets -> both 1x and 10x button clicks succeed.
             world.Inventory[0] = new ItemSlot(ticketId, 10);
-            widget.TryHandleClick(world, world, world.LuckyWheel, new Vector2(singleBtn.X + 10f, singleBtn.Y + 10f), ViewportW, ViewportH, out spinCount)
+            widget.TryHandleClick(world, world, world.LuckyWheel, new Vector2(singleBtn.X + 10f, singleBtn.Y + 10f), ViewportW, ViewportH,
+                out spinCount)
                 .Should().Be(LuckyWheelModalWidget.ActionKind.SpinSingle);
             spinCount.Should().Be(1);
 
-            widget.TryHandleClick(world, world, world.LuckyWheel, new Vector2(multiBtn.X + 10f, multiBtn.Y + 10f), ViewportW, ViewportH, out spinCount)
+            widget.TryHandleClick(world, world, world.LuckyWheel, new Vector2(multiBtn.X + 10f, multiBtn.Y + 10f), ViewportW, ViewportH,
+                out spinCount)
                 .Should().Be(LuckyWheelModalWidget.ActionKind.SpinMulti);
             spinCount.Should().Be(10);
 

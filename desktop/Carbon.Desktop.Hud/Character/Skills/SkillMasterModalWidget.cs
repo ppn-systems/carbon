@@ -60,7 +60,8 @@ internal sealed class SkillMasterModalWidget
         return GetCloseRect(in layout).Contains(mouse);
     }
 
-    public ActionKind TryHandleClick(IWorldCombatView combat, IWorldEconomyView economy, Vector2 mouse, int viewportWidth, int viewportHeight, out ushort skillId)
+    public ActionKind TryHandleClick(IWorldCombatView combat, IWorldEconomyView economy, Vector2 mouse, int viewportWidth, int viewportHeight,
+        out ushort skillId)
     {
         skillId = 0;
         _book.Populate(combat);

@@ -62,7 +62,8 @@ internal sealed class MinimapOverlayPainter
         }
 
         // Lowest rank first, so a higher one lies on top (prompt 284 D6).
-        int iconCount = MinimapIconCollector.Collect(terrain.ChunkWorld, terrain.RemoteEntities, npcs, lockedTargetNetworkId, in view, terrain.ChunkWorld.TileSize, _icons, _balloon.Find(terrain.ChunkWorld), this.Seen);
+        int iconCount = MinimapIconCollector.Collect(terrain.ChunkWorld, terrain.RemoteEntities, npcs, lockedTargetNetworkId, in view,
+            terrain.ChunkWorld.TileSize, _icons, _balloon.Find(terrain.ChunkWorld), this.Seen);
         ReadOnlySpan<MinimapIcon> icons = _icons.AsSpan(0, iconCount);
         _iconPainter.Draw(batch, icons, MapMarkRank.Monster, art, in map, animTime);
         _iconPainter.Draw(batch, icons, MapMarkRank.Folk, art, in map, animTime);
@@ -84,7 +85,8 @@ internal sealed class MinimapOverlayPainter
 
         if (terrain.WorldBoss.View is { IsOnMap: true } boss)
         {
-            Vector2 spot = view.Project(boss.Position.X / MathF.Max(1f, terrain.ChunkWorld.TileSize), boss.Position.Y / MathF.Max(1f, terrain.ChunkWorld.TileSize));
+            Vector2 spot = view.Project(boss.Position.X / MathF.Max(1f, terrain.ChunkWorld.TileSize),
+                boss.Position.Y / MathF.Max(1f, terrain.ChunkWorld.TileSize));
             Vector2 offset = spot - map.Center;
             float rim = (map.Width * 0.5f) - 9f;
             if (offset.Length() > rim)

@@ -138,7 +138,8 @@ internal sealed class CodexAtlasPage : ICodexPage
             return;
         }
 
-        if (layout.Natives(state.AtlasScroll).TryHit(point, _natives.Count, out int index) && CodexMonsterKnowledge.Of(world, world.Codex, _natives[index]).Seen)
+        if (layout.Natives(state.AtlasScroll).TryHit(point, _natives.Count, out int index) && CodexMonsterKnowledge.Of(world, world.Codex,
+            _natives[index]).Seen)
         {
             state.ShowMonster(_natives[index].ArchetypeId);
         }
@@ -184,7 +185,8 @@ internal sealed class CodexAtlasPage : ICodexPage
         RectangleF pane = frame.Layout.RightPane;
         float x = pane.X + UiMetrics.CardInset;
         float width = pane.Width - (UiMetrics.CardInset * 2f);
-        CodexText.At(spriteBatch, font, GameText.Get(CodexDiscovery.BiomeNameKey(frame.World, frame.World.Codex, biome)), x, pane.Y + 12f, width, UiPalette.TextWarm, UiMetrics.TitleScale);
+        CodexText.At(spriteBatch, font, GameText.Get(CodexDiscovery.BiomeNameKey(frame.World, frame.World.Codex, biome)), x, pane.Y + 12f, width,
+            UiPalette.TextWarm, UiMetrics.TitleScale);
         CodexText.At(spriteBatch, font, GameText.Get(known ? "codex.biome_explored" : "codex.biome_unexplored"), x, pane.Y + 40f, width, known ? UiPalette.SuccessText : UiPalette.TextMuted);
         CodexText.At(spriteBatch, font, GameText.Get("codex.biome_inhabitants"), x, pane.Y + 70f, width, UiPalette.TextWarm);
     }

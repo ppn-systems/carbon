@@ -22,7 +22,8 @@ internal readonly record struct QuestSubject(QuestPictureKind Kind, uint Id)
         return new QuestSubject(picture.Kind, picture.Kind switch
         {
             QuestPictureKind.Item => inventory.Items.Rules.ItemCatalog.TryGetByCode(picture.Code, out ItemCatalogEntry? item) ? item.Id : 0U,
-            QuestPictureKind.Monster => combat.Monsters.Current.TryGetIndex(picture.Code, out ushort index) ? combat.Monsters.Current.GetDefinition(index).ArchetypeId : 0U,
+            QuestPictureKind.Monster => combat.Monsters.Current.TryGetIndex(picture.Code,
+                out ushort index) ? combat.Monsters.Current.GetDefinition(index).ArchetypeId : 0U,
             QuestPictureKind.Npc => NpcCatalog.Embedded.TryGetByCode(picture.Code, out NpcArchetypeSpec npc) ? npc.ArchetypeId : 0U,
             QuestPictureKind.Structure => Enum.TryParse(picture.Code, out StructureKind structure) ? (uint)structure : 0U,
             QuestPictureKind.Prop or _ => Enum.TryParse(picture.Code, out MapPropKind prop) ? (uint)prop : 0U,

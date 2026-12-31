@@ -136,7 +136,8 @@ internal sealed class ChestGestures(ChestWindow window, ChestBulkTransfer bulk, 
 
     private static ushort Portion(int quantity, bool half) => (ushort)(half ? Math.Min(ushort.MaxValue, (quantity + 1) / 2) : 1);
 
-    private void PutIntoChest(IWorldInventoryView inventory, IChestSession storage, ChestView chest, int bagSlot, byte targetChestSlot, ushort quantity = 0)
+    private void PutIntoChest(IWorldInventoryView inventory, IChestSession storage, ChestView chest, int bagSlot, byte targetChestSlot,
+        ushort quantity = 0)
     {
         Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         inventory.CopyInventorySlots(bag);
@@ -155,7 +156,8 @@ internal sealed class ChestGestures(ChestWindow window, ChestBulkTransfer bulk, 
         _ = storage.TryPut(targetChestSlot, (ushort)bagSlot, quantity, (ushort)item.ItemId);
     }
 
-    private void TakeFromChest(IWorldInventoryView inventory, IChestSession storage, ChestView chest, int chestSlot, ushort targetBagSlot, ushort quantity = 0)
+    private void TakeFromChest(IWorldInventoryView inventory, IChestSession storage, ChestView chest, int chestSlot, ushort targetBagSlot,
+        ushort quantity = 0)
     {
         if ((uint)chestSlot >= (uint)chest.Slots.Length || chest.Slots[chestSlot].IsEmpty)
         {
