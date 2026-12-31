@@ -50,7 +50,7 @@ public sealed class CraftingInputRecordTests : CraftingRecordTestBase
         _ = this.Stage.Picture(this.Tab, 1280, 720, null);
         HudFocusTargets targets = new();
 
-        this.Tab.CollectFocus(targets, this.Stage.World, 1280, 720);
+        this.Tab.CollectFocus(targets, 1280, 720);
 
         StringBuilder rings = new();
         for (int i = 0; i < targets.Count; i++)
@@ -102,7 +102,7 @@ public sealed class CraftingInputRecordTests : CraftingRecordTestBase
         {
             this.Stage.Hud.Input.TryGetFocusPoint(this.Stage.World, 1280, 720, out point).Should().BeTrue($"the ring is still there for Enter {enter + 1}");
             point.Should().Be(plus);
-            _ = this.Tab.HandlePointer(this.Stage.World, Pointer(point, 1280, 720));
+            _ = this.Tab.HandlePointer(Pointer(point, 1280, 720));
         }
 
         this.Press(CraftingModalLayout.GetCraftButtonRect(in layout), 1280, 720);
@@ -114,7 +114,7 @@ public sealed class CraftingInputRecordTests : CraftingRecordTestBase
     {
         _ = this.Stage.Picture(this.Tab, 1280, 720, null);
         HudFocusTargets targets = new();
-        this.Tab.CollectFocus(targets, this.Stage.World, 1280, 720);
+        this.Tab.CollectFocus(targets, 1280, 720);
         List<RectangleF> stops = [];
         for (int i = 0; i < targets.Count; i++)
         {

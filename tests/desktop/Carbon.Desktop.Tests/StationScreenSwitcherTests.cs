@@ -124,6 +124,6 @@ public sealed class StationScreenSwitcherTests : IDisposable
             ToggleCraftPressed: false, ToggleForgePressed: false, ToggleMinimapPressed: false, ToggleRestPressed: false, ToggleHudPressed: false,
             HarvestPressed: false, ToggleDoorPressed: false, DemolishStructurePressed: false, ToggleDebugPressed: false, ScreenshotPressed: false,
             EscapePressed: false);
-        _hud.Input.DeliverInput(_world, WindowFrames.Of(click, Width, Height));
+        _hud.Input.DeliverInput(WindowFrames.Of(click, Width, Height));
     }
 }

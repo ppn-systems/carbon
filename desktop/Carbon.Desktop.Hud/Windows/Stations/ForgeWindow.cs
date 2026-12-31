@@ -6,7 +6,6 @@ using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
@@ -63,7 +62,7 @@ public sealed class ForgeWindow : HudWindow
         _ = this.TryOpen();
     }
 
-    internal override bool StaysOpen(IWorldSession session) =>
+    internal override bool StaysOpen() =>
         this.IsPreview || _economy.IsNearForgeStation(StayReach);
 
     /// <summary>
@@ -171,13 +170,13 @@ public sealed class ForgeWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => _widget.ContainsPoint(mouse, width, height);
 
-    internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches)
+    internal override bool HandleWheel(in HudWindowInput p, int notches)
     {
         _widget.Scroll(notches);
         return true;
     }
 
-    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
+    internal override bool HandlePointer(in HudWindowInput p)
     {
         if (p.Button != HudMouseButton.Left)
         {
@@ -206,9 +205,9 @@ public sealed class ForgeWindow : HudWindow
         return true;
     }
 
-    internal override void HandleDrag(IWorldSession session, in HudWindowInput p) => _widget.Drag(p.Mouse, p.ViewportWidth, p.ViewportHeight);
+    internal override void HandleDrag(in HudWindowInput p) => _widget.Drag(p.Mouse, p.ViewportWidth, p.ViewportHeight);
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
     {
         _widget.CollectFocus(targets, width, height);
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(width, height);

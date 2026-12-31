@@ -95,7 +95,7 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
         _hud.State.Windows.Current!.HitCloseButton(cross, Width, Height).Should().BeTrue();
         IWorldSession session = QuietWorld.For<IWorldSession>();
         HudWindowInput press = new(cross, Width, Height, LeftPressed: true);
-        _hud.Input.DeliverInput(session, in press);
+        _hud.Input.DeliverInput(in press);
 
         session.ReceivedCalls().Concat(session.Building.ReceivedCalls()).Concat(session.Bag.ReceivedCalls())
             .Concat(session.Growth.ReceivedCalls())

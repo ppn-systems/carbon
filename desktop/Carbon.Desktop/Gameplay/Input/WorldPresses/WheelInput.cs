@@ -18,7 +18,7 @@ internal sealed class WheelInput(IWorldSession session, HudOverlayRenderer hud)
         }
 
         HudWindowInput over = new(mouse, windowWidth, windowHeight);
-        if (hud.Input.DeliverWheel(session, in over, notches))
+        if (hud.Input.DeliverWheel(in over, notches))
         {
             // The window on top used the wheel.
         }

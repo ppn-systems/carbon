@@ -90,17 +90,17 @@ public sealed class MakingWindowScrollTests : IDisposable
         hud.RepairWindow.Open(RepairVenue.Station);
         (float ox, float oy) = RepairLayout.Origin(Width, Height);
         Vector2 row = Center(RepairLayout.ItemRowRect(ox, oy, 0));
-        hud.Input.DeliverInput(_world, WindowFrames.Of(Pointer(row, pressed: true), Width, Height));
+        hud.Input.DeliverInput(WindowFrames.Of(Pointer(row, pressed: true), Width, Height));
         RectangleF track = RepairLayout.ScrollTrack(ox, oy);
         Vector2 grab = new(Center(track).X, track.Y + 2f);
 
-        hud.Input.DeliverInput(_world, WindowFrames.Of(Pointer(grab, pressed: true), Width, Height));
-        hud.Input.DeliverInput(_world, WindowFrames.Of(Pointer(grab + new Vector2(0f, track.Height), pressed: false), Width, Height));
+        hud.Input.DeliverInput(WindowFrames.Of(Pointer(grab, pressed: true), Width, Height));
+        hud.Input.DeliverInput(WindowFrames.Of(Pointer(grab + new Vector2(0f, track.Height), pressed: false), Width, Height));
 
         hud.RepairWindow.State.Range.First.Should().Be(hud.RepairWindow.State.Range.Max).And.BePositive();
-        hud.Input.DeliverInput(_world, WindowFrames.Of(Pointer(row, pressed: true), Width, Height));
+        hud.Input.DeliverInput(WindowFrames.Of(Pointer(row, pressed: true), Width, Height));
         hud.RepairWindow.State.Scroll(-100);
-        hud.Input.DeliverInput(_world, WindowFrames.Of(Pointer(row, pressed: false), Width, Height));
+        hud.Input.DeliverInput(WindowFrames.Of(Pointer(row, pressed: false), Width, Height));
         hud.RepairWindow.State.Range.First.Should().Be(0);
     }
 

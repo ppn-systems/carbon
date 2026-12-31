@@ -80,7 +80,7 @@ public sealed class GoodsWindowClickTests : IDisposable
         TradeModalLayout layout = TradeModalLayout.For(this.CanvasWidth, this.CanvasHeight, 1, 0);
 
         DesktopInputFrame press = this.Press(layout.Materials);
-        _hud.Input.DeliverInput(_session, WindowFrames.Of(in press, Width, Height));
+        _hud.Input.DeliverInput(WindowFrames.Of(in press, Width, Height));
 
         _hud.TradeWindow.Basket.Sale.Lines.Should().NotBeEmpty();
     }
@@ -179,12 +179,12 @@ public sealed class GoodsWindowClickTests : IDisposable
         _ = _session.Inner.LuckyWheel.Received(1).TrySpin(3UL, 1);
     }
 
-    private void Deliver(DesktopInputFrame input) => _hud.Input.DeliverInput(_session, WindowFrames.Of(in input, Width, Height));
+    private void Deliver(DesktopInputFrame input) => _hud.Input.DeliverInput(WindowFrames.Of(in input, Width, Height));
 
     private void Click(RectangleF drawn)
     {
         HudWindowInput press = new(this.OnScreen(drawn), Width, Height, LeftPressed: true);
-        _hud.Input.DeliverInput(_session, in press);
+        _hud.Input.DeliverInput(in press);
     }
 
     // Where the middle of a rectangle drawn on the canvas is on the screen.

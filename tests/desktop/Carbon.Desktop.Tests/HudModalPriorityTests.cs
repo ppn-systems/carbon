@@ -136,9 +136,9 @@ public sealed class HudModalPriorityTests : IDisposable
         HudWindowInput pointer = Press();
         IWorldSession session = _session;
 
-        _hud.Input.DeliverWheel(session, in pointer, 1).Should().Be(alone.Input.DeliverWheel(session, in pointer, 1));
-        _hud.Input.DeliverInput(session, in pointer);
-        alone.Input.DeliverInput(session, in pointer);
+        _hud.Input.DeliverWheel(in pointer, 1).Should().Be(alone.Input.DeliverWheel(in pointer, 1));
+        _hud.Input.DeliverInput(in pointer);
+        alone.Input.DeliverInput(in pointer);
         _hud.State.Windows.Current?.GetType().Should().Be(alone.State.Windows.Current?.GetType());
     }
 
@@ -150,10 +150,9 @@ public sealed class HudModalPriorityTests : IDisposable
         Open(_hud, name);
         this.Windows.Open(probe);
         HudWindowInput pointer = Press();
-        IWorldSession session = _session;
 
-        _hud.Input.DeliverInput(session, in pointer);
-        _ = _hud.Input.DeliverWheel(session, in pointer, 1);
+        _hud.Input.DeliverInput(in pointer);
+        _ = _hud.Input.DeliverWheel(in pointer, 1);
 
         bool underSettings = name == Settings;
         probe.Clicks.Should().Be(underSettings ? 0 : 1);
@@ -221,7 +220,7 @@ public sealed class HudModalPriorityTests : IDisposable
         Open(_hud, name);
         HudWindowInput frame = new(Vector2.Zero, Width, Height);
 
-        _hud.Input.DeliverInput(_session, in frame).Should().BeTrue();
+        _hud.Input.DeliverInput(in frame).Should().BeTrue();
     }
 
     [Theory]
@@ -413,13 +412,13 @@ public sealed class HudModalPriorityTests : IDisposable
         {
         }
 
-        internal override bool HandlePointer(IWorldSession session, in HudWindowInput input)
+        internal override bool HandlePointer(in HudWindowInput input)
         {
             this.Clicks++;
             return true;
         }
 
-        internal override bool HandleWheel(IWorldSession session, in HudWindowInput input, int notches)
+        internal override bool HandleWheel(in HudWindowInput input, int notches)
         {
             this.Wheels++;
             return true;

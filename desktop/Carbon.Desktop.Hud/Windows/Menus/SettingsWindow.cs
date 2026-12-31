@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
@@ -113,7 +112,7 @@ public sealed class SettingsWindow : HudWindow
     }
 
     // Steps back inside the pause and options pages; at the root the window closes.
-    internal override bool HandleEscape(IWorldSession session) => _widget.HandleEscape();
+    internal override bool HandleEscape() => _widget.HandleEscape();
 
     /// <summary>Gets whether the shown window has a Controls row waiting for a key.</summary>
     public bool IsCapturingKey => _surface.State.IsVisible && this.IsOpen && _widget.Controls.Capturing is not null;
@@ -212,10 +211,10 @@ public sealed class SettingsWindow : HudWindow
     /// <summary>Writes a held slider, as when the world is left.</summary>
     public void ReleaseSlider() => _widget.Audio.Release();
 
-    internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches) =>
+    internal override bool HandleWheel(in HudWindowInput p, int notches) =>
         _widget.HandleScroll(notches, p.Mouse, p.ViewportWidth, p.ViewportHeight, _surface.State.IsOwnWorld);
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
     {
         if (this.IsAsking)
         {

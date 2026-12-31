@@ -6,7 +6,6 @@ using Carbon.Contracts.Items.Mail;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Mail;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
@@ -62,7 +61,7 @@ public sealed class MailWindow : HudServerWindow<MailContents>
     internal override int FocusPage => (int)this.View.Tab;
 
     // Keeps the envelope current and says what the server answered, whether the window is open or not.
-    internal override void Follow(IWorldSession session, float dt)
+    internal override void Follow(float dt)
     {
         _untilPoll -= dt;
         if (_untilPoll <= 0f && _terrain.IsReady)
@@ -89,11 +88,11 @@ public sealed class MailWindow : HudServerWindow<MailContents>
         }
     }
 
-    internal override MailContents? Active(IWorldSession session) => _mail.Active;
+    internal override MailContents? Active() => _mail.Active;
 
-    internal override void Dismiss(IWorldSession session) => _mail.Close();
+    internal override void Dismiss() => _mail.Close();
 
-    internal override bool IsInReach(IWorldSession session, MailContents view) => _terrain.ChunkWorld.Hand.TryFindPiece(
+    internal override bool IsInReach(MailContents view) => _terrain.ChunkWorld.Hand.TryFindPiece(
         _terrain.LocalPlayerInterpolatedPosition, StructureKind.Mailbox, StructureKind.Mailbox,
         new ThingReach(InteractionReach.Of(StructureKind.Mailbox).Widened(CloseSlackTiles).WholeTiles, ReachMeasure.TileSquare), out _, out _);
 
@@ -110,7 +109,7 @@ public sealed class MailWindow : HudServerWindow<MailContents>
         }
     }
 
-    internal override void HandleInput(IWorldSession session, in HudWindowInput input)
+    internal override void HandleInput(in HudWindowInput input)
     {
         if (this.Content is { } contents)
         {
@@ -142,7 +141,7 @@ public sealed class MailWindow : HudServerWindow<MailContents>
         }
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
     {
         if (this.Content is not { } contents)
         {

@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Codex;
@@ -46,7 +45,7 @@ public sealed class CodexWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => CodexModalLayout.Contains(mouse, width, height);
 
-    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
+    internal override bool HandlePointer(in HudWindowInput p)
     {
         if (!_widget.HandleClick(p.Mouse, this.State, p.ViewportWidth, p.ViewportHeight))
         {
@@ -57,7 +56,7 @@ public sealed class CodexWindow : HudWindow
         return true;
     }
 
-    internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches)
+    internal override bool HandleWheel(in HudWindowInput p, int notches)
     {
         _widget.HandleScroll(notches, p.Mouse, this.State, p.ViewportWidth, p.ViewportHeight);
         return true;
@@ -71,6 +70,6 @@ public sealed class CodexWindow : HudWindow
         this.Registry.Open(this);
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height) =>
+    internal override void CollectFocus(HudFocusTargets targets, int width, int height) =>
         _widget.CollectFocus(targets, this.State, width, height);
 }

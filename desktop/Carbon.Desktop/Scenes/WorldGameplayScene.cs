@@ -298,7 +298,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             }
 
             // The frame ends here, so tell the server now rather than after the respawn, of a view that comes late too.
-            _hudState.Windows.LetGoAll(_session);
+            _hudState.Windows.LetGoAll();
 
             // An offer can be answered for this player meanwhile; its buttons go with it.
             _players!.StepOffers(_frameCount);
@@ -360,10 +360,10 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         // A capture opens a window away from its station or character (CARBON_CAPTURE_MODAL), so nothing puts it away.
         if (_options.Automation.CaptureModal.Length == 0)
         {
-            _hudState.Windows.CloseOutOfReach(_session);
+            _hudState.Windows.CloseOutOfReach();
         }
 
-        _hudRenderer.RiftWindow.Sync(_session, (float)dt);
+        _hudRenderer.RiftWindow.Sync((float)dt);
 
         _wheel!.Handle(input.ScrollSlotDelta, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight);
 
@@ -376,7 +376,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
         // A covered frame is nobody's: its released buttons would end a drag or a build.
         HudWindowInput windowInput = WindowFrames.Of(in input, context.WindowWidth, context.WindowHeight, (float)dt, _hudState.IsCapturingText);
-        if (listens && !_hudRenderer!.Input.DeliverInput(_session, in windowInput) &&
+        if (listens && !_hudRenderer!.Input.DeliverInput(in windowInput) &&
             !_hudState.Chat.InputLine.IsTyping && !chatUsedClick &&
             !_hudButtons!.Handle(in input, context.WindowWidth, context.WindowHeight))
         {

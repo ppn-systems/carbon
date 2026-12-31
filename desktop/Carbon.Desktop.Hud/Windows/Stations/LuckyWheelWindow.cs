@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
@@ -48,13 +47,13 @@ public sealed class LuckyWheelWindow : HudWindow
         _widget.Render(in f, _surface.State.PointerDown);
     }
 
-    internal override bool StaysOpen(IWorldSession session) => StationNpcReach.IsWithin(_terrain, this.NpcNetworkId);
+    internal override bool StaysOpen() => StationNpcReach.IsWithin(_terrain, this.NpcNetworkId);
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height) => LuckyWheelLayout.For(width, height).Close.Contains(mouse);
 
     internal override bool Contains(Vector2 mouse, int width, int height) => LuckyWheelLayout.For(width, height).Window.Contains(mouse);
 
-    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
+    internal override bool HandlePointer(in HudWindowInput p)
     {
         LuckyWheelLayout layout = LuckyWheelLayout.For(p.ViewportWidth, p.ViewportHeight);
         if (layout.Close.Contains(p.Mouse))
@@ -104,7 +103,7 @@ public sealed class LuckyWheelWindow : HudWindow
     }
 
     // A running spin is skipped, or the reward put away, before the window closes (ADR-082).
-    internal override bool HandleEscape(IWorldSession session) => _widget.HandleEscape(_inventory);
+    internal override bool HandleEscape() => _widget.HandleEscape(_inventory);
 
     /// <summary>Drains one-shot audio cues produced by the Lucky Wheel animation this frame (ADR-082).</summary>
     public void ConsumeLuckyWheelAudio(
@@ -120,7 +119,7 @@ public sealed class LuckyWheelWindow : HudWindow
             out jackpotLanded,
             out spinRefused);
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
     {
         LuckyWheelLayout layout = LuckyWheelLayout.For(width, height);
         if (_widget.IsShowcaseOpen)

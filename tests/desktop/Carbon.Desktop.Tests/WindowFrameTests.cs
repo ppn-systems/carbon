@@ -108,7 +108,7 @@ public sealed class WindowFrameTests : IAsyncDisposable
 
         _hud.State.Windows.Current!.HitCloseButton(close, Width, Height).Should().BeTrue();
         HudWindowInput click = new(close, Width, Height, LeftPressed: true, LeftHeld: true);
-        _hud.Input.DeliverInput(_session, in click);
+        _hud.Input.DeliverInput(in click);
 
         _hud.PlayerWindow.IsOpen.Should().BeFalse();
     }

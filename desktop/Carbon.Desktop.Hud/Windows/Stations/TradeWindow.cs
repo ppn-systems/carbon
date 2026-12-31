@@ -6,7 +6,6 @@ using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Items.Traders;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Economy.Trading;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
@@ -71,15 +70,15 @@ public sealed class TradeWindow : HudServerWindow<TraderView>
 
     internal override void OnClosed() => this.DragSlot = -1;
 
-    internal override TraderView? Active(IWorldSession session) => _trading.ActiveTrader;
+    internal override TraderView? Active() => _trading.ActiveTrader;
 
-    internal override void Dismiss(IWorldSession session) => _trading.Close();
+    internal override void Dismiss() => _trading.Close();
 
-    internal override bool IsInReach(IWorldSession session, TraderView view) =>
+    internal override bool IsInReach(TraderView view) =>
         StationNpcReach.IsWithin(_terrain, view.TraderNetworkId, StationNpcReach.TraderSlackPx);
 
     // What is staged follows the open trader and the bag; with no trader open everything staged goes back.
-    internal override void Followed(IWorldSession session, TraderView? active)
+    internal override void Followed(TraderView? active)
     {
         if (active is null)
         {
@@ -98,7 +97,7 @@ public sealed class TradeWindow : HudServerWindow<TraderView>
     }
 
     // The close button and a click outside close it; Repair and Enhance hand over to their windows (ADR-025 D17).
-    internal override void HandleInput(IWorldSession session, in HudWindowInput input)
+    internal override void HandleInput(in HudWindowInput input)
     {
         if (this.Content is not TraderView trader)
         {
@@ -211,7 +210,7 @@ public sealed class TradeWindow : HudServerWindow<TraderView>
         return taken;
     }
 
-    internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches)
+    internal override bool HandleWheel(in HudWindowInput p, int notches)
     {
         if (this.Content is { } trader)
         {
@@ -230,7 +229,7 @@ public sealed class TradeWindow : HudServerWindow<TraderView>
         return true;
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
     {
         if (this.Content is not { } trader)
         {

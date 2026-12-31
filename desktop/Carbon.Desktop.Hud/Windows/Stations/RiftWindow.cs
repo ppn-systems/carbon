@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
@@ -40,7 +39,7 @@ public sealed class RiftWindow : HudWindow
 
     // ADR-106: an offer and a result bring the window up by themselves; a run or walking away from the keeper puts it away.
     // What the session counted before the world was first shown is old news.
-    internal override void Sync(IWorldSession session, float dt)
+    internal override void Sync(float dt)
     {
         RiftView rift = _rift.View;
         _prompt ??= rift.Prompt;
@@ -77,7 +76,7 @@ public sealed class RiftWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => RiftWindowLayout.Contains(mouse, width, height);
 
-    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
+    internal override bool HandlePointer(in HudWindowInput p)
     {
         RectangleF panel = RiftWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight);
         RiftView view = _rift.View;
@@ -134,7 +133,7 @@ public sealed class RiftWindow : HudWindow
         _ = rift.TryView(npcNetworkId);
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
     {
         RiftView view = _rift.View;
         RectangleF panel = RiftWindowLayout.Panel(width, height);

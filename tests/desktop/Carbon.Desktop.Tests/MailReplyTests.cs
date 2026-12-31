@@ -71,7 +71,7 @@ public sealed class MailReplyTests : IDisposable
         _hud.MailWindow.View.Message.Text.Should().Be("kept");
     }
 
-    private void Deliver(DesktopInputFrame input, int width, int height) => _hud.Input.DeliverInput(_session, WindowFrames.Of(in input, width, height));
+    private void Deliver(DesktopInputFrame input, int width, int height) => _hud.Input.DeliverInput(WindowFrames.Of(in input, width, height));
 
     private void ClickReply()
     {

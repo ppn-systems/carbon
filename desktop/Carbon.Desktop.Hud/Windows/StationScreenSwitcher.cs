@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Economy.Stations;
 using Carbon.Desktop.Hud.Windows.PlayerTabs;
@@ -20,13 +19,13 @@ internal sealed class StationScreenSwitcher
     private readonly CraftingTab _crafting;
     private readonly ForgeWindow _forge;
     private readonly RepairWindow _repair;
-    private readonly IWorldSession _session;
+    private readonly IWorldInventoryView _inventory;
     private readonly ItemSlot[] _bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
 
     public StationScreenSwitcher(StationSwitch buttons, PlayerWindow player, CraftingTab crafting, ForgeWindow forge, RepairWindow repair,
-        IWorldSession session)
+        IWorldInventoryView inventory)
     {
-        _session = session;
+        _inventory = inventory;
         ArgumentNullException.ThrowIfNull(buttons);
         _player = player;
         _crafting = crafting;
@@ -37,8 +36,7 @@ internal sealed class StationScreenSwitcher
 
     private void Switch(StationScreen from, StationScreen to)
     {
-        IWorldSession session = _session;
-        uint item = this.ChosenItem(from, session);
+        uint item = this.ChosenItem(from);
         switch (to)
         {
             case StationScreen.Craft:
@@ -61,7 +59,7 @@ internal sealed class StationScreenSwitcher
                 _repair.OpenBest();
                 if (item != 0U)
                 {
-                    _repair.State.Choose(session, item);
+                    _repair.State.Choose(_inventory, item);
                 }
 
                 break;
@@ -69,7 +67,7 @@ internal sealed class StationScreenSwitcher
     }
 
     // The item code the shown window holds, or 0.
-    private uint ChosenItem(StationScreen shown, IWorldInventoryView session)
+    private uint ChosenItem(StationScreen shown)
     {
         if (shown == StationScreen.Craft)
         {
@@ -77,7 +75,7 @@ internal sealed class StationScreenSwitcher
         }
 
         int slot = shown == StationScreen.Enhance ? _forge.ResolveTargetSlot() : _repair.State.SelectedSlot;
-        session.CopyInventorySlots(_bag);
+        _inventory.CopyInventorySlots(_bag);
         return slot >= 0 && slot < _bag.Length && !_bag[slot].IsEmpty ? _bag[slot].ItemId : 0U;
     }
 }

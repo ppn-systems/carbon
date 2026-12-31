@@ -133,7 +133,7 @@ public sealed class HudUiScaleTests : IDisposable
             large.Y.Should().BeApproximately(small.Y * 1.5f, 0.01f);
 
             HudWindowInput press = new(large, 1920, 1080, LeftPressed: true, LeftHeld: true);
-            _hud.Input.DeliverInput(session, in press);
+            _hud.Input.DeliverInput(in press);
             _hud.InventoryTab.CarriedSlot.Should().Be(slot);
             _hud.PlayerWindow.PutDown();
         }
@@ -204,13 +204,12 @@ public sealed class HudUiScaleTests : IDisposable
     public void RepairWindow_AtFullHd_AClickInsideItsDrawnCornerKeepsItOpen()
     {
         _hud.RepairWindow.Open(RepairVenue.Blacksmith);
-        RecordingWorldSession session = _session;
         (float ox, float oy) = RepairLayout.Origin(1280, 720);
 
-        _hud.Input.DeliverInput(session, WindowFrames.Of(Click(new Vector2(ox + RepairLayout.PanelW - 6f, oy + RepairLayout.PanelH - 6f) * 1.5f), 1920, 1080));
+        _hud.Input.DeliverInput(WindowFrames.Of(Click(new Vector2(ox + RepairLayout.PanelW - 6f, oy + RepairLayout.PanelH - 6f) * 1.5f), 1920, 1080));
         _hud.RepairWindow.IsOpen.Should().BeTrue("the click lands inside the window's bottom-right corner as drawn at 1.5x");
 
-        _hud.Input.DeliverInput(session, WindowFrames.Of(Click(new Vector2(6f, 6f)), 1920, 1080));
+        _hud.Input.DeliverInput(WindowFrames.Of(Click(new Vector2(6f, 6f)), 1920, 1080));
         _hud.RepairWindow.IsOpen.Should().BeFalse("a click outside closes it");
     }
 
@@ -232,7 +231,7 @@ public sealed class HudUiScaleTests : IDisposable
 
         repairButton.Should().NotBeNull("a blacksmith's window has a Repair button");
 
-        _hud.Input.DeliverInput(session, WindowFrames.Of(Click(repairButton!.Value * 1.5f), 1920, 1080));
+        _hud.Input.DeliverInput(WindowFrames.Of(Click(repairButton!.Value * 1.5f), 1920, 1080));
 
         _hud.RepairWindow.IsOpen.Should().BeTrue("the click lands on Repair as drawn at 1.5x");
     }
@@ -298,7 +297,7 @@ public sealed class HudUiScaleTests : IDisposable
             _ = _ui.Font;
             _ = _hud.Input.IsPointInActiveModal(slot, 1920, 1080);
             HudWindowInput hover = new(slot, 1920, 1080);
-            _ = _hud.Input.DeliverInput(session, in hover);
+            _ = _hud.Input.DeliverInput(in hover);
             _ = _hud.Elements.Hotbar.TryHitTestHotbar(slot, 1920, 1080, out _);
         });
 

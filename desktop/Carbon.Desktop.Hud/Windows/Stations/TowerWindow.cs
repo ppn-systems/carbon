@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
@@ -41,7 +40,7 @@ public sealed class TowerWindow : HudWindow
         _widget.Render(in f, _surface.State.PointerDown);
     }
 
-    internal override bool StaysOpen(IWorldSession session) => StationNpcReach.IsWithin(_terrain, this.NpcNetworkId);
+    internal override bool StaysOpen() => StationNpcReach.IsWithin(_terrain, this.NpcNetworkId);
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height)
     {
@@ -51,7 +50,7 @@ public sealed class TowerWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => TowerWindowLayout.Contains(mouse, width, height);
 
-    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
+    internal override bool HandlePointer(in HudWindowInput p)
     {
         RectangleF panel = TowerWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight);
         if (!panel.Contains(p.Mouse) || TowerWindowLayout.Close(in panel).Contains(p.Mouse))
@@ -96,7 +95,7 @@ public sealed class TowerWindow : HudWindow
         _ = tower.TryView(npcNetworkId);
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
     {
         TowerView view = _tower.View;
         RectangleF panel = TowerWindowLayout.Panel(width, height);

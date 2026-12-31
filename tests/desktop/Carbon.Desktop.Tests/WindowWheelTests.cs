@@ -159,7 +159,7 @@ public sealed class WindowWheelTests : IDisposable
                 // The window learns whose lists it shows from the first click on it; the title does nothing else.
                 IWorldSession self = _social;
                 HudWindowInput title = new(new Vector2(social.X + 24f, social.Y + 12f), Width, Height, LeftPressed: true);
-                this.Hud.Input.DeliverInput(self, in title);
+                this.Hud.Input.DeliverInput(in title);
                 return (Centre(list), () => widget.Blocked.List.Range.First);
             case "codex":
                 this.Hud.CodexWindow.Open();

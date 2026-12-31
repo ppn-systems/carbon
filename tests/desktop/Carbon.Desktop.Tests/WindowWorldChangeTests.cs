@@ -77,7 +77,7 @@ public sealed class WindowWorldChangeTests : IDisposable
 
         PlayerModalLayout layout = InventoryModalLayout.Compute(ScreenWidth, ScreenHeight, showCreativeCatalog: false);
         RectangleF slot = InventoryModalLayout.GetSlotRect(in layout, BagSlotOf(Side.Second));
-        Click(stage, stage.Hud.PlayerWindow, slot, HudMouseButton.Right);
+        Click(stage.Hud.PlayerWindow, slot, HudMouseButton.Right);
 
         _ = stage.World.Inner.Bag.Received(1).TryQuickMoveInventorySlot((ushort)BagSlotOf(Side.Second));
     }
@@ -88,10 +88,10 @@ public sealed class WindowWorldChangeTests : IDisposable
         using WindowRecordStage stage = new();
         Change(
             stage,
-                        static s => s.Hud.ChestWindow, static s => s.Hud.ChestWindow.Sync(s.World, 0.1f),
-            after: static s => s.Hud.ChestWindow.Sync(s.World, 0.1f));
+                        static s => s.Hud.ChestWindow, static s => s.Hud.ChestWindow.Sync(0.1f),
+            after: static s => s.Hud.ChestWindow.Sync(0.1f));
 
-        Click(stage, stage.Hud.ChestWindow, ChestLayout.For(ScreenWidth, ScreenHeight, 27).SlotRect(1), HudMouseButton.Right);
+        Click(stage.Hud.ChestWindow, ChestLayout.For(ScreenWidth, ScreenHeight, 27).SlotRect(1), HudMouseButton.Right);
 
         _ = stage.World.Inner.Storage.Received(1).TryTake(1, ushort.MaxValue, 1, 2);
     }
@@ -103,14 +103,14 @@ public sealed class WindowWorldChangeTests : IDisposable
         using WindowRecordStage stage = new(clock);
         Change(
             stage,
-                        static s => s.Hud.AuctionWindow, static s => s.Hud.AuctionWindow.Sync(s.World, 0.1f),
-            after: static s => s.Hud.AuctionWindow.Sync(s.World, 0.1f));
+                        static s => s.Hud.AuctionWindow, static s => s.Hud.AuctionWindow.Sync(0.1f),
+            after: static s => s.Hud.AuctionWindow.Sync(0.1f));
 
         AuctionLayout layout = AuctionLayout.For(ScreenWidth, ScreenHeight);
         for (int press = 0; press < 2; press++)
         {
             clock.Advance(TimeSpan.FromSeconds(0.5));
-            Click(stage, stage.Hud.AuctionWindow, layout.PaneButton);
+            Click(stage.Hud.AuctionWindow, layout.PaneButton);
         }
 
         _ = stage.World.Inner.Auction.Received(1).TryBuy(21UL, 90L);
@@ -122,11 +122,11 @@ public sealed class WindowWorldChangeTests : IDisposable
         using WindowRecordStage stage = new();
         Change(
             stage,
-                        static s => s.Hud.PlayerTradeWindow, static s => s.Hud.PlayerTradeWindow.Sync(s.World, 0.1f),
-            after: static s => s.Hud.PlayerTradeWindow.Sync(s.World, 0.1f));
+                        static s => s.Hud.PlayerTradeWindow, static s => s.Hud.PlayerTradeWindow.Sync(0.1f),
+            after: static s => s.Hud.PlayerTradeWindow.Sync(0.1f));
 
         stage.Hud.State.Windows.Close(stage.Hud.PlayerTradeWindow);
-        stage.Hud.PlayerTradeWindow.Sync(stage.World, 0.1f);
+        stage.Hud.PlayerTradeWindow.Sync(0.1f);
 
         _ = stage.World.Inner.PlayerTrade.Received(1).TryCancel(Arg.Is<PlayerTradeView>(static t => t.PartnerName == "Bich"));
     }
@@ -138,11 +138,11 @@ public sealed class WindowWorldChangeTests : IDisposable
         using WindowRecordStage stage = new(clock);
         Change(
             stage,
-                        static s => s.Hud.TradeWindow, static s => s.Hud.TradeWindow.Sync(s.World, 0.1f),
-            after: static s => s.Hud.TradeWindow.Sync(s.World, 0.1f));
+                        static s => s.Hud.TradeWindow, static s => s.Hud.TradeWindow.Sync(0.1f),
+            after: static s => s.Hud.TradeWindow.Sync(0.1f));
 
         clock.Advance(s_restockIn + TimeSpan.FromSeconds(1));
-        stage.Hud.TradeWindow.Sync(stage.World, 0.1f);
+        stage.Hud.TradeWindow.Sync(0.1f);
 
         stage.World.Inner.Trading.ReceivedCalls()
             .Where(static call => call.GetMethodInfo().Name == nameof(ITraderSession.TryOpen))
@@ -164,7 +164,7 @@ public sealed class WindowWorldChangeTests : IDisposable
             });
 
         CodexAchievementsLayout layout = new(CodexModalLayout.Compute(ScreenWidth, ScreenHeight));
-        Click(stage, stage.Hud.CodexWindow, layout.UseTitleRect(TitledRowOfTheSecond));
+        Click(stage.Hud.CodexWindow, layout.UseTitleRect(TitledRowOfTheSecond));
 
         stage.World.Inner.Achievements.Received(1).SelectTitle("slayer");
     }
@@ -185,8 +185,8 @@ public sealed class WindowWorldChangeTests : IDisposable
                         static s => s.Hud.ForgeWindow, static s => s.Hud.State.Windows.Open(s.Hud.ForgeWindow));
 
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(ScreenWidth, ScreenHeight);
-        Click(stage, stage.Hud.ForgeWindow, Piece(0));
-        Click(stage, stage.Hud.ForgeWindow, ForgeAnvilLayout.GetSeriesButtonRect(ox, oy));
+        Click(stage.Hud.ForgeWindow, Piece(0));
+        Click(stage.Hud.ForgeWindow, ForgeAnvilLayout.GetSeriesButtonRect(ox, oy));
 
         stage.World.Inner.Forge.ReceivedCalls()
             .Where(static call => call.GetMethodInfo().Name == "TryUpgrade")
@@ -208,7 +208,7 @@ public sealed class WindowWorldChangeTests : IDisposable
         stage.Hud.WorldMapWindow.Map.Camera.Centre.Should().Be(PositionOf(Side.Second) / tileSize);
         WorldMapLayout layout = WorldMapLayout.Compute(ScreenWidth, ScreenHeight);
         HudWindowInput input = new(WindowRecordStage.Middle(layout.MapViewport), ScreenWidth, ScreenHeight, PingPressed: true);
-        stage.Hud.WorldMapWindow.HandleInput(stage.World, in input);
+        stage.Hud.WorldMapWindow.HandleInput(in input);
         Vector2 middle = PositionOf(Side.Second) / tileSize;
         _ = stage.World.Inner.Parties.Received(1).TryPing((int)middle.X, (int)middle.Y, Arg.Any<PartyPingKind>());
     }
@@ -244,11 +244,11 @@ public sealed class WindowWorldChangeTests : IDisposable
         return FrameRecorder.Record(() => stage.Draw(window, ScreenWidth, ScreenHeight, at: 100f));
     }
 
-    private static void Click(WindowRecordStage stage, HudWindow window, RectangleF rect, HudMouseButton button = HudMouseButton.Left)
+    private static void Click(HudWindow window, RectangleF rect, HudMouseButton button = HudMouseButton.Left)
     {
         bool right = button == HudMouseButton.Right;
         HudWindowInput input = new(WindowRecordStage.Middle(rect), ScreenWidth, ScreenHeight, LeftPressed: !right, RightPressed: right);
-        window.HandleInput(stage.World, in input);
+        window.HandleInput(in input);
     }
 
     private static Vector2 PositionOf(Side side) => side == Side.First ? new Vector2(320f, 320f) : new Vector2(1600f, 960f);

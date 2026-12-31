@@ -77,12 +77,12 @@ public sealed class MailWindowLookTests : IDisposable
         this.Window.View.Tab = MailTab.Write;
         HudFocusTargets targets = new();
 
-        this.Window.CollectFocus(targets, _session, Width, Height);
+        this.Window.CollectFocus(targets, Width, Height);
         Enumerable.Range(0, targets.Count).Select(i => targets[i]).Should().NotContain(Layout.Send);
 
         this.Window.View.Recipient.SetText("Bob");
         targets.Clear();
-        this.Window.CollectFocus(targets, _session, Width, Height);
+        this.Window.CollectFocus(targets, Width, Height);
         Enumerable.Range(0, targets.Count).Select(i => targets[i]).Should().Contain(Layout.Send);
         GameText.Get("mail.need_recipient").Should().NotBe("mail.need_recipient");
     }
@@ -132,7 +132,7 @@ public sealed class MailWindowLookTests : IDisposable
         HudFocusTargets targets = new();
 
         this.Click(Layout.Delete);
-        this.Window.CollectFocus(targets, _session, Width, Height);
+        this.Window.CollectFocus(targets, Width, Height);
 
         _session.Inner.Mail.DidNotReceiveWithAnyArgs().TryDelete(default);
         Enumerable.Range(0, targets.Count).Select(i => targets[i]).Should().NotContain(Layout.Delete);
@@ -187,6 +187,6 @@ public sealed class MailWindowLookTests : IDisposable
     private void Click(RectangleF drawn)
     {
         _clock.Advance(TimeSpan.FromSeconds(0.5));
-        this.Window.HandleInput(_session, new HudWindowInput(drawn.Center, Width, Height, LeftPressed: true));
+        this.Window.HandleInput(new HudWindowInput(drawn.Center, Width, Height, LeftPressed: true));
     }
 }

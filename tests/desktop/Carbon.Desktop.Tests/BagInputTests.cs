@@ -628,7 +628,7 @@ public sealed class BagInputTests : IAsyncDisposable
         float dt = 0f)
     {
         HudWindowInput frame = new(mouse, Width, Height, leftPressed, leftDown, rightPressed, shift, Confirm: confirm, Ctrl: ctrl, Alt: alt, Dt: dt);
-        _hud.Input.DeliverInput(_session, in frame);
+        _hud.Input.DeliverInput(in frame);
     }
 
     private bool BindToHotbar(byte index, Vector2 mouse) =>

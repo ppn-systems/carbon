@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Activities.Quests;
@@ -121,7 +120,7 @@ public sealed class QuestWindow : HudWindow
         QuestOffer.CanSkip(quests) && _skip.IsAsking(this.Now) && _skip.WasAskedAbout(quests.Catalog[quests.View.Completed].Id);
 
     // A quest window opened from the quest key stands at no NPC.
-    internal override bool StaysOpen(IWorldSession session) => this.NpcNetworkId == 0UL || StationNpcReach.IsWithin(_terrain, this.NpcNetworkId);
+    internal override bool StaysOpen() => this.NpcNetworkId == 0UL || StationNpcReach.IsWithin(_terrain, this.NpcNetworkId);
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height)
     {
@@ -131,7 +130,7 @@ public sealed class QuestWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => QuestWindowLayout.Contains(mouse, width, height);
 
-    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
+    internal override bool HandlePointer(in HudWindowInput p)
     {
         RectangleF panel = QuestWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight);
         if (!panel.Contains(p.Mouse) || QuestWindowLayout.Close(in panel).Contains(p.Mouse))
@@ -197,7 +196,7 @@ public sealed class QuestWindow : HudWindow
         return true;
     }
 
-    internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches)
+    internal override bool HandleWheel(in HudWindowInput p, int notches)
     {
         RectangleF panel = QuestWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight);
         this.Sync(_quests, in panel);
@@ -205,7 +204,7 @@ public sealed class QuestWindow : HudWindow
         return true;
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
     {
         RectangleF panel = QuestWindowLayout.Panel(width, height);
         this.Sync(_quests, in panel);

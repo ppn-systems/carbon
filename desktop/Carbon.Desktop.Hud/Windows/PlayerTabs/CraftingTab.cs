@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
@@ -112,17 +111,17 @@ public sealed class CraftingTab : HudPlayerTab
 
     internal override TextFieldBuffer? TextField => this.Search;
 
-    internal override bool HandleWheel(IWorldSession session, in HudWindowInput p, int notches)
+    internal override bool HandleWheel(in HudWindowInput p, int notches)
     {
         _widget.Scroll(notches);
         return true;
     }
 
-    internal override void HandleDrag(IWorldSession session, in HudWindowInput p) => _widget.Drag(p.Mouse, p.ViewportWidth, p.ViewportHeight);
+    internal override void HandleDrag(in HudWindowInput p) => _widget.Drag(p.Mouse, p.ViewportWidth, p.ViewportHeight);
 
-    internal override void HandleConfirm(IWorldSession session, in HudWindowInput p) => this.Search.IsFocused = false;
+    internal override void HandleConfirm(in HudWindowInput p) => this.Search.IsFocused = false;
 
-    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
+    internal override bool HandlePointer(in HudWindowInput p)
     {
         if (p.Button != HudMouseButton.Left)
         {
@@ -148,7 +147,7 @@ public sealed class CraftingTab : HudPlayerTab
         return true;
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
     {
         _widget.CollectFocus(targets, width, height);
         RectangleF window = Frame(width, height);

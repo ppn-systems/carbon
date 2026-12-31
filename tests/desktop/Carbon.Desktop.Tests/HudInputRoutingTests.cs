@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
@@ -94,7 +93,7 @@ public sealed class HudInputRoutingTests : IDisposable
         _state.IsVisible = shown;
         HudWindowInput press = new(_hud.InventoryTab.SlotCenter(0, Width, Height), Width, Height, LeftPressed: true, LeftHeld: true);
 
-        _hud.Input.DeliverInput(session, in press);
+        _hud.Input.DeliverInput(in press);
 
         _hud.InventoryTab.CarriedSlot.Should().Be(picks ? 0 : -1);
     }
@@ -105,7 +104,7 @@ public sealed class HudInputRoutingTests : IDisposable
         _hud.State.Windows.Open(_hud.ForgeWindow);
         HudWindowInput press = new(new Vector2(2f, 2f), Width, Height, LeftPressed: true);
 
-        _hud.Input.DeliverInput(QuietWorld.For<IWorldSession>(), in press);
+        _hud.Input.DeliverInput(in press);
 
         _hud.ForgeWindow.IsOpen.Should().BeFalse();
     }
@@ -121,7 +120,7 @@ public sealed class HudInputRoutingTests : IDisposable
 
         _state.IsVisible = false;
         HudWindowInput press = new(close[0], Width, Height, LeftPressed: true);
-        _hud.Input.DeliverInput(QuietWorld.For<IWorldSession>(), in press).Should().BeFalse("a hidden HUD gives the press to no window");
+        _hud.Input.DeliverInput(in press).Should().BeFalse("a hidden HUD gives the press to no window");
         _hud.ForgeWindow.IsOpen.Should().BeTrue();
         inside.FindAll(p => _hud.Input.IsPointInActiveModal(p, Width, Height)).Should().BeEmpty();
     }
@@ -135,7 +134,7 @@ public sealed class HudInputRoutingTests : IDisposable
         Vector2 centre = _hud.InventoryTab.SlotCenter(7, Width, Height);
         HudWindowInput press = new(centre * 2f, Width * 2, Height * 2, LeftPressed: true, LeftHeld: true);
 
-        _hud.Input.DeliverInput(session, in press);
+        _hud.Input.DeliverInput(in press);
 
         _hud.InventoryTab.CarriedSlot.Should().Be(7);
     }

@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Common.Seasons;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Activities.Festivals;
@@ -64,7 +63,7 @@ public sealed class FestivalWindow : HudWindow
         _widget.Render(in f, _surface.State.PointerDown, this.Visit);
     }
 
-    internal override bool StaysOpen(IWorldSession session) => StationNpcReach.IsWithin(_terrain, this.KeeperNetworkId);
+    internal override bool StaysOpen() => StationNpcReach.IsWithin(_terrain, this.KeeperNetworkId);
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height)
     {
@@ -74,7 +73,7 @@ public sealed class FestivalWindow : HudWindow
 
     internal override bool Contains(Vector2 mouse, int width, int height) => FestivalWindowLayout.Panel(width, height, _rows).Contains(mouse);
 
-    internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
+    internal override bool HandlePointer(in HudWindowInput p)
     {
         _rows = Offers(_season.Festivals, _season.View.Season);
         RectangleF panel = FestivalWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight, _rows);
@@ -93,7 +92,7 @@ public sealed class FestivalWindow : HudWindow
         return true;
     }
 
-    internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    internal override void CollectFocus(HudFocusTargets targets, int width, int height)
     {
         _rows = Offers(_season.Festivals, _season.View.Season);
         RectangleF panel = FestivalWindowLayout.Panel(width, height, _rows);
