@@ -11,7 +11,7 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
 
-namespace Carbon.Desktop.Audio;
+namespace Carbon.Desktop.Audio.Playback;
 
 /// <summary>Pure game-state → cue id tables (ADR-057). Returning <see langword="null"/> means "no sound".</summary>
 internal static class WorldSoundCues

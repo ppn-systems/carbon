@@ -6,11 +6,11 @@ using System.Numerics;
 using System.Reflection;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Diagnostics;
 using Carbon.Desktop.Hud.Settings.Diagnostics;
-using Carbon.Desktop.Menu;
 using Carbon.Maps.Biomes;
 
-namespace Carbon.Desktop.Diagnostics;
+namespace Carbon.Desktop.Menu;
 
 /// <summary>Asks the game for the debug facts: the link, the server, the hero's tile, the graphics card and the version.</summary>
 internal sealed class DebugFactsSource(MenuFlow flow)

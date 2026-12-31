@@ -18,6 +18,7 @@ using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Audio.Creatures;
 using Carbon.Desktop.Audio.Environment;
+using Carbon.Desktop.Audio.Playback;
 using Carbon.Desktop.Audio.Tracking;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Tests.Fakes;

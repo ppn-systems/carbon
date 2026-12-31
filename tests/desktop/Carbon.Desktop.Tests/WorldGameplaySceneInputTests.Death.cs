@@ -5,7 +5,7 @@ using Carbon.Contracts.Entities.Death;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Connection;
 using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Audio;
+using Carbon.Desktop.Audio.Playback;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Menu;

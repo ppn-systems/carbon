@@ -1,4 +1,0 @@
-# ADR-220: the pairs of areas of Carbon.Desktop.Audio that still name each other. The list only shrinks.
-(root) <> Environment
-(root) <> Voices
-Tracking <> Voices

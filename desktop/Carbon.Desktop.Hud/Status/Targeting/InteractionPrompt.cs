@@ -2,7 +2,7 @@
 
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Exploration;
-using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Ui.Fonts;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Hud.Status.Targeting;

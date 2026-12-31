@@ -9,7 +9,7 @@ using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Controls.Text;
-using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.Windowing.Input;

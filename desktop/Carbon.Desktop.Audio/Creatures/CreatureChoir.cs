@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
+using Carbon.Desktop.Audio.Playback;
 
 namespace Carbon.Desktop.Audio.Creatures;
 

@@ -16,6 +16,7 @@ using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Audio.Environment;
+using Carbon.Desktop.Audio.Playback;
 using Carbon.Desktop.Audio.Tracking;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Hud.Settings.Pages;

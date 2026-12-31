@@ -2,12 +2,12 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Settings.Diagnostics;
-using Carbon.Desktop.Menu;
 using Carbon.Graphics.Scenes.Base;
 
-namespace Carbon.Desktop.CaptureHooks;
+namespace Carbon.Desktop.Menu;
 
 /// <summary>
 /// Optional automation hook injected by external screenshot/review tools (<c>Carbon.ScreenshotTool</c>);

@@ -2,7 +2,7 @@
 
 using System.Numerics;
 
-namespace Carbon.Desktop.Audio;
+namespace Carbon.Desktop.Audio.Playback;
 
 /// <summary>A looping sound in the world (a campfire, a furnace, the rain), kept running through <see cref="GameAudio.Keep"/>.</summary>
 internal sealed class SoundLoop(string cueId)

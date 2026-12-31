@@ -9,7 +9,7 @@ using Carbon.Desktop.Gameplay.Targeting;
 using Carbon.Desktop.Gameplay.Treasure;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Input;
-using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Ui.Fonts;
 
 namespace Carbon.Desktop.Gameplay.Input.HudPresses;
 

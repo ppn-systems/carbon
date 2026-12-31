@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.World.Activities;
+using Carbon.Desktop.Audio.Playback;
 
 namespace Carbon.Desktop.Audio.Voices.World;
 

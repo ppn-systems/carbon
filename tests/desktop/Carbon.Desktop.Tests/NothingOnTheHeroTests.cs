@@ -20,7 +20,6 @@ using Carbon.Desktop.Rendering.Overlays.Plates;
 using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Fonts;
-using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt.Compiled;

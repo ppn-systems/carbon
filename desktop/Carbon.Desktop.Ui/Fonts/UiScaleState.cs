@@ -3,10 +3,9 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Ui.Fonts;
 using Carbon.Graphics.Fonts.Rendering;
 
-namespace Carbon.Desktop.Ui.Skin;
+namespace Carbon.Desktop.Ui.Fonts;
 
 /// <summary>
 /// The one UI scale the menus and the in-game HUD share (docs/art/menu-ui.md rule 21): the player's choice, the scale it

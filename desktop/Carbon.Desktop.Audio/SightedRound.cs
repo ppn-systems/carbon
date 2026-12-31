@@ -7,7 +7,7 @@ using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Audio.Voices.Combat;
 using Carbon.Desktop.Audio.Voices.World;
 
-namespace Carbon.Desktop.Audio.Tracking;
+namespace Carbon.Desktop.Audio;
 
 /// <summary>One look at everyone in sight, shown to each voice that speaks of them. Allocation-free.</summary>
 internal sealed class SightedRound(ActorVoices actors, ArrowVoice arrows, StatusVoice statuses, BossVoice boss)

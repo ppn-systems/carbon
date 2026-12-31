@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Audio.Playback;
 
 namespace Carbon.Desktop.Audio.Environment;
 

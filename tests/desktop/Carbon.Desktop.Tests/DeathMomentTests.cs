@@ -13,7 +13,7 @@ using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Elements.Bars;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;

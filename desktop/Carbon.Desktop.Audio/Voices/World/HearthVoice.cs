@@ -3,6 +3,7 @@
 using System.Numerics;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Desktop.Audio.Environment;
+using Carbon.Desktop.Audio.Playback;
 
 namespace Carbon.Desktop.Audio.Voices.World;
 

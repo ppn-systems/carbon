@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Desktop.Audio;
+namespace Carbon.Desktop.Audio.Playback;
 
 /// <summary>Cue ids from <c>resources/audio/audio.json</c> the client plays by name (ADR-057).</summary>
 internal static class AudioCueIds

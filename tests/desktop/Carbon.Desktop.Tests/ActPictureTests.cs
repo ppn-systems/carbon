@@ -7,7 +7,7 @@ using System.Text.Json;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Audio;
+using Carbon.Desktop.Audio.Playback;
 using Carbon.Desktop.Audio.Tracking;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Rendering.Effects;

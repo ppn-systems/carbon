@@ -33,7 +33,7 @@ using Carbon.Desktop.Hud.Windows.Stations;
 using Carbon.Desktop.Hud.Windows.Storage;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin.Panels;
 using Carbon.Desktop.VectorArt;
 using Carbon.Economy.Seasons;

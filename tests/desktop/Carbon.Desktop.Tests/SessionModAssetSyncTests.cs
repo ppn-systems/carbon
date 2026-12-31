@@ -10,7 +10,7 @@ using Carbon.Contracts.Config.ModAssets;
 using Carbon.Contracts.Config.ModAssets.S2C;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Audio;
+using Carbon.Desktop.Audio.Playback;
 using Carbon.Desktop.Networking.Configuration;
 using FluentAssertions;
 using Xunit;

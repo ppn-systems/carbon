@@ -7,6 +7,7 @@ using Carbon.Desktop.Menu.Browsing;
 using Carbon.Desktop.Rendering.Cells;
 using Carbon.Desktop.Rendering.World.Flight.Balloon;
 using Carbon.Desktop.Scenes.Menus;
+using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;

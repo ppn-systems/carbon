@@ -11,7 +11,7 @@ using Carbon.Graphics.Audio.Backend;
 using Carbon.Graphics.Audio.Catalog;
 using Carbon.Graphics.Audio.Decoding;
 
-namespace Carbon.Desktop.Audio;
+namespace Carbon.Desktop.Audio.Playback;
 
 /// <summary>
 /// The client's audio service (ADR-057): one <see cref="AudioEngine"/> for the whole session, settings applied live,
