@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using BenchmarkDotNet.Attributes;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Biomes;
 using Carbon.Desktop.VectorArt.Characters;

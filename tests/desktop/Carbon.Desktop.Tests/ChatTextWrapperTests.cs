@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Carbon.Desktop.Hud.Chat.Input;
+using Carbon.Desktop.Hud.Common.Labels;
 using FluentAssertions;
 using Xunit;
 

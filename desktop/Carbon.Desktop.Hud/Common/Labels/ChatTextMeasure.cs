@@ -2,7 +2,7 @@
 
 using System;
 
-namespace Carbon.Desktop.Hud.Chat.Input;
+namespace Carbon.Desktop.Hud.Common.Labels;
 
 /// <summary>Measures the drawn width of a span of text.</summary>
 /// <param name="text">The text.</param>

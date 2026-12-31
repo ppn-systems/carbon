@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Chat.Autocomplete;
 using Carbon.Desktop.Hud.Chat.Input;
 using Carbon.Desktop.Hud.Chat.Messages;
+using Carbon.Desktop.Hud.Common.Labels;
 using Carbon.Desktop.Hud.Minimap.Markers;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;

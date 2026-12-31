@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Chat.Input;
+using Carbon.Desktop.Hud.Common.Labels;
 using Carbon.Desktop.Hud.Minimap.Markers;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;

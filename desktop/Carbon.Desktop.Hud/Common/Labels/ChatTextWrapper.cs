@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace Carbon.Desktop.Hud.Chat.Input;
+namespace Carbon.Desktop.Hud.Common.Labels;
 
 /// <summary>
 /// Breaks a chat line into rows no wider than the log (ADR-058): at the last space that fits, or inside a word that is

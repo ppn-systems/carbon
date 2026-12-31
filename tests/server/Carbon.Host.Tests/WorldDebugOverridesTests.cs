@@ -16,6 +16,14 @@ using Carbon.Maps.Worlds;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
+#if DEBUG
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Carbon.Economy;
+using Carbon.Host.Composition.Accounts;
+using Carbon.Host.Configuration;
+#endif
 
 namespace Carbon.Host.Tests;
 

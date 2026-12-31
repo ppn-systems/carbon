@@ -5,7 +5,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.Chat.Input;
+using Carbon.Desktop.Hud.Common.Labels;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;

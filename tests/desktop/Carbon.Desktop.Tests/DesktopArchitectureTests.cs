@@ -27,9 +27,9 @@ public sealed class DesktopArchitectureTests
     // Icons that stand in no item cell: a fee badge, the minimap and status effects.
     private static readonly string[] s_iconsOutsideCells =
     [
-        "Chat/ChatInputBox.cs",
+        "Chat/Input/ChatInputBox.cs",
         "Minimap/MinimapIconPainter.cs",
-        "StatusEffects/StatusEffectIconPainter.cs",
+        "Status/StatusEffects/StatusEffectIconPainter.cs",
     ];
 
     // Windows that still draw their own item boxes; a window leaves this list when it takes the parts.

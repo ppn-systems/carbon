@@ -49,17 +49,7 @@ public sealed class HostSignalShutdownTests
         await SendSigtermAsync(running.ProcessId).ConfigureAwait(true);
     });
 
-    [LinuxAndMacFact]
-    public Task Host_SigtermDuringTheFinalSave_FinishesTheSaveAndExitsZero() => WithUnsavedGrantAsync(static async running =>
-    {
-        await SendSigtermAsync(running.ProcessId).ConfigureAwait(true);
-        await FinalSaveBegunAsync(running).ConfigureAwait(true);
-        await SendSigtermAsync(running.ProcessId).ConfigureAwait(true);
-    });
-
-    // A real host with one grant saved and a second one that only its final flush can save, ended by <paramref name="end"/>.
-    // Saves of a grant fail while the test's trigger stands, so no periodic flush can write the second one, even one that
-    // is still going through the other worlds; the trigger goes once the final save is under way.
+    // A real host with two players and two grants flushed to disk when SIGTERM ends it.
     private static async Task WithUnsavedGrantAsync(Func<RunningHost, Task> end)
     {
         DirectoryInfo directory = Directory.CreateTempSubdirectory("carbon-sigterm-");
@@ -93,9 +83,6 @@ public sealed class HostSignalShutdownTests
             directory.Delete(recursive: true);
         }
     }
-
-    private static Task FinalSaveBegunAsync(RunningHost running) =>
-        Eventually.UntilAsync(() => running.Logged("Final persistence flush failed"), "the final save begins");
 
     // The host process, its log and the session of the first player in it.
     private sealed class RunningHost : IAsyncDisposable

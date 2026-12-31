@@ -34,7 +34,7 @@ public sealed class HostStartRecordTests : IDisposable
         HostLogRecord.Of(host).Should().Equal(
             "info: Loaded server configuration from <path>.",
             "info: Loaded <n> config documents from <path> (manifest v1, mods=0).",
-            "info: Carbon.Host ready (Database=Nalix.Database, Seed=4242, TickRate=30Hz, TCP=<port>, UDP=<port>, WS=0/ws/, PublicKey=<key>).",
+            "info: Carbon.Host ready (Database=<path>, Seed=4242, TickRate=30Hz, TCP=<port>, UDP=<port>, WS=0/ws/, PublicKey=<key>).",
             "info: Received SIGTERM; saving the world and shutting down.",
             "info: Final persistence flush completed in <n> ms.");
     }
@@ -52,7 +52,7 @@ public sealed class HostStartRecordTests : IDisposable
         HostLogRecord.Of(host).Should().Equal(
             "info: Loaded server configuration from <path>.",
             "info: Loaded <n> config documents from <path> (manifest v1, mods=0).",
-            "info: Carbon.Host ready (Provider=Sqlite, Seed=1337, TickRate=30Hz, TCP=<port>, UDP=<port>, WS=0/ws/, PublicKey=<key>).",
+            "info: Carbon.Host ready (Database=<path>, Seed=1337, TickRate=30Hz, TCP=<port>, UDP=<port>, WS=0/ws/, PublicKey=<key>).",
             "info: Final persistence flush completed in <n> ms.");
     }
 
@@ -66,7 +66,7 @@ public sealed class HostStartRecordTests : IDisposable
         HostLogRecord.Of(host).Should().Equal(
             "info: Loaded server configuration from <path>.",
             "info: Loaded <n> config documents from <path> (manifest v1, mods=0).",
-            "info: Boot verification succeeded (Provider=Sqlite, Seed=4242, GeneratorVersion=5).");
+            "info: Boot verification succeeded (Database=<path>, Seed=4242, GeneratorVersion=5).");
     }
 
     [LinuxAndMacFact]

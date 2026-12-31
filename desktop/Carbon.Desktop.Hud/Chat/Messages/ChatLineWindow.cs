@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Hud.Chat.Input;
+using Carbon.Desktop.Hud.Common.Labels;
 using Carbon.Desktop.Ui.Controls.Text;
 
 namespace Carbon.Desktop.Hud.Chat.Messages;

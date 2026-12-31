@@ -2,7 +2,6 @@
 
 using System;
 using BenchmarkDotNet.Attributes;
-using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Rendering.World.Terrain.Baking;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Procedural;
