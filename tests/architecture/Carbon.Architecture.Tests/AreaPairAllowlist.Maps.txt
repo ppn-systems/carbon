@@ -5,7 +5,6 @@ Building <> Streaming
 Caverns <> Generators
 Caverns <> Landmarks
 Generators <> Landmarks
-Generators <> Streaming
 Generators <> Worlds
 Landmarks <> Streaming
 Navigation <> Streaming

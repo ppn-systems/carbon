@@ -2,9 +2,8 @@
 
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
-using Carbon.Maps.Generators;
 
-namespace Carbon.Maps.Streaming;
+namespace Carbon.Maps.Generators;
 
 /// <summary>Finds a safe natural spawn tile: the nearest flat, unobstructed LushPlains tile spiralling out from the origin.</summary>
 internal static class SpawnLocator

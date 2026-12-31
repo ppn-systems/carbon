@@ -14,7 +14,6 @@ using Carbon.Maps.Landmarks;
 using Carbon.Maps.Landmarks.Balloons;
 using Carbon.Maps.Landmarks.Outposts;
 using Carbon.Maps.Landmarks.Places;
-using Carbon.Maps.Streaming;
 
 namespace Carbon.Maps.Generators;
 
