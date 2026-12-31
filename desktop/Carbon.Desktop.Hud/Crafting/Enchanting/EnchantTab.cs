@@ -20,10 +20,17 @@ namespace Carbon.Desktop.Hud.Crafting.Enchanting;
 /// </summary>
 internal sealed class EnchantTab : IForgeTab
 {
-    private readonly EnchantingView _view = new();
+    private readonly EnchantingView _view;
+    private readonly IWorldEconomyView _economy;
     private int _shownSlot = -1;
     private uint _seenSerial;
     private bool _serialSeeded;
+
+    public EnchantTab(IWorldInventoryView inventory, IWorldEconomyView economy)
+    {
+        _economy = economy;
+        _view = new EnchantingView(inventory, economy);
+    }
 
     /// <summary>Gets what moves on the tab.</summary>
     public EnchantingEffects Effects { get; } = new();
@@ -46,10 +53,9 @@ internal sealed class EnchantTab : IForgeTab
     }
 
     /// <summary>Picks up a new server result.</summary>
-    public void Observe(float dt, IWorldEconomyView economy)
+    public void Observe(float dt)
     {
-        ArgumentNullException.ThrowIfNull(economy);
-        uint serial = economy.Forge.EnchantResultSerial;
+        uint serial = _economy.Forge.EnchantResultSerial;
         if (!_serialSeeded)
         {
             _seenSerial = serial;
@@ -66,7 +72,7 @@ internal sealed class EnchantTab : IForgeTab
         this.Effects.EndPending();
 
         // An answer about an item that is no longer shown plays nothing on the one that is.
-        EnchantOutcomeView result = economy.Forge.LastEnchantResult;
+        EnchantOutcomeView result = _economy.Forge.LastEnchantResult;
         if (result.SlotIndex != _shownSlot)
         {
             return;
@@ -86,7 +92,7 @@ internal sealed class EnchantTab : IForgeTab
     internal string? Reason(in ForgeContext context)
     {
         ItemSlot target = context.Item;
-        return EnchantPlanner.Reason(context.Rules, context.Slots, context.World, in target, this.Choice, this.SelectedLine);
+        return EnchantPlanner.Reason(context.Rules, context.Slots, _economy, in target, this.Choice, this.SelectedLine);
     }
 
     /// <summary>Gets whether the action button is drawn enabled.</summary>

@@ -139,7 +139,7 @@ internal sealed class GameplayHotkeyRouter
 
         if (input.ToggleForgePressed)
         {
-            _hud.ForgeWindow.Toggle(_session);
+            _hud.ForgeWindow.Toggle();
         }
 
         if (input.ToggleRepairPressed)

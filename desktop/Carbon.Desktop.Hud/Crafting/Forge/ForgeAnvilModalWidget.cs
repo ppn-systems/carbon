@@ -29,12 +29,20 @@ internal sealed class ForgeAnvilModalWidget
     private readonly ForgeWindowPainter _painter = new();
     private readonly IForgeTab[] _tabs;
     private readonly ItemSlot[] _slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
+    private readonly IWorldInventoryView _inventory;
+    private readonly IWorldEconomyView _economy;
     private ForgeTab _tab;
     private double _time;
 
-    public ForgeAnvilModalWidget()
+    public ForgeAnvilModalWidget(IWorldInventoryView inventory, IWorldEconomyView economy)
     {
-        this.Enhance = new EnhanceTab(this.Vfx, _work);
+        ArgumentNullException.ThrowIfNull(inventory);
+        ArgumentNullException.ThrowIfNull(economy);
+        _inventory = inventory;
+        _economy = economy;
+        this.Enhance = new EnhanceTab(this.Vfx, _work, inventory, economy);
+        this.Enchanting = new EnchantTab(inventory, economy);
+        this.Sockets = new GemTab(inventory, economy);
         _selection = new ForgeSelection(this.Enchanting.Show, _work);
         _tabs = [this.Enhance, this.Enchanting, this.Sockets];
     }
@@ -45,10 +53,10 @@ internal sealed class ForgeAnvilModalWidget
     public EnhanceTab Enhance { get; }
 
     /// <summary>Gets the enchant tab (ADR-052).</summary>
-    public EnchantTab Enchanting { get; } = new();
+    public EnchantTab Enchanting { get; }
 
     /// <summary>Gets the gem tab (ADR-093).</summary>
-    public GemTab Sockets { get; } = new();
+    public GemTab Sockets { get; }
 
     internal ForgeGearList Gear => _gear;
 
@@ -90,16 +98,15 @@ internal sealed class ForgeAnvilModalWidget
     /// Advances the forge animation, picks up new server results and ends the work when the hammer stops. The shown tab
     /// moves only while the window is <paramref name="open"/>.
     /// </summary>
-    public void Update(float dt, IWorldReadModel world, bool open = true, bool reduceMotion = false)
+    public void Update(float dt, bool open = true, bool reduceMotion = false)
     {
-        ArgumentNullException.ThrowIfNull(world);
         _time += dt;
-        this.Vfx.Update(dt, world.Forge.ForgeResultSerial, world.Forge.LastOutcome, world.Forge.LastNewLevel);
-        this.Enchanting.Observe(dt, world);
+        this.Vfx.Update(dt, _economy.Forge.ForgeResultSerial, _economy.Forge.LastOutcome, _economy.Forge.LastNewLevel);
+        this.Enchanting.Observe(dt);
         _work.Follow(this.Vfx.IsActive, this.Vfx.PlayingOutcome);
         if (open)
         {
-            ForgeContext context = this.Context(world, 0f, 0f);
+            ForgeContext context = this.Context(0f, 0f);
             this.Shown.Step(dt, in context, reduceMotion);
         }
     }
@@ -121,9 +128,9 @@ internal sealed class ForgeAnvilModalWidget
     /// Returns the slot the forge acts on, or <c>-1</c>: the piece in work, else the item the player picked (or this
     /// opening suggested) while it is still in its slot. After a piece broke none is chosen until the player picks.
     /// </summary>
-    public int ResolveTargetSlot(IWorldInventoryView world)
+    public int ResolveTargetSlot()
     {
-        this.Read(world);
+        this.Read();
 
         // Screenshot previews frame the most enhanced item, where every outcome is possible.
         int chosen = _selection.Resolve(_slots, _gear.Eligible, preferForged: this.Vfx.IsPreview);
@@ -136,9 +143,9 @@ internal sealed class ForgeAnvilModalWidget
     }
 
     /// <summary>Picks the first piece with <paramref name="itemId"/> that the shown tab lists, if any.</summary>
-    public void Choose(IWorldInventoryView world, uint itemId)
+    public void Choose(uint itemId)
     {
-        this.Read(world);
+        this.Read();
         foreach (ushort slot in _gear.Eligible)
         {
             if (_slots[slot].ItemId == itemId)
@@ -175,9 +182,8 @@ internal sealed class ForgeAnvilModalWidget
     }
 
     /// <summary>Takes a press inside the window, and gives what it asks the server for, if anything.</summary>
-    public IForgeRequest? Click(Vector2 mouse, IWorldReadModel world, int viewportWidth, int viewportHeight)
+    public IForgeRequest? Click(Vector2 mouse, int viewportWidth, int viewportHeight)
     {
-        ArgumentNullException.ThrowIfNull(world);
         (float ox, float oy) = ComputeOrigin(viewportWidth, viewportHeight);
         int tab = UiTabStrip.HitTest(GetTabsRect(ox, oy), TabCount, mouse);
         if (tab >= 0)
@@ -186,7 +192,7 @@ internal sealed class ForgeAnvilModalWidget
             return null;
         }
 
-        ForgeContext context = this.Context(world, ox, oy);
+        ForgeContext context = this.Context(ox, oy);
         if (_gear.HandleScrollBar(mouse, ox, oy, pressed: true))
         {
             return null;
@@ -212,17 +218,16 @@ internal sealed class ForgeAnvilModalWidget
     /// <summary>Takes that the request <see cref="Click"/> gave went out.</summary>
     public void Sent() => this.Shown.Sent();
 
-    public void CollectFocus(HudFocusTargets targets, IWorldReadModel world, int viewportWidth, int viewportHeight)
+    public void CollectFocus(HudFocusTargets targets, int viewportWidth, int viewportHeight)
     {
         ArgumentNullException.ThrowIfNull(targets);
-        ArgumentNullException.ThrowIfNull(world);
         (float ox, float oy) = ComputeOrigin(viewportWidth, viewportHeight);
         for (int tab = 0; tab < TabCount; tab++)
         {
             targets.Add(GetTabRect(ox, oy, tab));
         }
 
-        ForgeContext context = this.Context(world, ox, oy);
+        ForgeContext context = this.Context(ox, oy);
         _gear.CollectFocus(targets, ox, oy);
         this.Shown.CollectFocus(targets, in context);
         targets.Add(GetCloseButtonRect(ox, oy));
@@ -232,7 +237,7 @@ internal sealed class ForgeAnvilModalWidget
     internal ForgeFrame Frame(in HudWindowFrame window, bool pointerDown, bool reduceFlashes, GraphicsQuality sheen)
     {
         (float ox, float oy) = ComputeOrigin(window.ViewportWidth, window.ViewportHeight);
-        return new ForgeFrame(window, this.Context(window.World, ox, oy), pointerDown, reduceFlashes, sheen);
+        return new ForgeFrame(window, this.Context(ox, oy), pointerDown, reduceFlashes, sheen);
     }
 
     public void DrawSkin(in ForgeFrame frame) => _painter.DrawSkin(in frame, _tab, _gear, this.Shown);
@@ -244,7 +249,7 @@ internal sealed class ForgeAnvilModalWidget
     /// <summary>Draws the card of the item under the pointer, on top of the window.</summary>
     internal void DrawCard(in ForgeFrame frame) => _painter.DrawCard(in frame, _gear, this.Shown);
 
-    private ForgeContext Context(IWorldReadModel world, float ox, float oy) => new(world, _slots, this.ResolveTargetSlot(world), ox, oy, _time);
+    private ForgeContext Context(float ox, float oy) => new(_inventory.Items.Rules, _slots, this.ResolveTargetSlot(), ox, oy, _time);
 
     // Leaving a tab that is not shown changes nothing.
     private void Show(ForgeTab tab, bool shown)
@@ -260,11 +265,10 @@ internal sealed class ForgeAnvilModalWidget
     }
 
     // While a piece is in work every tab shows the bag with it as it was.
-    private void Read(IWorldInventoryView world)
+    private void Read()
     {
-        ArgumentNullException.ThrowIfNull(world);
-        world.CopyInventorySlots(_slots);
+        _inventory.CopyInventorySlots(_slots);
         _work.Overlay(_slots);
-        _gear.Collect(world.Items.Rules, _slots, _tab);
+        _gear.Collect(_inventory.Items.Rules, _slots, _tab);
     }
 }

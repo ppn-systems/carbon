@@ -50,9 +50,9 @@ internal sealed class StationScreenSwitcher
 
                 break;
             case StationScreen.Enhance:
-                if (_forge.TryOpen(session) && item != 0U)
+                if (_forge.TryOpen() && item != 0U)
                 {
-                    _forge.Choose(session, item);
+                    _forge.Choose(item);
                 }
 
                 break;
@@ -76,7 +76,7 @@ internal sealed class StationScreenSwitcher
             return _crafting.ChosenItem(session);
         }
 
-        int slot = shown == StationScreen.Enhance ? _forge.ResolveTargetSlot(session) : _repair.State.SelectedSlot;
+        int slot = shown == StationScreen.Enhance ? _forge.ResolveTargetSlot() : _repair.State.SelectedSlot;
         session.CopyInventorySlots(_bag);
         return slot >= 0 && slot < _bag.Length && !_bag[slot].IsEmpty ? _bag[slot].ItemId : 0U;
     }

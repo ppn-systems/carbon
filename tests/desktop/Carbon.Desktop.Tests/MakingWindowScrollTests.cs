@@ -66,20 +66,20 @@ public sealed class MakingWindowScrollTests : IDisposable
     public void Forge_PressOutsideTheBarAfterAThumbDrag_DoesNotMoveTheList()
     {
         this.Damage(PlayerInventoryLayout.BagLimit, first: 0);
-        ForgeAnvilModalWidget widget = new();
-        _ = widget.ResolveTargetSlot(_world);
+        ForgeAnvilModalWidget widget = new(_world, _world);
+        _ = widget.ResolveTargetSlot();
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
         RectangleF track = ForgeAnvilLayout.GetScrollTrackRect(ox, oy);
         Vector2 grab = new(Center(track).X, track.Y + 2f);
-        _ = widget.Click(grab, _world, Width, Height);
+        _ = widget.Click(grab, Width, Height);
         widget.Drag(grab + new Vector2(0f, track.Height), Width, Height);
 
         widget.BeginPress();
         widget.Scroll(-100);
         widget.Drag(grab + new Vector2(0f, track.Height), Width, Height);
 
-        _ = widget.Click(Center(ForgeAnvilLayout.GetGearCellRect(ox, oy, 0)), _world, Width, Height);
-        widget.ResolveTargetSlot(_world).Should().Be(0, "the list stayed at its top");
+        _ = widget.Click(Center(ForgeAnvilLayout.GetGearCellRect(ox, oy, 0)), Width, Height);
+        widget.ResolveTargetSlot().Should().Be(0, "the list stayed at its top");
     }
 
     [Fact]

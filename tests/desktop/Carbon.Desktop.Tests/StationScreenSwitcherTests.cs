@@ -69,7 +69,7 @@ public sealed class StationScreenSwitcherTests : IDisposable
 
         _hud.ForgeWindow.IsOpen.Should().BeTrue();
         _hud.RepairWindow.IsOpen.Should().BeFalse();
-        _hud.ForgeWindow.ResolveTargetSlot(_world).Should().Be(BowSlot);
+        _hud.ForgeWindow.ResolveTargetSlot().Should().Be(BowSlot);
 
         this.Press(ForgeWindowRect(), StationScreen.Craft);
 

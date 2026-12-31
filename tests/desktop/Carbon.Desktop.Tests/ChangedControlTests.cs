@@ -39,7 +39,7 @@ public sealed class ChangedControlTests : IDisposable
     private const float LaterSeconds = 0.5f;
 
     private readonly SubstituteWorldSession _world = new();
-    private readonly ForgeAnvilModalWidget _forge = new();
+    private readonly ForgeAnvilModalWidget _forge;
     private readonly ISocialSession _social = Substitute.For<ISocialSession>();
     private readonly IChatSession _chatSession = Substitute.For<IChatSession>();
     private readonly SocialModalState _state = new(static () => { });
@@ -47,7 +47,11 @@ public sealed class ChangedControlTests : IDisposable
     private readonly SocialModalWidget _widget;
     private readonly RectangleF _content = SocialModalLayout.ContentRect(SocialModalLayout.WindowRect(Width, Height));
 
-    public ChangedControlTests() => _widget = new SocialModalWidget(_state);
+    public ChangedControlTests()
+    {
+        _widget = new SocialModalWidget(_state);
+        _forge = new ForgeAnvilModalWidget(_world, _world);
+    }
 
     public void Dispose() => ((IAsyncDisposable)_world).DisposeAsync().AsTask().GetAwaiter().GetResult();
 
@@ -64,18 +68,18 @@ public sealed class ChangedControlTests : IDisposable
         _world.Inventory[1] = new ItemSlot(items.Rules.Gems.ItemOf(gem), 1);
         _forge.SocketMode = true;
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
-        _ = _forge.Click(Centre(ForgeAnvilLayout.GetGearCellRect(ox, oy, 0)), _world, Width, Height);
+        _ = _forge.Click(Centre(ForgeAnvilLayout.GetGearCellRect(ox, oy, 0)), Width, Height);
         _ = this.ClickForge(SocketLayout.KindRect(ox, oy, gem.Kind));
-        _forge.Update(LaterSeconds, _world);
+        _forge.Update(LaterSeconds);
         this.ClickForge(ForgeAnvilLayout.GetForgeButtonRect(ox, oy))!.Action.Should().Be(SocketAction.Insert);
 
         _world.Inventory[0] = new ItemSlot(piece, 1, Sockets: default(ItemSockets).With(0, gem));
         _world.Inventory[1] = ItemSlot.Empty;
-        _forge.Update(SoonSeconds, _world);
+        _forge.Update(SoonSeconds);
 
         this.ClickForge(ForgeAnvilLayout.GetForgeButtonRect(ox, oy)).Should().BeNull("the button says remove only since a moment");
 
-        _forge.Update(LaterSeconds, _world);
+        _forge.Update(LaterSeconds);
         this.ClickForge(ForgeAnvilLayout.GetForgeButtonRect(ox, oy))!.Action.Should().Be(SocketAction.Remove);
     }
 
@@ -153,14 +157,15 @@ public sealed class ChangedControlTests : IDisposable
         _world.Inventory[0] = new ItemSlot(piece, 1);
         _world.Inventory[1] = new ItemSlot(items.Rules.Gems.ItemOf(new Gem(1)), 1);
         HudUiState state = new();
-        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), state);
+        using HudOverlayRenderer hud = new(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), state);
         hud.ForgeWindow.SocketMode = true;
+        _world.Inner.ClearReceivedCalls();
 
-        hud.ForgeWindow.Step(LaterSeconds, _world);
+        hud.ForgeWindow.Step(LaterSeconds);
         _ = _world.Inner.DidNotReceive().Items;
 
         hud.State.Windows.Open(hud.ForgeWindow);
-        hud.ForgeWindow.Step(LaterSeconds, _world);
+        hud.ForgeWindow.Step(LaterSeconds);
         _ = _world.Inner.Received().Items;
     }
 
@@ -175,7 +180,7 @@ public sealed class ChangedControlTests : IDisposable
 
     private static Vector2 Centre(RectangleF rect) => new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
 
-    private SocketRequest? ClickForge(RectangleF rect) => _forge.Click(Centre(rect), _world, Width, Height) as SocketRequest;
+    private SocketRequest? ClickForge(RectangleF rect) => _forge.Click(Centre(rect), Width, Height) as SocketRequest;
 
     private void Open(SocialTab tab, SocialSnapshot snapshot)
     {

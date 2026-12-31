@@ -125,7 +125,7 @@ public sealed class WindowAllocationTests : IDisposable
     private readonly CodexModalWidget _codex = new();
     private readonly CharacterSheetModalWidget _sheet = new();
     private readonly LuckyWheelModalWidget _wheel = new();
-    private readonly ForgeAnvilModalWidget _forge = new();
+    private readonly ForgeAnvilModalWidget _forge;
     private readonly CraftingModalWidget _crafting = new();
 
     private readonly ILocalizer _previous = GameText.Current;
@@ -133,6 +133,7 @@ public sealed class WindowAllocationTests : IDisposable
 
     public WindowAllocationTests()
     {
+        _forge = new ForgeAnvilModalWidget(_world, _world);
         _ = _localizer.SetLanguage("en");
         GameText.Current = _localizer;
         _sprites = new SpriteBatch(_device);
@@ -310,7 +311,7 @@ public sealed class WindowAllocationTests : IDisposable
         _world.Items.Rules.ItemCatalog.TryGetByCode("enchant_scroll_minor", out ItemCatalogEntry? scroll).Should().BeTrue();
         this.Put(1, scroll!.Id, 3);
         _forge.EnchantMode = true;
-        _forge.ResolveTargetSlot(_world).Should().Be(0);
+        _forge.ResolveTargetSlot().Should().Be(0);
 
         this.Allocated(this.DrawForge).Should().Be(0L);
     }
@@ -323,7 +324,7 @@ public sealed class WindowAllocationTests : IDisposable
     {
         this.Put(0, StarterGameCatalog.IronSword, 1);
         _forge.Tab = (ForgeTab)tab;
-        _ = _forge.ResolveTargetSlot(_world);
+        _ = _forge.ResolveTargetSlot();
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
         RectangleF row = ForgeAnvilLayout.GetGearCellRect(ox, oy, 0);
         Vector2 mouse = ForgeAnvilLayout.Center(in row);

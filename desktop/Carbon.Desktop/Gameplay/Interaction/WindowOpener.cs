@@ -52,7 +52,7 @@ internal sealed class WindowOpener(IWorldSession session, HudOverlayRenderer hud
         switch (target.Kind)
         {
             case InteractionKind.Forge:
-                return _hud.ForgeWindow.TryOpen(_session);
+                return _hud.ForgeWindow.TryOpen();
             case InteractionKind.Auction:
                 return _session.Auction.TryOpen();
             case InteractionKind.BountyBoard:

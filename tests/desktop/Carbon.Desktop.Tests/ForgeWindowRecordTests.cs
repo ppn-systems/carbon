@@ -200,7 +200,7 @@ public sealed class ForgeWindowRecordTests : IDisposable
         }
 
         _world.Inner.Forge.ClearReceivedCalls();
-        _ = _transcript.Append(_state.Windows.Current is ForgeWindow ? $"slot {this.Window.ResolveTargetSlot(_world)}" : "closed").Append('\n');
+        _ = _transcript.Append(_state.Windows.Current is ForgeWindow ? $"slot {this.Window.ResolveTargetSlot()}" : "closed").Append('\n');
     }
 
     private void Keys(string what)

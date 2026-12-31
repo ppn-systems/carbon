@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
@@ -33,20 +34,25 @@ public sealed class ForgeWindow : HudWindow
 
     private readonly ToastFeedWidget _toasts;
     private readonly StationSwitch _switch;
+    private readonly IWorldEconomyView _economy;
+    private readonly IForgeSession _anvil;
 
-    internal ForgeWindow(HudSurface surface, ToastFeedWidget toasts, StationSwitch stations)
+    internal ForgeWindow(HudSurface surface, ToastFeedWidget toasts, StationSwitch stations,
+        IWorldInventoryView inventory, IWorldEconomyView economy, IForgeSession anvil)
     {
+        _economy = economy;
+        _anvil = anvil;
         _switch = stations;
         _surface = surface;
         _toasts = toasts;
-        _widget = new ForgeAnvilModalWidget();
+        _widget = new ForgeAnvilModalWidget(inventory, economy);
     }
 
     /// <summary>Gets or sets whether a screenshot preview holds the window open away from any forge.</summary>
     public bool IsPreview { get; set; }
 
     /// <summary>Closes the window, or opens it with a station in reach (the forge key).</summary>
-    public void Toggle(IWorldEconomyView session)
+    public void Toggle()
     {
         if (this.IsOpen)
         {
@@ -54,20 +60,19 @@ public sealed class ForgeWindow : HudWindow
             return;
         }
 
-        _ = this.TryOpen(session);
+        _ = this.TryOpen();
     }
 
     internal override bool StaysOpen(IWorldSession session) =>
-        this.IsPreview || session.IsNearForgeStation(StayReach);
+        this.IsPreview || _economy.IsNearForgeStation(StayReach);
 
     /// <summary>
     /// Opens the window in the place of any other (ADR-024), or says why not: it needs a forge station in reach, as the
     /// server's enhance command does.
     /// </summary>
-    public bool TryOpen(IWorldEconomyView session)
+    public bool TryOpen()
     {
-        ArgumentNullException.ThrowIfNull(session);
-        if (!session.IsNearForgeStation())
+        if (!_economy.IsNearForgeStation())
         {
             _toasts.Push(GameText.Get("forge.need_station"), NoticeTone.Warning);
             return false;
@@ -79,7 +84,7 @@ public sealed class ForgeWindow : HudWindow
     }
 
     /// <summary>Picks the piece with <paramref name="itemId"/> that the shown tab can work on, if any is carried.</summary>
-    internal void Choose(IWorldInventoryView world, uint itemId) => _widget.Choose(world, itemId);
+    internal void Choose(uint itemId) => _widget.Choose(itemId);
 
     /// <summary>Gets the window's widget, for what the HUD asks of it outside a frame.</summary>
     internal ForgeAnvilModalWidget Widget => _widget;
@@ -118,15 +123,11 @@ public sealed class ForgeWindow : HudWindow
     public void PickEnchantScroll(int choice) => _widget.Enchanting.Pick(choice);
 
     /// <summary>Resolves the selected upgradable gear slot.</summary>
-    public int ResolveTargetSlot(IWorldInventoryView world)
-    {
-        ArgumentNullException.ThrowIfNull(world);
-        return _widget.ResolveTargetSlot(world);
-    }
+    public int ResolveTargetSlot() => _widget.ResolveTargetSlot();
 
     internal override int FocusPage => (int)_widget.Tab;
 
-    internal void Step(float frameDt, IWorldReadModel world)
+    internal void Step(float frameDt)
     {
         bool open = this.IsOpen;
         if (!open)
@@ -134,7 +135,7 @@ public sealed class ForgeWindow : HudWindow
             _widget.Forget();
         }
 
-        _widget.Update(frameDt, world, open, _surface.Settings.Display.ReduceMotion);
+        _widget.Update(frameDt, open, _surface.Settings.Display.ReduceMotion);
     }
 
     internal override void Render(in HudWindowFrame f)
@@ -144,7 +145,7 @@ public sealed class ForgeWindow : HudWindow
         UiSettings settings = _surface.Settings;
         ForgeFrame forge = _widget.Frame(
             in f, _surface.State.PointerDown, settings.Display.ReduceFlashes, ForgeSheen.QualityFor(settings.Display, _surface.QualityInUse));
-        StationOffer offer = StationScreens.Read(f.World, StationScreen.Enhance);
+        StationOffer offer = StationScreens.Read(_economy, StationScreen.Enhance);
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(f.ViewportWidth, f.ViewportHeight);
         RectangleF window = ForgeAnvilLayout.GetWindowRect(ox, oy);
         forge = forge with { HeaderRight = StationSwitchLayout.Left(in window, in offer) };
@@ -188,7 +189,7 @@ public sealed class ForgeWindow : HudWindow
         int width = p.ViewportWidth;
         int height = p.ViewportHeight;
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(width, height);
-        if (_switch.TryPress(mouse, ForgeAnvilLayout.GetWindowRect(ox, oy), StationScreen.Enhance, session))
+        if (_switch.TryPress(mouse, ForgeAnvilLayout.GetWindowRect(ox, oy), StationScreen.Enhance, _economy))
         {
             return true;
         }
@@ -197,7 +198,7 @@ public sealed class ForgeWindow : HudWindow
         {
             this.Registry.Close(this);
         }
-        else if (_widget.Click(mouse, session, width, height) is { } request && request.TrySend(session.Forge))
+        else if (_widget.Click(mouse, width, height) is { } request && request.TrySend(_anvil))
         {
             _widget.Sent();
         }
@@ -209,9 +210,9 @@ public sealed class ForgeWindow : HudWindow
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
-        _widget.CollectFocus(targets, world, width, height);
+        _widget.CollectFocus(targets, width, height);
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(width, height);
         RectangleF window = ForgeAnvilLayout.GetWindowRect(ox, oy);
-        StationSwitch.CollectFocus(targets, in window, StationScreens.Read(world, StationScreen.Enhance));
+        StationSwitch.CollectFocus(targets, in window, StationScreens.Read(_economy, StationScreen.Enhance));
     }
 }

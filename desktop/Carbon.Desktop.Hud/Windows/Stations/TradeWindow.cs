@@ -138,7 +138,7 @@ public sealed class TradeWindow : HudServerWindow<TraderView>
 
         if (input.LeftPressed && hit.Target == TradeWindowTarget.Enhance)
         {
-            _ = _forge.TryOpen(_economy);
+            _ = _forge.TryOpen();
             return;
         }
 

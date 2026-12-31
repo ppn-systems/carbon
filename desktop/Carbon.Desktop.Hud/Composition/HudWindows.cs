@@ -37,7 +37,7 @@ internal sealed class HudWindows : IDisposable
         this.RiftWindow = windows.Register(new RiftWindow(surface, session.Rift, session, session));
         this.WaystoneWindow = windows.Register(new WaystoneWindow(surface, map.Villages, session.Travel, session, session));
         RepairWindow repair = new(surface, stations, session.Repair, session, session);
-        ForgeWindow forge = new(surface, feed, stations);
+        ForgeWindow forge = new(surface, feed, stations, session, session, session.Forge);
         this.TradeWindow = windows.Register(new TradeWindow(surface, new TradeDoors(feed, repair, this.SkillMasterWindow, forge), time, session.Trading, session, session, session));
         this.RepairWindow = windows.Register(repair);
         this.FurnaceWindow = windows.Register(new FurnaceWindow(surface, feed, session.Smelting, session, session));

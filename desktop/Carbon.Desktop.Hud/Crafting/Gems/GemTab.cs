@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Crafting.Drilling;
 using Carbon.Desktop.Hud.Crafting.Forge;
@@ -19,15 +20,23 @@ namespace Carbon.Desktop.Hud.Crafting.Gems;
 /// </summary>
 internal sealed class GemTab : IForgeTab
 {
-    private readonly GemView _view = new();
+    private readonly GemView _view;
+    private readonly IWorldEconomyView _economy;
     private readonly UiChangeGuard<(bool Drills, SocketAction Action)> _guard = new();
     private int _socket;
     private Gem _gem;
     private bool _asksDrill;
     private (int Slot, ulong InstanceId, uint ItemId) _piece = (-1, 0UL, 0U);
 
+    public GemTab(IWorldInventoryView inventory, IWorldEconomyView economy)
+    {
+        _economy = economy;
+        _view = new GemView(inventory, economy);
+        this.Drill = new DrillPane(inventory, economy);
+    }
+
     /// <summary>Gets what drills a socket not yet drilled (ADR-197).</summary>
-    public DrillPane Drill { get; } = new();
+    public DrillPane Drill { get; }
 
     /// <summary>Gets what the tab means for the chosen piece.</summary>
     internal GemPlan Plan(in ForgeContext context)
@@ -35,7 +44,7 @@ internal sealed class GemTab : IForgeTab
         ItemSlot target = context.Item;
         return this.Drill.TryHeld(in context, out GemPlan held)
             ? held
-            : GemPlanner.Plan(context.Rules, context.Slots, in target, _socket, this.Shown(in context), context.World);
+            : GemPlanner.Plan(context.Rules, context.Slots, in target, _socket, this.Shown(in context), _economy);
     }
 
     public void Forget()

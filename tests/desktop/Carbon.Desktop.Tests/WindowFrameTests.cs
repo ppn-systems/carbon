@@ -165,7 +165,7 @@ public sealed class WindowFrameTests : IAsyncDisposable
                 PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(Width, Height);
                 return UiWindowFrame.CloseRect(PlayerModalTabs.WindowRect(in layout));
             case "forge":
-                ForgeAnvilModalWidget forge = new();
+                ForgeAnvilModalWidget forge = new(world, world);
                 HudWindowFrame window0 = new(world, null, null!, batch, null!, null!, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, null, 0f, 1f);
                 ForgeFrame drawn = forge.Frame(in window0, pointerDown: false, reduceFlashes: false, GraphicsQuality.Medium);
                 forge.DrawGeometry(in drawn);
