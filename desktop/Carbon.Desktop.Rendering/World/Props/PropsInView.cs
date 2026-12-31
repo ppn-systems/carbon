@@ -7,7 +7,7 @@ using System.Runtime.InteropServices;
 using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Common.LightingAndWeather;
-using Carbon.Desktop.Rendering.Overlays;
+using Carbon.Desktop.Rendering.Common.Mines;
 using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Underground.Motherlode;

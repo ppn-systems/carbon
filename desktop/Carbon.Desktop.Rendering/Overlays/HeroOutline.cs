@@ -25,15 +25,6 @@ namespace Carbon.Desktop.Rendering.Overlays;
 /// </summary>
 internal static class HeroOutline
 {
-    /// <summary>World units from a character's position down to their feet.</summary>
-    public const float FootOffset = 7f;
-
-    /// <summary>Half the width of a person's body with arms and cape, in world units.</summary>
-    public const float HalfWidth = 11f;
-
-    /// <summary>The height a person is taken to be where their own art is not asked.</summary>
-    public const float PersonHeight = 45f;
-
     // The height of a character whose art is missing.
     private const float FallbackHeight = 36f;
 
@@ -87,7 +78,7 @@ internal static class HeroOutline
     {
         // ADR-206 D5: what goes with a figure follows it into the bed.
         Vector2 at = own.Combat.Needs.RestPicture.InBed ? own.Combat.Needs.RestPicture.Anchor(views.Terrain.ChunkWorld.TileSize) : views.Terrain.LocalPlayerInterpolatedPosition;
-        Vector2 feet = at + new Vector2(0f, FootOffset);
+        Vector2 feet = at + new Vector2(0f, FigureBox.FootOffset);
         if (BoatAboard.IsLocal(views, own) && BoatAboard.ArtOf(art, HeldItemId(views.Inventory)) is { } boat)
         {
             feet += BoatSeat.Of(boat, DirectionExtensions.FromVector(own.Combat.Pose.Facing, Direction8.South));
@@ -108,12 +99,8 @@ internal static class HeroOutline
 
         Vector2 feet = LocalFeet(views, own, art);
         float height = LocalHeight(views, own, art);
-        return new RectangleF(feet.X - HalfWidth, feet.Y - height, HalfWidth * 2f, height);
+        return new RectangleF(feet.X - FigureBox.HalfWidth, feet.Y - height, FigureBox.HalfWidth * 2f, height);
     }
-
-    /// <summary>Gets the box of a person at <paramref name="position"/>, from the feet up to <paramref name="height"/>.</summary>
-    public static RectangleF BoxAt(Vector2 position, float height) =>
-        new(position.X - HalfWidth, position.Y + FootOffset - height, HalfWidth * 2f, height);
 
     internal static uint HeldItemId(IWorldInventoryView inventory) =>
         inventory.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount ? inventory.GetInventorySlot(inventory.SelectedHotbarSlot).ItemId : 0U;

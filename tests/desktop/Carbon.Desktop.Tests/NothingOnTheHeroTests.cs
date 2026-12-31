@@ -104,8 +104,8 @@ public sealed class NothingOnTheHeroTests
         RectangleF figure = hero
             ? HeroOutline.LocalBox(world.Figures(), world.Own(), HeroArt.Library)
             : new RectangleF(
-                foe.X - HeroOutline.HalfWidth, foe.Y + radius - FigureCrown.Height(world.Entities[0], HeroArt.Library, world.Figures()),
-                HeroOutline.HalfWidth * 2f, FigureCrown.Height(world.Entities[0], HeroArt.Library, world.Figures()));
+                foe.X - FigureBox.HalfWidth, foe.Y + radius - FigureCrown.Height(world.Entities[0], HeroArt.Library, world.Figures()),
+                FigureBox.HalfWidth * 2f, FigureCrown.Height(world.Entities[0], HeroArt.Library, world.Figures()));
         Vector2 min = camera.Camera.WorldToScreen(new Vector2(figure.X, figure.Y));
         Vector2 max = camera.Camera.WorldToScreen(new Vector2(figure.X + figure.Width, figure.Y + figure.Height));
         (number.X >= max.X - 1f || number.X + number.Width <= min.X + 1f).Should().BeTrue($"{number} beside {min}..{max}");

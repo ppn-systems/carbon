@@ -28,6 +28,7 @@ public sealed class AreaDependencyTests
     private const string Networking = "Carbon.Desktop.Networking";
     private const string Hud = "Carbon.Desktop.Hud";
     private const string Rendering = "Carbon.Desktop.Rendering";
+    private const string RenderingBesideWorld = "Carbon.Desktop.Rendering beside World";
     private const string Serialization = "Serialization";
     private const string TheWorld = "it is the composed world or holds it: it builds the composition and drives it";
 
@@ -76,6 +77,8 @@ public sealed class AreaDependencyTests
             NameTheComposition: new Dictionary<string, string>(StringComparer.Ordinal)),
         // ADR-220 D4: the second level of the application, with everything under World as one area.
         [BesideWorld] = Plain("server", Server),
+        // The same for the rendering: everything under World as one area beside the others.
+        [RenderingBesideWorld] = Plain("desktop", Rendering),
         ["Carbon.AI"] = Plain("engine", "Carbon.AI"),
         ["Carbon.Combat"] = Plain("engine", "Carbon.Combat"),
         ["Carbon.Configuration"] = Plain("engine", "Carbon.Configuration"),

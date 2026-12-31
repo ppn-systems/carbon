@@ -7,6 +7,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Camera;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;

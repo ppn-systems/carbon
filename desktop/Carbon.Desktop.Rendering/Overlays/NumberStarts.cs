@@ -75,7 +75,7 @@ internal static class NumberStarts
         {
             height = HeroOutline.LocalHeight(views, own, frame.Art);
             top = HeroOutline.LocalFeet(views, own, frame.Art) - new Vector2(0f, height);
-            halfWidth = HeroOutline.HalfWidth;
+            halfWidth = FigureBox.HalfWidth;
             return true;
         }
 
@@ -90,7 +90,7 @@ internal static class NumberStarts
 
             height = FigureCrown.Height(in r, frame.Art, views);
             top = FigureCrown.Over(in r, frame.Art, views) + new Vector2(0f, FigureCrown.Clearance);
-            halfWidth = MathF.Max(HeroOutline.HalfWidth, height * WidthShare);
+            halfWidth = MathF.Max(FigureBox.HalfWidth, height * WidthShare);
             return true;
         }
 

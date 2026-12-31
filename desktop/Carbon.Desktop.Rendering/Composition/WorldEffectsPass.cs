@@ -30,6 +30,7 @@ using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Rendering.World.Structures.Lighting;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Desktop.Rendering.World.Underground;
+using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Hydrology;

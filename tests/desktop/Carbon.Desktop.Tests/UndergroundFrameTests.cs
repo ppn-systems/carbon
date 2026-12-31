@@ -10,6 +10,7 @@ using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.Common.Mines;
 using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Desktop.Rendering.World.Underground.Motherlode;
+using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;

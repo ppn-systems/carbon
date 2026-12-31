@@ -17,6 +17,7 @@ using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Desktop.Rendering.World.SeaPlaces;
 using Carbon.Desktop.Rendering.World.Sky;
+using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Rendering.World.Terrain.Baking;
 using Carbon.Desktop.Rendering.World.Weathering;
 using Carbon.Graphics.Batching.Common;
@@ -112,12 +113,12 @@ internal sealed class LandPass(WorldSky sky, TownSky town, ImpactPresenter impac
                 continue;
             }
 
-            AmbientAnimator.DrawShoreFoam(
+            MovingWater.DrawShoreFoam(
                 batch, meshes.GetShoreSpots(chunk.Key), frame.Time, frame.TileSize, frame.Plain || frame.Feel.ReduceMotion, frame.View);
             // A town in the sky draws its own falls.
             if (terrain.WorldKind != Contracts.Common.Worlds.WorldKind.TownHub)
             {
-                AmbientAnimator.DrawWaterfalls(batch, meshes.GetWaterfalls(chunk.Key), frame.Time, frame.View);
+                MovingWater.DrawWaterfalls(batch, meshes.GetWaterfalls(chunk.Key), frame.Time, frame.View);
             }
         }
     }

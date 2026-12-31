@@ -159,7 +159,7 @@ internal sealed class NameplateLayout(NameplatePlacement placement, NameplateMem
             plate.Ghost = frame.Feedback.GetEntityGhostRatio(r.NetworkId, r.CurrentHealth, r.MaxHealth);
         }
 
-        Vector2 feet = new(r.Position.X, r.Position.Y + (r.Radius > 0f ? r.Radius : HeroOutline.FootOffset));
+        Vector2 feet = new(r.Position.X, r.Position.Y + (r.Radius > 0f ? r.Radius : FigureBox.FootOffset));
         // A hovered actor beside a locked target yields to it.
         PlatePriority priority = !wanted ? PlatePriority.Leaving : r.NetworkId == primary ? PlatePriority.Target : PlatePriority.Near;
         this.Place(in plate, frame.Camera.Camera.WorldToScreen(in feet).Y, priority, distSq, mustShow: r.NetworkId == primary);

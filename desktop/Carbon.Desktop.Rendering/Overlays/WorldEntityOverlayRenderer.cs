@@ -10,6 +10,7 @@ using Carbon.Desktop.Rendering.Overlays.LootAndFishing;
 using Carbon.Desktop.Rendering.Overlays.Nameplates;
 using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Desktop.Rendering.World.Loot;
+using Carbon.Desktop.Rendering.World.Props;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;

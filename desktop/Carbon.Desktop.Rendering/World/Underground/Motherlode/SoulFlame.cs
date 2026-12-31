@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Rendering.Common.Mines;
 using Carbon.Desktop.Rendering.World.Structures.Lighting;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;

@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.Overlays.LootAndFishing;
 using Carbon.Desktop.Rendering.Overlays.Nameplates;

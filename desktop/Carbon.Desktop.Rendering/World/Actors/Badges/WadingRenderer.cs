@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.Water;
+using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Common;
