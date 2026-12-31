@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Carbon.Contracts.Common.Sidecar;
-using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Desktop.Abstractions.Singleplayer.Lan;
 
 namespace Carbon.Desktop.Networking.Singleplayer;
 

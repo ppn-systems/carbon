@@ -8,7 +8,7 @@ using Carbon.Contracts.Items.Inventory.C2S;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using FluentAssertions;

@@ -10,7 +10,7 @@ using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Banners;
-using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Chat.Messages;
 using FluentAssertions;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Pooling;

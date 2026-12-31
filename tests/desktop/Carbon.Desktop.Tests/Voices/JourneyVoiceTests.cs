@@ -1,7 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Common.Worlds;
-using Carbon.Desktop.Audio;
+using Carbon.Desktop.Audio.Environment;
+using Carbon.Desktop.Audio.Voices.World;
 using FluentAssertions;
 using Xunit;
 

@@ -3,14 +3,13 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Containers;
 using Carbon.Survival.Components;
 using Carbon.Survival.Config;
@@ -45,13 +44,13 @@ public sealed class BedroomRestTests
 
     private static async Task<(float RestGained, float Stamina)> SleepAsync(bool stove)
     {
-        using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(false);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         AuthoritativeWorld world = TestWorld.Create(new StatusRecordingSink(), d => d with
         {
             ChunkDeltaStore = stores.ChunkDeltas,
             CharacterStore = database.Characters,
-            WorldRows = new InMemoryWorldRowsStore(characters: database.Characters, chunks: stores.ChunkDeltas),
+            WorldRows = TestWorld.EphemeralDatabase.WorldRows,
             Economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!),
             NeedsConfig = Needs(),
             Entropy = TestGameplayEntropy.Create(1337UL),

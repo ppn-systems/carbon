@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.Chat;
+using Carbon.Application.Chat.Moderation;
 
 namespace Carbon.Host.Composition;
 

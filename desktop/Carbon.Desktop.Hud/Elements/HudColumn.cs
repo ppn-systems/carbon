@@ -1,16 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.Bosses;
-using Carbon.Desktop.Hud.Clock;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Hud.Activities.Bosses;
+using Carbon.Desktop.Hud.Activities.Treasure;
+using Carbon.Desktop.Hud.Common.Frames;
+using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
-using Carbon.Desktop.Hud.StatusEffects;
-using Carbon.Desktop.Hud.Treasure;
+using Carbon.Desktop.Hud.Status.Clock;
+using Carbon.Desktop.Hud.Status.StatusEffects;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Desktop.Hud.Inventory;
 
 namespace Carbon.Desktop.Hud.Elements;
 

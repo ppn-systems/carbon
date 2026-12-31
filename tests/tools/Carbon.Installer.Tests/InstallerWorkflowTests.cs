@@ -58,9 +58,9 @@ public sealed class InstallerWorkflowTests
         string modsDir = InstallPaths.ModsDirectory(installDir);
 
         _ = Directory.CreateDirectory(playerDataDir);
-        string worldSaveFile = Path.Combine(playerDataDir, "worlds", "home", "world.db");
+        string worldSaveFile = Path.Combine(playerDataDir, "worlds", "home", "db", "wal_000001.log");
         _ = Directory.CreateDirectory(Path.GetDirectoryName(worldSaveFile)!);
-        await File.WriteAllTextAsync(worldSaveFile, "sqlite-world-save").ConfigureAwait(true);
+        await File.WriteAllTextAsync(worldSaveFile, "nalix-world-save").ConfigureAwait(true);
 
         _ = Directory.CreateDirectory(modsDir);
         string userModFile = Path.Combine(modsDir, "crimson_relics.cpack");

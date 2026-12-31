@@ -1,28 +1,28 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Core;
+using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World;
 using Carbon.AI.Components;
 using Carbon.AI.Threat;
-using Carbon.Application.World.Combat;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.World;
+using Carbon.Application.World.Combat.Damage;
+using Carbon.Application.World.Core.Time;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Replication.Messages;
 using Carbon.Application.World.Replication;
+using Carbon.Application.World.Replication.Messages.Combat;
 using Carbon.Combat.Components;
 using Carbon.Combat.Damage;
 using Carbon.Combat.Stats;
-using Carbon.Combat.Statuses.Config;
 using Carbon.Combat.Statuses;
+using Carbon.Combat.Statuses.Config;
 using Carbon.Creatures.Components;
 using Carbon.Items.Containers;
 using Carbon.Physics.Obstacles;
 using Carbon.Physics.Shapes;
-using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.ECS;
+using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
 using FluentAssertions;
 using Xunit;

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Construction;
-using Carbon.Application.World.Core;
+using Carbon.Application.World.Construction.Damage;
+using Carbon.Application.World.Core.Time;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.WorldChat;
 using Carbon.Contracts.Social.Notices;

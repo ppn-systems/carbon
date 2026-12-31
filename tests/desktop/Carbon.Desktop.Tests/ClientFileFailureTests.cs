@@ -8,15 +8,16 @@ using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Desktop.Abstractions.Singleplayer.Storage;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Scenes;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Testing;
 using FluentAssertions;
-using Nalix.Abstractions.Primitives;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
+using Nalix.Abstractions.Primitives;
 using Xunit;
-using Carbon.Desktop.Tests.Fakes;
 
 namespace Carbon.Desktop.Tests;
 

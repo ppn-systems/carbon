@@ -2,9 +2,9 @@
 
 using System;
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Diagnostics.CodeAnalysis;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Presence;
@@ -13,8 +13,9 @@ using Carbon.Contracts.Maps.Farming.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Farming;
+using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Networking.Core;
+using Carbon.Desktop.Networking.Core.Transport;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;
 using Nalix.Codec.Pooling;

@@ -5,7 +5,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Activities;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Presence;

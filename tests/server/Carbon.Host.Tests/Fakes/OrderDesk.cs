@@ -4,15 +4,16 @@ using System;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Security;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World.Admin;
+using Carbon.Abstractions.World.Travel;
 using Carbon.Application.Chat;
 using Carbon.Application.Commands;
+using Carbon.Application.Commands.BuiltIn;
 using Carbon.Application.Permissions;
 using Carbon.Contracts.Common;
 using Carbon.Testing;
@@ -22,16 +23,17 @@ using NSubstitute;
 namespace Carbon.Host.Tests.Fakes;
 
 /// <summary>The built-in commands over stores, a world and ports that a test can make fail and read back.</summary>
-internal sealed class OrderDesk
+internal sealed class OrderDesk : IDisposable
 {
+    private readonly CarbonDatabase? _ownedDatabase;
     private readonly ConnectionRoleTracker _tracker;
     private readonly ChatParts _chat;
-    private readonly IRememberTokenStore _tokens;
-    private readonly IAccountStore _accounts;
+    private readonly RememberTokenStore _tokens;
+    private readonly AccountStore _accounts;
 
     public OrderDesk(
-        IAccountStore? accounts = null,
-        IRememberTokenStore? tokens = null,
+        AccountStore? accounts = null,
+        RememberTokenStore? tokens = null,
         TimeProvider? time = null,
         ICommandOutboundSink? sink = null,
         Task? backup = null)
@@ -39,8 +41,13 @@ internal sealed class OrderDesk
         this.Catalog = RoleCatalog.CreateDefault();
         RoleCommandAuthorization authorization = new(this.Catalog);
         _tracker = new ConnectionRoleTracker(authorization);
-        _accounts = accounts ?? new InMemoryAccountStore();
-        _tokens = tokens ?? new InMemoryRememberTokenStore();
+        if (accounts is null || tokens is null)
+        {
+            _ownedDatabase = CarbonDatabase.CreateInMemory();
+        }
+
+        _accounts = accounts ?? _ownedDatabase!.Accounts;
+        _tokens = tokens ?? _ownedDatabase!.RememberTokens;
 
         this.World = Substitute.For<ICommandWorld, IWorldZoneTransferService>();
         this.World.TileSize.Returns(32f);
@@ -128,6 +135,8 @@ internal sealed class OrderDesk
 
     public async Task<AccountRecord> StoredAsync(string name) =>
         (await _accounts.FindByUsernameAsync(name.ToUpperInvariant()).ConfigureAwait(false))!;
+
+    public void Dispose() => _ownedDatabase?.Dispose();
 
     private sealed class BackupAfter(Task written) : IServerBackupPort
     {

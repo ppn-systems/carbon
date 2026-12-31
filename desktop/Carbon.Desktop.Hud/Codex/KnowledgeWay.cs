@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Creatures;
+using Carbon.Desktop.Hud.Codex.Bestiary;
 
 namespace Carbon.Desktop.Hud.Codex;
 

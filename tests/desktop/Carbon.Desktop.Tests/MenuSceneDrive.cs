@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Menu.Launching;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Scenes.Browsing;
+using Carbon.Desktop.Scenes.Browsing.Servers;
 using Carbon.Desktop.Ui.Menu.Widgets;
 using Carbon.Graphics.Batching.Common;
 

@@ -7,6 +7,7 @@ using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Player.Combat;
 using FluentAssertions;
 using Xunit;
 

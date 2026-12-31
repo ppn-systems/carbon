@@ -8,10 +8,10 @@ using System.Linq;
 using System.Numerics;
 using System.Text;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.World;
-using Carbon.Abstractions.World.Commerce;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Commerce.Trading;
+using Carbon.Abstractions.World.Snapshots.Environment;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Players;
@@ -354,7 +354,7 @@ public sealed class TradingRecordingTests
             {
                 WorldSeed = worldSeed,
                 Economy = s_economy,
-                TraderStock = new InMemoryTraderStockStore(),
+                TraderStock = TestWorld.EphemeralDatabase.TraderStocks,
                 Time = _clock,
                 Entropy = TestGameplayEntropy.Create(Secret),
             });

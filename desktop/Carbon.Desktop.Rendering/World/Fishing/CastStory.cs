@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Contracts.Adventures.Fishing;
+using Carbon.Desktop.Rendering.World.Fishing.Painters;
 
 namespace Carbon.Desktop.Rendering.World.Fishing;
 

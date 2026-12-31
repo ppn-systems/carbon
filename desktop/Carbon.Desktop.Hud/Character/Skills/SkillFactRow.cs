@@ -2,8 +2,9 @@
 
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Hud.Common.Frames;
+using Carbon.Desktop.Hud.Common.Labels;
+using Carbon.Desktop.Ui.Controls.Layout;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Rendering;

@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Streaming;

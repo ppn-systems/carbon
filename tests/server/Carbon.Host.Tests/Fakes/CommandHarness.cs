@@ -9,12 +9,15 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Admin;
+using Carbon.Abstractions.World.Lifecycle;
+using Carbon.Abstractions.World.Travel;
 using Carbon.Application.Chat;
 using Carbon.Application.Commands;
+using Carbon.Application.Commands.BuiltIn;
 using Carbon.Application.Permissions;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Seasons;
@@ -28,8 +31,10 @@ using NSubstitute.Core;
 namespace Carbon.Host.Tests.Fakes;
 
 /// <summary>Every built-in command wired to doubles; what reaches the world is written to <see cref="Effects"/>.</summary>
-internal sealed class CommandHarness
+internal sealed class CommandHarness : IDisposable
 {
+    private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
+
     public CommandHarness()
     {
         RoleCatalog catalog = RoleCatalog.CreateDefault();
@@ -65,7 +70,7 @@ internal sealed class CommandHarness
 
         AnnouncementSink chatSink = new(this.Effects);
         ChatParts chat = new(new ChatRules(), chatSink, null);
-        InMemoryAccountStore accounts = new();
+        AccountStore accounts = _db.Accounts;
 
         CommandCaller Join(ulong connection, string name, string role)
         {
@@ -101,7 +106,7 @@ internal sealed class CommandHarness
             Authorization = authorization,
             RoleTracker = tracker,
             Accounts = accounts,
-            RememberTokens = new InMemoryRememberTokenStore(),
+            RememberTokens = _db.RememberTokens,
             Logger = NullLogger.Instance,
             ServerLifecycle = lifecycle,
             ServerStatus = status,
@@ -117,6 +122,8 @@ internal sealed class CommandHarness
     public CommandCaller Guest { get; }
     public CommandCaller Console { get; }
     public List<string> Effects { get; } = [];
+
+    public void Dispose() => _db.Dispose();
 
     // Generic, so that the setup of a ValueTask method is not read as a ValueTask left unawaited.
     private static void Stub<T>(Func<T> call, Func<CallInfo, T> answer) => call().Returns(answer);

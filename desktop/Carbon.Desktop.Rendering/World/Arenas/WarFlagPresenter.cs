@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Social.GuildWars;
 using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.War;

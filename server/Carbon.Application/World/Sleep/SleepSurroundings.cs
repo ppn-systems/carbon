@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Application.World.Core;
-using Carbon.Contracts.Entities.Vitals;
 using Carbon.AI.Components;
+using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
+using Carbon.Contracts.Entities.Vitals;
 using Carbon.Contracts.Maps.Days;
 using Carbon.Maps.Days;
 using Carbon.Simulation.ECS;
@@ -47,7 +47,7 @@ internal sealed class SleepSurroundings(
         : NightSleepRules.OfferOf(new SleepCircumstances(
             LiesInBed: true,
             this.Hour,
-            IsBloodMoon: environment.ActiveNightEvent != Carbon.Contracts.Maps.Environment.NightEventKind.None,
+            IsBloodMoon: environment.ActiveNightEvent != Contracts.Maps.Environment.NightEventKind.None,
             environment.IsTimeFrozen,
             this.IsHunted(state)));
 

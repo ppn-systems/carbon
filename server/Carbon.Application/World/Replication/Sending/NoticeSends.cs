@@ -1,7 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.World.Sinks;
-using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Replication.Messages.Inventory;
+using Carbon.Application.World.Replication.Messages.Scene;
 
 namespace Carbon.Application.World.Replication.Sending;
 

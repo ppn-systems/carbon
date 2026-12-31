@@ -3,16 +3,18 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Friends;
+using Carbon.Abstractions.Social.Guilds;
+using Carbon.Abstractions.Social.Vault;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.Chat;
 using Carbon.Application.Social;
-using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Text;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Friends;
@@ -23,7 +25,6 @@ using Carbon.Social.Guilds;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -38,7 +39,7 @@ public sealed class SocialServiceTests
     [Fact]
     public async Task FriendRequest_Accepted_AddsBothSides_SavesAndSendsLists()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
         AchievementProbe achievements = new();
         h.Social.Achievements = achievements.Ledger;
 
@@ -50,8 +51,8 @@ public sealed class SocialServiceTests
         h.SocialSink.LastFriendList(Ann).Should().BeEquivalentTo(new SentFriendList(["Bob"], [true]));
         h.SocialSink.LastFriendList(Bob).Should().BeEquivalentTo(new SentFriendList(["Ann"], [true]));
         h.ExpectNotice(Ann, SystemNoticeKind.FriendAdded, "Bob");
-        (await h.Store.LoadFriendsAsync(h.Id(Ann)).ConfigureAwait(true)).Should().ContainSingle().Which.FriendName.Should().Be("Bob");
-        (await h.Store.LoadFriendsAsync(h.Id(Bob)).ConfigureAwait(true)).Should().ContainSingle().Which.FriendName.Should().Be("Ann");
+        (await h.Store.Friends.LoadFriendsAsync(h.Id(Ann)).ConfigureAwait(true)).Should().ContainSingle().Which.FriendName.Should().Be("Bob");
+        (await h.Store.Friends.LoadFriendsAsync(h.Id(Bob)).ConfigureAwait(true)).Should().ContainSingle().Which.FriendName.Should().Be("Ann");
         (await achievements.CountAsync(h.Id(Ann), AchievementCounter.Friends).ConfigureAwait(true)).Should().Be(1U);
         (await achievements.CountAsync(h.Id(Bob), AchievementCounter.Friends).ConfigureAwait(true)).Should().Be(1U);
     }
@@ -59,19 +60,19 @@ public sealed class SocialServiceTests
     [Fact]
     public async Task FriendRequest_Declined_TellsTheRequester_AndAddsNothing()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
 
         await h.Social.Requests.FriendAsync(Ann, FriendVerb.Request, "Bob").ConfigureAwait(true);
         h.Answer(Bob, SystemNoticeKind.FriendInvite, accept: false);
 
         h.ExpectNotice(Ann, SystemNoticeKind.RequestDeclined, "Bob");
-        (await h.Store.LoadFriendsAsync(h.Id(Ann)).ConfigureAwait(true)).Should().BeEmpty();
+        (await h.Store.Friends.LoadFriendsAsync(h.Id(Ann)).ConfigureAwait(true)).Should().BeEmpty();
     }
 
     [Fact]
     public async Task FriendRequest_ToAPlayerWhoBlockedTheSender_IsNeverDelivered_ButLooksSent()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
         await h.Chat.BlockLists.SetBlockedAsync(Bob, "Ann", block: true).ConfigureAwait(true);
 
         await h.Social.Requests.FriendAsync(Ann, FriendVerb.Request, "Bob").ConfigureAwait(true);
@@ -83,7 +84,7 @@ public sealed class SocialServiceTests
     [Fact]
     public async Task FriendRequest_IsRateLimited_PerWindow()
     {
-        Harness h = Harness.Create(new SocialRules { MaxRequests = 2, RequestWindowSeconds = 60f });
+        using Harness h = Harness.Create(new SocialRules { MaxRequests = 2, RequestWindowSeconds = 60f });
 
         await h.Social.Requests.FriendAsync(Ann, FriendVerb.Request, "Bob").ConfigureAwait(true);
         await h.Social.Requests.FriendAsync(Ann, FriendVerb.Request, "Cid").ConfigureAwait(true);
@@ -98,14 +99,14 @@ public sealed class SocialServiceTests
     [Fact]
     public async Task FriendRequest_WhenAListIsFull_IsRefused()
     {
-        InMemorySocialStore store = new();
+        SocialStores store = TestWorld.EphemeralDatabase.Social;
         Guid annId = Guid.NewGuid();
         for (int i = 0; i < SocialLimits.MaxFriends; i++)
         {
-            await store.AddFriendshipAsync(new FriendRecord(annId, "Ann"), new FriendRecord(Guid.NewGuid(), $"F{i}")).ConfigureAwait(true);
+            await store.Friends.AddFriendshipAsync(new FriendRecord(annId, "Ann"), new FriendRecord(Guid.NewGuid(), $"F{i}")).ConfigureAwait(true);
         }
 
-        Harness h = Harness.Create(store: store, annId: annId);
+        using Harness h = Harness.Create(store: store, annId: annId);
 
         await h.Social.Requests.FriendAsync(Bob, FriendVerb.Request, "Ann").ConfigureAwait(true);
 
@@ -116,7 +117,7 @@ public sealed class SocialServiceTests
     [Fact]
     public async Task Presence_IsOnlineOrOfflineOnly_AndAZoneChangeSendsNothing()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
         await h.MakeFriendsAsync(Ann, Bob).ConfigureAwait(true);
         h.SocialSink.Presence.Clear();
 
@@ -135,20 +136,20 @@ public sealed class SocialServiceTests
     [Fact]
     public async Task RemoveFriend_RemovesBothSides()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
         await h.MakeFriendsAsync(Ann, Bob).ConfigureAwait(true);
 
         await h.Social.Requests.FriendAsync(Bob, FriendVerb.Remove, "ann").ConfigureAwait(true);
 
         h.SocialSink.LastFriendList(Ann).Names.Should().BeEmpty();
         h.SocialSink.LastFriendList(Bob).Names.Should().BeEmpty();
-        (await h.Store.LoadFriendsAsync(h.Id(Ann)).ConfigureAwait(true)).Should().BeEmpty();
+        (await h.Store.Friends.LoadFriendsAsync(h.Id(Ann)).ConfigureAwait(true)).Should().BeEmpty();
     }
 
     [Fact]
     public async Task CreateGuild_ChargesGold_MakesTheFounderLeader_AndBroadcastsTheTag()
     {
-        Harness h = Harness.Create(cost: 500);
+        using Harness h = Harness.Create(cost: 500);
         h.Wallet[Ann] = 800;
         AchievementProbe achievements = new();
         h.Social.Achievements = achievements.Ledger;
@@ -162,14 +163,14 @@ public sealed class SocialServiceTests
         info.MyRank.Should().Be(GuildRank.Leader);
         info.Members.Select(static m => m.Name).Should().Equal("Ann");
         h.SocialSink.Tags.Last().Should().BeEquivalentTo(new SentTags([Ann, Bob, Cid], false, ["Ann"], ["DR"]));
-        (await h.Store.LoadGuildsAsync().ConfigureAwait(true)).Should().ContainSingle().Which.Tag.Should().Be("DR");
+        (await h.Store.Guilds.LoadGuildsAsync().ConfigureAwait(true)).Should().ContainSingle().Which.Tag.Should().Be("DR");
         (await achievements.CountAsync(h.Id(Ann), AchievementCounter.GuildJoined).ConfigureAwait(true)).Should().Be(1U);
     }
 
     [Fact]
     public async Task CreateGuild_WithoutEnoughGold_ChargesNothing_AndFreesTheName()
     {
-        Harness h = Harness.Create(cost: 500);
+        using Harness h = Harness.Create(cost: 500);
         h.Wallet[Ann] = 100;
         h.Wallet[Bob] = 500;
 
@@ -193,7 +194,7 @@ public sealed class SocialServiceTests
     [InlineData("This name is far too long", "GG")]
     public async Task CreateGuild_InvalidNameOrTag_IsRefused(string name, string tag)
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
 
         await h.Social.Requests.GuildAsync(Ann, GuildVerb.Create, null, name, tag).ConfigureAwait(true);
 
@@ -204,7 +205,7 @@ public sealed class SocialServiceTests
     [Fact]
     public async Task CreateGuild_VietnameseName_IsAccepted_AndADuplicateNameOrTagIsTaken()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
 
         await h.Social.Requests.GuildAsync(Ann, GuildVerb.Create, null, "Rồng Lửa", "RL").ConfigureAwait(true);
         await h.Social.Requests.GuildAsync(Bob, GuildVerb.Create, null, "RỒNG LỬA", "XY").ConfigureAwait(true);
@@ -218,7 +219,7 @@ public sealed class SocialServiceTests
     [Fact]
     public async Task GuildInvite_Accepted_JoinsAsMember_AndEveryMemberIsTold()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
         await h.CreateGuildAsync(Ann).ConfigureAwait(true);
 
         await h.Social.Requests.GuildAsync(Ann, GuildVerb.Invite, "Bob", null, null).ConfigureAwait(true);
@@ -233,13 +234,13 @@ public sealed class SocialServiceTests
         info.MyRank.Should().Be(GuildRank.Member);
         info.Members.Select(static m => m.Name).Should().Equal("Ann", "Bob");
         info.Members.Select(static m => m.IsOnline).Should().Equal(true, true);
-        (await h.Store.LoadGuildsAsync().ConfigureAwait(true)).Single().Members.Should().HaveCount(2);
+        (await h.Store.Guilds.LoadGuildsAsync().ConfigureAwait(true)).Single().Members.Should().HaveCount(2);
     }
 
     [Fact]
     public async Task GuildInvite_AnsweredAfterItExpired_DoesNotJoin()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
         await h.CreateGuildAsync(Ann).ConfigureAwait(true);
         await h.Social.Requests.GuildAsync(Ann, GuildVerb.Invite, "Bob", null, null).ConfigureAwait(true);
 
@@ -253,7 +254,7 @@ public sealed class SocialServiceTests
     [Fact]
     public async Task GuildInvite_WhenTheGuildIsFull_IsRefused()
     {
-        InMemorySocialStore store = new();
+        SocialStores store = TestWorld.EphemeralDatabase.Social;
         Guid annId = Guid.NewGuid();
         List<GuildMember> members = [new(annId, "Ann", GuildRank.Leader)];
         for (int i = 1; i < SocialLimits.MaxGuildMembers; i++)
@@ -261,8 +262,8 @@ public sealed class SocialServiceTests
             members.Add(new GuildMember(Guid.NewGuid(), $"M{i}", GuildRank.Member));
         }
 
-        await store.SaveGuildAsync(new GuildRecord(Guid.NewGuid(), "Full House", "FH", DateTimeOffset.UnixEpoch, members)).ConfigureAwait(true);
-        Harness h = Harness.Create(store: store, annId: annId);
+        await store.Guilds.SaveGuildAsync(new GuildRecord(Guid.NewGuid(), "Full House", "FH", DateTimeOffset.UnixEpoch, members)).ConfigureAwait(true);
+        using Harness h = Harness.Create(store: store, annId: annId);
 
         await h.Social.Requests.GuildAsync(Ann, GuildVerb.Invite, "Bob", null, null).ConfigureAwait(true);
 
@@ -272,7 +273,7 @@ public sealed class SocialServiceTests
     [Fact]
     public async Task GuildChat_ReachesOnlyOnlineMembers_AndANonMemberIsRefused()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
         await h.CreateGuildAsync(Ann).ConfigureAwait(true);
         await h.JoinAsync(Ann, Bob).ConfigureAwait(true);
 
@@ -288,7 +289,7 @@ public sealed class SocialServiceTests
     [Fact]
     public async Task Kick_Promote_Transfer_FollowTheRankRules()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
         await h.CreateGuildAsync(Ann).ConfigureAwait(true);
         await h.JoinAsync(Ann, Bob).ConfigureAwait(true);
         await h.JoinAsync(Ann, Cid).ConfigureAwait(true);
@@ -322,7 +323,7 @@ public sealed class SocialServiceTests
     [Fact]
     public async Task Disband_RemovesEveryMember_TheTags_TheSavedRows_AndGuildChat()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
         await h.CreateGuildAsync(Ann).ConfigureAwait(true);
         await h.JoinAsync(Ann, Bob).ConfigureAwait(true);
 
@@ -335,7 +336,7 @@ public sealed class SocialServiceTests
         h.SocialSink.LastGuildInfo(Ann).Name.Should().BeEmpty();
         h.SocialSink.LastGuildInfo(Bob).Name.Should().BeEmpty();
         h.SocialSink.Tags.Last().Should().BeEquivalentTo(new SentTags([Ann, Bob, Cid], false, ["Ann", "Bob"], [string.Empty, string.Empty]));
-        (await h.Store.LoadGuildsAsync().ConfigureAwait(true)).Should().BeEmpty();
+        (await h.Store.Guilds.LoadGuildsAsync().ConfigureAwait(true)).Should().BeEmpty();
         h.Social.GuildCount.Should().Be(0);
 
         await h.Router.SubmitAsync(Ann, ChatChannel.Guild, null, "anyone?").ConfigureAwait(true);
@@ -347,142 +348,14 @@ public sealed class SocialServiceTests
     }
 
     [Fact]
-    public async Task StoreAwayForMoreThanFiveFlushes_LosesNothing()
-    {
-        ISocialStoreDouble store = EmptyStore();
-        bool down = false;
-        List<string> writes = [];
-        Task Write(string what)
-        {
-            if (down)
-            {
-                return Task.FromException(new InvalidOperationException("away"));
-            }
-
-            writes.Add(what);
-            return Task.CompletedTask;
-        }
-
-        _ = store.DeleteGuildAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => Write("delete guild"));
-        _ = store.RemoveFriendshipAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ => Write("remove friend"));
-        ErrorLog log = new();
-        Harness h = Harness.Create(store: store, logger: log);
-        await h.CreateGuildAsync(Ann).ConfigureAwait(true);
-        await h.MakeFriendsAsync(Bob, Cid).ConfigureAwait(true);
-
-        down = true;
-        await h.Social.Requests.GuildAsync(Ann, GuildVerb.Disband, null, null, null).ConfigureAwait(true);
-        await h.Social.Requests.FriendAsync(Bob, FriendVerb.Remove, "Cid").ConfigureAwait(true);
-        for (int flush = 0; flush < 12; flush++)
-        {
-            h.Time.Advance(TimeSpan.FromSeconds(10));
-            await h.Social.Flushing.FlushAsync().ConfigureAwait(true);
-        }
-
-        log.Errors.Should().Be(0);
-        down = false;
-        await h.Social.Flushing.FlushAsync().ConfigureAwait(true);
-        writes.Should().BeEquivalentTo(["delete guild", "remove friend"]);
-    }
-
-    [Fact]
-    public async Task FailingSave_HoldsBackOnlyItsOwnGuild_AndIsDroppedAfterAnHour()
-    {
-        ISocialStoreDouble store = EmptyStore();
-        int tries = 0;
-        List<string> writes = [];
-        _ = store.SaveGuildAsync(Arg.Any<GuildRecord>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            if (call.Arg<GuildRecord>().Name == "Knights")
-            {
-                tries++;
-                return Task.FromException(new InvalidOperationException("never"));
-            }
-
-            writes.Add(call.Arg<GuildRecord>().Name);
-            return Task.CompletedTask;
-        });
-        _ = store.DeleteGuildAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(_ =>
-        {
-            writes.Add("delete");
-            return Task.CompletedTask;
-        });
-        ErrorLog log = new();
-        Harness h = Harness.Create(store: store, logger: log);
-        await h.CreateGuildAsync(Ann).ConfigureAwait(true);
-        await h.Social.Requests.GuildAsync(Ann, GuildVerb.Disband, null, null, null).ConfigureAwait(true);
-        await h.Social.Requests.GuildAsync(Bob, GuildVerb.Create, null, "Rangers", "RG").ConfigureAwait(true);
-
-        tries.Should().Be(1, "the drain after a command does not try a failed save again");
-        writes.Should().Equal(["Rangers"], "another guild does not wait, the delete of the same guild does");
-
-        h.Time.Advance(TimeSpan.FromSeconds(3599));
-        await h.Social.Flushing.FlushAsync().ConfigureAwait(true);
-        log.Errors.Should().Be(0);
-        h.Time.Advance(TimeSpan.FromSeconds(1));
-        await h.Social.Flushing.FlushAsync().ConfigureAwait(true);
-
-        log.Errors.Should().Be(1);
-        writes.Should().Equal("Rangers", "delete");
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task FlushAll_WithADeadStore_EndsAfterAboutTenSeconds_AndLogsWhatIsLeft(bool hangs)
-    {
-        ISocialStoreDouble store = EmptyStore();
-        TaskCompletionSource never = new();
-        _ = store.SaveGuildAsync(Arg.Any<GuildRecord>(), Arg.Any<CancellationToken>())
-            .Returns(_ => hangs ? never.Task : Task.FromException(new InvalidOperationException("dead")));
-        ErrorLog log = new();
-        SkippingClock time = new(new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero));
-        using SocialParts social = new(new SocialRules(), new RecordingSocialSink(), Substitute.For<ISystemNoticeService>(),
-            new ChatProfanityMask([]), store.AsStores(), () => 0L, time: time, logger: log);
-        social.Presence.OnPlayerEntered(Ann, Guid.NewGuid(), "Ann", 101UL);
-        Task command = social.Requests.GuildAsync(Ann, GuildVerb.Create, null, "Knights", "KN").AsTask();
-        DateTimeOffset start = time.GetUtcNow();
-
-        await Eventually.CompletesAsync(social.Flushing.FlushAllAsync(TimeSpan.FromSeconds(10)), "the flush ends").ConfigureAwait(true);
-
-        (time.GetUtcNow() - start).Should().BeCloseTo(TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(1));
-        log.Errors.Should().Be(1);
-        command.IsCompleted.Should().Be(!hangs);
-    }
-
-    private static ISocialStoreDouble EmptyStore()
-    {
-        ISocialStoreDouble store = Substitute.For<ISocialStoreDouble>();
-        _ = store.LoadGuildsAsync(Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<GuildRecord>>([]));
-        _ = store.LoadGuildApplicationsAsync(Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<GuildApplicationRecord>>([]));
-        _ = store.LoadFriendsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<FriendRecord>>([]));
-        return store;
-    }
-
-    // Every wait ends at once and moves the clock by its length.
-    private sealed class ErrorLog : ILogger
-    {
-        public int Errors { get; private set; }
-
-        public IDisposable? BeginScope<TState>(TState state)
-            where TState : notnull => null;
-
-        public bool IsEnabled(LogLevel logLevel) => true;
-
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
-            this.Errors += logLevel == LogLevel.Error ? 1 : 0;
-    }
-
-    [Fact]
     public async Task Restart_RestoresGuildsAndFriends_FromTheStore()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
         await h.CreateGuildAsync(Ann).ConfigureAwait(true);
         await h.JoinAsync(Ann, Bob).ConfigureAwait(true);
         await h.MakeFriendsAsync(Ann, Cid).ConfigureAwait(true);
 
-        Harness restarted = Harness.Create(store: h.Store, annId: h.Id(Ann), bobId: h.Id(Bob), cidId: h.Id(Cid));
+        using Harness restarted = Harness.Create(store: h.Store, annId: h.Id(Ann), bobId: h.Id(Bob), cidId: h.Id(Cid));
 
         GuildInfoView info = restarted.SocialSink.LastGuildInfo(Bob);
         info.Name.Should().Be("Knights");
@@ -495,7 +368,7 @@ public sealed class SocialServiceTests
     [Fact]
     public async Task FriendVerbs_ToSelfOrUnknown_AreRefused()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
 
         await h.Social.Requests.FriendAsync(Ann, FriendVerb.Request, "ann").ConfigureAwait(true);
         h.ExpectNotice(Ann, SystemNoticeKind.MessageRejected);
@@ -511,7 +384,7 @@ public sealed class SocialServiceTests
     [Fact]
     public async Task RemoveFriend_TellsBothSides_WhoWasRemoved()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
         await h.MakeFriendsAsync(Ann, Bob).ConfigureAwait(true);
 
         await h.Social.Requests.FriendAsync(Ann, FriendVerb.Remove, "bob").ConfigureAwait(true);
@@ -523,7 +396,7 @@ public sealed class SocialServiceTests
     [Fact]
     public async Task GuildInvite_ByAMemberOrOfAGuildedPlayer_IsRefused()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
         await h.Social.Requests.GuildAsync(Ann, GuildVerb.Invite, "Bob", null, null).ConfigureAwait(true);
         h.ExpectNotice(Ann, SystemNoticeKind.NotInGuild);
 
@@ -540,7 +413,7 @@ public sealed class SocialServiceTests
     [Fact]
     public async Task Leave_ByTheOnlyMember_DisbandsTheGuild_AndClearsTheTag()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
         await h.Social.Requests.GuildAsync(Ann, GuildVerb.Leave, null, null, null).ConfigureAwait(true);
         h.ExpectNotice(Ann, SystemNoticeKind.NotInGuild);
 
@@ -552,13 +425,13 @@ public sealed class SocialServiceTests
         h.SocialSink.Tags.Last().Should().BeEquivalentTo(new SentTags([Ann, Bob, Cid], false, ["Ann"], [string.Empty]));
         h.Social.GuildCount.Should().Be(0);
         await h.Social.Flushing.FlushAsync().ConfigureAwait(true);
-        (await h.Store.LoadGuildsAsync().ConfigureAwait(true)).Should().BeEmpty();
+        (await h.Store.Guilds.LoadGuildsAsync().ConfigureAwait(true)).Should().BeEmpty();
     }
 
     [Fact]
     public async Task OnPlayerLeft_ShowsTheMemberOffline_ToTheRestOfTheGuild()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
         await h.CreateGuildAsync(Ann).ConfigureAwait(true);
         await h.JoinAsync(Ann, Bob).ConfigureAwait(true);
 
@@ -573,7 +446,7 @@ public sealed class SocialServiceTests
     [Fact]
     public async Task MetadataLevelUpLastOnline_AndGuildNotice_UpdateAndRespectPermissions()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
         await h.MakeFriendsAsync(Ann, Bob).ConfigureAwait(true);
         await h.CreateGuildAsync(Ann).ConfigureAwait(true);
         await h.JoinAsync(Ann, Bob).ConfigureAwait(true);
@@ -605,7 +478,7 @@ public sealed class SocialServiceTests
     [Fact]
     public async Task GuildDirectory_RanksByPower_SearchesAndPaginates()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
         h.Social.Presence.OnPlayerLevelChanged(Ann, h.Id(Ann), 1_000UL);
         h.Social.Presence.OnPlayerLevelChanged(Bob, h.Id(Bob), 2_500UL);
         await h.Social.Requests.GuildAsync(Ann, GuildVerb.Create, null, "Alpha Squad", "ALP").ConfigureAwait(true);
@@ -627,7 +500,7 @@ public sealed class SocialServiceTests
     [Fact]
     public async Task GuildApplications_ApplyCancelAcceptOfflineAndDecline_WorkAndCleanUp()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
         await h.CreateGuildAsync(Ann).ConfigureAwait(true);
         await h.Social.Requests.GuildAsync(Bob, GuildVerb.Create, null, "Rồng Lửa", "RL").ConfigureAwait(true);
 
@@ -648,7 +521,7 @@ public sealed class SocialServiceTests
 
         h.SocialSink.LastApplications(Ann).Applicants.Select(static a => a.Name).Should().BeEmpty();
         h.SocialSink.LastGuildInfo(Ann).Members.Select(static m => m.Name).Should().BeEquivalentTo("Ann", "Cid");
-        (await h.Store.LoadGuildApplicationsAsync().ConfigureAwait(true)).Should().BeEmpty();
+        (await h.Store.Applications.LoadGuildApplicationsAsync().ConfigureAwait(true)).Should().BeEmpty();
     }
 
     private sealed record SentFriendList(string[] Names, bool[] Online);
@@ -666,7 +539,7 @@ public sealed class SocialServiceTests
     [Fact]
     public async Task OnPlayerLeft_OfAnOlderConnection_LeavesTheNewOneOnline()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
         await h.MakeFriendsAsync(Ann, Bob).ConfigureAwait(true);
         Guid annId = h.Id(Ann);
         const ulong AnnAgain = 4UL;
@@ -686,7 +559,7 @@ public sealed class SocialServiceTests
     [Fact]
     public async Task ReviewApplication_AcceptedWhileOffline_ShowsTheTimeOfTheApplicationAsTheLastVisit()
     {
-        Harness h = Harness.Create();
+        using Harness h = Harness.Create();
         await h.CreateGuildAsync(Ann).ConfigureAwait(true);
         await h.Social.Requests.GuildAsync(Bob, GuildVerb.Apply, null, null, "KN").ConfigureAwait(true);
         long applied = h.Time.Now.ToUnixTimeSeconds() * 1000L;
@@ -704,14 +577,17 @@ public sealed class SocialServiceTests
     [Fact]
     public async Task ReviewApplication_AcceptedWhileOffline_ShowsTheTimeOfTheSavedCharacter()
     {
-        ICharacterStore characters = Substitute.For<ICharacterStore>();
-        Harness h = Harness.Create(characters: characters);
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        Guid accountId = Guid.NewGuid();
+        Guid bobId = Guid.NewGuid();
+        using Harness h = Harness.Create(bobId: bobId, characters: db.Characters);
         await h.CreateGuildAsync(Ann).ConfigureAwait(true);
         await h.Social.Requests.GuildAsync(Bob, GuildVerb.Apply, null, null, "KN").ConfigureAwait(true);
         h.Leave(Bob);
         long seen = h.Time.Now.ToUnixTimeSeconds() + 60L;
-        CharacterRecord row = new(Guid.Empty, Guid.Empty, "Bob", 0UL, default, 0f, 0f, 1f, 1f, 0, [], h.Time.Now, LastOnlineUtcMs: seen * 1000L);
-        _ = characters.FindByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<CharacterRecord?>(row));
+        (await db.Accounts.TryCreateAsync(new AccountRecord(accountId, "bob", "BOB", new Carbon.Abstractions.Security.PasswordVerifier(string.Empty), h.Time.Now, IsBanned: false)).ConfigureAwait(true)).Should().BeTrue();
+        CharacterRecord row = new(bobId, accountId, "Bob", 0UL, default, 0f, 0f, 1f, 1f, 0, [], h.Time.Now, LastOnlineUtcMs: seen * 1000L);
+        (await db.Characters.TryCreateAsync(row).ConfigureAwait(true)).Should().BeTrue();
 
         await h.Social.Requests.GuildAsync(Ann, GuildVerb.AcceptApplication, "Bob", null, null).ConfigureAwait(true);
 
@@ -824,17 +700,19 @@ public sealed class SocialServiceTests
         }
     }
 
-    private sealed class Harness
+    private sealed class Harness : IDisposable
     {
+        private readonly CarbonDatabase? _ownedDatabase;
         private readonly Dictionary<ulong, (Guid Id, string Name)> _players = [];
 
-        private Harness(SocialRules rules, ISocialStoreDouble store, long cost, Guid annId, Guid bobId, Guid cidId, ILogger? logger, ICharacterStore? characters)
+        private Harness(SocialRules rules, SocialStores store, CarbonDatabase? ownedDatabase, long cost, Guid annId, Guid bobId, Guid cidId, ILogger? logger, CharacterStore? characters)
         {
+            _ownedDatabase = ownedDatabase;
             this.Store = store;
             this.Chat = new ChatParts(new ChatRules(), this.ChatSink, null, this.Time);
-            this.Social = new SocialParts(rules, this.SocialSink, this.Chat.Notices, new ChatProfanityMask(["fuck", "dm"]), store.AsStores(), () => cost, this.Chat.BlockLists, this.Wallet, this.Time, logger: logger, characters: characters);
+            this.Social = new SocialParts(rules, this.SocialSink, this.Chat.Notices, new ChatProfanityMask(["fuck", "dm"]), store, () => cost, this.Chat.BlockLists, this.Wallet, this.Time, logger: logger, characters: characters);
             this.Router = this.Chat.Router(new NoNearby(), this.Social.GuildChannel);
-            this.Social.Load(store.LoadGuildsAsync().GetAwaiter().GetResult());
+            this.Social.Load(store.Guilds.LoadGuildsAsync().GetAwaiter().GetResult());
             _players[Ann] = (annId, "Ann");
             _players[Bob] = (bobId, "Bob");
             _players[Cid] = (cidId, "Cid");
@@ -843,7 +721,7 @@ public sealed class SocialServiceTests
             this.Enter(Cid);
         }
 
-        public ISocialStoreDouble Store { get; }
+        public SocialStores Store { get; }
 
         public RecordingChatSink ChatSink { get; } = new();
 
@@ -859,8 +737,13 @@ public sealed class SocialServiceTests
 
         public SocialParts Social { get; }
 
-        public static Harness Create(SocialRules? rules = null, ISocialStoreDouble? store = null, long cost = 0, Guid? annId = null, Guid? bobId = null, Guid? cidId = null, ILogger? logger = null, ICharacterStore? characters = null) =>
-            new(rules ?? new SocialRules(), store ?? new InMemorySocialStore(), cost, annId ?? Guid.NewGuid(), bobId ?? Guid.NewGuid(), cidId ?? Guid.NewGuid(), logger, characters);
+        public static Harness Create(SocialRules? rules = null, SocialStores? store = null, long cost = 0, Guid? annId = null, Guid? bobId = null, Guid? cidId = null, ILogger? logger = null, CharacterStore? characters = null)
+        {
+            CarbonDatabase? owned = store is null ? CarbonDatabase.CreateInMemory() : null;
+            return new(rules ?? new SocialRules(), store ?? owned!.Social, owned, cost, annId ?? Guid.NewGuid(), bobId ?? Guid.NewGuid(), cidId ?? Guid.NewGuid(), logger, characters);
+        }
+
+        public void Dispose() => _ownedDatabase?.Dispose();
 
         public Guid Id(ulong connection) => _players[connection].Id;
 

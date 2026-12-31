@@ -2,7 +2,9 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Parties;
+using Carbon.Application.Parties.Membership;
+using Carbon.Application.Parties.State;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Progression.Rewards;
 

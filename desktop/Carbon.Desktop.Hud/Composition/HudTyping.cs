@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Hud.Chat;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Abstractions.Configuration.Input;
+using Carbon.Desktop.Hud.Chat.Input;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Graphics.Windowing.Input;
 

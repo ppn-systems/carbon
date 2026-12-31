@@ -3,8 +3,8 @@
 using Carbon.Contracts.Social.Chat;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Hud.Chat;
-using Carbon.Desktop.Networking.Chat;
-using Carbon.Desktop.Networking.Core;
+using Carbon.Desktop.Networking.Core.Transport;
+using Carbon.Desktop.Networking.Social;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;

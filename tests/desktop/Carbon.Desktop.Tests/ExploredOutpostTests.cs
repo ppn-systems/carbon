@@ -4,7 +4,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.Hud.Minimap.Exploration;
 using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;

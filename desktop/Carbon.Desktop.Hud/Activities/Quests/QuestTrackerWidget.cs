@@ -1,0 +1,183 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Desktop.Abstractions.Configuration.Input;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
+using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Items.Catalog;
+using Carbon.Progression.Quests;
+
+namespace Carbon.Desktop.Hud.Activities.Quests;
+
+/// <summary>
+/// The card of the current quest (ADR-107 D6): a bar down its left side (brass, green when ready), the title on up to two
+/// lines beside the book's key, the goal on up to two lines with the word for handing in after it, and, for a counted
+/// goal, its progress bar.
+/// </summary>
+internal sealed class QuestTrackerWidget
+{
+    /// <summary>The tallest the card gets: a two-line title and goal, the word on its own line and the bar.</summary>
+    public const float MaxHeight = TitleTop + (2f * LineHeight) + GoalGap + (3f * LineHeight) + BarHeight + 9f;
+
+    private const float Padding = 10f;
+    private const float TitleTop = 7f;
+    private const float GoalGap = 2f;
+    private const float WordGap = 8f;
+    private const float LineHeight = 17f;
+    private const float BarHeight = 4f;
+    private const float CapHeight = 16f;
+
+    private readonly CachedLabel<(string Id, int Version)> _title = new();
+    private readonly CachedLabel<(string Id, QuestGoalKind Kind, int Count, long Progress, bool Accepted, bool Horn, int Version)> _goal = new();
+    private readonly CachedLabel<(int Key, int Version)> _turnIn = new();
+    private readonly HudTwoLineText _titleLines = new();
+    private readonly HudTwoLineText _goalLines = new();
+    private string _key = string.Empty;
+    private string _turnInText = string.Empty;
+    private float _capWidth;
+    private float _turnInWidth;
+    private float _progress = -1f;
+    private float _goalTop;
+    private bool _wordOnItsOwnLine;
+    private bool _ready;
+
+    /// <summary>Gets the card's height as last prepared; 0 while it does not show.</summary>
+    public float Height { get; private set; }
+
+    /// <summary>Gets the card.</summary>
+    public static RectangleF Rect(int viewportWidth, float top, float height = MaxHeight) => HudColumnLayout.GetCardRect(viewportWidth, top, height);
+
+    /// <summary>Gets whether the tracker takes its place in the right-hand column.</summary>
+    public static bool IsShown(IQuestSession quests)
+    {
+        ArgumentNullException.ThrowIfNull(quests);
+        QuestView view = quests.View;
+        return view.Received && view.Tracked && !QuestChainRules.IsOver(quests.Catalog, view.Completed);
+    }
+
+    /// <summary>Formats and lays out this frame's card.</summary>
+    public void Prepare(IQuestSession quests, ItemRules rules, BitmapFont font)
+    {
+        ArgumentNullException.ThrowIfNull(quests);
+        ArgumentNullException.ThrowIfNull(font);
+        if (!IsShown(quests))
+        {
+            this.Height = 0f;
+            return;
+        }
+
+        (string title, string goal) = this.Refresh(quests, rules);
+        QuestView view = quests.View;
+        QuestDefinition quest = quests.Catalog[view.Completed];
+        _ready = QuestOffer.IsReady(quests);
+        _progress = view.Accepted && quest.Kind != QuestGoalKind.Talk && quest.Count > 0
+            ? Math.Clamp((float)view.Progress / quest.Count, 0f, 1f)
+            : -1f;
+        _key = GameText.KeyName(GameAction.Quests);
+        _capWidth = MathF.Max(CapHeight, MathF.Ceiling(font.MeasureString(_key, scale: UiMetrics.CaptionScale).Width) + 10f);
+        _turnInText = _ready ? _turnIn.Get((0, GameText.Current.Version), static _ => GameText.Get("quest.turn_in")) : string.Empty;
+        _turnInWidth = _ready ? MathF.Ceiling(font.MeasureString(_turnInText, scale: UiMetrics.CaptionScale).Width) : 0f;
+        _titleLines.Fit(font, title, TitleWidth(_capWidth), UiMetrics.BodyScale, keepCompany: true);
+        _goalLines.Fit(font, goal, TextWidth, UiMetrics.BodyScale);
+        _goalTop = TitleTop + (_titleLines.Lines * LineHeight) + GoalGap;
+        _wordOnItsOwnLine = _ready && !WordFitsAfter(font, _goalLines.Lines > 1 ? _goalLines.Second : _goalLines.First, _turnInWidth);
+        this.Height = _goalTop + ((_goalLines.Lines + (_wordOnItsOwnLine ? 1 : 0)) * LineHeight) + (_progress >= 0f ? BarHeight + 9f : 5f);
+    }
+
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IQuestSession quests, int viewportWidth, float top)
+    {
+        ArgumentNullException.ThrowIfNull(spriteBatch);
+        ArgumentNullException.ThrowIfNull(skin);
+        if (!IsShown(quests) || this.Height <= 0f)
+        {
+            return;
+        }
+
+        RectangleF card = Rect(viewportWidth, top, this.Height);
+        ColorRgba accent = _ready ? HudCardColors.Good : HudCardColors.Brass;
+        HudPlate.Draw(spriteBatch, skin, in card, edge: accent);
+        RectangleF cap = this.CapRect(in card);
+        skin.DrawFill(spriteBatch, in cap, UiPalette.SlotFill);
+        skin.DrawOutline(spriteBatch, in cap, UiPalette.Hairline);
+        if (_progress >= 0f)
+        {
+            RectangleF track = new(card.X + Padding, card.Bottom - BarHeight - 6f, card.Width - (Padding * 2f), BarHeight);
+            skin.DrawFill(spriteBatch, in track, HudCardColors.Track);
+            skin.DrawFill(spriteBatch, track with { Width = MathF.Round(track.Width * _progress) }, accent);
+        }
+    }
+
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IQuestSession quests, int viewportWidth, float top)
+    {
+        ArgumentNullException.ThrowIfNull(spriteBatch);
+        ArgumentNullException.ThrowIfNull(font);
+        if (!IsShown(quests) || this.Height <= 0f)
+        {
+            return;
+        }
+
+        RectangleF card = Rect(viewportWidth, top, this.Height);
+        float x = card.X + Padding;
+        float width = TextWidth;
+        ColorRgba outline = UiPalette.TextOutline;
+        float titleWidth = TitleWidth(_capWidth);
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, _titleLines.First, new Vector2(x, card.Y + TitleTop), titleWidth, HudCardColors.Brass, outline, UiMetrics.BodyScale);
+        if (_titleLines.Lines > 1)
+        {
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, _titleLines.Second, new Vector2(x, card.Y + TitleTop + LineHeight), titleWidth, HudCardColors.Brass, outline, UiMetrics.BodyScale);
+        }
+
+        RectangleF cap = this.CapRect(in card);
+        UiText.DrawCenteredText(spriteBatch, font, _key, in cap, UiPalette.TextPrimary, outline, UiMetrics.CaptionScale);
+        ColorRgba goalColor = _ready ? HudCardColors.Good : UiPalette.TextPrimary;
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, _goalLines.First, new Vector2(x, card.Y + _goalTop), width, goalColor, outline, UiMetrics.BodyScale);
+        if (_goalLines.Lines > 1)
+        {
+            UiText.DrawTruncatedOutlinedString(spriteBatch, font, _goalLines.Second, new Vector2(x, card.Y + _goalTop + LineHeight), width, goalColor, outline, UiMetrics.BodyScale);
+        }
+
+        if (_ready)
+        {
+            int line = _goalLines.Lines - (_wordOnItsOwnLine ? 0 : 1);
+            spriteBatch.DrawOutlinedString(font, _turnInText, new Vector2(x + width - _turnInWidth, card.Y + _goalTop + (line * LineHeight) + 1f), HudCardColors.Brass, outline, UiMetrics.CaptionScale);
+        }
+    }
+
+    /// <summary>Gets the room of the card's goal lines.</summary>
+    internal static float TextWidth => HudColumnLayout.ColumnWidth - (Padding * 2f);
+
+    /// <summary>Gets the room of the title's lines, beside the key cap of <paramref name="capWidth"/>.</summary>
+    internal static float TitleWidth(float capWidth) => TextWidth - capWidth - 6f;
+
+    private static bool WordFitsAfter(BitmapFont font, string goalLine, float wordWidth) =>
+        font.MeasureString(goalLine, scale: UiMetrics.BodyScale).Width + WordGap + wordWidth <= TextWidth;
+
+    /// <summary>Gets the two texts of the accepted or offered quest, formatted again only when they change.</summary>
+    internal (string Title, string Goal) Refresh(IQuestSession quests, ItemRules rules)
+    {
+        QuestView view = quests.View;
+        QuestDefinition quest = quests.Catalog[view.Completed];
+        int version = GameText.Current.Version;
+
+        // Static lambdas: a capturing one allocates on every frame, also when the label is unchanged.
+        string title = _title.Get((quest.Id, version), static k => GameText.Get("quest." + k.Id + ".title"));
+        string goal = _goal.Get(
+            (quest.Id, quest.Kind, quest.Count, view.Progress, view.Accepted, QuestWords.NamesHorn(quest, rules), version),
+            static k => !k.Accepted
+                ? GameText.Get("quest.not_accepted")
+                : k.Kind == QuestGoalKind.Talk
+                    ? GameText.Get(QuestWords.GoalKey(k.Id, k.Horn))
+                    : GameText.Format("quest.progress", new TextArg("progress", (int)k.Progress), new TextArg("count", k.Count)) +
+                        "  " + GameText.Get(QuestWords.GoalKey(k.Id, k.Horn)));
+        return (title, goal);
+    }
+
+    private RectangleF CapRect(in RectangleF card) => new(card.Right - Padding - _capWidth, card.Y + TitleTop - 1f, _capWidth, CapHeight);
+}

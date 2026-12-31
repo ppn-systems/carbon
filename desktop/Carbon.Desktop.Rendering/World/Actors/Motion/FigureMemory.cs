@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
 
 namespace Carbon.Desktop.Rendering.World.Actors.Motion;
 

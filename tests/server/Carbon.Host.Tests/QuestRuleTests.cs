@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Numerics;
 using System.IO;
 using System.Linq;
+using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Security;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
@@ -15,12 +15,11 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Creatures;
 using Carbon.Economy;
 using Carbon.Economy.Currency;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Maps.Biomes;
 using Carbon.Progression.Actors;
 using Carbon.Progression.Quests;
-using Carbon.Testing;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 
@@ -236,20 +235,19 @@ public sealed class QuestRuleTests
         f.World.TryAcceptQuest(Conn).Should().Be(OpStatus.Forbidden);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Restart_KeepsTheChainAndNeverPaysAgain(DatabaseProvider provider)
+    [Fact]
+    public async Task Restart_KeepsTheChainAndNeverPaysAgain()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
-        IAccountStore accounts = database.Accounts;
-        ICharacterStore characters = database.Characters;
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
+        AccountStore accounts = database.Accounts;
+        CharacterStore characters = database.Characters;
         Guid account = Guid.NewGuid();
         (await accounts.TryCreateAsync(new AccountRecord(account, "quester", "QUESTER", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false)).ConfigureAwait(true)).Should().BeTrue();
         CharacterRecord hero = QuestWorldFixture.NewHero(s_economy, 0, 0, QuestWorldFixture.QuestAt(2)) with { AccountId = account };
         (await characters.TryCreateAsync(hero).ConfigureAwait(true)).Should().BeTrue();
 
-        QuestWorldFixture first = new(hero, characters: characters);
+        QuestWorldFixture first = new(hero, characters: characters, worldRows: stores.WorldRows);
         first.Kill(101);
         first.Kill(101);
         first.World.TryTrackQuest(Conn, tracked: false).Should().Be(OpStatus.Ok);
@@ -257,7 +255,7 @@ public sealed class QuestRuleTests
         CharacterRecord saved = (await characters.FindByIdAsync(hero.Id).ConfigureAwait(true))!;
         saved.Quest.Should().Be(QuestWorldFixture.QuestAt(2, progress: 2L, hidden: true));
 
-        QuestWorldFixture second = new(saved, characters: characters);
+        QuestWorldFixture second = new(saved, characters: characters, worldRows: stores.WorldRows);
         for (int i = 0; i < 3; i++)
         {
             second.Kill(101);
@@ -268,7 +266,7 @@ public sealed class QuestRuleTests
         CharacterRecord paid = (await characters.FindByIdAsync(hero.Id).ConfigureAwait(true))!;
         paid.Quest.Should().Be(QuestWorldFixture.QuestAt(3, accepted: false, hidden: true));
 
-        QuestWorldFixture third = new(paid, characters: characters);
+        QuestWorldFixture third = new(paid, characters: characters, worldRows: stores.WorldRows);
         third.World.TryTurnInQuest(Conn, 0UL).Should().Be(OpStatus.NotFound);
         third.Hero.Wallet.Gold.Should().Be(paid.Gold);
     }

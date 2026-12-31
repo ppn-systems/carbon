@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Inventory.Catalog;
+
 namespace Carbon.Desktop.Hud.Inventory;
 
 /// <summary>What the inventory window draws of what the player is doing in it.</summary>

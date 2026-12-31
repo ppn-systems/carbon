@@ -3,8 +3,8 @@
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Rendering.World.Structures;
-using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Desktop.VectorArt.Compiled;
+using Carbon.Desktop.VectorArt.Rendering.Shapes;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Maps.Building.Structures;
 using FluentAssertions;

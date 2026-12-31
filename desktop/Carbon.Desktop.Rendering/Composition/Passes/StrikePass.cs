@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Seasons;
+using Carbon.Desktop.Abstractions.World.Activities;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Graphics.Batching.Geometry;

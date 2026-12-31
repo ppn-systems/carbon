@@ -1,9 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Abstractions.Persistence;
+using Carbon.Application.Data.Stores.Identity;
 using Carbon.Application.World.Actions;
-using Carbon.Application.World.Combat;
+using Carbon.Application.World.Combat.Damage;
+using Carbon.Application.World.Combat.Pulses;
 using Carbon.Application.World.Death;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.StatusEffects;
@@ -33,7 +34,7 @@ internal sealed class ConflictParts
             new Death.LifeEnding(
                 LivesOf(built.Dependencies),
                 () => built.Ground.Environment.ComputeDayNumber(built.Ground.Clock.CurrentTick, built.Dependencies.TickRate),
-                built.Character.Changes, this.Spectators));
+                built.Character.Changes, this.Spectators, built.Dependencies.AfterLifeEnded));
 
         Bouts.BoutDefeat defeat = new(built.Defence.Duels, built.Arena.Warfield);
         this.BoutStrikes = new BoutStrike(
@@ -48,28 +49,28 @@ internal sealed class ConflictParts
             new Starvation(built.Ground.Simulation, built.Character.Changes, this.Death, defeat, built.Character.CombatAnnouncer),
             built.Character.Changes);
 
-        Combat.KillClaims claims = new(
+        Combat.Kills.KillClaims claims = new(
             built.Environment.BossFight, built.Environment.BossEnd, built.Treasure.TreasureGuards, built.Treasure.CryptRefill, built.Arena.Rift.Effects,
             built.Ground.Traits.IsArena);
-        Combat.KillPower killPower = new(
+        Combat.Kills.KillPower killPower = new(
             built.Ground.Simulation, built.Ground.ActorsByNetworkId, built.Character.DerivedStats, built.Character.Power, built.Arena.PartyNearby,
             built.Character.TrainingTrim);
-        Combat.KillAnnouncement announcement = new(
+        Combat.Kills.KillAnnouncement announcement = new(
             built.Ground.LifecycleEvents, built.Ground.Shared.LifecycleObserver, built.Character.DerivedStats, built.Creature.Creatures,
             built.Ground.Environment, built.Creature.MonsterIdByArchetype, built.Dependencies.WorldId);
-        Combat.KillCredit credit = new(
+        Combat.Kills.KillCredit credit = new(
             built.Settlement.BountyKills, built.Character.Codex, built.Character.PlayerDeeds, built.Character.Changes);
-        Combat.KillSpoils spoils = new(
-            new Combat.WornPieceDrop(built.Ground.Entropy, built.Ground.Clock, built.Ground.Tables, built.Character.Throws),
+        Combat.Kills.KillSpoils spoils = new(
+            new Combat.Kills.WornPieceDrop(built.Ground.Entropy, built.Ground.Clock, built.Ground.Tables, built.Character.Throws),
             built.Treasure.MapSources, built.Settlement.TokenDrop);
-        Combat.KillLoot loot = new(
+        Combat.Kills.KillLoot loot = new(
             built.Ground.Entropy, built.Ground.Clock, built.Ground.Tables, built.Character.Throws, built.Character.DerivedStats,
             new Commerce.BonusLootRolls(built.Creature.Creatures, built.Ground.Environment), spoils);
-        this.HitPay = new Combat.HitPay(built.Ground.ActorsByNetworkId, claims, built.Pet.PetAttention, built.Pet.TameClaims, killPower);
-        this.KillPay = new Combat.KillPay(built.Arena.PartyNearby, loot, built.Pet.PetGrowth, killPower, announcement, credit);
+        this.HitPay = new Combat.Damage.HitPay(built.Ground.ActorsByNetworkId, claims, built.Pet.PetAttention, built.Pet.TameClaims, killPower);
+        this.KillPay = new Combat.Kills.KillPay(built.Arena.PartyNearby, loot, built.Pet.PetGrowth, killPower, announcement, credit);
         Combat.RecentHurters hurters = new(built.Ground.Simulation, built.Ground.Players);
         this.Hurters = hurters;
-        this.Deaths = new Combat.MonsterDeath(
+        this.Deaths = new Combat.Kills.MonsterDeath(
             built.Ground.Simulation, hurters, built.Ground.ActorsByNetworkId, claims, this.HitPay, this.KillPay);
         built.Character.LateDeaths.Set(this.Deaths);
         this.StatusPulses = new StatusPulses(
@@ -84,7 +85,7 @@ internal sealed class ConflictParts
             built.Ground.Outbound, built.Character.Changes);
     }
 
-    internal Players.Spectators Spectators { get; }
+    internal Players.Activities.Spectators Spectators { get; }
 
     internal Death.DeathNotice DeathNotice { get; }
 
@@ -94,13 +95,13 @@ internal sealed class ConflictParts
 
     internal Death.RevivalPrice RevivalPrice { get; }
 
-    internal Combat.MonsterDeath Deaths { get; }
+    internal Combat.Kills.MonsterDeath Deaths { get; }
 
     internal Combat.RecentHurters Hurters { get; }
 
-    internal Combat.HitPay HitPay { get; }
+    internal Combat.Damage.HitPay HitPay { get; }
 
-    internal Combat.KillPay KillPay { get; }
+    internal Combat.Kills.KillPay KillPay { get; }
 
     internal StatusPulses StatusPulses { get; }
 
@@ -109,7 +110,7 @@ internal sealed class ConflictParts
     internal SurvivalEvents SurvivalEvents { get; }
 
     // A world of one life that cannot store an end must not start: the fallen would come back.
-    private static ILifeStore? LivesOf(AuthoritativeWorldDependencies dependencies) =>
+    private static CharacterStore? LivesOf(AuthoritativeWorldDependencies dependencies) =>
         !dependencies.Rules.IsOneLife
             ? null
             : dependencies.Lives ?? throw new InvalidOperationException("A world of one life needs a store that keeps a life's end.");

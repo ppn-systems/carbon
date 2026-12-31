@@ -9,12 +9,12 @@ using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators.Stages;
+using Carbon.Maps.Hydrology.Rivers;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Landmarks.Balloons;
 using Carbon.Maps.Landmarks.Outposts;
 using Carbon.Maps.Landmarks.Places;
 using Carbon.Maps.Streaming;
-using Carbon.Maps.Hydrology.Rivers;
 
 namespace Carbon.Maps.Generators;
 

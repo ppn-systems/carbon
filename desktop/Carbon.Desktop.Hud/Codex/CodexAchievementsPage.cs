@@ -1,18 +1,21 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Common;
-using Carbon.Graphics.Fonts.Rendering;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Achievements;
+using Carbon.Desktop.Abstractions.World.Activities;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Labels;
 using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Ui.Controls.Layout;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Ui.Skin.Elements;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Progression.Achievements;
 
 namespace Carbon.Desktop.Hud.Codex;

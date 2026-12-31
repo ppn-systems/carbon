@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.Application.World.Actors;
-using Carbon.Application.World.Construction;
+using Carbon.Application.World.Construction.Damage;
 using Carbon.Application.World.Grounds;
 using Carbon.Maps.Building.Defence;
 using Carbon.Maps.Building.Placement;

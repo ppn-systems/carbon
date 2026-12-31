@@ -2,7 +2,7 @@
 
 using System.Threading;
 using Carbon.Contracts.Maps.Environment.S2C;
-using Carbon.Desktop.Networking.Bounties;
+using Carbon.Desktop.Networking.Activities;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.World;

@@ -2,6 +2,8 @@
 
 using System;
 using System.Numerics;
+using Carbon.Application.World.Combat.Damage;
+using Carbon.Application.World.Combat.Projectiles;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Gear;
 using Carbon.Application.World.Players;

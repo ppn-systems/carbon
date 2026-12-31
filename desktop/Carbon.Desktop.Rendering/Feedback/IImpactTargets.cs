@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Events;
+using Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts;
 
 namespace Carbon.Desktop.Rendering.Feedback;
 

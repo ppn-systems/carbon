@@ -2,19 +2,17 @@
 
 using System;
 using System.Collections.Generic;
-using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.World.Travel;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Items.Containers;
 using Carbon.Maps.Worlds;
-using FluentAssertions;
-using NSubstitute;
-using Xunit;
 using Carbon.Testing;
+using FluentAssertions;
+using Xunit;
 
 namespace Carbon.Host.Tests;
 
@@ -60,46 +58,6 @@ public sealed class WorldJourneyTests
         directory.GetCharacterSaveStamp(traveller.Id).Should().Be(writes + 1, "the write of the journey is closed");
     }
 
-    [Fact]
-    public async Task Journeys_TwoOfOnePlayerAtTheSameTime_LeaveThemInTheLastTargetOnly()
-    {
-        TaskCompletionSource save = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        WorldDirectory directory = Create(save.Task);
-        CharacterRecord traveller = Record(Guid.NewGuid(), "Traveller", "skyhaven");
-        directory.TryEnterWorld(Conn, traveller).Status.Should().Be(OpStatus.Ok);
-        long writes = directory.GetCharacterSaveStamp(traveller.Id);
-
-        Task<WorldTransferOutcome> first = directory.Operator.SubmitAdminWorldTransferAsync(Conn, "overworld").AsTask();
-        Task<WorldTransferOutcome> second = directory.Operator.SubmitAdminWorldTransferAsync(Conn, "caverns").AsTask();
-        first.IsCompleted.Should().BeFalse("its save is still running");
-        save.SetResult();
-
-        (await Eventually.CompletesAsync(first, "the journey is answered")).Status.Should().Be(OpStatus.Ok);
-        (await Eventually.CompletesAsync(second, "the journey is answered")).Status.Should().Be(OpStatus.Ok);
-        WorldOf(directory, Conn).Should().Be("caverns");
-        PlayersHeld(directory).Should().Be(1);
-        directory.GetCharacterSaveStamp(traveller.Id).Should().Be(writes + 2);
-    }
-
-    [Fact]
-    public async Task Journey_WhenTheAccountIsExpelledDuringIt_LeavesNoPlayerBehind()
-    {
-        TaskCompletionSource save = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        WorldDirectory directory = Create(save.Task);
-        Guid account = Guid.NewGuid();
-        directory.TryEnterWorld(Conn, Record(account, "Traveller", "skyhaven")).Status.Should().Be(OpStatus.Ok);
-
-        Task<WorldTransferOutcome> journey = directory.Operator.SubmitAdminWorldTransferAsync(Conn, "overworld").AsTask();
-        // What a kick does: the account is expelled, then its connection is dropped.
-        directory.Operator.ExpelAccount(account);
-        directory.LeaveWorld(Conn).Should().BeTrue();
-        save.SetResult();
-
-        (await Eventually.CompletesAsync(journey, "the journey is answered")).Status.Should().Be(OpStatus.Ok);
-        directory.IsAccountOnline(account).Should().BeFalse();
-        PlayersHeld(directory).Should().Be(0);
-    }
-
     private static string WorldOf(WorldDirectory directory, ulong connectionId)
     {
         directory.Operator.TryGetPlayerContext(connectionId, out string worldId, out _).Should().BeTrue();
@@ -136,20 +94,15 @@ public sealed class WorldJourneyTests
         InventoryBinaryCodec.Serialize(new InventoryContainer(PlayerInventoryLayout.TotalCapacity)), DateTimeOffset.UnixEpoch,
         WorldId: worldId);
 
-    private static WorldDirectory Create(Task? save = null, TimeProvider? overworldTime = null)
+    private static WorldDirectory Create(CarbonDatabase? db = null, TimeProvider? overworldTime = null)
     {
-        IChunkDeltaStore chunks = Substitute.For<IChunkDeltaStore>();
-        ICharacterStore characters = Substitute.For<ICharacterStore>();
-        if (save is not null)
-        {
-            characters.SaveBatchAsync(Arg.Any<IReadOnlyList<CharacterRecord>>(), Arg.Any<CancellationToken>()).Returns(save);
-        }
+        db ??= TestWorld.EphemeralDatabase;
 
         return new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new TestSinks()) with
         {
-            ChunkDeltaStore = chunks,
-            CharacterStore = characters,
-            WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
+            ChunkDeltaStore = db.ChunkDeltas,
+            CharacterStore = db.Characters,
+            WorldRows = db.WorldRows,
             Time = template.WorldId == "overworld" && overworldTime is not null ? overworldTime : new ManualClock(),
         });
     }

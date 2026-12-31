@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Entities.Death;
 using Carbon.Contracts.Entities.Death.S2C;
-using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Player.Combat;
 
 namespace Carbon.ScreenshotTool.Previews;
 

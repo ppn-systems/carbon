@@ -97,7 +97,7 @@ internal sealed class HostProcess : IDisposable
         }
 
         start.Environment["NALIX_BASE_PATH"] = directory;
-        start.Environment["CARBON_DB_CONNECTION"] = $"Data Source={Path.Combine(directory, "world.db")}";
+        start.Environment["CARBON_DB_DIR"] = Path.Combine(directory, "db");
         start.Environment["CARBON_TCP_PORT"] = tcpPort.ToString(System.Globalization.CultureInfo.InvariantCulture);
         start.Environment["CARBON_UDP_PORT"] = FreePort(SocketType.Dgram, ProtocolType.Udp).ToString(System.Globalization.CultureInfo.InvariantCulture);
         start.Environment["CARBON_WS_PORT"] = "0";

@@ -3,7 +3,7 @@
 using System;
 using Carbon.Contracts.Social.Commands;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Festivals;
+using Carbon.Desktop.Hud.Activities.Festivals;
 
 namespace Carbon.Desktop.Hud.Chat.Autocomplete;
 

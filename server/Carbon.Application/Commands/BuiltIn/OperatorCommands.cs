@@ -5,8 +5,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
-using Carbon.Contracts.Social.Commands;
 using Carbon.Application.Commands.Binding;
+using Carbon.Contracts.Social.Commands;
 
 namespace Carbon.Application.Commands.BuiltIn;
 

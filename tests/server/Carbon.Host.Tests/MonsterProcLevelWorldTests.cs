@@ -4,8 +4,9 @@ using System;
 using System.Globalization;
 using System.Linq;
 using Carbon.Abstractions.Configuration;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Snapshots.Entities;
 using Carbon.Application.World;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common;
@@ -13,7 +14,6 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Host.Tests;
 

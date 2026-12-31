@@ -3,20 +3,16 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Security;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
-using FluentAssertions;
-using Microsoft.Data.Sqlite;
-using Xunit;
 using Carbon.Testing;
+using FluentAssertions;
+using Xunit;
 
 namespace Carbon.Host.Tests;
 
@@ -37,20 +33,19 @@ public sealed class ArmourSetWorldTests
     {
         const ulong conn = 936UL;
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-armour-set-{Guid.NewGuid():N}.db");
-        using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
+        using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
         try
         {
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(false);
-            SqlAccountStore accounts = new(new SqliteDatabase(factory));
-            SqlCharacterStore characters = new(new SqliteDatabase(factory));
+            AccountStore accounts = factory.Accounts;
+            CharacterStore characters = factory.Characters;
             DateTimeOffset now = new(2026, 11, 27, 12, 0, 0, TimeSpan.Zero);
             Guid accountId = Guid.NewGuid();
             _ = await accounts.TryCreateAsync(new AccountRecord(accountId, "wearer", "WEARER", new PasswordVerifier(string.Empty), now, false)).ConfigureAwait(false);
             AuthoritativeWorld world = TestWorld.Create(new RecordingOutboundSink(), d => d with
             {
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
+                ChunkDeltaStore = factory.ChunkDeltas,
                 CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
+                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(false);
@@ -81,7 +76,6 @@ public sealed class ArmourSetWorldTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             File.Delete(dbPath);
         }
     }

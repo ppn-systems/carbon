@@ -6,6 +6,7 @@ using Carbon.Application.World.Core;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Economy;
 using Carbon.Application.World.Props;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;

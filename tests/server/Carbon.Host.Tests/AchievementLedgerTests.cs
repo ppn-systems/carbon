@@ -4,9 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Carbon.Infrastructure.Persistence;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Persistence.Progression;
+using Carbon.Abstractions.Social.Guilds;
 using Carbon.Application.Achievements;
 using Carbon.Contracts.Adventures.Achievements;
 using Carbon.Contracts.Social.Notices;
@@ -58,7 +57,8 @@ public sealed class AchievementLedgerTests
     [Fact]
     public async Task ExistingCharacter_GetsWhatItAlreadyEarned_OnceAndWithoutBanners()
     {
-        InMemoryAchievementStore store = new();
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        AchievementStore store = db.Achievements;
         FixedHistory history = new(AchievementCounter.MonsterKills, 500U);
         Guid character = Guid.NewGuid();
         AchievementProbe first = new(store, history);
@@ -78,14 +78,12 @@ public sealed class AchievementLedgerTests
         restarted.Statuses[^1].Earned.Should().Contain("kill_100");
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task ExistingCharacter_FirstLoadedInCreativeMode_KeepsItsHistory(DatabaseProvider provider)
+    [Fact]
+    public async Task ExistingCharacter_FirstLoadedInCreativeMode_KeepsItsHistory()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = database.Open();
-        await stores.Schema.EnsureAsync();
-        IAchievementStore store = stores.Achievements;
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
+        AchievementStore store = stores.Achievements;
         Guid ann = Guid.NewGuid();
         AchievementProbe probe = new(store, new FixedHistory(AchievementCounter.MonsterKills, 500U));
 
@@ -159,7 +157,8 @@ public sealed class AchievementLedgerTests
     [Fact]
     public async Task Progress_IsKept_WhenThePlayerLeavesBeforeTheSave()
     {
-        InMemoryAchievementStore store = new();
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        AchievementStore store = db.Achievements;
         AchievementProbe probe = new(store);
         Guid ann = Guid.NewGuid();
         probe.Ledger.OnPlayerEntered(Ann, ann, "Ann", 101UL);
@@ -174,14 +173,12 @@ public sealed class AchievementLedgerTests
         (await restarted.CountAsync(ann, AchievementCounter.Fished)).Should().Be(5U);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Store_RoundTripsAndReplaces(DatabaseProvider provider)
+    [Fact]
+    public async Task Store_RoundTripsAndReplaces()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = database.Open();
-        await stores.Schema.EnsureAsync();
-        IAchievementStore store = stores.Achievements;
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
+        AchievementStore store = stores.Achievements;
         Guid character = Guid.NewGuid();
 
         (await store.LoadAsync(character)).Should().BeNull();

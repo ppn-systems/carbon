@@ -3,9 +3,10 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Biomes;
 using Carbon.Desktop.VectorArt.Compilation;
+using Carbon.Desktop.VectorArt.Compiled;
 
 namespace Carbon.Desktop.VectorArt;
 

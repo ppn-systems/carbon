@@ -5,11 +5,17 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Carbon.Abstractions.World.Codex;
 using Carbon.Abstractions.World.Sinks;
-using Carbon.Abstractions.World.Snapshots;
-using Carbon.Application.World.Replication.Messages;
+using Carbon.Abstractions.World.Snapshots.Combat;
+using Carbon.Abstractions.World.Snapshots.Entities;
+using Carbon.Abstractions.World.Snapshots.Environment;
+using Carbon.Abstractions.World.Snapshots.Player;
+using Carbon.Application.World.Replication.Messages.Combat;
+using Carbon.Application.World.Replication.Messages.Inventory;
+using Carbon.Application.World.Replication.Messages.Player;
+using Carbon.Application.World.Replication.Messages.Scene;
 using Carbon.Application.World.Replication.Sending;
-using Carbon.Contracts.Maps.Days;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps.Days;
 
 namespace Carbon.Application.World.Replication;
 

@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Compilation;
+using Carbon.Desktop.VectorArt.Compilation.World;
 using Carbon.Desktop.VectorArt.Dtos;
 using FluentAssertions;
 using Xunit;

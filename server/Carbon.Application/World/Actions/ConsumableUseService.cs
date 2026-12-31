@@ -4,7 +4,7 @@ using System;
 using Carbon.Application.World.Gear;
 using Carbon.Application.World.Needs;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.Treasure;
+using Carbon.Application.World.Treasure.Maps;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 

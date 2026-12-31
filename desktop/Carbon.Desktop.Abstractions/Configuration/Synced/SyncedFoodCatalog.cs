@@ -7,6 +7,7 @@ using System.Text;
 using System.Text.Json;
 using Carbon.Configuration.Catalog;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Items.Definitions;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;

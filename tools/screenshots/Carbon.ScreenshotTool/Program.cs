@@ -4,6 +4,7 @@ using System;
 using System.Threading.Tasks;
 using Carbon.Desktop;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Localization;
 
 namespace Carbon.ScreenshotTool;

@@ -3,7 +3,7 @@
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Contracts.Social.Commands;
 using Carbon.Host.Tests.Fakes;
 using FluentAssertions;
@@ -44,7 +44,7 @@ public sealed class StandingRankTests
     [InlineData("admin", "admin", "/deop Target", Outranked)]
     public async Task Command_ByARank_IsAnsweredByTheRule(string callerRole, string targetRole, string line, CommandFeedbackCode answer)
     {
-        OrderDesk desk = new();
+        using OrderDesk desk = new();
         CommandCaller caller = await desk.JoinAsync(10UL, "Caller", callerRole).ConfigureAwait(true);
         _ = await desk.JoinAsync(11UL, "Target", targetRole).ConfigureAwait(true);
 
@@ -62,7 +62,7 @@ public sealed class StandingRankTests
     [InlineData("admin", "/deop Caller")]
     public async Task Command_OnOneself_IsRefused(string role, string line)
     {
-        OrderDesk desk = new();
+        using OrderDesk desk = new();
         CommandCaller caller = await desk.JoinAsync(10UL, "Caller", role).ConfigureAwait(true);
 
         CommandOutcome outcome = await desk.RunAsync(caller, line).ConfigureAwait(true);
@@ -74,7 +74,7 @@ public sealed class StandingRankTests
     [Fact]
     public async Task Console_OutranksAnOwner()
     {
-        OrderDesk desk = new();
+        using OrderDesk desk = new();
         AccountRecord owner = await desk.AccountAsync("Target", "owner").ConfigureAwait(true);
 
         CommandOutcome outcome = await desk.RunAsync(desk.Console, "/role Target player").ConfigureAwait(true);

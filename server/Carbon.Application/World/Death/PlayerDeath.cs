@@ -1,8 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Players;
-using Carbon.Contracts.Entities.Death;
 using System.Numerics;
+using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Steps;
+using Carbon.Contracts.Entities.Death;
 
 namespace Carbon.Application.World.Death;
 

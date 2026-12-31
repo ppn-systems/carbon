@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Chat.Messages;
 using FluentAssertions;
 using Xunit;
 

@@ -5,12 +5,16 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
+using Carbon.Desktop.VectorArt.Compilation;
+using Carbon.Desktop.VectorArt.Compilation.Rigs;
+using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Desktop.VectorArt.Dtos;
+using Carbon.Desktop.VectorArt.Dtos.Rigs;
+using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Desktop.VectorArt.Rendering.Shapes;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.VectorArt.Rendering;
-using Carbon.Desktop.VectorArt.Compilation;
 
 namespace Carbon.Desktop.Tests;
 

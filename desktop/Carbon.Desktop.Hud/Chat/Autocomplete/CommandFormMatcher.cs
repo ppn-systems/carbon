@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Social.Commands;
+using Carbon.Desktop.Hud.Chat.Autocomplete.Sources;
 
 namespace Carbon.Desktop.Hud.Chat.Autocomplete;
 

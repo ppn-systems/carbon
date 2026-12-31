@@ -1,0 +1,111 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Numerics;
+using Carbon.Contracts.Entities.Pets;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Localization.Text;
+using Carbon.Desktop.Abstractions.World.Activities;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Hud.Common.Frames;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
+using Carbon.Desktop.VectorArt.Characters;
+using Carbon.Desktop.VectorArt.Interface;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Batching.Sprites;
+using Carbon.Graphics.Fonts.Rendering;
+
+namespace Carbon.Desktop.Hud.Activities.Pets;
+
+/// <summary>
+/// The small frame of the active pet (ADR-104), at the foot of the left column: its portrait, level, health and food, where
+/// it is, and an arrow toward what its trait has found.
+/// </summary>
+internal sealed class PetFrameWidget
+{
+    public const float Width = HudColumnLayout.ColumnWidth;
+    public const float Height = 58f;
+
+    private readonly CachedText _label = new();
+    private string _title = string.Empty;
+
+    /// <summary>Gets whether there is a pet to show.</summary>
+    public static bool IsShown(PetView pets)
+    {
+        ArgumentNullException.ThrowIfNull(pets);
+        return pets.ActiveSlot >= 0 && pets.ActiveSlot < pets.Slots.Count;
+    }
+
+    public static RectangleF Rect(float top) => new(HudColumnLayout.EdgeMargin, top, Width, Height);
+
+    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, PetView pets, float top)
+    {
+        if (IsShown(pets))
+        {
+            RectangleF frame = Rect(top);
+            HudPlate.Draw(spriteBatch, skin, in frame);
+        }
+    }
+
+    public static void DrawGeometry(GeometryBatch batch, IWorldReadModel world, IVectorArtLibrary? art, float top, float animTime)
+    {
+        PetView pets = world.Pets.View;
+        if (!IsShown(pets))
+        {
+            return;
+        }
+
+        PetSlotView pet = pets.Slots[pets.ActiveSlot];
+        RectangleF r = Rect(top);
+        Vector2 portrait = new(r.X + 30f, r.Y + 34f);
+        if (art is not null && art.TryGetMonster(pet.Species, out CompiledVectorRig? rig) && rig is not null)
+        {
+            InterfaceArt.Portrait(batch, rig, portrait, 40f, art, animTime, palette: CharacterPalette.Default);
+        }
+
+        DrawBar(batch, new RectangleF(r.X + 58f, r.Y + 40f, 128f, 4f), pet.Health / 100f, UiPalette.HpFill);
+        DrawBar(batch, new RectangleF(r.X + 58f, r.Y + 48f, 128f, 4f), pet.Fullness / 100f, UiPalette.HungerFill);
+        Vector2 origin = world.LocalPlayerInterpolatedPosition;
+        if (pets.Hint is { } hint && Vector2.DistanceSquared(hint, origin) > 1f)
+        {
+            Vector2 direction = Vector2.Normalize(hint - origin);
+            Vector2 side = new(-direction.Y, direction.X);
+            Vector2 centre = new(r.Right - 20f, r.Y + 36f);
+            batch.FillTriangle(
+                centre + (direction * 11f),
+                centre - (direction * 7f) + (side * 7f),
+                centre - (direction * 7f) - (side * 7f),
+                pet.Trait == PetTrait.Prospect ? UiPalette.XpFill : UiPalette.DangerBorder);
+        }
+    }
+
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, float top)
+    {
+        PetView pets = world.Pets.View;
+        if (!IsShown(pets))
+        {
+            return;
+        }
+
+        PetSlotView pet = pets.Slots[pets.ActiveSlot];
+        RectangleF r = Rect(top);
+        _title = _label.Format("pets.frame", new TextArg("name", PetText.Name(world, pet.Species)), new TextArg("level", pet.Level));
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, _title, new Vector2(r.X + 58f, r.Y + 6f), r.Width - 66f, UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.CaptionScale);
+        string state = pet.KnockedOutUntil is not null
+            ? GameText.Get("pets.state.knocked_out")
+            : pets.Presence == PetPresence.Hidden
+                ? GameText.Get("pets.state.hidden")
+                : pet.IsHungry ? GameText.Get("pets.state.hungry") : GameText.Get("pets.state.following");
+        UiText.DrawTruncatedOutlinedString(spriteBatch, font, state, new Vector2(r.X + 58f, r.Y + 22f), r.Width - 90f, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
+    }
+
+    private static void DrawBar(GeometryBatch batch, RectangleF track, float fraction, ColorRgba fill)
+    {
+        batch.FillRectangle(in track, UiPalette.GaugeTrack);
+        RectangleF done = new(track.X, track.Y, MathF.Round(track.Width * Math.Clamp(fraction, 0f, 1f)), track.Height);
+        batch.FillRectangle(in done, fill);
+    }
+}

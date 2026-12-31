@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Simulation.Clock;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -18,28 +16,27 @@ using Carbon.Application.World;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Creatures;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Economy;
 using Carbon.Host;
+using Carbon.Host.Configuration;
+using Carbon.Host.Launch;
+using Carbon.Host.Launch.Settings;
 using Carbon.Host.Networking;
-using Carbon.Infrastructure.Config;
-using Carbon.Infrastructure.Configuration;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
-using Carbon.Infrastructure.Security;
+using Carbon.Host.Security;
+using Carbon.Host.Tests;
+using Carbon.Simulation.Clock;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Environment.Configuration;
 using Nalix.Environment.IO;
 using Nalix.Hosting;
 using Nalix.Runtime.Options;
 using Xunit;
-using Carbon.Host.Tests;
 
 namespace Carbon.Desktop.Tests;
 
@@ -129,7 +126,7 @@ public sealed class SharedAddressLiveTests
         private readonly string _directory = Directory.CreateTempSubdirectory("carbon-shared-address-").FullName;
         private readonly List<MultiplayerSession> _clients = [];
         private readonly Action _restoreLimits;
-        private SqliteConnectionFactory _database = null!;
+        private CarbonDatabase _database = null!;
         private TestAccounts _auth = null!;
         private AuthoritativeWorld _world = null!;
         private NetworkApplication _app = null!;
@@ -142,11 +139,11 @@ public sealed class SharedAddressLiveTests
 
         public static async Task<Host> StartAsync(TokenBucketOptions limits)
         {
-            Host host = new(limits);
-            host._database = new SqliteConnectionFactory($"Data Source={Path.Combine(host._directory, "world.db")}");
-            await new DatabaseSchema(host._database).EnsureAsync().ConfigureAwait(true);
-            SqlCharacterStore characters = new(new SqliteDatabase(host._database));
-            host._auth = new TestAccounts(new SqlAccountStore(new SqliteDatabase(host._database)), characters, host.Hasher);
+            Host host = new(limits)
+            {
+                _database = CarbonDatabase.CreateInMemory(),
+            };
+            host._auth = new TestAccounts(host._database.Accounts, host._database.Characters, host.Hasher, rememberTokens: host._database.RememberTokens);
             for (int i = 0; i < Players; i++)
             {
                 // No address, so these do not use up the registrations of the one the clients come from.
@@ -165,13 +162,13 @@ public sealed class SharedAddressLiveTests
             CreatureContent loaded = CreatureContent.LoadDefault();
             CreatureContent creatures = loaded with { Spawning = loaded.Spawning with { PlayerBudget = 0 } };
             SessionTransportRegistry transports = new();
-            WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
+            WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(global::Carbon.Host.Composition.Steps.WireStep.CreateSinks(new StreamSender(transports, NullLogger<StreamSender>.Instance), NullLogger.Instance), d => d with
             {
                 WorldSeed = file.WorldSeed,
                 TickRate = FixedTickClock.WorldTickRate,
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(host._database)),
-                CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(host._database))),
+                ChunkDeltaStore = host._database.ChunkDeltas,
+                CharacterStore = host._database.Characters,
+                WorldRows = host._database.WorldRows,
                 Economy = GameEconomy.LoadFromDirectory(config),
                 Creatures = creatures,
                 // Moves with the ticks, from 12:30: no world event falls into an hour of them.
@@ -266,7 +263,6 @@ public sealed class SharedAddressLiveTests
             await _app.DisposeAsync().ConfigureAwait(true);
             _auth.Dispose();
             _database.Dispose();
-            SqliteConnection.ClearAllPools();
             Directory.Delete(_directory, recursive: true);
             _restoreLimits();
         }

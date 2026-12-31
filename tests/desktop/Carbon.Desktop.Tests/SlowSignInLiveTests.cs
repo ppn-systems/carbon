@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;

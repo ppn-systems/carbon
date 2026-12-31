@@ -99,7 +99,7 @@ public static class CommandUsageText
         {
             foreach (string known in names)
             {
-                if (string.Equals(known, name, System.StringComparison.Ordinal))
+                if (string.Equals(known, name, StringComparison.Ordinal))
                 {
                     return true;
                 }

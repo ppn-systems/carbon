@@ -12,6 +12,7 @@ using Carbon.Combat.Statuses;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Economy.Config;
 using Carbon.Economy.Currency;
+using Carbon.Economy.Loot;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;
@@ -21,7 +22,6 @@ using Carbon.Maps.Props.Growth;
 using Carbon.Progression.Skills;
 using FluentAssertions;
 using Xunit;
-using Carbon.Economy.Loot;
 using static Carbon.Host.Tests.GatheringRun;
 
 namespace Carbon.Host.Tests;

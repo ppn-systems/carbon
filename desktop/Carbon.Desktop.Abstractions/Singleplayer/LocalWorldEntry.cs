@@ -14,8 +14,8 @@ namespace Carbon.Desktop.Abstractions.Singleplayer;
 /// <param name="Seed">Deterministic terrain generation seed.</param>
 /// <param name="CreatedUtc">UTC timestamp when the world was created.</param>
 /// <param name="LastPlayedUtc">UTC timestamp when the world was last opened.</param>
-/// <param name="WorldDirectory">Directory containing <c>world.ini</c> and <c>world.db</c>.</param>
-/// <param name="DatabasePath">SQLite database file path passed to the integrated local host.</param>
+/// <param name="WorldDirectory">Directory containing <c>world.ini</c> and <c>db/</c>.</param>
+/// <param name="DatabaseDirectory">Nalix.Database directory passed to the integrated local host.</param>
 /// <param name="AllowCheats">Whether administrative slash commands are unlocked for this local world (ADR-065).</param>
 /// <param name="CheatsUsed">Sticky flag recording whether cheats have ever been activated on this local world (ADR-065).</param>
 /// <param name="DefaultGameMode">Initial game mode (<see cref="GameMode.Survival"/> or <see cref="GameMode.Creative"/>) persisted for the world (ADR-078).</param>
@@ -26,7 +26,7 @@ public sealed record LocalWorldEntry(
     DateTimeOffset CreatedUtc,
     DateTimeOffset LastPlayedUtc,
     string WorldDirectory,
-    string DatabasePath,
+    string DatabaseDirectory,
     bool AllowCheats = false,
     bool CheatsUsed = false,
     GameMode DefaultGameMode = GameMode.Survival)

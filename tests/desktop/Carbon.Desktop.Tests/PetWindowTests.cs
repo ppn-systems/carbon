@@ -3,8 +3,8 @@
 using System.Numerics;
 using Carbon.Contracts.Entities.Pets;
 using Carbon.Contracts.Entities.Pets.S2C;
-using Carbon.Desktop.Abstractions.World.Pets;
-using Carbon.Desktop.Networking.Pets;
+using Carbon.Desktop.Abstractions.World.Activities;
+using Carbon.Desktop.Networking.Activities;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;

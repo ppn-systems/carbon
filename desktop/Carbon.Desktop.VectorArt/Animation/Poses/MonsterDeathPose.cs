@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.VectorArt.Animation.Motion;
 
 namespace Carbon.Desktop.VectorArt.Animation.Poses;
 

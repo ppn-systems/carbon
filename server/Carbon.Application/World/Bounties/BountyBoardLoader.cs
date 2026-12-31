@@ -5,14 +5,14 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Application.Data.Stores.Progression;
 using Carbon.Economy.Bounties;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.World.Bounties;
 
 /// <summary>Brings a character's board into memory, off the tick and once however many ask.</summary>
-internal sealed class BountyBoardLoader(BountyBoardMemory memory, IBountyStore store, IBountyDealer dealer)
+internal sealed class BountyBoardLoader(BountyBoardMemory memory, BountyStore store, IBountyDealer dealer)
 {
     private readonly ConcurrentDictionary<Guid, Task> _pending = new();
 

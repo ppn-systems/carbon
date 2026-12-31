@@ -6,9 +6,12 @@ using System.Linq;
 using System.Threading;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Friends;
+using Carbon.Abstractions.Social.Guilds;
+using Carbon.Abstractions.Social.Vault;
 using Carbon.Application.Chat;
 using Carbon.Application.Social;
-using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Text;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Friends;
 using Carbon.Contracts.Social.Guilds;
@@ -31,7 +34,7 @@ internal sealed class SocialDesk
         [Cid] = (Guid.NewGuid(), "Cid"),
     };
 
-    public SocialDesk(ISocialStoreDouble? store = null, IChatModerationStore? moderation = null, IGuildVaultStore? vault = null)
+    public SocialDesk(SocialStores? stores = null, ChatModerationStore? moderation = null, GuildVaultStore? vault = null)
     {
         this.Chat = new ChatParts(new ChatRules(), this.Sink, moderation, this.Time);
         this.Social = new SocialParts(
@@ -39,7 +42,7 @@ internal sealed class SocialDesk
             this.Sink,
             this.Chat.Notices,
             new ChatProfanityMask([]),
-            store.AsStores(),
+            stores ?? TestWorld.EphemeralDatabase.Social,
             () => 0L,
             this.Chat.BlockLists,
             time: this.Time,

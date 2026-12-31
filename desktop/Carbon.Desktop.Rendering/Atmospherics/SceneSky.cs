@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Rendering.Atmospherics.Biomes;
 using Carbon.Desktop.Rendering.Common;
 
 namespace Carbon.Desktop.Rendering.Atmospherics;

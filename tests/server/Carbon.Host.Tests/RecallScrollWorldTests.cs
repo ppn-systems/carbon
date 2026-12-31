@@ -4,19 +4,19 @@ using System;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.World.Travel;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Travel;
+using Carbon.Economy.Loot;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Worlds;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Economy.Loot;
 
 namespace Carbon.Host.Tests;
 

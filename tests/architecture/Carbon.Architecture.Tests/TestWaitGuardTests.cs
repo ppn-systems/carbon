@@ -35,7 +35,6 @@ public sealed class TestWaitGuardTests
         ["tests/server/Carbon.Host.Tests/OneWayRateLimitTests.cs"] = (1, Process),
         ["tests/server/Carbon.Host.Tests/PasswordChangeHostTests.cs"] = (2, Process),
         ["tests/server/Carbon.Host.Tests/ReportHostTests.cs"] = (2, Process),
-        ["tests/server/Carbon.Host.Tests/SchemaTests.cs"] = (1, Process),
         ["tests/server/Carbon.Host.Tests/WorldSettingsTests.cs"] = (1, Process),
     };
 

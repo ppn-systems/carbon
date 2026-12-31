@@ -1,24 +1,23 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Abstractions.World;
-using Carbon.Application.World.Actors;
-using Carbon.Application.World.Players;
-using Carbon.Progression.Quests;
-using Carbon.Progression.Actors;
-using Carbon.Contracts.Entities.Presence;
-using System.Threading;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Progression;
+using Carbon.Abstractions.World;
+using Carbon.Application.World.Actors;
 using Carbon.Application.World.Codex;
+using Carbon.Application.World.Players.Activities;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Entities.Presence;
 using Carbon.Economy.Fishing;
 using Carbon.Items.Containers;
 using Carbon.Progression.Achievements;
+using Carbon.Progression.Actors;
+using Carbon.Progression.Quests;
 using Carbon.Simulation.Fishing;
 using FluentAssertions;
 using Xunit;
@@ -109,26 +108,6 @@ public sealed partial class FishingWorldTests
         read.FishRecords.Should().ContainSingle().Which.Should().Be(
             new KeyValuePair<ushort, uint>((ushort)fight.FishId, fight.Grams));
         read.TryRecordFish((ushort)fight.FishId, fight.Grams, out _).Should().BeFalse("it is on file");
-    }
-
-    [Theory]
-    [InlineData(100)]
-    [InlineData(-1)]
-    public async Task AFishLandedBeforeTheCodexIsRead_KeepsTheHeavierOfTheTwo(int onFileAgainstThisCatch)
-    {
-        GatedLoad store = new();
-        Fixture f = new(codexStore: store);
-        f.Hero.Codex.IsHydrated.Should().BeFalse();
-        FishFight fight = f.Strike();
-        f.LandFish();
-
-        PlayerCodexState saved = new();
-        _ = saved.TryRecordFish((ushort)fight.FishId, (uint)(fight.Grams + onFileAgainstThisCatch), out _);
-        store.Answer(CodexBinaryCodec.Serialize(f.Hero.SourceCharacter.Id, saved));
-        await f.World.WaitForCodexHydrationAsync().ConfigureAwait(true);
-
-        f.Hero.Codex.IsHydrated.Should().BeTrue();
-        f.Hero.Codex.FishRecords[(ushort)fight.FishId].Should().Be((uint)(fight.Grams + Math.Max(0, onFileAgainstThisCatch)));
     }
 
     [Fact]
@@ -330,18 +309,6 @@ public sealed partial class FishingWorldTests
 
     // The thirteenth of the chain, taken: three fish to land (quests.json).
     private static readonly CharacterQuest s_catchQuest = new(12, true, 0L, false, "first_catch");
-
-    /// <summary>A codex store whose row comes only when the test gives it.</summary>
-    private sealed class GatedLoad : ICodexStore
-    {
-        private readonly TaskCompletionSource<CharacterCodexRecord?> _row = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        public void Answer(CharacterCodexRecord row) => _ = _row.TrySetResult(row);
-
-        public Task<CharacterCodexRecord?> LoadAsync(Guid characterId, CancellationToken ct = default) => _row.Task;
-
-        public Task UpsertAsync(CharacterCodexRecord record, CancellationToken ct = default) => Task.CompletedTask;
-    }
 
     private static string Shipped() => File.ReadAllText(Path.Combine(s_configDir, FishingTable.FileName));
 

@@ -1,0 +1,51 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Application.World.Core.Time;
+using Carbon.Application.World.Players.Ports;
+
+namespace Carbon.Application.World.Players.Departure;
+
+/// <summary>
+/// The record of a player who leaves: the snapshot the save will hold, and who keeps it. This is the fixed point of a
+/// departure; what ran before the snapshot stays before it. Call under the world lock.
+/// </summary>
+internal sealed class DepartureRecord(
+    ISleepEnd rest,
+    AbilityCooldowns cooldowns,
+    CooldownLedger cooldownLedger,
+    ILeavingSaves saves,
+    ICharacterDebts owed,
+    ushort tickRate,
+    TimeProvider time)
+{
+    /// <summary>Takes the snapshot of a player who is no longer listed.</summary>
+    public void SnapshotLocked(PlayerState state)
+    {
+        // Leaving stands the player up first, so a sleeper's Rested buff is in the record.
+        rest.WakeLocked(state);
+        cooldowns.Keep(cooldownLedger, state.SourceCharacter.Id, state.Entity, tickRate, time.GetUtcNow());
+        saves.SnapshotOnLeave(state);
+        owed.Replace(state.SourceCharacter);
+    }
+
+    /// <summary>Gets the record of a character that still waits to be saved here, as it is now.</summary>
+    public bool TryGetPendingLocked(
+        Dictionary<ulong, PlayerState>.ValueCollection players, Guid characterId, out CharacterRecord? record) =>
+        saves.TryGetPending(players, characterId, out record);
+
+    /// <summary>
+    /// The character's newest state now lives in another world. What it gave or got here and is not saved yet is saved
+    /// here together with its own record (ADR-103 D9).
+    /// </summary>
+    public void HandOnLocked(Guid characterId, CharacterRecord? snapshot)
+    {
+        bool exchanged = saves.Discard(characterId);
+        if (snapshot is not null)
+        {
+            owed.OweUnsaved(snapshot, exchanged);
+        }
+    }
+}

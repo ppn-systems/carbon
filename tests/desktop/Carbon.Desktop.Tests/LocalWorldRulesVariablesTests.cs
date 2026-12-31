@@ -5,7 +5,7 @@ using System.Diagnostics;
 using Carbon.Desktop.Abstractions.Singleplayer;
 using Carbon.Desktop.Networking.Singleplayer;
 using Carbon.Economy.Rules;
-using Carbon.Infrastructure.Configuration;
+using Carbon.Host.Launch;
 using FluentAssertions;
 using Xunit;
 

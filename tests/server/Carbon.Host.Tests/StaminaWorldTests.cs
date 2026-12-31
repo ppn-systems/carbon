@@ -1,18 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Generators;
@@ -20,7 +16,6 @@ using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -203,15 +198,13 @@ public sealed class StaminaWorldTests
 
     private sealed class StaminaWorld : IDisposable
     {
-        private readonly string _dbPath;
-        private readonly SqliteConnectionFactory _factory;
+        private readonly CarbonDatabase _db;
         private readonly Guid _heroId;
         private uint _clientTick;
 
-        private StaminaWorld(string dbPath, SqliteConnectionFactory factory, AuthoritativeWorld world, RecordingOutboundSink sink, Guid heroId, int propTileX, int propTileY)
+        private StaminaWorld(CarbonDatabase db, AuthoritativeWorld world, RecordingOutboundSink sink, Guid heroId, int propTileX, int propTileY)
         {
-            _dbPath = dbPath;
-            _factory = factory;
+            _db = db;
             _heroId = heroId;
             this.World = world;
             this.Sink = sink;
@@ -229,17 +222,15 @@ public sealed class StaminaWorldTests
 
         public static async Task<StaminaWorld> CreateAsync(float stamina, bool starving = false)
         {
-            string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-stamina-{Guid.NewGuid():N}.db");
-            SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(false);
+            CarbonDatabase db = CarbonDatabase.CreateInMemory();
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 WorldSeed = Seed,
                 TickRate = TicksPerSecond,
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-                CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
-                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
+                ChunkDeltaStore = db.ChunkDeltas,
+                CharacterStore = db.Characters,
+                WorldRows = db.WorldRows,
                 Time = new ManualClock(new DateTimeOffset(2026, 11, 27, 12, 0, 0, TimeSpan.Zero)),
                 Entropy = TestGameplayEntropy.Create(Seed),
                 Stamina = StaminaTestConfig.Create(),
@@ -268,7 +259,7 @@ public sealed class StaminaWorldTests
                 NeedsFood: starving ? 0f : -1f,
                 NeedsMalnutrition: starving ? 1f : 0f);
             world.TryEnterWorld(ConnectionId, hero).Status.Should().Be(OpStatus.Ok);
-            return new StaminaWorld(dbPath, factory, world, sink, hero.Id, tx, ty);
+            return new StaminaWorld(db, world, sink, hero.Id, tx, ty);
         }
 
         public float Stamina()
@@ -322,15 +313,7 @@ public sealed class StaminaWorldTests
             throw new InvalidOperationException("No free tile for the wall near the hero.");
         }
 
-        public void Dispose()
-        {
-            _factory.Dispose();
-            SqliteConnection.ClearAllPools();
-            if (File.Exists(_dbPath))
-            {
-                File.Delete(_dbPath);
-            }
-        }
+        public void Dispose() => _db.Dispose();
 
         /// <summary>Mirrors the deterministic generator to find flora near spawn that a wood axe can chop.</summary>
         private static (int X, int Y) FindChoppableProp(AuthoritativeWorld world)

@@ -2,8 +2,8 @@
 
 using Carbon.Application.World.Players;
 using Carbon.Application.World.StatusEffects;
-using Carbon.Simulation.Networking;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Simulation.Networking;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Tower;

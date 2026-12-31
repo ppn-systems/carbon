@@ -7,6 +7,8 @@ using Carbon.Application.World.Core;
 using Carbon.Application.World.Gear;
 using Carbon.Application.World.Mounts;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Gear;
+using Carbon.Application.World.Players.Steps;
 using Carbon.Application.World.Projectiles;
 using Carbon.Application.World.Props;
 using Carbon.Application.World.Stamina;
@@ -60,7 +62,7 @@ internal sealed class HandParts
 
         this.Cadence = new SwingCadence(built.Ground.Cooldowns, built.Character.Needs, built.Dependencies.TickRate);
         this.Stamina = new StaminaService(built.Ground.Simulation, built.Dependencies.Stamina, built.Ground.Outbound);
-        this.Protection = new Players.PlayerProtection(built.Ground.Simulation, built.Character.StatusEffects, built.Dependencies.TickRate, built.Ground.Clock);
+        this.Protection = new Players.Steps.PlayerProtection(built.Ground.Simulation, built.Character.StatusEffects, built.Dependencies.TickRate, built.Ground.Clock);
         this.Acts = new PlayerActs(
             built.Ground.Players,
             built.Ground.Outbound,
@@ -106,7 +108,7 @@ internal sealed class HandParts
 
     internal PropSwingTarget SwingTarget { get; }
 
-    internal Players.PlayerProtection Protection { get; }
+    internal Players.Steps.PlayerProtection Protection { get; }
 
     internal TileReach Reach { get; }
 

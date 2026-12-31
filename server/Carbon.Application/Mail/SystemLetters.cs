@@ -4,6 +4,8 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Mail;
+using Carbon.Application.Data.Stores.Economy;
+using Carbon.Application.Mail.Delivery;
 using Carbon.Application.World.Rift;
 using Carbon.Economy.Config;
 using Carbon.Economy.Mail;
@@ -14,12 +16,12 @@ namespace Carbon.Application.Mail;
 /// <summary>Letters from the game (ADR-120 D3).</summary>
 public sealed class SystemLetters : ISystemMail
 {
-    private readonly IMailStore _store;
+    private readonly MailStore _store;
     private readonly MailNews _news;
     private readonly Func<MailConfig> _config;
     private readonly TimeProvider _time;
 
-    internal SystemLetters(IMailStore store, MailNews news, Func<MailConfig> config, TimeProvider time)
+    internal SystemLetters(MailStore store, MailNews news, Func<MailConfig> config, TimeProvider time)
     {
         _store = store;
         _news = news;

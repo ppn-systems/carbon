@@ -1,10 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.World;
-using Carbon.Abstractions.World.Snapshots;
+using System.Threading.Tasks;
+using Carbon.Abstractions.World.Activities;
+using Carbon.Abstractions.World.Snapshots.Combat;
+using Carbon.Application.World.Rift.Offers;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Common;
-using System.Threading.Tasks;
 
 namespace Carbon.Application.World.Rift;
 

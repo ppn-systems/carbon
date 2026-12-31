@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Hud.Villages;
+using Carbon.Desktop.Hud.Status.Villages;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Maps.Building.Structures;
 using Xunit;

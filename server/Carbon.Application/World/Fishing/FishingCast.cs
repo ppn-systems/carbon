@@ -4,6 +4,7 @@ using System.Numerics;
 using System.Threading;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Activities;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Fishing;
 using Carbon.Items.Containers;

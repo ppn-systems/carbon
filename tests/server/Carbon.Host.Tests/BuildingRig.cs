@@ -3,16 +3,25 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.World;
 using Carbon.Application.World.Caverns;
 using Carbon.Application.World.Construction;
+using Carbon.Application.World.Construction.Damage;
+using Carbon.Application.World.Construction.Jobs;
+using Carbon.Application.World.Construction.Materials;
+using Carbon.Application.World.Construction.Placement;
 using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Persistence;
+using Carbon.Application.World.Core.Spatial;
 using Carbon.Application.World.Grounds;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Persistence;
+using Carbon.Application.World.Persistence.Characters;
+using Carbon.Application.World.Persistence.WorldState;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
+using Carbon.Application.World.SeaPlaces;
 using Carbon.Application.World.Smelting;
 using Carbon.Application.World.Storage;
 using Carbon.Items.Containers;
@@ -20,10 +29,8 @@ using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Streaming;
-using Carbon.Application.World.SeaPlaces;
 using Carbon.Simulation.World;
 using Carbon.Testing;
-using NSubstitute;
 
 namespace Carbon.Host.Tests;
 
@@ -61,9 +68,9 @@ internal sealed class BuildingRig
         ChestSpill chests = new(contents, windows, halves, loot.Drops, tileSize);
         DirtyChunks unsaved = new();
         WorldPersistenceFlusher flusher = new(
-            new ChunkRows(chunks, Substitute.For<IChunkDeltaStore>(), unsaved, "test"),
-            new CharacterRows(Substitute.For<ICharacterStore>(), new CharacterWriteLedger()),
-            new WorldRowsSaver(new InMemoryWorldRowsStore(), new CharacterWriteLedger(), "test", null, players), "test", null);
+            new ChunkRows(chunks, TestWorld.EphemeralDatabase.ChunkDeltas, unsaved, "test"),
+            new CharacterRows(TestWorld.EphemeralDatabase.Characters, new CharacterWriteLedger()),
+            new WorldRowsSaver(TestWorld.EphemeralDatabase.WorldRows, new CharacterWriteLedger(), "test", null, players), "test", null);
         FurnaceSpill furnaces = new(new FurnaceTiles(chunks), chunks, loot.Drops, tileSize, unsaved);
 
         // Nobody is in the registry, so no deed and no quest goal is ever told.

@@ -5,16 +5,20 @@
         <NoWarn>$(NoWarn);NU1507</NoWarn>
     </PropertyGroup>
 
-    <!-- Nalix Realtime Core & Abstractions (Version 14.4.5) -->
+    <!-- Nalix Realtime Core & Abstractions (Version 14.4.6) -->
     <ItemGroup>
-        <PackageVersion Include="Nalix.SDK" Version="14.4.5" />
-        <PackageVersion Include="Nalix.Codec" Version="14.4.5" />
-        <PackageVersion Include="Nalix.Hosting" Version="14.4.5" />
-        <PackageVersion Include="Nalix.Network" Version="14.4.5" />
-        <PackageVersion Include="Nalix.Runtime" Version="14.4.5" />
-        <PackageVersion Include="Nalix.Framework" Version="14.4.5" />
-        <PackageVersion Include="Nalix.Environment" Version="14.4.5" />
-        <PackageVersion Include="Nalix.Abstractions" Version="14.4.5" />
+        <PackageVersion Include="Nalix.SDK" Version="14.4.6" />
+        <PackageVersion Include="Nalix.Codec" Version="14.4.6" />
+        <PackageVersion Include="Nalix.Hosting" Version="14.4.6" />
+        <PackageVersion Include="Nalix.Network" Version="14.4.6" />
+        <PackageVersion Include="Nalix.Runtime" Version="14.4.6" />
+        <PackageVersion Include="Nalix.Framework" Version="14.4.6" />
+        <PackageVersion Include="Nalix.Environment" Version="14.4.6" />
+        <PackageVersion Include="Nalix.Abstractions" Version="14.4.6" />
+        <PackageVersion Include="Nalix.Database" Version="14.4.6" />
+        <PackageVersion Include="Nalix.Database.Abstractions" Version="14.4.6" />
+        <PackageVersion Include="Nalix.Observability" Version="14.4.6" />
+        <PackageVersion Include="Nalix.Observability.Contracts" Version="14.4.6" />
     </ItemGroup>
 
     <!-- Rendering & Windowing (Silk.NET OpenGL) -->
@@ -56,12 +60,8 @@
         <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
     </ItemGroup>
 
-    <!-- Pure Native AOT Database Drivers & Logging -->
+    <!-- Logging -->
     <ItemGroup>
-        <PackageVersion Include="Npgsql" Version="11.0.0" />
-        <PackageVersion Include="Microsoft.Data.Sqlite" Version="11.0.1" />
-        <PackageVersion Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
-        <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="11.0.1" />
         <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
         <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="11.0.1" />
     </ItemGroup>

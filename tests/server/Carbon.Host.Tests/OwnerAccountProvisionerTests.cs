@@ -5,12 +5,11 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Security;
 using Carbon.Application.Permissions;
 using Carbon.Host.Identity;
-using Carbon.Host.Tests.Fakes;
-using Carbon.Infrastructure.Security;
+using Carbon.Host.Security;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
@@ -22,11 +21,18 @@ namespace Carbon.Host.Tests;
 public sealed class OwnerAccountProvisionerTests : IDisposable
 {
     private readonly string _directory = Directory.CreateTempSubdirectory("carbon-owner-").FullName;
-    private readonly InMemoryAccountStore _accounts = new();
+    private readonly CarbonDatabase _database = CarbonDatabase.CreateInMemory();
+    private readonly AccountStore _accounts;
     private readonly Pbkdf2PasswordHasher _hasher = new();
     private readonly LineLogger _log = new();
 
-    public void Dispose() => Directory.Delete(_directory, recursive: true);
+    public OwnerAccountProvisionerTests() => _accounts = _database.Accounts;
+
+    public void Dispose()
+    {
+        _database.Dispose();
+        Directory.Delete(_directory, recursive: true);
+    }
 
     private Task ProvisionAsync(string csv) =>
         new OwnerAccountProvisioner(_accounts, _hasher, new OwnerPasswordFile(_directory), new ManualClock(), _log)
@@ -42,7 +48,7 @@ public sealed class OwnerAccountProvisionerTests : IDisposable
             string path = Path.Combine(_directory, $"owner-{name}.txt");
             string password = (await File.ReadAllTextAsync(path).ConfigureAwait(true)).Trim();
             password.Length.Should().BeGreaterThanOrEqualTo(24);
-            AccountRecord account = (await _accounts.FindByUsernameAsync(name.ToUpperInvariant()).ConfigureAwait(true))!;
+            AccountRecord account = (await _database.Accounts.FindByUsernameAsync(name.ToUpperInvariant()).ConfigureAwait(true))!;
             account.Username.Should().Be(name);
             _hasher.Verify(password, account.PasswordVerifier).Should().Be(PasswordCheck.Right);
             _log.Lines.Should().NotContain(line => line.Contains(password, StringComparison.Ordinal));

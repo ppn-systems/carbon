@@ -2,12 +2,12 @@
 
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.StatusEffects;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
-using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Containers;
 using Carbon.ScreenshotTool;
 using Carbon.ScreenshotTool.Previews;

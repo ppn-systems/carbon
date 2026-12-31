@@ -9,11 +9,12 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
-using Carbon.Application.World.Core;
+using Carbon.Application.Commands.Audit;
+using Carbon.Application.Commands.Binding;
+using Carbon.Application.World.Core.Text;
 using Carbon.Contracts.Social.Commands;
 using Carbon.Contracts.Social.Notices;
 using Microsoft.Extensions.Logging;
-using Carbon.Application.Commands.Binding;
 
 namespace Carbon.Application.Commands.BuiltIn;
 

@@ -1,21 +1,26 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Common;
-using Carbon.Graphics.Fonts.Rendering;
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.Localization.Text;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Hud.Codex.Bestiary;
+using Carbon.Desktop.Hud.Codex.Compendium;
+using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Ui.Skin.Elements;
+using Carbon.Desktop.Ui.Skin.Panels;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Layout;
+using Carbon.Graphics.Fonts.Rendering;
 
 namespace Carbon.Desktop.Hud.Codex;
 

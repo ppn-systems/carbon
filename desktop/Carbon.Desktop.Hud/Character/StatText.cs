@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Text;
 using System;
+using System.Text;
 using Carbon.Contracts.Entities.Growth;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Progression.Config;

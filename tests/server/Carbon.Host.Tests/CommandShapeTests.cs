@@ -18,7 +18,7 @@ public sealed class CommandShapeTests
     [Fact]
     public async Task EveryBuiltInShape_IsReadBackAsItWasWritten()
     {
-        CommandHarness harness = new();
+        using CommandHarness harness = new();
         List<string> usages = [];
         foreach (string wire in harness.Dispatcher.BuildCommandTree(harness.Owner))
         {
@@ -44,7 +44,8 @@ public sealed class CommandShapeTests
     {
         List<string> refused = [];
         int offered = 0;
-        foreach (string wire in new CommandHarness().Dispatcher.BuildCommandTree(new CommandHarness().Owner))
+        using CommandHarness treeHarness = new();
+        foreach (string wire in treeHarness.Dispatcher.BuildCommandTree(treeHarness.Owner))
         {
             _ = CommandTreeWireCodec.TryDecode(wire, out string name, out _, out CommandShape? shape, out _);
             foreach (CommandForm form in shape!.Forms)
@@ -55,7 +56,7 @@ public sealed class CommandShapeTests
                     {
                         offered++;
                         string line = LineWith(name, form, at, word);
-                        CommandHarness harness = new();
+                        using CommandHarness harness = new();
                         // Something to cancel, for the word that cancels it.
                         _ = await harness.Dispatcher.ExecuteAsync(harness.Owner, "/stop 60").ConfigureAwait(true);
                         CommandFeedbackCode code = (await harness.Dispatcher.ExecuteAsync(harness.Owner, line).ConfigureAwait(true)).Code;

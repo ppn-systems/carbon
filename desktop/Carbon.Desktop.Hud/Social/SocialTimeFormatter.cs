@@ -4,6 +4,7 @@ using System;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Localization.Text;
 
 namespace Carbon.Desktop.Hud.Social;
 

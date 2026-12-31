@@ -5,7 +5,7 @@ using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Auctions.C2S;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Auction;
+using Carbon.Desktop.Hud.Economy.Auction;
 using Carbon.Economy.Auction;
 using Carbon.Items.Containers;
 using FluentAssertions;

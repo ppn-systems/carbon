@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Threading;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Lifecycle;
 
 namespace Carbon.Application.Commands;
 

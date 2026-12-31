@@ -4,7 +4,9 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Maps.Building;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Construction;
+using Carbon.Desktop.Rendering.World.Structures;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -13,8 +15,6 @@ using Carbon.Maps.Props;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Rendering.World.Structures;
 
 namespace Carbon.Desktop.Tests;
 

@@ -1,10 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Abstractions.World.Sinks;
-using Carbon.Desktop.Networking.Core;
-using Carbon.Simulation.Clock;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -15,33 +10,36 @@ using System.Numerics;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.World;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Identity.Characters;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.Construction;
-using Carbon.Desktop.Networking.Commerce;
+using Carbon.Desktop.Abstractions.World.Views;
+using Carbon.Desktop.Networking.Activities;
 using Carbon.Desktop.Networking.Configuration;
+using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Replication;
 using Carbon.Desktop.Networking.Session;
-using Carbon.Desktop.Networking.World;
-using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Desktop.Networking.World.Chunks;
+using Carbon.Desktop.Networking.World.Lifecycle;
+using Carbon.Desktop.Rendering.World.Terrain.Baking;
 using Carbon.Desktop.VectorArt;
 using Carbon.Economy;
 using Carbon.Graphics.Batching.Procedural;
+using Carbon.Host.Configuration;
+using Carbon.Host.Launch;
+using Carbon.Host.Launch.Settings;
 using Carbon.Host.Networking;
+using Carbon.Host.Security;
 using Carbon.Host.Tests;
-using Carbon.Infrastructure.Config;
-using Carbon.Infrastructure.Configuration;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
-using Carbon.Infrastructure.Security;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
@@ -51,9 +49,9 @@ using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Simulation.Clock;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Hosting;
 using Xunit;
@@ -148,23 +146,17 @@ public sealed class MultiplayerSessionTests
     [Fact]
     public async Task MultiplayerSession_OverLiveTcpAndAuthenticatedUdp_ShouldAuthenticateManageCharactersAndSyncWorld()
     {
-        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-e2e-udp-{Guid.NewGuid():N}.db");
         ushort tcpPort = AllocateFreeTcpPort();
         ushort udpPort = AllocateFreeUdpPort();
 
         try
         {
-            using SqliteConnectionFactory dbFactory = new($"Data Source={dbPath}");
-            DatabaseSchema schema = new(dbFactory);
-            await schema.EnsureAsync().ConfigureAwait(true);
-
-            SqlAccountStore accounts = new(new SqliteDatabase(dbFactory));
-            SqlCharacterStore characters = new(new SqliteDatabase(dbFactory));
-            SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(dbFactory));
+            using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+            CharacterStore characters = db.Characters;
             Pbkdf2PasswordHasher hasher = new();
-            using TestAccounts authService = new(accounts, characters, hasher);
+            using TestAccounts authService = new(db.Accounts, db.Characters, hasher, rememberTokens: db.RememberTokens);
             SessionTransportRegistry transportRegistry = new();
-            WorldSinks outboundSink = global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
+            WorldSinks outboundSink = global::Carbon.Host.Composition.Steps.WireStep.CreateSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
 
             HostRuntimeOptions file = new() { WorldSeed = 1337UL };
             ListenerSettings listeners = new()
@@ -179,9 +171,9 @@ public sealed class MultiplayerSessionTests
             {
                 WorldSeed = file.WorldSeed,
                 TickRate = FixedTickClock.WorldTickRate,
-                ChunkDeltaStore = chunkDeltas,
-                CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunkDeltas),
+                ChunkDeltaStore = db.ChunkDeltas,
+                CharacterStore = db.Characters,
+                WorldRows = db.WorldRows,
                 Economy = GameEconomy.LoadFromDirectory(configDirectory),
             });
             AuthoritativeWorld world = worlds.DefaultWorld;
@@ -494,11 +486,6 @@ public sealed class MultiplayerSessionTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
-            if (File.Exists(dbPath))
-            {
-                File.Delete(dbPath);
-            }
         }
     }
 

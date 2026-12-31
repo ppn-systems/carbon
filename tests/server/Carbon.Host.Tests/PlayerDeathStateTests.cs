@@ -4,8 +4,10 @@ using System;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Snapshots.Entities;
+using Carbon.Abstractions.World.Snapshots.Player;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
@@ -16,7 +18,6 @@ using Carbon.Simulation.ECS.Components;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Abstractions.World.Snapshots;
 
 namespace Carbon.Host.Tests;
 

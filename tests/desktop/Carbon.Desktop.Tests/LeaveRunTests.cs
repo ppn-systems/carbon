@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Hud.Rift;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
+using Carbon.Desktop.Hud.Activities.Rift;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;

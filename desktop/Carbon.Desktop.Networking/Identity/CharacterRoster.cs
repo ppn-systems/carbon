@@ -12,6 +12,7 @@ using Carbon.Contracts.Identity.Characters.S2C;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Core;
+using Carbon.Desktop.Networking.Core.Transport;
 using Carbon.Progression.Races;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;

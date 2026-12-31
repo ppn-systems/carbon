@@ -7,6 +7,8 @@ using System.Numerics;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Rendering.World.Actors.Badges;
+using Carbon.Desktop.Rendering.World.Actors.Poses;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;

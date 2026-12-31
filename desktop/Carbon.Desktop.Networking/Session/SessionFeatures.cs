@@ -2,9 +2,9 @@
 
 using System;
 using Carbon.Configuration.Catalog;
+using Carbon.Desktop.Networking.Core;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
-using Carbon.Desktop.Networking.Core;
 
 namespace Carbon.Desktop.Networking.Session;
 

@@ -9,11 +9,12 @@ using Carbon.Contracts.Adventures.Codex.S2C;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Traders;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Abstractions.World.Economy.Trading;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Networking.Commerce;
+using Carbon.Desktop.Networking.Economy;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Definitions;
 

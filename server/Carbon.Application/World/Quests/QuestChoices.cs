@@ -2,6 +2,7 @@
 
 using System.Threading;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Economy;
 using Carbon.Contracts.Common;
 using Carbon.Progression.Quests;
 

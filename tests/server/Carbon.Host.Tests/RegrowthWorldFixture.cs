@@ -5,26 +5,25 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Security;
+using Carbon.Abstractions.World.Snapshots.Entities;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Chunks.S2C;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Containers;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Generators.Stages;
 using Carbon.Maps.Props;
-using Carbon.Maps.Streaming;
-using FluentAssertions;
-using Carbon.Abstractions.World.Snapshots;
 using Carbon.Maps.Props.Growth;
-using Carbon.Testing;
+using Carbon.Maps.Streaming;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Testing;
+using FluentAssertions;
 
 namespace Carbon.Host.Tests;
 
@@ -40,13 +39,13 @@ internal sealed class RegrowthWorldFixture : IDisposable
     public const float TileSize = 32f;
 
     private readonly TestDatabase _database;
-    private readonly PersistenceStores _stores;
+    private readonly CarbonDatabase _stores;
     private readonly bool _ownsDatabase;
     private readonly PropRegrowthRules _rules;
     private readonly CharacterRecord _hero;
     private readonly Dictionary<uint, int> _baseline = [];
 
-    private RegrowthWorldFixture(TestDatabase database, bool ownsDatabase, PersistenceStores stores, PropRegrowthRules rules, CharacterRecord hero, AuthoritativeWorld world, RecordingOutboundSink sink)
+    private RegrowthWorldFixture(TestDatabase database, bool ownsDatabase, CarbonDatabase stores, PropRegrowthRules rules, CharacterRecord hero, AuthoritativeWorld world, RecordingOutboundSink sink)
     {
         _database = database;
         _ownsDatabase = ownsDatabase;
@@ -72,10 +71,10 @@ internal sealed class RegrowthWorldFixture : IDisposable
         TestDatabase? database = null)
     {
         bool ownsDatabase = database is null;
-        database ??= TestDatabase.Create(DatabaseProvider.Sqlite);
-        PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(false);
-        IAccountStore accounts = database.Accounts;
-        ICharacterStore characters = database.Characters;
+        database ??= TestDatabase.Create();
+        CarbonDatabase stores = database.Open();
+        AccountStore accounts = database.Accounts;
+        CharacterStore characters = database.Characters;
         DateTimeOffset now = new(2026, 11, 27, 12, 0, 0, TimeSpan.Zero);
         Guid accountId = Guid.NewGuid();
         _ = await accounts.TryCreateAsync(new AccountRecord(accountId, "grower", "GROWER", new PasswordVerifier(string.Empty), now, false)).ConfigureAwait(false);
@@ -273,14 +272,13 @@ internal sealed class RegrowthWorldFixture : IDisposable
 
     public void Dispose()
     {
-        _stores.Dispose();
         if (_ownsDatabase)
         {
             _database.Dispose();
         }
     }
 
-    private static AuthoritativeWorld CreateWorld(PersistenceStores stores, TestDatabase database, PropRegrowthRules rules, RecordingOutboundSink sink) =>
+    private static AuthoritativeWorld CreateWorld(CarbonDatabase stores, TestDatabase database, PropRegrowthRules rules, RecordingOutboundSink sink) =>
         TestWorld.Create(sink, d => d with
         {
             WorldSeed = Seed,
@@ -288,7 +286,7 @@ internal sealed class RegrowthWorldFixture : IDisposable
             TickRate = TickRate,
             ChunkDeltaStore = stores.ChunkDeltas,
             CharacterStore = database.Characters,
-            WorldRows = new InMemoryWorldRowsStore(characters: database.Characters, chunks: stores.ChunkDeltas),
+            WorldRows = stores.WorldRows,
             Entropy = TestGameplayEntropy.Create(Seed),
             PropRegrowth = rules,
         });

@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Social.Parties;
 using Carbon.Contracts.Social.Parties.S2C;
-using Carbon.Desktop.Networking.Parties;
+using Carbon.Desktop.Networking.Social;
 
 namespace Carbon.ScreenshotTool.Previews;
 

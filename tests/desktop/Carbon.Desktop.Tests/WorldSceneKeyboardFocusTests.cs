@@ -2,23 +2,22 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Contracts.Items.Traders;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.World.Economy;
+using Carbon.Desktop.Abstractions.World.Economy.Trading;
+using Carbon.Desktop.Hud.Common.Frames;
+using Carbon.Desktop.Hud.Economy.Storage;
+using Carbon.Desktop.Hud.Economy.Trade;
+using Carbon.Desktop.Hud.Social;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Windowing.Input;
+using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 using FluentAssertions;
 using NSubstitute;
 using Silk.NET.Input;
 using Xunit;
-using Carbon.Contracts.Items.Traders;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Abstractions.World.Smelting;
-using Carbon.Desktop.Abstractions.World.Storage;
-using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Desktop.Hud.Social;
-using Carbon.Desktop.Hud.Storage;
-using Carbon.Desktop.Hud.Trade;
-using Carbon.Items.Catalog;
-using Carbon.Items.Containers;
-using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Windowing.Input;
 
 namespace Carbon.Desktop.Tests;
 

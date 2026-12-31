@@ -67,7 +67,6 @@ jobs:
           set -euo pipefail
           python3 -I tools/ci/scope.py self-test
           python3 -I tools/ci/trx.py self-test
-          python3 -I tools/ci/postgres_tests.py self-test
           python3 -I tools/ci/shards.py self-test
           python3 -I tools/ci/pr_labels.py self-test
 
@@ -190,7 +189,6 @@ jobs:
           dotnet restore tests/Carbon.Contracts.Tests.slnx
           dotnet restore tests/Carbon.Engine.Tests.slnx
           dotnet restore tests/Carbon.Host.Tests.slnx
-          dotnet restore tests/Carbon.Server.Tests.slnx
           dotnet restore tools/benchmarks/Carbon.Benchmarks.slnx
       - name: Build core projects with the analyzers
         if: matrix.part == 'core'
@@ -198,7 +196,6 @@ jobs:
           dotnet build tests/Carbon.Contracts.Tests.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
           dotnet build tests/Carbon.Engine.Tests.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
           dotnet build tests/Carbon.Host.Tests.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
-          dotnet build tests/Carbon.Server.Tests.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
           dotnet build tools/benchmarks/Carbon.Benchmarks.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
       - name: Restore client and architecture solutions
         if: matrix.part == 'client'
@@ -273,10 +270,6 @@ jobs:
         if: steps.full-build.outcome != 'success' && needs.changes.outputs.server == 'true'
         run: dotnet build server/Carbon.Host.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
 
-      - name: Build server configuration
-        if: steps.full-build.outcome != 'success' && needs.changes.outputs.server == 'true'
-        run: dotnet build server/Carbon.Server.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
-
       - name: Build desktop
         if: steps.full-build.outcome != 'success' && needs.changes.outputs.desktop == 'true'
         run: dotnet build desktop/Carbon.Desktop.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
@@ -300,11 +293,6 @@ jobs:
         if: steps.full-build.outcome != 'success' && needs.changes.outputs.server == 'true'
         run: |
           dotnet build tests/Carbon.Host.Tests.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
-
-      - name: Build server config test solution
-        if: steps.full-build.outcome != 'success' && needs.changes.outputs.server == 'true'
-        run: |
-          dotnet build tests/Carbon.Server.Tests.slnx -c Release --no-restore -p:EnableSourceControlManagerQueries=false
 
       - name: Build desktop test solution
         if: steps.full-build.outcome != 'success' && needs.changes.outputs.desktop == 'true'
@@ -435,7 +423,6 @@ jobs:
             ${{ needs.changes.outputs.contracts == 'true' && 'tests/Carbon.Contracts.Tests.slnx' || '' }}
             ${{ needs.changes.outputs.engine == 'true' && 'tests/Carbon.Engine.Tests.slnx' || '' }}
             ${{ needs.changes.outputs.graphics == 'true' && 'tests/Carbon.Graphics.Tests.slnx' || '' }}
-            ${{ needs.changes.outputs.server == 'true' && 'tests/Carbon.Server.Tests.slnx' || '' }}
             ${{ needs.changes.outputs.desktop == 'true' && 'tests/Carbon.LoadBots.Tests.slnx' || '' }}
       - name: Test contracts
         id: contracts
@@ -449,10 +436,6 @@ jobs:
         id: graphics
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' && needs.changes.outputs.graphics == 'true' }}
         run: dotnet test tests/Carbon.Graphics.Tests.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results/graphics
-      - name: Test server configuration
-        id: server-config
-        if: ${{ !cancelled() && steps.prepare.outcome == 'success' && needs.changes.outputs.server == 'true' }}
-        run: dotnet test tests/Carbon.Server.Tests.slnx -c Release --no-build --logger "trx" --results-directory artifacts/test-results/server-config
       - name: Test load bots
         id: load-bots
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' && needs.changes.outputs.desktop == 'true' }}
@@ -464,7 +447,6 @@ jobs:
             ${{ needs.changes.outputs.contracts == 'true' && format('contracts=artifacts/test-results/contracts={0}', steps.contracts.outcome) || '' }}
             ${{ needs.changes.outputs.engine == 'true' && format('engine-core=artifacts/test-results/engine-core={0}', steps.engine-core.outcome) || '' }}
             ${{ needs.changes.outputs.graphics == 'true' && format('graphics=artifacts/test-results/graphics={0}', steps.graphics.outcome) || '' }}
-            ${{ needs.changes.outputs.server == 'true' && format('server-config=artifacts/test-results/server-config={0}', steps.server-config.outcome) || '' }}
             ${{ needs.changes.outputs.desktop == 'true' && format('load-bots=artifacts/test-results/load-bots={0}', steps.load-bots.outcome) || '' }}
         run: python3 -I tools/ci/trx.py check $SUITES
       - name: Upload test results
@@ -630,65 +612,6 @@ jobs:
           if-no-files-found: ignore
           retention-days: 1
 
-  # The store tests on a real server, which no other job has: SQLite alone covers them elsewhere.
-  test-postgres:
-    name: Test PostgreSQL stores
-    needs: [changes, build-all]
-    if: needs.changes.outputs.dedup_hit != 'true' && needs.changes.outputs.server == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    services:
-      postgres:
-        # The image of deploy/docker-compose.yml.
-        image: postgres:17-alpine
-        env:
-          POSTGRES_USER: carbon
-          POSTGRES_PASSWORD: carbon
-        ports:
-          - "5432:5432"
-        options: >-
-          --health-cmd "pg_isready -U carbon"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 10
-    env:
-      # The tests create and drop a database each, so the user is the superuser of this throwaway server.
-      CARBON_TEST_POSTGRES: Host=localhost;Port=5432;Username=carbon;Password=carbon;Database=postgres
-    steps:
-      - uses: actions/checkout@v7
-      - id: prepare
-        uses: ./.github/actions/prepare-tests
-      # Nothing here outlives the job, so the server does not wait for its disk.
-      - name: Make the throwaway server fast
-        env:
-          PGPASSWORD: carbon
-        run: |
-          set -euo pipefail
-          for sql in "ALTER SYSTEM SET fsync = off" "ALTER SYSTEM SET full_page_writes = off" \
-            "ALTER SYSTEM SET synchronous_commit = off" "SELECT pg_reload_conf()"; do
-            psql -h localhost -U carbon -d postgres -v ON_ERROR_STOP=1 -c "$sql"
-          done
-      - name: Test the stores on PostgreSQL
-        id: test
-        run: |
-          set -euo pipefail
-          filter="$(python3 -I tools/ci/postgres_tests.py filter)"
-          dotnet test artifacts/bin/Carbon.Host.Tests/release/Carbon.Host.Tests.dll --filter "$filter" --logger "trx" --results-directory artifacts/test-results/postgres
-      - name: Assert PostgreSQL cases ran
-        run: python3 -I tools/ci/postgres_tests.py check artifacts/test-results/postgres
-      - name: Name the suite if it failed
-        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
-        run: python3 -I tools/ci/trx.py check "postgres=artifacts/test-results/postgres=${{ steps.test.outcome }}"
-      - name: Upload test results
-        if: always()
-        continue-on-error: true
-        uses: actions/upload-artifact@v7
-        with:
-          name: test-results-postgres
-          path: artifacts/test-results/postgres
-          if-no-files-found: ignore
-          retention-days: 1
-
   # A Debug build and a drawn frame.
   smoke:
     name: Debug build and drawn frame (${{ matrix.shard }}/2)
@@ -742,7 +665,7 @@ jobs:
   # deletes the build output, and on a green run the test results.
   ci-ok:
     name: CI OK
-    needs: [changes, lint-workflows, docker-image, analyze, build-all, build-debug-host, test-debug, test-fast-suites, test-architecture, test-engine-maps, test-desktop, test-live, test-host, test-postgres, smoke]
+    needs: [changes, lint-workflows, docker-image, analyze, build-all, build-debug-host, test-debug, test-fast-suites, test-architecture, test-engine-maps, test-desktop, test-live, test-host, smoke]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -767,7 +690,6 @@ jobs:
             "${{ needs.test-desktop.result }}" \
             "${{ needs.test-live.result }}" \
             "${{ needs.test-host.result }}" \
-            "${{ needs.test-postgres.result }}" \
             "${{ needs.smoke.result }}"; do
             if [ "$r" != "success" ] && [ "$r" != "skipped" ]; then
               echo "A required job did not succeed: $r"

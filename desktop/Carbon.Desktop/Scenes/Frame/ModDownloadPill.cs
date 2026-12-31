@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Configuration.Modding.Assets;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;

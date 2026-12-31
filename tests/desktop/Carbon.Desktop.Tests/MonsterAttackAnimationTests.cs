@@ -5,16 +5,18 @@ using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
 using System.Text.Json;
-using Carbon.Testing;
-using FluentAssertions;
-using Xunit;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Progression.Actors;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
+using Carbon.Desktop.VectorArt.Animation.Motion;
 using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Desktop.VectorArt.Compilation;
+using Carbon.Progression.Actors;
+using Carbon.Testing;
+using FluentAssertions;
+using Xunit;
 
 namespace Carbon.Desktop.Tests;
 

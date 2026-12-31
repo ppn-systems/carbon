@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.Interaction;
+using Carbon.Desktop.Abstractions.World.Exploration;
 
 namespace Carbon.Desktop.Gameplay.Interaction;
 

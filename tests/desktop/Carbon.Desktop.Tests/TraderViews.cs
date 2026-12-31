@@ -3,7 +3,7 @@
 using System;
 using System.Linq;
 using Carbon.Contracts.Items.Traders;
-using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Abstractions.World.Economy.Trading;
 
 namespace Carbon.Desktop.Tests;
 

@@ -35,6 +35,7 @@ internal static partial class HostLogRecord
         text = PortNumber().Replace(text, "Port <port>");
         text = Key().Replace(text, "PublicKey=<key>");
         text = Counts().Replace(text, "Loaded <n> config documents");
+        text = Database().Replace(text, "Database=<path>");
         return Milliseconds().Replace(text, "in <n> ms");
     }
 
@@ -55,6 +56,9 @@ internal static partial class HostLogRecord
 
     [GeneratedRegex(@"Loaded \d+ config documents")]
     private static partial Regex Counts();
+
+    [GeneratedRegex(@"Database=[^,)]+")]
+    private static partial Regex Database();
 
     [GeneratedRegex(@"in \d+ ms")]
     private static partial Regex Milliseconds();

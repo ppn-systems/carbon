@@ -1,32 +1,24 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Networking.Achievements;
-using Carbon.Desktop.Networking.Auction;
-using Carbon.Desktop.Networking.Bounties;
-using Carbon.Desktop.Networking.Chat;
-using Carbon.Desktop.Networking.Codex;
-using Carbon.Desktop.Networking.Commerce;
+using Carbon.Desktop.Networking.Activities;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Core;
-using Carbon.Desktop.Networking.Duels;
-using Carbon.Desktop.Networking.GuildWars;
-using Carbon.Desktop.Networking.Mail;
-using Carbon.Desktop.Networking.Parties;
-using Carbon.Desktop.Networking.Pets;
-using Carbon.Desktop.Networking.Player;
-using Carbon.Desktop.Networking.PlayerTrade;
-using Carbon.Desktop.Networking.Smelting;
+using Carbon.Desktop.Networking.Core.Transport;
+using Carbon.Desktop.Networking.Economy;
+using Carbon.Desktop.Networking.Economy.Crafting;
+using Carbon.Desktop.Networking.Player.Activities;
+using Carbon.Desktop.Networking.Player.Combat;
 using Carbon.Desktop.Networking.Social;
-using Carbon.Desktop.Networking.Storage;
 using Carbon.Desktop.Networking.World;
+using Carbon.Desktop.Networking.World.Lifecycle;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Structures;
 using Nalix.SDK.Transport;
-using System;
 
 namespace Carbon.Desktop.Networking.Session;
 
@@ -57,7 +49,7 @@ internal sealed class SessionServices
 
     public GuildWarSession GuildWars { get; }
 
-    public Bosses.WorldBossSession WorldBoss { get; }
+    public Activities.WorldBossSession WorldBoss { get; }
 
     public PartySession Party { get; }
 
@@ -128,7 +120,7 @@ internal sealed class SessionServices
         this.PlayerTrade = new PlayerTradeSession(outbox);
         this.Duels = new DuelSession(outbox);
         this.GuildWars = new GuildWarSession(outbox);
-        this.WorldBoss = new Bosses.WorldBossSession(core.MonsterNameKey);
+        this.WorldBoss = new Activities.WorldBossSession(core.MonsterNameKey);
         this.Party = new PartySession(outbox);
         this.Pets = new PetSession(outbox);
         this.Smelting = new FurnaceSession(outbox, ActAtTile, core.WorldTime);

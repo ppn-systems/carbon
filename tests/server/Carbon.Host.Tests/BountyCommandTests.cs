@@ -4,13 +4,13 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World.Commerce;
-using Carbon.Application.World.Rift;
+using Carbon.Abstractions.World.Commerce.Trading;
+using Carbon.Application.World.Rift.Rewards;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Common;
+using Carbon.Economy.Bounties;
 using FluentAssertions;
 using Xunit;
-using Carbon.Economy.Bounties;
 
 namespace Carbon.Host.Tests;
 
@@ -21,6 +21,7 @@ public sealed class BountyCommandTests
     public async Task DeadPlayer_CanNeitherAcceptNorAbandonNorClaim()
     {
         (BountyBoardFixture board, _) = await CompletedAsync().ConfigureAwait(true);
+        using BountyBoardFixture boardScope = board;
         board.Die();
         long gold = board.Hero.Wallet.Gold;
 
@@ -39,6 +40,7 @@ public sealed class BountyCommandTests
     public async Task Claim_WaitingForTheTickInWhichTheHeroIsDead_IsRefused()
     {
         (BountyBoardFixture board, _) = await CompletedAsync().ConfigureAwait(true);
+        using BountyBoardFixture boardScope = board;
 
         Task<WorldBountyOutcome> claim = board.Send(WorldAsks.Bounty.Claim);
         claim.IsCompleted.Should().BeFalse("it waits for the tick");
@@ -52,6 +54,7 @@ public sealed class BountyCommandTests
     public async Task TwoClaimsOfOneContract_InOneTick_PayOnce()
     {
         (BountyBoardFixture board, BountyContractTemplate contract) = await CompletedAsync().ConfigureAwait(true);
+        using BountyBoardFixture boardScope = board;
 
         Task<WorldBountyOutcome> first = board.Send(WorldAsks.Bounty.Claim);
         Task<WorldBountyOutcome> second = board.Send(WorldAsks.Bounty.Claim);

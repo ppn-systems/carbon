@@ -2,10 +2,12 @@
 
 using System.Collections.Generic;
 using Carbon.Contracts.Items.Forge;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Rendering.Effects.Forge;
+using Carbon.Desktop.Rendering.Effects.Forge.Sculpting;
 using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Tests;

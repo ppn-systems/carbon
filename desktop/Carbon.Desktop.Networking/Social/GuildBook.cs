@@ -4,7 +4,7 @@ using System;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Guilds.S2C;
 using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Networking.Core;
+using Carbon.Desktop.Networking.Core.Entities;
 
 namespace Carbon.Desktop.Networking.Social;
 

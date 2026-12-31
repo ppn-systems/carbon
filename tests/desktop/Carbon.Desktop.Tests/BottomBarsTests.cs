@@ -1,26 +1,29 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.ItemCells;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Notices;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.Configuration.Input;
+using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Character;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Hud.Character.Skills;
 using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Chat.Messages;
 using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Hud.Common.Frames;
+using Carbon.Desktop.Hud.Common.Labels;
 using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.Vitals;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Hud.Status.Vitals;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Progression.Skills;

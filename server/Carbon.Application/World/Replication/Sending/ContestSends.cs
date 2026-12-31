@@ -1,8 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.World.Sinks;
-using Carbon.Abstractions.World.Snapshots;
-using Carbon.Application.World.Replication.Messages;
+using Carbon.Abstractions.World.Snapshots.Combat;
+using Carbon.Application.World.Replication.Messages.Combat;
+using Carbon.Application.World.Replication.Messages.Player;
+using Carbon.Application.World.Replication.Messages.Scene;
 
 namespace Carbon.Application.World.Replication.Sending;
 

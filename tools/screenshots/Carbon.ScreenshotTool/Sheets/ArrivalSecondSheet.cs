@@ -2,15 +2,19 @@
 
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Contracts.Adventures.Rifts;
+using Carbon.Contracts.Common.Worlds;
+using Carbon.Contracts.Maps.Environment;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Camera;
-using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.Common.Mines;
 using Carbon.Desktop.Rendering.Composition;
-using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Desktop.Rendering.World.Structures.Lighting;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.Rendering.World.Underground;
+using Carbon.Desktop.Rendering.World.Underground.Motherlode;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
@@ -19,9 +23,6 @@ using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Rift;
 using Carbon.Maps.Streaming;
-using Carbon.Contracts.Adventures.Rifts;
-using Carbon.Contracts.Common.Worlds;
-using Carbon.Contracts.Maps.Environment;
 
 namespace Carbon.ScreenshotTool.Sheets;
 

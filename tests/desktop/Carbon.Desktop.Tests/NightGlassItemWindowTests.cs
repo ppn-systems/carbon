@@ -1,30 +1,31 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Ui.Controls;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Hud.Common.Frames;
+using Carbon.Desktop.Hud.Composition;
+using Carbon.Desktop.Hud.Crafting.Forge;
+using Carbon.Desktop.Hud.Economy.PlayerTrade;
+using Carbon.Desktop.Hud.Economy.Repair;
+using Carbon.Desktop.Hud.Economy.Smelting;
+using Carbon.Desktop.Hud.Economy.Storage;
+using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.Ui.Controls.Layout;
+using Carbon.Desktop.Ui.Skin.Elements;
+using Carbon.Desktop.Ui.Skin.Panels;
+using Carbon.Desktop.VectorArt;
+using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Items.Containers;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
-using Carbon.Desktop.Hud.Crafting;
-using Carbon.Desktop.Hud.PlayerTrade;
-using Carbon.Desktop.Hud.Repair;
-using Carbon.Desktop.Hud.Smelting;
-using Carbon.Desktop.Hud.Storage;
-using Carbon.Desktop.Ui.Skin;
-using Carbon.Desktop.VectorArt;
-using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.OpenGL.Abstractions;
 
 namespace Carbon.Desktop.Tests;
 
@@ -189,7 +190,7 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
     [Fact]
     public void TradeWindow_DrawsStringsWithAWidthAndPaletteColoursOnly()
     {
-        string folder = Path.Combine(DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory), "desktop", "Carbon.Desktop.Hud", "Trade");
+        string folder = Path.Combine(DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory), "desktop", "Carbon.Desktop.Hud", "Economy", "Trade");
 
         foreach (string file in Directory.GetFiles(folder, "*.cs"))
         {

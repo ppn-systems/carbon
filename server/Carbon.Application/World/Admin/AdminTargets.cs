@@ -4,7 +4,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Application.World.Players;
-using Carbon.Application.World.War;
+using Carbon.Application.World.War.Arena;
 using Carbon.Contracts.Common;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;

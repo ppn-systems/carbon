@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
+using Carbon.Desktop.Hud.Minimap.WorldMap.Painters;
 using Carbon.Maps.Data;
 using FluentAssertions;
 using Xunit;

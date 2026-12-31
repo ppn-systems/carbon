@@ -3,7 +3,7 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Session;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Activities;
 using Carbon.Combat.War;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.GuildWars.C2S;

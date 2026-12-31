@@ -2,6 +2,7 @@
 
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.World.Commerce.Trading;
 
 namespace Carbon.Abstractions.World.Commerce;
 

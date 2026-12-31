@@ -3,9 +3,8 @@
 using System;
 using System.IO;
 using System.Numerics;
-using Silk.NET.OpenGL;
 using Carbon.Desktop.Rendering.Capture;
-using Carbon.Desktop.Rendering.Effects;
+using Carbon.Desktop.Rendering.Effects.Sheets;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
@@ -15,6 +14,7 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Items.Catalog;
+using Silk.NET.OpenGL;
 
 namespace Carbon.ScreenshotTool.Sheets;
 

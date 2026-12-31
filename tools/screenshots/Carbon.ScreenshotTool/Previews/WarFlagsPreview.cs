@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Social.GuildWars;
 using Carbon.Contracts.Social.GuildWars.S2C;
-using Carbon.Desktop.Networking.GuildWars;
+using Carbon.Desktop.Networking.Social;
 
 namespace Carbon.ScreenshotTool.Previews;
 

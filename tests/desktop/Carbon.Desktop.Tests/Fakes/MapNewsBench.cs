@@ -2,8 +2,10 @@
 
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Networking.Core;
-using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Player.Inventory;
 using Carbon.Desktop.Networking.World;
+using Carbon.Desktop.Networking.World.Building;
+using Carbon.Desktop.Networking.World.Chunks;
 using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
 

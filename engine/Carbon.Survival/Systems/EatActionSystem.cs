@@ -3,6 +3,7 @@
 using System;
 using Carbon.Contracts.Common;
 using Carbon.Primitives.Random;
+using Carbon.Primitives.Time;
 using Carbon.Simulation.Clock;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Systems;
@@ -11,7 +12,6 @@ using Carbon.Survival.Components;
 using Carbon.Survival.Config;
 using Carbon.Survival.Events;
 using Carbon.Survival.Food;
-using Carbon.Primitives.Time;
 
 namespace Carbon.Survival.Systems;
 

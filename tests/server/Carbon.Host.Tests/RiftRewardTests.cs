@@ -5,10 +5,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence.Progression;
+using Carbon.Abstractions.World.Snapshots.Combat;
 using Carbon.Application.World.Players;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World.Snapshots;
-using Carbon.Application.World;
 using Carbon.Application.World.Rift;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Items.Containers;
@@ -195,22 +194,6 @@ public sealed class RiftRewardTests
     }
 
     [Fact]
-    public async Task Letter_WaitsUntilTheProgressIsStored()
-    {
-        FailingStore store = new() { Fail = true };
-        using RiftWorldFixture f = new(store);
-        Post post = Attach(f);
-        Hero[] party = f.Party("An", "Binh");
-        await WinWithOneAwayAsync(f, party);
-        post.Letters.Should().BeEmpty("the tier that earned it is not stored");
-
-        store.Fail = false;
-        Save(f.Rift);
-
-        post.Letters.Should().ContainSingle();
-    }
-
-    [Fact]
     public async Task FirstClear_RaisesTheRiftTierAchievement()
     {
         using RiftWorldFixture f = new();
@@ -291,8 +274,6 @@ public sealed class RiftRewardTests
     private static int Count(RiftWorldFixture f, Hero hero, uint item) =>
         f.State(hero).Inventory.Slots.ToArray().Where(s => s.ItemId == item).Sum(s => s.Quantity);
 
-    private static void Save(AuthoritativeWorld world) => WorldProbe.SaveRiftProgressAsync(world).GetAwaiter().GetResult();
-
     private sealed class Post : ISystemMail
     {
         public List<(Guid Id, ItemSlot[] Items)> Letters { get; } = [];
@@ -302,17 +283,5 @@ public sealed class RiftRewardTests
             this.Letters.Add((characterId, items));
             return Task.CompletedTask;
         }
-    }
-
-    private sealed class FailingStore : IRiftStore
-    {
-        private readonly InMemoryRiftStore _inner = new();
-
-        public bool Fail { get; set; }
-
-        public Task<RiftProgressRecord> LoadAsync(Guid characterId, CancellationToken ct = default) => _inner.LoadAsync(characterId, ct);
-
-        public Task SaveAsync(Guid characterId, RiftProgressRecord progress, CancellationToken ct = default) =>
-            this.Fail ? Task.FromException(new InvalidOperationException("the database is down")) : _inner.SaveAsync(characterId, progress, ct);
     }
 }

@@ -2,9 +2,11 @@
 
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Guilds;
+using Carbon.Application.Social.Guilds;
 using Carbon.Application.Social.Membership;
-using Carbon.Application.World.Core;
+using Carbon.Application.Social.State;
+using Carbon.Application.World.Core.Text;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Social.Guilds;

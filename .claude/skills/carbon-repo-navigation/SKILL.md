@@ -33,6 +33,6 @@ description: >-
 
 ## Persistence
 
-- SQLite and PostgreSQL change together, with every store, decorator and double.
-- There are no migrations (ADR-119). Change the text in `Persistence/Schema/SchemaText`, raise `DatabaseSchema.Version` and update `tests/server/Carbon.Host.Tests/Schema/*.txt`.
-- Do not write code that reads an old format. A database of another version stops the server and is not changed.
+- All persistence lives in `server/Carbon.Application/Data/` (`CarbonDatabase`, `Data/Tables/<Domain>/<Entity>.cs`, `Data/Stores/<Domain>/<Entity>Store.cs`).
+- There are no migrations (ADR-119). Raise `DatabaseGuard.Version` when changing `[Table]` schemas.
+- Do not write code that reads an old format. A directory of another version stops the server and is not changed.

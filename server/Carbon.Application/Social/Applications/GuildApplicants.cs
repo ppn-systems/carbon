@@ -2,8 +2,11 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.Social.Guilds;
+using Carbon.Application.Data.Stores.Identity;
+using Carbon.Application.Social.Guilds;
+using Carbon.Application.Social.State;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Application.Social.Applications;
@@ -14,7 +17,7 @@ internal sealed partial class GuildApplicants(
     GuildSeats seats,
     GuildApplicationBook applications,
     ShownCharacters shown,
-    ICharacterStore? characters)
+    CharacterStore? characters)
 {
     /// <summary>Gets who applied under that name to the guild of the sender.</summary>
     public Guid? FindId(ulong connectionId, string applicantName)

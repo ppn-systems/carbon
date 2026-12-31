@@ -3,8 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Carbon.Abstractions.Persistence;
-using Carbon.Infrastructure.Configuration;
 using FluentAssertions;
 using Nalix.Codec.Options;
 using Nalix.Environment.Configuration;
@@ -19,40 +17,20 @@ namespace Carbon.Host.Tests;
 /// <summary>How the host reads its database, runtime, and Nalix INI settings (audit SEC-4, ADR-026).</summary>
 public sealed class HostRuntimeOptionsTests
 {
-    [Theory]
-    [InlineData(null)]
-    [InlineData("")]
-    [InlineData("   ")]
-    public void FromEnvironment_PostgresWithoutAConnectionString_FailsFastNamingTheVariable(string? connection)
-    {
-        // There are no built-in Postgres credentials: the boot fails with a message that says what to set.
-        Func<string, string?> env = connection is null
-            ? Env(("CARBON_DB_PROVIDER", "postgres"))
-            : Env(("CARBON_DB_PROVIDER", "postgres"), ("CARBON_DB_CONNECTION", connection));
-
-        Action read = () => Read(env);
-
-        read.Should().Throw<InvalidOperationException>().WithMessage("*CARBON_DB_CONNECTION*no default*")
-            .Which.Message.Should().NotContain("Password");
-    }
-
     [Fact]
-    public void FromEnvironment_PostgresWithAConnectionString_UsesIt()
-    {
-        const string connection = "Host=db;Port=5432;Database=carbon;Username=svc;Password=from-the-secret-store";
-        ServerLaunch launch = Read(Env(("CARBON_DB_PROVIDER", "postgres"), ("CARBON_DB_CONNECTION", connection)));
-
-        launch.Database.Provider.Should().Be(DatabaseProvider.Postgres);
-        launch.Database.ConnectionString.Should().Be(connection);
-    }
-
-    [Fact]
-    public void FromEnvironment_NoProvider_UsesTheLocalSqliteFile()
+    public void FromEnvironment_NoDirectory_UsesDefaultCarbonDb()
     {
         ServerLaunch launch = Read(Env());
 
-        launch.Database.Provider.Should().Be(DatabaseProvider.Sqlite);
-        launch.Database.ConnectionString.Should().Be("Data Source=carbon_world.db");
+        launch.Database.Directory.Should().Be("carbon_db");
+    }
+
+    [Fact]
+    public void FromEnvironment_WithDirectory_UsesIt()
+    {
+        ServerLaunch launch = Read(Env(("CARBON_DB_DIR", " /var/lib/carbon/db ")));
+
+        launch.Database.Directory.Should().Be("/var/lib/carbon/db");
     }
 
     [Theory]
@@ -115,28 +93,6 @@ public sealed class HostRuntimeOptionsTests
         read.Should().NotThrow();
     }
 
-    [Theory]
-    [InlineData("mysql")]
-    [InlineData("secret-provider")]
-    [InlineData("banana")]
-    public void FromEnvironment_InvalidDbProvider_FailsFastWithoutEchoingValue(string invalidProvider)
-    {
-        Action read = () => Read(Env(("CARBON_DB_PROVIDER", invalidProvider)));
-
-        read.Should().Throw<InvalidOperationException>()
-            .WithMessage("*CARBON_DB_PROVIDER*")
-            .Which.Message.Should().NotContain(invalidProvider);
-    }
-
-    [Fact]
-    public void FromEnvironment_SqliteProviderCaseInsensitive_UsesSqlite()
-    {
-        ServerLaunch launch = Read(Env(("CARBON_DB_PROVIDER", " Sqlite ")));
-
-        launch.Database.Provider.Should().Be(DatabaseProvider.Sqlite);
-        launch.Database.ConnectionString.Should().Be("Data Source=carbon_world.db");
-    }
-
     [Fact]
     public void FromIni_ReadsAllRuntimeFieldsAndSkipsIgnoredSecrets()
     {
@@ -146,13 +102,12 @@ public sealed class HostRuntimeOptionsTests
         {
             // TileSize and Frequency are no settings any more (ADR-175 D1): a file that still has them is read as before.
             string iniPath = Path.Combine(tempDir, "runtime.ini");
-            const string pgConn = "Host=pg;Port=5432;Database=carbon;Username=svc;Password=test";
+            const string dbDir = "/var/lib/carbon/db";
             File.WriteAllText(
                 iniPath,
                 $"""
                 [HostRuntime]
-                Provider = Postgres
-                ConnectionString = {pgConn}
+                DatabaseDirectory = {dbDir}
                 WorldSeed = 9876543210
                 TileSize = 16
                 Frequency = 0.0015
@@ -166,8 +121,7 @@ public sealed class HostRuntimeOptionsTests
             using IniConfig ini = new(iniPath);
             ServerLaunch launch = Read(ini);
 
-            launch.Database.Provider.Should().Be(DatabaseProvider.Postgres);
-            launch.Database.ConnectionString.Should().Be(pgConn);
+            launch.Database.Directory.Should().Be(dbDir);
             launch.WorldSeed.Should().Be(9876543210UL);
             launch.Listeners.UdpPort.Should().Be(60008);
             launch.Listeners.WebSocketEnabled.Should().BeFalse();
@@ -270,15 +224,13 @@ public sealed class HostRuntimeOptionsTests
                 iniPath,
                 """
                 [HostRuntime]
-                Provider = Sqlite
-                ConnectionString = Data Source=carbon_world.db
+                Directory = /srv/ini-db
                 """);
 
             using IniConfig ini = new(iniPath);
-            Action read = () => Read(ini, Env(("CARBON_DB_PROVIDER", "postgres")));
+            ServerLaunch launch = Read(ini, Env(("CARBON_DB_DIR", "/srv/env-db")));
 
-            read.Should().Throw<InvalidOperationException>()
-                .WithMessage("*CARBON_DB_CONNECTION*no default*");
+            launch.Database.Directory.Should().Be("/srv/env-db");
         }
         finally
         {

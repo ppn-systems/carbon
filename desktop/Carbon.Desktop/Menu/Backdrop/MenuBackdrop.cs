@@ -1,10 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Rendering.Cells;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Identity.Characters;
+using Carbon.Desktop.Menu.Backdrop.Camp;
+using Carbon.Desktop.Rendering.Cells;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Graphics.OpenGL.Abstractions;

@@ -1,9 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Abstractions.Persistence;
-using Carbon.Application.World.Core;
+using Carbon.Abstractions.Persistence.Progression;
+using Carbon.Application.World.Core.Combat;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Activities;
+using Carbon.Application.World.Players.Ports;
 using Carbon.Contracts.Adventures.Codex;
 using Carbon.Creatures;
 using Carbon.Items.Containers;

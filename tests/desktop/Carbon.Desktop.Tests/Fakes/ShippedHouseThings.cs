@@ -3,6 +3,7 @@
 using System.Collections.Generic;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Compilation;
+using Carbon.Desktop.VectorArt.Compiled;
 
 namespace Carbon.Desktop.Tests.Fakes;
 

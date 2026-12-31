@@ -2,14 +2,15 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Social;
+using Carbon.Application.Data.Stores.Social;
 using Carbon.Application.Persistence;
+using Carbon.Application.Social.State;
 using Carbon.Contracts.Social.Notices;
 
 namespace Carbon.Application.Social.Vault;
 
 /// <summary>Refuses a change that would end a guild while its vault holds anything (ADR-085).</summary>
-internal sealed class VaultLeftBehind(SocialState state, IGuildVaultStore store)
+internal sealed class VaultLeftBehind(SocialState state, GuildVaultStore store)
 {
     public async ValueTask<bool> AllowsEmptyingAsync(ulong connectionId, Guid guildId)
     {

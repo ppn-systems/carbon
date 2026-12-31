@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Text.Json.Nodes;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using Carbon.Abstractions.Persistence;
+using System.Text.Json.Nodes;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Attacks;
@@ -30,9 +30,9 @@ using Carbon.Maps.Streaming;
 using Carbon.Progression.Skills;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 

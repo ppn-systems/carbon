@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Common.Sidecar;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Desktop.Abstractions.Discovery;
-using Carbon.Desktop.Networking.Discovery;
+using Carbon.Desktop.Networking.Singleplayer.Discovery;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

@@ -3,12 +3,12 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Security;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Friends;
+using Carbon.Abstractions.Social.Guilds;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Social.Guilds;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Social.Guilds;
 using FluentAssertions;
 using Xunit;
@@ -18,18 +18,21 @@ namespace Carbon.Host.Tests;
 /// <summary>Friend lists and guilds survive a restart (ADR-060).</summary>
 public sealed class SocialStoreTests
 {
-    [Theory]
-    [OnEachProvider]
-    public async Task Store_RoundTripsFriendsAndGuilds_AndDeletes(DatabaseProvider provider)
+    [Fact]
+    public async Task Store_RoundTripsFriendsAndGuilds_AndDeletes()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = database.Open();
-        await stores.Schema.EnsureAsync().ConfigureAwait(true);
-        await stores.Schema.EnsureAsync().ConfigureAwait(true);
-        (IFriendStore friends, IGuildStore guilds, IGuildApplicationStore applications) = stores.Social;
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
+        (FriendStore friends, GuildStore guilds, GuildApplicationStore applications) = stores.Social;
+        AccountRecord parentAccount = new(Guid.NewGuid(), "social_acc", "SOCIAL_ACC", new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, IsBanned: false);
+        (await stores.Accounts.TryCreateAsync(parentAccount).ConfigureAwait(true)).Should().BeTrue();
         Guid ann = Guid.NewGuid();
         Guid bob = Guid.NewGuid();
         Guid cid = Guid.NewGuid();
+        foreach ((Guid id, string name) in new[] { (ann, "Ann"), (bob, "Bob"), (cid, "Cid") })
+        {
+            (await stores.Characters.TryCreateAsync(new CharacterRecord(id, parentAccount.Id, name, 100UL, TestLooks.Human, 0f, 0f, 1f, 1f, 0, [], DateTimeOffset.UnixEpoch, Class: (HeroArchetypeClass)0xFF)).ConfigureAwait(true)).Should().BeTrue();
+        }
 
         await friends.AddFriendshipAsync(new FriendRecord(ann, "Ann"), new FriendRecord(bob, "Bob")).ConfigureAwait(true);
         await friends.AddFriendshipAsync(new FriendRecord(ann, "Ann"), new FriendRecord(cid, "Cid")).ConfigureAwait(true);

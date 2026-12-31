@@ -4,8 +4,9 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Hud.Crafting;
-using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.Crafting.Forge;
+using Carbon.Desktop.Hud.Crafting.Gems;
+using Carbon.Desktop.Hud.Windows.Stations;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;
 

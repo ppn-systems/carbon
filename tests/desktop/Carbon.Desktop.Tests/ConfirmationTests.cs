@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Gameplay.Input;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Items.Traders;
@@ -8,15 +7,16 @@ using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Abstractions.World.Trading;
-using Carbon.Desktop.Abstractions.World.Treasure;
+using Carbon.Desktop.Abstractions.World.Activities;
+using Carbon.Desktop.Abstractions.World.Economy.Trading;
+using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Treasure;
-using Carbon.Desktop.Hud.Auction;
+using Carbon.Desktop.Hud.Activities.Treasure;
 using Carbon.Desktop.Hud.Composition;
+using Carbon.Desktop.Hud.Economy.Auction;
+using Carbon.Desktop.Hud.Economy.Storage;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Mail;
-using Carbon.Desktop.Hud.Storage;
-using Carbon.Desktop.Hud.Treasure;
+using Carbon.Desktop.Hud.Social.Mail;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;

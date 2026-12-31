@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;

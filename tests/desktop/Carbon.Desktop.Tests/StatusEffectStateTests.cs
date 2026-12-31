@@ -3,8 +3,8 @@
 using System.IO;
 using System.Text;
 using Carbon.Combat.Statuses.Config;
-using Carbon.Configuration.Catalog;
 using Carbon.Configuration;
+using Carbon.Configuration.Catalog;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Testing;

@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Abstractions.Configuration;
-using Carbon.Creatures;
 using Carbon.AI.Threat;
 using Carbon.Combat.Stats;
+using Carbon.Creatures;
 using Carbon.Creatures.Components;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;

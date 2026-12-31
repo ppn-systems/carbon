@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;

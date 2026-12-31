@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Events;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Views;
 
 namespace Carbon.Desktop.Rendering.Feedback;
 

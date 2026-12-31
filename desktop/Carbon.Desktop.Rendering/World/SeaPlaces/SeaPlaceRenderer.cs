@@ -4,14 +4,15 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Cells;
 using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.Rendering.World.Frame;
-using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Hydrology;
@@ -28,7 +29,6 @@ internal sealed class SeaPlaceRenderer(IVectorArtLibrary? art)
 {
     private const int Bubbles = 14;
     private const int PlainBubbles = 5;
-
 
     // What the things below take their colour toward, seen from above.
     private static readonly ColorRgba s_deep = new(0x0A, 0x18, 0x2C);

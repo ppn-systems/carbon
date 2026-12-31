@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World.Farming;
+using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Graphics.Batching.Common;

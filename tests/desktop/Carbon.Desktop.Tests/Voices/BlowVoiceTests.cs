@@ -3,6 +3,8 @@
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Audio;
+using Carbon.Desktop.Audio.Voices.Combat;
+using Carbon.Desktop.Audio.Voices.World;
 using Carbon.Maps.Biomes;
 using FluentAssertions;
 using Xunit;

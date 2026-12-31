@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Economy.Config;
+using Carbon.Economy.Loot;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
@@ -12,7 +13,6 @@ using Carbon.Maps.Hydrology;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Economy.Loot;
 
 namespace Carbon.Host.Tests;
 

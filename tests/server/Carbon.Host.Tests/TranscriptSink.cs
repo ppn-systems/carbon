@@ -1,14 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Contracts.Items.Storage;
 using System.Collections;
 using System.Globalization;
 using System.Reflection;
 using System.Text;
-using Carbon.Abstractions.World;
-using Carbon.Abstractions.World.Commerce;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Commerce.Trading;
+using Carbon.Abstractions.World.Snapshots.Combat;
+using Carbon.Abstractions.World.Snapshots.Entities;
+using Carbon.Abstractions.World.Snapshots.Environment;
+using Carbon.Abstractions.World.Snapshots.Player;
+using Carbon.Abstractions.World.Travel;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Common;
@@ -16,6 +18,7 @@ using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Items.Inventory;
+using Carbon.Contracts.Items.Storage;
 using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Shrines;
 using Carbon.Contracts.Social.Chat;
@@ -130,7 +133,7 @@ internal sealed class TranscriptSink : TestSinks
     public override void SendTowerChangedEvent(ulong connectionId, in TowerStatusSnapshot status) =>
         this.Record(nameof(SendTowerChangedEvent), connectionId, status);
 
-    public override void SendWorldBossChangedEvent(ulong connectionId, in Carbon.Abstractions.World.Snapshots.WorldBossStatusSnapshot status) =>
+    public override void SendWorldBossChangedEvent(ulong connectionId, in Carbon.Abstractions.World.Snapshots.Combat.WorldBossStatusSnapshot status) =>
         this.Record(nameof(SendWorldBossChangedEvent), connectionId, status);
 
     public override void SendLightningWarningEvent(ulong connectionId, float x, float y, ulong strikeTick) =>
@@ -157,7 +160,7 @@ internal sealed class TranscriptSink : TestSinks
     public override void SendPlayerTradeInvitedEvent(ulong connectionId, in PlayerTradeInviteSnapshot invite) =>
         this.Record(nameof(SendPlayerTradeInvitedEvent), connectionId, invite);
 
-    public override void SendPetsChangedEvent(ulong connectionId, in Carbon.Abstractions.World.Snapshots.PetStatusSnapshot status)
+    public override void SendPetsChangedEvent(ulong connectionId, in Carbon.Abstractions.World.Snapshots.Entities.PetStatusSnapshot status)
     {
         this.Record(nameof(SendPetsChangedEvent), connectionId, status);
 

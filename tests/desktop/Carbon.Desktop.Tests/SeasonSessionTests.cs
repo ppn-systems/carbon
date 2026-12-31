@@ -2,8 +2,8 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World.Seasons;
-using Carbon.Desktop.Networking.Commerce;
+using Carbon.Desktop.Abstractions.World.Activities;
+using Carbon.Desktop.Networking.Activities;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

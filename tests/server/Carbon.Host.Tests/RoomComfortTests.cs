@@ -5,20 +5,16 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Security;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Player;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Maps.Building.Structures;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -34,21 +30,20 @@ public sealed class RoomComfortTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-comfort-test-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
-            SqlCharacterStore characters = new(new SqliteDatabase(factory));
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
+            CharacterStore characters = factory.Characters;
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
+                ChunkDeltaStore = factory.ChunkDeltas,
                 CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
+                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
                 Economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!),
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
             Guid accountId = Guid.NewGuid();
-            (await new SqlAccountStore(new SqliteDatabase(factory)).TryCreateAsync(new AccountRecord(accountId, "comfy", "COMFY", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false)).ConfigureAwait(true)).Should().BeTrue();
+            (await factory.Accounts.TryCreateAsync(new AccountRecord(accountId, "comfy", "COMFY", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false)).ConfigureAwait(true)).Should().BeTrue();
             CharacterRecord record = new(
                 Guid.NewGuid(), accountId, "Comfy", 1, default,
                 world.DefaultSpawnWorldPosition.X, world.DefaultSpawnWorldPosition.Y,
@@ -112,7 +107,6 @@ public sealed class RoomComfortTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);

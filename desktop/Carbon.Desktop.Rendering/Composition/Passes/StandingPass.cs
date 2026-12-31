@@ -3,11 +3,12 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Rendering.Common;
+using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Desktop.Rendering.World.Props;
-using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Desktop.Rendering.World.Structures.Lighting;
 using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Rendering.Composition.Passes;

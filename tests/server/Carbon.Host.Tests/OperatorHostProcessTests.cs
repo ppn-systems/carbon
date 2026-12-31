@@ -10,7 +10,6 @@ using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Carbon.Host.Lifecycle;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 
 namespace Carbon.Host.Tests;
 
@@ -42,10 +41,10 @@ public sealed partial class OperatorHostProcessTests
                 host.Lines.First(line => UtcStamp().IsMatch(line)).Split(' ')[0],
                 CultureInfo.InvariantCulture);
             started.Should().BeCloseTo(DateTimeOffset.UtcNow, TimeSpan.FromMinutes(10));
-            string copy = Directory.GetFiles(Path.Combine(directory.FullName, "backups")).Should().ContainSingle().Subject;
+            string copy = Directory.GetFiles(Path.Combine(database, "backups")).Should().ContainSingle().Subject;
 
-            string restored = Path.Combine(Directory.CreateDirectory(Path.Combine(directory.FullName, "restored")).FullName, "carbon.db");
-            File.Copy(copy, restored);
+            string restored = Directory.CreateDirectory(Path.Combine(directory.FullName, "restored")).FullName;
+            File.Copy(copy, Path.Combine(restored, "snap_00000000000000000001.dat"));
             using HostProcess verify = new(directory.FullName, restored, new Dictionary<string, string>(StringComparer.Ordinal), "--verify-boot");
             await verify.WaitForExitAsync().ConfigureAwait(true);
 
@@ -54,7 +53,6 @@ public sealed partial class OperatorHostProcessTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             directory.Delete(recursive: true);
         }
     }
@@ -77,7 +75,6 @@ public sealed partial class OperatorHostProcessTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             directory.Delete(recursive: true);
         }
     }
@@ -103,7 +100,6 @@ public sealed partial class OperatorHostProcessTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             directory.Delete(recursive: true);
         }
     }
@@ -115,7 +111,7 @@ public sealed partial class OperatorHostProcessTests
         try
         {
             string database = Path.Combine(directory.FullName, "carbon.db");
-            using FileStream otherGame = new(database + WorldLock.FileSuffix, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            using FileStream otherGame = new(Path.Combine(directory.FullName, WorldLock.FileName), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
             using HostProcess host = new(
                 directory.FullName,
                 database,
@@ -135,7 +131,6 @@ public sealed partial class OperatorHostProcessTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             directory.Delete(recursive: true);
         }
     }

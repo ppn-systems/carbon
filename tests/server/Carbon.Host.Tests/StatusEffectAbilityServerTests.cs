@@ -5,9 +5,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Carbon.Abstractions.Configuration;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.World;
-using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Spatial;
 using Carbon.Combat.Statuses;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Creatures;
@@ -16,9 +16,9 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Hydrology;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 

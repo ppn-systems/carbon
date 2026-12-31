@@ -2,8 +2,6 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Infrastructure.Persistence;
-using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.Chat;
 using FluentAssertions;
 using Xunit;
@@ -13,15 +11,12 @@ namespace Carbon.Host.Tests;
 /// <summary>Chat block lists and mutes survive a restart (ADR-058).</summary>
 public sealed class ChatModerationStoreTests
 {
-    [Theory]
-    [OnEachProvider]
-    public async Task Store_SavesAndReloadsBlocksAndMute_AndReplacesTheRow(DatabaseProvider provider)
+    [Fact]
+    public async Task Store_SavesAndReloadsBlocksAndMute_AndReplacesTheRow()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = database.Open();
-        await stores.Schema.EnsureAsync().ConfigureAwait(true);
-        await stores.Schema.EnsureAsync().ConfigureAwait(true);
-        IChatModerationStore store = stores.ChatModeration;
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
+        ChatModerationStore store = stores.ChatModeration;
         Guid characterId = Guid.NewGuid();
         DateTimeOffset mutedUntil = DateTimeOffset.FromUnixTimeMilliseconds(1_900_000_000_000);
 

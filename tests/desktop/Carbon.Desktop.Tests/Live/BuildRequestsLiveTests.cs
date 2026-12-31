@@ -13,7 +13,7 @@ using Carbon.Contracts.Adventures.WorldBosses.S2C;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Building.C2S;
 using Carbon.Contracts.Maps.Chunks.C2S;
-using Carbon.Desktop.Networking.Bosses;
+using Carbon.Desktop.Networking.Activities;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Structures;

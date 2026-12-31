@@ -3,6 +3,7 @@
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Gear;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Steps;
 using Carbon.Application.World.Stamina;
 using Carbon.Contracts.Common;
 using Carbon.Items.Containers;

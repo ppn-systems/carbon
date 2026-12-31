@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Identity.Profiles;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
@@ -24,8 +25,8 @@ using Carbon.Graphics.Scenes.Transitions;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Testing;
-using Nalix.Abstractions.Primitives;
 using NSubstitute;
+using Nalix.Abstractions.Primitives;
 using Silk.NET.Input;
 using Xunit;
 

@@ -5,8 +5,8 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
-using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World.Admin;
+using Carbon.Application.Data.Stores.Identity;
 using Carbon.Contracts.Social.Commands;
 
 namespace Carbon.Application.Commands.Moderation;
@@ -16,8 +16,8 @@ namespace Carbon.Application.Commands.Moderation;
 /// server, then the remembered sign-ins. Each step runs even when another fails (ADR-137).
 /// </summary>
 internal sealed class AccountBan(
-    IAccountStore accounts,
-    IRememberTokenStore rememberTokens,
+    AccountStore accounts,
+    RememberTokenStore rememberTokens,
     IWorldAdminService world,
     IConnectionDisconnectPort? disconnectPort)
 {

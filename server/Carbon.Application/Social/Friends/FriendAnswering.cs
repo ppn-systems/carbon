@@ -2,7 +2,8 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Friends;
+using Carbon.Application.Social.State;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Progression.Achievements;
 using Carbon.Social.Friends;

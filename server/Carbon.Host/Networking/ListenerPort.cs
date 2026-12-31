@@ -14,22 +14,30 @@ internal sealed record ListenerPort(SocketType Type, ushort Port, string Setting
     /// </summary>
     public bool IsTaken()
     {
-        bool dual = Socket.OSSupportsIPv6;
-        using Socket socket = new(
-            dual ? AddressFamily.InterNetworkV6 : AddressFamily.InterNetwork,
-            this.Type,
-            this.Type == SocketType.Stream ? ProtocolType.Tcp : ProtocolType.Udp);
-        if (dual)
+        if (IsEndpointTaken(new IPEndPoint(IPAddress.Any, this.Port), this.Type, dualMode: false))
+        {
+            return true;
+        }
+
+        return Socket.OSSupportsIPv6 && IsEndpointTaken(new IPEndPoint(IPAddress.IPv6Any, this.Port), this.Type, dualMode: true);
+    }
+
+    private static bool IsEndpointTaken(IPEndPoint endpoint, SocketType type, bool dualMode)
+    {
+        using Socket socket = new(endpoint.AddressFamily, type, type == SocketType.Stream ? ProtocolType.Tcp : ProtocolType.Udp);
+        socket.ExclusiveAddressUse = true;
+
+        if (dualMode)
         {
             socket.DualMode = true;
         }
 
         try
         {
-            socket.Bind(new IPEndPoint(dual ? IPAddress.IPv6Any : IPAddress.Any, this.Port));
+            socket.Bind(endpoint);
             return false;
         }
-        catch (SocketException refused) when (refused.SocketErrorCode == SocketError.AddressAlreadyInUse)
+        catch (SocketException refused) when (refused.SocketErrorCode == SocketError.AddressAlreadyInUse || refused.SocketErrorCode == SocketError.AccessDenied)
         {
             return true;
         }

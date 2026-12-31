@@ -1,0 +1,28 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using Carbon.Application.World.Core.Time;
+using Carbon.Application.World.Players.Ports;
+
+namespace Carbon.Application.World.Players.Joining;
+
+/// <summary>What went on while the character was away: training, the game mode and the cooldowns. Under the world lock.</summary>
+internal sealed class PlayerRestore(
+    ISkillCatchUp training,
+    IModeEntry creative,
+    AbilityCooldowns cooldowns,
+    CooldownLedger cooldownLedger,
+    TimeProvider time,
+    ushort tickRate)
+{
+    /// <summary>Catches the player up.</summary>
+    /// <returns>Whether a skill training finished in the meantime.</returns>
+    public bool RestoreLocked(ulong connectionId, PlayerState state)
+    {
+        bool completedTraining = training.TickSkillTraining(state, time.GetUtcNow().ToUnixTimeMilliseconds());
+        creative.EnterLocked(connectionId, state);
+        cooldowns.Restore(cooldownLedger, state.SourceCharacter.Id, state.Entity, tickRate, time.GetUtcNow());
+        state.IsStatsDirty = true;
+        return completedTraining;
+    }
+}

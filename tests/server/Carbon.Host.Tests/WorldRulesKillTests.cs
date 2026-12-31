@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Threading.Tasks;
-using System.Text.Json.Nodes;
 using System.IO;
 using System.Numerics;
-using Carbon.Abstractions.Persistence;
+using System.Text.Json.Nodes;
+using System.Threading.Tasks;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
@@ -18,9 +18,8 @@ using Carbon.Creatures;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Spawning;
 using Carbon.Economy.Rules;
-using Carbon.Host.Composition;
+using Carbon.Host.Composition.Steps;
 using Carbon.Host.Configuration;
-using Carbon.Infrastructure.Config;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;

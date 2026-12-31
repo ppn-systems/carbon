@@ -1,21 +1,25 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Application.World.Core;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.World;
+using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Spatial;
+using Carbon.Application.World.Core.Time;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Replication.Messages.Inventory;
+using Carbon.Application.World.Replication.Visibility;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Economy;
 using Carbon.Economy.Config;
 using Carbon.Economy.Currency;
+using Carbon.Economy.Loot;
 using Carbon.Items.Components;
 using Carbon.Items.Containers;
 using Carbon.Items.Systems;
@@ -25,7 +29,6 @@ using Carbon.Simulation.World;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Economy.Loot;
 
 namespace Carbon.Host.Tests;
 

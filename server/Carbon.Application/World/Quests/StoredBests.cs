@@ -3,7 +3,7 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Application.Persistence;
-using Carbon.Application.World.Rift;
+using Carbon.Application.World.Rift.Rewards;
 using Carbon.Application.World.Tower;
 using Carbon.Progression.Quests;
 using Microsoft.Extensions.Logging;

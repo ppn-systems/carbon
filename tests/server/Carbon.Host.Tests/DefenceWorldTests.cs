@@ -1,27 +1,26 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World;
-using Carbon.Application.World.Grounds;
-using Carbon.Application.World.Players;
-using Carbon.Abstractions.Persistence;
 using System;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.Application.World;
+using Carbon.Application.World.Grounds;
+using Carbon.Application.World.Players;
 using Carbon.Contracts.Adventures.Defence;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Items.Containers;
 using Carbon.Items.Catalog;
+using Carbon.Items.Containers;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Structures;
+using Carbon.Progression.Achievements;
 using Carbon.Simulation.ECS;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
 using static Carbon.Host.Tests.DefenceWorldFixture;
-using Carbon.Progression.Achievements;
 
 namespace Carbon.Host.Tests;
 
@@ -205,11 +204,10 @@ public sealed class DefenceWorldTests
         f.Count(f.Economy.Items.ResolveId("wood_log")).Should().Be(logs);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Restart_InTheMiddleOfABattle_RestoresTheBaseAndReturnsTheHorn(DatabaseProvider provider)
+    [Fact]
+    public async Task Restart_InTheMiddleOfABattle_RestoresTheBaseAndReturnsTheHorn()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
+        using TestDatabase database = TestDatabase.Create();
         using DefenceWorldFixture f = await CreateAsync(database: database).ConfigureAwait(true);
         Guid owner = await f.EnterWithPostAsync(horns: 1).ConfigureAwait(true);
         (int x, int y) = (f.Post.X, f.Post.Y + 3);
@@ -242,7 +240,7 @@ public sealed class DefenceWorldTests
     [InlineData(-1, "slots[] gold 0 diamonds 0 wallet 1 bag unmarked")]
     public async Task OwedHorn_Table(int free, string expected)
     {
-        using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
+        using TestDatabase database = TestDatabase.Create();
         using DefenceWorldFixture f = await CreateAsync(database: database).ConfigureAwait(true);
         _ = await f.EnterWithPostAsync(horns: 1).ConfigureAwait(true);
         f.Blow();
@@ -316,11 +314,10 @@ public sealed class DefenceWorldTests
         f.Statuses(DefencePhase.Forbidden).Should().HaveCount(kind == WorldKind.Dungeon ? 1 : 0);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Horn_WithinTwoHoursOfABattle_IsRefused_AlsoAtASecondPostAndAfterARestart(DatabaseProvider provider)
+    [Fact]
+    public async Task Horn_WithinTwoHoursOfABattle_IsRefused_AlsoAtASecondPostAndAfterARestart()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
+        using TestDatabase database = TestDatabase.Create();
         using DefenceWorldFixture f = await CreateAsync(database: database).ConfigureAwait(true);
         Guid owner = await f.EnterWithPostAsync().ConfigureAwait(true);
         f.Blow();
@@ -444,11 +441,10 @@ public sealed class DefenceWorldTests
         f.Count(f.Horn, 962UL).Should().Be(3);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Horn_OnAPostThatStillOwesAHorn_IsRefused_AndTheHornComesBackOnce(DatabaseProvider provider)
+    [Fact]
+    public async Task Horn_OnAPostThatStillOwesAHorn_IsRefused_AndTheHornComesBackOnce()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
+        using TestDatabase database = TestDatabase.Create();
         using DefenceWorldFixture f = await CreateAsync(database: database).ConfigureAwait(true);
         _ = await f.EnterWithPostAsync(horns: 1).ConfigureAwait(true);
         f.Blow();
@@ -539,11 +535,10 @@ public sealed class DefenceWorldTests
         f.Statuses(DefencePhase.Cooldown).Should().ContainSingle();
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task HeldBag_NeitherSpendsNorReceivesAHorn(DatabaseProvider provider)
+    [Fact]
+    public async Task HeldBag_NeitherSpendsNorReceivesAHorn()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
+        using TestDatabase database = TestDatabase.Create();
         using DefenceWorldFixture f = await CreateAsync(database: database).ConfigureAwait(true);
         Guid owner = await f.EnterWithPostAsync(horns: 1).ConfigureAwait(true);
         f.World.HoldSaves(owner, hold: true);

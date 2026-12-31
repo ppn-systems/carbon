@@ -5,10 +5,14 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.Persistence.World;
+using Carbon.Application.Data.Stores.World;
 using Carbon.Application.World.Bounties;
-using Carbon.Application.World.Construction;
+using Carbon.Application.World.Construction.Permissions;
 using Carbon.Application.World.Farming;
+using Carbon.Application.World.Persistence.Characters;
+using Carbon.Application.World.Persistence.WorldState;
 using Carbon.Application.World.Players;
 
 namespace Carbon.Application.World.Persistence;
@@ -25,7 +29,7 @@ internal sealed class WorldPersistenceFlusher
     private readonly WorldRowsSaver _rows;
     private readonly string _worldId;
     private readonly FarmPlotBook? _farm;
-    private readonly IBuildPermissionStore? _buildPermissionStore;
+    private readonly BuildPermissionStore? _buildPermissionStore;
     private readonly BuildRights? _buildRights;
 
     public WorldPersistenceFlusher(
@@ -33,7 +37,7 @@ internal sealed class WorldPersistenceFlusher
         CharacterRows characters,
         WorldRowsSaver rows,
         string worldId,
-        IBuildPermissionStore? buildPermissionStore,
+        BuildPermissionStore? buildPermissionStore,
         FarmPlotBook? farm = null,
         BuildRights? buildRights = null)
     {

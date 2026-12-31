@@ -39,7 +39,7 @@ internal sealed class RainOnFire(Rain rain, PlayerRegistry players, WorldSimulat
             simulation.Entities.HasTransform(entity) &&
             rain.IsUnderOpenSky(simulation.Entities.GetTransform(entity).Position))
         {
-            _ = statusEffects.ExtinguishInWater(entity, Carbon.Maps.Hydrology.WaterDepthTier.Shallow);
+            _ = statusEffects.ExtinguishInWater(entity, Maps.Hydrology.WaterDepthTier.Shallow);
         }
     }
 }

@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Identity.Profiles.C2S;
 using Carbon.Desktop.Networking.Connection;
+using Carbon.Desktop.Networking.Connection.Transport;
 using Carbon.Desktop.Tests.Live;
 using Carbon.Testing;
 using FluentAssertions;

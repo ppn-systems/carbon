@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Menu.Backdrop;
+using Carbon.Desktop.Menu.Backdrop.Scenery;
 using Carbon.Desktop.Rendering.Cells;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;

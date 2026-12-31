@@ -7,7 +7,6 @@ using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 
 namespace Carbon.Host.Tests;
 
@@ -16,11 +15,7 @@ public sealed class HostRefusedStartTests : IDisposable
 {
     private readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory("carbon-refused-");
 
-    public void Dispose()
-    {
-        SqliteConnection.ClearAllPools();
-        _directory.Delete(recursive: true);
-    }
+    public void Dispose() => _directory.Delete(recursive: true);
 
     [LinuxAndMacFact]
     public async Task RefusedVariable_IsOneLineAndTwo()
@@ -107,20 +102,12 @@ public sealed class HostRefusedStartTests : IDisposable
     }
 
     [LinuxAndMacFact]
-    public async Task ConnectionStringNobodyCanRead_IsRefusedWithoutItsText()
-    {
-        string line = await this.RefusalAsync(new() { ["CARBON_DB_CONNECTION"] = "Data Source=x.db;Password=ab;hunter2" }).ConfigureAwait(true);
-
-        line.Should().Be("CARBON_DB_CONNECTION is not a connection string the database understands.");
-    }
-
-    [LinuxAndMacFact]
     public async Task AnyOtherFailure_IsOneCriticalEntryAndOne()
     {
         // A database inside something that is a file cannot be opened; that is no setting the server could refuse.
         string file = Path.Combine(_directory.FullName, "file");
         await File.WriteAllTextAsync(file, "not a folder").ConfigureAwait(true);
-        using HostProcess host = this.Start(new() { ["CARBON_DB_CONNECTION"] = "Data Source=" + Path.Combine(file, "carbon.db") });
+        using HostProcess host = this.Start(new() { ["CARBON_DB_DIR"] = Path.Combine(file, "db") });
         await host.WaitForExitAsync().ConfigureAwait(true);
 
         host.ExitCode.Should().Be(1, host.Log);

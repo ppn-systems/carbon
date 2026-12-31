@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Ui.Controls;
+using Carbon.Desktop.Hud.Codex.Bestiary;
+using Carbon.Desktop.Hud.Codex.Compendium;
+using Carbon.Desktop.Ui.Controls.Layout;
 using Carbon.Progression.Achievements;
 
 namespace Carbon.Desktop.Hud.Codex;

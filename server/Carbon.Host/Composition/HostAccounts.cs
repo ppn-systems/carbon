@@ -3,7 +3,9 @@
 using System;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.Security;
-using Carbon.Application.Identity;
+using Carbon.Application.Identity.Passwords;
+using Carbon.Application.Identity.Security;
+using Carbon.Host.Composition.Accounts;
 
 namespace Carbon.Host.Composition;
 

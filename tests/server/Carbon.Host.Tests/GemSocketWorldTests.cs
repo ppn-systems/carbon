@@ -4,10 +4,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Entities;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
@@ -16,7 +16,6 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
 using Carbon.Economy.Gems;
 using Carbon.Economy.Gems.Drilling;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Containers;
 using Carbon.Progression.Achievements;
 using Carbon.Testing;
@@ -36,11 +35,10 @@ public sealed class GemSocketWorldTests
     private const ushort GemSlot = 1;
     private const ushort BitSlot = 2;
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Socketing_AtAForge_MovesTheGemChargesTheFeeAndPersists(DatabaseProvider provider)
+    [Fact]
+    public async Task Socketing_AtAForge_MovesTheGemChargesTheFeeAndPersists()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
+        using TestDatabase database = TestDatabase.Create();
         using Fixture f = await Fixture.CreateAsync(database: database).ConfigureAwait(true);
         AchievementProbe achievements = new();
         f.World.Shared.Achievements.Set(achievements.Ledger);
@@ -206,11 +204,10 @@ public sealed class GemSocketWorldTests
         f.Bag()[SwordSlot].Should().Be(socketed);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task SocketedItem_KeepsItsGemsAcrossAServerRestart(DatabaseProvider provider)
+    [Fact]
+    public async Task SocketedItem_KeepsItsGemsAcrossAServerRestart()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
+        using TestDatabase database = TestDatabase.Create();
         using Fixture first = await Fixture.CreateAsync(database: database).ConfigureAwait(true);
         CharacterRecord record = await first.CreateAsync("Sleeper", 10_000, (SwordSlot, first.Saber()), (GemSlot, new ItemSlot(Ruby, 1))).ConfigureAwait(true);
         first.World.TryEnterWorld(Player, record).Status.Should().Be(OpStatus.Ok);
@@ -249,22 +246,20 @@ public sealed class GemSocketWorldTests
 
     private sealed class Fixture : IDisposable
     {
-        private readonly PersistenceStores _stores;
         private readonly Guid _accountId = Guid.NewGuid();
         private readonly bool _ownsDatabase;
 
-        private Fixture(TestDatabase database, bool ownsDatabase, PersistenceStores stores, GameEconomy economy)
+        private Fixture(TestDatabase database, bool ownsDatabase, CarbonDatabase stores, GameEconomy economy)
         {
             this.Database = database;
             _ownsDatabase = ownsDatabase;
-            _stores = stores;
             this.Economy = economy;
             this.Characters = database.Characters;
             this.World = TestWorld.Create(this.Sink, d => d with
             {
                 ChunkDeltaStore = stores.ChunkDeltas,
                 CharacterStore = this.Characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: this.Characters, chunks: stores.ChunkDeltas),
+                WorldRows = stores.WorldRows,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1UL),
             });
@@ -274,7 +269,7 @@ public sealed class GemSocketWorldTests
 
         public GameEconomy Economy { get; }
 
-        public ICharacterStore Characters { get; }
+        public CharacterStore Characters { get; }
 
         public RecordingOutboundSink Sink { get; } = new();
 
@@ -283,8 +278,8 @@ public sealed class GemSocketWorldTests
         public static async Task<Fixture> CreateAsync(bool forge = true, TestDatabase? database = null)
         {
             bool ownsDatabase = database is null;
-            database ??= TestDatabase.Create(DatabaseProvider.Sqlite);
-            PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+            database ??= TestDatabase.Create();
+            CarbonDatabase stores = database.Open();
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             Fixture fixture = new(database, ownsDatabase, stores, economy);
             await fixture.World.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -343,7 +338,6 @@ public sealed class GemSocketWorldTests
 
         public void Dispose()
         {
-            _stores.Dispose();
             if (_ownsDatabase)
             {
                 this.Database.Dispose();

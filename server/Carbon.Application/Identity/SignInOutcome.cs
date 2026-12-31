@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Abstractions.Identity;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Contracts.Identity.SignIn;
 
 namespace Carbon.Application.Identity;

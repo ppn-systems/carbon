@@ -5,27 +5,26 @@ using System.IO;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
-using Carbon.Abstractions.Persistence;
 using Carbon.Application.Chat;
 using Carbon.Application.Commands;
+using Carbon.Application.Commands.BuiltIn;
 using Carbon.Application.Modding;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Scripting;
+using Carbon.Configuration.Modding.Scripting.Model;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Social.Commands;
 using Carbon.Creatures;
 using Carbon.Host.Configuration;
-using Carbon.Infrastructure.Config;
 using Carbon.Maps.Worlds;
 using Carbon.Primitives.Random;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
-using Carbon.Configuration.Modding.Scripting.Model;
 
 namespace Carbon.Host.Tests;
 
@@ -138,8 +137,8 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
             OutboundSink = world.Sinks.Commands,
             Authorization = auth,
             RoleTracker = tracker,
-            Accounts = NSubstitute.Substitute.For<IAccountStore>(),
-            RememberTokens = new InMemoryRememberTokenStore(),
+            Accounts = TestWorld.EphemeralDatabase.Accounts,
+            RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,
             Logger = NullLogger.Instance,
             ModCatalog = store,
             ModScripts = scripts,
@@ -215,8 +214,8 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
         WorldScriptObserver adapter = new(runtime, ctx, () => 10UL, new ModScriptRolls(TestGameplayEntropy.Create(77UL)));
 
         // Filtered out when level < 5
-        adapter.OnWorldEvent(new Abstractions.World.WorldLifecycleEvent(
-            Abstractions.World.WorldLifecycleEventKind.PlayerJoined,
+        adapter.OnWorldEvent(new Carbon.Abstractions.World.Lifecycle.WorldLifecycleEvent(
+            Carbon.Abstractions.World.Lifecycle.WorldLifecycleEventKind.PlayerJoined,
             "skyhaven",
             IsNight: false,
             IsBloodMoon: false,
@@ -226,8 +225,8 @@ public sealed class ModRuntimeAndCommandTests : IDisposable
         ctx.Replies.Should().BeEmpty();
 
         // Delivered when player world and level satisfy conditions
-        adapter.OnWorldEvent(new Abstractions.World.WorldLifecycleEvent(
-            Abstractions.World.WorldLifecycleEventKind.PlayerJoined,
+        adapter.OnWorldEvent(new Carbon.Abstractions.World.Lifecycle.WorldLifecycleEvent(
+            Carbon.Abstractions.World.Lifecycle.WorldLifecycleEventKind.PlayerJoined,
             "skyhaven",
             IsNight: false,
             IsBloodMoon: false,

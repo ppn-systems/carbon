@@ -1,13 +1,15 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Singleplayer;
+using Carbon.Desktop.Abstractions.Singleplayer.Storage;
 using Carbon.Desktop.Networking.Singleplayer;
 using Carbon.Host.Lifecycle;
+using Carbon.Host.Lifecycle.Shutdown;
 using FluentAssertions;
 using Xunit;
 
@@ -109,8 +111,8 @@ public sealed class LocalWorldStopTests : IDisposable
     {
         using LocalWorld world = new(new PathOptions());
 
-        LocalWorld.HostStopBudget.Should().Be(StopShares.WithoutNotice);
-        world.StopTimeout.Should().BeGreaterThan(StopShares.WithoutNotice);
+        LocalWorld.HostStopBudget.Should().Be(ShutdownTimeouts.WithoutNotice);
+        world.StopTimeout.Should().BeGreaterThan(ShutdownTimeouts.WithoutNotice);
     }
 
     private LocalWorld Running(string afterInputCloses, TimeSpan? stopTimeout = null)

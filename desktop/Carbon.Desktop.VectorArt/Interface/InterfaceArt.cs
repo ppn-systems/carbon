@@ -2,11 +2,13 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Characters;
+using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Desktop.VectorArt.Items;
 using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Desktop.VectorArt.Rendering.Shapes;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.ArtPixels;
 using Carbon.Graphics.Batching.Geometry;

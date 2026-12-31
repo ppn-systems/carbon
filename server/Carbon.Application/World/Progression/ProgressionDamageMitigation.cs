@@ -2,9 +2,9 @@
 
 using Carbon.Combat.Damage;
 using Carbon.Progression.Characters;
+using Carbon.Progression.Config;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
-using Carbon.Progression.Config;
 
 namespace Carbon.Application.World.Progression;
 

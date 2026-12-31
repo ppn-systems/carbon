@@ -10,7 +10,6 @@ using System.Net;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Identity.Characters.C2S;
@@ -45,7 +44,7 @@ public sealed class ReportHostTests
     [Fact]
     public async Task Report_ByAPlayer_LogsTheTargetsLinesAndBothAccounts_AlsoAfterTheTargetLeft()
     {
-        using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
+        using TestDatabase database = TestDatabase.Create();
         string directory = Directory.CreateTempSubdirectory("carbon-report-").FullName;
         ConcurrentQueue<string> log = new();
         TaskCompletionSource ready = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -207,6 +206,7 @@ public sealed class ReportHostTests
 
     private static void Configure(ProcessStartInfo start, TestDatabase database, string directory, ushort tcpPort)
     {
+        database.Close();
         start.FileName = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet";
         start.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "Carbon.Host.dll"));
         start.WorkingDirectory = directory;
@@ -219,8 +219,7 @@ public sealed class ReportHostTests
         start.Environment["HOME"] = directory;
         start.Environment["XDG_CONFIG_HOME"] = directory;
         start.Environment["XDG_DATA_HOME"] = directory;
-        start.Environment["CARBON_DB_PROVIDER"] = "sqlite";
-        start.Environment["CARBON_DB_CONNECTION"] = database.ConnectionString;
+        start.Environment["CARBON_DB_DIR"] = database.Directory;
         start.Environment["CARBON_CONFIG_DIR"] = RepositoryPaths.ConfigDirectory;
         start.Environment["CARBON_TCP_PORT"] = tcpPort.ToString(CultureInfo.InvariantCulture);
         start.Environment["CARBON_UDP_PORT"] = FreeUdpPort().ToString(CultureInfo.InvariantCulture);

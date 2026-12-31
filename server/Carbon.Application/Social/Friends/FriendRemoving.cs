@@ -3,8 +3,9 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Social;
-using Carbon.Application.World.Core;
+using Carbon.Abstractions.Social.Friends;
+using Carbon.Application.Social.State;
+using Carbon.Application.World.Core.Text;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Notices;
 

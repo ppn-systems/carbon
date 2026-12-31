@@ -2,19 +2,19 @@
 
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Identity;
+using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Gameplay.Audio;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Rendering.Composition.Passes;
+using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Desktop.Rendering.World.Loot;
-using Carbon.Desktop.Scenes;
-using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Windowing.Abstractions;

@@ -3,7 +3,7 @@
 using System;
 using System.Threading;
 using Carbon.Desktop.Abstractions.Singleplayer;
-using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.Hud.Minimap.Exploration;
 using Carbon.Desktop.VectorArt;
 using Carbon.Maps.Generators;
 

@@ -1,16 +1,17 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Construction;
+using System.Collections.Frozen;
+using Carbon.Application.World.Construction.Permissions;
 using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Spatial;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.Monsters;
-using Carbon.Application.World.Replication;
+using Carbon.Application.World.Replication.Visibility;
 using Carbon.Application.World.StatusEffects;
 using Carbon.Contracts.Common.Worlds;
-using Carbon.Creatures.Definitions;
 using Carbon.Creatures;
+using Carbon.Creatures.Definitions;
 using Carbon.Items.Systems;
-using System.Collections.Frozen;
 
 namespace Carbon.Application.World.Hosting.Composition;
 
@@ -34,10 +35,10 @@ internal sealed class CreatureParts
             this.CreatureContent = this.CreatureContent with { Spawning = this.CreatureContent.Spawning.ForDungeon() };
         }
         this.CreatureCatalog = this.CreatureContent.Catalog;
-        this.MonsterIdByArchetype = Monsters.ArchetypeMaps.IdByArchetype(this.CreatureCatalog);
+        this.MonsterIdByArchetype = ArchetypeMaps.IdByArchetype(this.CreatureCatalog);
         this.LateStrikes = new();
         this.LateStatuses = new();
-        this.Creatures = Monsters.CreatureRegistration.Register(built.Ground.Simulation, this.CreatureContent, built.Ground.ChunkWorld, built.Ground.Entropy, built.Dependencies.TileSize, WorldLayers.Monster, WorldLayers.Player, new Combat.MonsterAttackEffects(built.Ground.ChunkWorld.Physics, this.LateStrikes), () => this.LateStatuses.Value.Catalog);
+        this.Creatures = CreatureRegistration.Register(built.Ground.Simulation, this.CreatureContent, built.Ground.ChunkWorld, built.Ground.Entropy, built.Dependencies.TileSize, WorldLayers.Monster, WorldLayers.Player, new Combat.Damage.MonsterAttackEffects(built.Ground.ChunkWorld.Physics, this.LateStrikes), () => this.LateStatuses.Value.Catalog);
         this.Creatures.Ai.GetDetectionScale = built.Ground.Rain.DetectionScaleAt;
         built.Ground.Simulation.RegisterSystem(new LootExpirationSystem());
         this.Aggro = new MonsterAggro(built.Ground.Simulation, WorldLayers.Monster);
@@ -63,7 +64,7 @@ internal sealed class CreatureParts
 
     internal GroundLootService GroundLoot { get; }
 
-    internal Core.Late<Combat.MonsterStrikes> LateStrikes { get; }
+    internal Core.Late<Combat.Damage.MonsterStrikes> LateStrikes { get; }
 
     internal Core.Late<AoiReplicator> LateReplication { get; }
 

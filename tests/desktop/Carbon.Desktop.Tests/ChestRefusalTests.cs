@@ -1,20 +1,19 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Gameplay.Input;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items;
 using Carbon.Contracts.Items.Exchange;
+using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.PlayerTrade;
-using Carbon.Desktop.Abstractions.World.Storage;
+using Carbon.Desktop.Abstractions.World.Economy;
+using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Storage;
 using Carbon.Desktop.Hud.Composition;
+using Carbon.Desktop.Hud.Economy.Storage;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Input;
-using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;

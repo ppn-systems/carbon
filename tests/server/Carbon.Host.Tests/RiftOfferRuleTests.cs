@@ -2,7 +2,8 @@
 
 using System;
 using System.Linq;
-using Carbon.Application.World.Rift;
+using Carbon.Application.World.Rift.Offers;
+using Carbon.Application.World.Rift.Runs;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Items.Rift;
 using FluentAssertions;

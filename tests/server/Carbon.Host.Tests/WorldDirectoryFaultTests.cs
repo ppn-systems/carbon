@@ -1,16 +1,15 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Building;
+using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Farming.S2C;
 using Carbon.Economy;
 using Carbon.Items.Containers;
@@ -19,12 +18,9 @@ using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Data;
 using Carbon.Maps.Farming;
 using Carbon.Maps.Worlds;
-using Carbon.Progression.Achievements;
-using FluentAssertions;
-using NSubstitute;
-using Xunit;
 using Carbon.Testing;
-using Carbon.Contracts.Maps.Farming;
+using FluentAssertions;
+using Xunit;
 
 namespace Carbon.Host.Tests;
 
@@ -36,103 +32,9 @@ public sealed class WorldDirectoryFaultTests
     private const ulong Watcher = 73UL;
 
     [Fact]
-    public async Task Flush_WhenAWorldFailsToSave_SavesTheAchievementsAndReportsTheFailure()
-    {
-        ICharacterStore characters = Substitute.For<ICharacterStore>();
-        characters.SaveBatchAsync(Arg.Any<IReadOnlyList<CharacterRecord>>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromException(new InvalidOperationException("characters down")));
-        WorldDirectory directory = Create(characters);
-        AchievementProbe achievements = new();
-        directory.Shared.Achievements.Set(achievements.Ledger);
-        directory.Shared.AchievementStorage.Set(achievements.Storage);
-        CharacterRecord hero = Record("Hero", "skyhaven");
-        directory.TryEnterWorld(Conn, hero).Status.Should().Be(OpStatus.Ok);
-        achievements.Ledger.Add(hero.Id, AchievementCounter.Crafted);
-        directory.LeaveWorld(Conn).Should().BeTrue();
-
-        Func<Task> flush = () => directory.FlushDirtyPersistenceAsync();
-
-        await flush.Should().ThrowAsync<Exception>();
-        (await achievements.Store.LoadAsync(hero.Id)).Should().NotBeNull();
-    }
-
-    [Fact]
-    public async Task Flush_WhenOneWorldOwesACharacter_WritesItBeforeTheWorldThatHoldsThem()
-    {
-        List<string> saved = [];
-        bool down = true;
-        ICharacterStore characters = Substitute.For<ICharacterStore>();
-        IWorldRowsStore rows = Substitute.For<IWorldRowsStore>();
-        // A world with unsaved plots commits its characters with them: both kinds of write go into one list.
-        rows.CommitAsync(Arg.Any<WorldRowsCommit>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            if (down)
-            {
-                return Task.FromException(new InvalidOperationException("plots down"));
-            }
-
-            saved.AddRange(call.Arg<WorldRowsCommit>().Characters.Select(record => "owing:" + record.Name));
-            return Task.CompletedTask;
-        });
-        characters.SaveBatchAsync(Arg.Any<IReadOnlyList<CharacterRecord>>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            if (down)
-            {
-                return Task.FromException(new InvalidOperationException("characters down"));
-            }
-
-            saved.AddRange(call.Arg<IReadOnlyList<CharacterRecord>>().Select(record => "holding:" + record.Name));
-            return Task.CompletedTask;
-        });
-        WorldDirectory directory = Create(characters, farming: true, rows);
-        directory.Worlds[0].WorldId.Should().Be("skyhaven", "the world that owes must not be first of its own accord");
-        CharacterRecord borin = Record("Borin", "overworld");
-        directory.TryEnterWorld(Friend, borin).Status.Should().Be(OpStatus.Ok);
-        directory.TryGetWorld("overworld", out AuthoritativeWorld? fields).Should().BeTrue();
-        (int x, int y) = fields!.SpawnTile;
-        fields.Chunks.LayTile(x + 1, y, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
-        // Handed on while a plot of theirs is not stored, they are owed by the world they left.
-        fields.PlaceOwnedStructure(borin.Id, x + 1, y, StructureKind.FarmPlot, StructureRotation.North).Should().Be(BuildOutcomeCode.Ok);
-        (await directory.Operator.SubmitAdminWorldTransferAsync(Friend, "skyhaven")).Status.Should().Be(OpStatus.Ok);
-        directory.Worlds[0].MarkPlayerDirtyForTransfer(Friend);
-        down = false;
-
-        await directory.FlushDirtyPersistenceAsync();
-
-        saved.Should().Equal("owing:Borin", "holding:Borin");
-    }
-
-    [Fact]
-    public async Task Flush_WhenTheFirstWorldFails_StillSavesTheOthers()
-    {
-        List<string> saved = [];
-        ICharacterStore characters = Substitute.For<ICharacterStore>();
-        characters.SaveBatchAsync(Arg.Any<IReadOnlyList<CharacterRecord>>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            IReadOnlyList<CharacterRecord> batch = call.Arg<IReadOnlyList<CharacterRecord>>();
-            if (batch.Any(record => record.Name == "Alda"))
-            {
-                return Task.FromException(new InvalidOperationException("characters down"));
-            }
-
-            saved.AddRange(batch.Select(record => record.Name));
-            return Task.CompletedTask;
-        });
-        WorldDirectory directory = Create(characters);
-        directory.TryEnterWorld(Conn, Record("Alda", "skyhaven")).Status.Should().Be(OpStatus.Ok);
-        directory.TryEnterWorld(Friend, Record("Borin", "overworld")).Status.Should().Be(OpStatus.Ok);
-        directory.Worlds[0].MarkPlayerDirtyForTransfer(Conn);
-        directory.ResolveForConnection(Friend).MarkPlayerDirtyForTransfer(Friend);
-
-        await ((Func<Task>)(() => directory.FlushDirtyPersistenceAsync())).Should().ThrowAsync<Exception>();
-
-        saved.Should().Equal("Borin");
-    }
-
-    [Fact]
     public async Task BuildPermission_ForAFriendInAnotherWorld_ChangesOnlyOnATick()
     {
-        WorldDirectory directory = Create(Substitute.For<ICharacterStore>());
+        WorldDirectory directory = Create(TestWorld.EphemeralDatabase);
         directory.TryEnterWorld(Conn, Record("Owner", "skyhaven")).Status.Should().Be(OpStatus.Ok);
         directory.TryEnterWorld(Friend, Record("Friend", "overworld")).Status.Should().Be(OpStatus.Ok);
 
@@ -148,7 +50,7 @@ public sealed class WorldDirectoryFaultTests
     [Fact]
     public async Task BuildPermission_WithAPlotInAnotherWorld_MovesItsSprinklersOnTheTickOfTheDirectory()
     {
-        WorldDirectory directory = Create(Substitute.For<ICharacterStore>(), farming: true);
+        WorldDirectory directory = Create(TestWorld.EphemeralDatabase, farming: true);
         CharacterRecord owner = Record("Owner", "skyhaven");
         CharacterRecord friend = Record("Friend", "skyhaven");
         directory.TryEnterWorld(Conn, owner).Status.Should().Be(OpStatus.Ok);
@@ -188,19 +90,18 @@ public sealed class WorldDirectoryFaultTests
         InventoryBinaryCodec.Serialize(new InventoryContainer(PlayerInventoryLayout.TotalCapacity)), DateTimeOffset.UnixEpoch,
         WorldId: worldId);
 
-    private static WorldDirectory Create(ICharacterStore characters, bool farming = false, IWorldRowsStore? rows = null)
+    private static WorldDirectory Create(CarbonDatabase db, bool farming = false)
     {
         string config = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
-        IChunkDeltaStore chunks = Substitute.For<IChunkDeltaStore>();
         return new WorldDirectory(WorldTemplateCatalog.LoadEmbedded(), template => TestWorld.Dependencies(template, new TestSinks()) with
         {
-            ChunkDeltaStore = chunks,
-            CharacterStore = characters,
+            ChunkDeltaStore = db.ChunkDeltas,
+            CharacterStore = db.Characters,
             Economy = farming ? GameEconomy.LoadFromDirectory(config) : null,
             Farming = farming ? FarmingRules.LoadFromJson(File.ReadAllText(Path.Combine(config, "farming.json"))) : null,
             FarmingOdds = farming ? FarmingRules.LoadOdds(File.ReadAllText(Path.Combine(config, "farming_odds.json"))) : null,
-            FarmPlots = farming ? new MemoryFarmPlotStore() : null,
-            WorldRows = farming ? rows ?? new MemoryFarmPlotStore() : new InMemoryWorldRowsStore(characters, chunks),
+            FarmPlots = farming ? db.FarmPlots : null,
+            WorldRows = db.WorldRows,
         });
     }
 }

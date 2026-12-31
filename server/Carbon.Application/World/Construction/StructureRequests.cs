@@ -2,6 +2,9 @@
 
 using System.Threading;
 using Carbon.Abstractions.World;
+using Carbon.Application.World.Construction.Jobs;
+using Carbon.Application.World.Construction.Materials;
+using Carbon.Application.World.Construction.Placement;
 using Carbon.Application.World.Players;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;

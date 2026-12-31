@@ -2,9 +2,10 @@
 
 using System.Collections.Generic;
 using System.Linq;
-using Carbon.Desktop.Rendering.World.Terrain;
+using Carbon.Desktop.Rendering.World.Terrain.Baking;
 using Carbon.Desktop.Rendering.World.Terrain.Underground;
 using Carbon.Desktop.Rendering.World.Underground;
+using Carbon.Desktop.Rendering.World.Underground.Motherlode;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Procedural;

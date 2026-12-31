@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Farming;
+using Carbon.Application.World.Construction.Jobs;
+using Carbon.Application.World.Farming.Plots;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Smelting;
 using Carbon.Application.World.Storage;

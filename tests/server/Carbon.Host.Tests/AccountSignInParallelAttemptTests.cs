@@ -1,19 +1,17 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Security;
-using Carbon.Application.Identity;
+using Carbon.Application.Identity.Security;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Identity.SignIn;
 using Carbon.Testing;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -32,7 +30,9 @@ public sealed class AccountSignInParallelAttemptTests
     public async Task LoginAsync_WrongPasswordsSentAtOnce_AreVerifiedNoMoreOftenThanOneByOne(int accounts, int allowed)
     {
         SlowHasher hasher = new();
-        using TestAccounts auth = CreateService(hasher);
+        (CarbonDatabase db, TestAccounts auth) = await CreateServiceAsync(hasher).ConfigureAwait(true);
+        using CarbonDatabase _ = db;
+        using TestAccounts __ = auth;
 
         AuthOutcome[] outcomes = await Task.WhenAll(Enumerable.Range(0, 40)
             .Select(i => auth.SignIn.LoginAsync($"hero{i % accounts}", "wrong", WireProtocol.Version, Address))).ConfigureAwait(true);
@@ -45,7 +45,9 @@ public sealed class AccountSignInParallelAttemptTests
     [Fact]
     public async Task LoginAsync_ManyCorrectPasswordsSentAtOnce_AllSignIn()
     {
-        using TestAccounts auth = CreateService(new SlowHasher());
+        (CarbonDatabase db, TestAccounts auth) = await CreateServiceAsync(new SlowHasher()).ConfigureAwait(true);
+        using CarbonDatabase _ = db;
+        using TestAccounts __ = auth;
 
         AuthOutcome[] outcomes = await Task.WhenAll(Enumerable.Range(0, 40)
             .Select(i => auth.SignIn.LoginAsync($"hero{i}", SlowHasher.Password, WireProtocol.Version, Address))).ConfigureAwait(true);
@@ -57,7 +59,9 @@ public sealed class AccountSignInParallelAttemptTests
     public async Task LoginAsync_WhileTheHashRuns_DoesNotHoldTheCallingThread()
     {
         using ManualResetEventSlim release = new();
-        using TestAccounts auth = CreateService(new SlowHasher(release));
+        (CarbonDatabase db, TestAccounts auth) = await CreateServiceAsync(new SlowHasher(release)).ConfigureAwait(true);
+        using CarbonDatabase _ = db;
+        using TestAccounts __ = auth;
 
         Task<AuthOutcome> login = auth.SignIn.LoginAsync("hero0", SlowHasher.Password, WireProtocol.Version, Address);
 
@@ -66,30 +70,17 @@ public sealed class AccountSignInParallelAttemptTests
         (await Eventually.CompletesAsync(login, "the sign-in is answered").ConfigureAwait(true)).Status.Should().Be(AuthStatus.Ok);
     }
 
-    private static TestAccounts CreateService(IPasswordHasher hasher)
+    private static async Task<(CarbonDatabase Db, TestAccounts Auth)> CreateServiceAsync(IPasswordHasher hasher)
     {
-        IAccountStore accounts = Substitute.For<IAccountStore>();
-        Dictionary<Guid, AccountRecord> found = [];
-        _ = accounts.FindByUsernameAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(call =>
+        CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        for (int i = 0; i < 40; i++)
         {
-            string name = call.Arg<string>();
-            Guid id = new(int.Parse(name.AsSpan(4), System.Globalization.CultureInfo.InvariantCulture) + 1, 0, 0, new byte[8]);
-            AccountRecord account = new(id, name, name, new PasswordVerifier(string.Empty), default, IsBanned: false);
-            lock (found)
-            {
-                found[id] = account;
-            }
+            string name = $"hero{i}";
+            Guid id = new(i + 1, 0, 0, new byte[8]);
+            _ = await db.Accounts.TryCreateAsync(new AccountRecord(id, name, name.ToUpperInvariant(), new PasswordVerifier(string.Empty), default, IsBanned: false)).ConfigureAwait(false);
+        }
 
-            return Task.FromResult<AccountRecord?>(account);
-        });
-        _ = accounts.FindStoredByIdAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(call =>
-        {
-            lock (found)
-            {
-                return Task.FromResult(found.GetValueOrDefault(call.Arg<Guid>()));
-            }
-        });
-        return new TestAccounts(accounts, Substitute.For<ICharacterStore>(), hasher);
+        return (db, new TestAccounts(db.Accounts, db.Characters, hasher));
     }
 
     /// <summary>Takes long enough that requests sent at once are all in flight together.</summary>

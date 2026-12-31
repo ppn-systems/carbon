@@ -2,22 +2,22 @@
 
 using System;
 using System.IO;
-using Carbon.Infrastructure.Persistence;
+using Carbon.Application.Data;
 
 namespace Carbon.Host.Composition;
 
 /// <summary>
-/// The open database and the lock of a local world. The lock is freed after the last write of the stores.
+/// The open database and the lock of a local world. The lock is freed after the last write of the database.
 /// </summary>
-internal sealed class HostStores(FileStream? worldLock, PersistenceStores stores) : IDisposable
+internal sealed class HostStores(FileStream? worldLock, CarbonDatabase database) : IDisposable
 {
-    /// <summary>Gets the stores.</summary>
-    public PersistenceStores Stores { get; } = stores;
+    /// <summary>Gets the database.</summary>
+    public CarbonDatabase Database { get; } = database;
 
     /// <inheritdoc/>
     public void Dispose()
     {
-        this.Stores.Dispose();
+        this.Database.Dispose();
         worldLock?.Dispose();
     }
 }

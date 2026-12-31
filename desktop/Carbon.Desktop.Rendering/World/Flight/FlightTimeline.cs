@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Rendering.World.Flight.Backdrop;
+using Carbon.Desktop.Rendering.World.Flight.Moments;
 
 namespace Carbon.Desktop.Rendering.World.Flight;
 

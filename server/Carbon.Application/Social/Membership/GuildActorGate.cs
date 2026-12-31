@@ -1,6 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Application.Social.Guilds;
+using Carbon.Application.Social.State;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Notices;
 

@@ -2,7 +2,7 @@
 
 using System.Numerics;
 using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.VectorArt.Rendering;
+using Carbon.Desktop.VectorArt.Rendering.Props;
 using Carbon.Maps.Props;
 
 namespace Carbon.Desktop.Rendering.World.Props;

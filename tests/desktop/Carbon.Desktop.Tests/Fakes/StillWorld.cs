@@ -17,9 +17,10 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.Construction;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
@@ -34,12 +35,12 @@ namespace Carbon.Desktop.Tests.Fakes;
 /// A read model that holds still: figures of each kind around a house and a campfire on a rainy night. It is a plain
 /// class, so that reading it allocates nothing and a whole frame drawn from it can be counted.
 /// </summary>
-internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.Session.ILinkPing, Carbon.Desktop.Abstractions.World.ISkyView,
-    Carbon.Desktop.Abstractions.World.IHeroGrowth, Carbon.Desktop.Abstractions.World.IHeroPose,
-    Carbon.Desktop.Abstractions.World.ICombatEventFeed, Carbon.Desktop.Abstractions.World.IChunkChanges,
-    Carbon.Desktop.Abstractions.World.INeedsView, Carbon.Desktop.Abstractions.World.ISkillWaitsView, Carbon.Desktop.Abstractions.World.Fishing.IFishingSession, global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession
+internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.Session.ILinkPing, Carbon.Desktop.Abstractions.World.Ports.ISkyView,
+    Carbon.Desktop.Abstractions.World.Ports.IHeroGrowth, Carbon.Desktop.Abstractions.World.Ports.IHeroPose,
+    Carbon.Desktop.Abstractions.World.Ports.ICombatEventFeed, Carbon.Desktop.Abstractions.World.Ports.IChunkChanges,
+    Carbon.Desktop.Abstractions.World.Ports.INeedsView, Carbon.Desktop.Abstractions.World.Ports.ISkillWaitsView, Carbon.Desktop.Abstractions.World.Activities.IFishingSession, global::Carbon.Desktop.Abstractions.World.Activities.Runs.IRiftSession
 {
-    public global::Carbon.Desktop.Abstractions.World.IHeroSleep Sleep => QuietFeatures.Instance;
+    public global::Carbon.Desktop.Abstractions.World.Ports.IHeroSleep Sleep => QuietFeatures.Instance;
 
     private const float Tile = 32f;
 
@@ -108,11 +109,11 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
     public ulong WorldSeed => 1337UL;
     public string WorldId { get; set; } = "overworld";
     public WorldKind WorldKind { get; set; } = WorldKind.Overworld;
-    public Carbon.Desktop.Abstractions.World.ISkyView Sky => this;
+    public Carbon.Desktop.Abstractions.World.Ports.ISkyView Sky => this;
 
-    public Carbon.Desktop.Abstractions.World.INeedsView Needs => this;
+    public Carbon.Desktop.Abstractions.World.Ports.INeedsView Needs => this;
 
-    public Carbon.Desktop.Abstractions.World.ISkillWaitsView Waits => this;
+    public Carbon.Desktop.Abstractions.World.Ports.ISkillWaitsView Waits => this;
 
     public Carbon.Contracts.Maps.Environment.MoonPhase? MoonPhase => null;
 
@@ -155,41 +156,41 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
     public RestMode RestMode { get; set; }
     public FishingView LocalFishing { get; set; }
 
-    FishingView Carbon.Desktop.Abstractions.World.Fishing.IFishingSession.View => this.LocalFishing;
+    FishingView Carbon.Desktop.Abstractions.World.Activities.IFishingSession.View => this.LocalFishing;
 
-    Carbon.Desktop.Abstractions.World.Fishing.FishFightView Carbon.Desktop.Abstractions.World.Fishing.IFishingSession.Fight => this.LocalFight;
+    Carbon.Desktop.Abstractions.World.Activities.FishFightView Carbon.Desktop.Abstractions.World.Activities.IFishingSession.Fight => this.LocalFight;
 
-    void Carbon.Desktop.Abstractions.World.Fishing.IFishingSession.Advance(float seconds, bool held)
+    void Carbon.Desktop.Abstractions.World.Activities.IFishingSession.Advance(float seconds, bool held)
     {
     }
 
-    public Carbon.Desktop.Abstractions.World.Fishing.FishFightView LocalFight { get; set; }
+    public Carbon.Desktop.Abstractions.World.Activities.FishFightView LocalFight { get; set; }
 
-    public Carbon.Desktop.Abstractions.World.Fishing.IFishingSession Fishing => this;
+    public Carbon.Desktop.Abstractions.World.Activities.IFishingSession Fishing => this;
 
-    public Carbon.Desktop.Abstractions.World.Farming.IFarmingSession Farming => QuietFeatures.Instance;
+    public Carbon.Desktop.Abstractions.World.Exploration.IFarmingSession Farming => QuietFeatures.Instance;
 
-    public Carbon.Desktop.Abstractions.World.Treasure.ITreasureSession Treasure => QuietFeatures.Instance;
+    public Carbon.Desktop.Abstractions.World.Activities.ITreasureSession Treasure => QuietFeatures.Instance;
 
-    public Carbon.Desktop.Abstractions.World.Defence.IDefenceSession Defence => QuietFeatures.Instance;
+    public Carbon.Desktop.Abstractions.World.Combat.IDefenceSession Defence => QuietFeatures.Instance;
 
-    public Carbon.Desktop.Abstractions.World.Lightning.ILightningSession Lightning => QuietFeatures.Instance;
+    public Carbon.Desktop.Abstractions.World.Exploration.ILightningSession Lightning => QuietFeatures.Instance;
 
-    public Carbon.Desktop.Abstractions.World.Bosses.IWorldBossSession WorldBoss => QuietFeatures.Instance;
+    public Carbon.Desktop.Abstractions.World.Activities.Runs.IWorldBossSession WorldBoss => QuietFeatures.Instance;
 
-    public Carbon.Desktop.Abstractions.World.Seasons.ISeasonSession Season => QuietFeatures.Instance;
+    public Carbon.Desktop.Abstractions.World.Activities.ISeasonSession Season => QuietFeatures.Instance;
 
-    public Carbon.Desktop.Abstractions.World.Quests.IQuestSession Quests => QuietFeatures.Instance;
+    public Carbon.Desktop.Abstractions.World.Activities.Runs.IQuestSession Quests => QuietFeatures.Instance;
 
-    public Carbon.Desktop.Abstractions.World.Pets.IPetSession Pets { get; set; } = QuietFeatures.Instance;
+    public Carbon.Desktop.Abstractions.World.Activities.IPetSession Pets { get; set; } = QuietFeatures.Instance;
 
-    public Carbon.Desktop.Abstractions.World.Codex.ICodexSession Codex => QuietFeatures.Instance;
+    public Carbon.Desktop.Abstractions.World.Activities.ICodexSession Codex => QuietFeatures.Instance;
 
-    public Carbon.Desktop.Abstractions.World.Bounties.IBountySession Bounties => QuietFeatures.Instance;
+    public Carbon.Desktop.Abstractions.World.Activities.Runs.IBountySession Bounties => QuietFeatures.Instance;
 
-    public Carbon.Desktop.Abstractions.World.Achievements.IAchievementSession Achievements => QuietFeatures.Instance;
+    public Carbon.Desktop.Abstractions.World.Activities.IAchievementSession Achievements => QuietFeatures.Instance;
 
-    public Carbon.Desktop.Abstractions.World.IDeathSession Death => QuietFeatures.Instance;
+    public Carbon.Desktop.Abstractions.World.Ports.IDeathSession Death => QuietFeatures.Instance;
     public bool IsLocalPlayerFlying { get; set; }
     public float Cooldown(ushort skillId) => 0f;
 
@@ -207,13 +208,13 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
     public ActionState Action => default;
     public ulong LockedTargetNetworkId => 4UL;
 
-    public global::Carbon.Desktop.Abstractions.World.IHeroGrowth Growth => this;
+    public global::Carbon.Desktop.Abstractions.World.Ports.IHeroGrowth Growth => this;
 
-    public global::Carbon.Desktop.Abstractions.World.IHeroPose Pose => this;
+    public global::Carbon.Desktop.Abstractions.World.Ports.IHeroPose Pose => this;
 
-    public global::Carbon.Desktop.Abstractions.World.ICombatEventFeed Events => this;
+    public global::Carbon.Desktop.Abstractions.World.Ports.ICombatEventFeed Events => this;
 
-    public global::Carbon.Desktop.Abstractions.World.IChunkChanges ChunkChanges => this;
+    public global::Carbon.Desktop.Abstractions.World.Ports.IChunkChanges ChunkChanges => this;
 
     public ushort RaceId => 1;
 
@@ -290,25 +291,25 @@ internal sealed class StillWorld : IWorldReadModel, Carbon.Desktop.Abstractions.
     public long LocalPlayerGold => 1_234L;
     public long LocalPlayerDiamonds => 5L;
     public int GetRepairStationTier(global::Carbon.Contracts.Items.Forge.RepairVenue venue) => 0;
-    public global::Carbon.Desktop.Abstractions.World.Crafting.IForgeSession Forge => QuietFeatures.Instance;
+    public global::Carbon.Desktop.Abstractions.World.Economy.IForgeSession Forge => QuietFeatures.Instance;
 
-    public global::Carbon.Desktop.Abstractions.World.Crafting.ILuckyWheelSession LuckyWheel => QuietFeatures.Instance;
+    public global::Carbon.Desktop.Abstractions.World.Economy.ILuckyWheelSession LuckyWheel => QuietFeatures.Instance;
 
-    public global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession Rift => this;
+    public global::Carbon.Desktop.Abstractions.World.Activities.Runs.IRiftSession Rift => this;
 
-    RiftView global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession.View => this.RiftState;
+    RiftView global::Carbon.Desktop.Abstractions.World.Activities.Runs.IRiftSession.View => this.RiftState;
 
-    bool global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession.TryView(ulong npcNetworkId) => false;
+    bool global::Carbon.Desktop.Abstractions.World.Activities.Runs.IRiftSession.TryView(ulong npcNetworkId) => false;
 
-    bool global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession.TryOpen(ulong npcNetworkId, byte tier) => false;
+    bool global::Carbon.Desktop.Abstractions.World.Activities.Runs.IRiftSession.TryOpen(ulong npcNetworkId, byte tier) => false;
 
-    bool global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession.TryAnswer(bool accept) => false;
+    bool global::Carbon.Desktop.Abstractions.World.Activities.Runs.IRiftSession.TryAnswer(bool accept) => false;
 
-    bool global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession.TryLeave() => false;
+    bool global::Carbon.Desktop.Abstractions.World.Activities.Runs.IRiftSession.TryLeave() => false;
 
-    public global::Carbon.Desktop.Abstractions.World.Towers.ITowerSession Tower => QuietFeatures.Instance;
+    public global::Carbon.Desktop.Abstractions.World.Activities.Runs.ITowerSession Tower => QuietFeatures.Instance;
 
-    public global::Carbon.Desktop.Abstractions.World.Travel.ITravelSession Travel => QuietFeatures.Instance;
+    public global::Carbon.Desktop.Abstractions.World.Exploration.ITravelSession Travel => QuietFeatures.Instance;
 
     public global::Carbon.Progression.Actors.NpcCapabilities GetNpcCapabilities(ushort archetypeId) => default;
 

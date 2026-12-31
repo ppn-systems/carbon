@@ -1,16 +1,16 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Adventures.Quests.S2C;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
+using Carbon.Desktop.Hud.Activities.Quests;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Quests;
-using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Hud.Windows.Stations;
 using Carbon.Desktop.Networking.Configuration;
-using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Player.Activities;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Controls;

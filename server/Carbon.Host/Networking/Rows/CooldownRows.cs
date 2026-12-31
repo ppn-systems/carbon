@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Snapshots.Player;
 using Carbon.Contracts.Entities.Vitals;
 using Nalix.Abstractions;
 

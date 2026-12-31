@@ -1,27 +1,31 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Elements;
-using NSubstitute;
-using Carbon.Graphics.OpenGL.Abstractions;
-using Carbon.Desktop.VectorArt;
 using System.IO;
 using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Abstractions.World.Views;
+using Carbon.Desktop.Hud.Composition;
+using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Minimap;
+using Carbon.Desktop.Hud.Minimap.Exploration;
+using Carbon.Desktop.Hud.Minimap.Pins;
+using Carbon.Desktop.Hud.Minimap.WorldMap;
+using Carbon.Desktop.Hud.Minimap.WorldMap.Marks;
+using Carbon.Desktop.Hud.Minimap.WorldMap.Painters;
+using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
-using FluentAssertions;
-using Xunit;
 using Carbon.Progression.Actors;
-using Carbon.Desktop.Hud.Minimap.WorldMap;
-using Carbon.Desktop.Hud.Minimap.Pins;
+using FluentAssertions;
+using NSubstitute;
+using Xunit;
 
 namespace Carbon.Desktop.Tests;
 

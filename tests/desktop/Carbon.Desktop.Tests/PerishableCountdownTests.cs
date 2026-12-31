@@ -5,7 +5,7 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Items.Inventory.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Player.Inventory;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
 using Carbon.Testing;

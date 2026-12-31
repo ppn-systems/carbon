@@ -1,11 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Text.Json;
-using Carbon.Desktop.VectorArt;
+using Carbon.Desktop.VectorArt.Compilation;
+using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Desktop.VectorArt.Dtos;
+using Carbon.Desktop.VectorArt.Dtos.Rigs;
 using FluentAssertions;
 using Xunit;
-using Carbon.Desktop.VectorArt.Compilation;
 
 namespace Carbon.Desktop.Tests;
 

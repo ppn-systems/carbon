@@ -1,0 +1,86 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Collections.Generic;
+using System.Numerics;
+using Carbon.Contracts.Common.Worlds;
+using Carbon.Desktop.Abstractions.World.Activities;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
+using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Abstractions.World.Exploration;
+using Carbon.Desktop.Abstractions.World.Views;
+using Carbon.Maps.Streaming;
+using Carbon.Simulation.World;
+
+namespace Carbon.Desktop.Abstractions.World.Ports;
+
+/// <summary>
+/// Read-only terrain, world streaming, environment, and spatial AoI entity query port (ISP).
+/// </summary>
+public interface IWorldTerrainView
+{
+    /// <summary>Gets the chunk world coordinator backing terrain, props, and structures.</summary>
+    ChunkWorld2D ChunkWorld { get; }
+
+    /// <summary>Gets the active chunk world safely, or <see langword="null"/> if not entered or logging out.</summary>
+    ChunkWorld2D? TryGetChunkWorld() => this.IsReady ? this.ChunkWorld : null;
+
+    /// <summary>Gets the client-side fixed-tick simulation engine.</summary>
+    WorldSimulation Simulation { get; }
+
+    /// <summary>Gets the frame-interpolated local player world position (with prediction smoothing).</summary>
+    Vector2 LocalPlayerInterpolatedPosition { get; }
+
+    /// <summary>Gets the frame-interpolated local player vertical jump offset in world units.</summary>
+    float LocalPlayerJumpHeight => 0f;
+
+    /// <summary>Gets the remote players, monsters, and NPCs currently visible in the Area of Interest.</summary>
+    IReadOnlyList<RemoteEntityView> RemoteEntities { get; }
+
+    /// <summary>Gets a value indicating whether the world and local avatar are initialized.</summary>
+    bool IsReady { get; }
+
+    /// <summary>Gets the active world seed.</summary>
+    ulong WorldSeed { get; }
+
+    /// <summary>Gets the active world zone identifier (ADR-050).</summary>
+    string WorldId => "skyhaven";
+
+    /// <summary>Gets sorted canonical world identifiers synced from <c>worlds.json</c> (ADR-065).</summary>
+    IReadOnlyList<string> KnownWorldIds => [];
+
+    /// <summary>Gets the ruleset classification of the active world zone (ADR-050).</summary>
+    WorldKind WorldKind => WorldKind.TownHub;
+
+    /// <summary>Gets the local player in the water (ADR-032): swim state, depth and oxygen. Dry land when offline.</summary>
+    WaterView LocalWater => default;
+
+    /// <summary>Gets the server's sky: time of day, day and moon, weather and night events.</summary>
+    ISkyView Sky { get; }
+
+    /// <summary>Gets the world danger-zone tier at world tile (<paramref name="tileX"/>, <paramref name="tileY"/>).</summary>
+    /// <param name="tileX">World tile X.</param>
+    /// <param name="tileY">World tile Y.</param>
+    /// <returns>Danger-zone tier index.</returns>
+    byte GetZoneTier(int tileX, int tileY) => 0;
+
+    /// <summary>Gets the chunks that have to be drawn again.</summary>
+    IChunkChanges ChunkChanges { get; }
+
+    /// <summary>Gets the fishing feature.</summary>
+    IFishingSession Fishing { get; }
+
+    /// <summary>Gets the farming feature.</summary>
+    IFarmingSession Farming { get; }
+
+    /// <summary>Gets the treasure feature.</summary>
+    ITreasureSession Treasure { get; }
+
+    /// <summary>Gets the night attack feature.</summary>
+    IDefenceSession Defence { get; }
+
+    /// <summary>Gets the lightning feature.</summary>
+    ILightningSession Lightning { get; }
+
+    /// <summary>Gets the world boss feature.</summary>
+    IWorldBossSession WorldBoss { get; }
+}

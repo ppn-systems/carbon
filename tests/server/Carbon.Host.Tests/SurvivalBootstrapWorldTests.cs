@@ -7,15 +7,12 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
-using Carbon.Infrastructure.Security;
+using Carbon.Host.Security;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
@@ -23,12 +20,11 @@ using Carbon.Items.Definitions;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Navigation;
 using Carbon.Maps.Props;
+using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Xunit;
-using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Host.Tests;
 
@@ -69,7 +65,7 @@ public sealed class SurvivalBootstrapWorldTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-bootstrap-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             (AuthoritativeWorld world, RecordingOutboundSink sink, (int X, int Y) spawnTile) =
                 await EnterFreshCharacterAsync(factory).ConfigureAwait(true);
             ChunkWorld2D mirror = new(new ProceduralWorldGenerator(Seed), TileSize, 0.0008f);
@@ -110,7 +106,6 @@ public sealed class SurvivalBootstrapWorldTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -124,7 +119,7 @@ public sealed class SurvivalBootstrapWorldTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-wood-tier-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             (AuthoritativeWorld world, RecordingOutboundSink sink, (int X, int Y) spawnTile) =
                 await EnterFreshCharacterAsync(factory).ConfigureAwait(true);
             ChunkWorld2D mirror = new(new ProceduralWorldGenerator(Seed), TileSize, 0.0008f);
@@ -187,7 +182,6 @@ public sealed class SurvivalBootstrapWorldTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -196,11 +190,10 @@ public sealed class SurvivalBootstrapWorldTests
     }
 
     /// <summary>Creates a fresh character the way the CreateCharacter handler does (at the world spawn) and enters it.</summary>
-    private static async Task<(AuthoritativeWorld World, RecordingOutboundSink Sink, (int X, int Y) SpawnTile)> EnterFreshCharacterAsync(SqliteConnectionFactory factory)
+    private static async Task<(AuthoritativeWorld World, RecordingOutboundSink Sink, (int X, int Y) SpawnTile)> EnterFreshCharacterAsync(CarbonDatabase factory)
     {
-        await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
-        SqlAccountStore accounts = new(new SqliteDatabase(factory));
-        SqlCharacterStore characters = new(new SqliteDatabase(factory));
+        AccountStore accounts = factory.Accounts;
+        CharacterStore characters = factory.Characters;
         RecordingOutboundSink sink = new();
         Carbon.Creatures.CreatureContent loaded = Carbon.Creatures.CreatureContent.LoadDefault();
         Carbon.Creatures.CreatureContent noWildMonsters = loaded with { Spawning = loaded.Spawning with { SafeZoneRadius = 1_000_000f } };
@@ -208,9 +201,9 @@ public sealed class SurvivalBootstrapWorldTests
         {
             WorldSeed = Seed,
             TileSize = TileSize,
-            ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
+            ChunkDeltaStore = factory.ChunkDeltas,
             CharacterStore = characters,
-            WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
+            WorldRows = TestWorld.EphemeralDatabase.WorldRows,
             Creatures = noWildMonsters,
             Entropy = TestGameplayEntropy.Create(Seed),
             PropRegrowth = s_regrowth,

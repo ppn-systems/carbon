@@ -4,13 +4,14 @@ using System;
 using System.IO;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
-using FluentAssertions;
-using Xunit;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Desktop.VectorArt.Compilation;
+using Carbon.Desktop.VectorArt.Compilation.Rigs;
+using FluentAssertions;
+using Xunit;
 
 namespace Carbon.Desktop.Tests;
 

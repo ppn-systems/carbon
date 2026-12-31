@@ -3,6 +3,7 @@
 using System;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Common.Mines;
+using Carbon.Desktop.Rendering.World.Terrain.Baking;
 using Carbon.Desktop.Rendering.World.Underground;
 using Carbon.Graphics.Batching.Procedural;
 using Carbon.Maps.Caverns;

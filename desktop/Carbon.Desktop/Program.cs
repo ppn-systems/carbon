@@ -3,6 +3,7 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Diagnostics;
 
 namespace Carbon.Desktop;

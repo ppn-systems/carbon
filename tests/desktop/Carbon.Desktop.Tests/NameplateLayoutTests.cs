@@ -1,25 +1,28 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Rendering.World.Loot;
-using Carbon.Progression.Actors;
-using Carbon.Maps.Streaming;
-using Carbon.Desktop.Tests.Fakes;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Overlays;
+using Carbon.Desktop.Rendering.Overlays.LootAndFishing;
+using Carbon.Desktop.Rendering.Overlays.Nameplates;
+using Carbon.Desktop.Rendering.World.Loot;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Layout;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Maps.Streaming;
+using Carbon.Progression.Actors;
 using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;

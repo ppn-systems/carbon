@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Adventures.WorldBosses;
 using Carbon.Contracts.Adventures.WorldBosses.S2C;
-using Carbon.Desktop.Networking.Bosses;
+using Carbon.Desktop.Networking.Activities;
 using Carbon.Desktop.Networking.Session;
 
 namespace Carbon.ScreenshotTool.Previews;

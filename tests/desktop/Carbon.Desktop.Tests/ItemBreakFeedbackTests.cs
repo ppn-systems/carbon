@@ -1,22 +1,22 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System.Linq;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using System.Reflection;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Desktop.Abstractions.Events;
+using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Abstractions.World.Views;
+using Carbon.Desktop.Networking.Player.Inventory;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Items.Catalog;
 using FluentAssertions;
-using Xunit;
-using Carbon.Desktop.Abstractions.Hud;
-
 using NSubstitute;
+using Xunit;
 
 namespace Carbon.Desktop.Tests;
 

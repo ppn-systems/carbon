@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.VectorArt.Animation.Compiled;
+
 namespace Carbon.Desktop.VectorArt.Animation;
 
 /// <summary>One gesture added over whatever runs (ADR-179): a delta clip, where in it, and how much of it.</summary>

@@ -1,18 +1,28 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.Persistence;
+using System;
+using System.Collections.Generic;
+using Carbon.Abstractions.World.Lifecycle;
 using Carbon.Abstractions.World.Sinks;
-using Carbon.Abstractions.World;
+using Carbon.Application.Data.Stores.World;
 using Carbon.Application.World.Actors;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Commands;
 using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Persistence;
+using Carbon.Application.World.Core.Spatial;
+using Carbon.Application.World.Core.Time;
 using Carbon.Application.World.Entropy;
 using Carbon.Application.World.Pairs;
 using Carbon.Application.World.Parties;
 using Carbon.Application.World.Persistence;
+using Carbon.Application.World.Persistence.Characters;
+using Carbon.Application.World.Persistence.WorldState;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Entry;
 using Carbon.Application.World.Replication;
+using Carbon.Application.World.Replication.Chunks;
+using Carbon.Application.World.Replication.Visibility;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Generators;
@@ -21,8 +31,6 @@ using Carbon.Progression.Actors;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.World;
 using Microsoft.Extensions.Logging;
-using System.Collections.Generic;
-using System;
 
 namespace Carbon.Application.World.Hosting.Composition;
 
@@ -64,7 +72,7 @@ internal sealed class GroundParts
 
         this.Shared = built.Dependencies.Shared;
         this.PartyShare = new PartyShare(this.Shared.Parties);
-        this.Notices = new Core.NoticeBoard(this.Shared.Notices);
+        this.Notices = new Core.Text.NoticeBoard(this.Shared.Notices);
         this.Generator = WorldTerrain.Generator(built.Dependencies, this.Traits.IsCavern ? this.Shared.CaveEntrances.Find(built.Dependencies.WorldSeed, built.Dependencies.Frequency, built.Dependencies.TileSize) : null);
         this.ChunkWorld = WorldTerrain.Ground(this.Generator, built.Dependencies);
         this.ChunkWorld.Water.Rules = built.Dependencies.Water;
@@ -93,7 +101,7 @@ internal sealed class GroundParts
         this.Area = new AreaOfInterest(this.Players, this.Simulation, this.Outbound, built.Dependencies.TileSize * 24f, built.Dependencies.TileSize);
         this.NpcReach = new Actors.NpcReach(this.Simulation, this.ActorsByNetworkId, this.Npcs, WorldLayers.Npc, this.ChunkWorld.Hand);
         this.Occupancy = new Construction.TileOccupancy(this.Players, this.Simulation, this.ActorsByNetworkId, built.Dependencies.TileSize);
-        this.Cooldowns = new Core.AbilityCooldowns(this.Simulation, this.Clock);
+        this.Cooldowns = new Core.Time.AbilityCooldowns(this.Simulation, this.Clock);
         this.CooldownLedger = this.Shared.Cooldowns;
     }
 
@@ -101,9 +109,9 @@ internal sealed class GroundParts
 
     internal AreaOfInterest Area { get; }
 
-    internal IBuildPermissionStore? BuildPermissionStore { get; }
+    internal BuildPermissionStore? BuildPermissionStore { get; }
 
-    internal Construction.BuildRights BuildRights { get; }
+    internal Construction.Permissions.BuildRights BuildRights { get; }
 
     internal CharacterRows CharacterRows { get; }
 
@@ -111,7 +119,7 @@ internal sealed class GroundParts
 
     internal ChunkRows ChunkRows { get; }
 
-    internal IChunkDeltaStore ChunkDeltaStore { get; }
+    internal Carbon.Application.Data.Stores.World.ChunkDeltaStore ChunkDeltaStore { get; }
 
     internal ChunkReach ChunkReach { get; }
 
@@ -127,9 +135,9 @@ internal sealed class GroundParts
 
     internal WorldCommandQueue Commands { get; }
 
-    internal Core.CooldownLedger CooldownLedger { get; }
+    internal Core.Time.CooldownLedger CooldownLedger { get; }
 
-    internal Core.AbilityCooldowns Cooldowns { get; }
+    internal Core.Time.AbilityCooldowns Cooldowns { get; }
 
     internal DebugArrival DebugArrival { get; }
 
@@ -141,7 +149,7 @@ internal sealed class GroundParts
 
     internal WorldPersistenceFlusher Flusher { get; }
 
-    internal Core.DirtyChunks DirtyChunks { get; }
+    internal Core.Persistence.DirtyChunks DirtyChunks { get; }
 
     internal IWorldGenerator Generator { get; }
 
@@ -153,7 +161,7 @@ internal sealed class GroundParts
 
     internal ILogger Logger { get; }
 
-    internal Core.NoticeBoard Notices { get; }
+    internal Core.Text.NoticeBoard Notices { get; }
 
     internal Actors.NpcReach NpcReach { get; }
 
@@ -169,7 +177,7 @@ internal sealed class GroundParts
 
     internal Players.LivingPlayers LivingPlayers { get; }
 
-    internal Players.RewardDelivery RewardDelivery { get; }
+    internal Players.Economy.RewardDelivery RewardDelivery { get; }
 
     internal WorldSinks Sinks { get; }
 

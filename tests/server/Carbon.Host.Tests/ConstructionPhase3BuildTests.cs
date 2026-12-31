@@ -1,32 +1,32 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Maps.Building;
-using Carbon.Handlers.Maps;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Infrastructure.Persistence;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Building;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Building.C2S;
+using Carbon.Handlers.World.Environment;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
+using Carbon.Testing;
 using FluentAssertions;
+using NSubstitute;
 using Nalix.Abstractions.Networking;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;
 using Nalix.Framework.Memory.Objects;
-using NSubstitute;
 using Xunit;
-using Carbon.Abstractions.Session;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 
@@ -39,14 +39,12 @@ public sealed class ConstructionPhase3BuildTests
     private static readonly Guid s_ownerId = Guid.Parse("11111111-2222-3333-4444-555555555555");
     private static readonly Guid s_guestId = Guid.Parse("66666666-7777-8888-9999-aaaaaaaaaaaa");
 
-    [Theory]
-    [OnEachProvider]
-    public async Task BuildPermissionStore_PersistsGrantsAcrossReload_AndGatesDemolish(DatabaseProvider provider)
+    [Fact]
+    public async Task BuildPermissionStore_PersistsGrantsAcrossReload_AndGatesDemolish()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = database.Open();
-        await stores.Schema.EnsureAsync().ConfigureAwait(true);
-        IBuildPermissionStore repo = stores.BuildPermissions;
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
+        BuildPermissionStore repo = stores.BuildPermissions;
 
         RecordingOutboundSink sink1 = new();
         AuthoritativeWorld world1 = CreateWorld(sink1, repo);
@@ -223,7 +221,7 @@ public sealed class ConstructionPhase3BuildTests
         throw new InvalidOperationException($"No clear tile found near spawn for {type}.");
     }
 
-    private static AuthoritativeWorld CreateWorld(RecordingOutboundSink sink, IBuildPermissionStore? buildPermissions) =>
+    private static AuthoritativeWorld CreateWorld(RecordingOutboundSink sink, BuildPermissionStore? buildPermissions) =>
         TestWorld.Create(sink, d => d with
         {
             TileSize = TileSize,

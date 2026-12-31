@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Application.World.Core;
-using Carbon.Economy;
 using Carbon.Data.Registry;
+using Carbon.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;

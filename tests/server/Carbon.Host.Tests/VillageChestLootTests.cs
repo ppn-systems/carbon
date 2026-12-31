@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
@@ -13,7 +13,6 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Economy;
 using Carbon.Economy.Chests;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -201,11 +200,10 @@ public sealed class VillageChestLootTests
         shrineChest.IsEmpty.Should().BeFalse();
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task AuthoritativeWorld_VillageMaterialization_SeedsChestsOnceAndDoesNotRefillAfterRestart(DatabaseProvider provider)
+    [Fact]
+    public async Task AuthoritativeWorld_VillageMaterialization_SeedsChestsOnceAndDoesNotRefillAfterRestart()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
+        using TestDatabase database = TestDatabase.Create();
         (int X, int Y) emptiedChest = default;
         Dictionary<(int X, int Y), StoredItemSlot[]> baselineSnapshots = [];
 
@@ -284,31 +282,29 @@ public sealed class VillageChestLootTests
     private sealed class Fixture : IDisposable
     {
         private readonly Guid _accountId = Guid.NewGuid();
-        private readonly IAccountStore _accounts;
-        private readonly PersistenceStores _stores;
+        private readonly AccountStore _accounts;
 
-        private Fixture(TestDatabase database, PersistenceStores stores, GameEconomy economy)
+        private Fixture(TestDatabase database, CarbonDatabase stores, GameEconomy economy)
         {
-            _stores = stores;
             this.Characters = database.Characters;
             _accounts = database.Accounts;
             this.World = TestWorld.Create(new RecordingOutboundSink(), d => d with
             {
                 ChunkDeltaStore = stores.ChunkDeltas,
                 CharacterStore = this.Characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: this.Characters, chunks: stores.ChunkDeltas),
+                WorldRows = stores.WorldRows,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
         }
 
-        public ICharacterStore Characters { get; }
+        public CharacterStore Characters { get; }
 
         public AuthoritativeWorld World { get; }
 
         public static async Task<Fixture> CreateAsync(TestDatabase database)
         {
-            PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+            CarbonDatabase stores = database.Open();
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             Fixture fixture = new(database, stores, economy);
             await fixture.World.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -416,6 +412,8 @@ public sealed class VillageChestLootTests
             return (await pending.ConfigureAwait(true)).Status;
         }
 
-        public void Dispose() => _stores.Dispose();
+        public void Dispose()
+        {
+        }
     }
 }

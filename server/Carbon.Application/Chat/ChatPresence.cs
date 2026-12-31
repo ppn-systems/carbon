@@ -3,6 +3,7 @@
 using System;
 using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.World;
+using Carbon.Application.Chat.Moderation;
 
 namespace Carbon.Application.Chat;
 

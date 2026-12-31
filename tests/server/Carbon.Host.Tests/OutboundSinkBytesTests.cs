@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Economy.Vault;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -12,11 +11,21 @@ using Carbon.Abstractions.Chat;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Mail;
 using Carbon.Abstractions.Social;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.Social.Friends;
+using Carbon.Abstractions.Social.Guilds;
+using Carbon.Abstractions.Social.Parties;
+using Carbon.Abstractions.Social.Vault;
 using Carbon.Abstractions.World.Codex;
-using Carbon.Abstractions.World.Commerce;
+using Carbon.Abstractions.World.Commerce.Trading;
 using Carbon.Abstractions.World.Sinks;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Sinks.Combat;
+using Carbon.Abstractions.World.Sinks.Economy;
+using Carbon.Abstractions.World.Sinks.Environment;
+using Carbon.Abstractions.World.Snapshots.Combat;
+using Carbon.Abstractions.World.Snapshots.Entities;
+using Carbon.Abstractions.World.Snapshots.Environment;
+using Carbon.Abstractions.World.Snapshots.Player;
+using Carbon.Abstractions.World.Travel;
 using Carbon.Contracts.Adventures.Achievements;
 using Carbon.Contracts.Adventures.Codex;
 using Carbon.Contracts.Adventures.Defence;
@@ -26,7 +35,6 @@ using Carbon.Contracts.Adventures.Towers;
 using Carbon.Contracts.Adventures.Treasure;
 using Carbon.Contracts.Adventures.WorldBosses;
 using Carbon.Contracts.Common;
-using Carbon.Simulation.Fishing;
 using Carbon.Contracts.Common.Characters;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Common.Worlds;
@@ -55,13 +63,17 @@ using Carbon.Contracts.Social.GuildWars;
 using Carbon.Contracts.Social.Guilds;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Contracts.Social.Parties;
+using Carbon.Economy.Vault;
 using Carbon.Host.Networking;
-using Carbon.Host.Networking.Sinks;
+using Carbon.Host.Networking.Sinks.Commands;
+using Carbon.Host.Networking.Sinks.Economy;
+using Carbon.Host.Networking.Sinks.Social;
 using Carbon.Host.Tests.Fakes;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Furnaces;
 using Carbon.Maps.Building.Storage;
 using Carbon.Progression.Quests;
+using Carbon.Simulation.Fishing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -131,7 +143,7 @@ public sealed partial class OutboundSinkBytesTests
 
     private static void SendWorld(StreamSender sender, Action<string, Action> pin)
     {
-        WorldSinks sinks = global::Carbon.Host.Composition.WireStep.CreateSinks(sender, NullLogger.Instance);
+        WorldSinks sinks = global::Carbon.Host.Composition.Steps.WireStep.CreateSinks(sender, NullLogger.Instance);
         ulong[] to = [Connection];
         SendEntities(sinks.Entities, pin);
         SendCombat(sinks.Combat, sinks.Statuses, pin, to);

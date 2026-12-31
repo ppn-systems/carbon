@@ -15,6 +15,7 @@ using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Player.Movement;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Physics.Obstacles;
 using Carbon.Progression.Config;

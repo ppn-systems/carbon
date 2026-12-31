@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Smelting.S2C;
-using Carbon.Desktop.Networking.Smelting;
+using Carbon.Desktop.Networking.Economy.Crafting;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;

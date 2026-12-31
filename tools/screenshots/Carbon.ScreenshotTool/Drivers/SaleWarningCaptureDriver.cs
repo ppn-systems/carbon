@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Composition;
 using System;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Abstractions.World.Economy.Trading;
+using Carbon.Desktop.Hud.Composition;
 using Carbon.Items.Containers;
 
 namespace Carbon.ScreenshotTool.Drivers;

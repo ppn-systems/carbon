@@ -6,27 +6,31 @@ using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Interaction;
-using Carbon.Desktop.Hud.Targeting;
+using Carbon.Desktop.Abstractions.World.Exploration;
+using Carbon.Desktop.Abstractions.World.Views;
+using Carbon.Desktop.Hud.Status.Targeting;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Feedback;
+using Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts;
 using Carbon.Desktop.Rendering.Overlays;
+using Carbon.Desktop.Rendering.Overlays.LootAndFishing;
+using Carbon.Desktop.Rendering.Overlays.Nameplates;
+using Carbon.Desktop.Rendering.Overlays.Plates;
 using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Graphics.Batching.Geometry;
-using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.OpenGL.Device;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
-using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Characters;
+using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Graphics.Animation.Directions;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Batching.Geometry;
+using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
+using Carbon.Graphics.OpenGL.Device;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
@@ -684,7 +688,7 @@ public sealed class NothingOnTheHeroTests
     {
         MapProp oak = MapProp.Create(MapPropKind.OakTree, 0, 0, 100f, 100f, 24f, true, 0x166534FF, 0x78350FFF);
 
-        RectangleF crown = Carbon.Desktop.VectorArt.Rendering.PropStance.CrownBox(in oak, HeroArt.Library);
+        RectangleF crown = Carbon.Desktop.VectorArt.Rendering.Props.PropStance.CrownBox(in oak, HeroArt.Library);
 
         crown.Width.Should().BeInRange(30f, 90f);
         (crown.Y + crown.Height).Should().BeLessThan(oak.GroundFootprintY);

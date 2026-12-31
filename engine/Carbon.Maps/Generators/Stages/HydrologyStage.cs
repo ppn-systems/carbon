@@ -4,10 +4,10 @@ using System;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Hydrology;
-using Carbon.Maps.Noise;
-using Carbon.Primitives.Hashing;
-using Carbon.Maps.Topography;
 using Carbon.Maps.Hydrology.Rivers;
+using Carbon.Maps.Noise;
+using Carbon.Maps.Topography;
+using Carbon.Primitives.Hashing;
 
 namespace Carbon.Maps.Generators.Stages;
 

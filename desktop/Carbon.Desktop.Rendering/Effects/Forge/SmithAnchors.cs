@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Rendering.Effects.Forge.Sculpting;
+
 namespace Carbon.Desktop.Rendering.Effects.Forge;
 
 /// <summary>Where things stand on the stage, in cells: the anvil is fixed, the item lies on it.</summary>

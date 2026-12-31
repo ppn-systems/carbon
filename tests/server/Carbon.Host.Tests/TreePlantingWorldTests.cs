@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.Persistence;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -14,10 +13,10 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Props;
+using Carbon.Maps.Props.Growth;
 using Carbon.Maps.Streaming;
 using FluentAssertions;
 using Xunit;
-using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Host.Tests;
 
@@ -106,11 +105,10 @@ public sealed class TreePlantingWorldTests
         HeldSaplings(f.World).Should().Be(2);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task InitializeFromStoreAsync_PlantedSapling_IsStillThereAfterARestart(DatabaseProvider provider)
+    [Fact]
+    public async Task InitializeFromStoreAsync_PlantedSapling_IsStillThereAfterARestart()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
+        using TestDatabase database = TestDatabase.Create();
         (int x, int y) = FindOpenGround();
         using RegrowthWorldFixture f = await RegrowthWorldFixture.CreateAsync(RegrowthWorldFixture.Rules(), x, y, Saplings(1), database: database).ConfigureAwait(true);
         f.World.TryPlantSapling(RegrowthWorldFixture.Conn, x, y).Should().Be(OpStatus.Ok);

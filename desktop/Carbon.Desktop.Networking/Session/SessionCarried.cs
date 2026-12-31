@@ -1,9 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Player;
+using Carbon.Desktop.Networking.Player.Combat;
+using Carbon.Desktop.Networking.Player.Inventory;
 using Carbon.Desktop.Networking.World;
-using System;
 
 namespace Carbon.Desktop.Networking.Session;
 

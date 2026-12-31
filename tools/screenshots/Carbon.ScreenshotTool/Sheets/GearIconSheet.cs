@@ -1,17 +1,17 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.ItemCells;
-using Carbon.Graphics.Batching;
-using Carbon.Desktop.Ui.Skin;
-using Carbon.Desktop.VectorArt;
-using Carbon.Graphics.Fonts.Rendering;
 using System;
 using System.Globalization;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Rendering.World.Actors;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
+using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Rendering.World.Actors.Badges;
+using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Desktop.VectorArt.Items;
+using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Items.Enchanting;
 
 namespace Carbon.ScreenshotTool.Sheets;

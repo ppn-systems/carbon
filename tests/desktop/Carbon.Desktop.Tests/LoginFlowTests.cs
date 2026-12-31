@@ -1,7 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Abstractions.World.Sinks;
-using Carbon.Simulation.Clock;
 using System;
 using System.Buffers.Text;
 using System.IO;
@@ -10,34 +8,33 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Nalix.Codec.Security.Primitives;
-using Nalix.Environment.Random;
+using Carbon.Abstractions.World.Sinks;
 using Carbon.Application.World;
+using Carbon.Configuration.Ini;
 using Carbon.Desktop.Abstractions.Configuration;
+using Carbon.Desktop.Abstractions.Configuration.Servers;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Menu.Joining;
-using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Desktop.Networking.Session;
+using Carbon.Desktop.Tests.Fakes;
+using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Economy;
 using Carbon.Graphics.Batching.Camera;
+using Carbon.Host.Launch;
+using Carbon.Host.Launch.Settings;
 using Carbon.Host.Networking;
-using Carbon.Infrastructure.Configuration;
-using Carbon.Infrastructure.Persistence.Sqlite;
-using Carbon.Infrastructure.Security;
+using Carbon.Host.Security;
+using Carbon.Host.Tests;
+using Carbon.Simulation.Clock;
+using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging.Abstractions;
 using Nalix.Abstractions.Primitives;
+using Nalix.Codec.Security.Primitives;
+using Nalix.Environment.Random;
 using Nalix.Hosting;
 using Xunit;
-using Carbon.Desktop.Abstractions.Configuration.Servers;
-using Carbon.Configuration.Ini;
-using Carbon.Testing;
-using Carbon.Desktop.Tests.Fakes;
-using Carbon.Host.Tests;
 
 namespace Carbon.Desktop.Tests;
 
@@ -227,30 +224,27 @@ public sealed class LoginFlowTests : IDisposable
     {
         const string username = "remember_e2e";
         const string password = "Pa55word-Never-On-Disk";
-        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-e2e-remember-{Guid.NewGuid():N}.db");
         ushort tcpPort = AllocateFreeTcpPort();
         ushort udpPort = AllocateFreeUdpPort();
         try
         {
-            using SqliteConnectionFactory dbFactory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(dbFactory).EnsureAsync().ConfigureAwait(true);
-            SqlCharacterStore characters = new(new SqliteDatabase(dbFactory));
+            using CarbonDatabase db = CarbonDatabase.CreateInMemory();
             using TestAccounts authService = new(
-                new SqlAccountStore(new SqliteDatabase(dbFactory)),
-                characters,
+                db.Accounts,
+                db.Characters,
                 new Pbkdf2PasswordHasher(),
-                rememberTokens: new SqlRememberTokenStore(new SqliteDatabase(dbFactory)));
+                rememberTokens: db.RememberTokens);
             SessionTransportRegistry transportRegistry = new();
-            WorldSinks outboundSink = global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
+            WorldSinks outboundSink = global::Carbon.Host.Composition.Steps.WireStep.CreateSinks(new StreamSender(transportRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
             HostRuntimeOptions file = new() { WorldSeed = 1337UL };
             ListenerSettings listeners = new() { WebSocketPort = 0, TcpPort = tcpPort, UdpPort = udpPort };
             WorldDirectory worlds = TestWorld.CreateDirectoryOfOne(outboundSink, d => d with
             {
                 WorldSeed = file.WorldSeed,
                 TickRate = FixedTickClock.WorldTickRate,
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(dbFactory)),
-                CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(dbFactory))),
+                ChunkDeltaStore = db.ChunkDeltas,
+                CharacterStore = db.Characters,
+                WorldRows = db.WorldRows,
                 Economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!),
             });
             AuthoritativeWorld world = worlds.DefaultWorld;
@@ -316,8 +310,6 @@ public sealed class LoginFlowTests : IDisposable
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
-            File.Delete(dbPath);
         }
     }
 

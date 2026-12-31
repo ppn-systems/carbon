@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Networking.Identity;
-using System;
 
 namespace Carbon.Desktop.Networking.Session;
 

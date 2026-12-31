@@ -6,26 +6,22 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Commerce.Trading;
 using Carbon.Application.World;
-using Carbon.Application.World.Players;
 using Carbon.Application.World.PlayerTrade;
+using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Exchange;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Containers;
+using Carbon.Progression.Achievements;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Xunit;
-using Carbon.Abstractions.World.Commerce;
-using Carbon.Progression.Achievements;
 
 namespace Carbon.Host.Tests;
 
@@ -566,18 +562,18 @@ public sealed class PlayerTradeWorldTests
         private readonly string _dbPath;
         private readonly Dictionary<ulong, Guid> _characters = [];
 
-        private Fixture(string dbPath, SqliteConnectionFactory factory, GameEconomy economy)
+        private Fixture(string dbPath, CarbonDatabase factory, GameEconomy economy)
         {
             _dbPath = dbPath;
             this.Factory = factory;
             this.Economy = economy;
-            this.Characters = new SqlCharacterStore(new SqliteDatabase(factory));
+            this.Characters = factory.Characters;
             this.World = TestWorld.Create(this.Sink, d => d with
             {
                 TickRate = TickRate,
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
+                ChunkDeltaStore = factory.ChunkDeltas,
                 CharacterStore = this.Characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: this.Characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
+                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
@@ -585,11 +581,11 @@ public sealed class PlayerTradeWorldTests
 
         public RecordingOutboundSink Sink { get; } = new();
 
-        public SqliteConnectionFactory Factory { get; }
+        public CarbonDatabase Factory { get; }
 
         public GameEconomy Economy { get; }
 
-        public SqlCharacterStore Characters { get; }
+        public CharacterStore Characters { get; }
 
         public AuthoritativeWorld World { get; }
 
@@ -602,8 +598,7 @@ public sealed class PlayerTradeWorldTests
         public static async Task<Fixture> CreateAsync()
         {
             string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-p2p-trade-test-{Guid.NewGuid():N}.db");
-            SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             Fixture fixture = new(dbPath, factory, economy);
             await fixture.World.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -613,7 +608,7 @@ public sealed class PlayerTradeWorldTests
         public async Task EnterAsync(ulong conn, string name, long gold, params (ushort Slot, ItemSlot Item)[] items)
         {
             Guid accountId = Guid.NewGuid();
-            (await new SqlAccountStore(new SqliteDatabase(this.Factory)).TryCreateAsync(new AccountRecord(accountId, name.ToLowerInvariant(), name.ToUpperInvariant(), new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false)).ConfigureAwait(true))
+            (await this.Factory.Accounts.TryCreateAsync(new AccountRecord(accountId, name.ToLowerInvariant(), name.ToUpperInvariant(), new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false)).ConfigureAwait(true))
                 .Should().BeTrue();
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             foreach ((ushort slot, ItemSlot item) in items)
@@ -783,7 +778,6 @@ public sealed class PlayerTradeWorldTests
 
         public void Dispose()
         {
-            SqliteConnection.ClearAllPools();
             try
             {
                 File.Delete(_dbPath);

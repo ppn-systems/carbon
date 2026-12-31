@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Singleplayer.Storage;
+
 namespace Carbon.Desktop.Abstractions.Singleplayer;
 
 /// <summary>How the local world's host stopped.</summary>

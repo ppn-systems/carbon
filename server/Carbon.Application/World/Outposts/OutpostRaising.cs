@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.AI.Threat;
@@ -18,7 +19,6 @@ using Carbon.Primitives.Random;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.World;
-using System.Collections.Generic;
 
 namespace Carbon.Application.World.Outposts;
 
@@ -160,5 +160,5 @@ internal sealed class OutpostRaising(
     }
 
     private static DeterministicRandom RandomFor(IGameplayEntropy source, in OutpostSite site, ulong tick) => source.KeyAt(tick).CreateRandom(
-        GameplayDomain.Spawn, RollSalt ^ (ulong)Carbon.Maps.Data.TileKey.Pack(site.TileX, site.TileY), tick);
+        GameplayDomain.Spawn, RollSalt ^ (ulong)Maps.Data.TileKey.Pack(site.TileX, site.TileY), tick);
 }

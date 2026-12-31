@@ -6,8 +6,8 @@ using System.Globalization;
 using System.Numerics;
 using System.Reflection;
 using System.Text;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Seasons;
+using Carbon.Desktop.Abstractions.World.Activities;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Networking.Session;
 
 namespace Carbon.Desktop.Tests.RecordedRun;

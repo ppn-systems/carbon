@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Effects.Skills;
-using Carbon.Desktop.Rendering.World.Underground;
+using Carbon.Desktop.Rendering.World.Underground.Motherlode;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Generators;
 

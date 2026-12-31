@@ -1,7 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Audio;
+using Carbon.Desktop.Audio.Tracking;
+using Carbon.Desktop.Audio.Voices.World;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Hydrology;
 using FluentAssertions;

@@ -5,7 +5,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using Carbon.Abstractions.Commands;
-using Carbon.Application.Social;
+using Carbon.Application.Social.State;
 
 namespace Carbon.Application.Chat;
 

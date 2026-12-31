@@ -3,7 +3,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Application.Data.Stores.Progression;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Common;
@@ -19,11 +19,11 @@ namespace Carbon.Application.World.Bounties;
 /// </summary>
 internal sealed class BountyProgressBook
 {
-    private readonly IBountyStore _store;
+    private readonly BountyStore _store;
     private readonly IBountyDealer _dealer;
     private readonly BountyBoardMemory _memory = new();
 
-    public BountyProgressBook(IBountyStore store, IBountyDealer dealer)
+    public BountyProgressBook(BountyStore store, IBountyDealer dealer)
     {
         ArgumentNullException.ThrowIfNull(store);
         ArgumentNullException.ThrowIfNull(dealer);

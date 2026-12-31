@@ -6,8 +6,8 @@ using Carbon.Contracts.Items.Auctions;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Hud.Auction;
 using Carbon.Desktop.Hud.Composition;
+using Carbon.Desktop.Hud.Economy.Auction;
 using Carbon.Items.Containers;
 using Carbon.Progression.Actors;
 

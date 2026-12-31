@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Application.World.Replication;
-using Carbon.Application.World.Replication.Messages;
+using Carbon.Application.World.Replication.Messages.Scene;
 using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Application.World.Props;

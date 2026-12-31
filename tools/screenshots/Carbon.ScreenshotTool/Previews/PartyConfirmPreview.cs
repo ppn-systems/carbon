@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Hud.Party;
+using Carbon.Desktop.Hud.Social.Party;
 using Carbon.Desktop.Input;
 using Carbon.Graphics.Batching.Common;
 

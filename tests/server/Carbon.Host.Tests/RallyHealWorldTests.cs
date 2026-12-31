@@ -2,9 +2,9 @@
 
 using System;
 using System.Numerics;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World.Admin;
 using Carbon.AI.Components;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.World.Admin;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Combat.Attacks;
@@ -16,9 +16,9 @@ using Carbon.Items.Containers;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
 using Carbon.Simulation.Networking;
+using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Testing;
 
 namespace Carbon.Host.Tests;
 

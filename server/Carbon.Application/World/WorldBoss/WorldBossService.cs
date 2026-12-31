@@ -2,6 +2,8 @@
 
 using System;
 using Carbon.Application.World.Core;
+using Carbon.Application.World.WorldBoss.Rewards;
+using Carbon.Application.World.WorldBoss.Spawning;
 using Carbon.Contracts.Adventures.WorldBosses;
 using Carbon.Economy.WorldBoss;
 

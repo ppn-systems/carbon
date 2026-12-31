@@ -5,31 +5,30 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Admin;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Players;
+using Carbon.Abstractions.World.Snapshots.Player;
 using Carbon.Application.World;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Death;
 using Carbon.Economy.Rules;
-using Carbon.Handlers.Gates;
-using Carbon.Host.Lifecycle;
-using Carbon.Infrastructure.Persistence;
+using Carbon.Handlers.Session;
+using Carbon.Host.Lifecycle.Singleplayer;
 using Carbon.Progression.Config;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Primitives;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -43,14 +42,13 @@ public sealed class OneLifeTests
     private static readonly WorldRules s_oneLife = new() { Difficulty = Difficulty.OneLife };
 
     // D10: the host is stopped right after the death, before any save, and the database alone is read.
-    [Theory]
-    [MemberData(nameof(TestDatabase.Providers), MemberType = typeof(TestDatabase))]
-    public async Task Death_HostKilledBeforeAnySave_TheEndIsStoredAndNoLaterSaveTakesItBack(DatabaseProvider provider)
+    [Fact]
+    public async Task Death_HostKilledBeforeAnySave_TheEndIsStoredAndNoLaterSaveTakesItBack()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         CharacterRecord alive = await StoredAsync(stores, "LOCAL", "Mortal").ConfigureAwait(true);
-        AuthoritativeWorld world = World(new TestSinks(), stores.Lives);
+        AuthoritativeWorld world = World(new TestSinks(), stores.Characters);
         world.TryEnterWorld(Conn, alive).Status.Should().Be(OpStatus.Ok);
 
         await SlayAsync(world, Conn, "Mortal").ConfigureAwait(true);
@@ -66,7 +64,7 @@ public sealed class OneLifeTests
         stored.LifeEndedOnDay.Should().BeGreaterThan(0, "a regular save cannot clear the end");
 
         // A return: nothing heals them, and they come back looking on.
-        AuthoritativeWorld again = World(new TestSinks(), stores.Lives);
+        AuthoritativeWorld again = World(new TestSinks(), stores.Characters);
         again.TryEnterWorld(Conn, stored).Status.Should().Be(OpStatus.Ok);
         ShouldLookOn(again, Conn);
     }
@@ -74,27 +72,35 @@ public sealed class OneLifeTests
     [Fact]
     public async Task Death_TheEndIsStoredBeforeAnyoneIsToldOrAnythingElseIsSaved()
     {
+        using CarbonDatabase stores = CarbonDatabase.CreateInMemory();
         DeathSinks sinks = new();
-        RecordingLives lives = new();
-        AuthoritativeWorld world = World(sinks, lives);
-        CharacterRecord mortal = Character("Mortal");
+        List<LifeEnd> ends = [];
+        (int Told, bool Saved) atTheWrite = default;
+        AuthoritativeWorld world = null!;
+        CharacterRecord mortal = await StoredAsync(stores, "LOCAL", "Mortal").ConfigureAwait(true);
+        world = World(sinks, stores.Characters, life =>
+        {
+            atTheWrite = (
+                sinks.Deaths.Count,
+                world.TryGetPendingCharacterSnapshot(mortal.Id, out CharacterRecord? pending) && pending!.CurrentHealth <= 0f);
+            ends.Add(life);
+            return Task.CompletedTask;
+        });
         world.TryEnterWorld(Conn, mortal).Status.Should().Be(OpStatus.Ok);
-        lives.Seen = () => (
-            sinks.Deaths.Count,
-            world.TryGetPendingCharacterSnapshot(mortal.Id, out CharacterRecord? pending) && pending!.CurrentHealth <= 0f);
 
         await SlayAsync(world, Conn, "Mortal").ConfigureAwait(true);
 
-        lives.Ends.Should().ContainSingle();
-        lives.AtTheWrite.Should().Be((0, false), "the player is told and the body saved only after the end is on disk");
-        sinks.Deaths.Should().ContainSingle().Which.EndedOnDay.Should().Be(lives.Ends[0].Day);
+        ends.Should().ContainSingle();
+        atTheWrite.Should().Be((0, false), "the player is told and the body saved only after the end is on disk");
+        sinks.Deaths.Should().ContainSingle().Which.EndedOnDay.Should().Be(ends[0].Day);
     }
 
     [Fact]
     public async Task Death_ThenQuit_ComesBackLookingOn()
     {
-        AuthoritativeWorld world = World(new TestSinks(), new RecordingLives());
-        CharacterRecord mortal = Character("Mortal");
+        using CarbonDatabase stores = CarbonDatabase.CreateInMemory();
+        AuthoritativeWorld world = World(new TestSinks(), stores.Characters);
+        CharacterRecord mortal = await StoredAsync(stores, "LOCAL", "Mortal").ConfigureAwait(true);
         world.TryEnterWorld(Conn, mortal).Status.Should().Be(OpStatus.Ok);
         await SlayAsync(world, Conn, "Mortal").ConfigureAwait(true);
 
@@ -112,8 +118,12 @@ public sealed class OneLifeTests
     [InlineData(RespawnMode.InPlaceWithDiamond)]
     public async Task Respawn_AfterTheEnd_IsRefused(RespawnMode mode)
     {
-        AuthoritativeWorld world = World(new TestSinks(), new RecordingLives());
-        world.TryEnterWorld(Conn, Character("Mortal") with { Diamonds = 100L }).Status.Should().Be(OpStatus.Ok);
+        using CarbonDatabase stores = CarbonDatabase.CreateInMemory();
+        AuthoritativeWorld world = World(new TestSinks(), stores.Characters);
+        CharacterRecord mortal = await StoredAsync(stores, "LOCAL", "Mortal").ConfigureAwait(true);
+        mortal = mortal with { Diamonds = 100L };
+        await stores.Characters.SaveBatchAsync([mortal]).ConfigureAwait(true);
+        world.TryEnterWorld(Conn, mortal).Status.Should().Be(OpStatus.Ok);
         await SlayAsync(world, Conn, "Mortal").ConfigureAwait(true);
 
         ValueTask<WorldMutationOutcome> respawn = world.SubmitRespawnAsync(Conn, mode);
@@ -127,15 +137,15 @@ public sealed class OneLifeTests
     [Fact]
     public async Task GuestDies_TheOwnerPlaysOnAndTheWorldIsNotMarked()
     {
-        using TestDatabase database = TestDatabase.Create(DatabaseProvider.Sqlite);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         CharacterRecord owner = await StoredAsync(stores, "LOCAL", "Owner").ConfigureAwait(true);
         CharacterRecord guest = await StoredAsync(stores, "FRIEND", "Guest").ConfigureAwait(true);
         string marker = Path.Combine(Path.GetTempPath(), $"carbon-end-{Guid.NewGuid():N}.ini");
         try
         {
-            OwnerEnd ownerEnd = new(stores.Accounts, stores.Characters, marker, ProgressionConfig.LoadShippedDefaults().PowerRealms, NullLogger.Instance);
-            AuthoritativeWorld world = World(new TestSinks(), new MarkedLifeStore(stores.Lives, ownerEnd));
+            OwnerLifeEndTracker ownerEnd = new(stores.Accounts, stores.Characters, marker, ProgressionConfig.LoadShippedDefaults().PowerRealms, NullLogger.Instance);
+            AuthoritativeWorld world = World(new TestSinks(), stores.Characters, ownerEnd.TakeAsync);
             world.TryEnterWorld(Conn, owner).Status.Should().Be(OpStatus.Ok);
             world.TryEnterWorld(Guest, guest).Status.Should().Be(OpStatus.Ok);
 
@@ -167,8 +177,10 @@ public sealed class OneLifeTests
     [Fact]
     public async Task Onlooker_IsNotAmongTheLivingAndHoldsNothingUp()
     {
-        AuthoritativeWorld world = World(new TestSinks(), new RecordingLives());
-        world.TryEnterWorld(Conn, Character("Mortal")).Status.Should().Be(OpStatus.Ok);
+        using CarbonDatabase stores = CarbonDatabase.CreateInMemory();
+        AuthoritativeWorld world = World(new TestSinks(), stores.Characters);
+        CharacterRecord mortal = await StoredAsync(stores, "LOCAL", "Mortal").ConfigureAwait(true);
+        world.TryEnterWorld(Conn, mortal).Status.Should().Be(OpStatus.Ok);
         await SlayAsync(world, Conn, "Mortal").ConfigureAwait(true);
 
         world.LivingCount.Should().Be(0);
@@ -217,23 +229,6 @@ public sealed class OneLifeTests
         }
     }
 
-    [Fact]
-    public async Task Death_TheListCannotBeTold_TheWorldStillHoldsTheEnd()
-    {
-        IAccountStore accounts = Substitute.For<IAccountStore>();
-        accounts.FindByUsernameAsync(Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromException<AccountRecord?>(new InvalidOperationException("no accounts to read")));
-        OwnerEnd owner = new(
-            accounts, Substitute.For<ICharacterStore>(), path: null, ProgressionConfig.LoadShippedDefaults().PowerRealms, NullLogger.Instance);
-        AuthoritativeWorld world = World(new DeathSinks(), new MarkedLifeStore(Substitute.For<ILifeStore>(), owner));
-        CharacterRecord walker = Character("Walker");
-        world.TryEnterWorld(1UL, walker).Status.Should().Be(OpStatus.Ok);
-
-        await SlayAsync(world, 1UL, walker.Name).ConfigureAwait(true);
-
-        ShouldLookOn(world, 1UL);
-    }
-
     [Theory]
     [InlineData("CHEATS 1")]
     [InlineData("GAMEMODE 1")]
@@ -262,13 +257,13 @@ public sealed class OneLifeTests
         return context;
     }
 
-    private static AuthoritativeWorld World(TestSinks sinks, ILifeStore lives) =>
-        TestWorld.Create(sinks, d => d with { Rules = s_oneLife, Lives = lives });
+    private static AuthoritativeWorld World(TestSinks sinks, CharacterStore lives, Func<LifeEnd, Task>? afterLifeEnded = null) =>
+        TestWorld.Create(sinks, d => d with { Rules = s_oneLife, Lives = lives, AfterLifeEnded = afterLifeEnded });
 
     private static CharacterRecord Character(string name) =>
         new(Guid.NewGuid(), Guid.NewGuid(), name, 100UL, default, 0f, 0f, 100f, 100f, 0, [], DateTimeOffset.UnixEpoch);
 
-    private static async Task<CharacterRecord> StoredAsync(PersistenceStores stores, string username, string name)
+    private static async Task<CharacterRecord> StoredAsync(CarbonDatabase stores, string username, string name)
     {
         AccountRecord account = new(
             Guid.NewGuid(), username, username, new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false);
@@ -300,21 +295,5 @@ public sealed class OneLifeTests
         public List<PlayerDeathSnapshot> Deaths { get; } = [];
 
         public override void SendPlayerDiedEvent(ulong connectionId, in PlayerDeathSnapshot death) => this.Deaths.Add(death);
-    }
-
-    private sealed class RecordingLives : ILifeStore
-    {
-        public List<LifeEnd> Ends { get; } = [];
-
-        public Func<(int Told, bool Saved)>? Seen { get; set; }
-
-        public (int Told, bool Saved) AtTheWrite { get; private set; }
-
-        public Task EndLifeAsync(LifeEnd life, CancellationToken ct = default)
-        {
-            this.AtTheWrite = this.Seen?.Invoke() ?? default;
-            this.Ends.Add(life);
-            return Task.CompletedTask;
-        }
     }
 }

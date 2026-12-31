@@ -1,21 +1,4 @@
 services:
-  postgres:
-    image: postgres:17-alpine
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: carbon
-      POSTGRES_USER: carbon
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env (see deploy/.env.example)}
-    ports:
-      - "127.0.0.1:5432:5432"
-    volumes:
-      - carbon_pgdata:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U carbon -d carbon"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-
   carbon-host:
     image: ghcr.io/ppn-systems/carbon-host:${CARBON_IMAGE_TAG:-latest}
     restart: unless-stopped
@@ -30,12 +13,10 @@ services:
       timeout: 3s
       retries: 3
       start_period: 120s
-    depends_on:
-      postgres:
-        condition: service_healthy
     environment:
-      CARBON_DB_PROVIDER: postgres
-      CARBON_DB_CONNECTION: Host=postgres;Port=5432;Database=carbon;Username=carbon;Password=${POSTGRES_PASSWORD}
+      CARBON_DB_DIR: /data/db
+      CARBON_BACKUP_DIR: /data/backups
+      CARBON_BACKUP_INTERVAL_MINUTES: "1440"
       CARBON_WORLD_SEED: "1337"
       CARBON_TCP_PORT: "57207"
       CARBON_UDP_PORT: "57208"
@@ -51,35 +32,5 @@ services:
       - "57207:57207"
       - "57208:57208/udp"
 
-  # Off unless asked for: docker compose --profile backup up -d
-  postgres-backup:
-    image: postgres:17-alpine
-    profiles: ["backup"]
-    restart: unless-stopped
-    # After the server is healthy, so that the first dump holds its tables and not an empty database.
-    depends_on:
-      carbon-host:
-        condition: service_healthy
-    environment:
-      PGHOST: postgres
-      PGUSER: carbon
-      PGDATABASE: carbon
-      PGPASSWORD: ${POSTGRES_PASSWORD}
-    volumes:
-      - ./backups:/backups
-    # One dump a day, under a temporary name until it is whole. Old dumps are yours to remove.
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - |
-        while true; do
-          if pg_dump -Fc -f /backups/partial.tmp; then
-            mv /backups/partial.tmp "/backups/carbon-$$(date -u +%Y%m%dT%H%M%SZ).dump"
-            sleep 86400
-          else
-            sleep 600
-          fi
-        done
-
 volumes:
-  carbon_pgdata:
   carbon_hostdata:

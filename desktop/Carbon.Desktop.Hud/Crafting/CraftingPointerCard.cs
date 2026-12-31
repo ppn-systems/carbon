@@ -1,8 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Hud.Common.Frames;
+using Carbon.Desktop.Hud.Crafting.Recipes;
+using Carbon.Desktop.Hud.ItemCells.Cards;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Crafting;

@@ -1,9 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.ItemCells;
+using Carbon.Desktop.Abstractions.Configuration.Profiles;
+using Carbon.Desktop.Hud.Common.Frames;
+using Carbon.Desktop.Hud.Inventory.Catalog;
+using Carbon.Desktop.Hud.ItemCells.Cards;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;
 

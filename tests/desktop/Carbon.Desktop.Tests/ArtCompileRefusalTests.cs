@@ -2,7 +2,8 @@
 
 using System;
 using System.IO;
-using Carbon.Desktop.VectorArt.Compilation;
+using Carbon.Desktop.VectorArt.Compilation.Rigs;
+using Carbon.Desktop.VectorArt.Compilation.World;
 using FluentAssertions;
 using Xunit;
 

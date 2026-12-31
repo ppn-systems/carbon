@@ -2,10 +2,10 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Hud.Quests;
+using Carbon.Desktop.Abstractions.Configuration.Profiles;
+using Carbon.Desktop.Hud.Activities.Quests.Presentation;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt.Interface;
 using Carbon.Graphics.Batching.Geometry;

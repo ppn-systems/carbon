@@ -6,19 +6,20 @@ using System.IO;
 using System.Linq;
 using System.Numerics;
 using System.Text.Json;
-using Carbon.Contracts.Maps.Building;
-using FluentAssertions;
-using Xunit;
 using Carbon.Combat.Statuses.Config;
-using Carbon.Desktop.Ui.Skin;
+using Carbon.Contracts.Maps.Building;
+using Carbon.Desktop.Ui.Skin.Panels;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Biomes;
+using Carbon.Desktop.VectorArt.Compilation;
+using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
-using Carbon.Progression.Races;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Props;
-using Carbon.Desktop.VectorArt.Compilation;
+using Carbon.Progression.Races;
+using FluentAssertions;
+using Xunit;
 
 namespace Carbon.Desktop.Tests;
 

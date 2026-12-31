@@ -4,7 +4,7 @@ using System;
 using System.Linq;
 using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Assets;
-using Carbon.Desktop.Hud.Settings;
+using Carbon.Desktop.Hud.Settings.Mods;
 
 namespace Carbon.Desktop.Tests.Fakes;
 

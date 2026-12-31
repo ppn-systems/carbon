@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Contracts.Social;
-using Carbon.Desktop.Hud.Chat;
+using Carbon.Desktop.Hud.Common.Labels;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;

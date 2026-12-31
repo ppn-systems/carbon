@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Combat.Duels;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -8,37 +7,36 @@ using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Chat;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
-using Carbon.Application.World.Pairs;
 using Carbon.Application.World.Duels;
-using Carbon.Contracts.Maps.Building;
-using Carbon.Simulation.World;
+using Carbon.Application.World.Pairs;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Activities;
+using Carbon.Combat.Duels;
 using Carbon.Combat.Statuses;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Duels;
+using Carbon.Contracts.Maps.Building;
+using Carbon.Creatures.Components;
 using Carbon.Economy;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Components;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
+using Carbon.Progression.Achievements;
 using Carbon.Progression.Config;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;
+using Carbon.Simulation.World;
 using Carbon.Testing;
-using Carbon.Creatures.Components;
 using FluentAssertions;
 using Xunit;
 using Xunit.Abstractions;
-using Carbon.Progression.Achievements;
 
 namespace Carbon.Host.Tests;
 
@@ -593,12 +591,12 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
         private readonly string _dbPath;
         private readonly Dictionary<ulong, Guid> _characters = [];
 
-        private Fixture(string dbPath, SqliteConnectionFactory factory, GameEconomy economy, WorldKind kind)
+        private Fixture(string dbPath, CarbonDatabase factory, GameEconomy economy, WorldKind kind)
         {
             _dbPath = dbPath;
             this.Factory = factory;
             this.Economy = economy;
-            this.Characters = new SqlCharacterStore(new SqliteDatabase(factory));
+            this.Characters = factory.Characters;
             this.World = TestWorld.Create(this.Sink, d => d with
             {
                 WorldSeed = 0UL,
@@ -606,9 +604,9 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
                 WorldKind = kind,
                 GeneratorKind = kind == WorldKind.TownHub ? "skyhaven" : "overworld",
                 TickRate = TickRate,
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
+                ChunkDeltaStore = factory.ChunkDeltas,
                 CharacterStore = this.Characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: this.Characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
+                WorldRows = factory.WorldRows,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
                 Creatures = TestCreatures.WithoutWanderers(),
@@ -617,19 +615,18 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
 
         public RecordingOutboundSink Sink { get; } = new();
 
-        public SqliteConnectionFactory Factory { get; }
+        public CarbonDatabase Factory { get; }
 
         public GameEconomy Economy { get; }
 
-        public SqlCharacterStore Characters { get; }
+        public CharacterStore Characters { get; }
 
         public AuthoritativeWorld World { get; }
 
         public static async Task<Fixture> CreateAsync(WorldKind kind = WorldKind.Overworld)
         {
             string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-duel-test-{Guid.NewGuid():N}.db");
-            SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             Fixture fixture = new(dbPath, factory, economy, kind);
             await fixture.World.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -660,7 +657,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
         public async Task EnterAsync(ulong conn, string name, long gold, ulong power, (ushort Slot, ItemSlot Item)[] items)
         {
             Guid accountId = Guid.NewGuid();
-            (await new SqlAccountStore(new SqliteDatabase(this.Factory)).TryCreateAsync(new AccountRecord(accountId, name.ToLowerInvariant(), name.ToUpperInvariant(), new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false)).ConfigureAwait(true))
+            (await this.Factory.Accounts.TryCreateAsync(new AccountRecord(accountId, name.ToLowerInvariant(), name.ToUpperInvariant(), new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false)).ConfigureAwait(true))
                 .Should().BeTrue();
             InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
             foreach ((ushort slot, ItemSlot item) in items)
@@ -800,11 +797,7 @@ public sealed class DuelWorldTests(ITestOutputHelper output)
         public DuelResult Ended(ulong conn) =>
             !this.Sink.DuelStatuses.Any(s => s.ConnectionId == conn && s.Status.Phase == DuelPhase.Ended) ? DuelResult.None : this.Sink.DuelStatuses.Last(s => s.ConnectionId == conn && s.Status.Phase == DuelPhase.Ended).Status.Result;
 
-        public void Dispose()
-        {
-            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
-            File.Delete(_dbPath);
-        }
+        public void Dispose() => File.Delete(_dbPath);
 
         private ItemSlot Item(string code)
         {

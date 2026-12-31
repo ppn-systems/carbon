@@ -2,16 +2,16 @@
 
 using System;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.World.Travel;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Travel;
+using Carbon.Economy.Bounties;
 using Carbon.Maps.Worlds;
 using Carbon.Testing;
-using Carbon.Economy.Bounties;
 using FluentAssertions;
 using Xunit;
 
@@ -25,7 +25,8 @@ public sealed class WorldDirectoryEntryFaultTests
     [Fact]
     public async Task InitializeAllFromStore_ForgetsAnEarlierRunsBounties_ButNotABoardWithAContract()
     {
-        InMemoryBountyStore bounties = new();
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        BountyStore bounties = db.Bounties;
         Guid hunter = Guid.NewGuid();
         Guid idler = Guid.NewGuid();
         BountyBoardState held = new(40, 1, 1, new(1, 101, 8, 1));
@@ -41,7 +42,8 @@ public sealed class WorldDirectoryEntryFaultTests
     [Fact]
     public async Task UsePortal_WaystoneHome_MovesOnlyFromAWaystoneThePlayerStandsAt()
     {
-        WorldDirectory directory = Create(new InMemoryBountyStore());
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        WorldDirectory directory = Create(db.Bounties);
         await directory.InitializeAllFromStoreAsync().ConfigureAwait(true);
         CharacterRecord hero = new(
             Guid.NewGuid(), Guid.NewGuid(), "Traveller", 1, new CharacterLook(1, 0, []), 16f, 16f, 100f, 100f, 0, [],
@@ -58,7 +60,7 @@ public sealed class WorldDirectoryEntryFaultTests
         atIt.Status.Should().Be(OpStatus.Ok);
     }
 
-    private static WorldDirectory Create(IBountyStore bounties) =>
+    private static WorldDirectory Create(BountyStore bounties) =>
         new(WorldTemplateCatalog.LoadEmbedded(), template => (TestWorld.Dependencies(template, new TestSinks()) with
         {
         }).WithBounties(bounties));

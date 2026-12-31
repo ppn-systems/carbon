@@ -7,6 +7,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using Carbon.Configuration.Ini;
+using Carbon.Desktop.Abstractions.Configuration.Profiles;
 
 namespace Carbon.Desktop.Abstractions.Configuration.Servers;
 

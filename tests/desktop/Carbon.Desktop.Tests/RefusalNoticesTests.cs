@@ -11,15 +11,16 @@ using Carbon.Contracts.Items;
 using Carbon.Contracts.Maps;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.Parties.C2S;
-using Nalix.Abstractions.Networking.Protocols;
-using Nalix.Codec.ProtocolFrames;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Items.Containers;
 using FluentAssertions;
+using Nalix.Abstractions.Networking.Protocols;
+using Nalix.Codec.ProtocolFrames;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;

@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Numerics;
 using Carbon.Abstractions.Identity;
 using Carbon.Abstractions.World;
 using Carbon.Contracts.Identity;
@@ -25,6 +25,7 @@ public sealed class ProfileStatusHandlers
     private readonly IAccountRegistration _registration;
     private readonly IWorldSessionGateway _world;
     private readonly IWorldDoor _door;
+    private readonly Func<Guid, bool> _isAccountOnline;
 
     /// <summary>Initializes a new instance of the <see cref="ProfileStatusHandlers"/> class.</summary>
     /// <param name="registration">Knows the names.</param>
@@ -35,6 +36,7 @@ public sealed class ProfileStatusHandlers
         _registration = registration ?? throw new ArgumentNullException(nameof(registration));
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _door = door ?? throw new ArgumentNullException(nameof(door));
+        _isAccountOnline = _world.IsAccountOnline;
     }
 
     /// <summary>Opcode <c>0x2060</c>. Probes whether a unified profile name is available, registered, or online (ADR-075).</summary>
@@ -60,7 +62,7 @@ public sealed class ProfileStatusHandlers
         }
 
         ProfileAvailability availability = await _registration
-            .CheckProfileStatusAsync(profileName, protocolVersion, connection.NetworkEndpoint?.Address, _world.IsAccountOnline, ct)
+            .CheckProfileStatusAsync(profileName, protocolVersion, connection.NetworkEndpoint?.Address, _isAccountOnline, ct)
             .ConfigureAwait(false);
 
         await this.SendCheckProfileStatusReplyAsync(sender, availability, ct).ConfigureAwait(false);

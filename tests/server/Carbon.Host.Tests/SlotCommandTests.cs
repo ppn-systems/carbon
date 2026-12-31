@@ -5,13 +5,13 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Application.World.Commands;
 using Carbon.Contracts.Common;
+using Carbon.Economy.Loot;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
-using Carbon.Economy.Loot;
 
 namespace Carbon.Host.Tests;
 

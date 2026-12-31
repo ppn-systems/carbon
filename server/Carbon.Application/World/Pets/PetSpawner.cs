@@ -2,7 +2,10 @@
 
 using System.Numerics;
 using Carbon.Application.World.Core;
+using Carbon.Application.World.Pets.Combat;
 using Carbon.Application.World.Players;
+using Carbon.Application.World.Players.Pets;
+using Carbon.Application.World.Players.Ports;
 using Carbon.Creatures.Pets;
 using Carbon.Simulation.ECS;
 using Carbon.Simulation.ECS.Components;

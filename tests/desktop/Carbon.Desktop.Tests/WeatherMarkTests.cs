@@ -2,8 +2,10 @@
 
 using System.Numerics;
 using Carbon.Desktop.Rendering.World.Weathering;
+using Carbon.Desktop.Rendering.World.Weathering.Trails;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
+using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Biomes;

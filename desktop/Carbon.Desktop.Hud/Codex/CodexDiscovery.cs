@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Hud.Codex.Bestiary;
 using Carbon.Maps.Biomes;
 
 namespace Carbon.Desktop.Hud.Codex;

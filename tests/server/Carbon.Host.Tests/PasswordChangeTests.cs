@@ -1,28 +1,29 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using System.Linq;
+using System.Reflection;
+using System.Threading;
+using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
-using Carbon.Testing;
-using Nalix.Abstractions.Security;
-using Nalix.Abstractions.Networking.Packets;
-using Carbon.Handlers.Identity;
+using Carbon.Abstractions.Identity;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.Security;
+using Carbon.Application.Identity.Guests;
+using Carbon.Application.Identity.Passwords;
+using Carbon.Application.Identity.Security;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Identity.Passwords;
 using Carbon.Contracts.Identity.Passwords.C2S;
 using Carbon.Contracts.Identity.SignIn;
-using System.Reflection;
-using System;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
-using Carbon.Abstractions.Identity;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.Security;
-using Carbon.Application.Identity;
-using Carbon.Infrastructure.Persistence;
-using Carbon.Infrastructure.Security;
+using Carbon.Handlers.Identity;
+using Carbon.Host.Security;
+using Carbon.Testing;
 using FluentAssertions;
-using Nalix.Abstractions.Primitives;
 using NSubstitute;
+using Nalix.Abstractions.Networking.Packets;
+using Nalix.Abstractions.Primitives;
+using Nalix.Abstractions.Security;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -36,11 +37,10 @@ public sealed class PasswordChangeTests
     private const ulong KeptConnection = 1UL;
     private const string Address = "203.0.113.7";
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Change_Accepted_OnlyTheNewPasswordSignsInAndNoTokenIsLeft(DatabaseProvider provider)
+    [Fact]
+    public async Task Change_Accepted_OnlyTheNewPasswordSignsInAndNoTokenIsLeft()
     {
-        using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
+        using Server server = await Server.StartAsync().ConfigureAwait(true);
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
         Bytes32 token = (await server.Auth.RememberTokens.IssueAsync(account).ConfigureAwait(true)).Token;
         (await server.SignInWithAsync(token).ConfigureAwait(true)).Should().Be(AuthStatus.Ok, "the token is now in the server's cache");
@@ -54,11 +54,10 @@ public sealed class PasswordChangeTests
         server.Auth.Kicked.Contains(account).Should().BeFalse("the new password may sign in on another device at once");
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task SignOutOnly_KeepsThePasswordDropsTheTokensAndKeepsTheOthersOut(DatabaseProvider provider)
+    [Fact]
+    public async Task SignOutOnly_KeepsThePasswordDropsTheTokensAndKeepsTheOthersOut()
     {
-        using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
+        using Server server = await Server.StartAsync().ConfigureAwait(true);
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
         Bytes32 token = (await server.Auth.RememberTokens.IssueAsync(account).ConfigureAwait(true)).Token;
         (await server.SignInWithAsync(token).ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
@@ -72,14 +71,14 @@ public sealed class PasswordChangeTests
     }
 
     [Theory]
-    [OnEachProvider("not-the-password", New, PasswordChangeCode.WrongPassword)]
-    [OnEachProvider("", New, PasswordChangeCode.WrongPassword)]
-    [OnEachProvider("not-the-password", "", PasswordChangeCode.WrongPassword)]
-    [OnEachProvider(Old, "12345", PasswordChangeCode.InvalidNewPassword)]
-    [OnEachProvider(Old, Old, PasswordChangeCode.SamePassword)]
-    public async Task Change_Refused_ChangesNothing(DatabaseProvider provider, string current, string next, PasswordChangeCode expected)
+    [InlineData("not-the-password", New, PasswordChangeCode.WrongPassword)]
+    [InlineData("", New, PasswordChangeCode.WrongPassword)]
+    [InlineData("not-the-password", "", PasswordChangeCode.WrongPassword)]
+    [InlineData(Old, "12345", PasswordChangeCode.InvalidNewPassword)]
+    [InlineData(Old, Old, PasswordChangeCode.SamePassword)]
+    public async Task Change_Refused_ChangesNothing(string current, string next, PasswordChangeCode expected)
     {
-        using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
+        using Server server = await Server.StartAsync().ConfigureAwait(true);
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
         Bytes32 token = (await server.Auth.RememberTokens.IssueAsync(account).ConfigureAwait(true)).Token;
 
@@ -95,7 +94,7 @@ public sealed class PasswordChangeTests
     [InlineData(129, PasswordChangeCode.InvalidNewPassword)]
     public async Task Change_NewPasswordLength_IsBounded(int length, PasswordChangeCode expected)
     {
-        using Server server = await Server.StartAsync(DatabaseProvider.Sqlite).ConfigureAwait(true);
+        using Server server = await Server.StartAsync().ConfigureAwait(true);
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
 
         (await server.ChangeAsync(account, Old, new string('n', length)).ConfigureAwait(true)).Should().Be(expected);
@@ -104,7 +103,7 @@ public sealed class PasswordChangeTests
     [Fact]
     public async Task Change_SixthTryInTheWindow_IsRefusedUntilItExpires()
     {
-        using Server server = await Server.StartAsync(DatabaseProvider.Sqlite).ConfigureAwait(true);
+        using Server server = await Server.StartAsync().ConfigureAwait(true);
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
         for (int i = 0; i < 5; i++)
         {
@@ -120,7 +119,7 @@ public sealed class PasswordChangeTests
     [Fact]
     public async Task Change_WrongPasswords_CountAgainstTheSignInThrottle()
     {
-        using Server server = await Server.StartAsync(DatabaseProvider.Sqlite).ConfigureAwait(true);
+        using Server server = await Server.StartAsync().ConfigureAwait(true);
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
         for (int i = 0; i < 4; i++)
         {
@@ -135,7 +134,7 @@ public sealed class PasswordChangeTests
     [Fact]
     public async Task Change_WrongPasswordsSentWithSignInsAtOnce_ShareTheirChecks()
     {
-        using Server server = await Server.StartAsync(DatabaseProvider.Sqlite).ConfigureAwait(true);
+        using Server server = await Server.StartAsync().ConfigureAwait(true);
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
 
         Task<PasswordChangeCode>[] changes = [.. Enumerable.Range(0, 5).Select(_ => server.ChangeAsync(account, "wrong-one", New))];
@@ -151,7 +150,7 @@ public sealed class PasswordChangeTests
     [Fact]
     public async Task Change_AccountOrAddressLockedBySignIns_IsRefused()
     {
-        using Server server = await Server.StartAsync(DatabaseProvider.Sqlite).ConfigureAwait(true);
+        using Server server = await Server.StartAsync().ConfigureAwait(true);
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
         for (int i = 0; i < 20; i++)
         {
@@ -171,7 +170,7 @@ public sealed class PasswordChangeTests
     [Fact]
     public async Task Change_WrongPasswordsFromOneAddress_LockThatAddress()
     {
-        using Server server = await Server.StartAsync(DatabaseProvider.Sqlite).ConfigureAwait(true);
+        using Server server = await Server.StartAsync().ConfigureAwait(true);
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
         for (int i = 0; i < 19; i++)
         {
@@ -187,7 +186,7 @@ public sealed class PasswordChangeTests
     [Fact]
     public async Task Change_Accepted_ClosesEveryOtherConnectionOfTheAccount_AndARefusedOneNone()
     {
-        using Server server = await Server.StartAsync(DatabaseProvider.Sqlite).ConfigureAwait(true);
+        using Server server = await Server.StartAsync().ConfigureAwait(true);
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
         _ = await server.ChangeAsync(account, "wrong-one", New).ConfigureAwait(true);
         server.Disconnect.DidNotReceiveWithAnyArgs().DisconnectAccount(default, default, default!);
@@ -197,11 +196,10 @@ public sealed class PasswordChangeTests
         server.Disconnect.Received(1).DisconnectAccount(account, KeptConnection, "signed_out_elsewhere");
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task RememberTokenSignIn_TokenRevokedByTheChangeButStillCached_IsRefused(DatabaseProvider provider)
+    [Fact]
+    public async Task RememberTokenSignIn_TokenRevokedByTheChangeButStillCached_IsRefused()
     {
-        using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
+        using Server server = await Server.StartAsync().ConfigureAwait(true);
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
         Bytes32 token = (await server.Auth.RememberTokens.IssueAsync(account).ConfigureAwait(true)).Token;
         (await server.SignInWithAsync(token).ConfigureAwait(true)).Should().Be(AuthStatus.Ok, "the token is now cached");
@@ -218,7 +216,7 @@ public sealed class PasswordChangeTests
     public async Task Change_Accepted_LogsTheAccountAndNoSecret()
     {
         MailFixture.LogLines log = new();
-        using Server server = await Server.StartAsync(DatabaseProvider.Sqlite, log).ConfigureAwait(true);
+        using Server server = await Server.StartAsync(log).ConfigureAwait(true);
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
 
         (await server.ChangeAsync(account, Old, New).ConfigureAwait(true)).Should().Be(PasswordChangeCode.Ok);
@@ -250,9 +248,9 @@ public sealed class PasswordChangeTests
     public async Task Change_TheOwnerOfALocalWorld_HasNoPasswordToChange()
     {
         AccountRecord owner = new(Guid.NewGuid(), WorldDoor.LocalOwnerName, "LOCAL", new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, IsBanned: false);
-        IAccountStore store = Substitute.For<IAccountStore>();
-        store.FindByIdAsync(owner.Id, Arg.Any<CancellationToken>()).Returns(Task.FromResult<AccountRecord?>(owner));
-        using TestAccounts accounts = new(store, door: new WorldDoor(localWorld: true), secret: new string('s', 64));
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        (await db.Accounts.TryCreateAsync(owner).ConfigureAwait(true)).Should().BeTrue();
+        using TestAccounts accounts = new(db.Accounts, db.Characters, door: new WorldDoor(localWorld: true), secret: new string('s', 64));
         PasswordChangeService passwords = accounts.PasswordChange(Substitute.For<IConnectionDisconnectPort>());
 
         (await passwords.ChangeAsync(owner.Id, KeptConnection, Old, New, "127.0.0.1").ConfigureAwait(true)).Should().Be(PasswordChangeCode.Unavailable);
@@ -262,10 +260,16 @@ public sealed class PasswordChangeTests
     public async Task LoginAsync_PasswordChangedWhileItWasHashed_IsRefused()
     {
         AccountRecord before = new(Guid.NewGuid(), Username, Username.ToUpperInvariant(), new PasswordVerifier(string.Empty), DateTimeOffset.UnixEpoch, IsBanned: false);
-        IAccountStore accounts = Substitute.For<IAccountStore>();
-        accounts.FindByUsernameAsync(before.NormalizedUsername, Arg.Any<CancellationToken>()).Returns(Task.FromResult<AccountRecord?>(before));
-        accounts.FindStoredByIdAsync(before.Id, Arg.Any<CancellationToken>()).Returns(Task.FromResult<AccountRecord?>(before with { PasswordVerifier = new PasswordVerifier("changed") }));
-        using TestAccounts auth = new(accounts, Substitute.For<ICharacterStore>(), new AcceptingHasher());
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        (await db.Accounts.TryCreateAsync(before).ConfigureAwait(true)).Should().BeTrue();
+        IPasswordHasher hasher = Substitute.For<IPasswordHasher>();
+        hasher.Verify(Old, Arg.Is<PasswordVerifier>(v => v.Stored == string.Empty)).Returns(_ =>
+        {
+            db.Accounts.TryChangePasswordAsync(before.Id, new PasswordVerifier(string.Empty), new PasswordVerifier("changed")).GetAwaiter().GetResult();
+            return PasswordCheck.Right;
+        });
+        hasher.Verify(Old, Arg.Is<PasswordVerifier>(v => v.Stored == "changed")).Returns(PasswordCheck.Wrong);
+        using TestAccounts auth = new(db.Accounts, db.Characters, hasher);
 
         AuthOutcome outcome = await auth.SignIn.LoginAsync(Username, Old, WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
 
@@ -277,12 +281,20 @@ public sealed class PasswordChangeTests
     public async Task LoginAsync_ValueRenewedWhileItWasHashed_SignsIn()
     {
         AccountRecord before = new(Guid.NewGuid(), Username, Username.ToUpperInvariant(), new PasswordVerifier("old"), DateTimeOffset.UnixEpoch, IsBanned: false);
-        IAccountStore accounts = Substitute.For<IAccountStore>();
-        accounts.FindByUsernameAsync(before.NormalizedUsername, Arg.Any<CancellationToken>()).Returns(Task.FromResult<AccountRecord?>(before));
-        accounts.FindStoredByIdAsync(before.Id, Arg.Any<CancellationToken>()).Returns(Task.FromResult<AccountRecord?>(before with { PasswordVerifier = new PasswordVerifier("renewed") }));
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        (await db.Accounts.TryCreateAsync(before).ConfigureAwait(true)).Should().BeTrue();
         IPasswordHasher hasher = Substitute.For<IPasswordHasher>();
-        hasher.Verify(Old, Arg.Any<PasswordVerifier>()).Returns(PasswordCheck.Right);
-        using TestAccounts auth = new(accounts, Substitute.For<ICharacterStore>(), hasher);
+        hasher.Verify(Old, Arg.Any<PasswordVerifier>()).Returns(call =>
+        {
+            PasswordVerifier arg = call.ArgAt<PasswordVerifier>(1);
+            if (arg.Stored == "old")
+            {
+                db.Accounts.TryRenewPasswordAsync(before.Id, new PasswordVerifier("old"), new PasswordVerifier("renewed")).GetAwaiter().GetResult();
+            }
+
+            return PasswordCheck.Right;
+        });
+        using TestAccounts auth = new(db.Accounts, db.Characters, hasher);
 
         AuthOutcome outcome = await auth.SignIn.LoginAsync(Username, Old, WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
 
@@ -292,14 +304,13 @@ public sealed class PasswordChangeTests
 
     // The stored value changes while the new password is being hashed: a renewal of the same password, or another password.
     [Theory]
-    [OnEachProvider(Old, PasswordChangeCode.Ok, New)]
-    [OnEachProvider("somebody elses", PasswordChangeCode.WrongPassword, "somebody elses")]
-    public async Task Change_StoredValueChangedBetweenTheCheckAndTheWrite_AcceptsOnlyARenewal(
-        DatabaseProvider provider, string landing, PasswordChangeCode expected, string opensAfterwards)
+    [InlineData(Old, PasswordChangeCode.Ok, New)]
+    [InlineData("somebody elses", PasswordChangeCode.WrongPassword, "somebody elses")]
+    public async Task Change_StoredValueChangedBetweenTheCheckAndTheWrite_AcceptsOnlyARenewal(string landing, PasswordChangeCode expected, string opensAfterwards)
     {
-        using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
+        using Server server = await Server.StartAsync().ConfigureAwait(true);
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
-        IAccountStore accounts = server.Accounts;
+        AccountStore accounts = server.Accounts;
         PasswordVerifier before = (await accounts.FindByIdAsync(account).ConfigureAwait(true))!.PasswordVerifier;
         InterruptedHasher hasher = new(inner =>
             accounts.TryRenewPasswordAsync(account, before, inner.Hash(landing)).GetAwaiter().GetResult().Should().BeTrue());
@@ -311,11 +322,10 @@ public sealed class PasswordChangeTests
         (await server.SignInAsync(opensAfterwards).ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task TryChangePassword_VerifierNoLongerStored_ChangesNothing(DatabaseProvider provider)
+    [Fact]
+    public async Task TryChangePassword_VerifierNoLongerStored_ChangesNothing()
     {
-        using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
+        using Server server = await Server.StartAsync().ConfigureAwait(true);
         Guid account = await server.RegisterAsync().ConfigureAwait(true);
         Bytes32 token = (await server.Auth.RememberTokens.IssueAsync(account).ConfigureAwait(true)).Token;
 
@@ -325,23 +335,6 @@ public sealed class PasswordChangeTests
         changed.Should().BeFalse();
         (await server.SignInWithAsync(token).ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
         (await server.SignInAsync(Old).ConfigureAwait(true)).Should().Be(AuthStatus.Ok);
-    }
-
-    [Theory]
-    [OnEachProvider]
-    public async Task TryChangePassword_TokensCannotBeDeleted_KeepsTheOldPassword(DatabaseProvider provider)
-    {
-        using Server server = await Server.StartAsync(provider).ConfigureAwait(true);
-        Guid account = await server.RegisterAsync().ConfigureAwait(true);
-        _ = await server.Auth.RememberTokens.IssueAsync(account).ConfigureAwait(true);
-        AccountRecord before = (await server.Database.Accounts.FindByIdAsync(account).ConfigureAwait(true))!;
-        await server.Database.BreakAsync("remember_tokens", "DELETE").ConfigureAwait(true);
-
-        Func<Task> change = () => server.Database.Accounts.TryChangePasswordAsync(account, before.PasswordVerifier, new PasswordVerifier("new"));
-
-        await change.Should().ThrowAsync<Exception>().ConfigureAwait(true);
-        AccountRecord after = (await server.Database.Accounts.FindByIdAsync(account).ConfigureAwait(true))!;
-        after.PasswordVerifier.Should().Be(before.PasswordVerifier, "the password and the tokens are one operation");
     }
 
     /// <summary>Accepts the verifier the account had when the sign-in began, and no other.</summary>
@@ -370,9 +363,9 @@ public sealed class PasswordChangeTests
 
     private sealed class Server : IDisposable
     {
-        private readonly PersistenceStores _stores;
+        private readonly CarbonDatabase _stores;
 
-        private Server(TestDatabase database, PersistenceStores stores, MailFixture.LogLines? log)
+        private Server(TestDatabase database, CarbonDatabase stores, MailFixture.LogLines? log)
         {
             this.Database = database;
             _stores = stores;
@@ -388,7 +381,7 @@ public sealed class PasswordChangeTests
         public TestDatabase Database { get; }
 
         /// <summary>The account store the server itself runs on, cache included.</summary>
-        public IAccountStore Accounts => _stores.Accounts;
+        public AccountStore Accounts => _stores.Accounts;
 
         public ManualClock Time { get; } = new(new DateTimeOffset(2026, 12, 24, 12, 0, 0, TimeSpan.Zero));
 
@@ -398,10 +391,10 @@ public sealed class PasswordChangeTests
 
         public IConnectionDisconnectPort Disconnect { get; } = Substitute.For<IConnectionDisconnectPort>();
 
-        public static async Task<Server> StartAsync(DatabaseProvider provider, MailFixture.LogLines? log = null)
+        public static Task<Server> StartAsync(MailFixture.LogLines? log = null)
         {
-            TestDatabase database = TestDatabase.Create(provider);
-            return new Server(database, await database.OpenWithSchemaAsync().ConfigureAwait(true), log);
+            TestDatabase database = TestDatabase.Create();
+            return Task.FromResult(new Server(database, database.Open(), log));
         }
 
         public async Task<Guid> RegisterAsync()

@@ -9,10 +9,10 @@ using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.PlayerTrade;
+using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Invitations;
+using Carbon.Desktop.Hud.Social.Invitations;
 using Carbon.Desktop.Input;
 
 namespace Carbon.Desktop.Gameplay.PlayerTrade;

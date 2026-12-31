@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Hud.Composition;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Hud.Composition;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Structures;
 

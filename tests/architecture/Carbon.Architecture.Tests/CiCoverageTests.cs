@@ -111,15 +111,6 @@ public sealed partial class CiCoverageTests
     }
 
     [Fact]
-    public void CiWorkflow_PostgresServiceUsesTheDeployedImage()
-    {
-        string deployed = PostgresImage().Match(File.ReadAllText(Path.Combine(RepositoryLayout.Root, "deploy", "docker-compose.yml"))).Value;
-
-        deployed.Should().NotBeEmpty();
-        PostgresImage().Match(CiJobs()["test-postgres"]).Value.Should().Be(deployed, "the stores are tested on the server that is deployed");
-    }
-
-    [Fact]
     public void CiWorkflow_RunsTheSelfTestOfEveryCiScript()
     {
         string workflow = File.ReadAllText(WorkflowPath);
@@ -240,9 +231,6 @@ public sealed partial class CiCoverageTests
 
     [GeneratedRegex(@"^  ([\w-]+):\n", RegexOptions.Multiline)]
     private static partial Regex JobHeader();
-
-    [GeneratedRegex(@"postgres:[\w.-]+")]
-    private static partial Regex PostgresImage();
 
     private static HashSet<string> CiSolutions(string verb)
     {

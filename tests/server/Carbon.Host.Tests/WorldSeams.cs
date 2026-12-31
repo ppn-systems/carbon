@@ -1,32 +1,34 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Application.World.Core;
-using Carbon.Application.World.Grounds;
-using Carbon.Contracts.Maps.Building;
-using Carbon.Items.Rift;
 using System.Collections.Generic;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Social;
-using Carbon.Application.World.Actors;
+using Carbon.Abstractions.Social.Parties;
 using Carbon.Application.World;
+using Carbon.Application.World.Actors;
 using Carbon.Application.World.Bounties;
+using Carbon.Application.World.Core.Spatial;
 using Carbon.Application.World.Creative;
 using Carbon.Application.World.Duels;
+using Carbon.Application.World.Grounds;
 using Carbon.Application.World.Hosting;
 using Carbon.Application.World.Loot;
 using Carbon.Application.World.PlayerTrade;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Quests;
-using Carbon.Application.World.Rift;
+using Carbon.Application.World.Rift.Offers;
+using Carbon.Application.World.Rift.Rewards;
 using Carbon.Application.World.Tower;
 using Carbon.Application.World.Treasure;
+using Carbon.Application.World.Treasure.Maps;
 using Carbon.Application.World.War;
 using Carbon.Application.World.WorldBoss;
 using Carbon.Contracts.Common;
+using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Economy.Loot;
+using Carbon.Items.Rift;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Hydrology;
@@ -40,17 +42,17 @@ internal static class WorldSeams
 {
     extension(AuthoritativeWorld world)
     {
-        internal Application.World.Combat.PlayerDamage Damage => world.Features.Damage;
+        internal Carbon.Application.World.Combat.Damage.PlayerDamage Damage => world.Features.Damage;
 
-        internal Application.World.Combat.MonsterStrikes MonsterStrikes => world.Features.MonsterStrikes;
+        internal Carbon.Application.World.Combat.Damage.MonsterStrikes MonsterStrikes => world.Features.MonsterStrikes;
 
-        internal Application.World.Combat.MonsterDamage MonsterDamage => world.Features.MonsterDamage;
+        internal Carbon.Application.World.Combat.Damage.MonsterDamage MonsterDamage => world.Features.MonsterDamage;
 
-        internal Application.World.Combat.HitPay HitPay => world.Features.HitPay;
+        internal Carbon.Application.World.Combat.Damage.HitPay HitPay => world.Features.HitPay;
 
-        internal Application.World.Combat.KillPay KillPay => world.Features.KillPay;
+        internal Carbon.Application.World.Combat.Kills.KillPay KillPay => world.Features.KillPay;
 
-        internal Application.World.Combat.MonsterDeath Deaths => world.Features.Deaths;
+        internal Carbon.Application.World.Combat.Kills.MonsterDeath Deaths => world.Features.Deaths;
 
         internal Application.World.Combat.RecentHurters Hurters => world.Features.Hurters;
 
@@ -103,7 +105,7 @@ internal static class WorldSeams
             }
         }
 
-        internal Application.World.Replication.ChunkDeltaServer ChunkDeltas => world.Features.ChunkDeltas;
+        internal Carbon.Application.World.Replication.Chunks.ChunkDeltaServer ChunkDeltas => world.Features.ChunkDeltas;
 
         internal RunningHunts Hunts => world.Features.RunningHunts;
 
@@ -129,11 +131,11 @@ internal static class WorldSeams
 
         internal SeasonSeam Seasons => new(world);
 
-        internal Application.World.Persistence.CharacterExchanges Exchanges => world.Features.Exchanges;
+        internal Carbon.Application.World.Persistence.Characters.CharacterExchanges Exchanges => world.Features.Exchanges;
 
-        internal Application.World.Persistence.CharacterSaveHolds SaveHolds => world.Features.SaveHolds;
+        internal Carbon.Application.World.Persistence.Characters.CharacterSaveHolds SaveHolds => world.Features.SaveHolds;
 
-        internal Application.World.Persistence.CharacterSaveQueue SaveQueue => world.Features.SaveQueue;
+        internal Carbon.Application.World.Persistence.Characters.CharacterSaveQueue SaveQueue => world.Features.SaveQueue;
 
         internal Application.World.FastTravel.StationAccess StationAccess => world.Features.StationAccess;
 
@@ -220,7 +222,7 @@ internal static class WorldSeams
             world.Features.TokenDrop.TryDropLocked(attacker, attackerStage, in meta, monsterNetworkId, position);
     }
 
-    internal static void SetHomeRecallCallback(this AuthoritativeWorld world, Func<ulong, Task<Carbon.Abstractions.World.WorldTransferOutcome>> callback) =>
+    internal static void SetHomeRecallCallback(this AuthoritativeWorld world, Func<ulong, Task<Carbon.Abstractions.World.Travel.WorldTransferOutcome>> callback) =>
         world.Features.JourneyDepartures.SetCallback(departure => callback(departure.ConnectionId));
 
     internal static bool IsBagFrozen(this AuthoritativeWorld world, ulong connectionId) => world.Features.BagLocks.IsBagFrozen(connectionId);

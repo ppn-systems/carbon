@@ -1,11 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Core;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Economy.Loot;
+using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Spatial;
 using Carbon.Economy.Currency;
+using Carbon.Economy.Loot;
 using Carbon.Items.Components;
 using Carbon.Items.Containers;
 using Carbon.Maps.Streaming;

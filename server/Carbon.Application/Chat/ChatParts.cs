@@ -2,9 +2,15 @@
 
 using System;
 using Carbon.Abstractions.Chat;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Social.Guilds;
+using Carbon.Abstractions.Social.Parties;
 using Carbon.Abstractions.World;
 using Carbon.Abstractions.World.Commerce;
+using Carbon.Application.Chat.Moderation;
+using Carbon.Application.Chat.Notices;
+using Carbon.Application.Chat.RateLimiting;
+using Carbon.Application.Chat.Routing;
+using Carbon.Application.Data.Stores.Social;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -32,7 +38,7 @@ public sealed class ChatParts
     public ChatParts(
         ChatRules rules,
         IChatOutboundSink sink,
-        IChatModerationStore? store,
+        ChatModerationStore? store,
         TimeProvider? time = null,
         ILogger? logger = null,
         IDiamondFeeCollector? fees = null,

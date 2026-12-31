@@ -2,12 +2,12 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Simulation.ECS;
 using Carbon.Abstractions.Chat;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.Social;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.Social.Parties;
 using Carbon.Application.Parties;
 using Carbon.Application.World;
 using Carbon.Application.World.Actors;
@@ -17,7 +17,7 @@ using Carbon.Contracts.Social.Notices;
 using Carbon.Contracts.Social.Parties;
 using Carbon.Economy.Currency;
 using Carbon.Progression.Actors;
-using System.Linq;
+using Carbon.Simulation.ECS;
 
 namespace Carbon.Host.Tests;
 

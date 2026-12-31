@@ -5,13 +5,13 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Security;
-using Carbon.Application.Identity;
+using Carbon.Application.Identity.Guests;
+using Carbon.Application.Identity.Security;
 using Carbon.Contracts.Common.Wire;
 using Carbon.Contracts.Identity.Passwords;
 using Carbon.Contracts.Identity.SignIn;
-using Carbon.Host.Tests.Fakes;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;
@@ -48,9 +48,9 @@ public sealed class SignInAnswerTableTests
     [InlineData("password too long", AuthStatus.InvalidInput, 0, 0)]
     public async Task SignIn_AnswersAndCostsAsTheTableSays(string row, AuthStatus answer, int hashes, int verifications)
     {
-        AccountStoreOfOne accounts = new();
+        using AccountStoreOfOne accounts = new();
         CountingHasher hasher = new();
-        using TestAccounts services = new(accounts, hasher: hasher);
+        using TestAccounts services = new(accounts.Store, hasher: hasher);
         (string name, string password, ushort version) = (Name, Right, WireProtocol.Version);
         switch (row)
         {
@@ -65,14 +65,14 @@ public sealed class SignInAnswerTableTests
                 password = "wrong";
                 break;
             case "banned, right password":
-                accounts.Account = accounts.Account with { IsBanned = true };
+                await accounts.SetBannedAsync(true).ConfigureAwait(true);
                 break;
             case "banned, wrong password":
-                accounts.Account = accounts.Account with { IsBanned = true };
+                await accounts.SetBannedAsync(true).ConfigureAwait(true);
                 password = "wrong";
                 break;
             case "banned after the account was read":
-                accounts.Stored = account => account with { IsBanned = true };
+                hasher.OnVerify = () => accounts.SetBannedAsync(true).GetAwaiter().GetResult();
                 break;
             case "kicked, right password":
                 services.Kicked.Mark(accounts.Account.Id);
@@ -130,9 +130,9 @@ public sealed class SignInAnswerTableTests
     [InlineData(Name)]
     public async Task SignIn_EveryHashSlotTaken_WaitsAndThenAnswers(string name)
     {
-        AccountStoreOfOne accounts = new();
+        using AccountStoreOfOne accounts = new();
         CountingHasher hasher = new();
-        using TestAccounts services = new(accounts, hasher: hasher);
+        using TestAccounts services = new(accounts.Store, hasher: hasher);
         using ManualResetEventSlim release = new();
         List<Task<bool>> holders = [];
         for (int i = 0; i < Math.Max(1, Environment.ProcessorCount / 2); i++)
@@ -157,7 +157,8 @@ public sealed class SignInAnswerTableTests
     [InlineData("local", "", AuthStatus.InvalidCredentials, 0)]
     public async Task SignIn_Singleplayer_AnswersAndCostsAsTheTableSays(string name, string password, AuthStatus answer, int hashes)
     {
-        InMemoryAccountStore accounts = new();
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        AccountStore accounts = db.Accounts;
         CountingHasher hasher = new();
         using TestAccounts services = new(accounts, hasher: hasher, door: new WorldDoor(localWorld: true), secret: Secret);
 
@@ -169,34 +170,28 @@ public sealed class SignInAnswerTableTests
         (await accounts.FindByUsernameAsync("LOCAL").ConfigureAwait(true) is not null).Should().Be(answer == AuthStatus.Ok);
     }
 
-    /// <summary>One account, and what the stored row says when it is read again.</summary>
-    private sealed class AccountStoreOfOne : IAccountStore
+    /// <summary>One account in an in-memory <see cref="CarbonDatabase"/>.</summary>
+    private sealed class AccountStoreOfOne : IDisposable
     {
-        public AccountRecord Account { get; set; } =
-            new(Guid.NewGuid(), Name, Name.ToUpperInvariant(), new PasswordVerifier("stored"), DateTimeOffset.UnixEpoch, IsBanned: false);
+        private readonly CarbonDatabase _db = CarbonDatabase.CreateInMemory();
 
-        public Func<AccountRecord, AccountRecord> Stored { get; set; } = static account => account;
+        public AccountStoreOfOne()
+        {
+            this.Account = new(Guid.NewGuid(), Name, Name.ToUpperInvariant(), new PasswordVerifier("stored"), DateTimeOffset.UnixEpoch, IsBanned: false);
+            _ = _db.Accounts.TryCreateAsync(this.Account).GetAwaiter().GetResult();
+        }
 
-        public Task<AccountRecord?> FindByUsernameAsync(string normalizedUsername, CancellationToken ct = default) =>
-            Task.FromResult(normalizedUsername == this.Account.NormalizedUsername ? this.Account : null);
+        public AccountStore Store => _db.Accounts;
 
-        public Task<AccountRecord?> FindByIdAsync(Guid accountId, CancellationToken ct = default) =>
-            Task.FromResult(accountId == this.Account.Id ? this.Account : null);
+        public AccountRecord Account { get; set; }
 
-        public Task<AccountRecord?> FindStoredByIdAsync(Guid accountId, CancellationToken ct = default) =>
-            Task.FromResult(accountId == this.Account.Id ? this.Stored(this.Account) : null);
+        public Task SetBannedAsync(bool banned)
+        {
+            this.Account = this.Account with { IsBanned = banned };
+            return _db.Accounts.SetBannedAsync(this.Account.Id, banned);
+        }
 
-        public Task<bool> TryCreateAsync(AccountRecord account, CancellationToken ct = default) => throw new NotSupportedException();
-
-        public Task<bool> TryChangePasswordAsync(Guid accountId, PasswordVerifier expected, PasswordVerifier verifier, CancellationToken ct = default) =>
-            throw new NotSupportedException();
-
-        public Task<bool> TryRenewPasswordAsync(Guid accountId, PasswordVerifier expected, PasswordVerifier renewed, CancellationToken ct = default) =>
-            throw new NotSupportedException();
-
-        public Task<bool> SetRoleAsync(Guid accountId, string roleId, CancellationToken ct = default) => throw new NotSupportedException();
-
-        public Task<bool> SetBannedAsync(Guid accountId, bool isBanned, CancellationToken ct = default) => throw new NotSupportedException();
+        public void Dispose() => _db.Dispose();
     }
 
     private sealed class CountingHasher : IPasswordHasher
@@ -208,6 +203,8 @@ public sealed class SignInAnswerTableTests
 
         public int Verifications => Volatile.Read(ref _verifications);
 
+        public Action? OnVerify { get; set; }
+
         public PasswordVerifier Hash(string password)
         {
             _ = Interlocked.Increment(ref _hashes);
@@ -217,6 +214,7 @@ public sealed class SignInAnswerTableTests
         public PasswordCheck Verify(string password, PasswordVerifier verifier)
         {
             _ = Interlocked.Increment(ref _verifications);
+            this.OnVerify?.Invoke();
             return password == Right && verifier.Stored == "stored" ? PasswordCheck.Right : PasswordCheck.Wrong;
         }
     }

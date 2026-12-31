@@ -1,18 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
-using System.Collections.Generic;
-using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Identity;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.Security;
-using Carbon.Application.Identity;
+using Carbon.Application.Identity.Characters;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using FluentAssertions;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -50,8 +44,8 @@ public sealed class DebugStarterKitTests
     {
         using TestAccounts auth = NewAuth(new DebugStarterKit { ArmorFxLevel = 3, ArmorFxLines = 2 });
 
-        ItemSlot helmet = await CreateAndReadSlotAsync(auth, PlayerInventoryLayout.HeadSlot).ConfigureAwait(true);
-        ItemSlot boots = await CreateAndReadSlotAsync(auth, PlayerInventoryLayout.FeetSlot).ConfigureAwait(true);
+        ItemSlot helmet = await CreateAndReadSlotAsync(auth, PlayerInventoryLayout.HeadSlot, "a").ConfigureAwait(true);
+        ItemSlot boots = await CreateAndReadSlotAsync(auth, PlayerInventoryLayout.FeetSlot, "b").ConfigureAwait(true);
 
         helmet.ItemId.Should().Be(StarterGameCatalog.IronHelmet);
         helmet.UpgradeLevel.Should().Be(3);
@@ -64,7 +58,8 @@ public sealed class DebugStarterKitTests
     {
         using TestAccounts auth = NewAuth(DebugStarterKit.None);
 
-        CharacterCreateOutcome created = await auth.Characters.CreateCharacterAsync(Guid.NewGuid(), "plain", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
+        AuthOutcome reg = await auth.Registration.RegisterAsync("plain_u", "password123", Carbon.Contracts.Common.Wire.WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+        CharacterCreateOutcome created = await auth.Characters.CreateCharacterAsync(reg.AccountId, "plain", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
 
         created.Character!.Gold.Should().Be(0L);
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
@@ -75,20 +70,16 @@ public sealed class DebugStarterKitTests
         }
     }
 
-    private static async Task<ItemSlot> CreateAndReadSlotAsync(TestAccounts auth, int slot)
+    private static async Task<ItemSlot> CreateAndReadSlotAsync(TestAccounts auth, int slot, string suffix = "0")
     {
-        CharacterCreateOutcome created = await auth.Characters.CreateCharacterAsync(Guid.NewGuid(), "kit", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
+        AuthOutcome reg = await auth.Registration.RegisterAsync($"kitu{suffix}", "password123", Carbon.Contracts.Common.Wire.WireProtocol.Version, clientAddress: null).ConfigureAwait(true);
+        CharacterCreateOutcome created = await auth.Characters.CreateCharacterAsync(reg.AccountId, $"kit{suffix}", TestLooks.Human, 0f, 0f).ConfigureAwait(true);
         created.Succeeded.Should().BeTrue();
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         InventoryBinaryCodec.TryDeserializeInto(created.Character!.InventoryBlob, bag).Should().BeTrue();
         return bag.GetSlot(slot);
     }
 
-    private static TestAccounts NewAuth(DebugStarterKit kit)
-    {
-        ICharacterStore characters = Substitute.For<ICharacterStore>();
-        characters.ListByAccountAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult<IReadOnlyList<CharacterRecord>>([]));
-        characters.TryCreateAsync(Arg.Any<CharacterRecord>(), Arg.Any<CancellationToken>()).Returns(Task.FromResult(true));
-        return new TestAccounts(Substitute.For<IAccountStore>(), characters, Substitute.For<IPasswordHasher>(), debugKit: kit);
-    }
+    private static TestAccounts NewAuth(DebugStarterKit kit) =>
+        new(hasher: new Carbon.Host.Security.Pbkdf2PasswordHasher(), debugKit: kit);
 }

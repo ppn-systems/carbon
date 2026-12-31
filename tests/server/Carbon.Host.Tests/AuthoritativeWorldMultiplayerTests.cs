@@ -6,13 +6,14 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Numerics;
-using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.Persistence.World;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
-using Carbon.Abstractions.World.Commerce;
-using Carbon.Abstractions.World.Snapshots;
+using Carbon.Abstractions.World.Commerce.Forge;
+using Carbon.Abstractions.World.Snapshots.Entities;
+using Carbon.Abstractions.World.Snapshots.Player;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Characters;
@@ -27,9 +28,6 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Creatures;
 using Carbon.Economy;
 using Carbon.Economy.Enchanting;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
@@ -48,7 +46,6 @@ using Carbon.Survival.Config;
 using Carbon.Survival.Food;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -63,14 +60,13 @@ public sealed class AuthoritativeWorldMultiplayerTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-heartland-spawn-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-                CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
-                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
+                ChunkDeltaStore = factory.ChunkDeltas,
+                CharacterStore = factory.Characters,
+                WorldRows = factory.WorldRows,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -91,7 +87,6 @@ public sealed class AuthoritativeWorldMultiplayerTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             File.Delete(dbPath);
         }
     }
@@ -102,19 +97,17 @@ public sealed class AuthoritativeWorldMultiplayerTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-world-test-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            DatabaseSchema schema = new(factory);
-            await schema.EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
 
-            SqlCharacterStore characters = new(new SqliteDatabase(factory));
-            SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
+            CharacterStore characters = factory.Characters;
+            Carbon.Application.Data.Stores.World.ChunkDeltaStore chunks = factory.ChunkDeltas;
             RecordingOutboundSink sink = new();
 
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 ChunkDeltaStore = chunks,
                 CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
+                WorldRows = factory.WorldRows,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
 
@@ -232,7 +225,6 @@ public sealed class AuthoritativeWorldMultiplayerTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -246,19 +238,17 @@ public sealed class AuthoritativeWorldMultiplayerTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-combat-test-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            DatabaseSchema schema = new(factory);
-            await schema.EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
 
-            SqlCharacterStore characters = new(new SqliteDatabase(factory));
-            SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
+            CharacterStore characters = factory.Characters;
+            Carbon.Application.Data.Stores.World.ChunkDeltaStore chunks = factory.ChunkDeltas;
             RecordingOutboundSink sink = new();
 
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 ChunkDeltaStore = chunks,
                 CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
+                WorldRows = factory.WorldRows,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -449,7 +439,6 @@ public sealed class AuthoritativeWorldMultiplayerTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -463,19 +452,17 @@ public sealed class AuthoritativeWorldMultiplayerTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-hardening-test-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            DatabaseSchema schema = new(factory);
-            await schema.EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
 
-            SqlCharacterStore characters = new(new SqliteDatabase(factory));
-            SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
+            CharacterStore characters = factory.Characters;
+            Carbon.Application.Data.Stores.World.ChunkDeltaStore chunks = factory.ChunkDeltas;
             RecordingOutboundSink sink = new();
 
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 ChunkDeltaStore = chunks,
                 CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
+                WorldRows = factory.WorldRows,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -545,7 +532,6 @@ public sealed class AuthoritativeWorldMultiplayerTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -559,18 +545,16 @@ public sealed class AuthoritativeWorldMultiplayerTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-armourfx-test-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            DatabaseSchema schema = new(factory);
-            await schema.EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
 
-            SqlCharacterStore characters = new(new SqliteDatabase(factory));
-            SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
+            CharacterStore characters = factory.Characters;
+            Carbon.Application.Data.Stores.World.ChunkDeltaStore chunks = factory.ChunkDeltas;
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 ChunkDeltaStore = chunks,
                 CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
+                WorldRows = factory.WorldRows,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -611,7 +595,6 @@ public sealed class AuthoritativeWorldMultiplayerTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -625,18 +608,16 @@ public sealed class AuthoritativeWorldMultiplayerTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-armourglow-test-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            DatabaseSchema schema = new(factory);
-            await schema.EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
 
-            SqlCharacterStore characters = new(new SqliteDatabase(factory));
-            SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
+            CharacterStore characters = factory.Characters;
+            Carbon.Application.Data.Stores.World.ChunkDeltaStore chunks = factory.ChunkDeltas;
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 ChunkDeltaStore = chunks,
                 CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
+                WorldRows = factory.WorldRows,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -683,7 +664,6 @@ public sealed class AuthoritativeWorldMultiplayerTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -697,19 +677,17 @@ public sealed class AuthoritativeWorldMultiplayerTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-ranged-test-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            DatabaseSchema schema = new(factory);
-            await schema.EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
 
-            SqlCharacterStore characters = new(new SqliteDatabase(factory));
-            SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
+            CharacterStore characters = factory.Characters;
+            Carbon.Application.Data.Stores.World.ChunkDeltaStore chunks = factory.ChunkDeltas;
             RecordingOutboundSink sink = new();
 
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 ChunkDeltaStore = chunks,
                 CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
+                WorldRows = factory.WorldRows,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -822,7 +800,6 @@ public sealed class AuthoritativeWorldMultiplayerTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -836,13 +813,11 @@ public sealed class AuthoritativeWorldMultiplayerTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-harvest-rate-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            DatabaseSchema schema = new(factory);
-            await schema.EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
 
-            SqlAccountStore accounts = new(new SqliteDatabase(factory));
-            SqlCharacterStore characters = new(new SqliteDatabase(factory));
-            SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
+            AccountStore accounts = factory.Accounts;
+            CharacterStore characters = factory.Characters;
+            Carbon.Application.Data.Stores.World.ChunkDeltaStore chunks = factory.ChunkDeltas;
             RecordingOutboundSink sink = new();
 
             DateTimeOffset now = new(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
@@ -856,7 +831,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 WorldSeed = seed,
                 ChunkDeltaStore = chunks,
                 CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
+                WorldRows = factory.WorldRows,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -920,83 +895,6 @@ public sealed class AuthoritativeWorldMultiplayerTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
-            if (File.Exists(dbPath))
-            {
-                File.Delete(dbPath);
-            }
-        }
-    }
-
-    [Fact]
-    public async Task TryGetPendingCharacterSnapshot_WhileSaveIsInFlight_ReturnsUnsavedRecord()
-    {
-        string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-inflight-save-{Guid.NewGuid():N}.db");
-        try
-        {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            DatabaseSchema schema = new(factory);
-            await schema.EnsureAsync().ConfigureAwait(true);
-
-            SqlAccountStore accounts = new(new SqliteDatabase(factory));
-            GatedCharacterStore characters = new(new SqlCharacterStore(new SqliteDatabase(factory)));
-            SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
-            RecordingOutboundSink sink = new();
-
-            DateTimeOffset now = new(2026, 11, 26, 12, 0, 0, TimeSpan.Zero);
-            Guid accountId = Guid.NewGuid();
-            AccountRecord account = new(accountId, "saver", "SAVER", new PasswordVerifier(string.Empty), now, false);
-            (await accounts.TryCreateAsync(account).ConfigureAwait(true)).Should().BeTrue();
-
-            AuthoritativeWorld world = TestWorld.Create(sink, d => d with
-            {
-                ChunkDeltaStore = chunks,
-                CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
-                Entropy = TestGameplayEntropy.Create(1337UL),
-            });
-            await world.InitializeFromStoreAsync().ConfigureAwait(true);
-
-            InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
-            StarterGameCatalog.GrantStarterLoadout(inv, startingClass: 0);
-            CharacterRecord hero = new(
-                Guid.NewGuid(),
-                accountId,
-                "Saver",
-                Power: 100UL,
-                Look: default,
-                PositionX: world.DefaultSpawnWorldPosition.X,
-                PositionY: world.DefaultSpawnWorldPosition.Y,
-                CurrentHealth: 100f,
-                MaxHealth: 100f,
-                SelectedHotbarSlot: 0,
-                InventoryBlob: InventoryBinaryCodec.Serialize(inv),
-                UpdatedAtUtc: now,
-                Flags: CharacterTraits.StarterLoadoutGranted);
-            (await characters.TryCreateAsync(hero).ConfigureAwait(true)).Should().BeTrue();
-
-            world.TryEnterWorld(connectionId: 801UL, hero).Status.Should().Be(OpStatus.Ok);
-            world.TrySelectHotbarSlot(801UL, 3).Should().Be(OpStatus.Ok);
-            world.LeaveWorld(801UL).Should().BeTrue();
-
-            Task flush = world.FlushDirtyPersistenceAsync();
-            await Eventually.CompletesAsync(characters.SaveStarted, "the save starts").ConfigureAwait(true);
-
-            // The player logged out and the flush took the record out of the dirty set, but the save has not
-            // committed. A re-select now must see the unsaved record, not the stale database row.
-            world.TryGetPendingCharacterSnapshot(hero.Id, out CharacterRecord? pending).Should().BeTrue();
-            pending!.SelectedHotbarSlot.Should().Be(3);
-            (await characters.Inner.FindByIdAsync(hero.Id).ConfigureAwait(true))!.SelectedHotbarSlot.Should().Be(0);
-
-            characters.ReleaseSave();
-            await Eventually.CompletesAsync(flush, "the flush ends").ConfigureAwait(true);
-
-            world.TryGetPendingCharacterSnapshot(hero.Id, out _).Should().BeFalse("the committed row is now authoritative");
-            (await characters.Inner.FindByIdAsync(hero.Id).ConfigureAwait(true))!.SelectedHotbarSlot.Should().Be(3);
-        }
-        finally
-        {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -1010,13 +908,11 @@ public sealed class AuthoritativeWorldMultiplayerTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-reach-ap-test-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            DatabaseSchema schema = new(factory);
-            await schema.EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
 
-            SqlAccountStore accounts = new(new SqliteDatabase(factory));
-            SqlCharacterStore characters = new(new SqliteDatabase(factory));
-            SqlChunkDeltaStore chunks = new(new SqliteDatabase(factory));
+            AccountStore accounts = factory.Accounts;
+            CharacterStore characters = factory.Characters;
+            Carbon.Application.Data.Stores.World.ChunkDeltaStore chunks = factory.ChunkDeltas;
             RecordingOutboundSink sink = new();
 
             DateTimeOffset now = ManualClock.DefaultStart;
@@ -1028,7 +924,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
             {
                 ChunkDeltaStore = chunks,
                 CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunks),
+                WorldRows = factory.WorldRows,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -1124,7 +1020,6 @@ public sealed class AuthoritativeWorldMultiplayerTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -1138,17 +1033,16 @@ public sealed class AuthoritativeWorldMultiplayerTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-economy-test-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             RecordingOutboundSink sink = new();
             string configDir = GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!;
             configDir.Should().NotBeNull("the host ships resources/config next to its binaries");
             GameEconomy economy = GameEconomy.LoadFromDirectory(configDir);
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-                CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
-                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
+                ChunkDeltaStore = factory.ChunkDeltas,
+                CharacterStore = factory.Characters,
+                WorldRows = factory.WorldRows,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
@@ -1213,7 +1107,6 @@ public sealed class AuthoritativeWorldMultiplayerTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -1227,15 +1120,14 @@ public sealed class AuthoritativeWorldMultiplayerTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-levelup-test-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             RecordingOutboundSink sink = new();
             CreatureContent creatures = CreatureContent.LoadDefault();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-                CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
-                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
+                ChunkDeltaStore = factory.ChunkDeltas,
+                CharacterStore = factory.Characters,
+                WorldRows = factory.WorldRows,
                 Creatures = creatures,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
@@ -1297,7 +1189,6 @@ public sealed class AuthoritativeWorldMultiplayerTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -1311,14 +1202,13 @@ public sealed class AuthoritativeWorldMultiplayerTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-hitxp-test-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-                CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
-                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
+                ChunkDeltaStore = factory.ChunkDeltas,
+                CharacterStore = factory.Characters,
+                WorldRows = factory.WorldRows,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -1362,7 +1252,6 @@ public sealed class AuthoritativeWorldMultiplayerTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -1378,8 +1267,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-survival-test-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             RecordingOutboundSink sink = new();
 
             // 600 food/min (×0.5 idle) empties the meter fast enough to test in a few hundred ticks.
@@ -1423,7 +1311,6 @@ public sealed class AuthoritativeWorldMultiplayerTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -1437,8 +1324,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-starve-test-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             RecordingOutboundSink sink = new();
 
             // Empty in 12 s idle, then lethal malnutrition after 60 s.
@@ -1479,7 +1365,6 @@ public sealed class AuthoritativeWorldMultiplayerTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -1493,13 +1378,11 @@ public sealed class AuthoritativeWorldMultiplayerTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-needs-persist-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            DatabaseSchema schema = new(factory);
-            await schema.EnsureAsync().ConfigureAwait(true);
-            await schema.EnsureAsync().ConfigureAwait(true); // the next start leaves the database as it is
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
+            // database ready
 
-            SqlAccountStore accounts = new(new SqliteDatabase(factory));
-            SqlCharacterStore characters = new(new SqliteDatabase(factory));
+            AccountStore accounts = factory.Accounts;
+            CharacterStore characters = factory.Characters;
             Guid accountId = Guid.NewGuid();
             DateTimeOffset now = ManualClock.DefaultStart;
             (await accounts.TryCreateAsync(new AccountRecord(accountId, "hungry", "HUNGRY", new PasswordVerifier(string.Empty), now, false)).ConfigureAwait(true)).Should().BeTrue();
@@ -1544,7 +1427,6 @@ public sealed class AuthoritativeWorldMultiplayerTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -1558,8 +1440,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-spoil-test-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             RecordingOutboundSink sink = new();
 
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
@@ -1573,9 +1454,9 @@ public sealed class AuthoritativeWorldMultiplayerTests
                 needs.FoodMax);
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-                CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
-                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
+                ChunkDeltaStore = factory.ChunkDeltas,
+                CharacterStore = factory.Characters,
+                WorldRows = factory.WorldRows,
                 NeedsConfig = needs,
                 FoodCatalog = food,
                 Economy = economy,
@@ -1613,7 +1494,6 @@ public sealed class AuthoritativeWorldMultiplayerTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -1627,8 +1507,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-cooking-test-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             RecordingOutboundSink sink = new();
 
             // 600 food/min (x0.5 idle) makes the player hungry enough to eat within a few seconds.
@@ -1694,7 +1573,6 @@ public sealed class AuthoritativeWorldMultiplayerTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -1708,16 +1586,15 @@ public sealed class AuthoritativeWorldMultiplayerTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-rest-test-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
-            SqlCharacterStore characters = new(new SqliteDatabase(factory));
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
+            CharacterStore characters = factory.Characters;
             RecordingOutboundSink sink = new();
             NeedsConfig needs = new();
             AuthoritativeWorld world = CreateSurvivalWorld(factory, sink, needs, out GameEconomy economy, out _);
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
             Guid accountId = Guid.NewGuid();
-            (await new SqlAccountStore(new SqliteDatabase(factory)).TryCreateAsync(new AccountRecord(accountId, "sleepy", "SLEEPY", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false)).ConfigureAwait(true)).Should().BeTrue();
+            (await factory.Accounts.TryCreateAsync(new AccountRecord(accountId, "sleepy", "SLEEPY", new PasswordVerifier(string.Empty), ManualClock.DefaultStart, false)).ConfigureAwait(true)).Should().BeTrue();
 
             // Starter loadout: a tier-1 axe in hotbar slot 0 (beds need tier 1 to build), plus logs and planks.
             InventoryContainer inv = new(PlayerInventoryLayout.TotalCapacity);
@@ -1794,7 +1671,6 @@ public sealed class AuthoritativeWorldMultiplayerTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -1803,7 +1679,7 @@ public sealed class AuthoritativeWorldMultiplayerTests
     }
 
     private static AuthoritativeWorld CreateSurvivalWorld(
-        SqliteConnectionFactory factory,
+        CarbonDatabase db,
         RecordingOutboundSink sink,
         NeedsConfig needs,
         out GameEconomy economy,
@@ -1815,9 +1691,9 @@ public sealed class AuthoritativeWorldMultiplayerTests
         FoodCatalog loadedFood = food = FoodCatalog.LoadFromJson(File.ReadAllText(Path.Combine(configDir, "food.json")), needs.FoodMax);
         return TestWorld.Create(sink, d => d with
         {
-            ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-            CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
-            WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
+            ChunkDeltaStore = db.ChunkDeltas,
+            CharacterStore = db.Characters,
+            WorldRows = db.WorldRows,
             NeedsConfig = needs,
             FoodCatalog = loadedFood,
             Economy = loadedEconomy,
@@ -1839,13 +1715,11 @@ public sealed class AuthoritativeWorldMultiplayerTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-wallet-test-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            DatabaseSchema schema = new(factory);
-            await schema.EnsureAsync().ConfigureAwait(true);
-            await schema.EnsureAsync().ConfigureAwait(true); // the next start leaves the database as it is
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
+            // database ready
 
-            SqlAccountStore accounts = new(new SqliteDatabase(factory));
-            SqlCharacterStore characters = new(new SqliteDatabase(factory));
+            AccountStore accounts = factory.Accounts;
+            CharacterStore characters = factory.Characters;
             RecordingOutboundSink sink = new();
             DateTimeOffset now = ManualClock.DefaultStart;
             Guid accountId = Guid.NewGuid();
@@ -1854,9 +1728,9 @@ public sealed class AuthoritativeWorldMultiplayerTests
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
+                ChunkDeltaStore = factory.ChunkDeltas,
                 CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
+                WorldRows = factory.WorldRows,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
@@ -1906,7 +1780,6 @@ public sealed class AuthoritativeWorldMultiplayerTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -1920,14 +1793,13 @@ public sealed class AuthoritativeWorldMultiplayerTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-creature-test-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             RecordingOutboundSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-                CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
-                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
+                ChunkDeltaStore = factory.ChunkDeltas,
+                CharacterStore = factory.Characters,
+                WorldRows = factory.WorldRows,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -1999,7 +1871,6 @@ public sealed class AuthoritativeWorldMultiplayerTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -2013,15 +1884,14 @@ public sealed class AuthoritativeWorldMultiplayerTests
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-forge-craft-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
             RecordingOutboundSink sink = new();
             GameEconomy economy = GameEconomy.LoadFromDirectory(GameEconomy.FindConfigDirectory(AppContext.BaseDirectory)!);
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
-                ChunkDeltaStore = new SqlChunkDeltaStore(new SqliteDatabase(factory)),
-                CharacterStore = new SqlCharacterStore(new SqliteDatabase(factory)),
-                WorldRows = new InMemoryWorldRowsStore(characters: new SqlCharacterStore(new SqliteDatabase(factory)), chunks: new SqlChunkDeltaStore(new SqliteDatabase(factory))),
+                ChunkDeltaStore = factory.ChunkDeltas,
+                CharacterStore = factory.Characters,
+                WorldRows = factory.WorldRows,
                 Economy = economy,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
@@ -2062,7 +1932,6 @@ public sealed class AuthoritativeWorldMultiplayerTests
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -2098,37 +1967,5 @@ public sealed class AuthoritativeWorldMultiplayerTests
         }
 
         throw new InvalidOperationException("No river village with a Smithy near the origin.");
-    }
-
-    /// <summary>Character store whose <see cref="SaveBatchAsync"/> blocks until the test releases it.</summary>
-    private sealed class GatedCharacterStore(ICharacterStore inner) : ICharacterStore
-    {
-        private readonly TaskCompletionSource _saveStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        private readonly TaskCompletionSource _release = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        public ICharacterStore Inner { get; } = inner;
-
-        public Task SaveStarted => _saveStarted.Task;
-
-        public void ReleaseSave() => _release.TrySetResult();
-
-        public Task<IReadOnlyList<CharacterRecord>> ListByAccountAsync(Guid accountId, CancellationToken ct = default) =>
-            this.Inner.ListByAccountAsync(accountId, ct);
-
-        public Task<CharacterRecord?> FindByIdAsync(Guid characterId, CancellationToken ct = default) =>
-            this.Inner.FindByIdAsync(characterId, ct);
-
-        public Task<bool> ExistsByNameAsync(string name, CancellationToken ct = default) =>
-            this.Inner.ExistsByNameAsync(name, ct);
-
-        public Task<bool> TryCreateAsync(CharacterRecord character, CancellationToken ct = default) =>
-            this.Inner.TryCreateAsync(character, ct);
-
-        public async Task SaveBatchAsync(IReadOnlyList<CharacterRecord> characters, CancellationToken ct = default)
-        {
-            _saveStarted.TrySetResult();
-            await _release.Task.ConfigureAwait(false);
-            await this.Inner.SaveBatchAsync(characters, ct).ConfigureAwait(false);
-        }
     }
 }

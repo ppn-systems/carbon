@@ -3,8 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
-using Carbon.Abstractions.Persistence;
-using Carbon.Application.World.Players;
+using Carbon.Abstractions.Persistence.Progression;
+using Carbon.Application.World.Players.Activities;
 
 namespace Carbon.Application.World.Codex;
 

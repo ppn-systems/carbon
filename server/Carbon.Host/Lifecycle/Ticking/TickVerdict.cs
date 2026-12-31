@@ -1,0 +1,16 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+namespace Carbon.Host.Lifecycle.Ticking;
+
+/// <summary>What the tick loop does with one period of its timer.</summary>
+internal enum TickVerdict
+{
+    /// <summary>Steps the world.</summary>
+    Step,
+
+    /// <summary>Steps the world once more and saves it: the pause begins after this step.</summary>
+    StepAndSave,
+
+    /// <summary>Leaves the world where it stands.</summary>
+    Skip,
+}

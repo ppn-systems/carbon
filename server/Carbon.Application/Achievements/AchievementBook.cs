@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using Carbon.Application.Achievements.State;
 using Carbon.Contracts.Adventures.Achievements;
 using Carbon.Progression.Achievements;
 

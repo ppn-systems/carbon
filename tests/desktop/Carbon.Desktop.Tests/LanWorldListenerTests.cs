@@ -5,7 +5,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common.Discovery;
-using Carbon.Desktop.Networking.Discovery;
+using Carbon.Desktop.Networking.Singleplayer.Discovery;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

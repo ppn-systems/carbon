@@ -4,13 +4,14 @@ using Carbon.Application.World.Actors;
 using Carbon.Application.World.Bounties;
 using Carbon.Application.World.Commerce;
 using Carbon.Application.World.Core;
+using Carbon.Application.World.Core.Spatial;
 using Carbon.Application.World.Grounds;
 using Carbon.Application.World.Pets;
-using Carbon.Application.World.Replication;
+using Carbon.Application.World.Replication.Visibility;
 using Carbon.Application.World.Seasons;
 using Carbon.Contracts.Common.Worlds;
-using Carbon.Maps.Settlements.Buildings;
 using Carbon.Maps.Settlements;
+using Carbon.Maps.Settlements.Buildings;
 
 namespace Carbon.Application.World.Hosting.Composition;
 

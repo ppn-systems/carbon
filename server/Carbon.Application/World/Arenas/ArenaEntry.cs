@@ -3,8 +3,8 @@
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World;
-using Carbon.Application.World.Core;
+using Carbon.Abstractions.World.Travel;
+using Carbon.Application.World.Core.Spatial;
 using Carbon.Contracts.Common;
 using Microsoft.Extensions.Logging;
 

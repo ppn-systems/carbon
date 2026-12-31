@@ -4,22 +4,21 @@ using System.Net;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.World.Sinks;
 using Carbon.Abstractions.Identity;
-using Carbon.Host.Composition;
-using Carbon.Testing;
-using Carbon.Infrastructure.Configuration;
+using Carbon.Abstractions.World.Sinks;
+using Carbon.Host.Composition.Accounts;
 using Carbon.Host.Networking;
 using Carbon.Host.Tests.Fakes;
+using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
 using Nalix.Abstractions;
 using Nalix.Abstractions.Networking;
 using Nalix.Framework.Injection;
 using Nalix.Framework.Memory.Buffers;
 using Nalix.Hosting;
 using Nalix.Network.Connections;
-using NSubstitute;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -62,7 +61,7 @@ public sealed class StartupSharedInstanceTests
                 hub!.RegisterConnection(connection);
                 try
                 {
-                    WorldSinks sink = global::Carbon.Host.Composition.WireStep.CreateSinks(new StreamSender(secondRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
+                    WorldSinks sink = global::Carbon.Host.Composition.Steps.WireStep.CreateSinks(new StreamSender(secondRegistry, NullLogger<StreamSender>.Instance), NullLogger.Instance);
                     sink.Players.SendInventorySlotChangedEvent(connection.ConnectionId, 0, 1U, 1, 100f);
 
                     connection.Frames.Should().Be(1);

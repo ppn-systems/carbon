@@ -4,13 +4,12 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Configuration;
-using Carbon.Abstractions.Persistence;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Lifecycle;
 using Carbon.Application.World;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Entropy;
 using Carbon.Contracts.Maps.Environment;
-using Carbon.Infrastructure.Persistence;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Weather;
 using Carbon.Testing;
@@ -43,15 +42,15 @@ public sealed class KeptClockTests
     }
 
     [Theory]
-    [OnEachProvider(Moment.Dusk)]
-    [OnEachProvider(Moment.AfterMidnight)]
-    [OnEachProvider(Moment.Warning)]
-    [OnEachProvider(Moment.BloodMoon)]
-    [OnEachProvider(Moment.Frozen)]
-    public async Task Restart_AtAnyMoment_StandsWhereItWasLeft(DatabaseProvider provider, Moment moment)
+    [InlineData(Moment.Dusk)]
+    [InlineData(Moment.AfterMidnight)]
+    [InlineData(Moment.Warning)]
+    [InlineData(Moment.BloodMoon)]
+    [InlineData(Moment.Frozen)]
+    public async Task Restart_AtAnyMoment_StandsWhereItWasLeft(Moment moment)
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
         AuthoritativeWorld left = World(stores.WorldClocks);
         BringTo(left, moment);
         left.StepFixedTick();
@@ -71,7 +70,8 @@ public sealed class KeptClockTests
     [Fact]
     public async Task Restart_NewWorld_BeginsOnDayOneAtTen()
     {
-        AuthoritativeWorld world = World(new InMemoryWorldClockStore());
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        AuthoritativeWorld world = World(db.WorldClocks);
 
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
@@ -81,13 +81,12 @@ public sealed class KeptClockTests
         stand.Event.Should().Be(NightEventKind.None);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Restart_TwelveDaysIn_DoesNotForceABloodMoon(DatabaseProvider provider)
+    [Fact]
+    public async Task Restart_TwelveDaysIn_DoesNotForceABloodMoon()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
-        IWorldClockStore store = stores.WorldClocks;
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
+        WorldClockStore store = stores.WorldClocks;
         AuthoritativeWorld left = World(store);
         Pass(left, (19 * 24L) + 11);
         left.Features.Environment.SetNightEventManual(NightEventKind.BloodMoon, left.CurrentTick, Rate);
@@ -108,7 +107,8 @@ public sealed class KeptClockTests
     [Fact]
     public async Task Restart_InABloodMoon_EndsItAtDawnAndAnnouncesNoneAgain()
     {
-        InMemoryWorldClockStore store = new();
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        WorldClockStore store = db.WorldClocks;
         AuthoritativeWorld left = World(store);
         Pass(left, 48);
         BringTo(left, Moment.BloodMoon);
@@ -131,13 +131,12 @@ public sealed class KeptClockTests
         Read(back).Event.Should().Be(NightEventKind.None);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Restart_WithADebugStartHour_StartsAtThatHourOfTheKeptDay(DatabaseProvider provider)
+    [Fact]
+    public async Task Restart_WithADebugStartHour_StartsAtThatHourOfTheKeptDay()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
-        IWorldClockStore store = stores.WorldClocks;
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
+        WorldClockStore store = stores.WorldClocks;
         AuthoritativeWorld left = World(store);
         Pass(left, 48);
         await left.FlushDirtyPersistenceAsync().ConfigureAwait(true);
@@ -150,13 +149,12 @@ public sealed class KeptClockTests
         Read(back).Day.Should().Be(3);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Restart_EveryWorldOfAServer_KeepsItsOwnClock(DatabaseProvider provider)
+    [Fact]
+    public async Task Restart_EveryWorldOfAServer_KeepsItsOwnClock()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
-        IWorldClockStore store = stores.WorldClocks;
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
+        WorldClockStore store = stores.WorldClocks;
         WorldDirectory left = Directory(store);
         Pass(Of(left, "skyhaven"), 8);
         Pass(Of(left, "overworld"), 16);
@@ -171,13 +169,12 @@ public sealed class KeptClockTests
         Read(Of(back, "overworld")).Day.Should().Be(2);
     }
 
-    [Theory]
-    [OnEachProvider]
-    public async Task Restart_InWeather_HoldsItForTheTimeItHadLeftAndThenFollowsTheTimetable(DatabaseProvider provider)
+    [Fact]
+    public async Task Restart_InWeather_HoldsItForTheTimeItHadLeftAndThenFollowsTheTimetable()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = await database.OpenWithSchemaAsync().ConfigureAwait(true);
-        IWorldClockStore store = stores.WorldClocks;
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
+        WorldClockStore store = stores.WorldClocks;
         ManualClock time = new(DateTimeOffset.UnixEpoch);
         WeatherRules rules = WeatherRules.LoadFromJson(RainyRules);
         AuthoritativeWorld left = World(store, time, rules);
@@ -199,12 +196,13 @@ public sealed class KeptClockTests
         back.StepFixedTick();
 
         stillHeld.Should().Be(set);
-        AuthoritativeWorld never = World(new InMemoryWorldClockStore(), time, rules);
+        using CarbonDatabase neverDb = CarbonDatabase.CreateInMemory();
+        AuthoritativeWorld never = World(neverDb.WorldClocks, time, rules);
         never.StepFixedTick();
         Read(back).Weather.Should().Be(Read(never).Weather);
     }
 
-    private static AuthoritativeWorld World(IWorldClockStore store, ManualClock? time = null, WeatherRules? weather = null)
+    private static AuthoritativeWorld World(WorldClockStore store, ManualClock? time = null, WeatherRules? weather = null)
     {
         GameplayEntropy entropy = TestGameplayEntropy.Create(5UL, 0UL);
         return TestWorld.Create(new TestSinks(), d => d with
@@ -216,7 +214,7 @@ public sealed class KeptClockTests
         });
     }
 
-    private static WorldDirectory Directory(IWorldClockStore store) =>
+    private static WorldDirectory Directory(WorldClockStore store) =>
         TestWorld.CreateDirectory(new TestSinks(), d => d with { WorldClocks = store });
 
     private static AuthoritativeWorld Of(WorldDirectory directory, string worldId)

@@ -1,14 +1,14 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Contracts.Adventures.WorldBosses;
 using System;
-using Carbon.Desktop.Hud.Bosses;
-using Carbon.Desktop.Hud.Bounties;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Contracts.Adventures.WorldBosses;
+using Carbon.Desktop.Hud.Activities.Bosses;
+using Carbon.Desktop.Hud.Activities.Bounties;
+using Carbon.Desktop.Hud.Activities.Quests;
+using Carbon.Desktop.Hud.Activities.Treasure;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Minimap;
-using Carbon.Desktop.Hud.Quests;
-using Carbon.Desktop.Hud.StatusEffects;
-using Carbon.Desktop.Hud.Treasure;
+using Carbon.Desktop.Hud.Status.StatusEffects;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;

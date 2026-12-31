@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.Rendering.Cells;
-using Carbon.Desktop.Rendering.World.Underground;
+using Carbon.Desktop.Rendering.World.Underground.Motherlode;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.World.Terrain.Underground;

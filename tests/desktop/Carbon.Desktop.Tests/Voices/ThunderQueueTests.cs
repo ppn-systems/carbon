@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Audio;
-using Xunit;
+using Carbon.Desktop.Audio.Environment;
 using FluentAssertions;
+using Xunit;
 
 namespace Carbon.Desktop.Tests.Voices;
 

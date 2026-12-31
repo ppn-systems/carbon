@@ -1,11 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Configuration.Launch;
 using System;
 using System.Globalization;
 using Carbon.Contracts.Items.Forge;
-using Carbon.Desktop.Hud.Common;
-using Carbon.Desktop.Hud.Windows;
+using Carbon.Desktop.Abstractions.Configuration.Launch;
+using Carbon.Desktop.Hud.Common.Frames;
+using Carbon.Desktop.Hud.Windows.Stations;
 
 namespace Carbon.Desktop.Gameplay.Automation;
 

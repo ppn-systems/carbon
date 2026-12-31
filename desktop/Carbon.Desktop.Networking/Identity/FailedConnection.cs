@@ -3,7 +3,7 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Desktop.Networking.Connection;
-using Carbon.Desktop.Networking.Core;
+using Carbon.Desktop.Networking.Core.Transport;
 using Nalix.SDK.Transport;
 
 namespace Carbon.Desktop.Networking.Identity;

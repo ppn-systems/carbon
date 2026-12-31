@@ -3,7 +3,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Application.Data.Stores.World;
 using Carbon.Primitives.Random;
 using Carbon.Primitives.Time;
 using Nalix.Codec.Security.Primitives;
@@ -122,7 +122,7 @@ public sealed class GameplayEntropy : IGameplayEntropy
     /// <param name="ct">Cancellation token.</param>
     /// <returns>The entropy source.</returns>
     public static async Task<GameplayEntropy> LoadAsync(
-        IGameplaySecretStore store,
+        GameplaySecretStore store,
         GameplayKey? injectedSecret,
         ulong? injectedBootSalt,
         ushort tickRate,

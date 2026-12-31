@@ -5,6 +5,7 @@ using Carbon.Contracts.Entities.Attacks;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Audio.Tracking;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Hydrology;

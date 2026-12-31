@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.IO;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Maps.Building.Construction;
 using Carbon.Data.Registry;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
@@ -16,6 +15,7 @@ using Carbon.Items.LuckyWheel;
 using Carbon.Items.Repair;
 using Carbon.Items.Sets;
 using Carbon.Items.Sockets;
+using Carbon.Maps.Building.Construction;
 
 namespace Carbon.Items.Catalog;
 

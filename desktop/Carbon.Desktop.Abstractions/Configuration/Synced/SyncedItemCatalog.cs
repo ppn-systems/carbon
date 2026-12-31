@@ -4,11 +4,11 @@ using System;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Text;
-using Carbon.Economy;
 using Carbon.Configuration.Catalog;
+using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Economy;
 using Carbon.Economy.Config;
 using Carbon.Economy.Trading;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Items.Catalog;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
@@ -19,7 +19,7 @@ namespace Carbon.Desktop.Abstractions.Configuration.Synced;
 /// One session's view of the server's <c>items.json</c>, <c>recipes.json</c> and <c>enhancement.json</c> (ADR-014, ADR-024): item names, stats, stack sizes,
 /// durability and recipes come from the synced documents, never from tables compiled into the client, so items and recipes
 /// the server adds show up without a client build. The HUD, crafting window and client prediction read
-/// <see cref="Rules"/>. Owned by the session (<see cref="World.IWorldInventoryView.Items"/>); each verified sync replaces the
+/// <see cref="Rules"/>. Owned by the session (<see cref="World.Ports.IWorldInventoryView.Items"/>); each verified sync replaces the
 /// rules whole, so readers on any thread see either the old or the new set.
 /// </summary>
 public sealed class SyncedItemCatalog

@@ -3,19 +3,15 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.World;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Growth;
-using Carbon.Infrastructure.Persistence.Schema;
-using Carbon.Infrastructure.Persistence.Sql;
-using Carbon.Infrastructure.Persistence.Sqlite;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 using Carbon.Testing;
 using FluentAssertions;
-using Microsoft.Data.Sqlite;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -29,17 +25,16 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-lock-split-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
-            SqlCharacterStore characters = new(new SqliteDatabase(factory));
-            SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(factory));
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
+            CharacterStore characters = factory.Characters;
+            Carbon.Application.Data.Stores.World.ChunkDeltaStore chunkDeltas = factory.ChunkDeltas;
 
             LockProbingOutboundSink sink = new();
             AuthoritativeWorld world = TestWorld.Create(sink, d => d with
             {
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunkDeltas),
+                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -78,7 +73,6 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);
@@ -92,16 +86,15 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
         string dbPath = Path.Combine(Path.GetTempPath(), $"carbon-direct-alloc-{Guid.NewGuid():N}.db");
         try
         {
-            using SqliteConnectionFactory factory = new($"Data Source={dbPath}");
-            await new DatabaseSchema(factory).EnsureAsync().ConfigureAwait(true);
-            SqlCharacterStore characters = new(new SqliteDatabase(factory));
-            SqlChunkDeltaStore chunkDeltas = new(new SqliteDatabase(factory));
+            using CarbonDatabase factory = CarbonDatabase.CreateInMemory();
+            CharacterStore characters = factory.Characters;
+            Carbon.Application.Data.Stores.World.ChunkDeltaStore chunkDeltas = factory.ChunkDeltas;
 
             AuthoritativeWorld world = TestWorld.Create(new TestSinks(), d => d with
             {
                 ChunkDeltaStore = chunkDeltas,
                 CharacterStore = characters,
-                WorldRows = new InMemoryWorldRowsStore(characters: characters, chunks: chunkDeltas),
+                WorldRows = TestWorld.EphemeralDatabase.WorldRows,
                 Entropy = TestGameplayEntropy.Create(1337UL),
             });
             await world.InitializeFromStoreAsync().ConfigureAwait(true);
@@ -136,7 +129,6 @@ public sealed class WorldLockSplittingTests(ITestOutputHelper output)
         }
         finally
         {
-            SqliteConnection.ClearAllPools();
             if (File.Exists(dbPath))
             {
                 File.Delete(dbPath);

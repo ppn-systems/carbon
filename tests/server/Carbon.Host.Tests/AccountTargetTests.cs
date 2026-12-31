@@ -2,7 +2,7 @@
 
 using System.Threading.Tasks;
 using Carbon.Abstractions.Commands;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Contracts.Social.Commands;
 using Carbon.Host.Tests.Fakes;
 using FluentAssertions;
@@ -19,7 +19,7 @@ public sealed class AccountTargetTests
     [InlineData("/ban friend")]
     public async Task Name_ThatIsAnAccountAndAnotherAccountsHero_ChangesNothing(string line)
     {
-        OrderDesk desk = new();
+        using OrderDesk desk = new();
         _ = await desk.AccountAsync("friend").ConfigureAwait(true);
         AccountRecord stranger = await desk.AccountAsync("stranger").ConfigureAwait(true);
         _ = desk.Enter(11UL, stranger, "friend");
@@ -39,7 +39,7 @@ public sealed class AccountTargetTests
     [Fact]
     public async Task Name_ThatNoAccountBears_MeansTheHeroAndTheAnswerNamesTheAccount()
     {
-        OrderDesk desk = new();
+        using OrderDesk desk = new();
         _ = desk.Enter(11UL, await desk.AccountAsync("stranger").ConfigureAwait(true), "Nightfox");
 
         CommandOutcome outcome = await desk.RunAsync(desk.Console, "/op Nightfox").ConfigureAwait(true);
@@ -51,7 +51,7 @@ public sealed class AccountTargetTests
     [Fact]
     public async Task Name_OfAnAccountWhoseOwnHeroBearsIt_IsThatAccount()
     {
-        OrderDesk desk = new();
+        using OrderDesk desk = new();
         _ = await desk.JoinAsync(11UL, "friend").ConfigureAwait(true);
 
         CommandOutcome outcome = await desk.RunAsync(desk.Console, "/op friend").ConfigureAwait(true);

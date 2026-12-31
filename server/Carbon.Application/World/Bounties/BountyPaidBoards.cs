@@ -4,7 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.Persistence.Progression;
 using Carbon.Application.World.Players;
 
 namespace Carbon.Application.World.Bounties;

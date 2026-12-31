@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Hud.Common;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Progression.Skills;
 
 namespace Carbon.Desktop.Hud.Character.Skills;

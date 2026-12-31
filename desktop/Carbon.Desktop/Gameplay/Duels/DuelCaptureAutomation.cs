@@ -5,8 +5,8 @@ using System.Collections.Generic;
 using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Duels;
+using Carbon.Desktop.Abstractions.World.Social;
+using Carbon.Desktop.Abstractions.World.Views;
 
 namespace Carbon.Desktop.Gameplay.Duels;
 

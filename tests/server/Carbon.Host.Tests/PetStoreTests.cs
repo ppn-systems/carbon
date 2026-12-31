@@ -3,8 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using Carbon.Infrastructure.Persistence;
-using Carbon.Abstractions.Persistence;
+using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Security;
 using FluentAssertions;
 using Xunit;
@@ -14,15 +13,13 @@ namespace Carbon.Host.Tests;
 /// <summary>The pets column of the character record (ADR-104 D8) through the SQLite store.</summary>
 public sealed class PetStoreTests
 {
-    [Theory]
-    [OnEachProvider]
-    public async Task Pets_AreSavedByInsertAndByUpdate_AndReadBackByFindAndList(DatabaseProvider provider)
+    [Fact]
+    public async Task Pets_AreSavedByInsertAndByUpdate_AndReadBackByFindAndList()
     {
-        using TestDatabase database = TestDatabase.Create(provider);
-        using PersistenceStores stores = database.Open();
-        await stores.Schema.EnsureAsync();
-        IAccountStore accounts = database.Accounts;
-        ICharacterStore characters = database.Characters;
+        using TestDatabase database = TestDatabase.Create();
+        using CarbonDatabase stores = database.Open();
+        AccountStore accounts = database.Accounts;
+        CharacterStore characters = database.Characters;
         Guid accountId = Guid.NewGuid();
         DateTimeOffset at = DateTimeOffset.UnixEpoch;
         _ = await accounts.TryCreateAsync(new AccountRecord(accountId, "tamer", "TAMER", new PasswordVerifier(string.Empty), at, false));

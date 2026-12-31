@@ -2,8 +2,8 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration;
-using Carbon.Desktop.Hud.Diagnostics;
+using Carbon.Desktop.Abstractions.Configuration.Settings;
+using Carbon.Desktop.Hud.Settings.Diagnostics;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching;
 using Carbon.Graphics.Batching.Sprites;

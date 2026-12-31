@@ -1,21 +1,21 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Application.World.Core;
-using Carbon.Creatures;
-using Carbon.Maps.Data;
-using Carbon.Simulation.World;
 using System;
+using System.Collections.Generic;
+using System.Numerics;
 using Carbon.AI.Components;
 using Carbon.Application.World.Actors;
+using Carbon.Application.World.Core;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Creatures;
 using Carbon.Creatures.Components;
 using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Scaling;
 using Carbon.Creatures.Spawning;
+using Carbon.Maps.Data;
 using Carbon.Maps.Tower;
 using Carbon.Simulation.ECS;
-using System.Collections.Generic;
-using System.Numerics;
+using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Arenas;
 

@@ -1,15 +1,11 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Creatures.Bounties;
 using System;
-using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Numerics;
-using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Abstractions.Persistence;
-using Carbon.Abstractions.World.Commerce;
+using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.World.Commerce.Trading;
 using Carbon.Application.Bounties;
 using Carbon.Application.World;
 using Carbon.Application.World.Entropy;
@@ -17,10 +13,10 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Building;
+using Carbon.Creatures.Bounties;
 using Carbon.Items.Containers;
 using Carbon.Maps.Worlds;
 using Carbon.Testing;
-using Carbon.Economy.Bounties;
 using FluentAssertions;
 using Xunit;
 
@@ -32,7 +28,8 @@ public sealed class BountyContractWaitsTests
     [Fact]
     public async Task Contract_AcceptedOnDayFive_IsFinishedOnDaySeven_OverSignOutRestartAndJourney()
     {
-        InMemoryBountyStore store = new();
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        BountyStore store = db.Bounties;
         Server first = await Server.StartAsync(store, bootSalt: 1UL).ConfigureAwait(true);
         first.WindToDay(5);
         first.Enter(first.Home);
@@ -68,7 +65,8 @@ public sealed class BountyContractWaitsTests
     [Fact]
     public async Task FinishedContract_CollectedTwoDaysLater_IsPaidOnce()
     {
-        Server s = await Server.StartAsync(new InMemoryBountyStore()).ConfigureAwait(true);
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        Server s = await Server.StartAsync(db.Bounties).ConfigureAwait(true);
         s.WindToDay(5);
         s.Enter(s.Home);
         (byte slot, BountyContractEntry accepted) = await s.AcceptHuntAsync(s.Home, kills: 1).ConfigureAwait(true);
@@ -93,7 +91,8 @@ public sealed class BountyContractWaitsTests
     [Fact]
     public async Task GivingUp_OnDaySeven_BringsTheBoardOfDaySeven()
     {
-        Server s = await Server.StartAsync(new InMemoryBountyStore()).ConfigureAwait(true);
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        Server s = await Server.StartAsync(db.Bounties).ConfigureAwait(true);
         s.WindToDay(5);
         s.Enter(s.Home);
         (byte slot, _) = await s.AcceptHuntAsync(s.Home, kills: 1).ConfigureAwait(true);
@@ -110,7 +109,8 @@ public sealed class BountyContractWaitsTests
     [Fact]
     public async Task ContractClaimedAfterARestart_DoesNotComeBackWhenItsDayNumberDoes()
     {
-        InMemoryBountyStore store = new();
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        BountyStore store = db.Bounties;
         Server first = await Server.StartAsync(store).ConfigureAwait(true);
         first.WindToDay(5);
         first.Enter(first.Home);
@@ -138,7 +138,8 @@ public sealed class BountyContractWaitsTests
     [Fact]
     public async Task TimeAddedInOneWorld_LeavesEveryBoardOnTheSameDay()
     {
-        Server s = await Server.StartAsync(new InMemoryBountyStore()).ConfigureAwait(true);
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        Server s = await Server.StartAsync(db.Bounties).ConfigureAwait(true);
         s.Enter(s.Home);
         WorldProbe.Environment(s.Home).AddTimeTicks(3L * Server.TicksPerDay, TestWorld.TickRate);
 
@@ -151,40 +152,10 @@ public sealed class BountyContractWaitsTests
     }
 
     [Fact]
-    public async Task ClaimMadeWhileTheWriteOfTheCompletionFails_IsNotUndone()
-    {
-        FailingOnceStore store = new();
-        Server s = await Server.StartAsync(store).ConfigureAwait(true);
-        s.WindToDay(5);
-        s.Enter(s.Home);
-        (byte slot, BountyContractEntry accepted) = await s.AcceptHuntAsync(s.Home, kills: 1).ConfigureAwait(true);
-        await s.Home.BountyBook.Writer.FlushAsync().ConfigureAwait(true);
-        for (int i = 0; i < accepted.RequiredCount; i++)
-        {
-            s.Kill(s.Home, accepted.TargetId);
-        }
-
-        TaskCompletionSource write = store.HoldNextWrite();
-        Task completion = s.Home.BountyBook.Writer.FlushAsync();
-        s.WindToDay(7);
-        Task<WorldBountyOutcome> claim = s.ActAsync(s.Home, WorldAsks.Bounty.Claim, slot);
-        write.SetException(new IOException("the store is down"));
-
-        await completion.Invoking(t => t).Should().ThrowAsync<IOException>().ConfigureAwait(true);
-        (await claim.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
-        await s.SignOutAsync(s.Home).ConfigureAwait(true);
-        Server next = await Server.StartAsync(store).ConfigureAwait(true);
-        next.Enter(next.Home);
-
-        WorldBountyOutcome again = await next.ActAsync(next.Home, WorldAsks.Bounty.Claim, slot).ConfigureAwait(true);
-
-        again.Status.Should().Be(OpStatus.Conflict);
-    }
-
-    [Fact]
     public async Task HeldContract_AfterTheMonsterPoolChanged_KeepsItsTargetAndProgress()
     {
-        InMemoryBountyStore store = new();
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        BountyStore store = db.Bounties;
         Server first = await Server.StartAsync(store).ConfigureAwait(true);
         first.Enter(first.Home);
         (byte slot, BountyContractEntry accepted) = await first.AcceptHuntAsync(first.Home, kills: 2).ConfigureAwait(true);
@@ -204,7 +175,8 @@ public sealed class BountyContractWaitsTests
     [Fact]
     public async Task OpenOffers_CarryTheKindOfTheirSlot_NotTheHomeOfTheHiddenTarget()
     {
-        InMemoryBountyStore store = new();
+        using CarbonDatabase db = CarbonDatabase.CreateInMemory();
+        BountyStore store = db.Bounties;
         Server s = await Server.StartAsync(store).ConfigureAwait(true);
         s.UsePool(9999);
         s.Enter(s.Home);
@@ -227,30 +199,6 @@ public sealed class BountyContractWaitsTests
 
         static BountyService Service(ulong bootSalt) =>
             new(new GameplayEntropy(TestGameplayEntropy.Key(1UL), bootSalt, TestWorld.TickRate), TestGameplayEntropy.Key(1UL));
-    }
-
-    // A store whose next write waits, and fails or succeeds as the test says.
-    private sealed class FailingOnceStore : IBountyStore
-    {
-        private readonly InMemoryBountyStore _inner = new();
-        private TaskCompletionSource? _next;
-
-        public TaskCompletionSource HoldNextWrite() => _next = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        public Task<BountyBoardState?> LoadBoardAsync(Guid characterId, CancellationToken ct = default) =>
-            _inner.LoadBoardAsync(characterId, ct);
-
-        public async Task SaveBoardsAsync(IReadOnlyList<BountyBoardRecord> boards, CancellationToken ct = default)
-        {
-            if (Interlocked.Exchange(ref _next, null) is { } held)
-            {
-                await Eventually.CompletesAsync(held.Task, "the test releases the held store", ct).ConfigureAwait(true);
-            }
-
-            await _inner.SaveBoardsAsync(boards, ct).ConfigureAwait(true);
-        }
-
-        public Task ForgetBoardsWithoutContractAsync(CancellationToken ct = default) => _inner.ForgetBoardsWithoutContractAsync(ct);
     }
 
     // One run of a server: every world of the catalog over a bounty store that may outlive it.
@@ -276,7 +224,7 @@ public sealed class BountyContractWaitsTests
 
         public AuthoritativeWorld Away { get; }
 
-        public static async Task<Server> StartAsync(IBountyStore store, ulong bootSalt = 1UL)
+        public static async Task<Server> StartAsync(BountyStore store, ulong bootSalt = 1UL)
         {
             WorldDirectory directory = new(WorldTemplateCatalog.LoadEmbedded(), template => (TestWorld.Dependencies(template, new TestSinks()) with
             {

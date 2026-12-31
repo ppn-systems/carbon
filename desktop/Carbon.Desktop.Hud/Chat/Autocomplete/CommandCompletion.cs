@@ -5,6 +5,8 @@ using System.Collections.Generic;
 using Carbon.Contracts.Social.Commands;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Hud.Chat.Autocomplete.Sources;
+using Carbon.Desktop.Hud.Chat.Messages;
 
 namespace Carbon.Desktop.Hud.Chat.Autocomplete;
 
