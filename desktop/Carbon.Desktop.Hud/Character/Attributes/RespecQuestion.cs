@@ -28,15 +28,15 @@ internal sealed class RespecQuestion
     public void Close() => _dialog.Close();
 
     /// <returns>Whether the player confirmed the reset.</returns>
-    public bool Click(IWorldReadModel world, Vector2 mouse, int viewportWidth, int viewportHeight, double now)
+    public bool Click(IWorldCombatView combat, IWorldInventoryView inventory, Vector2 mouse, int viewportWidth, int viewportHeight, double now)
     {
-        if (!AttributeRespec.HasAllocatedSteps(world))
+        if (!AttributeRespec.HasAllocatedSteps(combat))
         {
             _dialog.Close();
             return false;
         }
 
-        if (_dialog.Click(mouse, viewportWidth, viewportHeight, now) != UiDialogPart.Confirm || !CanPay(world))
+        if (_dialog.Click(mouse, viewportWidth, viewportHeight, now) != UiDialogPart.Confirm || !CanPay(combat, inventory))
         {
             return false;
         }
@@ -60,17 +60,17 @@ internal sealed class RespecQuestion
             return;
         }
 
-        UiDialogContent content = _dialog.IsOpen ? this.Ask(f.World) : default;
+        UiDialogContent content = _dialog.IsOpen ? this.Ask(f.World, f.World) : default;
         _dialog.Draw(in f, in content, default, pointerDown);
     }
 
     /// <summary>Gets what is asked about <paramref name="world"/>.</summary>
-    internal UiDialogContent Ask(IWorldReadModel world)
+    internal UiDialogContent Ask(IWorldCombatView combat, IWorldInventoryView inventory)
     {
-        bool creative = world.IsLocalPlayerCreative;
-        int elixirs = AttributeRespec.CountBackpackElixirs(world);
+        bool creative = combat.IsLocalPlayerCreative;
+        int elixirs = AttributeRespec.CountBackpackElixirs(inventory);
         string refund = _refund.Get(
-            (AttributeRespec.ComputeRefundPotential(world, world.Progression?.Current), GameText.Current.Version),
+            (AttributeRespec.ComputeRefundPotential(combat, combat.Progression?.Current), GameText.Current.Version),
             static k => GameText.Format("character.respec_refund", new TextArg("tn", k.RefundTn)));
         string body = _body.Get(
             (creative, elixirs, GameText.Current.Version),
@@ -87,9 +87,9 @@ internal sealed class RespecQuestion
             GameText.Get("character.respec_confirm"),
             GameText.Get("character.respec_cancel"),
             UiButtonKind.Primary,
-            ConfirmDisabled: !CanPay(world));
+            ConfirmDisabled: !CanPay(combat, inventory));
     }
 
-    private static bool CanPay(IWorldReadModel world) =>
-        world.IsLocalPlayerCreative || AttributeRespec.CountBackpackElixirs(world) > 0;
+    private static bool CanPay(IWorldCombatView combat, IWorldInventoryView inventory) =>
+        combat.IsLocalPlayerCreative || AttributeRespec.CountBackpackElixirs(inventory) > 0;
 }

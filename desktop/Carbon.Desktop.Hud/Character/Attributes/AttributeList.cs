@@ -59,11 +59,11 @@ internal sealed class AttributeList
     }
 
     /// <summary>Gets the attribute a point of which is being considered: the one whose plus is under the pointer and can be paid.</summary>
-    public static PrimaryAttributeId? Considered(IWorldReadModel world, in CharacterSheetLayout layout, Vector2? mouse) =>
+    public static PrimaryAttributeId? Considered(IWorldCombatView world, in CharacterSheetLayout layout, Vector2? mouse) =>
         mouse is { } at && TryHitPlus(in layout, at, out PrimaryAttributeId attribute) && AttributeOffer.For(world, attribute).CanBuy ? attribute : null;
 
     /// <summary>Draws the rows, gauges, price signs and buttons in a skin pass.</summary>
-    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, IWorldReadModel world, in CharacterSheetLayout layout, Vector2? mouse, bool pointerDown)
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, BitmapFont font, IWorldCombatView world, in CharacterSheetLayout layout, Vector2? mouse, bool pointerDown)
     {
         for (int row = 0; row < s_count; row++)
         {
@@ -87,7 +87,7 @@ internal sealed class AttributeList
     }
 
     /// <summary>Draws the plus signs and the crosses of the prices that cannot be paid.</summary>
-    public void DrawGeometry(GeometryBatch batch, BitmapFont font, IWorldReadModel world, in CharacterSheetLayout layout)
+    public void DrawGeometry(GeometryBatch batch, BitmapFont font, IWorldCombatView world, in CharacterSheetLayout layout)
     {
         for (int row = 0; row < s_count; row++)
         {
@@ -102,13 +102,13 @@ internal sealed class AttributeList
     }
 
     /// <summary>Gets the cross of row <paramref name="row"/>: an open price the Potential does not pay has one.</summary>
-    public RectangleF? LackingMark(BitmapFont font, IWorldReadModel world, int row, in CharacterSheetLayout layout)
+    public RectangleF? LackingMark(BitmapFont font, IWorldCombatView world, int row, in CharacterSheetLayout layout)
     {
         AttributeOffer offer = AttributeOffer.For(world, CharacterStatsPreview.Attributes[row]);
         return offer.Open && !offer.Affordable ? this.Cross(font, row, offer.Cost, in layout) : null;
     }
 
-    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, CharacterStatsPreview preview, in CharacterSheetLayout layout)
+    public void DrawText(SpriteBatch spriteBatch, BitmapFont font, IWorldCombatView world, CharacterStatsPreview preview, in CharacterSheetLayout layout)
     {
         ArgumentNullException.ThrowIfNull(preview);
         ProgressionConfig? config = world.Progression?.Current;

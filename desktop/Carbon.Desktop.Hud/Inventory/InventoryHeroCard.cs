@@ -40,7 +40,7 @@ internal sealed class InventoryHeroCard
     public void Refresh(IWorldReadModel world)
     {
         ArgumentNullException.ThrowIfNull(world);
-        if (_stats.Update(world, world.Progression?.Current, hovered: null))
+        if (_stats.Update(world, world, world, world.Progression?.Current, hovered: null))
         {
             _values.Refresh(_stats);
         }

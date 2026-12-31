@@ -45,7 +45,7 @@ internal static class AttributeRespec
         return cfg.AttributeSteps.ComputeTotalSpentPotential(steps);
     }
 
-    public static int CountBackpackElixirs(IWorldReadModel world)
+    public static int CountBackpackElixirs(IWorldInventoryView world)
     {
         ArgumentNullException.ThrowIfNull(world);
         ItemCatalog? catalog = world.Items?.Current;

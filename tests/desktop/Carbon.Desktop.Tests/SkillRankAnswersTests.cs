@@ -110,7 +110,7 @@ public sealed class SkillRankAnswersTests
         RectangleF button = SkillWindowLayout.For(Width, Height, strip: false).TrainButton;
 
         SkillMasterModalWidget.ActionKind action = master.TryHandleClick(
-            _world, new Vector2(button.X + 1f, button.Y + 1f), Width, Height, out ushort skill);
+            _world, _world, new Vector2(button.X + 1f, button.Y + 1f), Width, Height, out ushort skill);
 
         master.Chosen!.Id.Should().Be(SkillCatalog.WhirlwindId, "the page opens on the first skill, or the first learned one");
         action.ToString().Should().Be(click);

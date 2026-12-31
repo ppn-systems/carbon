@@ -78,7 +78,7 @@ public sealed class CharacterTab : HudPlayerTab
 
         if (_respec.IsOpen)
         {
-            if (_respec.Click(session, p.Mouse, p.ViewportWidth, p.ViewportHeight, this.Now))
+            if (_respec.Click(session, session, p.Mouse, p.ViewportWidth, p.ViewportHeight, this.Now))
             {
                 _ = session.Growth.TryRespecAttributes();
             }

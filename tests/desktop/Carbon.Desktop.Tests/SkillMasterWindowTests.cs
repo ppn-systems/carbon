@@ -51,7 +51,7 @@ public sealed class SkillMasterWindowTests
     public void Finish_IsClickableOnlyWhenTheDiamondsCoverIt(long diamonds, string expected)
     {
         _world.LocalPlayerDiamonds.Returns(diamonds);
-        SkillDrill.Of(_world).Diamonds.Should().BePositive();
+        SkillDrill.Of(_world, _world).Diamonds.Should().BePositive();
 
         this.Click(static l => l.SkipButton).ToString().Should().Be(expected);
     }
@@ -64,7 +64,7 @@ public sealed class SkillMasterWindowTests
         _world.LocalPlayerDiamonds.Returns(1_000_000L);
         TrainingQuestion question = new();
         UiDialogLayout dialog = UiDialogLayout.For(Width, Height, hasCell: false, hasStepper: false);
-        bool Press(RectangleF button, double now) => question.Click(_world, new Vector2(button.X + 1f, button.Y + 1f), Width, Height, now);
+        bool Press(RectangleF button, double now) => question.Click(_world, _world, new Vector2(button.X + 1f, button.Y + 1f), Width, Height, now);
 
         question.Open(operation, SkillCatalog.WhirlwindId, now: 1.0);
         Press(dialog.Cancel, 2.0).Should().BeFalse();
@@ -133,12 +133,12 @@ public sealed class SkillMasterWindowTests
         _world.Growth.TrainingSkillId.Returns((ushort)0);
         RectangleF confirm = UiDialogLayout.For(Width, Height, hasCell: false, hasStepper: false).Confirm;
 
-        question.Click(_world, new Vector2(confirm.X + 1f, confirm.Y + 1f), Width, Height, now: 2.0).Should().BeFalse();
+        question.Click(_world, _world, new Vector2(confirm.X + 1f, confirm.Y + 1f), Width, Height, now: 2.0).Should().BeFalse();
     }
 
     private SkillMasterModalWidget.ActionKind Click(Func<SkillWindowLayout, RectangleF> button)
     {
         RectangleF rect = button(SkillWindowLayout.For(Width, Height, strip: false));
-        return new SkillMasterModalWidget().TryHandleClick(_world, new Vector2(rect.X + 1f, rect.Y + 1f), Width, Height, out _);
+        return new SkillMasterModalWidget().TryHandleClick(_world, _world, new Vector2(rect.X + 1f, rect.Y + 1f), Width, Height, out _);
     }
 }

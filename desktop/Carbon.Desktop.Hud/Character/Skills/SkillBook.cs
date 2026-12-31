@@ -34,7 +34,7 @@ internal sealed class SkillBook
     /// Lists the skills; with none chosen, opens the one in training, else the first learned, else the first, in the
     /// order of the wall.
     /// </summary>
-    public void Populate(IWorldReadModel world)
+    public void Populate(IWorldCombatView world)
     {
         _ = PlayerModalTabs.HasClassSkills(world, this.All);
         this.Active.Clear();
@@ -44,7 +44,7 @@ internal sealed class SkillBook
             (this.All[i].IsPassive ? this.Passive : this.Active).Add(this.All[i]);
         }
 
-        this.Chosen = this.Find(_chosen) ?? this.Find(world.Growth.TrainingSkillId) ?? FirstLearned(world, this.Active) ?? FirstLearned(world, this.Passive) ??
+        this.Chosen = this.Find(_chosen) ?? this.Find(world.Growth.TrainingSkillId) ?? FirstLearned(world.Growth, this.Active) ?? FirstLearned(world.Growth, this.Passive) ??
             (this.Active.Count > 0 ? this.Active[0] : this.All.Count > 0 ? this.All[0] : null);
         _chosen = this.Chosen?.Id ?? 0;
     }
@@ -62,11 +62,11 @@ internal sealed class SkillBook
         return null;
     }
 
-    private static SkillDefinition? FirstLearned(IWorldReadModel world, List<SkillDefinition> skills)
+    private static SkillDefinition? FirstLearned(IHeroGrowth growth, List<SkillDefinition> skills)
     {
         for (int i = 0; i < skills.Count; i++)
         {
-            if (world.Growth.GetSkillRank(skills[i].Id) > 0)
+            if (growth.GetSkillRank(skills[i].Id) > 0)
             {
                 return skills[i];
             }

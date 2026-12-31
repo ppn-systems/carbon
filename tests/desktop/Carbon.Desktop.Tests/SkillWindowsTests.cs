@@ -57,7 +57,7 @@ public sealed class SkillWindowsTests
         }
 
         HudFocusTargets targets = new();
-        new SkillMasterModalWidget().CollectFocus(targets, _world, Width, Height);
+        new SkillMasterModalWidget().CollectFocus(targets, _world, _world, Width, Height);
 
         SkillWindowLayout layout = SkillWindowLayout.For(Width, Height, strip: false);
         (string Name, RectangleF Rect)[] buttons = [("train", layout.TrainButton), ("cancel", layout.CancelButton), ("skip", layout.SkipButton)];
@@ -183,11 +183,11 @@ public sealed class SkillWindowsTests
         SkillDefinition[] skills = [Skill(SkillCatalog.WhirlwindId)];
         RankMoments moments = new();
         this.Learned(SkillCatalog.WhirlwindId, 1);
-        moments.Observe(_world, skills, time: 1f);
+        moments.Observe(_world.Growth, skills, time: 1f);
         moments.RingStrength(SkillCatalog.WhirlwindId, 1f, reduceFlashes).Should().Be(0f, "a rank already there is no news");
         this.Learned(SkillCatalog.WhirlwindId, 2);
 
-        moments.Observe(_world, skills, time: 2f);
+        moments.Observe(_world.Growth, skills, time: 2f);
 
         (moments.PipSwell(SkillCatalog.WhirlwindId, 2f, reduceMotion) > 1f).Should().Be(swells);
         moments.RingStrength(SkillCatalog.WhirlwindId, 2f, reduceFlashes).Should().BeApproximately(ring, 0.001f);

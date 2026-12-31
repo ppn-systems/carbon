@@ -18,20 +18,20 @@ internal readonly record struct SkillDrill(ushort SkillId, byte Rank, int Second
 {
     public bool Running => this.SkillId != 0;
 
-    public static SkillDrill Of(IWorldReadModel world)
+    public static SkillDrill Of(IWorldCombatView combat, IWorldEconomyView economy)
     {
-        ushort skillId = world.Growth.TrainingSkillId;
+        ushort skillId = combat.Growth.TrainingSkillId;
         if (skillId == 0)
         {
             return default;
         }
 
-        byte rank = world.Growth.TrainingTargetRank;
-        long left = Math.Max(0L, world.Growth.TrainingFinishUtcMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        byte rank = combat.Growth.TrainingTargetRank;
+        long left = Math.Max(0L, combat.Growth.TrainingFinishUtcMs - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         float share = 0f;
         int diamonds = 0;
-        ProgressionConfig? cfg = world.Progression?.Current;
-        if (cfg is not null && world.Skills.Current.TryGet(skillId, out SkillDefinition? skill))
+        ProgressionConfig? cfg = combat.Progression?.Current;
+        if (cfg is not null && combat.Skills.Current.TryGet(skillId, out SkillDefinition? skill))
         {
             diamonds = cfg.SkillTraining.ComputeRemainingSkipDiamonds(rank, skill.TrainingTier, left);
             if (cfg.SkillTraining.TryGetScaled(rank, skill.TrainingTier, out _, out _, out int total, out _, out _) && total > 0)
@@ -40,7 +40,7 @@ internal readonly record struct SkillDrill(ushort SkillId, byte Rank, int Second
             }
         }
 
-        bool canPay = world.IsLocalPlayerCreative || world.LocalPlayerDiamonds >= diamonds;
+        bool canPay = combat.IsLocalPlayerCreative || economy.LocalPlayerDiamonds >= diamonds;
         return new SkillDrill(skillId, rank, (int)((left + 999L) / 1000L), share, diamonds, canPay);
     }
 }

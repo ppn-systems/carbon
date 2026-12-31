@@ -44,15 +44,15 @@ internal sealed class TrainingQuestion
     public void Close() => _dialog.Close();
 
     /// <returns>Whether the player confirmed <see cref="Operation"/>.</returns>
-    public bool Click(IWorldReadModel world, Vector2 mouse, int viewportWidth, int viewportHeight, double now)
+    public bool Click(IWorldCombatView combat, IWorldEconomyView economy, Vector2 mouse, int viewportWidth, int viewportHeight, double now)
     {
-        if (world.Growth.TrainingSkillId != this.SkillId)
+        if (combat.Growth.TrainingSkillId != this.SkillId)
         {
             _dialog.Close();
             return false;
         }
 
-        if (_dialog.Click(mouse, viewportWidth, viewportHeight, now) != UiDialogPart.Confirm || !this.CanConfirm(world))
+        if (_dialog.Click(mouse, viewportWidth, viewportHeight, now) != UiDialogPart.Confirm || !this.CanConfirm(combat, economy))
         {
             return false;
         }
@@ -76,7 +76,7 @@ internal sealed class TrainingQuestion
         {
             if (f.World.Growth.TrainingSkillId == this.SkillId && f.World.Skills.Current.TryGet(this.SkillId, out SkillDefinition? skill))
             {
-                content = this.Ask(f.World, skill);
+                content = this.Ask(f.World, f.World, skill);
             }
             else
             {
@@ -88,7 +88,7 @@ internal sealed class TrainingQuestion
     }
 
     /// <summary>Gets the Potential the running training cost when it started; a cancel does not return it.</summary>
-    internal static ulong SpentPotential(IWorldReadModel world, SkillDefinition skill)
+    internal static ulong SpentPotential(IWorldCombatView world, SkillDefinition skill)
     {
         ProgressionConfig? cfg = world.Progression?.Current;
         return cfg is not null && cfg.SkillTraining.TryGetScaled(world.Growth.TrainingTargetRank, skill.TrainingTier, out _, out ulong potential, out _, out _, out _)
@@ -96,14 +96,14 @@ internal sealed class TrainingQuestion
             : 0UL;
     }
 
-    private UiDialogContent Ask(IWorldReadModel world, SkillDefinition skill)
+    private UiDialogContent Ask(IWorldCombatView combat, IWorldEconomyView economy, SkillDefinition skill)
     {
         bool skipping = this.Operation == SkillTrainingOp.SkipWithDiamonds;
         TextArg name = new("name", _skillNames.Text(skill.Code, skill.DisplayName));
-        TextArg rank = new("rank", world.Growth.TrainingTargetRank);
+        TextArg rank = new("rank", combat.Growth.TrainingTargetRank);
         string body = skipping
-            ? _body.Format("skill_master.skip_confirm_body", name, rank, new TextArg("diamonds", SkillDrill.Of(world).Diamonds))
-            : _body.Format("skill_master.cancel_confirm_body", name, rank, TextArg.Compact("tn", SpentPotential(world, skill)));
+            ? _body.Format("skill_master.skip_confirm_body", name, rank, new TextArg("diamonds", SkillDrill.Of(combat, economy).Diamonds))
+            : _body.Format("skill_master.cancel_confirm_body", name, rank, TextArg.Compact("tn", SpentPotential(combat, skill)));
         return new UiDialogContent(
             GameText.Get(skipping ? "skill_master.skip_confirm_title" : "skill_master.cancel_confirm_title"),
             string.Empty,
@@ -112,9 +112,9 @@ internal sealed class TrainingQuestion
             GameText.Get("skill_master.confirm_btn"),
             GameText.Get("skill_master.back_btn"),
             skipping ? UiButtonKind.Primary : UiButtonKind.Danger,
-            ConfirmDisabled: !this.CanConfirm(world));
+            ConfirmDisabled: !this.CanConfirm(combat, economy));
     }
 
-    private bool CanConfirm(IWorldReadModel world) =>
-        this.Operation != SkillTrainingOp.SkipWithDiamonds || SkillDrill.Of(world).CanPay;
+    private bool CanConfirm(IWorldCombatView combat, IWorldEconomyView economy) =>
+        this.Operation != SkillTrainingOp.SkipWithDiamonds || SkillDrill.Of(combat, economy).CanPay;
 }
