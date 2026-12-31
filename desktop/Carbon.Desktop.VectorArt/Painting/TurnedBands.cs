@@ -5,7 +5,7 @@ using System.Numerics;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
-namespace Carbon.Desktop.VectorArt.Rendering.Shapes;
+namespace Carbon.Desktop.VectorArt.Painting;
 
 /// <summary>
 /// The light, middle and dark bands of a convex polygon along any axis, with the shares of

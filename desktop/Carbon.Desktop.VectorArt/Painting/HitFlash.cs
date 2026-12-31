@@ -2,7 +2,7 @@
 
 using Carbon.Graphics.Batching.Common;
 
-namespace Carbon.Desktop.VectorArt.Rendering.Shapes;
+namespace Carbon.Desktop.VectorArt.Painting;
 
 /// <summary>
 /// The colour a struck body flashes to.

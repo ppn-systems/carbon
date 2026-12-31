@@ -3,11 +3,9 @@
 using System;
 using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Desktop.VectorArt.Compiled.Rigs;
-using Carbon.Desktop.VectorArt.Items;
-using Carbon.Desktop.VectorArt.Rendering.Rigs;
 using Carbon.Graphics.Batching.Common;
 
-namespace Carbon.Desktop.VectorArt.Rendering.Shapes;
+namespace Carbon.Desktop.VectorArt.Painting;
 
 /// <summary>
 /// The colour of a shape: brightness, palette, far side, flash, tint, rank and fade, in that order. What is the same for a

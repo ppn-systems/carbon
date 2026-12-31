@@ -6,7 +6,7 @@ using System.Linq;
 using System.Numerics;
 using Carbon.Desktop.VectorArt.Characters.Face;
 using Carbon.Desktop.VectorArt.Compiled.Rigs;
-using Carbon.Desktop.VectorArt.Rendering.Shapes;
+using Carbon.Desktop.VectorArt.Painting;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
 using FluentAssertions;

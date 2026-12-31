@@ -4,11 +4,9 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Desktop.VectorArt.Compiled.Rigs;
-using Carbon.Desktop.VectorArt.Items;
-using Carbon.Desktop.VectorArt.Rendering.Shapes;
 using Carbon.Graphics.Batching.Geometry;
 
-namespace Carbon.Desktop.VectorArt.Rendering.Rigs;
+namespace Carbon.Desktop.VectorArt.Painting;
 
 /// <summary>An item's own shapes, turned and recoloured, with the sheen that travels over a forged one.</summary>
 internal static class ItemShapePainter

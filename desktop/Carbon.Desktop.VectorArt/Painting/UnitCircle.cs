@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 
-namespace Carbon.Desktop.VectorArt.Rendering;
+namespace Carbon.Desktop.VectorArt.Painting;
 
 /// <summary>The corners of a circle of radius one, the one thing the frame's painter and the ground's baker share.</summary>
 internal static class UnitCircle

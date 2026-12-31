@@ -2,7 +2,7 @@
 
 using Carbon.Graphics.Batching.Common;
 
-namespace Carbon.Desktop.VectorArt.Rendering.Rigs;
+namespace Carbon.Desktop.VectorArt.Painting;
 
 /// <summary>
 /// The ink the painters of a posed rig share.

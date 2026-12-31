@@ -12,8 +12,8 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Desktop.VectorArt.Compiled.Rigs;
+using Carbon.Desktop.VectorArt.Painting;
 using Carbon.Desktop.VectorArt.Rendering.Rigs;
-using Carbon.Desktop.VectorArt.Rendering.Shapes;
 using Carbon.Graphics.Animation.Directions;
 
 namespace Carbon.Desktop.Tests;

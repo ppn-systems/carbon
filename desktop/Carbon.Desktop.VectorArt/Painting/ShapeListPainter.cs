@@ -5,7 +5,7 @@ using System.Numerics;
 using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Graphics.Batching.Geometry;
 
-namespace Carbon.Desktop.VectorArt.Rendering.Shapes;
+namespace Carbon.Desktop.VectorArt.Painting;
 
 /// <summary>A list of shapes drawn at one place: a prop, a structure, its icon, a decoration.</summary>
 internal static class ShapeListPainter

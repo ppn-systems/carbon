@@ -5,8 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt.Compiled;
-using Carbon.Desktop.VectorArt.Items;
-using Carbon.Desktop.VectorArt.Rendering.Rigs;
+using Carbon.Desktop.VectorArt.Painting;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
 

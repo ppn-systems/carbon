@@ -2,7 +2,7 @@
 
 using Carbon.Graphics.Batching.Common;
 
-namespace Carbon.Desktop.VectorArt.Rendering.Shapes;
+namespace Carbon.Desktop.VectorArt.Painting;
 
 /// <summary>The colours one shape is painted in.</summary>
 /// <param name="Fill">Fill, or stroke of a line or ring.</param>

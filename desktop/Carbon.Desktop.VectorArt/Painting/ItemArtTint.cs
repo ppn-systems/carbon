@@ -3,7 +3,7 @@
 using System;
 using Carbon.Graphics.Batching.Common;
 
-namespace Carbon.Desktop.VectorArt.Items;
+namespace Carbon.Desktop.VectorArt.Painting;
 
 /// <summary>
 /// A per-draw recolour of an item's own vector shapes (prompt #19). A forged item changes only its metal fills (low

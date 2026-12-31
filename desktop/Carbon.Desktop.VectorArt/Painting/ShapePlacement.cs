@@ -6,7 +6,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.Intrinsics;
 using Carbon.Desktop.VectorArt.Compiled.Rigs;
 
-namespace Carbon.Desktop.VectorArt.Rendering.Shapes;
+namespace Carbon.Desktop.VectorArt.Painting;
 
 /// <summary>
 /// Where a shape lies: the pivot and pose of its bone, the origin and the two scales it is drawn at. The sines of the bone

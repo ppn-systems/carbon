@@ -7,7 +7,7 @@ using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
-namespace Carbon.Desktop.VectorArt.Rendering.Shapes;
+namespace Carbon.Desktop.VectorArt.Painting;
 
 /// <summary>
 /// The one place that turns the six kinds of shape into triangles for the batch of a frame. It knows where the shape lies

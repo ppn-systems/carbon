@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Desktop.VectorArt.Items;
+using Carbon.Desktop.VectorArt.Painting;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Rendering.Effects.Forge.Sculpting;

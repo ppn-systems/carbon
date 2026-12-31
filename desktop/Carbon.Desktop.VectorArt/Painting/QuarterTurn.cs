@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 
-namespace Carbon.Desktop.VectorArt.Rendering;
+namespace Carbon.Desktop.VectorArt.Painting;
 
 /// <summary>
 /// A turn by whole quarters, clockwise on the screen. It takes what lies on the pixel grid back onto it, so a picture

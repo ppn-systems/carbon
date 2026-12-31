@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 
-namespace Carbon.Desktop.VectorArt.Items;
+namespace Carbon.Desktop.VectorArt.Painting;
 
 /// <summary>
 /// A diagonal band of light crossing an item's design space (<c>[-10..10]</c>, bottom-left to top-right) at
