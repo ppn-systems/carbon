@@ -51,13 +51,16 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
     private MountChoreography? _mounts;
     private MonsterSpectacle? _spectacle;
     private RemoteActorPresenter? _remote;
+    private RemoteLootPresenter? _loot;
 
     /// <summary>How the animals under riders stand.</summary>
     public MountChoreography Mounts => _mounts ??= new MountChoreography(art, _motion);
 
     private LocalActorPresenter Local => _local ??= new LocalActorPresenter(art, _motion, _jumpMotion, _jumpDust, this.Mounts, _boats, _acts);
 
-    private RemoteActorPresenter Remote => _remote ??= new RemoteActorPresenter(art, _motion, _jumpMotion, _jumpDust, loot, this.Mounts, _boats, _acts, this.Spectacle);
+    private RemoteActorPresenter Remote => _remote ??= new RemoteActorPresenter(art, _motion, _jumpMotion, _jumpDust, new PlayerCarriers(this.Mounts, _boats), _acts, this.Spectacle);
+
+    private RemoteLootPresenter Loot => _loot ??= new RemoteLootPresenter(art, loot);
 
     /// <summary>The arrivals and phases of the monsters in view.</summary>
     public MonsterSpectacle Spectacle => _spectacle ??= new MonsterSpectacle(art);
@@ -126,8 +129,17 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
         List<PointLight> lights,
         float animTime,
         bool plain,
-        bool isNight) =>
+        bool isNight)
+    {
+        if (remote.Kind == EntityKind.LootDrop)
+        {
+            _remote?.ForgetHeadSeat();
+            this.Loot.Draw(batch, world.Items.Rules, in remote, lights, feel, plain, animTime);
+            return;
+        }
+
         this.Remote.Draw(batch, world, in remote, impact, feel, lights, animTime, plain, isNight, _signs);
+    }
 
     public static void DrawActionTrails(GeometryBatch batch, IWorldTerrainView terrain, IWorldCombatView combat, Vector2 playerPos, bool reduceMotion, bool reduceFlashes = false)
     {
