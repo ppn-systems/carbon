@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Gameplay.Duels;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud.Composition;
@@ -24,7 +24,7 @@ namespace Carbon.Desktop.Scenes.InWorld;
 /// <summary>The picture of a frame: the settings into the world renderer, the world, the E prompt and the HUD over it.</summary>
 internal sealed class WorldPicture
 {
-    private readonly IWorldSession _session;
+    private readonly IWorldReadModel _readModel;
     private readonly AutomationOptions _options;
     private readonly WorldSceneRenderer _world;
     private readonly HudOverlayRenderer _hud;
@@ -37,7 +37,7 @@ internal sealed class WorldPicture
     private readonly RestPromptBuilder _rest;
 
     public WorldPicture(
-        IWorldSession session,
+        IWorldReadModel readModel,
         AutomationOptions options,
         WorldSceneRenderer world,
         HudOverlayRenderer hud,
@@ -45,7 +45,7 @@ internal sealed class WorldPicture
         InteractionController interaction,
         ArenaGroundFeed arenaGround)
     {
-        _session = session;
+        _readModel = readModel;
         _options = options;
         _world = world;
         _hud = hud;
@@ -53,7 +53,7 @@ internal sealed class WorldPicture
         _interaction = interaction;
         _arenaGround = arenaGround;
         _lostSession = new LostSessionMenu(hud);
-        _rest = new RestPromptBuilder(session, session, session, session, session, session.Season);
+        _rest = new RestPromptBuilder(readModel, readModel, readModel, readModel, readModel, readModel.Season);
         _worldToScreen = point => _rig.Camera.WorldToScreen(in point);
     }
 
@@ -75,12 +75,12 @@ internal sealed class WorldPicture
         _hud.Surface.QualityInUse = _world.Quality;
 
         // No prompt while dead: Update stops refreshing the target then (ADR-031 death screen).
-        state.InteractPrompt = _session.Death.View is null
-            ? _interaction.BuildPrompt(_worldToScreen, HeroOutline.LocalBox(new FigureViews(_session, _session, _session, _session.Season), new HeroViews(_session, _session.Rift), _world.VectorArt), _textBoxOf ??= _world.TextBoxOf, _world.HeroPlateBox)
+        state.InteractPrompt = _readModel.Death.View is null
+            ? _interaction.BuildPrompt(_worldToScreen, HeroOutline.LocalBox(new FigureViews(_readModel, _readModel, _readModel, _readModel.Season), new HeroViews(_readModel, _readModel.Rift), _world.VectorArt), _textBoxOf ??= _world.TextBoxOf, _world.HeroPlateBox)
             : null;
         state.RestPrompt = _rest.Build(_worldToScreen, _world.VectorArt, _world.HeroPlateBox);
-        Vector2 playerScreen = _worldToScreen(_session.LocalPlayerInterpolatedPosition - new Vector2(0f, _session.LocalPlayerJumpHeight));
-        _hud.Stepper.Update(_session, context.WindowWidth, context.WindowHeight, frameDt, mouseScreen, _world.FeedbackTracker, mouseWorld);
+        Vector2 playerScreen = _worldToScreen(_readModel.LocalPlayerInterpolatedPosition - new Vector2(0f, _readModel.LocalPlayerJumpHeight));
+        _hud.Stepper.Update(_readModel, context.WindowWidth, context.WindowHeight, frameDt, mouseScreen, _world.FeedbackTracker, mouseWorld);
         _lostSession.Check();
 
         HudBackdrop backdrop = new(
@@ -92,7 +92,7 @@ internal sealed class WorldPicture
             _world.NightDepth,
             _rig.Camera.Zoom);
         _hud.Painter.Render(
-            _session, spriteBatch, context.WindowWidth, context.WindowHeight, state.IsWorldHeld ? 0f : frameDt, mouseScreen, backdrop);
+            _readModel, spriteBatch, context.WindowWidth, context.WindowHeight, state.IsWorldHeld ? 0f : frameDt, mouseScreen, backdrop);
     }
 
     // The world writes with the HUD's fonts, at the HUD's scale.
@@ -105,15 +105,14 @@ internal sealed class WorldPicture
     private void DrawWorld(SceneContext context, SpriteBatch spriteBatch, float frameDt, Vector2 mouseWorld)
     {
         DisplaySettings display = _hud.Settings.Display;
-        _world.EnsureWorldBound(_session);
+        _world.EnsureWorldBound(_readModel);
         _world.Feel = FeelOf(_hud.Settings);
-        _session.SetStillFigures(display.ReduceMotion);
         _world.QualityChoice = display.GraphicsQuality; // cosmetic only (ADR-041)
         _world.PixelArtMode = display.PixelArtMode; // cosmetic only (ADR-051)
         _world.PixelScaleChoice = display.PixelScaleChoice;
         _arenaGround.Show(_world.DuelRing, _world.WarFlags);
         _world.Render(
-            _session,
+            _readModel,
             _rig,
             new FrameStep(context.WindowWidth, context.WindowHeight, frameDt, _world.TimeScale),
             spriteBatch,

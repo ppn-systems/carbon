@@ -484,6 +484,8 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             return;
         }
 
+        // Before the world renders: with motion reduced, a figure changes places without a way between them.
+        _session.SetStillFigures(_hudRenderer.Settings.Display.ReduceMotion);
         _picture.Draw(context, spriteBatch, (float)dt, _mouseScreenPosition, _mouseWorldPosition);
         LuckyWheelSounds.Play(_hudRenderer.LuckyWheelWindow, _flow.Stage.Audio);
 
