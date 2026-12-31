@@ -89,9 +89,9 @@ public sealed class HudRegistrationTests : IDisposable
     public void LevelUpBanner_GeometryPass_DrawsNothingOfTheBountyTracker()
     {
         IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
-        HudFrame frame = default(HudFrame) with { World = world, ViewportWidth = 1280, ViewportHeight = 720 };
+        HudFrame frame = default(HudFrame) with { ViewportWidth = 1280, ViewportHeight = 720 };
 
-        _hud.Elements.Composition.MainHud.OfType<LevelUpBannerElement>().Single().DrawGeometry(in frame);
+        new LevelUpBannerElement(_hud.Surface, world).DrawGeometry(in frame);
 
         world.ReceivedCalls().Should().BeEmpty("a hidden banner draws nothing, and the tracker's geometry is drawn by the tracker");
     }

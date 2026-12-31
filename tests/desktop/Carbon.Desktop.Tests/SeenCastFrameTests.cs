@@ -152,7 +152,7 @@ public sealed class SeenCastFrameTests(ITestOutputHelper output) : IDisposable
                 Feel = new ImpactFeelOptions(ReduceFlashes: reduced, ReduceMotion: reduced),
             };
             _sprites = new SpriteBatch(this.Device);
-            _hud = new HudOverlayRenderer(QuietWorld.Session(), this.Device, new HudStores(string.Empty), VectorArtLibrary.LoadOrDefault());
+            _hud = new HudOverlayRenderer(ShownWorldSession.Over(world), this.Device, new HudStores(string.Empty), VectorArtLibrary.LoadOrDefault());
             _hud.Stepper.Update(world, Width, Height, Step);
             _camera.Camera.Position = world.LocalPlayerInterpolatedPosition;
         }

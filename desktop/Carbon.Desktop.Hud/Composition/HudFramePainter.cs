@@ -92,7 +92,7 @@ public sealed class HudFramePainter
             world, _surface.Art, spriteBatch, resources.GeometryBatch, resources.UiSkin, hudFonts, screenProj, screenProj,
             viewportWidth, viewportHeight, _input.WindowPointer(mouseScreenPos), _stepper.AnimTime, TransitionAlpha: 1f,
             _surface.QualityInUse, _surface.Settings.Display.ReduceMotion);
-        HudFrame frame = new(world, hudFonts, resources.GeometryBatch, resources.UiSkin, _surface.Art, _stepper.AnimTime, viewportWidth, viewportHeight, bgMouse, behind.Feedback, PlayerCanvasPos: playerCanvasPos, NightDepth: behind.NightDepth, CameraZoom: behind.CameraZoom);
+        HudFrame frame = new(hudFonts, resources.GeometryBatch, resources.UiSkin, _surface.Art, _stepper.AnimTime, viewportWidth, viewportHeight, bgMouse, behind.Feedback, PlayerCanvasPos: playerCanvasPos, NightDepth: behind.NightDepth, CameraZoom: behind.CameraZoom);
         // A life's end is a moment of its own: the veil, the world and what is said of it, nothing of the HUD (ADR-202).
         HeroDown down = HeroDown.Of(state.DeathPreview, world.Death, world.Rift);
         if (!state.Windows.IsCovering && down.Death is not { IsFinal: true })

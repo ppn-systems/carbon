@@ -15,7 +15,7 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.Desktop.Hud.Elements.Notices;
 
 /// <summary>Fading notification toasts.</summary>
-internal sealed class ToastsElement(HudSurface surface, HudColumn column, ToastFeedWidget feed) : HudElementView
+internal sealed class ToastsElement(HudSurface surface, HudColumn column, ToastFeedWidget feed, IWorldCombatView combat) : HudElementView
 {
     /// <summary>Gets the feed itself; other parts of the HUD push their notices into it.</summary>
     public ToastFeedWidget Feed { get; } = feed;
@@ -53,28 +53,28 @@ internal sealed class ToastsElement(HudSurface surface, HudColumn column, ToastF
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
-        (float right, float top) = this.Anchor(f.World, f.ViewportWidth, f.ViewportHeight);
+        (float right, float top) = this.Anchor(f.ViewportWidth, f.ViewportHeight);
         this.Feed.DrawSkin(spriteBatch, f.Skin, f.Fonts.Numeric, right, top);
     }
 
     internal override void DrawGeometry(in HudFrame f)
     {
-        (float right, float top) = this.Anchor(f.World, f.ViewportWidth, f.ViewportHeight);
+        (float right, float top) = this.Anchor(f.ViewportWidth, f.ViewportHeight);
         this.Feed.DrawGeometry(f.Geometry, f.Fonts.Numeric, right, top);
     }
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
     {
-        (float right, float top) = this.Anchor(f.World, f.ViewportWidth, f.ViewportHeight);
+        (float right, float top) = this.Anchor(f.ViewportWidth, f.ViewportHeight);
         this.Feed.DrawText(spriteBatch, f.Fonts.Numeric, right, top);
     }
 
     // Over the world the column's cards show, so the toasts stay left of them. Over a window or the death screen they are
     // hidden, and the toasts keep the corner under the column.
-    internal (float RightEdge, float Top) Anchor(IWorldReadModel world, int viewportWidth, int viewportHeight)
+    internal (float RightEdge, float Top) Anchor(int viewportWidth, int viewportHeight)
     {
         HudUiState state = surface.State;
-        bool covered = state.Windows.IsCovering || (state.DeathPreview ?? world.Death.View) is not null;
+        bool covered = state.Windows.IsCovering || (state.DeathPreview ?? combat.Death.View) is not null;
         float corner = HudColumnLayout.GetToastTop(viewportWidth, surface.Settings.Display.ShowMinimap, column.StatusRows, column.StripInset);
         if (covered)
         {
@@ -85,7 +85,7 @@ internal sealed class ToastsElement(HudSurface surface, HudColumn column, ToastF
         // told at the same time: meanwhile the toasts start in the lower half, under the column.
         return _caught && _sinceCatch < CastStory.LiftSeconds + CastStory.HoldSeconds
             ? (viewportWidth - HudColumnLayout.EdgeMargin, MathF.Max(corner, viewportHeight * 0.5f))
-            : (GetRightBesideCards(viewportWidth), this.TopBesideCards(world));
+            : (GetRightBesideCards(viewportWidth), this.TopBesideCards());
     }
 
     // Left of the cards, and of the mail icon beside the clock.
@@ -93,14 +93,14 @@ internal sealed class ToastsElement(HudSurface surface, HudColumn column, ToastF
         MailIconWidget.Rect(HudColumnLayout.GetClockRect(viewportWidth, showMinimap: true)).X - HudColumnLayout.Gap;
 
     // A long toast reaches under the centred banners, so while one shows the stack starts below it.
-    private float TopBesideCards(IWorldReadModel world)
+    private float TopBesideCards()
     {
         // The war, target, rift and link cards are in the same stack, so its foot counts too.
         float stack = surface.TopStack.Bottom;
         float top = stack > 0f ? MathF.Max(HudColumnLayout.ToastBesideCardsTop, stack + HudColumnLayout.Gap) : HudColumnLayout.ToastBesideCardsTop;
         foreach (ITopBanner banner in _banners)
         {
-            float bottom = banner.GetVisibleBottom(world);
+            float bottom = banner.GetVisibleBottom();
             if (bottom > 0f)
             {
                 top = MathF.Max(top, bottom + HudColumnLayout.Gap);

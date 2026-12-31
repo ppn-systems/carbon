@@ -14,10 +14,12 @@ namespace Carbon.Desktop.Hud.Elements.Bars;
 public sealed class SkillBarElement : HudElementView
 {
     private readonly HudSurface _surface;
+    private readonly IWorldCombatView _combat;
     private readonly SkillBarWidget _skillBar;
 
-    internal SkillBarElement(HudSurface surface, SkillBarWidget skillBar)
+    internal SkillBarElement(HudSurface surface, SkillBarWidget skillBar, IWorldCombatView combat)
     {
+        _combat = combat;
         _surface = surface;
         _skillBar = skillBar;
     }
@@ -25,16 +27,16 @@ public sealed class SkillBarElement : HudElementView
     private ushort _hoveredSkill; // found by the geometry pass, described by the text pass
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) =>
-        _skillBar.DrawSkin(spriteBatch, f.Skin, f.World, f.ViewportWidth, f.ViewportHeight, f.AnimTime, _surface.Settings.Display.ReduceMotion, hideBar: _surface.State.IsBuildPaletteShown, reduceFlashes: _surface.Settings.Display.ReduceFlashes);
+        _skillBar.DrawSkin(spriteBatch, f.Skin, _combat, f.ViewportWidth, f.ViewportHeight, f.AnimTime, _surface.Settings.Display.ReduceMotion, hideBar: _surface.State.IsBuildPaletteShown, reduceFlashes: _surface.Settings.Display.ReduceFlashes);
 
     internal override void DrawGeometry(in HudFrame f) =>
-        _hoveredSkill = _skillBar.DrawGeometry(f.Geometry, f.World, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, hideBar: _surface.State.IsBuildPaletteShown, rings: _surface.QualityInUse != GraphicsQuality.Low);
+        _hoveredSkill = _skillBar.DrawGeometry(f.Geometry, _combat, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, hideBar: _surface.State.IsBuildPaletteShown, rings: _surface.QualityInUse != GraphicsQuality.Low);
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) =>
-        _skillBar.DrawText(spriteBatch, f.Fonts, f.World, f.ViewportWidth, f.ViewportHeight, _hoveredSkill, hideBar: _surface.State.IsBuildPaletteShown);
+        _skillBar.DrawText(spriteBatch, f.Fonts, _combat, f.ViewportWidth, f.ViewportHeight, _hoveredSkill, hideBar: _surface.State.IsBuildPaletteShown);
 
-    internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight) =>
-        this.IsOverSkillBar(world, mouse, windowWidth, windowHeight) ? PlateKind.Plate : PlateKind.None;
+    internal override PlateKind HitPlate(Vector2 mouse, int windowWidth, int windowHeight) =>
+        this.IsOverSkillBar(_combat, mouse, windowWidth, windowHeight) ? PlateKind.Plate : PlateKind.None;
 
     /// <summary>Gets whether <paramref name="mousePos"/> is on the drawn plate, on a slot or beside one.</summary>
     public bool IsOverSkillBar(IWorldCombatView world, Vector2 mousePos, int viewportWidth, int viewportHeight)

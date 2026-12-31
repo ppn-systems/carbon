@@ -23,7 +23,7 @@ using Carbon.Graphics.Fonts.Rendering;
 namespace Carbon.Desktop.Hud.Elements.Trackers;
 
 /// <summary>The arrows at the screen edge that point at the quest mark and at party pings, with their distance (ADR-122).</summary>
-internal sealed class WayArrowsElement(HudSurface surface, KnownVillages? villages = null) : HudElementView
+internal sealed class WayArrowsElement(HudSurface surface, IWorldTerrainView terrain, IQuestSession quests, KnownVillages? villages = null) : HudElementView
 {
     /// <summary>A mark nearer than this is on screen: no arrow, in tiles.</summary>
     internal const float HideWithinTiles = 12f;
@@ -36,7 +36,7 @@ internal sealed class WayArrowsElement(HudSurface surface, KnownVillages? villag
 
     internal override void DrawGeometry(in HudFrame f)
     {
-        if (TryAimQuest(in f, out _, out Vector2 at, out Vector2 towards, out _))
+        if (this.TryAimQuest(in f, out _, out Vector2 at, out Vector2 towards, out _))
         {
             MapPinGlyphs.DrawDirectionArrow(f.Geometry, at, towards, 11f, QuestGoalGlyph.Color);
         }
@@ -44,7 +44,7 @@ internal sealed class WayArrowsElement(HudSurface surface, KnownVillages? villag
         IReadOnlyList<PartyPingView> pings = surface.State.Pings;
         for (int i = 0; i < pings.Count; i++)
         {
-            if (TryAim(in f, pings[i].TileX, pings[i].TileY, HideWithinTiles, out at, out towards, out _))
+            if (this.TryAim(in f, pings[i].TileX, pings[i].TileY, HideWithinTiles, out at, out towards, out _))
             {
                 MapPinGlyphs.DrawDirectionArrow(f.Geometry, at, towards, 11f, PartyPingMarkers.ColorOf(pings[i].Kind));
                 PartyPingMarkers.Draw(f.Geometry, at - (towards / towards.Length() * 22f), 6f, pings[i].Kind);
@@ -54,7 +54,7 @@ internal sealed class WayArrowsElement(HudSurface surface, KnownVillages? villag
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
     {
-        if (TryAimQuest(in f, out QuestMarker marker, out Vector2 at, out _, out int tiles))
+        if (this.TryAimQuest(in f, out QuestMarker marker, out Vector2 at, out _, out int tiles))
         {
             DrawLabel(spriteBatch, in f, _questText.Describe(in marker, villages?.NameNear(marker.TileX, marker.TileY)), tiles, at, QuestGoalGlyph.Color);
         }
@@ -62,32 +62,31 @@ internal sealed class WayArrowsElement(HudSurface surface, KnownVillages? villag
         IReadOnlyList<PartyPingView> pings = surface.State.Pings;
         for (int i = 0; i < pings.Count; i++)
         {
-            if (TryAim(in f, pings[i].TileX, pings[i].TileY, HideWithinTiles, out at, out _, out tiles))
+            if (this.TryAim(in f, pings[i].TileX, pings[i].TileY, HideWithinTiles, out at, out _, out tiles))
             {
                 DrawLabel(spriteBatch, in f, pings[i].SenderName, tiles, at, PartyPingMarkers.ColorOf(pings[i].Kind));
             }
         }
     }
 
-    private static bool TryAimQuest(in HudFrame f, out QuestMarker marker, out Vector2 at, out Vector2 towards, out int tiles)
+    private bool TryAimQuest(in HudFrame f, out QuestMarker marker, out Vector2 at, out Vector2 towards, out int tiles)
     {
         marker = default;
         at = default;
         towards = default;
         tiles = 0;
-        if (!f.World.Quests.TryGetMarker(out marker))
+        if (!quests.TryGetMarker(out marker))
         {
             return false;
         }
 
         float hideWithin = marker.Kind == QuestMarkerKind.Area ? QuestMarker.AreaRadiusTiles : HideWithinTiles;
-        return TryAim(in f, marker.TileX, marker.TileY, hideWithin, out at, out towards, out tiles);
+        return this.TryAim(in f, marker.TileX, marker.TileY, hideWithin, out at, out towards, out tiles);
     }
 
-    private static bool TryAim(in HudFrame f, int tileX, int tileY, float hideWithin, out Vector2 at, out Vector2 towards, out int tiles)
+    private bool TryAim(in HudFrame f, int tileX, int tileY, float hideWithin, out Vector2 at, out Vector2 towards, out int tiles)
     {
-        IWorldReadModel world = f.World;
-        Vector2 player = world.LocalPlayerInterpolatedPosition / MathF.Max(1f, world.ChunkWorld.TileSize);
+        Vector2 player = terrain.LocalPlayerInterpolatedPosition / MathF.Max(1f, terrain.ChunkWorld.TileSize);
         towards = new Vector2(tileX + 0.5f, tileY + 0.5f) - player;
         float distance = towards.Length();
         tiles = (int)MathF.Round(distance);

@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
+using Carbon.Configuration.Modding.Assets;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Common.Toasts;
 using Carbon.Graphics.Batching.Sprites;
@@ -8,7 +10,7 @@ using Carbon.Graphics.Fonts.Rendering;
 namespace Carbon.Desktop.Hud.Elements.Notices;
 
 /// <summary>Top-centre banner showing active server resource-pack download progress (ADR-071).</summary>
-internal sealed class ModAssetSyncBannerElement(HudSurface surface) : HudElementView
+internal sealed class ModAssetSyncBannerElement(HudSurface surface, Func<ModAssetSyncProgress> progress) : HudElementView
 {
     private readonly ModAssetSyncBannerWidget _widget = new();
 
@@ -16,7 +18,7 @@ internal sealed class ModAssetSyncBannerElement(HudSurface surface) : HudElement
 
     public TopCard CardOf(BitmapFont font, int viewportWidth) => _widget.CardOf(font, viewportWidth);
 
-    internal override void Step(in HudStep step) => _widget.Update(surface.State.ModSyncPreview ?? step.World.ModAssetSyncProgress, step.FrameDt);
+    internal override void Step(in HudStep step) => _widget.Update(surface.State.ModSyncPreview ?? progress(), step.FrameDt);
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {

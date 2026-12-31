@@ -15,7 +15,6 @@ using Carbon.Graphics.OpenGL.Device;
 using Carbon.Testing;
 using FluentAssertions;
 using Silk.NET.OpenGL;
-using NSubstitute;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -61,10 +60,7 @@ public sealed class HudFrameAllocationTests(ITestOutputHelper output) : IDisposa
         using GL gl = HeadlessGl.Create();
         using GraphicsDevice device = new(gl);
         using SpriteBatch sprites = new(device);
-        // The HUD asks the anvil of the session it was built over every frame, and a substitute allocates when asked.
-        IWorldSession session = QuietWorld.Session();
-        session.Forge.Returns(QuietFeatures.Instance);
-        using HudOverlayRenderer hud = new(session, device, new HudStores(string.Empty), VectorArtLibrary.LoadOrDefault());
+        using HudOverlayRenderer hud = new(ShownWorldSession.Over(world), device, new HudStores(string.Empty), VectorArtLibrary.LoadOrDefault());
         hud.Surface.Link = world;
         Open(hud, window);
 

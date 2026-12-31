@@ -32,7 +32,7 @@ internal sealed class PointerOverHud(IWorldSession session, HudOverlayRenderer h
             return state.Windows.Current == hud.WorldMapWindow ? PointerPlace.MapWindow : PointerPlace.Window;
         }
 
-        return hud.PlateAt(session, mouse, width, height) switch
+        return hud.PlateAt(mouse, width, height) switch
         {
             PlateKind.Plate => PointerPlace.Plate,
             PlateKind.Slots => PointerPlace.Slots,
@@ -42,5 +42,5 @@ internal sealed class PointerOverHud(IWorldSession session, HudOverlayRenderer h
     }
 
     /// <summary>Whether it is on a plate of the HUD: what is drawn there takes the press, not the world behind it.</summary>
-    public bool IsOver(in WorldPress press) => hud.PlateAt(session, press.Input.MouseScreenPosition, press.Width, press.Height) != PlateKind.None;
+    public bool IsOver(in WorldPress press) => hud.PlateAt(press.Input.MouseScreenPosition, press.Width, press.Height) != PlateKind.None;
 }

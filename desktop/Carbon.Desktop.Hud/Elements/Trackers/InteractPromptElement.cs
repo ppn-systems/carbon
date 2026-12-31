@@ -10,7 +10,7 @@ using Carbon.Graphics.Fonts.Rendering;
 namespace Carbon.Desktop.Hud.Elements.Trackers;
 
 /// <summary>The interact-key prompt by its one target (doors, traders, forges, ground drops).</summary>
-internal sealed class InteractPromptElement(HudSurface surface) : HudElementView
+internal sealed class InteractPromptElement(HudSurface surface, IWorldCombatView combat) : HudElementView
 {
     private readonly InteractionPromptWidget _widget = new();
 
@@ -20,7 +20,7 @@ internal sealed class InteractPromptElement(HudSurface surface) : HudElementView
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
-        if (this.TryGetPrompt(f.World.Pose, out InteractionPrompt onCanvas))
+        if (this.TryGetPrompt(combat.Pose, out InteractionPrompt onCanvas))
         {
             _widget.DrawSkin(spriteBatch, f.Skin, f.Font, in onCanvas);
         }
@@ -28,7 +28,7 @@ internal sealed class InteractPromptElement(HudSurface surface) : HudElementView
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
     {
-        if (this.TryGetPrompt(f.World.Pose, out InteractionPrompt onCanvas))
+        if (this.TryGetPrompt(combat.Pose, out InteractionPrompt onCanvas))
         {
             _widget.DrawText(spriteBatch, f.Fonts.Ui, in onCanvas);
         }

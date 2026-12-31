@@ -13,20 +13,25 @@ namespace Carbon.Desktop.Hud.Elements.Bars;
 public sealed class NightSleepElement : HudElementView
 {
     private readonly HudSurface _surface;
+    private readonly IWorldCombatView _combat;
     private readonly NightSleepWidget _widget = new();
 
-    internal NightSleepElement(HudSurface surface) => _surface = surface;
+    internal NightSleepElement(HudSurface surface, IWorldCombatView combat)
+    {
+        _surface = surface;
+        _combat = combat;
+    }
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) =>
         _widget.DrawSkin(
-            spriteBatch, f.Skin, f.Font, f.World.Pose.Sleep.Night.State, f.ViewportWidth, f.ViewportHeight,
+            spriteBatch, f.Skin, f.Font, _combat.Pose.Sleep.Night.State, f.ViewportWidth, f.ViewportHeight,
             f.BackgroundMouse, _surface.State.PointerDown);
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) =>
-        _widget.DrawText(spriteBatch, f.Fonts.Ui, f.World.Pose.Sleep.Night.State, f.ViewportWidth, f.ViewportHeight);
+        _widget.DrawText(spriteBatch, f.Fonts.Ui, _combat.Pose.Sleep.Night.State, f.ViewportWidth, f.ViewportHeight);
 
-    internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight) =>
-        this.IsOnButton(world.Pose, mouse, windowWidth, windowHeight) ? PlateKind.Plate : PlateKind.None;
+    internal override PlateKind HitPlate(Vector2 mouse, int windowWidth, int windowHeight) =>
+        this.IsOnButton(_combat.Pose, mouse, windowWidth, windowHeight) ? PlateKind.Plate : PlateKind.None;
 
     /// <summary>Handles a click on the button; returns <see langword="true"/> when it took the click.</summary>
     public bool HandleClick(IHeroPose pose, Vector2 mouse, int windowWidth, int windowHeight)

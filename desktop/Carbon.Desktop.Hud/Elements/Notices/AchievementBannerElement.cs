@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Common.Toasts;
 using Carbon.Graphics.Batching.Sprites;
@@ -9,7 +9,7 @@ using Carbon.Graphics.Fonts.Rendering;
 namespace Carbon.Desktop.Hud.Elements.Notices;
 
 /// <summary>The banner of an achievement just earned (ADR-108).</summary>
-internal sealed class AchievementBannerElement(HudSurface surface) : HudElementView, ITopBanner
+internal sealed class AchievementBannerElement(HudSurface surface, IAchievementSession achievements) : HudElementView, ITopBanner
 {
     private readonly AchievementBannerWidget _widget = new();
 
@@ -20,7 +20,7 @@ internal sealed class AchievementBannerElement(HudSurface surface) : HudElementV
 
     public TopCard CardOf(BitmapFont font, int viewportWidth) => this.Waits ? default : _widget.CardOf(font, viewportWidth);
 
-    public float GetVisibleBottom(IWorldReadModel world)
+    public float GetVisibleBottom()
     {
         _widget.Top = surface.TopStack.Achievement;
         return this.Waits || this.IsHeld ? 0f : _widget.VisibleBottom;
@@ -33,7 +33,7 @@ internal sealed class AchievementBannerElement(HudSurface surface) : HudElementV
         if (!this.Waits)
         {
             _widget.ReduceMotion = surface.Settings.Display.ReduceMotion;
-            _widget.Step(step.FrameDt, step.World.Achievements, step.Covered || this.IsHeld);
+            _widget.Step(step.FrameDt, achievements, step.Covered || this.IsHeld);
             if (surface.TopStack.IsEvicted(TopBanner.Achievement))
             {
                 _widget.Dismiss();

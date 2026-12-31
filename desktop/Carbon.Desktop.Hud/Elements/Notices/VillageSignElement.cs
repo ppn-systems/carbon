@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Status.Targeting;
 using Carbon.Desktop.Hud.Status.Villages;
 using Carbon.Desktop.Ui.Skin;
@@ -17,7 +18,7 @@ namespace Carbon.Desktop.Hud.Elements.Notices;
 /// The name of the village over its sign, in the frame of the interaction prompt without a key, while the hero stands by
 /// the sign and nothing to interact with is nearer (ADR-152 D5).
 /// </summary>
-internal sealed class VillageSignElement(HudSurface surface) : HudElementView
+internal sealed class VillageSignElement(HudSurface surface, IWorldTerrainView terrain) : HudElementView
 {
     private const float Height = 24f;
     private const float Padding = 10f;
@@ -52,14 +53,14 @@ internal sealed class VillageSignElement(HudSurface surface) : HudElementView
     {
         box = default;
         if (surface.State.Windows.HasOpen || f.PlayerCanvasPos is not { } hero ||
-            !NearbyVillageSign.TryFind(f.World, out int tileX, out int tileY) || !this.TryName(in f, tileX, tileY))
+            !NearbyVillageSign.TryFind(terrain, out int tileX, out int tileY) || !this.TryName(in f, tileX, tileY))
         {
             return false;
         }
 
-        float size = f.World.ChunkWorld.TileSize;
+        float size = terrain.ChunkWorld.TileSize;
         float perWorldPixel = f.CameraZoom / surface.Resources.UiScale.Scale;
-        Vector2 feet = f.World.LocalPlayerInterpolatedPosition - new Vector2(0f, f.World.LocalPlayerJumpHeight);
+        Vector2 feet = terrain.LocalPlayerInterpolatedPosition - new Vector2(0f, terrain.LocalPlayerJumpHeight);
         Vector2 centre = hero + ((new Vector2((tileX + 0.5f) * size, (tileY + 0.5f) * size) - feet) * perWorldPixel);
         if (this.IsSomethingNearer(hero, Vector2.Distance(hero, centre)))
         {
@@ -89,13 +90,13 @@ internal sealed class VillageSignElement(HudSurface surface) : HudElementView
     private bool TryName(in HudFrame f, int tileX, int tileY)
     {
         int version = GameText.Current.Version;
-        if (_sign != (tileX, tileY) || _seed != f.World.WorldSeed || _localeVersion != version || !ReferenceEquals(_font, f.Fonts.Ui))
+        if (_sign != (tileX, tileY) || _seed != terrain.WorldSeed || _localeVersion != version || !ReferenceEquals(_font, f.Fonts.Ui))
         {
             _sign = (tileX, tileY);
-            _seed = f.World.WorldSeed;
+            _seed = terrain.WorldSeed;
             _localeVersion = version;
             _font = f.Fonts.Ui;
-            _name = VillageLookup.NameAt(f.World, tileX, tileY);
+            _name = VillageLookup.NameAt(terrain, tileX, tileY);
             _nameWidth = _name is null ? 0f : _font.MeasureString(_name, TextLayoutOptions.Default, 1f).Width;
         }
 

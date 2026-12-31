@@ -9,7 +9,7 @@ using Carbon.Graphics.Fonts.Rendering;
 namespace Carbon.Desktop.Hud.Elements.Notices;
 
 /// <summary>The server link banner at the top centre while reconnecting, offline or signed out.</summary>
-internal sealed class ConnectionBannerElement(HudSurface surface) : HudElementView
+internal sealed class ConnectionBannerElement(HudSurface surface, IConnectionStatus connection) : HudElementView
 {
     private readonly ConnectionBannerWidget _widget = new();
 
@@ -19,7 +19,7 @@ internal sealed class ConnectionBannerElement(HudSurface surface) : HudElementVi
 
     public TopCard CardOf(BitmapFont font, int viewportWidth) => _widget.CardOf(font, viewportWidth);
 
-    internal override void Step(in HudStep step) => _widget.Update(surface.State.LinkPreview ?? step.World.LinkState, step.FrameDt);
+    internal override void Step(in HudStep step) => _widget.Update(surface.State.LinkPreview ?? connection.LinkState, step.FrameDt);
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {

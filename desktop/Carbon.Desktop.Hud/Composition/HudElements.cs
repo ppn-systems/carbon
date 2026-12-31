@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Build;
 using Carbon.Desktop.Hud.Character.Skills;
 using Carbon.Desktop.Hud.Chat;
@@ -20,7 +21,7 @@ namespace Carbon.Desktop.Hud.Composition;
 /// </summary>
 public sealed class HudElements
 {
-    internal HudElements(HudSurface surface, HudMap map, ToastFeedWidget feed)
+    internal HudElements(HudSurface surface, HudMap map, ToastFeedWidget feed, IWorldReadModel world)
     {
         HudUiState state = surface.State;
         DayNightClockWidget clock = new();
@@ -32,28 +33,28 @@ public sealed class HudElements
         this.Column = column;
         this.ChatWidget = chat;
 
-        this.Toasts = new ToastsElement(surface, column, feed);
-        this.PlayerTarget = new PlayerTargetElement(surface);
-        this.Connection = new ConnectionBannerElement(surface);
-        this.LevelUp = new LevelUpBannerElement(surface);
-        this.Achievement = new AchievementBannerElement(surface);
-        this.Village = new VillageBannerElement(surface);
-        this.Target = new TargetFrameElement(surface);
-        this.ModSync = new ModAssetSyncBannerElement(surface);
-        this.WorldEvent = new WorldEventBannerElement(surface);
-        this.SkillBar = new SkillBarElement(surface, skillBar);
-        this.StatusStrip = new StatusEffectsElement(surface, statusStrip);
-        this.DeathScreen = new DeathScreenElement(surface);
+        this.Toasts = new ToastsElement(surface, column, feed, world);
+        this.PlayerTarget = new PlayerTargetElement(surface, world, world, world.Achievements);
+        this.Connection = new ConnectionBannerElement(surface, world);
+        this.LevelUp = new LevelUpBannerElement(surface, world);
+        this.Achievement = new AchievementBannerElement(surface, world.Achievements);
+        this.Village = new VillageBannerElement(surface, world);
+        this.Target = new TargetFrameElement(surface, world, world, world);
+        this.ModSync = new ModAssetSyncBannerElement(surface, () => world.ModAssetSyncProgress);
+        this.WorldEvent = new WorldEventBannerElement(surface, world);
+        this.SkillBar = new SkillBarElement(surface, skillBar, world);
+        this.StatusStrip = new StatusEffectsElement(surface, statusStrip, world);
+        this.DeathScreen = new DeathScreenElement(surface, world, world);
         this.Invitations = new InvitationElement(surface);
-        this.DuelBanner = new DuelBannerElement(surface);
-        this.RiftRun = new RiftRunElement(surface);
-        PlayerFrameElement playerFrame = new(surface);
-        PinnedTrackerElement pinned = new(surface, column, this.Toasts.Feed);
-        BountyTrackerElement bounties = new(column);
-        QuestTrackerElement quests = new(column);
-        DefenceBannerElement defence = new(surface);
-        NightVeilElement nightVeil = new(surface);
-        InteractPromptElement interact = new(surface);
+        this.DuelBanner = new DuelBannerElement(surface, world, world, world);
+        this.RiftRun = new RiftRunElement(surface, world, world);
+        PlayerFrameElement playerFrame = new(surface, world, world);
+        PinnedTrackerElement pinned = new(surface, column, this.Toasts.Feed, world, world, world);
+        BountyTrackerElement bounties = new(column, world, world, world.Bounties, world);
+        QuestTrackerElement quests = new(column, world.Quests, world, world);
+        DefenceBannerElement defence = new(surface, world);
+        NightVeilElement nightVeil = new(surface, world);
+        InteractPromptElement interact = new(surface, world);
         this.Toasts.MakeRoomFor(this.LevelUp, this.Achievement, this.WorldEvent, defence, this.DuelBanner, this.Village);
 
         // Every element is named here: its line in the list that says when it draws is all a new one needs.
@@ -61,48 +62,48 @@ public sealed class HudElements
         {
             MainHud =
             [
-                new UnderwaterVeilElement(surface),
+                new UnderwaterVeilElement(surface, world),
                 this.Target,
-                new ClockElement(surface, clock),
+                new ClockElement(surface, clock, world),
                 new MailIconElement(surface, column),
                 this.PingLine = new PingLineElement(surface),
-                this.Minimap = new MinimapElement(surface, map.Minimap, map.Exploration, map.Window),
-                new WayArrowsElement(surface, map.Villages),
+                this.Minimap = new MinimapElement(surface, new MinimapParts(map.Minimap, map.Exploration, map.Window), world, world, world, world.Quests),
+                new WayArrowsElement(surface, world, world.Quests, map.Villages),
                 playerFrame,
                 this.PlayerTarget,
-                new PetFrameElement(surface),
+                new PetFrameElement(surface, world, world, world.Pets),
                 this.Invitations,
-                new TreasureTrackerElement(surface, column),
-                new WorldBossElement(column),
+                new TreasureTrackerElement(surface, column, world),
+                new WorldBossElement(column, world),
                 new GuildWarElement(surface),
                 quests,
-                new PartyFrameElement(surface),
+                new PartyFrameElement(surface, world),
                 pinned,
                 bounties,
-                this.Hotbar = new HotbarElement(surface, hotbar),
-                this.BuildPalette = new BuildPaletteElement(surface, new BuildPaletteWidget()),
-                new OxygenBarElement(),
-                new JourneyBarElement(),
-                new SoakBarElement(),
-                this.NightSleep = new NightSleepElement(surface),
-                this.TowerRun = new TowerRunElement(surface),
+                this.Hotbar = new HotbarElement(surface, hotbar, world, world),
+                this.BuildPalette = new BuildPaletteElement(surface, new BuildPaletteWidget(), world, world, world),
+                new OxygenBarElement(world),
+                new JourneyBarElement(world),
+                new SoakBarElement(world, world),
+                this.NightSleep = new NightSleepElement(surface, world),
+                this.TowerRun = new TowerRunElement(surface, world, world),
                 this.RiftRun,
                 this.SkillBar,
-                new VillageSignElement(surface),
+                new VillageSignElement(surface, world),
                 interact,
-                new RestPromptElement(surface, interact),
+                new RestPromptElement(surface, interact, world),
                 this.LevelUp,
                 this.Achievement,
                 this.WorldEvent,
                 this.Village,
                 defence,
                 this.DuelBanner,
-                this.Chat = new ChatElement(surface, chat),
+                this.Chat = new ChatElement(surface, chat, world),
                 this.Toasts,
                 this.StatusStrip,
             ],
 
-            LookingOn = [this.Minimap, new LookingOnElement(), this.Chat, this.Toasts],
+            LookingOn = [this.Minimap, new LookingOnElement(world), this.Chat, this.Toasts],
 
             // Clocks and feeds, before the GPU resources are ensured. The mod sync banner makes room for the connection
             // banner stepped before it.

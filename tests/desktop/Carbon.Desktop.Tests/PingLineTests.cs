@@ -88,7 +88,7 @@ public sealed class PingLineTests : IDisposable
         hud.Surface.Link = world;
         PingLineElement line = new(hud.Surface);
         HudFrame frame = new(
-            world, hud.Surface.Resources.ActiveHudFontSet, hud.Surface.Resources.GeometryBatch, hud.Surface.Resources.UiSkin,
+            hud.Surface.Resources.ActiveHudFontSet, hud.Surface.Resources.GeometryBatch, hud.Surface.Resources.UiSkin,
             null, 0f, 1280, 720, null, null);
 
         sprites.Begin();

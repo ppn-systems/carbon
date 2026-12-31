@@ -98,7 +98,7 @@ public sealed class HudFrameStepper
         float worldDt = state.IsWorldHeld ? 0f : frameDt;
         state.IsCreativeMode = world.IsLocalPlayerCreative;
         _forge.Step(worldDt);
-        HudStep step = new(world, worldDt, viewportWidth, BackgroundMouse: null, feedback, aimedWorldPos, Covered: state.Windows.IsCovering);
+        HudStep step = new(worldDt, viewportWidth, BackgroundMouse: null, feedback, aimedWorldPos, Covered: state.Windows.IsCovering);
         HudComposition composition = _elements.Composition;
         HudElementPasses.Step(composition.StepOrder, in step);
 

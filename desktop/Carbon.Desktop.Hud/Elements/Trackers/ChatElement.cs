@@ -13,10 +13,12 @@ namespace Carbon.Desktop.Hud.Elements.Trackers;
 public sealed class ChatElement : HudElementView
 {
     private readonly HudSurface _surface;
+    private readonly IWorldEconomyView _economy;
     private readonly ChatPanelWidget _chat;
 
-    internal ChatElement(HudSurface surface, ChatPanelWidget chat)
+    internal ChatElement(HudSurface surface, ChatPanelWidget chat, IWorldEconomyView economy)
     {
+        _economy = economy;
         _surface = surface;
         _chat = chat;
     }
@@ -41,11 +43,11 @@ public sealed class ChatElement : HudElementView
     {
         if (!_surface.State.IsBuildPaletteShown)
         {
-            _chat.DrawText(spriteBatch, f.Fonts.Ui, f.Fonts.NumericCaption, f.ViewportWidth, f.ViewportHeight, f.World.LocalPlayerDiamonds);
+            _chat.DrawText(spriteBatch, f.Fonts.Ui, f.Fonts.NumericCaption, f.ViewportWidth, f.ViewportHeight, _economy.LocalPlayerDiamonds);
         }
     }
 
-    internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
+    internal override PlateKind HitPlate(Vector2 mouse, int windowWidth, int windowHeight)
     {
         if (_surface.State.IsBuildPaletteShown)
         {

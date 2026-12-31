@@ -13,10 +13,12 @@ namespace Carbon.Desktop.Hud.Elements.Bars;
 public sealed class StatusEffectsElement : HudElementView
 {
     private readonly HudSurface _surface;
+    private readonly IWorldCombatView _combat;
     private readonly StatusEffectStripWidget _strip;
 
-    internal StatusEffectsElement(HudSurface surface, StatusEffectStripWidget strip)
+    internal StatusEffectsElement(HudSurface surface, StatusEffectStripWidget strip, IWorldCombatView combat)
     {
+        _combat = combat;
         _surface = surface;
         _strip = strip;
     }
@@ -24,19 +26,19 @@ public sealed class StatusEffectsElement : HudElementView
     internal override void Prepare(in HudStep step)
     {
         // The death screen goes on top (ADR-031): while dead the _strip draws nothing and takes no clicks.
-        _strip.IsSuppressed = (_surface.State.DeathPreview ?? step.World.Death.View) is not null;
+        _strip.IsSuppressed = (_surface.State.DeathPreview ?? _combat.Death.View) is not null;
         _strip.ShowMinimap = _surface.Settings.Display.ShowMinimap;
-        _strip.Prepare(step.World, step.Fonts!.Ui, step.BackgroundMouse, step.ViewportWidth);
+        _strip.Prepare(_combat, step.Fonts!.Ui, step.BackgroundMouse, step.ViewportWidth);
     }
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) => _strip.DrawSkin(spriteBatch, f.Skin, f.World, f.ViewportWidth);
+    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) => _strip.DrawSkin(spriteBatch, f.Skin, _combat, f.ViewportWidth);
 
-    internal override void DrawGeometry(in HudFrame f) => _strip.DrawGeometry(f.Geometry, f.World, f.Art, f.ViewportWidth);
+    internal override void DrawGeometry(in HudFrame f) => _strip.DrawGeometry(f.Geometry, _combat, f.Art, f.ViewportWidth);
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) => _strip.DrawText(spriteBatch, f.Fonts, f.World, f.ViewportWidth);
+    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) => _strip.DrawText(spriteBatch, f.Fonts, _combat, f.ViewportWidth);
 
-    internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight) =>
-        this.IsOverStatusStrip(world, mouse, windowWidth) ? PlateKind.Plate : PlateKind.None;
+    internal override PlateKind HitPlate(Vector2 mouse, int windowWidth, int windowHeight) =>
+        this.IsOverStatusStrip(_combat, mouse, windowWidth) ? PlateKind.Plate : PlateKind.None;
 
     /// <summary>Gets a value indicating whether the status effect details panel is open (ADR-029).</summary>
     public bool IsStatusEffectDetailsOpen => _strip.IsPanelOpen;

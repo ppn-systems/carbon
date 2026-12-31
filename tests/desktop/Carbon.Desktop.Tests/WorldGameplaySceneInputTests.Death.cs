@@ -150,7 +150,7 @@ public sealed partial class WorldGameplaySceneInputTests
 
     // The death screen's clock, which runs with the HUD's frame: the headless scene never draws one.
     private void Draw() =>
-        _scene.HudRenderer!.Elements.DeathScreen.Step(new HudStep(_session, 1f / 60f, 1280, BackgroundMouse: null, Feedback: null, AimedWorldPos: null));
+        _scene.HudRenderer!.Elements.DeathScreen.Step(new HudStep(1f / 60f, 1280, BackgroundMouse: null, Feedback: null, AimedWorldPos: null));
 
     // Frames with nothing pressed for this long, each drawn.
     private void Watch(double seconds)

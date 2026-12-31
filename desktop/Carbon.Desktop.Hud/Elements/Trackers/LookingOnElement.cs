@@ -4,6 +4,7 @@ using System;
 using Carbon.Desktop.Abstractions.Configuration.Input;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Localization.Text;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
@@ -11,7 +12,7 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.Desktop.Hud.Elements.Trackers;
 
 /// <summary>Says, at the top of the screen, that the player only looks on (ADR-202) and how to move about and leave.</summary>
-internal sealed class LookingOnElement : HudElementView
+internal sealed class LookingOnElement(IWorldCombatView combat) : HudElementView
 {
     private const float Width = 480f;
     private const float Height = 54f;
@@ -30,7 +31,7 @@ internal sealed class LookingOnElement : HudElementView
         RectangleF box = Box(f.ViewportWidth);
         RectangleF title = new(box.X + 8f, box.Y + 6f, box.Width - 16f, 22f);
         UiText.DrawCenteredTruncatedText(
-            spriteBatch, f.Font, _title.Format("death.looking_on", new TextArg("day", f.World.Death.EndedOnDay)), in title, title.Width,
+            spriteBatch, f.Font, _title.Format("death.looking_on", new TextArg("day", combat.Death.EndedOnDay)), in title, title.Width,
             UiPalette.TextPrimary, UiPalette.TextOutline, UiMetrics.BodyScale);
         RectangleF hint = new(box.X + 8f, box.Y + 29f, box.Width - 16f, 18f);
         UiText.DrawCenteredTruncatedText(

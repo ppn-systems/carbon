@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Social;
 using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Abstractions.World.Views;
@@ -15,7 +16,7 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.Desktop.Hud.Elements.Bars;
 
 /// <summary>The player target frame at the top left (ADR-059), and which of its icons the local player can use (ADR-060).</summary>
-internal sealed class PlayerTargetElement(HudSurface surface) : HudElementView
+internal sealed class PlayerTargetElement(HudSurface surface, IWorldTerrainView terrain, IWorldCombatView combat, IAchievementSession achievements) : HudElementView
 {
     private readonly RemoteEntityView[] _targets = new RemoteEntityView[PlayerTargetWidget.MaxTargets];
     private int _count;
@@ -23,9 +24,9 @@ internal sealed class PlayerTargetElement(HudSurface surface) : HudElementView
     /// <summary>Gets how many targeted players are in view.</summary>
     public int Count => _count;
 
-    internal override void Prepare(in HudStep step) => _count = PlayerTargetWidget.Resolve(step.World, surface.State.PlayerTargets, _targets);
+    internal override void Prepare(in HudStep step) => _count = PlayerTargetWidget.Resolve(terrain, surface.State.PlayerTargets, _targets);
 
-    internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
+    internal override PlateKind HitPlate(Vector2 mouse, int windowWidth, int windowHeight)
     {
         (Vector2 point, _) = surface.ToCanvas(mouse, windowWidth);
         if (surface.State.IsAlone || _count == 0)
@@ -112,7 +113,7 @@ internal sealed class PlayerTargetElement(HudSurface surface) : HudElementView
     {
         if (!surface.State.IsAlone)
         {
-            PlayerTargetWidget.DrawText(spriteBatch, f.Skin, f.Fonts.Ui, _targets.AsSpan(0, _count), surface.LeftColumn.TargetTop, f.BackgroundMouse, surface.State.PlayerTargetActions, f.World.Progression?.Current, surface.Settings.Display.ShowRealmTitles, f.World.Achievements.GetTitle(_targets[0].Name ?? string.Empty));
+            PlayerTargetWidget.DrawText(spriteBatch, f.Skin, f.Fonts.Ui, _targets.AsSpan(0, _count), surface.LeftColumn.TargetTop, f.BackgroundMouse, surface.State.PlayerTargetActions, combat.Progression?.Current, surface.Settings.Display.ShowRealmTitles, achievements.GetTitle(_targets[0].Name ?? string.Empty));
         }
     }
 }

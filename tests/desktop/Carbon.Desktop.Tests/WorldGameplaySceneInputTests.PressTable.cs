@@ -709,7 +709,7 @@ public sealed partial class WorldGameplaySceneInputTests
     private bool BannerAt(Vector2 point)
     {
         HudOverlayRenderer hud = _scene.HudRenderer!;
-        bool hit = hud.Elements.Minimap.TryHandleMinimapNavigationBannerClick(_fake, point, 1280);
+        bool hit = hud.Elements.Minimap.TryHandleMinimapNavigationBannerClick(point, 1280);
         if (hit)
         {
             _scene.HudRenderer!.State.Windows.CloseAll();

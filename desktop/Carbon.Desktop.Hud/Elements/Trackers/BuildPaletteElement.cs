@@ -12,10 +12,16 @@ namespace Carbon.Desktop.Hud.Elements.Trackers;
 public sealed class BuildPaletteElement : HudElementView
 {
     private readonly HudSurface _surface;
+    private readonly IWorldInventoryView _inventory;
+    private readonly IWorldConstructionView _construction;
+    private readonly IWorldCombatView _combat;
     private readonly BuildPaletteWidget _palette;
 
-    internal BuildPaletteElement(HudSurface surface, BuildPaletteWidget palette)
+    internal BuildPaletteElement(HudSurface surface, BuildPaletteWidget palette, IWorldInventoryView inventory, IWorldConstructionView construction, IWorldCombatView combat)
     {
+        _inventory = inventory;
+        _construction = construction;
+        _combat = combat;
         _surface = surface;
         _palette = palette;
     }
@@ -24,7 +30,7 @@ public sealed class BuildPaletteElement : HudElementView
     {
         if (_surface.State.IsBuildPaletteShown)
         {
-            _palette.DrawSkin(spriteBatch, f.Skin, f.World, f.World, _surface.State.BuildPalette, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, f.World.IsLocalPlayerCreative, f.AnimTime, _surface.State.Windows.Transition.ReduceMotion);
+            _palette.DrawSkin(spriteBatch, f.Skin, _construction, _inventory, _surface.State.BuildPalette, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, _combat.IsLocalPlayerCreative, f.AnimTime, _surface.State.Windows.Transition.ReduceMotion);
         }
     }
 
@@ -40,11 +46,11 @@ public sealed class BuildPaletteElement : HudElementView
     {
         if (_surface.State.IsBuildPaletteShown)
         {
-            _palette.DrawText(spriteBatch, f.Fonts.Ui, f.World, _surface.State.BuildPalette, f.ViewportWidth, f.ViewportHeight);
+            _palette.DrawText(spriteBatch, f.Fonts.Ui, _inventory, _surface.State.BuildPalette, f.ViewportWidth, f.ViewportHeight);
         }
     }
 
-    internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight) =>
+    internal override PlateKind HitPlate(Vector2 mouse, int windowWidth, int windowHeight) =>
         this.IsOverBuildPalette(mouse, windowWidth, windowHeight) ? PlateKind.Plate : PlateKind.None;
 
     /// <summary>Returns whether <paramref name="mousePos"/> lies inside the open Architect Build Palette.</summary>

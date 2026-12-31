@@ -85,6 +85,7 @@ public sealed class CoveredScreenTests : IDisposable
         _session.RemoteEntities.Returns(new List<RemoteEntityView>());
         _session.Items.Returns(_shown.Items);
         _session.Foods.Returns(_shown.Foods);
+        _session.Races.Returns(_shown.Races);
         _input.Keyboard.Returns(_ => _keyboard);
         _input.Mouse.Returns(_ => _mouse);
         IGameWindow window = Substitute.For<IGameWindow>();

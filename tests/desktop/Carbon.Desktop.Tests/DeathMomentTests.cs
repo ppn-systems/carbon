@@ -4,7 +4,6 @@ using System;
 using System.Linq;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Desktop.Abstractions.Configuration.Profiles;
-using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Common;
@@ -85,7 +84,7 @@ public sealed class DeathMomentTests
         surface.Death.Step(0f, down: true);
         surface.Death.Step(DeathMotion.FallSeconds, down: true);
         DeathVeilElement veil = new(surface);
-        HudFrame frame = new(Substitute.For<IWorldReadModel>(), null!, capture.Batch, null!, null, 0f, 1280, 720, null, null, CameraZoom: zoom);
+        HudFrame frame = new(null!, capture.Batch, null!, null, 0f, 1280, 720, null, null, CameraZoom: zoom);
 
         float clear = capture.Draw(_ => veil.DrawGeometry(frame))
             .Where(v => (v.Color >> 24) == 0)
@@ -100,8 +99,8 @@ public sealed class DeathMomentTests
         using GL gl = HeadlessGl.Create();
         using GraphicsDevice device = new(gl);
         using SpriteBatch sprites = new(device);
-        using HudOverlayRenderer hud = new(QuietWorld.Session(), device, new HudStores(string.Empty), VectorArtLibrary.LoadOrDefault());
         StillWorld world = new() { RiftState = new RiftView { Phase = RiftPhase.Run } };
+        using HudOverlayRenderer hud = new(ShownWorldSession.Over(world), device, new HudStores(string.Empty), VectorArtLibrary.LoadOrDefault());
         hud.State.Windows.Open(hud.PlayerWindow);
 
         long Draws()

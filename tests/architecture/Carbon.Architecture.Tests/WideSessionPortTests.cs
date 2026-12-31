@@ -30,6 +30,7 @@ public sealed class WideSessionPortTests
     {
         [Abstractions + "Session/IWorldSession.cs"] = Declares,
         ["desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.cs"] = "it is the session",
+        [Composition + "HudElements.cs"] = HandsOut,
         [Composition + "HudFramePainter.cs"] = HandsOut,
         [Composition + "HudFrameStepper.cs"] = HandsOut,
         [Composition + "HudInput.cs"] = HandsOut,
