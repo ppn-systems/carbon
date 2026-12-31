@@ -2,8 +2,10 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.Auction;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Abstractions.World.Exploration;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Maps.Building;
 using Carbon.Maps.Streaming;
@@ -15,11 +17,19 @@ namespace Carbon.Desktop.Gameplay.Interaction;
 /// The one place that knows which window answers what the player stands at: what an NPC offers the click, the interact key
 /// and its prompt alike, and which window serves each <see cref="InteractionKind"/>.
 /// </summary>
-/// <param name="session">World session.</param>
+/// <param name="terrain">The world the hero is in.</param>
+/// <param name="economy">The wheel, the tower, the rift, the forge and journeys.</param>
+/// <param name="auction">The auction house.</param>
+/// <param name="bounties">The bounty board.</param>
 /// <param name="hud">HUD that draws the windows.</param>
-internal sealed class WindowOpener(IWorldSession session, HudOverlayRenderer hud) : IWindowOpener
+internal sealed class WindowOpener(
+    IWorldTerrainView terrain,
+    IWorldEconomyView economy,
+    IAuctionSession auction,
+    IBountySession bounties,
+    HudOverlayRenderer hud) : IWindowOpener
 {
-    private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
+    private readonly IWorldTerrainView _terrain = terrain ?? throw new ArgumentNullException(nameof(terrain));
     private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
 
     /// <summary>
@@ -54,9 +64,9 @@ internal sealed class WindowOpener(IWorldSession session, HudOverlayRenderer hud
             case InteractionKind.Forge:
                 return _hud.ForgeWindow.TryOpen();
             case InteractionKind.Auction:
-                return _session.Auction.TryOpen();
+                return auction.TryOpen();
             case InteractionKind.BountyBoard:
-                _hud.BountyBoardWindow.Open(_session.Bounties, target.TileX, target.TileY);
+                _hud.BountyBoardWindow.Open(bounties, target.TileX, target.TileY);
                 return true;
             case InteractionKind.InnBoard:
                 _hud.InnBoardWindow.Open(target.TileX, target.TileY);
@@ -65,10 +75,10 @@ internal sealed class WindowOpener(IWorldSession session, HudOverlayRenderer hud
                 _hud.SkillMasterWindow.Open(target.NetworkId);
                 return true;
             case InteractionKind.LuckyWheel:
-                _hud.LuckyWheelWindow.Open(_session.LuckyWheel, target.NetworkId);
+                _hud.LuckyWheelWindow.Open(economy.LuckyWheel, target.NetworkId);
                 return true;
             case InteractionKind.Tower:
-                _hud.TowerWindow.Open(_session.Tower, target.NetworkId);
+                _hud.TowerWindow.Open(economy.Tower, target.NetworkId);
                 return true;
             case InteractionKind.Quest:
                 _hud.QuestWindow.Open(target.NetworkId);
@@ -77,10 +87,10 @@ internal sealed class WindowOpener(IWorldSession session, HudOverlayRenderer hud
                 _hud.FestivalWindow.Open(target.NetworkId);
                 return true;
             case InteractionKind.Rift:
-                _hud.RiftWindow.Open(_session.Rift, target.NetworkId);
+                _hud.RiftWindow.Open(economy.Rift, target.NetworkId);
                 return true;
             case InteractionKind.Waystone:
-                _hud.WaystoneWindow.Open(_session.Travel, _session.WorldId, target.TileX, target.TileY);
+                _hud.WaystoneWindow.Open(economy.Travel, _terrain.WorldId, target.TileX, target.TileY);
                 return true;
             case InteractionKind.Craft:
             case InteractionKind.Cook:

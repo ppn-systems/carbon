@@ -5,9 +5,9 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Exploration;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building;
@@ -20,13 +20,15 @@ namespace Carbon.Desktop.Gameplay.Interaction;
 /// Everything around the player that the interact key could use: loot drops and people, shrines, doors and other
 /// structures, and plots. Allocation-free.
 /// </summary>
-/// <param name="session">World session.</param>
-internal sealed class InteractionCollector(IWorldSession session)
+/// <param name="terrain">The world around the hero.</param>
+/// <param name="travel">Shrines.</param>
+/// <param name="sight">What the key reads besides.</param>
+internal sealed class InteractionCollector(IWorldTerrainView terrain, ITravelSession travel, InteractionSight sight)
 {
     /// <summary>Most candidates looked at in one frame (entities and structures together).</summary>
     public const int MaxCandidates = 96;
 
-    private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
+    private readonly IWorldTerrainView _terrain = terrain ?? throw new ArgumentNullException(nameof(terrain));
 
     /// <summary>Fills <paramref name="output"/> and returns how many were found.</summary>
     /// <param name="output">Receives the candidates.</param>
@@ -34,8 +36,8 @@ internal sealed class InteractionCollector(IWorldSession session)
     public int Collect(Span<InteractionCandidate> output, bool doorsOnly)
     {
         int count = doorsOnly ? 0 : this.CollectEntities(output);
-        Vector2 player = _session.LocalPlayerInterpolatedPosition;
-        float tile = _session.ChunkWorld.TileSize;
+        Vector2 player = _terrain.LocalPlayerInterpolatedPosition;
+        float tile = _terrain.ChunkWorld.TileSize;
         float doorRadius = InteractionReach.Of(StructureKind.WoodDoor).FarthestPx(tile);
         float stationRadius = InteractionReach.Station.FarthestPx(tile);
         int span = (int)MathF.Ceiling((doorsOnly ? doorRadius : MathF.Max(doorRadius, stationRadius)) / tile);
@@ -47,7 +49,7 @@ internal sealed class InteractionCollector(IWorldSession session)
             {
                 int x = ptx + dx;
                 int y = pty + dy;
-                if (!doorsOnly && ShrineInteraction.TryGetCandidate(_session, player, x, y, out InteractionCandidate shrine))
+                if (!doorsOnly && ShrineInteraction.TryGetCandidate(_terrain, travel, sight.Construction, player, x, y, out InteractionCandidate shrine))
                 {
                     output[count++] = shrine;
                 }
@@ -58,24 +60,24 @@ internal sealed class InteractionCollector(IWorldSession session)
             }
         }
 
-        return doorsOnly ? count : count + FarmInteraction.Collect(_session, output[count..]);
+        return doorsOnly ? count : count + FarmInteraction.Collect(_terrain, sight.Construction, sight.Inventory, output[count..]);
     }
 
     private int CollectEntities(Span<InteractionCandidate> output)
     {
         int count = 0;
-        Vector2 player = _session.LocalPlayerInterpolatedPosition;
-        HandRule hand = _session.ChunkWorld.Hand;
-        IReadOnlyList<RemoteEntityView> remotes = _session.RemoteEntities;
+        Vector2 player = _terrain.LocalPlayerInterpolatedPosition;
+        HandRule hand = _terrain.ChunkWorld.Hand;
+        IReadOnlyList<RemoteEntityView> remotes = _terrain.RemoteEntities;
         Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        _session.CopyInventorySlots(bag);
+        sight.Inventory.CopyInventorySlots(bag);
         for (int i = 0; i < remotes.Count && count < output.Length; i++)
         {
             RemoteEntityView e = remotes[i];
             (InteractionKind kind, float radius) = this.Classify(in e);
             if (kind != InteractionKind.None && hand.ReachesPoint(player, e.Position, radius))
             {
-                if (kind == InteractionKind.PickUp && !LootRoom.Fits(bag, _session.Items.Rules.GetMaxStackSize(e.ArchetypeId), in e))
+                if (kind == InteractionKind.PickUp && !LootRoom.Fits(bag, sight.Inventory.Items.Rules.GetMaxStackSize(e.ArchetypeId), in e))
                 {
                     kind = InteractionKind.PickUpFull;
                 }
@@ -90,7 +92,7 @@ internal sealed class InteractionCollector(IWorldSession session)
     private bool TryStructure(Vector2 player, int x, int y, bool doorsOnly, out InteractionCandidate candidate)
     {
         candidate = default;
-        ChunkWorld2D world = _session.ChunkWorld;
+        ChunkWorld2D world = _terrain.ChunkWorld;
         if (!world.Buildings.TryGetStructure(x, y, out StructureTile st) || st.IsDestroyed)
         {
             return false;
@@ -106,7 +108,7 @@ internal sealed class InteractionCollector(IWorldSession session)
         }
         else
         {
-            kind = doorsOnly ? InteractionKind.None : StructureAct.Of(st.Type, _session.WorldId, x, y);
+            kind = doorsOnly ? InteractionKind.None : StructureAct.Of(st.Type, _terrain.WorldId, x, y);
             if (kind == InteractionKind.None)
             {
                 return false;
@@ -139,7 +141,7 @@ internal sealed class InteractionCollector(IWorldSession session)
             return (InteractionKind.None, 0f);
         }
 
-        InteractionKind kind = WindowOpener.KindOf(_session.GetNpcCapabilities(e.ArchetypeId), _session.Quests.IsGoalNpc(e.ArchetypeId));
+        InteractionKind kind = WindowOpener.KindOf(sight.Npcs.GetNpcCapabilities(e.ArchetypeId), sight.Quests.IsGoalNpc(e.ArchetypeId));
         return (kind, InteractionReach.TalkPx);
     }
 }

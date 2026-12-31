@@ -9,7 +9,6 @@ using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Gameplay.Audio;
-using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Rendering.Composition.Passes;
 using Carbon.Desktop.Rendering.World.Actors;
@@ -87,7 +86,7 @@ public sealed class FrameMakesNoGroundTests
         // The key hints.
         session.Inner.IsReady.Returns(true);
         session.Inner.LocalPlayerInterpolatedPosition.Returns(hero);
-        _ = new InteractionController(session).Refresh();
+        _ = Interactions.Controller(session).Refresh();
         world.Chunks.ActiveCount.Should().Be(loaded, "the key hints");
     }
 

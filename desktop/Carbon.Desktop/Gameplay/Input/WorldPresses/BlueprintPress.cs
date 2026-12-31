@@ -1,13 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Construction;
+using Carbon.Desktop.Abstractions.World.Ports;
 
 namespace Carbon.Desktop.Gameplay.Input.WorldPresses;
 
 /// <summary>A press with a blueprint in place mode builds at the cursor, or begins the drag that will.</summary>
-internal sealed class BlueprintPress(IWorldSession session, BuildPaletteState palette) : IPressHandler
+internal sealed class BlueprintPress(IBuildingRequests building, IWorldConstructionView construction, BuildPaletteState palette) : IPressHandler
 {
     public bool TryHandle(in WorldPress press)
     {
@@ -19,7 +19,7 @@ internal sealed class BlueprintPress(IWorldSession session, BuildPaletteState pa
 
         if (palette.DrawMode == BuildDrawMode.SingleTile)
         {
-            _ = session.Building.TryPlaceStructure(press.TileX, press.TileY, type, palette.RotationFor(session.StructureDefinitions, type));
+            _ = building.TryPlaceStructure(press.TileX, press.TileY, type, palette.RotationFor(construction.StructureDefinitions, type));
         }
         else
         {

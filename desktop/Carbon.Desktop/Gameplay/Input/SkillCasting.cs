@@ -4,14 +4,14 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Progression.Characters;
 
 namespace Carbon.Desktop.Gameplay.Input;
 
 /// <summary>Casting a skill: from its key at the cursor, from the skill bar at the best target.</summary>
-internal sealed class SkillCasting(IWorldSession session)
+internal sealed class SkillCasting(IWorldCombatView combat, IWorldTerrainView terrain, IHeroRequests hero)
 {
     /// <summary>Farthest monster the skill bar aims at by itself, in world pixels.</summary>
     private const float SmartAimRadius = 250f;
@@ -35,21 +35,21 @@ internal sealed class SkillCasting(IWorldSession session)
     public void CastSlot(byte slot, Vector2 aim)
     {
         Span<ushort> equipped = stackalloc ushort[CharacterProgressionState.MaxEquippedSkillSlots];
-        session.Growth.CopyEquippedSkillSlots(equipped);
+        combat.Growth.CopyEquippedSkillSlots(equipped);
         if (slot < equipped.Length && equipped[slot] != 0)
         {
-            _ = session.TryCastSkill(equipped[slot], aim);
+            _ = hero.TryCastSkill(equipped[slot], aim);
         }
     }
 
     /// <summary>Casts at the locked target, else at the nearest monster, else ahead of the player.</summary>
-    public void CastAtBestTarget(ushort skillId) => _ = session.TryCastSkill(skillId, this.BestAim());
+    public void CastAtBestTarget(ushort skillId) => _ = hero.TryCastSkill(skillId, this.BestAim());
 
     private Vector2 BestAim()
     {
-        Vector2 player = session.LocalPlayerInterpolatedPosition;
-        IReadOnlyList<RemoteEntityView> remotes = session.RemoteEntities;
-        ulong locked = session.LockedTargetNetworkId;
+        Vector2 player = terrain.LocalPlayerInterpolatedPosition;
+        IReadOnlyList<RemoteEntityView> remotes = terrain.RemoteEntities;
+        ulong locked = combat.LockedTargetNetworkId;
         if (locked != 0UL)
         {
             for (int i = 0; i < remotes.Count; i++)

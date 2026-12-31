@@ -22,6 +22,15 @@ public sealed class WideSessionPortTests
     private const string Composition = "desktop/Carbon.Desktop.Hud/Composition/";
     private const string Declares = "it declares the interface";
     private const string HandsOut = "it composes the HUD and hands each part its ports";
+    private const string Gameplay = "desktop/Carbon.Desktop/Gameplay/";
+    private const string Desktop = "desktop/Carbon.Desktop/";
+    private const string ComposesApp = "it composes the application and hands each part its ports";
+    private const string ComposesScene = "it composes the world scene and hands each part its ports";
+    private const string ComposesFeatures = "it composes the features between players and hands each its ports";
+    private const string ComposesWindowSync = "it composes the parts that follow the session and hands each its ports";
+    private const string ComposesPresses = "it composes the presses and hands each its ports";
+    private const string ComposesPreviews = "it composes the capture previews and hands each its ports";
+    private const string ComposesLooks = "it composes the looks of the sound frame and hands each its ports";
 
     private const string World = "desktop/Carbon.Desktop.Rendering/Composition/";
 
@@ -39,6 +48,14 @@ public sealed class WideSessionPortTests
         [Composition + "HudMap.cs"] = HandsOut,
         [Composition + "HudOverlayRenderer.cs"] = HandsOut,
         [Composition + "HudWindows.cs"] = HandsOut,
+        [Desktop + "DesktopApplication.cs"] = ComposesApp,
+        [Desktop + "Scenes/InWorld/PlayerFeatures.cs"] = ComposesFeatures,
+        [Desktop + "Scenes/InWorld/WindowSync.cs"] = ComposesWindowSync,
+        [Desktop + "Scenes/WorldGameplayScene.cs"] = ComposesScene,
+        [Gameplay + "Audio/WorldSoundProbe.cs"] = ComposesLooks,
+        [Gameplay + "Automation/SceneAutomation.cs"] = ComposesPreviews,
+        [Gameplay + "Input/PressOrder.cs"] = ComposesPresses,
+        [Gameplay + "Input/WorldInteractionInput.cs"] = ComposesPresses,
         [World + "WorldSceneRenderer.cs"] = "it composes the world's frame and hands each pass its ports",
         [World + "Passes/FrameClocks.cs"] = "it moves the frame's clocks on and hands the sky, the light and the hits their ports",
         [World + "Passes/ScreenPass.cs"] = "it composes what is drawn over the world and hands each part its ports",

@@ -208,7 +208,7 @@ internal static class DesktopApplication
 
     private static Func<DebugSample, DebugFacts> ComposeDebugFacts(MenuFlow flow)
     {
-        DebugFactsSource source = new(flow.Session, flow.Entrance.Target, flow.Stage);
+        DebugFactsSource source = new(flow.Session, flow.Session, flow.Entrance.Target, flow.Stage);
         return sample => source.Take(in sample);
     }
 

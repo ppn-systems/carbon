@@ -6,6 +6,7 @@ using System.Numerics;
 using System.Reflection;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Diagnostics;
 using Carbon.Desktop.Hud.Settings.Diagnostics;
 using Carbon.Maps.Biomes;
@@ -13,7 +14,7 @@ using Carbon.Maps.Biomes;
 namespace Carbon.Desktop.Menu;
 
 /// <summary>Asks the game for the debug facts: the link, the server, the hero's tile, the graphics card and the version.</summary>
-internal sealed class DebugFactsSource(IWorldSession session, PlayTarget target, MenuStage stage)
+internal sealed class DebugFactsSource(ILinkPing link, IWorldTerrainView terrain, PlayTarget target, MenuStage stage)
 {
     private readonly string _version = ShortVersion(typeof(DebugFactsSource).Assembly);
     private object? _server;
@@ -25,9 +26,9 @@ internal sealed class DebugFactsSource(IWorldSession session, PlayTarget target,
     public DebugFacts Take(in DebugSample sample) => new(
         sample.Fps,
         sample.WorstFrameMs,
-        session.Ping,
+        link.Ping,
         this.ServerAddress(),
-        sample.InWorld && session.IsReady ? this.Place() : null,
+        sample.InWorld && terrain.IsReady ? this.Place() : null,
         sample.DrawCalls,
         sample.Vertices,
         stage.GraphicsChip ?? string.Empty,
@@ -52,11 +53,11 @@ internal sealed class DebugFactsSource(IWorldSession session, PlayTarget target,
 
     private HeroPlace Place()
     {
-        float tile = MathF.Max(1f, session.ChunkWorld.TileSize);
-        Vector2 at = session.LocalPlayerInterpolatedPosition / tile;
+        float tile = MathF.Max(1f, terrain.ChunkWorld.TileSize);
+        Vector2 at = terrain.LocalPlayerInterpolatedPosition / tile;
         int x = (int)MathF.Floor(at.X);
         int y = (int)MathF.Floor(at.Y);
-        BiomeKind biome = session.ChunkWorld.Ground.PeekTile(x, y).Biome;
+        BiomeKind biome = terrain.ChunkWorld.Ground.PeekTile(x, y).Biome;
         if (biome != _biome)
         {
             _biome = biome;

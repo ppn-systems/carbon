@@ -54,7 +54,7 @@ public sealed class LuckyWheelHudTests
                 200f,
                 ArchetypeId: WorldActorCatalog.FortuneTeller));
 
-            InteractionController controller = new(session);
+            InteractionController controller = Interactions.Controller(session);
             InteractionTarget target = controller.Refresh();
             target.Exists.Should().BeTrue();
             target.Kind.Should().Be(InteractionKind.LuckyWheel);

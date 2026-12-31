@@ -30,7 +30,7 @@ public sealed class PlayerTradeFrameAllocationTests : IDisposable
         _world.Trade = _trade;
         _stage = new WindowRecordStage(_clock, _world);
         _interaction = new PlayerTradeDriver(_world, _stage.Hud, _clock);
-        _targetFrame = new PlayerTargetFrame(_world, _stage.Hud);
+        _targetFrame = new PlayerTargetFrame(_world, _world.Duels, _world.Parties, _world.PlayerTrade, _world.Social, _stage.Hud);
     }
 
     public void Dispose()

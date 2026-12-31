@@ -127,5 +127,5 @@ public sealed class ChatSessionActionsTests : IDisposable
     }
 
     private ChatSessionActions Actions(bool singleplayer) =>
-        new(_session, new HudUiState { IsOwnWorld = singleplayer }, null!, null!, null!);
+        new(_session.Social, _session.PlayerTrade, new HudUiState { IsOwnWorld = singleplayer }, null!, null!, null!);
 }

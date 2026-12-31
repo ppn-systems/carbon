@@ -3,10 +3,11 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Social.Notices;
+using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud.Composition;
@@ -20,18 +21,22 @@ namespace Carbon.Desktop.Gameplay.Parties;
 /// The scene's side of parties (ADR-101): mirrors the roster into the HUD and turns the frame's buttons, the social
 /// window's invite and the chat commands into requests. The invite itself is a generic chat offer.
 /// </summary>
-/// <param name="session">World session.</param>
+/// <param name="terrain">Whether the hero is in the world.</param>
+/// <param name="parties">The party.</param>
+/// <param name="chat">What answers an offer in the chat.</param>
 /// <param name="hud">HUD that draws the party frame.</param>
 /// <param name="options">What the client does by itself (the screenshot tool's <c>CARBON_PARTY</c>).</param>
 /// <param name="time">The clock a second click is waited for by.</param>
-internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer hud, AutomationOptions options, TimeProvider? time = null)
+internal sealed class PartyInteraction(IWorldTerrainView terrain, IPartySession parties, IChatSession chat, HudOverlayRenderer hud, AutomationOptions options, TimeProvider? time = null)
 {
     /// <summary>How long a frame button waits for its second click.</summary>
     public static readonly TimeSpan ConfirmWindow = TimeSpan.FromSeconds(3);
 
     private const string AutoInvite = "invite:";
 
-    private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
+    private readonly IWorldTerrainView _terrain = terrain ?? throw new ArgumentNullException(nameof(terrain));
+    private readonly IPartySession _parties = parties ?? throw new ArgumentNullException(nameof(parties));
+    private readonly IChatSession _chat = chat ?? throw new ArgumentNullException(nameof(chat));
     private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
     private readonly AutomationOptions _options = options ?? throw new ArgumentNullException(nameof(options));
     private readonly TimeProvider _time = time ?? TimeProvider.System;
@@ -43,7 +48,7 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
     /// <param name="frame">Frame counter (the screenshot automation).</param>
     public void Sync(int frame)
     {
-        PartyView? party = _session.Parties.Current;
+        PartyView? party = _parties.Current;
         if (party is not null && _hud.State.Party is null)
         {
             // In a party now, so no other invitation to one can be taken.
@@ -51,7 +56,7 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
         }
 
         _hud.State.Party = party;
-        _hud.State.Pings = _session.Parties.Pings;
+        _hud.State.Pings = _parties.Pings;
         _joinedFrame = party is null ? 0 : _joinedFrame == 0 ? frame : _joinedFrame;
         string pending = _hud.SocialWindow.State.PendingPartyInvite;
         if (pending.Length > 0)
@@ -64,19 +69,19 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
     }
 
     /// <summary>Invites a player by name.</summary>
-    public void Invite(string name) => _ = _session.Parties.TryInvite(name);
+    public void Invite(string name) => _ = _parties.TryInvite(name);
 
     /// <summary>Removes a member.</summary>
-    public void Kick(string name) => _ = _session.Parties.TryKick(name);
+    public void Kick(string name) => _ = _parties.TryKick(name);
 
     /// <summary>Hands the lead to a member.</summary>
-    public void Promote(string name) => _ = _session.Parties.TryPromote(name);
+    public void Promote(string name) => _ = _parties.TryPromote(name);
 
     /// <summary>Leaves the party.</summary>
-    public void Leave() => _ = _session.Parties.TryLeave();
+    public void Leave() => _ = _parties.TryLeave();
 
     /// <summary>Ends the party.</summary>
-    public void Disband() => _ = _session.Parties.TryDisband();
+    public void Disband() => _ = _parties.TryDisband();
 
     /// <summary>Handles a click on the party frame.</summary>
     /// <returns><see langword="true"/> when the click was used here.</returns>
@@ -135,7 +140,7 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
             return false;
         }
 
-        if (hit != InvitationHit.Card && invitation.Line is { } line && _session.Chat.TryAnswer(line.NoticeId, hit == InvitationHit.Accept))
+        if (hit != InvitationHit.Card && invitation.Line is { } line && _chat.TryAnswer(line.NoticeId, hit == InvitationHit.Accept))
         {
             _hud.State.Chat.Offers.Close(line);
         }
@@ -210,7 +215,7 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
     private void Automate(int frame)
     {
         string? mode = _options.PartyAuto;
-        if (mode is null || frame < 120 || frame < _nextAutoFrame || !_session.IsReady)
+        if (mode is null || frame < 120 || frame < _nextAutoFrame || !_terrain.IsReady)
         {
             return;
         }
@@ -222,7 +227,7 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
         }
         else if (_hud.State.Party is null && string.Equals(mode, "accept", StringComparison.OrdinalIgnoreCase))
         {
-            _ = _hud.Elements.Chat.AcceptOpenOffer(_session.Chat);
+            _ = _hud.Elements.Chat.AcceptOpenOffer(_chat);
         }
     }
 }

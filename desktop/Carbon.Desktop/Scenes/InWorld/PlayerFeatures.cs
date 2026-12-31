@@ -21,11 +21,11 @@ internal sealed class PlayerFeatures
     public PlayerFeatures(IWorldSession session, HudOverlayRenderer hud, AutomationOptions options, Action<PlayerTradeSfxCue> tradeCue)
     {
         _hud = hud;
-        this.TradeRequests = new TradeRequests(session, hud, TimeProvider.System, tradeCue);
-        this.TargetFrame = new PlayerTargetFrame(session, hud);
-        this.Duels = new DuelInteraction(session, hud, options);
-        this.GuildWars = new GuildWarInteraction(session, hud, options);
-        this.Party = new PartyInteraction(session, hud, options);
+        this.TradeRequests = new TradeRequests(session.PlayerTrade, hud, TimeProvider.System, tradeCue);
+        this.TargetFrame = new PlayerTargetFrame(session, session.Duels, session.Parties, session.PlayerTrade, session.Social, hud);
+        this.Duels = new DuelInteraction(session, session.Duels, hud, options);
+        this.GuildWars = new GuildWarInteraction(session, session.GuildWars, hud, options);
+        this.Party = new PartyInteraction(session, session.Parties, session.Chat, hud, options);
     }
 
     public TradeRequests TradeRequests { get; }

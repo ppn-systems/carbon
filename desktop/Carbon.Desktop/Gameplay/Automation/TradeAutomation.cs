@@ -2,8 +2,8 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Economy.Trading;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud.Common.Labels;
 using Carbon.Desktop.Hud.Windows.Stations;
@@ -13,29 +13,31 @@ using Carbon.Maps.Building;
 namespace Carbon.Desktop.Gameplay.Automation;
 
 /// <summary>The screenshot tool's <c>CARBON_OPEN_TRADER</c> and <c>CARBON_TRADE_PREVIEW</c>.</summary>
-/// <param name="session">World session.</param>
+/// <param name="terrain">Where the hero stands.</param>
+/// <param name="inventory">The bag sold from.</param>
+/// <param name="trading">The trader session.</param>
 /// <param name="window">The trader window.</param>
 /// <param name="traders">Finds the nearest trader.</param>
 /// <param name="options">What the client does by itself.</param>
-internal sealed class TradeAutomation(IWorldSession session, TradeWindow window, TraderSearch traders, AutomationOptions options)
+internal sealed class TradeAutomation(IWorldTerrainView terrain, IWorldInventoryView inventory, ITraderSession trading, TradeWindow window, TraderSearch traders, AutomationOptions options)
 {
     private bool _previewed;
 
     /// <summary>Gets whether a screenshot should wait for the trader window (up to <paramref name="frame"/> 150).</summary>
-    public bool IsCaptureWaiting(int frame) => options.OpenTrader && session.Trading.ActiveTrader is null && frame < 150;
+    public bool IsCaptureWaiting(int frame) => options.OpenTrader && trading.ActiveTrader is null && frame < 150;
 
     /// <summary>Takes the next step, once a frame after the window has followed the session.</summary>
     public void Step(int frame)
     {
-        TraderView? active = session.Trading.ActiveTrader;
+        TraderView? active = trading.ActiveTrader;
         if (active is not null)
         {
             this.StagePreview(active);
         }
         else if (options.OpenTrader && frame >= 6 && frame % 10 == 6 &&
-            traders.TryFindNearest(session.LocalPlayerInterpolatedPosition, InteractionReach.TalkPx + StationNpcReach.TraderSlackPx, out ulong nearest))
+            traders.TryFindNearest(terrain.LocalPlayerInterpolatedPosition, InteractionReach.TalkPx + StationNpcReach.TraderSlackPx, out ulong nearest))
         {
-            _ = session.Trading.TryOpen(nearest);
+            _ = trading.TryOpen(nearest);
         }
     }
 
@@ -50,7 +52,7 @@ internal sealed class TradeAutomation(IWorldSession session, TradeWindow window,
 
         _previewed = true;
         Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        session.CopyInventorySlots(bag);
+        inventory.CopyInventorySlots(bag);
         TradeBasket basket = window.Basket;
         for (int s = 0; s < PlayerInventoryLayout.BagLimit; s++)
         {

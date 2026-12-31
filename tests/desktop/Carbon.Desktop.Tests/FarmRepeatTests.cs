@@ -112,7 +112,7 @@ public sealed class FarmRepeatTests
         }
 
         store.Apply(packet, 0);
-        InteractionController interaction = new(session);
+        InteractionController interaction = Interactions.Controller(session);
         _ = interaction.Refresh();
         return (session, interaction);
     }

@@ -5,8 +5,9 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Abstractions.World.Exploration;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud.Composition;
@@ -18,7 +19,14 @@ namespace Carbon.Desktop.Gameplay.Input.WorldPresses;
 /// One pass over the entities around the player, in list order: the first under the cursor that means something decides.
 /// An NPC with a window opens it; another player becomes the target; a monster is locked.
 /// </summary>
-internal sealed class EntityPress(IWorldSession session, HudOverlayRenderer hud, IWindowOpener windows) : IPressHandler
+internal sealed class EntityPress(
+    IWorldTerrainView terrain,
+    INpcCapabilityLookup npcs,
+    IWorldEconomyView economy,
+    IQuestSession quests,
+    IHeroRequests hero,
+    HudOverlayRenderer hud,
+    IWindowOpener windows) : IPressHandler
 {
     /// <summary>UI: a click on an NPC within this many world pixels of it talks to it.</summary>
     private const float NpcClickRadius = 24f;
@@ -31,7 +39,7 @@ internal sealed class EntityPress(IWorldSession session, HudOverlayRenderer hud,
     public bool TryHandle(in WorldPress press)
     {
         Vector2 aim = press.Cursor;
-        IReadOnlyList<RemoteEntityView> remotes = session.RemoteEntities;
+        IReadOnlyList<RemoteEntityView> remotes = terrain.RemoteEntities;
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView entity = remotes[i];
@@ -55,7 +63,7 @@ internal sealed class EntityPress(IWorldSession session, HudOverlayRenderer hud,
 
             if (entity.Kind == EntityKind.Monster && entity.CurrentHealth > 0f && IsUnder(aim, in entity))
             {
-                session.SetLockedTarget(entity.NetworkId);
+                hero.SetLockedTarget(entity.NetworkId);
                 return false;
             }
         }
@@ -73,15 +81,15 @@ internal sealed class EntityPress(IWorldSession session, HudOverlayRenderer hud,
     private bool TryReachWindow(in RemoteEntityView npc, Vector2 aim, out InteractionKind window)
     {
         // The trader press was asked before this one: a trader that reaches here gives no trade, so its next offer answers.
-        NpcCapabilities capabilities = session.GetNpcCapabilities(npc.ArchetypeId) & ~NpcCapabilities.Trader;
-        window = WindowOpener.KindOf(capabilities, session.Quests.IsGoalNpc(npc.ArchetypeId));
+        NpcCapabilities capabilities = npcs.GetNpcCapabilities(npc.ArchetypeId) & ~NpcCapabilities.Trader;
+        window = WindowOpener.KindOf(capabilities, quests.IsGoalNpc(npc.ArchetypeId));
         if (window == InteractionKind.None || Vector2.DistanceSquared(aim, npc.Position) > NpcClickRadius * NpcClickRadius)
         {
             return false;
         }
 
         return window == InteractionKind.Forge
-            ? session.IsNearForgeStation()
-            : WindowOpener.IsInClickReach(session.ChunkWorld.Hand, session.LocalPlayerInterpolatedPosition, npc.Position);
+            ? economy.IsNearForgeStation()
+            : WindowOpener.IsInClickReach(terrain.ChunkWorld.Hand, terrain.LocalPlayerInterpolatedPosition, npc.Position);
     }
 }

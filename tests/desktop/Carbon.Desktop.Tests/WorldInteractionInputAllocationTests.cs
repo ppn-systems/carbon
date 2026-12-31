@@ -4,7 +4,6 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Input;
 using Carbon.Desktop.Gameplay.Input;
-using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
@@ -84,9 +83,9 @@ public sealed class WorldInteractionInputAllocationTests : IDisposable
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 2);
         RecordingWorldSession session = new() { World = world };
         _hud = new HudOverlayRenderer(session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), new HudUiState());
-        WorldInteractionInput input = new(session, _hud, new InteractionController(session),
-            new TraderSearch(session),
-            new WindowOpener(session, _hud));
+        WorldInteractionInput input = new(session, _hud, Interactions.Controller(session),
+            new TraderSearch(session, session, session.Trading),
+            Interactions.Opener(session, _hud));
         return (session, input);
     }
 

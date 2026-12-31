@@ -4,7 +4,10 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Abstractions.World.Economy;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud.Composition;
@@ -19,9 +22,13 @@ namespace Carbon.Desktop.Gameplay.Targeting;
 /// The frame of the targeted player: its icons (trade, whisper, friend, guild, duel, party), the list of the others, and
 /// the targets that left view.
 /// </summary>
-/// <param name="session">World session.</param>
+/// <param name="terrain">Who stands near.</param>
+/// <param name="duels">The duels.</param>
+/// <param name="parties">The party.</param>
+/// <param name="trade">Trade between players.</param>
+/// <param name="social">Friends and guild.</param>
 /// <param name="hud">HUD that draws the frame.</param>
-internal sealed class PlayerTargetFrame(IWorldSession session, HudOverlayRenderer hud)
+internal sealed class PlayerTargetFrame(IWorldTerrainView terrain, IDuelSession duels, IPartySession parties, IPlayerTradeSession trade, ISocialSession social, HudOverlayRenderer hud)
 {
     private readonly RemoteEntityView[] _targets = new RemoteEntityView[PlayerTargetWidget.MaxTargets];
 
@@ -36,7 +43,7 @@ internal sealed class PlayerTargetFrame(IWorldSession session, HudOverlayRendere
 
         (Vector2 mouse, _, _) = CanvasPointer.Of(hud, input.MouseScreenPosition, width, height);
         HudUiState state = hud.State;
-        int count = PlayerTargetWidget.Resolve(session, state.PlayerTargets, _targets);
+        int count = PlayerTargetWidget.Resolve(terrain, state.PlayerTargets, _targets);
         if (count == 0)
         {
             return false;
@@ -79,7 +86,7 @@ internal sealed class PlayerTargetFrame(IWorldSession session, HudOverlayRendere
             return;
         }
 
-        IReadOnlyList<RemoteEntityView> remotes = session.RemoteEntities;
+        IReadOnlyList<RemoteEntityView> remotes = terrain.RemoteEntities;
         for (int t = targets.Count - 1; t >= 0; t--)
         {
             bool seen = false;
@@ -102,7 +109,7 @@ internal sealed class PlayerTargetFrame(IWorldSession session, HudOverlayRendere
         RemoteEntityView target = _targets[0];
         if (glyph == PlayerTradeGlyph.Trade)
         {
-            if (session.PlayerTrade.TryRequest(target.NetworkId))
+            if (trade.TryRequest(target.NetworkId))
             {
                 hud.Toasts.Push(GameText.Get("player_trade.request_sent"));
             }
@@ -122,17 +129,17 @@ internal sealed class PlayerTargetFrame(IWorldSession session, HudOverlayRendere
         }
         else if (glyph == PlayerTradeGlyph.Friend)
         {
-            _ = session.Social.FriendRequests.TryRequest(name);
+            _ = social.FriendRequests.TryRequest(name);
         }
         else if (glyph == PlayerTradeGlyph.Guild)
         {
-            _ = session.Social.GuildRequests.TryInvite(name);
+            _ = social.GuildRequests.TryInvite(name);
         }
         else if (glyph == PlayerTradeGlyph.Party)
         {
-            _ = session.Parties.TryInvite(name);
+            _ = parties.TryInvite(name);
         }
-        else if (glyph == PlayerTradeGlyph.Duel && session.Duels.TryInvite(target.NetworkId))
+        else if (glyph == PlayerTradeGlyph.Duel && duels.TryInvite(target.NetworkId))
         {
             hud.Toasts.Push(GameText.Get("duel.invite_sent"));
         }

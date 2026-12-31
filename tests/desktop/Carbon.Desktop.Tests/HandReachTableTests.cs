@@ -410,7 +410,7 @@ public sealed class HandReachTableTests
             return answers;
         }
 
-        private InteractionKind Hint() => new InteractionController(_session).Refresh().Kind;
+        private InteractionKind Hint() => Interactions.Controller(_session).Refresh().Kind;
 
         private void ShowPlot()
         {

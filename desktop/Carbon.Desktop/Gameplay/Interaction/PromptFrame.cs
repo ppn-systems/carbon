@@ -3,8 +3,8 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Maps.Travel;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Exploration;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Status.Targeting;
 using Carbon.Graphics.Batching.Common;
 
@@ -14,10 +14,12 @@ namespace Carbon.Desktop.Gameplay.Interaction;
 /// The prompt of a frame on screen: the box of the thing the interact key is on, or of the plot whose state shows.
 /// Allocation-free.
 /// </summary>
-/// <param name="session">World session.</param>
-internal sealed class PromptFrame(IWorldSession session)
+/// <param name="terrain">The world around the hero.</param>
+/// <param name="travel">The journey.</param>
+/// <param name="construction">What may be built.</param>
+internal sealed class PromptFrame(IWorldTerrainView terrain, ITravelSession travel, IWorldConstructionView construction)
 {
-    private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
+    private readonly IWorldTerrainView _terrain = terrain ?? throw new ArgumentNullException(nameof(terrain));
     private Vector2? _aim;
 
     /// <summary>Takes the cursor in world units: the plot under it is the one whose state shows.</summary>
@@ -43,7 +45,7 @@ internal sealed class PromptFrame(IWorldSession session)
         ArgumentNullException.ThrowIfNull(worldToScreen);
 
         // A journey being prepared has the cast bar where the prompt would stand (ADR-187 D5).
-        if (_session.Travel.Journey.Preparing)
+        if (travel.Journey.Preparing)
         {
             return null;
         }
@@ -54,12 +56,12 @@ internal sealed class PromptFrame(IWorldSession session)
         FarmPlotView? plot = null;
         if (farm || !target.Exists)
         {
-            plot = FarmInteraction.Shown(_session, _aim, in target);
+            plot = FarmInteraction.Shown(_terrain, construction, _aim, in target);
         }
 
         if (plot is { } shown && (!target.Exists || shown.TileX != target.TileX || shown.TileY != target.TileY))
         {
-            float size = _session.ChunkWorld.TileSize;
+            float size = _terrain.ChunkWorld.TileSize;
             Vector2 centre = new((shown.TileX + 0.5f) * size, (shown.TileY + 0.5f) * size);
             return new InteractionPrompt(InteractionKind.None, OnScreen(worldToScreen, PlotBox(centre, size)), OnScreen(worldToScreen, hero), shown);
         }
@@ -69,7 +71,7 @@ internal sealed class PromptFrame(IWorldSession session)
             return null;
         }
 
-        float tile = _session.ChunkWorld.TileSize;
+        float tile = _terrain.ChunkWorld.TileSize;
         RectangleF thing = OnScreen(worldToScreen, ThingBox(in target, tile));
         RectangleF text = target.NetworkId != 0UL && textBox is not null ? textBox(target.NetworkId) : default;
         if (text.Width > 0f && text.Y < thing.Y)
@@ -81,7 +83,7 @@ internal sealed class PromptFrame(IWorldSession session)
         {
             HeroPlate = heroPlate,
             ThingText = text,
-            FliesBack = target.Kind == InteractionKind.Portal && string.Equals(_session.WorldId, WorldPortalTargets.Skyhaven, StringComparison.OrdinalIgnoreCase),
+            FliesBack = target.Kind == InteractionKind.Portal && string.Equals(_terrain.WorldId, WorldPortalTargets.Skyhaven, StringComparison.OrdinalIgnoreCase),
         };
     }
 

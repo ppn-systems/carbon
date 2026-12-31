@@ -8,7 +8,6 @@ using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Audio.Playback;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.VectorArt;
@@ -21,7 +20,7 @@ namespace Carbon.Desktop.Menu;
 /// </summary>
 internal sealed class EffectiveModAssets : IDisposable
 {
-    private readonly IWorldSession _session;
+    private readonly IServerModAssetSource _server;
     private readonly PathOptions _options;
     private readonly UiScaleState _ui;
     private readonly GameAudio? _audio;
@@ -30,7 +29,7 @@ internal sealed class EffectiveModAssets : IDisposable
     private SyncedServerModAssets _serverModAssets;
     private SyncedServerModAssets? _pendingServerAssets;
 
-    /// <param name="session">Tells when the server's assets change.</param>
+    /// <param name="server">Tells when the server's assets change.</param>
     /// <param name="options">Names the local mods folder.</param>
     /// <param name="localPacks">What the local packs held at start.</param>
     /// <param name="ui">Whose fonts are built again after a change.</param>
@@ -38,7 +37,7 @@ internal sealed class EffectiveModAssets : IDisposable
     /// <param name="settings">The player's settings, for the sound.</param>
     /// <param name="compileArt">Compiles the vector art; <see cref="VectorArtLibrary"/> when <see langword="null"/>.</param>
     public EffectiveModAssets(
-        IWorldSession session,
+        IServerModAssetSource server,
         PathOptions options,
         ModAssetRoots localPacks,
         UiScaleState ui,
@@ -46,17 +45,17 @@ internal sealed class EffectiveModAssets : IDisposable
         UiSettings settings,
         Func<IReadOnlyList<string>?, IVectorArtLibrary?>? compileArt = null)
     {
-        _session = session ?? throw new ArgumentNullException(nameof(session));
+        _server = server ?? throw new ArgumentNullException(nameof(server));
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _localModAssets = localPacks ?? throw new ArgumentNullException(nameof(localPacks));
         _ui = ui ?? throw new ArgumentNullException(nameof(ui));
         _audio = audio;
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
-        _serverModAssets = session.ServerModAssets ?? SyncedServerModAssets.Empty;
+        _serverModAssets = server.ServerModAssets ?? SyncedServerModAssets.Empty;
         this.Roots = ModAssetRoots.Compose(_serverModAssets, _localModAssets);
         this.VectorArt = new SharedVectorArt(this.Roots.Art, compileArt);
         _ = this.VectorArt.WarmAsync();
-        session.ServerModAssetsChanged += this.OnServerModAssetsChanged;
+        server.ServerModAssetsChanged += this.OnServerModAssetsChanged;
     }
 
     /// <summary>Gets the effective asset directories (server-synced overlaid by local packs).</summary>
@@ -109,5 +108,5 @@ internal sealed class EffectiveModAssets : IDisposable
         this.ModAssetsVersion++;
     }
 
-    public void Dispose() => _session.ServerModAssetsChanged -= this.OnServerModAssetsChanged;
+    public void Dispose() => _server.ServerModAssetsChanged -= this.OnServerModAssetsChanged;
 }

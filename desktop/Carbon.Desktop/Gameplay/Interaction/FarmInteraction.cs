@@ -5,8 +5,8 @@ using System.Diagnostics;
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Farming;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Exploration;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building;
@@ -23,21 +23,21 @@ namespace Carbon.Desktop.Gameplay.Interaction;
 internal static class FarmInteraction
 {
     /// <summary>Adds the farm candidates and returns how many.</summary>
-    public static int Collect(IWorldSession session, Span<InteractionCandidate> output)
+    public static int Collect(IWorldTerrainView terrain, IWorldConstructionView construction, IWorldInventoryView inventory, Span<InteractionCandidate> output)
     {
-        if (session.Farming.Plots is not { Rules: { } rules } plots || session.StructureDefinitions is not { } structures)
+        if (terrain.Farming.Plots is not { Rules: { } rules } plots || construction.StructureDefinitions is not { } structures)
         {
             return 0;
         }
 
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        session.CopyInventorySlots(slots);
-        ItemSlot held = session.SelectedHotbarSlot < slots.Length ? slots[session.SelectedHotbarSlot] : ItemSlot.Empty;
-        ItemCatalogEntry? item = !held.IsEmpty && session.Items.Rules.ItemCatalog.TryGet(held.ItemId, out ItemCatalogEntry? found) ? found : null;
+        inventory.CopyInventorySlots(slots);
+        ItemSlot held = inventory.SelectedHotbarSlot < slots.Length ? slots[inventory.SelectedHotbarSlot] : ItemSlot.Empty;
+        ItemCatalogEntry? item = !held.IsEmpty && inventory.Items.Rules.ItemCatalog.TryGet(held.ItemId, out ItemCatalogEntry? found) ? found : null;
         bool can = item is not null && string.Equals(item.Code, rules.WateringCan, StringComparison.Ordinal);
 
-        Vector2 player = session.LocalPlayerInterpolatedPosition;
-        float tile = session.ChunkWorld.TileSize;
+        Vector2 player = terrain.LocalPlayerInterpolatedPosition;
+        float tile = terrain.ChunkWorld.TileSize;
         double now = Stopwatch.GetElapsedTime(0).TotalSeconds;
         int reach = structures.Rules.BuilderReachTiles;
         ThingReach work = new(reach, ReachMeasure.TileSquare);
@@ -51,17 +51,17 @@ internal static class FarmInteraction
             {
                 Vector2 centre = new((x + 0.5f) * tile, (y + 0.5f) * tile);
                 InteractionKind kind = InteractionKind.None;
-                if (session.ChunkWorld.Buildings.TryGetStructure(x, y, out StructureTile structure) &&
+                if (terrain.ChunkWorld.Buildings.TryGetStructure(x, y, out StructureTile structure) &&
                     !structure.IsDestroyed && structure.Type == StructureKind.FarmPlot)
                 {
                     // Work on a plot asks what stands between; filling a can asks distance alone (ADR-174).
-                    if (session.ChunkWorld.Hand.ReachesTile(player, x, y, work) && plots.TryGet(x, y, now, out FarmPlotView plot))
+                    if (terrain.ChunkWorld.Hand.ReachesTile(player, x, y, work) && plots.TryGet(x, y, now, out FarmPlotView plot))
                     {
                         kind = Choose(rules, in plot, item, held, can);
                     }
                 }
-                else if (can && item is not null && held.Durability < MaxDurability(session, held.ItemId) &&
-                    session.ChunkWorld.Water.GetWaterTierAt(centre) != WaterDepthTier.Dry)
+                else if (can && item is not null && held.Durability < MaxDurability(inventory, held.ItemId) &&
+                    terrain.ChunkWorld.Water.GetWaterTierAt(centre) != WaterDepthTier.Dry)
                 {
                     kind = InteractionKind.FarmFill;
                 }
@@ -79,15 +79,15 @@ internal static class FarmInteraction
     /// <summary>
     /// The plot whose state to show: the one under the cursor if in reach, else the one the key is on, else the nearest.
     /// </summary>
-    public static FarmPlotView? Shown(IWorldSession session, Vector2? aim, in InteractionTarget current)
+    public static FarmPlotView? Shown(IWorldTerrainView terrain, IWorldConstructionView construction, Vector2? aim, in InteractionTarget current)
     {
-        if (session.Farming.Plots is not { Rules: not null } plots || session.StructureDefinitions is not { } structures)
+        if (terrain.Farming.Plots is not { Rules: not null } plots || construction.StructureDefinitions is not { } structures)
         {
             return null;
         }
 
-        Vector2 player = session.LocalPlayerInterpolatedPosition;
-        float tile = session.ChunkWorld.TileSize;
+        Vector2 player = terrain.LocalPlayerInterpolatedPosition;
+        float tile = terrain.ChunkWorld.TileSize;
         double now = Stopwatch.GetElapsedTime(0).TotalSeconds;
         int reach = structures.Rules.BuilderReachTiles;
         int px = (int)MathF.Floor(player.X / tile);
@@ -147,6 +147,6 @@ internal static class FarmInteraction
             : InteractionKind.None;
     }
 
-    private static float MaxDurability(IWorldSession session, uint itemId) =>
-        session.Items.Rules.Items.TryGet(itemId, out ItemArchetype? definition) ? definition.MaxDurability : 0f;
+    private static float MaxDurability(IWorldInventoryView inventory, uint itemId) =>
+        inventory.Items.Rules.Items.TryGet(itemId, out ItemArchetype? definition) ? definition.MaxDurability : 0f;
 }

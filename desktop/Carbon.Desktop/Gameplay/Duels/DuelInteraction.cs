@@ -9,7 +9,7 @@ using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Gameplay.Interaction;
@@ -26,14 +26,16 @@ namespace Carbon.Desktop.Gameplay.Duels;
 /// The scene's side of duels (ADR-084): mirrors the server's duel into the HUD, says how it ended, and turns clicks on the
 /// invitation card, the banner and <c>/duel</c> into requests. The server decides every hit, result and clock.
 /// </summary>
-/// <param name="session">World session.</param>
+/// <param name="terrain">Who stands near, and whether the hero is in the world.</param>
+/// <param name="duels">The duels.</param>
 /// <param name="hud">HUD that draws the duel.</param>
 /// <param name="options">What the client does by itself (the screenshot tool's <c>CARBON_DUEL</c>).</param>
-internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer hud, AutomationOptions options)
+internal sealed class DuelInteraction(IWorldTerrainView terrain, IDuelSession duels, HudOverlayRenderer hud, AutomationOptions options)
 {
-    private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
+    private readonly IWorldTerrainView _terrain = terrain ?? throw new ArgumentNullException(nameof(terrain));
+    private readonly IDuelSession _duels = duels ?? throw new ArgumentNullException(nameof(duels));
     private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
-    private readonly DuelCaptureAutomation _automation = new(session, (options ?? throw new ArgumentNullException(nameof(options))).DuelAuto);
+    private readonly DuelCaptureAutomation _automation = new(terrain, duels, (options ?? throw new ArgumentNullException(nameof(options))).DuelAuto);
     private DateTimeOffset _lastEndSeen;
     private DuelView? _source;
     private DuelView? _named;
@@ -50,7 +52,7 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
     /// <param name="frame">Frame counter (the screenshot automation).</param>
     public void Sync(int frame)
     {
-        IDuelSession duels = _session.Duels;
+        IDuelSession duels = _duels;
         HudUiState state = _hud.State;
         DuelView? current = duels.Current;
 
@@ -114,7 +116,7 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
 
     private string NameOf(ulong networkId)
     {
-        IReadOnlyList<RemoteEntityView> remotes = _session.RemoteEntities;
+        IReadOnlyList<RemoteEntityView> remotes = _terrain.RemoteEntities;
         for (int i = 0; i < remotes.Count; i++)
         {
             if (remotes[i].NetworkId == networkId && remotes[i].Kind == EntityKind.Player)
@@ -151,7 +153,7 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
                 // Forfeit also withdraws an invitation the local player sent.
                 if (invitation.IsOwn)
                 {
-                    _ = _session.Duels.TryForfeit();
+                    _ = _duels.TryForfeit();
                 }
                 else
                 {
@@ -170,7 +172,7 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
         RectangleF banner = DuelBannerLayout.Banner(canvasWidth, _hud.Surface.TopStack.Duel);
         if (DuelBannerLayout.GiveUp(in banner).Contains(mouse))
         {
-            _ = _session.Duels.TryForfeit();
+            _ = _duels.TryForfeit();
         }
 
         return true;
@@ -179,7 +181,7 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
     // The card stays until the server says so; the chat line of an answered invitation goes at once.
     private void Accept(DuelView duel)
     {
-        if (_session.Duels.TryAccept(duel.OpponentNetworkId))
+        if (_duels.TryAccept(duel.OpponentNetworkId))
         {
             this.CloseInvitationLine(duel.OpponentName);
         }
@@ -187,7 +189,7 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
 
     private void Decline(DuelView duel)
     {
-        if (_session.Duels.TryDecline(duel.OpponentNetworkId))
+        if (_duels.TryDecline(duel.OpponentNetworkId))
         {
             this.CloseInvitationLine(duel.OpponentName);
         }
@@ -201,12 +203,12 @@ internal sealed class DuelInteraction(IWorldSession session, HudOverlayRenderer 
     /// <param name="name">Character name, any case.</param>
     public void InviteByName(string name)
     {
-        IReadOnlyList<RemoteEntityView> remotes = _session.RemoteEntities;
+        IReadOnlyList<RemoteEntityView> remotes = _terrain.RemoteEntities;
         for (int i = 0; i < remotes.Count; i++)
         {
             if (remotes[i].Kind == EntityKind.Player && string.Equals(remotes[i].Name, name, StringComparison.OrdinalIgnoreCase))
             {
-                if (_session.Duels.TryInvite(remotes[i].NetworkId))
+                if (_duels.TryInvite(remotes[i].NetworkId))
                 {
                     _hud.Toasts.Push(GameText.Get("duel.invite_sent"));
                 }

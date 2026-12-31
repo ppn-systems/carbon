@@ -86,7 +86,7 @@ public sealed class InteractionTargetingTests
         PlaceDoor(session, 10, 5);
         session.PlayerPosition = TileCentre(10, 4, tile);
         session.Remotes.Add(Npc(TraderId, TraderArchetype, TileCentre(12, 3, tile)));
-        InteractionController interaction = new(session);
+        InteractionController interaction = Interactions.Controller(session);
 
         InteractionTarget target = interaction.Refresh();
         RecordingWindows windows = new();
@@ -105,7 +105,7 @@ public sealed class InteractionTargetingTests
         PlaceDoor(session, 10, 5);
         session.PlayerPosition = TileCentre(10, 3, tile);
         session.Remotes.Add(Npc(TraderId, TraderArchetype, TileCentre(11, 3, tile)));
-        InteractionController interaction = new(session);
+        InteractionController interaction = Interactions.Controller(session);
 
         _ = interaction.Refresh();
         _ = interaction.TryInteract(new RecordingWindows(opens: false));
@@ -125,7 +125,7 @@ public sealed class InteractionTargetingTests
         session.Remotes.Add(Npc(78UL, SmithArchetype, TileCentre(16, 8, tile)));
         session.Remotes.Add(Loot(79UL, TileCentre(11, 7, tile), locked: false));
         session.Remotes.Add(Loot(80UL, TileCentre(13, 6, tile), locked: true));
-        InteractionController interaction = new(session);
+        InteractionController interaction = Interactions.Controller(session);
         RecordingWindows windows = new();
         int seen = 0;
 
@@ -183,7 +183,7 @@ public sealed class InteractionTargetingTests
         session.PlayerPosition = TileCentre(8, 8, tile);
         PlaceStation(session, StructureKind.InnBoard, 8, 9);
         RecordingWindows windows = new();
-        InteractionController interaction = new(session);
+        InteractionController interaction = Interactions.Controller(session);
 
         InteractionTarget target = interaction.Refresh();
         bool acted = interaction.TryInteract(windows);
@@ -201,7 +201,7 @@ public sealed class InteractionTargetingTests
         session.PlayerPosition = TileCentre(8, 8, tile);
         PlaceStation(session, kind, 8, 9);
         RecordingWindows windows = new();
-        InteractionController interaction = new(session);
+        InteractionController interaction = Interactions.Controller(session);
 
         InteractionTarget target = interaction.Refresh();
         bool acted = interaction.TryInteract(windows);
@@ -234,7 +234,7 @@ public sealed class InteractionTargetingTests
         (RecordingWorldSession session, float tile) = NewWorld();
         session.PlayerPosition = TileCentre(12, 5, tile);
         session.Remotes.Add(Loot(79UL, session.PlayerPosition - new Vector2(0f, 40f), locked: false));
-        InteractionController interaction = new(session);
+        InteractionController interaction = Interactions.Controller(session);
         interaction.Refresh();
         Vector2 drop = session.Remotes[0].Position;
         RectangleF hero = new(session.PlayerPosition.X - 11f, session.PlayerPosition.Y - 32f, 22f, 40f);
@@ -257,7 +257,7 @@ public sealed class InteractionTargetingTests
         PlaceDoor(session, 10, 5);
         session.Remotes.Add(Npc(TraderId, TraderArchetype, TileCentre(12, 3, tile)));
         session.PlayerPosition = TileCentre(40, 40, tile);
-        InteractionController interaction = new(session);
+        InteractionController interaction = Interactions.Controller(session);
 
         interaction.Refresh().Exists.Should().BeFalse();
         interaction.BuildPrompt(static p => p, default).Should().BeNull();
@@ -275,7 +275,7 @@ public sealed class InteractionTargetingTests
         PlaceDoor(session, 12, 5);
         session.PlayerPosition = TileCentre(12, 3, tile) + new Vector2(0f, 8f);
         session.Remotes.Add(Npc(TraderId, TraderArchetype, TileCentre(12, 3, tile)));
-        InteractionController interaction = new(session);
+        InteractionController interaction = Interactions.Controller(session);
 
         interaction.TryToggleNearestDoor().Should().BeTrue();
 
