@@ -64,7 +64,13 @@ public sealed class MonsterSpawnerSystem : ISimulationSystem
         _species = new SpeciesSpawnTables(catalog, config);
         _budgets = new SpawnBudgets(config, _index);
         _monsters = new WanderingMonsters(config, entropy, _index, _budgets);
-        _placer = new MonsterPlacer(catalog, config, _scaling, surface, worldOrigin, entropy, _species, _index, _budgets, _monsters);
+        _placer = new MonsterPlacer(
+            catalog,
+            config,
+            entropy,
+            new SpawnHabitats(surface, _species),
+            new SpawnClearance(config, worldOrigin, _index),
+            new MonsterBringer(catalog, config, _scaling, worldOrigin, _budgets, _monsters));
     }
 
     /// <inheritdoc/>
