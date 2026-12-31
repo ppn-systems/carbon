@@ -15,12 +15,12 @@ internal sealed class InteractPromptElement(HudSurface surface) : HudElementView
     private readonly InteractionPromptWidget _widget = new();
 
     /// <summary>Gets the room the prompt takes on the canvas; empty when none shows.</summary>
-    internal RectangleF Bounds(IWorldReadModel world, BitmapFont font) =>
-        this.TryGetPrompt(world, out InteractionPrompt onCanvas) ? _widget.Bounds(font, in onCanvas) : default;
+    internal RectangleF Bounds(IHeroPose pose, BitmapFont font) =>
+        this.TryGetPrompt(pose, out InteractionPrompt onCanvas) ? _widget.Bounds(font, in onCanvas) : default;
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
-        if (this.TryGetPrompt(f.World, out InteractionPrompt onCanvas))
+        if (this.TryGetPrompt(f.World.Pose, out InteractionPrompt onCanvas))
         {
             _widget.DrawSkin(spriteBatch, f.Skin, f.Font, in onCanvas);
         }
@@ -28,16 +28,16 @@ internal sealed class InteractPromptElement(HudSurface surface) : HudElementView
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
     {
-        if (this.TryGetPrompt(f.World, out InteractionPrompt onCanvas))
+        if (this.TryGetPrompt(f.World.Pose, out InteractionPrompt onCanvas))
         {
             _widget.DrawText(spriteBatch, f.Fonts.Ui, in onCanvas);
         }
     }
 
     // While the night is offered the interact key sleeps, so no other thing claims it (ADR-200 D5).
-    private bool TryGetPrompt(IWorldReadModel world, out InteractionPrompt onCanvas)
+    private bool TryGetPrompt(IHeroPose pose, out InteractionPrompt onCanvas)
     {
-        if (!surface.State.Windows.HasOpen && world.Pose.Sleep.Night.State != NightSleepState.Offered && surface.State.InteractPrompt is InteractionPrompt prompt)
+        if (!surface.State.Windows.HasOpen && pose.Sleep.Night.State != NightSleepState.Offered && surface.State.InteractPrompt is InteractionPrompt prompt)
         {
             onCanvas = prompt.OnCanvas(surface.Resources.UiScale);
             return true;

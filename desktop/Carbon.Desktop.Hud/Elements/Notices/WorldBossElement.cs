@@ -15,7 +15,7 @@ internal sealed class WorldBossElement(HudColumn column) : HudElementView
     {
         if (f.World.WorldBoss.View.IsShown)
         {
-            WorldBossWidget.DrawSkin(spriteBatch, f.Skin, f.World.WorldBoss.View.Phase, f.ViewportWidth, column.WorldBossTop(f.World, f.ViewportWidth));
+            WorldBossWidget.DrawSkin(spriteBatch, f.Skin, f.World.WorldBoss.View.Phase, f.ViewportWidth, column.WorldBossTop(f.World.Treasure, f.ViewportWidth));
         }
     }
 
@@ -23,7 +23,7 @@ internal sealed class WorldBossElement(HudColumn column) : HudElementView
     {
         if (f.World.WorldBoss.View is { IsShown: true } boss)
         {
-            _widget.DrawText(spriteBatch, f.Font, in boss, DateTimeOffset.UtcNow, f.World.ChunkWorld.TileSize, f.ViewportWidth, column.WorldBossTop(f.World, f.ViewportWidth));
+            _widget.DrawText(spriteBatch, f.Font, in boss, DateTimeOffset.UtcNow, f.World.ChunkWorld.TileSize, f.ViewportWidth, column.WorldBossTop(f.World.Treasure, f.ViewportWidth));
         }
     }
 }

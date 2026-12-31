@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Common;
@@ -102,10 +102,10 @@ public sealed class DeathScreenElement : HudElementView
     public RectangleF GetReviveInPlaceButtonRect(int viewportWidth, int viewportHeight) =>
         this.MapCanvasRectToWindow(DeathWindowLayout.ReviveHere, viewportWidth, viewportHeight);
 
-    internal static void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
+    internal static void CollectFocus(HudFocusTargets targets, IWorldEconomyView economy, IDeathSession deathFeature, int width, int height)
     {
         targets.Add(DeathWindowLayout.Respawn(width, height));
-        if (world.Death.View is DeathView death && (death.IsFinal || death.AffordsRevival(world.LocalPlayerDiamonds)))
+        if (deathFeature.View is DeathView death && (death.IsFinal || death.AffordsRevival(economy.LocalPlayerDiamonds)))
         {
             targets.Add(DeathWindowLayout.ReviveHere(width, height));
         }

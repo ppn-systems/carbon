@@ -37,7 +37,7 @@ public sealed class SkillBarElement : HudElementView
         this.IsOverSkillBar(world, mouse, windowWidth, windowHeight) ? PlateKind.Plate : PlateKind.None;
 
     /// <summary>Gets whether <paramref name="mousePos"/> is on the drawn plate, on a slot or beside one.</summary>
-    public bool IsOverSkillBar(IWorldReadModel world, Vector2 mousePos, int viewportWidth, int viewportHeight)
+    public bool IsOverSkillBar(IWorldCombatView world, Vector2 mousePos, int viewportWidth, int viewportHeight)
     {
         ArgumentNullException.ThrowIfNull(world);
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
@@ -52,7 +52,7 @@ public sealed class SkillBarElement : HudElementView
     }
 
     /// <summary>Hit-tests screen-space coordinates against the 5-slot active skill bar above vitals.</summary>
-    public bool TryHitTestSkill(IWorldReadModel world, Vector2 mousePos, int viewportWidth, int viewportHeight, out ushort skillId)
+    public bool TryHitTestSkill(IWorldCombatView world, Vector2 mousePos, int viewportWidth, int viewportHeight, out ushort skillId)
     {
         ArgumentNullException.ThrowIfNull(world);
         (mousePos, viewportWidth, viewportHeight) = _surface.ToCanvas(mousePos, viewportWidth, viewportHeight);
