@@ -12,6 +12,12 @@
 > - `docs/`: only a moved path in a document that names it
 > - `docs/execution/423-windows-that-ask-for-less.md`, `docs/archive/execution/0400_0500/`
 
+## Scope as delivered
+
+Narrowed by the decision on issue #949. This prompt delivered the guard, and narrow ports for the widgets, painters and gesture helpers of the HUD whose parameters could be split. The context, findings and tasks below are the prompt as it was written.
+
+Left to prompt 424: the test that changes world and character with a window of each kind open, the windows and player tabs, the frames that carry the read model, the shared interfaces (`HitPlate`, `ICodexPage`, `ITopBanner`, `IWorldMapOpener`), the helpers that keep the world or session in a field, and taking members out of the large interfaces.
+
 ## Context
 
 ADR-111 D3 and D6 ask that a class of the client is handed what it uses, never an interface that gathers everything. `IWorldSession` and `IWorldReadModel` are such interfaces, and most of the HUD takes one of them. So nothing tells which window depends on what, a test of one window needs a stand-in of the whole session, and a new feature touches all of them.
@@ -44,11 +50,11 @@ ADR-111 D3 and D6 ask that a class of the client is handed what it uses, never a
 
 ## Definition of done
 
-- [ ] No file of `desktop/Carbon.Desktop.Hud/` outside `Composition` names one of the three interfaces, or the pull request gives the reason for each that does.
-- [ ] The guard fails on a new file that names one of them and on a stale entry.
-- [ ] The pull request states the number of files and the members of the large interfaces before and after.
-- [ ] Every pushed commit builds `Carbon.slnx`.
-- [ ] Every Verification command ends with 0 warnings and 0 errors.
+- [x] The widgets, painters and gesture helpers named above take the narrow ports they read. What still names one of the three interfaces stays in the guard's list, for prompt 424.
+- [x] The guard fails on a new file that names one of them and on a stale entry.
+- [x] The pull request states the number of files and the members of the large interfaces before and after.
+- [ ] Every pushed commit builds `Carbon.slnx`. Not met for four commits; accepted, since the pull request is squashed.
+- [x] Every Verification command ends with 0 warnings and 0 errors.
 
 ## Verification
 
