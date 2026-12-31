@@ -98,6 +98,8 @@ BENCHMARK_PATTERNS = ("tools/benchmarks/*",)
 TEST_PATTERNS = ("tests/*",)
 
 SCHEMA_PATTERNS = (
+    "server/Carbon.Application/Data/CarbonDatabase.cs",
+    "server/Carbon.Application/Data/CarbonDatabaseContext.cs",
     "server/Carbon.Application/Data/Tables/*",
     "server/Carbon.Application/Data/DatabaseGuard.cs",
     "server/Carbon.Abstractions/Persistence/SchemaVersionException.cs",
