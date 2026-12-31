@@ -9,4 +9,3 @@ Carbon.Application.Social.SocialParts
 Carbon.Handlers.Identity.SignInHandlers
 Carbon.Items.Catalog.ItemRules
 Carbon.Maps.Caverns.CavernPocketPlan
-Carbon.Maps.Settlements.Buildings.VillageBuildingTemplate
