@@ -486,9 +486,10 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
     private sealed class RecordingTrader(RecordingWorldSession owner) : ITraderSession
     {
-        public TraderView? ActiveTrader => null;
+        // A window holds the port from the moment a window is built, so a world is asked for at each call.
+        public TraderView? ActiveTrader => owner.World is null ? Unused<TraderView?>() : null;
 
-        public bool TryOpen(ulong traderNetworkId) => owner.Record($"Trade({traderNetworkId})");
+        public bool TryOpen(ulong traderNetworkId) => owner.World is null ? Unused<bool>() : owner.Record($"Trade({traderNetworkId})");
 
         public bool TrySellBatch(ulong traderNetworkId, ReadOnlySpan<TradeBasketLine> lines, long expectedGold) => throw NotUsed();
 
