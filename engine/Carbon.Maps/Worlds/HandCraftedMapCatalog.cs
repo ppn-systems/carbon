@@ -42,14 +42,7 @@ public static class HandCraftedMapCatalog
         JsonElement root = doc.RootElement;
 
         string mapId = root.GetProperty("mapId").GetString() ?? "skyhaven";
-        int originX = root.GetProperty("originX").GetInt32();
-        int originY = root.GetProperty("originY").GetInt32();
-        int width = root.GetProperty("width").GetInt32();
-        int height = root.GetProperty("height").GetInt32();
-        if (width <= 0 || height <= 0)
-        {
-            throw new InvalidDataException($"Hand-crafted map '{mapId}' must have positive dimensions (got {width}x{height}).");
-        }
+        HandCraftedMapArea area = HandCraftedMapArea.Read(root, mapId);
 
         (int X, int Y) spawnTile = ReadCoordPair(root.GetProperty("spawnTile"));
         (int X, int Y) dockTile = ReadCoordPair(root.GetProperty("balloonDockTile"));
@@ -58,12 +51,12 @@ public static class HandCraftedMapCatalog
         Dictionary<char, StructureKind> structureLegend = ParseStructureLegend(root.GetProperty("structureLegend"));
         Dictionary<char, (MapPropKind Type, float Scale)> propLegend = ParsePropLegend(root.GetProperty("propLegend"));
 
-        MapTile[] tiles = ParseTerrainTiles(root.GetProperty("terrainRows"), originX, originY, width, height, terrainLegend);
-        List<HandCraftedStructurePlacement> structures = ParseStructures(root, originX, originY, width, height, structureLegend);
-        Dictionary<long, List<HandCraftedPropPlacement>> propsByChunk = ParsePropsByChunk(root, originX, originY, width, height, propLegend);
+        MapTile[] tiles = ParseTerrainTiles(root.GetProperty("terrainRows"), in area, terrainLegend);
+        List<HandCraftedStructurePlacement> structures = ParseStructures(root, area, structureLegend);
+        Dictionary<long, List<HandCraftedPropPlacement>> propsByChunk = ParsePropsByChunk(root, area, propLegend);
         List<HandCraftedNpcPlacement> npcs = ParseNpcs(root);
 
-        return new HandCraftedMapTemplate(mapId, originX, originY, width, height, spawnTile, dockTile, tiles, structures, propsByChunk, npcs)
+        return new HandCraftedMapTemplate(mapId, new HandCraftedTerrain(area, tiles), spawnTile, dockTile, structures, propsByChunk, npcs)
         {
             GuildVaultTile = root.TryGetProperty("guildVaultTile", out JsonElement vault) ? ReadCoordPair(vault) : null,
         };
@@ -73,13 +66,11 @@ public static class HandCraftedMapCatalog
 
     private static MapTile[] ParseTerrainTiles(
         JsonElement terrainRows,
-        int originX,
-        int originY,
-        int width,
-        int height,
+        in HandCraftedMapArea area,
         Dictionary<char, (BiomeKind Biome, byte Height, bool IsSolid)> terrainLegend)
     {
-        MapTile[] tiles = new MapTile[width * height];
+        (int originX, int originY, int width, int height) = area;
+        MapTile[] tiles = new MapTile[area.TileCount];
         int rowCount = Math.Min(height, terrainRows.GetArrayLength());
         for (int y = 0; y < height; y++)
         {
@@ -101,18 +92,16 @@ public static class HandCraftedMapCatalog
 
     private static List<HandCraftedStructurePlacement> ParseStructures(
         JsonElement root,
-        int originX,
-        int originY,
-        int width,
-        int height,
+        HandCraftedMapArea area,
         Dictionary<char, StructureKind> structureLegend)
     {
+        (int originX, int originY, int width, int height) = area;
         List<HandCraftedStructurePlacement> structures = [];
         StructureKind[,] floorGrid = new StructureKind[height, width];
 
         if (root.TryGetProperty("floorRows", out JsonElement floorRows))
         {
-            ForEachRowSymbol(floorRows, width, height, (x, y, ch) =>
+            ForEachRowSymbol(floorRows, area, (x, y, ch) =>
             {
                 if (structureLegend.TryGetValue(ch, out StructureKind floorType) && floorType != StructureKind.None)
                 {
@@ -124,7 +113,7 @@ public static class HandCraftedMapCatalog
 
         if (root.TryGetProperty("structureRows", out JsonElement structureRows))
         {
-            ForEachRowSymbol(structureRows, width, height, (x, y, ch) =>
+            ForEachRowSymbol(structureRows, area, (x, y, ch) =>
             {
                 if (structureLegend.TryGetValue(ch, out StructureKind stType) && stType != StructureKind.None)
                 {
@@ -138,19 +127,17 @@ public static class HandCraftedMapCatalog
 
     private static Dictionary<long, List<HandCraftedPropPlacement>> ParsePropsByChunk(
         JsonElement root,
-        int originX,
-        int originY,
-        int width,
-        int height,
+        HandCraftedMapArea area,
         Dictionary<char, (MapPropKind Type, float Scale)> propLegend)
     {
+        (int originX, int originY, int width, int height) = area;
         Dictionary<long, List<HandCraftedPropPlacement>> propsByChunk = [];
         if (!root.TryGetProperty("propRows", out JsonElement propRows))
         {
             return propsByChunk;
         }
 
-        ForEachRowSymbol(propRows, width, height, (x, y, ch) =>
+        ForEachRowSymbol(propRows, area, (x, y, ch) =>
         {
             if (!propLegend.TryGetValue(ch, out (MapPropKind Type, float Scale) prop) || prop.Type == MapPropKind.None)
             {
@@ -172,13 +159,13 @@ public static class HandCraftedMapCatalog
         return propsByChunk;
     }
 
-    private static void ForEachRowSymbol(JsonElement rows, int width, int height, Action<int, int, char> visitor)
+    private static void ForEachRowSymbol(JsonElement rows, HandCraftedMapArea area, Action<int, int, char> visitor)
     {
-        int rowCount = Math.Min(height, rows.GetArrayLength());
+        int rowCount = Math.Min(area.Height, rows.GetArrayLength());
         for (int y = 0; y < rowCount; y++)
         {
             string row = rows[y].GetString() ?? string.Empty;
-            int colCount = Math.Min(width, row.Length);
+            int colCount = Math.Min(area.Width, row.Length);
             for (int x = 0; x < colCount; x++)
             {
                 char ch = row[x];
