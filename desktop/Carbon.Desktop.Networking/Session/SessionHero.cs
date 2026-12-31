@@ -115,7 +115,8 @@ internal sealed class SessionHero
             avatar,
             carried.Acts,
             core.Commands);
-        this.Growth = new GrowthSession(world, local, data.Progression, bag, data.Items, outbox, core.Commands, feedback);
+        this.Growth = new GrowthSession(
+            world, local, new AttributeRespec(world, local, data.Progression, bag, data.Items, core.Commands, feedback), outbox, core.Commands, feedback);
         this.Stations = new StationSession(world, avatar, data.Items, data.Npcs);
         ForgeNotices forgeNotices = new(avatar, data.Items, carried.Gains, feedback);
         this.ForgeResults = new ForgeResults(bag, forgeNotices);

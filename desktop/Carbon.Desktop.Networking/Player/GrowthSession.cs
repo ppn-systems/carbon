@@ -10,16 +10,11 @@ using Carbon.Contracts.Entities.Growth;
 using Carbon.Contracts.Entities.Growth.C2S;
 using Carbon.Contracts.Entities.Skills;
 using Carbon.Contracts.Entities.Vitals;
-using Carbon.Desktop.Abstractions.Catalogs;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Core.Transport;
-using Carbon.Desktop.Networking.Player.Inventory;
-using Carbon.Items.Containers;
-using Carbon.Items.Definitions;
 using Carbon.Progression.Characters;
 using Nalix.Abstractions.Networking.Packets;
 using Nalix.Codec.DataFrames;
@@ -27,7 +22,7 @@ using Nalix.Codec.Pooling;
 
 namespace Carbon.Desktop.Networking.Player;
 
-/// <summary>The character's growth and posture: attribute points, respec, skill training and slots, and resting.</summary>
+/// <summary>The character's growth and posture: attribute points, skill training and slots, and resting.</summary>
 internal sealed class GrowthSession : IHeroGrowth
 {
     private static readonly Func<MutationResult, bool> s_startReply = static r => r.RequestOpCode == EntityOpCode.StartSkillTraining;
@@ -36,9 +31,7 @@ internal sealed class GrowthSession : IHeroGrowth
 
     private readonly ReplicatedWorld _world;
     private readonly LocalPlayerState _local;
-    private readonly SyncedProgressionConfig _progression;
-    private readonly InventoryBag _bag;
-    private readonly SyncedItemCatalog _items;
+    private readonly AttributeRespec _respec;
     private readonly PacketOutbox _outbox;
     private readonly GameplayCommandSender _commands;
     private readonly SessionFeedback _feedback;
@@ -47,18 +40,14 @@ internal sealed class GrowthSession : IHeroGrowth
     public GrowthSession(
         ReplicatedWorld world,
         LocalPlayerState local,
-        SyncedProgressionConfig progression,
-        InventoryBag bag,
-        SyncedItemCatalog items,
+        AttributeRespec respec,
         PacketOutbox outbox,
         GameplayCommandSender commands,
         SessionFeedback feedback)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _local = local ?? throw new ArgumentNullException(nameof(local));
-        _progression = progression ?? throw new ArgumentNullException(nameof(progression));
-        _bag = bag ?? throw new ArgumentNullException(nameof(bag));
-        _items = items ?? throw new ArgumentNullException(nameof(items));
+        _respec = respec ?? throw new ArgumentNullException(nameof(respec));
         _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
         _commands = commands ?? throw new ArgumentNullException(nameof(commands));
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
@@ -158,52 +147,7 @@ internal sealed class GrowthSession : IHeroGrowth
     }
 
     /// <inheritdoc/>
-    public bool TryRespecAttributes()
-    {
-        if (!_outbox.CanSend)
-        {
-            return false;
-        }
-
-        ulong refundedPotential;
-        lock (_world.Gate)
-        {
-            if (_local.Growth.Progression.GetTotalSpentAttributePoints() == 0)
-            {
-                _feedback.Notices.Add(HudNotice.Warning(GameText.Get("character.respec_nothing_to_reset")));
-                return false;
-            }
-
-            bool isCreative = _local.Growth.IsCreative;
-            if (!isCreative && !this.HasElixirLocked())
-            {
-                _feedback.Notices.Add(HudNotice.Warning(GameText.Get("character.respec_need_elixir")));
-                return false;
-            }
-
-            refundedPotential = _progression.Current?.AttributeSteps.ComputeTotalSpentPotential(_local.Growth.Progression.AttributePoints) ?? 0UL;
-            _feedback.Notices.Add(HudNotice.Info(GameText.Format(
-                "character.respec_sent",
-                new TextArg("tn", refundedPotential))));
-        }
-
-        _ = _commands.SendCharacterRespecAsync();
-        return true;
-    }
-
-    // An elixir that resets attributes, anywhere in the bag or hotbar (ADR-081).
-    private bool HasElixirLocked()
-    {
-        foreach (ItemSlot slot in _bag.Container.Slots[..Math.Min(PlayerInventoryLayout.BagLimit, _bag.Container.Capacity)])
-        {
-            if (!slot.IsEmpty && _items.Rules.Items.TryGet(slot.ItemId, out ItemArchetype? def) && def.ResetsAttributes)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    public bool TryRespecAttributes() => _outbox.CanSend && _respec.TrySend();
 
     /// <inheritdoc/>
     public bool TryStartSkillTraining(ulong npcNetworkId, ushort skillId) =>

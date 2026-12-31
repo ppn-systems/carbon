@@ -10,4 +10,3 @@ Carbon.Handlers.Identity.SignInHandlers
 Carbon.Items.Catalog.ItemRules
 Carbon.Desktop.Gameplay.Input.HudPresses.HudButtonPresses
 Carbon.Desktop.Menu.MenuFlow
-Carbon.Desktop.Networking.Player.GrowthSession
