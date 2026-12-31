@@ -20,9 +20,6 @@ public interface IWorldInventoryView
     /// <summary>Gets the active zero-based hotbar slot index (<c>0..8</c>).</summary>
     byte SelectedHotbarSlot { get; }
 
-    /// <summary>Gets the local player's active inventory container.</summary>
-    InventoryContainer Inventory { get; }
-
     /// <summary>
     /// Gets how many plain units of the item the chests in reach hold, as last told by the server (ADR-123); <c>0</c>
     /// while no crafting or build window is open.

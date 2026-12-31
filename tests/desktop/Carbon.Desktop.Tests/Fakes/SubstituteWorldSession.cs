@@ -204,8 +204,6 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
     global::System.Byte global::Carbon.Desktop.Abstractions.World.Ports.IWorldInventoryView.SelectedHotbarSlot => this.Inner.SelectedHotbarSlot;
 
-    global::Carbon.Items.Containers.InventoryContainer global::Carbon.Desktop.Abstractions.World.Ports.IWorldInventoryView.Inventory => this.Inner.Inventory;
-
     global::System.Collections.Generic.IReadOnlyList<global::Carbon.Desktop.Abstractions.World.Views.RemoteEntityView> global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.RemoteEntities => this.Inner.RemoteEntities;
 
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.IsReady => this.Inner.IsReady;

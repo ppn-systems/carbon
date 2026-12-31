@@ -116,7 +116,6 @@ internal sealed class ShownWorldSession(IWorldReadModel shown) : IWorldSession
     global::Carbon.Desktop.Abstractions.Catalogs.SyncedItemCatalog global::Carbon.Desktop.Abstractions.World.Ports.IWorldInventoryView.Items => _shown.Items;
     global::Carbon.Desktop.Abstractions.Catalogs.SyncedFoodCatalog global::Carbon.Desktop.Abstractions.World.Ports.IWorldInventoryView.Foods => _shown.Foods;
     global::System.Byte global::Carbon.Desktop.Abstractions.World.Ports.IWorldInventoryView.SelectedHotbarSlot => _shown.SelectedHotbarSlot;
-    global::Carbon.Items.Containers.InventoryContainer global::Carbon.Desktop.Abstractions.World.Ports.IWorldInventoryView.Inventory => _shown.Inventory;
     global::System.Int32 global::Carbon.Desktop.Abstractions.World.Ports.IWorldInventoryView.StorageRevision => _shown.StorageRevision;
     global::System.Boolean global::Carbon.Desktop.Abstractions.World.Ports.IWorldInventoryView.IsInventoryLoaded => _shown.IsInventoryLoaded;
     global::System.Int32 global::Carbon.Desktop.Abstractions.World.Ports.IWorldInventoryView.CountInStorage(global::System.UInt32 itemId) => _shown.CountInStorage(itemId);
