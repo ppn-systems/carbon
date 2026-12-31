@@ -23,6 +23,7 @@ internal sealed class ModsScene : MenuPageScene
         _page = new ModsPage(
             flow.Options.Paths,
             flow.Session,
+            flow.Session,
             flow.Stage.Mods,
             flow.Stage.Audio,
             this.Show,

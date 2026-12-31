@@ -194,7 +194,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             new SocialButtonPresses(_players.Party, _players.GuildWars, _players.Duels, _players.TradeRequests, _players.TargetFrame));
         _flight = new CreativeFlight(_session, _session, _hudRenderer.Toasts.Push, _hudState, _options.Automation);
         _follow = new HeroFollow(_session, _options.Automation, _cameraRig, _worldRenderer, _hudRenderer.Map);
-        _feeds = new SessionFeeds(_session, _flow.Entrance.Notice, _screenshots, _worldRenderer, _hudRenderer.Map, _hudRenderer.Toasts, _sound?.Director);
+        _feeds = new SessionFeeds(new FeedSources(_session, _session.Events), _flow.Entrance.Notice, _screenshots, _worldRenderer, _hudRenderer.Map, _hudRenderer.Toasts, _sound?.Director);
         _picture = new WorldPicture(_session, _options.Automation, _worldRenderer, _hudRenderer, _cameraRig, _interaction, _arenaGround);
         _pause = new ScenePause(
             _flow.Stage, _flow.Worlds, _flow.Options, _flow.Entrance.Target, _session.HoldWorld, _hudRenderer, _sound);

@@ -2,7 +2,6 @@
 
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Hud.Common.Toasts;
 using Carbon.Desktop.Hud.Composition;
@@ -17,7 +16,7 @@ namespace Carbon.Desktop.Scenes.InWorld;
 /// world and the minimap.
 /// </summary>
 internal sealed class SessionFeeds(
-    IWorldSession session,
+    FeedSources sources,
     MenuNotice fileNotices,
     ScreenshotKeeper screenshots,
     WorldSceneRenderer world,
@@ -46,7 +45,7 @@ internal sealed class SessionFeeds(
         }
 
         _notices.Clear();
-        session.Events.DrainHudNotifications(_notices);
+        sources.Events.DrainHudNotifications(_notices);
         for (int i = 0; i < _notices.Count; i++)
         {
             toasts.Push(_notices[i].Text, _notices[i].Tone);
@@ -57,7 +56,7 @@ internal sealed class SessionFeeds(
     private void FlushChunks()
     {
         _dirtyChunks.Clear();
-        session.ChunkChanges.DrainDirtyChunks(_dirtyChunks);
+        sources.Terrain.ChunkChanges.DrainDirtyChunks(_dirtyChunks);
         for (int i = 0; i < _dirtyChunks.Count; i++)
         {
             (int cx, int cy) = _dirtyChunks[i];
@@ -68,7 +67,7 @@ internal sealed class SessionFeeds(
         _dirtyChunks.Clear();
         _meshChunks.Clear();
         _tileChunks.Clear();
-        session.ChunkChanges.DrainChangedChunks(_dirtyChunks, _meshChunks, _tileChunks);
+        sources.Terrain.ChunkChanges.DrainChangedChunks(_dirtyChunks, _meshChunks, _tileChunks);
         for (int i = 0; i < _dirtyChunks.Count; i++)
         {
             (int cx, int cy) = _dirtyChunks[i];

@@ -158,10 +158,5 @@ desktop/Carbon.Desktop/Gameplay/Input/WindowKeyboard.cs
 desktop/Carbon.Desktop/Gameplay/Input/WorldPresses/WheelInput.cs
 desktop/Carbon.Desktop/Gameplay/Interaction/RestPromptBuilder.cs
 desktop/Carbon.Desktop/Scenes/InWorld/HeroFollow.cs
-desktop/Carbon.Desktop/Scenes/InWorld/PlayerFeatures.cs
-desktop/Carbon.Desktop/Scenes/InWorld/SceneSound.cs
-desktop/Carbon.Desktop/Scenes/InWorld/SessionFeeds.cs
 desktop/Carbon.Desktop/Scenes/InWorld/WindowSync.cs
 desktop/Carbon.Desktop/Scenes/InWorld/WorldPicture.cs
-desktop/Carbon.Desktop/Scenes/Mods/ModsPage.cs
-desktop/Carbon.Desktop/Scenes/WorldGameplayScene.cs
