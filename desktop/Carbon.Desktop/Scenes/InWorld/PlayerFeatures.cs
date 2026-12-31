@@ -24,7 +24,7 @@ internal sealed class PlayerFeatures
         _session = session;
         _hud = hud;
         this.TradeRequests = new TradeRequests(session, hud, TimeProvider.System, tradeCue);
-        this.TargetFrame = new PlayerTargetFrame(session, hud);
+        this.TargetFrame = new PlayerTargetFrame(session, session.Duels, session.Parties, session.PlayerTrade, session.Social, hud);
         this.Duels = new DuelInteraction(session, session.Duels, hud, options);
         this.GuildWars = new GuildWarInteraction(session, session.GuildWars, hud, options);
         this.Party = new PartyInteraction(session, session.Parties, session.Chat, hud, options);

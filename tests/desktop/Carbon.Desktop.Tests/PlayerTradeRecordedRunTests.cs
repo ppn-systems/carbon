@@ -9,6 +9,7 @@ using Carbon.Contracts.Items.Exchange;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Gameplay.Targeting;
@@ -140,7 +141,7 @@ public sealed class PlayerTradeRecordedRunTests : IDisposable
         _world.Inventory[2] = new ItemSlot(9, 1);
         _hud = new HudOverlayRenderer(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
         _interaction = new PlayerTradeDriver(_world, _hud, _clock);
-        _targetFrame = new PlayerTargetFrame(_world, _hud);
+        _targetFrame = new PlayerTargetFrame(_world, ((IWorldSession)_world).Duels, ((IWorldSession)_world).Parties, ((IWorldSession)_world).PlayerTrade, ((IWorldSession)_world).Social, _hud);
         _interaction.SfxCue += cue => _calls.Add("sfx " + cue);
     }
 
