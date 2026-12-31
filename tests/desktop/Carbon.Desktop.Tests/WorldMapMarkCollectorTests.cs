@@ -6,7 +6,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Presence.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.World.Parties;
+using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.Exploration;
 using Carbon.Desktop.Hud.Minimap.Pins;

@@ -6,7 +6,7 @@ using System.Threading;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Adventures.Rifts.C2S;
 using Carbon.Contracts.Adventures.Rifts.S2C;
-using Carbon.Desktop.Abstractions.World.Rifts;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Core.Transport;

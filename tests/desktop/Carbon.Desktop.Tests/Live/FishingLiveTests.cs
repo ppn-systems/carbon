@@ -4,7 +4,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Adventures.Fishing.C2S;
-using Carbon.Desktop.Abstractions.World.Fishing;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Networking.Player.Activities;
 using Carbon.Items.Containers;
 using Carbon.Maps.Biomes;

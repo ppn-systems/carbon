@@ -20,7 +20,7 @@ public interface IBuildingRequests
 
     /// <summary>
     /// Asks the server to open or close the door at a world tile. The caller picks the door
-    /// (<see cref="Carbon.Desktop.Abstractions.World.Interaction.InteractionTargeting.SelectNearest"/>); the server checks the range.
+    /// (<see cref="Carbon.Desktop.Abstractions.World.Exploration.InteractionTargeting.SelectNearest"/>); the server checks the range.
     /// </summary>
     bool TryToggleDoor(int tileX, int tileY);
 

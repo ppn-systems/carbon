@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.Interaction;
+using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Maps.Building;
 using Carbon.Progression.Actors;

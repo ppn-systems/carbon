@@ -3,7 +3,7 @@
 using System;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Sources;
+using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;

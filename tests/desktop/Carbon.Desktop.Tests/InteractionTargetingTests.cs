@@ -5,7 +5,7 @@ using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.World.Interaction;
+using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud.Targeting;

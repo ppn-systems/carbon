@@ -58,7 +58,7 @@ public sealed class SeasonExchangeTests
 
         _season.TryExchange(7UL, 1).Should().BeTrue();
 
-        _season.View.Should().Be(default(Carbon.Desktop.Abstractions.World.Seasons.SeasonView));
+        _season.View.Should().Be(default(Carbon.Desktop.Abstractions.World.Activities.SeasonView));
     }
 
     private static void Status(SeasonSession season, SeasonKind kind, long endsAt)

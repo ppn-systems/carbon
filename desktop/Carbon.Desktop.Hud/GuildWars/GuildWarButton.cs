@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Combat.War;
-using Carbon.Desktop.Abstractions.World.GuildWars;
+using Carbon.Desktop.Abstractions.World.Social;
 
 namespace Carbon.Desktop.Hud.GuildWars;
 

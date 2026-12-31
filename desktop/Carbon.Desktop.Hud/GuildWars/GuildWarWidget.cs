@@ -6,7 +6,7 @@ using System.Numerics;
 using Carbon.Combat.War;
 using Carbon.Contracts.Social.GuildWars;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.GuildWars;
+using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Common.Toasts;
 using Carbon.Desktop.Hud.Text;

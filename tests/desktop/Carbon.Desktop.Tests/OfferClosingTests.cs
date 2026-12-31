@@ -12,7 +12,7 @@ using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Abstractions.World.Parties;
+using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Gameplay.GuildWars;
 using Carbon.Desktop.Gameplay.Parties;
 using Carbon.Desktop.Hud.Chat;

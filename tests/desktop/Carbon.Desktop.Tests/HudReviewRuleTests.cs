@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World.Parties;
+using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Minimap;

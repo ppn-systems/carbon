@@ -11,7 +11,7 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Configuration.Input;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World.Construction;
-using Carbon.Desktop.Abstractions.World.Duels;
+using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Graphics.Windowing.Input;
@@ -441,8 +441,8 @@ public sealed partial class WorldGameplaySceneInputTests
 
             // Two features name their command alike, so the feature asked stands in front.
             Type? feature = call.GetMethodInfo().DeclaringType;
-            string owner = feature == typeof(Abstractions.World.Rifts.IRiftSession) ? "Rift."
-                : feature == typeof(Abstractions.World.Towers.ITowerSession) ? "Tower."
+            string owner = feature == typeof(Abstractions.World.Activities.Runs.IRiftSession) ? "Rift."
+                : feature == typeof(Abstractions.World.Activities.Runs.ITowerSession) ? "Tower."
                 : string.Empty;
             effects.Add($"{owner}{name}({string.Join(',', shown)})");
         }

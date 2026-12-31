@@ -12,7 +12,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Maps.Environment.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Abstractions.World.Seasons;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Core.Transport;
 using Carbon.Economy.Seasons;

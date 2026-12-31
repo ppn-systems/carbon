@@ -4,7 +4,7 @@ using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Parties;
+using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Common.Labels;

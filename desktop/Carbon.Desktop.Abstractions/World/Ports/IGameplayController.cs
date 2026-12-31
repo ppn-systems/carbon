@@ -5,14 +5,9 @@ using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Abstractions.World.Duels;
-using Carbon.Desktop.Abstractions.World.GuildWars;
-using Carbon.Desktop.Abstractions.World.Parties;
-using Carbon.Desktop.Abstractions.World.PlayerTrade;
-using Carbon.Desktop.Abstractions.World.Repair;
-using Carbon.Desktop.Abstractions.World.Smelting;
-using Carbon.Desktop.Abstractions.World.Storage;
-using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Abstractions.World.Economy;
+using Carbon.Desktop.Abstractions.World.Economy.Trading;
+using Carbon.Desktop.Abstractions.World.Social;
 
 namespace Carbon.Desktop.Abstractions.World.Ports;
 
@@ -83,7 +78,7 @@ public interface IGameplayController
 
     /// <summary>
     /// Asks the server to pick up a ground loot drop. The caller picks the drop
-    /// (<see cref="Interaction.InteractionTargeting.SelectNearest"/>); the server checks the range and the loot lock.
+    /// (<see cref="Exploration.InteractionTargeting.SelectNearest"/>); the server checks the range and the loot lock.
     /// </summary>
     bool TryPickupLoot(ulong lootNetworkId);
 

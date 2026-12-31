@@ -423,17 +423,17 @@ public sealed class ShotTests
 
         public ISkyView Sky => null!;
 
-        public Abstractions.World.Fishing.IFishingSession Fishing => null!;
+        public Abstractions.World.Activities.IFishingSession Fishing => null!;
 
-        public Abstractions.World.Farming.IFarmingSession Farming => null!;
+        public Abstractions.World.Exploration.IFarmingSession Farming => null!;
 
-        public Abstractions.World.Treasure.ITreasureSession Treasure => null!;
+        public Abstractions.World.Activities.ITreasureSession Treasure => null!;
 
-        public Abstractions.World.Defence.IDefenceSession Defence => null!;
+        public Abstractions.World.Combat.IDefenceSession Defence => null!;
 
-        public Abstractions.World.Lightning.ILightningSession Lightning => null!;
+        public Abstractions.World.Exploration.ILightningSession Lightning => null!;
 
-        public Abstractions.World.Bosses.IWorldBossSession WorldBoss => null!;
+        public Abstractions.World.Activities.Runs.IWorldBossSession WorldBoss => null!;
 
         public IReadOnlyList<RemoteEntityView> RemoteEntities => this.Count == 0 ? [] : shots;
 

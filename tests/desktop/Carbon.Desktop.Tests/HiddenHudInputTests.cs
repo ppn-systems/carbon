@@ -10,7 +10,7 @@ using Carbon.Contracts.Entities.Death;
 using Carbon.Contracts.Social.GuildWars;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Singleplayer;
-using Carbon.Desktop.Abstractions.World.GuildWars;
+using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Common.Toasts;

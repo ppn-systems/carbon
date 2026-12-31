@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Traders;
-using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Abstractions.World.Economy.Trading;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;

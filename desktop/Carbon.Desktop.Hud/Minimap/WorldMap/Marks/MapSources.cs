@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Collections.Generic;
-using Carbon.Desktop.Abstractions.World.Parties;
 using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Hud.Minimap.Exploration;
 using Carbon.Desktop.Hud.Minimap.Markers;
 

@@ -6,7 +6,7 @@ using Carbon.Contracts.Adventures.WorldBosses.S2C;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.World.Bosses;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Hud.Chat.Messages;
 using Carbon.Desktop.Networking.Activities;
 using Carbon.Testing;

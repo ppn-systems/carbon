@@ -4,7 +4,7 @@ using System;
 using System.IO;
 using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Farming.S2C;
-using Carbon.Desktop.Abstractions.World.Farming;
+using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Hud.Targeting;
 using Carbon.Economy;
 using Carbon.Maps.Farming;

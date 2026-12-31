@@ -9,7 +9,7 @@ using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Items.Forge.C2S;
 using Carbon.Contracts.Items.Forge.S2C;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Repair;
+using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Networking.Core.Transport;
 using Nalix.Codec.Pooling;
 using Nalix.SDK.Options;

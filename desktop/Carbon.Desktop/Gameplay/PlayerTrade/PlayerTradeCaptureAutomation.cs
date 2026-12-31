@@ -6,7 +6,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Exchange;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.PlayerTrade;
+using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;

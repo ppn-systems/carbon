@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Contracts.Maps.Travel;
-using Carbon.Desktop.Abstractions.World.Travel;
+using Carbon.Desktop.Abstractions.World.Exploration;
 
 namespace Carbon.Desktop.Hud.Travel;
 

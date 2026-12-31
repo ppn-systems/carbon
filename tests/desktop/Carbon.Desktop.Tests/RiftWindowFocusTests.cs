@@ -4,7 +4,7 @@ using System;
 using System.Linq;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.Parties;
+using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Composition;

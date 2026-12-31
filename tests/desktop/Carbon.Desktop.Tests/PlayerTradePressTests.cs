@@ -9,7 +9,7 @@ using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.PlayerTrade;
+using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Hud.Elements.Notices;
 using Carbon.Desktop.Hud.Invitations;
 using Carbon.Desktop.Hud.PlayerTrade;

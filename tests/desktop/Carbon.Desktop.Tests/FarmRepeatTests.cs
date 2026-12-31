@@ -6,7 +6,7 @@ using System.Numerics;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Farming.S2C;
-using Carbon.Desktop.Abstractions.World.Farming;
+using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Economy;

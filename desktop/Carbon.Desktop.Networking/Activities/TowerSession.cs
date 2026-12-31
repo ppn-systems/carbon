@@ -8,7 +8,7 @@ using Carbon.Contracts.Adventures.Towers.C2S;
 using Carbon.Contracts.Adventures.Towers.S2C;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Towers;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Core.Transport;

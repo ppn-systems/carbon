@@ -8,7 +8,7 @@ using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.Parties;
 using Carbon.Contracts.Social.Parties.C2S;
 using Carbon.Contracts.Social.Parties.S2C;
-using Carbon.Desktop.Abstractions.World.Parties;
+using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Core.Transport;
 using Nalix.Codec.Pooling;

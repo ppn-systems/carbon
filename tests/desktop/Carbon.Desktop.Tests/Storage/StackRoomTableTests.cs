@@ -9,7 +9,7 @@ using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Storage;
+using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Hud.Windows.Stations;

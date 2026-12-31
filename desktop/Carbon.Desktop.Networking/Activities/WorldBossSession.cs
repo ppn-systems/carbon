@@ -5,7 +5,7 @@ using System.Numerics;
 using System.Threading;
 using Carbon.Contracts.Adventures.WorldBosses;
 using Carbon.Contracts.Adventures.WorldBosses.S2C;
-using Carbon.Desktop.Abstractions.World.Bosses;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Networking.Core;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;

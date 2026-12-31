@@ -6,7 +6,7 @@ using System.Numerics;
 using Carbon.Contracts.Social.Parties;
 using Carbon.Contracts.Social.Parties.S2C;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.Parties;
+using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Trade;

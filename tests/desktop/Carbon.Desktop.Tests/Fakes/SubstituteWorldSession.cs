@@ -27,9 +27,9 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
     public global::System.Collections.Generic.List<(ulong Keeper, ushort Item, ushort Quantity)> SeasonExchanges { get; } = [];
 
     /// <summary>Gets or sets the season shown.</summary>
-    public global::Carbon.Desktop.Abstractions.World.Seasons.SeasonView Season { get; set; }
+    public global::Carbon.Desktop.Abstractions.World.Activities.SeasonView Season { get; set; }
 
-    global::Carbon.Desktop.Abstractions.World.Seasons.ISeasonSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.Season => new RecordingSeason(this);
+    global::Carbon.Desktop.Abstractions.World.Activities.ISeasonSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.Season => new RecordingSeason(this);
 
     /// <summary>Gets or sets the world the hero is in: the member has a default body, so the substitute cannot serve it.</summary>
     public string WorldId { get; set; } = "skyhaven";
@@ -37,9 +37,9 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
     string global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.WorldId => this.WorldId;
 
     /// <summary>Gets or sets the hunt shown, for the same reason.</summary>
-    public global::Carbon.Desktop.Abstractions.World.Treasure.TreasureView Treasure { get; set; }
+    public global::Carbon.Desktop.Abstractions.World.Activities.TreasureView Treasure { get; set; }
 
-    global::Carbon.Desktop.Abstractions.World.Treasure.ITreasureSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.Treasure => new RecordingHunt(this);
+    global::Carbon.Desktop.Abstractions.World.Activities.ITreasureSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.Treasure => new RecordingHunt(this);
 
     /// <summary>Gets the digs asked for.</summary>
     public int Digs { get; private set; }
@@ -47,37 +47,37 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
     /// <summary>Gets the hunts given up.</summary>
     public int GivenUp { get; private set; }
 
-    global::Carbon.Desktop.Abstractions.World.Fishing.IFishingSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.Fishing => this.Inner.Fishing;
+    global::Carbon.Desktop.Abstractions.World.Activities.IFishingSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.Fishing => this.Inner.Fishing;
 
-    global::Carbon.Desktop.Abstractions.World.Farming.IFarmingSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.Farming => this.Inner.Farming;
+    global::Carbon.Desktop.Abstractions.World.Exploration.IFarmingSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.Farming => this.Inner.Farming;
 
-    global::Carbon.Desktop.Abstractions.World.Defence.IDefenceSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.Defence => this.Inner.Defence;
+    global::Carbon.Desktop.Abstractions.World.Combat.IDefenceSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.Defence => this.Inner.Defence;
 
-    global::Carbon.Desktop.Abstractions.World.Lightning.ILightningSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.Lightning => this.Inner.Lightning;
+    global::Carbon.Desktop.Abstractions.World.Exploration.ILightningSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.Lightning => this.Inner.Lightning;
 
-    global::Carbon.Desktop.Abstractions.World.Bosses.IWorldBossSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.WorldBoss => this.Inner.WorldBoss;
+    global::Carbon.Desktop.Abstractions.World.Activities.Runs.IWorldBossSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldTerrainView.WorldBoss => this.Inner.WorldBoss;
 
-    global::Carbon.Desktop.Abstractions.World.Quests.IQuestSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.Quests => new RecordingQuests(this);
+    global::Carbon.Desktop.Abstractions.World.Activities.Runs.IQuestSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.Quests => new RecordingQuests(this);
 
-    global::Carbon.Desktop.Abstractions.World.Pets.IPetSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.Pets => this.Inner.Pets;
+    global::Carbon.Desktop.Abstractions.World.Activities.IPetSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.Pets => this.Inner.Pets;
 
-    global::Carbon.Desktop.Abstractions.World.Codex.ICodexSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.Codex => this.Inner.Codex;
+    global::Carbon.Desktop.Abstractions.World.Activities.ICodexSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.Codex => this.Inner.Codex;
 
-    global::Carbon.Desktop.Abstractions.World.Bounties.IBountySession global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.Bounties => this.Inner.Bounties;
+    global::Carbon.Desktop.Abstractions.World.Activities.Runs.IBountySession global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.Bounties => this.Inner.Bounties;
 
-    global::Carbon.Desktop.Abstractions.World.Achievements.IAchievementSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.Achievements => this.Inner.Achievements;
+    global::Carbon.Desktop.Abstractions.World.Activities.IAchievementSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel.Achievements => this.Inner.Achievements;
 
     global::Carbon.Desktop.Abstractions.World.Ports.IDeathSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.Death => this.Inner.Death;
 
-    global::Carbon.Desktop.Abstractions.World.Crafting.IForgeSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldEconomyView.Forge => this.Inner.Forge;
+    global::Carbon.Desktop.Abstractions.World.Economy.IForgeSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldEconomyView.Forge => this.Inner.Forge;
 
-    global::Carbon.Desktop.Abstractions.World.Crafting.ILuckyWheelSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldEconomyView.LuckyWheel => this.Inner.LuckyWheel;
+    global::Carbon.Desktop.Abstractions.World.Economy.ILuckyWheelSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldEconomyView.LuckyWheel => this.Inner.LuckyWheel;
 
-    global::Carbon.Desktop.Abstractions.World.Rifts.IRiftSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldEconomyView.Rift => this.Inner.Rift;
+    global::Carbon.Desktop.Abstractions.World.Activities.Runs.IRiftSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldEconomyView.Rift => this.Inner.Rift;
 
-    global::Carbon.Desktop.Abstractions.World.Towers.ITowerSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldEconomyView.Tower => this.Inner.Tower;
+    global::Carbon.Desktop.Abstractions.World.Activities.Runs.ITowerSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldEconomyView.Tower => this.Inner.Tower;
 
-    global::Carbon.Desktop.Abstractions.World.Travel.ITravelSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldEconomyView.Travel => this.Inner.Travel;
+    global::Carbon.Desktop.Abstractions.World.Exploration.ITravelSession global::Carbon.Desktop.Abstractions.World.Ports.IWorldEconomyView.Travel => this.Inner.Travel;
 
     public void HoldWorld(bool held) => this.Inner.HoldWorld(held);
 
@@ -241,31 +241,31 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
     global::Carbon.Progression.Actors.NpcCapabilities global::Carbon.Desktop.Abstractions.World.Ports.INpcCapabilityLookup.GetNpcCapabilities(global::System.UInt16 archetypeId) => this.Inner.GetNpcCapabilities(archetypeId);
 
-    global::Carbon.Desktop.Abstractions.World.Repair.IRepairSession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Repair => this.Inner.Repair;
+    global::Carbon.Desktop.Abstractions.World.Economy.IRepairSession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Repair => this.Inner.Repair;
 
     global::Carbon.Desktop.Abstractions.World.Ports.IBagRequests global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Bag => this.Inner.Bag;
 
     global::Carbon.Desktop.Abstractions.World.Ports.IBuildingRequests global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Building => this;
-    global::Carbon.Desktop.Abstractions.World.Smelting.IFurnaceSession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Smelting => this.Inner.Smelting;
+    global::Carbon.Desktop.Abstractions.World.Economy.IFurnaceSession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Smelting => this.Inner.Smelting;
     global::Carbon.Desktop.Abstractions.Auction.IAuctionSession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Auction => this.Inner.Auction;
     global::Carbon.Desktop.Abstractions.Mail.IMailSession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Mail => this.Inner.Mail;
-    global::Carbon.Desktop.Abstractions.World.Storage.IChestSession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Storage => this.Inner.Storage;
+    global::Carbon.Desktop.Abstractions.World.Economy.IChestSession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Storage => this.Inner.Storage;
     global::Carbon.Desktop.Abstractions.Configuration.Synced.SyncedMonsterCatalog global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.Monsters => this.Inner.Monsters;
-    global::Carbon.Desktop.Abstractions.World.Duels.IDuelSession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Duels => this.Inner.Duels;
-    global::Carbon.Desktop.Abstractions.World.GuildWars.IGuildWarSession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.GuildWars => this.Inner.GuildWars;
+    global::Carbon.Desktop.Abstractions.World.Social.IDuelSession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Duels => this.Inner.Duels;
+    global::Carbon.Desktop.Abstractions.World.Social.IGuildWarSession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.GuildWars => this.Inner.GuildWars;
 
-    global::Carbon.Desktop.Abstractions.World.Parties.IPartySession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Parties => this.Inner.Parties;
+    global::Carbon.Desktop.Abstractions.World.Social.IPartySession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Parties => this.Inner.Parties;
 
     // Default interface members, forwarded so a test can set them.
 
-    global::Carbon.Desktop.Abstractions.World.PlayerTrade.IPlayerTradeSession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.PlayerTrade => this.Inner.PlayerTrade;
+    global::Carbon.Desktop.Abstractions.World.Economy.IPlayerTradeSession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.PlayerTrade => this.Inner.PlayerTrade;
 
     global::Carbon.Desktop.Abstractions.Chat.IChatSession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Chat => this.Inner.Chat;
 
     // A real, disconnected social session: a substitute would return a null snapshot (sealed record).
     global::Carbon.Desktop.Abstractions.Social.ISocialSession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Social => this.Social;
 
-    global::Carbon.Desktop.Abstractions.World.Trading.ITraderSession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Trading => this.Inner.Trading;
+    global::Carbon.Desktop.Abstractions.World.Economy.Trading.ITraderSession global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Trading => this.Inner.Trading;
 
     void global::Carbon.Desktop.Abstractions.World.Ports.IGameplayController.Update(global::System.Double dt, global::System.Numerics.Vector2 moveDir, global::System.Boolean sprint, global::System.Boolean jump) => this.Inner.Update(dt, moveDir, sprint, jump);
 
@@ -319,22 +319,22 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
     global::System.Threading.Tasks.ValueTask global::System.IAsyncDisposable.DisposeAsync() => this.Inner.DisposeAsync();
 
-    private sealed class RecordingHunt(SubstituteWorldSession owner) : global::Carbon.Desktop.Abstractions.World.Treasure.ITreasureSession
+    private sealed class RecordingHunt(SubstituteWorldSession owner) : global::Carbon.Desktop.Abstractions.World.Activities.ITreasureSession
     {
-        public global::Carbon.Desktop.Abstractions.World.Treasure.TreasureView View => owner.Treasure;
+        public global::Carbon.Desktop.Abstractions.World.Activities.TreasureView View => owner.Treasure;
 
         public bool TryDig() => ++owner.Digs > 0;
 
         public bool TryGiveUp() => ++owner.GivenUp > 0;
     }
 
-    private sealed class RecordingSeason(SubstituteWorldSession owner) : global::Carbon.Desktop.Abstractions.World.Seasons.ISeasonSession
+    private sealed class RecordingSeason(SubstituteWorldSession owner) : global::Carbon.Desktop.Abstractions.World.Activities.ISeasonSession
     {
-        public global::Carbon.Desktop.Abstractions.World.Seasons.SeasonView View => owner.Season;
+        public global::Carbon.Desktop.Abstractions.World.Activities.SeasonView View => owner.Season;
 
         public global::Carbon.Economy.Seasons.FestivalCatalog Festivals => global::Carbon.Economy.Seasons.FestivalCatalog.Embedded;
 
-        public int CopyFireworks(global::System.Span<global::Carbon.Desktop.Abstractions.World.Seasons.FireworkView> destination) => 0;
+        public int CopyFireworks(global::System.Span<global::Carbon.Desktop.Abstractions.World.Activities.FireworkView> destination) => 0;
 
         public bool TryExchange(ulong keeperNetworkId, ushort itemId, ushort quantity)
         {
@@ -343,15 +343,15 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
         }
     }
 
-    private sealed class RecordingQuests(SubstituteWorldSession owner) : global::Carbon.Desktop.Abstractions.World.Quests.IQuestSession
+    private sealed class RecordingQuests(SubstituteWorldSession owner) : global::Carbon.Desktop.Abstractions.World.Activities.Runs.IQuestSession
     {
-        public global::Carbon.Desktop.Abstractions.World.Quests.QuestView View => owner.Inner.Quests.View;
+        public global::Carbon.Desktop.Abstractions.World.Activities.Runs.QuestView View => owner.Inner.Quests.View;
 
         public global::Carbon.Progression.Quests.QuestCatalog Catalog => owner.Inner.Quests.Catalog;
 
         public bool IsGoalNpc(ushort archetypeId) => owner.TalkGoals.Contains(archetypeId) || owner.Inner.Quests.IsGoalNpc(archetypeId);
 
-        public bool TryGetMarker(out global::Carbon.Desktop.Abstractions.World.Quests.QuestMarker marker) => owner.Inner.Quests.TryGetMarker(out marker);
+        public bool TryGetMarker(out global::Carbon.Desktop.Abstractions.World.Activities.Runs.QuestMarker marker) => owner.Inner.Quests.TryGetMarker(out marker);
 
         public bool TryAccept() => owner.Inner.Quests.TryAccept();
 

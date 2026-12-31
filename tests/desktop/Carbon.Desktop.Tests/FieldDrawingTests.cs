@@ -9,7 +9,7 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Farming;
 using Carbon.Contracts.Maps.Farming.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Abstractions.World.Farming;
+using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Farming;

@@ -7,7 +7,7 @@ using Carbon.Contracts.Adventures.Defence.S2C;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Localization.Text;
-using Carbon.Desktop.Abstractions.World.Defence;
+using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Networking.Core;
 using Nalix.SDK.Transport;

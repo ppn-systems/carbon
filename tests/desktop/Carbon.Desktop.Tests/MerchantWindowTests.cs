@@ -8,7 +8,7 @@ using System.Runtime.CompilerServices;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Traders;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Abstractions.World.Economy.Trading;
 using Carbon.Desktop.Hud.Trade;
 using Carbon.Desktop.Networking.Core.Transport;
 using Carbon.Desktop.Networking.Economy;

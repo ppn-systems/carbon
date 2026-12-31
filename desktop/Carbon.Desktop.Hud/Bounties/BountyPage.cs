@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Contracts.Adventures.Bounties;
-using Carbon.Desktop.Abstractions.World.Bounties;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
 
 namespace Carbon.Desktop.Hud.Bounties;
 

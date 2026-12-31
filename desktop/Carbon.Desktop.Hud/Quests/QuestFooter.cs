@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Quests;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Quests.Presentation;
 using Carbon.Desktop.Ui.Controls;

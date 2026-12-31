@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Bosses;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Audio.Tracking;
 

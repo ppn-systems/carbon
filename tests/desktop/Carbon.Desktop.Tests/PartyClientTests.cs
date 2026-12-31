@@ -5,7 +5,7 @@ using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Parties;
 using Carbon.Contracts.Social.Parties.S2C;
 using Carbon.Desktop.Abstractions.Chat;
-using Carbon.Desktop.Abstractions.World.Parties;
+using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Elements.Bars;

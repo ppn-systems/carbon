@@ -1,8 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World.Farming;
-using Carbon.Desktop.Abstractions.World.Interaction;
+using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 

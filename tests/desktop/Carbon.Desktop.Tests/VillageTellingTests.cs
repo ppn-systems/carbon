@@ -6,7 +6,7 @@ using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Quests;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Chat.Messages;
 using Carbon.Desktop.Hud.Common.Labels;

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.World.Crafting;
+using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Hud.Crafting.Forge;
 
 namespace Carbon.Desktop.Hud.Crafting.Drilling;

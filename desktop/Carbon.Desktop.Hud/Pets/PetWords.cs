@@ -3,7 +3,7 @@
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Localization.Text;
-using Carbon.Desktop.Abstractions.World.Pets;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Chat.Input;
 using Carbon.Desktop.Ui.Skin;

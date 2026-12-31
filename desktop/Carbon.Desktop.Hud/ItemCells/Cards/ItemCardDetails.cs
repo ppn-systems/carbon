@@ -4,7 +4,7 @@ using System;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Sources;
+using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Hud.Common.Labels;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Items.Catalog;

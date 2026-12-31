@@ -3,7 +3,7 @@
 using System;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Adventures.Fishing.S2C;
-using Carbon.Desktop.Abstractions.World.Fishing;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Simulation.Fishing;
 
 namespace Carbon.Desktop.Networking.Player.Activities;

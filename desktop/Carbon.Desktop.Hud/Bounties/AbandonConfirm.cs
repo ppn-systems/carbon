@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.World.Bounties;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
 
 namespace Carbon.Desktop.Hud.Bounties;
 

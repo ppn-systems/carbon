@@ -11,7 +11,7 @@ using Carbon.Contracts.Items.Mail;
 using Carbon.Contracts.Items.Mail.S2C;
 using Carbon.Contracts.Items.Storage.S2C;
 using Carbon.Contracts.Social.GuildVault.S2C;
-using Carbon.Desktop.Abstractions.World.PlayerTrade;
+using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Networking.Economy;
 using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Tests.Fakes;

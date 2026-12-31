@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Entities.Pets;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Pets;
+using Carbon.Desktop.Abstractions.World.Activities;
 
 namespace Carbon.Desktop.Networking.Core.Companions;
 

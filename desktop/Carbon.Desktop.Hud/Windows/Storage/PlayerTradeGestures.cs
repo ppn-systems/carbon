@@ -3,7 +3,7 @@
 using System;
 using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.PlayerTrade;
+using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.PlayerTrade;

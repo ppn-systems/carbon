@@ -3,12 +3,10 @@
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Common.Worlds;
-using Carbon.Desktop.Abstractions.World.Bosses;
-using Carbon.Desktop.Abstractions.World.Defence;
-using Carbon.Desktop.Abstractions.World.Farming;
-using Carbon.Desktop.Abstractions.World.Fishing;
-using Carbon.Desktop.Abstractions.World.Lightning;
-using Carbon.Desktop.Abstractions.World.Treasure;
+using Carbon.Desktop.Abstractions.World.Activities;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
+using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;

@@ -17,19 +17,19 @@ public interface IWorldEconomyView
     long LocalPlayerDiamonds { get; }
 
     /// <summary>Gets work on items at the anvil.</summary>
-    Crafting.IForgeSession Forge { get; }
+    Economy.IForgeSession Forge { get; }
 
     /// <summary>Gets the lucky wheel.</summary>
-    Crafting.ILuckyWheelSession LuckyWheel { get; }
+    Economy.ILuckyWheelSession LuckyWheel { get; }
 
     /// <summary>Gets the party rift.</summary>
-    Rifts.IRiftSession Rift { get; }
+    Activities.Runs.IRiftSession Rift { get; }
 
     /// <summary>Gets the challenge tower.</summary>
-    Towers.ITowerSession Tower { get; }
+    Activities.Runs.ITowerSession Tower { get; }
 
     /// <summary>Gets waystones and shrines.</summary>
-    Travel.ITravelSession Travel { get; }
+    Exploration.ITravelSession Travel { get; }
 
     /// <summary>
     /// Returns <see langword="true"/> when a Blacksmith NPC is within <paramref name="maxDistance"/> or an intact

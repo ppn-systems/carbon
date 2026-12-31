@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Seasons;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Hud.Festivals;
 using FluentAssertions;
 using Xunit;

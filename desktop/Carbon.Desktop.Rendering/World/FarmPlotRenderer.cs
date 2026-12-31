@@ -3,7 +3,7 @@
 using System;
 using System.Diagnostics;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World.Farming;
+using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Common.LightingAndWeather;

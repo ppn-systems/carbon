@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Adventures.Fishing.S2C;
 using Carbon.Contracts.Common;
-using Carbon.Desktop.Abstractions.World.Fishing;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Networking.Player.Activities;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;

@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Fishing;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Overlays.Nameplates;

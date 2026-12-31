@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Abstractions.World.Economy.Trading;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Trade;

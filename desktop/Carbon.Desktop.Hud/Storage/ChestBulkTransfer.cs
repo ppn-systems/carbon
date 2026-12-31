@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Desktop.Abstractions.World.Storage;
+using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;
 

@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using System.Threading;
 using Carbon.Contracts.Maps.Environment.S2C;
-using Carbon.Desktop.Abstractions.World.Lightning;
+using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Networking.Core;
 using Nalix.SDK.Transport;

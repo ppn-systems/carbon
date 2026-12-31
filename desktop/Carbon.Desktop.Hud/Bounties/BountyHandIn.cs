@@ -2,7 +2,7 @@
 
 using System.Collections.Generic;
 using Carbon.Contracts.Adventures.Bounties;
-using Carbon.Desktop.Abstractions.World.Bounties;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Hud.ItemCells;
 
 namespace Carbon.Desktop.Hud.Bounties;

@@ -3,7 +3,7 @@
 using System;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Localization.Text;
-using Carbon.Desktop.Abstractions.World.Quests;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Maps.Biomes;
 
 namespace Carbon.Desktop.Hud.Quests.Presentation;

@@ -3,11 +3,8 @@
 using Carbon.Configuration.Modding.Assets;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.Achievements;
-using Carbon.Desktop.Abstractions.World.Bounties;
-using Carbon.Desktop.Abstractions.World.Codex;
-using Carbon.Desktop.Abstractions.World.Pets;
-using Carbon.Desktop.Abstractions.World.Quests;
+using Carbon.Desktop.Abstractions.World.Activities;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
 
 namespace Carbon.Desktop.Abstractions.World.Ports;
 
@@ -38,7 +35,7 @@ public interface IWorldReadModel :
     string GetGuildTag(string playerName);
 
     /// <summary>Gets the season feature.</summary>
-    Seasons.ISeasonSession Season { get; }
+    Activities.ISeasonSession Season { get; }
 
     /// <summary>Gets the quest feature.</summary>
     IQuestSession Quests { get; }

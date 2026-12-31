@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Contracts.Entities.Duels;
-using Carbon.Desktop.Abstractions.World.Duels;
+using Carbon.Desktop.Abstractions.World.Social;
 
 namespace Carbon.Desktop.Hud.Duels;
 

@@ -11,7 +11,7 @@ using Carbon.Contracts.Adventures.Achievements.S2C;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Contracts.Social.Notices.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Abstractions.World.Achievements;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Core.Transport;
 using Carbon.Progression.Achievements;

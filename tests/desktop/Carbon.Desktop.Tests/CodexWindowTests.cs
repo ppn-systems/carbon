@@ -9,7 +9,7 @@ using Carbon.Contracts.Adventures.Codex.S2C;
 using Carbon.Creatures.Definitions;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Sources;
+using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Codex.Bestiary;
 using Carbon.Desktop.Hud.Codex.Compendium;

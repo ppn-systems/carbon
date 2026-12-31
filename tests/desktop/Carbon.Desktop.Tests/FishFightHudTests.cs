@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Fishing;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Gameplay.Input.HudPresses;
 using Carbon.Desktop.Gameplay.Input.WorldPresses;

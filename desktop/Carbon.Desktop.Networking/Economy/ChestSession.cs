@@ -8,7 +8,7 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Storage;
 using Carbon.Contracts.Items.Storage.C2S;
 using Carbon.Contracts.Items.Storage.S2C;
-using Carbon.Desktop.Abstractions.World.Storage;
+using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Core.Transport;
 using Carbon.Items.Containers;

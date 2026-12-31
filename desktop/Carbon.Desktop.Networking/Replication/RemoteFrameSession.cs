@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Pets;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Core.Companions;
 using Carbon.Desktop.Networking.Core.Entities;

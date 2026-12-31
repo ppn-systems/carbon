@@ -9,7 +9,7 @@ using Carbon.Contracts.Adventures.Bounties.S2C;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Contracts.Social.Notices.S2C;
-using Carbon.Desktop.Abstractions.World.Bounties;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Core.Transport;
 using Nalix.Abstractions.Networking.Packets;

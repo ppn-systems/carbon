@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Maps.Chunks.C2S;
 using Carbon.Contracts.Maps.Chunks.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Abstractions.World.Farming;
+using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Networking.Connection;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Core.Transport;

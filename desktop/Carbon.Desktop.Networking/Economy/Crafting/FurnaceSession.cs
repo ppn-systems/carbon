@@ -7,7 +7,7 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Items.Smelting;
 using Carbon.Contracts.Items.Smelting.C2S;
 using Carbon.Contracts.Items.Smelting.S2C;
-using Carbon.Desktop.Abstractions.World.Smelting;
+using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Core.Transport;
 using Carbon.Maps.Data;

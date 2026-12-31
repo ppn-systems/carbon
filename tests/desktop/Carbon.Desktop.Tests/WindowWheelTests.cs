@@ -12,7 +12,7 @@ using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
-using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Abstractions.World.Economy.Trading;
 using Carbon.Desktop.Gameplay.Input.WorldPresses;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Common;

@@ -8,7 +8,7 @@ using System.Numerics;
 using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Items.Exchange;
 using Carbon.Contracts.Items.Exchange.S2C;
-using Carbon.Desktop.Abstractions.World.PlayerTrade;
+using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.PlayerTrade;

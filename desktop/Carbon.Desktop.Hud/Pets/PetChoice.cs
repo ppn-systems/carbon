@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.World.Pets;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Rift;

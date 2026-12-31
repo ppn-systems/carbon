@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.World.Travel;
+using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Hud.Travel;
 using Carbon.Graphics.Batching.Sprites;
 

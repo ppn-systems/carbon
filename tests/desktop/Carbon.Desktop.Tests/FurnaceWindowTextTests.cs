@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.World.Smelting;
+using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Hud.Smelting;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;

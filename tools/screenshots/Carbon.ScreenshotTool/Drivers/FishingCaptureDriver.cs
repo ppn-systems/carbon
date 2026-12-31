@@ -6,7 +6,7 @@ using System.Numerics;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.Fishing;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Rendering.World.Fishing;

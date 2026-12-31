@@ -9,7 +9,7 @@ using Carbon.Contracts.Adventures.Treasure.C2S;
 using Carbon.Contracts.Adventures.Treasure.S2C;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.World.Treasure;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Core.Transport;
 using Nalix.Abstractions.Networking.Packets;

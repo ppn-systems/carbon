@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Bounties;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;

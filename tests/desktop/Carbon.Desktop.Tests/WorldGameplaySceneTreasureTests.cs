@@ -2,7 +2,7 @@
 
 using System.Numerics;
 using Carbon.Contracts.Adventures.Treasure;
-using Carbon.Desktop.Abstractions.World.Treasure;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Treasure;
 using Carbon.Graphics.Batching.Common;

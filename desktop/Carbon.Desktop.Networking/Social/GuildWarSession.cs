@@ -6,7 +6,7 @@ using Carbon.Combat.War;
 using Carbon.Contracts.Social.GuildWars;
 using Carbon.Contracts.Social.GuildWars.C2S;
 using Carbon.Contracts.Social.GuildWars.S2C;
-using Carbon.Desktop.Abstractions.World.GuildWars;
+using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Core.Transport;
 using Nalix.SDK.Transport;

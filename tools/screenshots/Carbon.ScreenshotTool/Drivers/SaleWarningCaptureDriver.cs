@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.Trading;
+using Carbon.Desktop.Abstractions.World.Economy.Trading;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Items.Containers;
 

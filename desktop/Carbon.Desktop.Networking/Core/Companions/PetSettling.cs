@@ -5,7 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World;
-using Carbon.Desktop.Abstractions.World.Pets;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Networking.Core.Entities;
 using Carbon.Maps.Streaming;
 

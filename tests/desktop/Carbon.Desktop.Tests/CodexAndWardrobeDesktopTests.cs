@@ -7,7 +7,7 @@ using System.Numerics;
 using Carbon.Configuration.Catalog;
 using Carbon.Desktop.Abstractions.Configuration.Input;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Abstractions.World.Codex;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Codex.Compendium;
 using Carbon.Items.Catalog;

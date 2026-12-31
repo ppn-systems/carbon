@@ -3,7 +3,7 @@
 using System;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Items.Forge.C2S;
-using Carbon.Desktop.Abstractions.World.Crafting;
+using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Core.Transport;
