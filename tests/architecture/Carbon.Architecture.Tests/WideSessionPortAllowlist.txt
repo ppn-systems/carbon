@@ -153,11 +153,6 @@ desktop/Carbon.Desktop/Gameplay/Audio/HeroLook.cs
 desktop/Carbon.Desktop/Gameplay/Audio/PasserLook.cs
 desktop/Carbon.Desktop/Gameplay/Automation/ForgeDrillAutomation.cs
 desktop/Carbon.Desktop/Gameplay/Automation/ForgeSeriesAutomation.cs
-desktop/Carbon.Desktop/Gameplay/Automation/FurnaceAutomation.cs
-desktop/Carbon.Desktop/Gameplay/Automation/MailAutomation.cs
-desktop/Carbon.Desktop/Gameplay/Automation/RepairAutomation.cs
-desktop/Carbon.Desktop/Gameplay/Automation/SceneAutomation.cs
-desktop/Carbon.Desktop/Gameplay/Automation/TradeAutomation.cs
 desktop/Carbon.Desktop/Gameplay/Duels/ArenaGroundFeed.cs
 desktop/Carbon.Desktop/Gameplay/Duels/DuelCaptureAutomation.cs
 desktop/Carbon.Desktop/Gameplay/Duels/DuelInteraction.cs

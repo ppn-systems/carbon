@@ -6,7 +6,7 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Mail;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Inventory.Bags;
 using Carbon.Desktop.Hud.Social.Mail;
@@ -17,10 +17,12 @@ using Carbon.Items.Containers;
 namespace Carbon.Desktop.Gameplay.Automation;
 
 /// <summary>The screenshot tool's <c>CARBON_MAIL</c> modes: real requests only.</summary>
-/// <param name="session">World session.</param>
+/// <param name="terrain">Who stands near, and whether the hero is in the world.</param>
+/// <param name="inventory">The bag a letter is filled from.</param>
+/// <param name="mail">The mail.</param>
 /// <param name="window">The mail window.</param>
 /// <param name="options">What the client does by itself.</param>
-internal sealed class MailAutomation(IWorldSession session, MailWindow window, AutomationOptions options)
+internal sealed class MailAutomation(IWorldTerrainView terrain, IWorldInventoryView inventory, IMailSession mail, MailWindow window, AutomationOptions options)
 {
     private bool _autoDone;
     private int _autoNextFrame = 60;
@@ -46,12 +48,12 @@ internal sealed class MailAutomation(IWorldSession session, MailWindow window, A
     public void Automate(int frame)
     {
         string? mode = options.MailAuto;
-        if (mode is null || !session.IsReady)
+        if (mode is null || !terrain.IsReady)
         {
             return;
         }
 
-        MailContents? active = session.Mail.Active;
+        MailContents? active = mail.Active;
         if (_autoDone)
         {
             _autoSettled = IsSceneShown(mode, active, window.View) ? _autoSettled + 1 : 0;
@@ -70,15 +72,15 @@ internal sealed class MailAutomation(IWorldSession session, MailWindow window, A
         }
 
         // The inbox modes wait for the letter before they open the window.
-        if (mode is "inbox" or "claim" && session.Mail.Unread == 0 && active is null)
+        if (mode is "inbox" or "claim" && mail.Unread == 0 && active is null)
         {
-            _ = session.Mail.TryPoll();
+            _ = mail.TryPoll();
             return;
         }
 
         if (active is null)
         {
-            _ = session.Mail.TryOpen();
+            _ = mail.TryOpen();
             return;
         }
 
@@ -86,7 +88,7 @@ internal sealed class MailAutomation(IWorldSession session, MailWindow window, A
         {
             case "send":
                 this.Fill(name);
-                _ = session.Mail.TrySend(LetterDraft.Of(window.View, session));
+                _ = mail.TrySend(LetterDraft.Of(window.View, inventory));
                 _autoDone = true;
                 break;
             case "write":
@@ -97,7 +99,7 @@ internal sealed class MailAutomation(IWorldSession session, MailWindow window, A
                 break;
             case "inbox" or "claim" when active.Letters.Count > 0:
                 window.View.Selected = active.Letters[0].Id;
-                _ = mode == "claim" ? session.Mail.TryClaim(window.View.Selected) : session.Mail.TryRead(window.View.Selected);
+                _ = mode == "claim" ? mail.TryClaim(window.View.Selected) : mail.TryRead(window.View.Selected);
                 _autoDone = true;
                 break;
             default:
@@ -116,7 +118,7 @@ internal sealed class MailAutomation(IWorldSession session, MailWindow window, A
         Type(window.View.Gold, "500");
         for (int i = 0, attached = 0; i < PlayerInventoryLayout.BagLimit && attached < 2; i++)
         {
-            ItemSlot item = BagSlots.Read(session, i);
+            ItemSlot item = BagSlots.Read(inventory, i);
             if (!item.IsEmpty)
             {
                 window.View.Toggle(i, in item);
@@ -141,8 +143,8 @@ internal sealed class MailAutomation(IWorldSession session, MailWindow window, A
     {
         name = string.Empty;
         float best = float.MaxValue;
-        Vector2 me = session.LocalPlayerInterpolatedPosition;
-        IReadOnlyList<RemoteEntityView> remotes = session.RemoteEntities;
+        Vector2 me = terrain.LocalPlayerInterpolatedPosition;
+        IReadOnlyList<RemoteEntityView> remotes = terrain.RemoteEntities;
         for (int i = 0; i < remotes.Count; i++)
         {
             float d = Vector2.DistanceSquared(me, remotes[i].Position);

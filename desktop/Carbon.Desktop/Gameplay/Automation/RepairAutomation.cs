@@ -4,16 +4,17 @@ using System;
 using System.Globalization;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Windows.Stations;
 
 namespace Carbon.Desktop.Gameplay.Automation;
 
 /// <summary>The screenshot tool's <c>CARBON_OPEN_REPAIR</c> and <c>CARBON_REPAIR_PREVIEW</c>.</summary>
-/// <param name="session">World session.</param>
+/// <param name="inventory">What the hero wears and carries.</param>
+/// <param name="economy">What the hero owns.</param>
 /// <param name="window">The repair window.</param>
 /// <param name="options">What the client does by itself.</param>
-internal sealed class RepairAutomation(IWorldSession session, RepairWindow window, AutomationOptions options)
+internal sealed class RepairAutomation(IWorldInventoryView inventory, IWorldEconomyView economy, RepairWindow window, AutomationOptions options)
 {
     // Long enough for the window to have faded in before a screenshot is taken.
     private const int CaptureSettleFrames = 20;
@@ -47,7 +48,7 @@ internal sealed class RepairAutomation(IWorldSession session, RepairWindow windo
         bool success = string.Equals(parts[0], "success", StringComparison.OrdinalIgnoreCase);
         float seconds = 0f;
         bool frozen = parts.Length == 2 && float.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out seconds);
-        _ = window.State.Preview(session, session, success, seconds, frozen);
+        _ = window.State.Preview(inventory, economy, success, seconds, frozen);
         Console.WriteLine($"[RepairPreview] {(success ? "success" : "work")} {(frozen ? $"frozen at {seconds.ToString(CultureInfo.InvariantCulture)} s" : "playing")}");
     }
 }
