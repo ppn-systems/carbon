@@ -23,7 +23,7 @@ public sealed class MotherlodeShareTests
         Span<HarvestDrop> drops = stackalloc HarvestDrop[MotherlodeShare.MaxDrops];
 
         HarvestYield share = MotherlodeShare.Resolve(
-            rules, harvest, MapPropKind.GoldVein, 3, in harvester, TestGameplayKeys.Entropy(1UL).KeyAt(5UL), 5UL, 9UL, drops);
+            rules, harvest, new LodeBreak(MapPropKind.GoldVein, 3, 9UL), in harvester, TestGameplayKeys.Entropy(1UL).KeyAt(5UL), 5UL, drops);
 
         harvest.TryGet(MapPropKind.GoldVein, out PropHarvestRule vein).Should().BeTrue();
         drops[0].Item.ItemId.Should().Be(rules.ItemCatalog.ResolveId(vein.ItemCode));

@@ -58,8 +58,8 @@ internal sealed class PropYieldOnGround
             state.Enchants.Fraction(EnchantEffect.RareFindChancePercent),
             _yieldMultiplier(state));
         Span<HarvestDrop> drops = stackalloc HarvestDrop[PropYield.MaxDrops];
-        HarvestYield yield = PropYield.Resolve(
-            _tables.ItemRules, _tables.PropHarvest, trees, in prop, in harvester, _entropy.KeyAt(tick), tick, drops);
+        HarvestTables harvest = new(_tables.PropHarvest, trees);
+        HarvestYield yield = PropYield.Resolve(_tables.ItemRules, in harvest, in prop, in harvester, _entropy.KeyAt(tick), tick, drops);
 
         Vector2 centre = TileSpace.Middle(prop.TileX, prop.TileY, _tileSize);
         for (int i = 0; i < yield.DropCount; i++)

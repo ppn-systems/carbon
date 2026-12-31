@@ -141,7 +141,7 @@ public sealed class PropYieldTests
     {
         Span<HarvestDrop> drops = stackalloc HarvestDrop[PropYield.MaxDrops];
         BrokenProp prop = new(type, stage, TileX, TileY);
-        HarvestYield yield = PropYield.Resolve(s_rules, s_harvest, s_trees, in prop, in harvester, s_key, tick, drops);
+        HarvestYield yield = PropYield.Resolve(s_rules, new HarvestTables(s_harvest, s_trees), in prop, in harvester, s_key, tick, drops);
         return ([.. drops[..yield.DropCount]], yield.Experience);
     }
 

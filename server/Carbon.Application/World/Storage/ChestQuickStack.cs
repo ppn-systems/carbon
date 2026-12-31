@@ -66,6 +66,7 @@ internal sealed class ChestQuickStack(
             // A double chest is one chest: an item in either half takes the stack into both, an empty half included.
             ChestState primary = chest.Primary?.Clone() ?? new ChestState();
             ChestState? secondary = chest.Pair.IsDouble ? chest.Secondary?.Clone() ?? new ChestState() : null;
+            ChestRow row = new(primary, secondary, chest.Pair.Capacity);
             int movedHere = 0;
             for (int slot = PlayerInventoryLayout.HotbarCount; slot < limit; slot++)
             {
@@ -75,7 +76,7 @@ internal sealed class ChestQuickStack(
                     continue;
                 }
 
-                if (ChestSlotRules.PutFrom(bag, primary, secondary, chest.Pair.Capacity, byte.MaxValue, (ushort)slot, 0, 0, rules) == OpStatus.Ok)
+                if (ChestSlotRules.PutFrom(bag, in row, byte.MaxValue, (ushort)slot, 0, 0, rules) == OpStatus.Ok)
                 {
                     movedHere += stack.Quantity - bag.GetSlot(slot).Quantity;
                 }
