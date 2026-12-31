@@ -8,6 +8,7 @@ using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
+using Carbon.Maps.Landmarks;
 using Carbon.Maps.Networking;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
@@ -24,7 +25,7 @@ public sealed class ConstructionDeltaSyncTests
     public void ChunkDelta_SerializeAndImport_RestoresStructuresSitesAndOwnership()
     {
         ChunkWorld2D source = new(new ProceduralWorldGenerator(1337UL));
-        ConstructionEngine service = ConstructionEngine.ForWorld(source, ConstructionFixtures.Catalog, new BuildPermissionTable());
+        ConstructionEngine service = WorldConstruction.Engine(source, ConstructionFixtures.Catalog, new BuildPermissionTable());
         (int wallX, int wallY, int benchX, int benchY) = FindBuildableSpot(service, source);
         BuildActor actor = new(OwnerId, wallX, wallY, ToolTier: 3);
 
@@ -53,7 +54,7 @@ public sealed class ConstructionDeltaSyncTests
         site.GetDelivered("wood_log").Should().Be(3);
 
         // The restored world keeps enforcing the lifecycle: the remaining 5 planks finish the frame.
-        ConstructionEngine restoredService = ConstructionEngine.ForWorld(restored, ConstructionFixtures.Catalog, new BuildPermissionTable());
+        ConstructionEngine restoredService = WorldConstruction.Engine(restored, ConstructionFixtures.Catalog, new BuildPermissionTable());
         FakeInventory remaining = new FakeInventory().With("wood_log", 10);
         restoredService.Sites.DeliverMaterials(actor, remaining, benchX, benchY).Stage.Should().Be(ConstructionStage.Frame);
         remaining.CountOf("wood_log").Should().Be(7, "the bench costs 6 logs and 3 were delivered before the restart");

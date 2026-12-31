@@ -19,6 +19,7 @@ using Carbon.Items.Containers;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Landmarks;
 using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
@@ -249,7 +250,7 @@ public sealed class ConstructionPhase2BuildTests
 
     private static (int X, int Y) FindValidTile(AuthoritativeWorld world, int originX, int originY, StructureKind type)
     {
-        ConstructionEngine checker = ConstructionEngine.ForWorld(world.Chunks, world.StructureCatalog, new BuildPermissionTable());
+        ConstructionEngine checker = WorldConstruction.Engine(world.Chunks, world.StructureCatalog, new BuildPermissionTable());
         for (int dy = -2; dy <= 2; dy++)
         {
             for (int dx = -2; dx <= 2; dx++)

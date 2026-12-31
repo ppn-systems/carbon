@@ -6,6 +6,7 @@ using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Items.Repair;
 using Carbon.Maps.Building;
+using Carbon.Maps.Streaming;
 using Carbon.Progression.Actors;
 
 namespace Carbon.Economy.Vendor;

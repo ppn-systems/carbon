@@ -102,7 +102,7 @@ public sealed class VillageSignTests
     {
         (ChunkWorld2D world, LandmarkLayout layout, int sx, int sy) = SignedVillage();
         _ = VillageGenerationTests.NewMaterializer(world).Materialize(sx, sy);
-        ConstructionEngine service = ConstructionEngine.ForWorld(world, StructureCatalog.LoadEmbedded(), new BuildPermissionTable());
+        ConstructionEngine service = WorldConstruction.Engine(world, StructureCatalog.LoadEmbedded(), new BuildPermissionTable());
         (int x, int y) = layout.Signs[0];
         BuildActor player = new(12345UL, x, y + 1, ToolTier: 9);
 

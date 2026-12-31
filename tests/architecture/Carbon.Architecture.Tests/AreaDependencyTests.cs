@@ -77,7 +77,7 @@ public sealed class AreaDependencyTests
         ["Carbon.Data"] = Engine("Carbon.Data"),
         ["Carbon.Economy"] = Engine("Carbon.Economy", generated: Serialization),
         ["Carbon.Items"] = Engine("Carbon.Items", generated: Serialization),
-        ["Carbon.Maps"] = Engine("Carbon.Maps", pairs: true),
+        ["Carbon.Maps"] = Engine("Carbon.Maps"),
         ["Carbon.Physics"] = Engine("Carbon.Physics"),
         ["Carbon.Prediction"] = Engine("Carbon.Prediction"),
         ["Carbon.Primitives"] = Engine("Carbon.Primitives"),
@@ -218,14 +218,14 @@ public sealed class AreaDependencyTests
         ])));
     }
 
-    private static AreaRules Engine(string project, bool pairs = false, string? shared = null, string? composition = null, string? generated = null) =>
+    private static AreaRules Engine(string project, string? shared = null, string? composition = null, string? generated = null) =>
         new(
             $"engine/{project}",
             project,
             Nest: null,
             Shared: shared,
             Composition: composition,
-            PairList: pairs ? $"{Lists}AreaPairAllowlist.{project["Carbon.".Length..]}.txt" : null,
+            PairList: null,
             NameTheComposition: new Dictionary<string, string>(StringComparer.Ordinal),
             Generated: generated);
 

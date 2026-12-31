@@ -3,6 +3,7 @@
 using System;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Data;
+using Carbon.Maps.Streaming;
 
 namespace Carbon.Maps.Building;
 

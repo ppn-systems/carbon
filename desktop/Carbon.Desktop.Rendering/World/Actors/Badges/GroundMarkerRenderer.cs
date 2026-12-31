@@ -8,6 +8,7 @@ using Carbon.Desktop.Rendering.Common;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Maps.Building;
+using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World.Actors.Badges;
 

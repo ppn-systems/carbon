@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
+using Carbon.Maps.Streaming;
 
 namespace Carbon.Maps.Building;
 

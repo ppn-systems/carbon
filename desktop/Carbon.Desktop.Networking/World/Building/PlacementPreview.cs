@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Networking.World.Building;
@@ -54,7 +55,7 @@ internal sealed class PlacementPreview
         {
             _world = world;
             _catalog = catalog;
-            _rule = PlacementRule.ForWorld(world, catalog, _permissions, this.IsEntityOnTile);
+            _rule = WorldConstruction.Rule(world, catalog, _permissions, this.IsEntityOnTile);
         }
 
         _remotes = remotes;

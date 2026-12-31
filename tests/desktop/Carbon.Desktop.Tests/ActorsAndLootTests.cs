@@ -22,7 +22,6 @@ using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
 using Carbon.Items.Definitions;
-using Carbon.Maps.Building;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
 using FluentAssertions;

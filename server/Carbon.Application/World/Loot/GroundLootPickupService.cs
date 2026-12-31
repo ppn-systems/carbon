@@ -8,7 +8,7 @@ using Carbon.Application.World.Core.Spatial;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Players.Ports;
 using Carbon.Economy.Loot;
-using Carbon.Maps.Building;
+using Carbon.Maps.Streaming;
 using Carbon.Simulation.World;
 
 namespace Carbon.Application.World.Loot;

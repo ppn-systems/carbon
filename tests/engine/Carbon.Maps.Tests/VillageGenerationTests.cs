@@ -546,7 +546,7 @@ public sealed class VillageGenerationTests
         ChunkWorld2D world = new(gen);
         (int sx, int sy) = VillageMaterializer.SiteOfChunk(Chunk2D.ToChunkCoord(poi.TileX), Chunk2D.ToChunkCoord(poi.TileY));
         _ = NewMaterializer(world).Materialize(sx, sy);
-        ConstructionEngine service = ConstructionEngine.ForWorld(world, StructureCatalog.LoadEmbedded(), new BuildPermissionTable());
+        ConstructionEngine service = WorldConstruction.Engine(world, StructureCatalog.LoadEmbedded(), new BuildPermissionTable());
 
         VillagePlot plot = layout.Plots.ToArray().First(p => p.Role is VillageBuildingRole.House or VillageBuildingRole.Smithy or VillageBuildingRole.Store);
         VillageBuildingTemplate template = plot.Template;

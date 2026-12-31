@@ -7,6 +7,7 @@ using Carbon.Application.World.Players.Steps;
 using Carbon.Contracts.Common;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
+using Carbon.Maps.Streaming;
 
 namespace Carbon.Application.World.Farming.Harvesting;
 

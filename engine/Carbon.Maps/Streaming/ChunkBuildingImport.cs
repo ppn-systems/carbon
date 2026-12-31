@@ -2,12 +2,13 @@
 
 using System;
 using System.Collections.Generic;
+using Carbon.Maps.Building;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Streaming.Changes;
 
-namespace Carbon.Maps.Building;
+namespace Carbon.Maps.Streaming;
 
 /// <summary>
 /// Makes what stands in a chunk what a delta says: the pieces, the marks that keep tiles open to the sky, the sites and

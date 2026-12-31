@@ -3,12 +3,12 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
+using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
-using Carbon.Maps.Streaming;
 using Carbon.Physics.Shapes;
 
-namespace Carbon.Maps.Building;
+namespace Carbon.Maps.Streaming;
 
 /// <summary>
 /// What a hand reaches (ADR-174), asked by the server's checks and the client's predictions alike: what is near enough

@@ -1,3 +1,0 @@
-# ADR-217: the pairs of areas of Carbon.Maps that still name each other. The list only shrinks.
-Building <> Landmarks
-Building <> Streaming

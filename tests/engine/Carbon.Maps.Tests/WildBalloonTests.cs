@@ -164,7 +164,7 @@ public sealed class WildBalloonTests
     {
         (int x, int y) = Sites()[0];
         ChunkWorld2D world = new(new ProceduralWorldGenerator(Seed, structures: TestStructures.Shipped));
-        PlacementRule rule = PlacementRule.ForWorld(world, TestStructures.Shipped, new BuildPermissionTable());
+        PlacementRule rule = WorldConstruction.Rule(world, TestStructures.Shipped, new BuildPermissionTable());
         _ = world.Chunks.GetOrCreate(Chunk2D.ToChunkCoord(x), Chunk2D.ToChunkCoord(y));
         _ = world.Chunks.GetOrCreate(Chunk2D.ToChunkCoord(x + 8), Chunk2D.ToChunkCoord(y));
 

@@ -1,12 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks.Balloons;
 using Carbon.Maps.Landmarks.Outposts;
 using Carbon.Maps.Streaming;
 
-namespace Carbon.Maps.Building.Construction;
+namespace Carbon.Maps.Landmarks;
 
 /// <summary>
 /// <see cref="IConstructionEnvironment"/> backed by a <see cref="ChunkWorld2D"/>. Terrain reads use

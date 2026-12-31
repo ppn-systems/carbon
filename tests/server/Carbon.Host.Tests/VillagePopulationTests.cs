@@ -17,6 +17,7 @@ using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
+using Carbon.Maps.Landmarks;
 using Carbon.Maps.Landmarks.Villages;
 using Carbon.Maps.Settlements;
 using Carbon.Maps.Settlements.Buildings;
@@ -185,7 +186,7 @@ public sealed class VillagePopulationTests
         Harness h = new(withVillages: true);
         PointOfInterest village = FindVillage((ProceduralWorldGenerator)h.Chunks.Generator);
         h.Sites.EnsureBuilt(Chunk2D.ToChunkCoord(village.TileX), Chunk2D.ToChunkCoord(village.TileY));
-        ConstructionEngine service = ConstructionEngine.ForWorld(h.Chunks, StructureCatalog.LoadEmbedded(), new BuildPermissionTable());
+        ConstructionEngine service = WorldConstruction.Engine(h.Chunks, StructureCatalog.LoadEmbedded(), new BuildPermissionTable());
         KeyValuePair<(int X, int Y), StructureTile> wall = h.Chunks.Buildings.PlacedStructures.First(kv => kv.Value.Category == StructureCategory.Wall);
         BuildActor player = new(StructureOwners.ToPlayerOwnerId(77UL), wall.Key.X, wall.Key.Y + 1, ToolTier: 9);
 

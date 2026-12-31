@@ -17,6 +17,7 @@ using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Placement;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Farming;
+using Carbon.Maps.Landmarks;
 using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
@@ -39,7 +40,7 @@ public sealed partial class WorldGameplaySceneInputTests
         AuthoritativeWorld server = CreateServerWorld();
         int tileX = (int)MathF.Floor(server.DefaultSpawnWorldPosition.X / 32f) + 2;
         int tileY = (int)MathF.Floor(server.DefaultSpawnWorldPosition.Y / 32f);
-        ConstructionEngine validator = ConstructionEngine.ForWorld(server.Chunks, server.StructureCatalog, new BuildPermissionTable());
+        ConstructionEngine validator = WorldConstruction.Engine(server.Chunks, server.StructureCatalog, new BuildPermissionTable());
         StructureDefinition[] pieces = [.. catalog.Definitions.Where(d => d.Buildable)];
         pieces.Should().Contain(d => d.Rotatable).And.Contain(d => !d.Rotatable);
 

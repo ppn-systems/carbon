@@ -6,6 +6,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Maps.Building;
+using Carbon.Maps.Streaming;
 using Carbon.Progression.Actors;
 
 namespace Carbon.Desktop.Gameplay.Interaction;
