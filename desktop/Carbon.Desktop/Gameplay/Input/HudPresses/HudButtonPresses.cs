@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Gameplay.Treasure;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Input;
@@ -10,16 +10,18 @@ namespace Carbon.Desktop.Gameplay.Input.HudPresses;
 
 /// <summary>The buttons drawn over the world. A hidden HUD has none, so its click is the world's.</summary>
 internal sealed class HudButtonPresses(
-    IWorldSession session,
+    IWorldTerrainView terrain,
+    IWorldCombatView combat,
+    IWorldEconomyView economy,
     HudOverlayRenderer hud,
     TreasureInteraction treasure,
     SocialButtonPresses social)
 {
     public bool Handle(in DesktopInputFrame input, int width, int height) =>
         hud.State.IsVisible &&
-        ((input.LeftClickPressed && hud.Elements.RiftRun.HandleRiftRunClick(session, session.Rift, input.MouseScreenPosition, width)) ||
-        (input.LeftClickPressed && hud.Elements.NightSleep.HandleClick(session.Pose, input.MouseScreenPosition, width, height)) ||
-        (input.LeftClickPressed && hud.Elements.TowerRun.HandleTowerRunClick(session, session.Tower, input.MouseScreenPosition, width)) ||
+        ((input.LeftClickPressed && hud.Elements.RiftRun.HandleRiftRunClick(terrain, economy.Rift, input.MouseScreenPosition, width)) ||
+        (input.LeftClickPressed && hud.Elements.NightSleep.HandleClick(combat.Pose, input.MouseScreenPosition, width, height)) ||
+        (input.LeftClickPressed && hud.Elements.TowerRun.HandleTowerRunClick(terrain, economy.Tower, input.MouseScreenPosition, width)) ||
         (!hud.State.IsAlone && social.Handle(in input, width, height)) ||
         this.HandleTreasureClick(in input, width, height));
 
@@ -38,9 +40,9 @@ internal sealed class HudButtonPresses(
             ui.ToCanvas(input.MouseScreenPosition),
             ui.CanvasWidth,
             hud.Elements.Column.TreasureTrackerTop(ui.CanvasWidth),
-            session.Treasure.View,
+            terrain.Treasure.View,
             hud.State.FrameTime,
-            session.Treasure.TryDig,
-            session.Treasure.TryGiveUp);
+            terrain.Treasure.TryDig,
+            terrain.Treasure.TryGiveUp);
     }
 }

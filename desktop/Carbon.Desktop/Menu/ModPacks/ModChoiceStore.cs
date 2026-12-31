@@ -5,8 +5,9 @@ using System.Collections.Generic;
 using System.IO;
 using Carbon.Configuration.Modding;
 using Carbon.Configuration.Modding.Assets;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.Connection;
 using Carbon.Desktop.Hud.Settings.Mods;
 using Carbon.Desktop.VectorArt;
 
@@ -16,9 +17,10 @@ namespace Carbon.Desktop.Menu.ModPacks;
 /// Reads the packs of the folder and the server into a <see cref="ModChoice"/> and writes the choice back (ADR-071).
 /// </summary>
 /// <param name="options">Names the mods folder.</param>
-/// <param name="session">Tells the server's packs.</param>
+/// <param name="connection">Tells whether a server is joined.</param>
+/// <param name="server">Tells the server's packs.</param>
 /// <param name="reload">Loads again what a written choice dresses.</param>
-internal sealed class ModChoiceStore(PathOptions options, IWorldSession session, Action reload)
+internal sealed class ModChoiceStore(PathOptions options, IConnectionStatus connection, IServerModAssetSource server, Action reload)
 {
     /// <summary>Reads the packs with the choice saved.</summary>
     public void Load(ModChoice choice) => choice.Load(this.Scan());
@@ -65,5 +67,5 @@ internal sealed class ModChoiceStore(PathOptions options, IWorldSession session,
     }
 
     private ModPackScan Scan() =>
-        Scan(options.ResolveEffectiveModsDirectory(), session.ServerModAssets?.ServerMods ?? [], session.IsConnected);
+        Scan(options.ResolveEffectiveModsDirectory(), server.ServerModAssets?.ServerMods ?? [], connection.IsConnected);
 }

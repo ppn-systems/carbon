@@ -47,7 +47,7 @@ internal sealed class HandAction
         _attack = attack ?? throw new ArgumentNullException(nameof(attack));
     }
 
-    /// <inheritdoc cref="Abstractions.World.Ports.IGameplayController.TryTriggerPrimaryAction"/>
+    /// <inheritdoc cref="Abstractions.World.Ports.IHeroRequests.TryTriggerPrimaryAction"/>
     public bool TryAct(Vector2 aimWorldPosition)
     {
         // ADR-208 D9: in a contest the button drives the zone, and a press of it casts, swings and turns nothing.

@@ -109,7 +109,7 @@ public sealed class ChestRefusalTests : IDisposable
     {
         _ = _storage.TryTakeAccessLost().Returns(true);
 
-        new NearbyStorage(_world, _hud).Sync();
+        new NearbyStorage(_world.Storage, _hud).Sync();
 
         _hud.Toasts.Count.Should().Be(1);
         _hud.Toasts.DisplayText(0).Should().Be(GameText.Get("chest.access_lost"));

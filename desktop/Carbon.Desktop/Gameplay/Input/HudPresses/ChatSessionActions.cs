@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Gameplay.Duels;
 using Carbon.Desktop.Gameplay.GuildWars;
 using Carbon.Desktop.Gameplay.Parties;
@@ -14,7 +15,8 @@ namespace Carbon.Desktop.Gameplay.Input.HudPresses;
 /// nothing.
 /// </summary>
 internal sealed class ChatSessionActions(
-    IWorldSession session,
+    ISocialSession social,
+    IPlayerTradeSession playerTrade,
     HudUiState hudState,
     DuelInteraction duels,
     GuildWarInteraction guildWars,
@@ -26,7 +28,7 @@ internal sealed class ChatSessionActions(
     {
         if (!this.IsAlone)
         {
-            _ = session.Social.FriendRequests.TryRequest(name);
+            _ = social.FriendRequests.TryRequest(name);
         }
     }
 
@@ -34,7 +36,7 @@ internal sealed class ChatSessionActions(
     {
         if (!this.IsAlone)
         {
-            _ = session.Social.FriendRequests.TryRemove(name);
+            _ = social.FriendRequests.TryRemove(name);
         }
     }
 
@@ -42,7 +44,7 @@ internal sealed class ChatSessionActions(
     {
         if (!this.IsAlone)
         {
-            _ = session.Social.GuildRequests.TryFound(name, tag);
+            _ = social.GuildRequests.TryFound(name, tag);
         }
     }
 
@@ -50,7 +52,7 @@ internal sealed class ChatSessionActions(
     {
         if (!this.IsAlone)
         {
-            _ = session.Social.GuildRequests.TryInvite(name);
+            _ = social.GuildRequests.TryInvite(name);
         }
     }
 
@@ -58,7 +60,7 @@ internal sealed class ChatSessionActions(
     {
         if (!this.IsAlone)
         {
-            _ = session.Social.MembershipRequests.TryLeave();
+            _ = social.MembershipRequests.TryLeave();
         }
     }
 
@@ -122,7 +124,7 @@ internal sealed class ChatSessionActions(
     {
         if (!this.IsAlone)
         {
-            _ = session.PlayerTrade.TryRequest(networkId);
+            _ = playerTrade.TryRequest(networkId);
         }
     }
 }

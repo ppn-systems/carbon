@@ -8,7 +8,6 @@ using Carbon.Contracts.Identity.Characters;
 using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Networking.Core.Transport;
 using Carbon.Progression.Races;
 using Nalix.SDK.Options;
@@ -18,12 +17,12 @@ namespace Carbon.Desktop.Menu;
 /// <summary>The way into the world with the saved hero, from the join screen and from a local world alike.</summary>
 internal sealed class HeroWorldEntry
 {
-    private readonly IWorldSession _session;
+    private readonly ICharacterRosterGateway _roster;
     private readonly HeroStore _heroes;
 
-    public HeroWorldEntry(IWorldSession session, HeroStore heroes)
+    public HeroWorldEntry(ICharacterRosterGateway roster, HeroStore heroes)
     {
-        _session = session ?? throw new ArgumentNullException(nameof(session));
+        _roster = roster ?? throw new ArgumentNullException(nameof(roster));
         _heroes = heroes ?? throw new ArgumentNullException(nameof(heroes));
     }
 
@@ -53,28 +52,28 @@ internal sealed class HeroWorldEntry
     private async Task<WorldEntryOutcome> EnterHeroAsync(string heroName, CancellationToken ct)
     {
         HeroProfile profile = _heroes.Profile;
-        RaceCatalog? races = _session.Races.Current;
+        RaceCatalog? races = _roster.Races.Current;
         CharacterLook desiredLook = ResolveValidLook(profile.Look, races);
-        IReadOnlyList<CharacterRosterEntry> roster = await _session.ListCharactersAsync(ct).ConfigureAwait(false);
+        IReadOnlyList<CharacterRosterEntry> roster = await _roster.ListCharactersAsync(ct).ConfigureAwait(false);
         if (roster.Count > 0)
         {
-            (bool enteredExisting, string enterExistingMsg) = await _session.EnterWorldAsync(roster[0].CharacterId, desiredLook, ct).ConfigureAwait(false);
+            (bool enteredExisting, string enterExistingMsg) = await _roster.EnterWorldAsync(roster[0].CharacterId, desiredLook, ct).ConfigureAwait(false);
             return new WorldEntryOutcome(enteredExisting, enterExistingMsg);
         }
 
-        CharacterCreationOutcome created = await _session.CreateCharacterAsync(ProfileName(heroName), desiredLook, ct).ConfigureAwait(false);
+        CharacterCreationOutcome created = await _roster.CreateCharacterAsync(ProfileName(heroName), desiredLook, ct).ConfigureAwait(false);
         if (!created.Succeeded)
         {
             return new WorldEntryOutcome(false, SignInWording.Of(in created), created.Status == CharacterCreationStatus.NameTaken);
         }
 
-        IReadOnlyList<CharacterRosterEntry> updated = await _session.ListCharactersAsync(ct).ConfigureAwait(false);
+        IReadOnlyList<CharacterRosterEntry> updated = await _roster.ListCharactersAsync(ct).ConfigureAwait(false);
         if (updated.Count == 0)
         {
             return new WorldEntryOutcome(false, GameText.Get("auth.no_character"));
         }
 
-        (bool entered, string enterMsg) = await _session.EnterWorldAsync(updated[0].CharacterId, desiredLook, ct).ConfigureAwait(false);
+        (bool entered, string enterMsg) = await _roster.EnterWorldAsync(updated[0].CharacterId, desiredLook, ct).ConfigureAwait(false);
         return new WorldEntryOutcome(entered, enterMsg);
     }
 

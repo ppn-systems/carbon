@@ -44,7 +44,7 @@ internal sealed class Gathering
         _commands = commands ?? throw new ArgumentNullException(nameof(commands));
     }
 
-    /// <inheritdoc cref="Abstractions.World.Ports.IGameplayController.TryHarvestNearbyProp"/>
+    /// <inheritdoc cref="Abstractions.World.Ports.IHeroRequests.TryHarvestNearbyProp"/>
     public bool TryHarvest()
     {
         if (!_outbox.CanSend || _riding.IsRidingNow())
@@ -64,7 +64,7 @@ internal sealed class Gathering
         return true;
     }
 
-    /// <inheritdoc cref="Abstractions.World.Ports.IGameplayController.TryPickupLoot"/>
+    /// <inheritdoc cref="Abstractions.World.Ports.IHeroRequests.TryPickupLoot"/>
     public bool TryPickup(ulong lootNetworkId)
     {
         if (lootNetworkId == 0UL || !_outbox.CanSend)

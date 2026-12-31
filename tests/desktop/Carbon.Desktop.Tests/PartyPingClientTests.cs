@@ -8,7 +8,6 @@ using Carbon.Contracts.Social.Parties.S2C;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Gameplay.Input;
-using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Gameplay.Trade;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Composition;
@@ -55,9 +54,9 @@ public sealed class PartyPingClientTests : IDisposable
         _input = new WorldInteractionInput(
             _session,
             _hud,
-            new InteractionController(_session),
-            new TraderSearch(_session),
-            new WindowOpener(_session, _hud));
+            Interactions.Controller(_session),
+            new TraderSearch(_session, _session, _session.Trading),
+            Interactions.Opener(_session, _hud));
     }
 
     public void Dispose()

@@ -135,7 +135,7 @@ public sealed class ChestWindowTests
             session.ChunkWorld.Buildings.PlaceStructure(12, 8, in chestTile);
             session.PlayerPosition = new Vector2(12.5f * tileSize, 9.0f * tileSize);
 
-            InteractionController interaction = new(session);
+            InteractionController interaction = Interactions.Controller(session);
             InteractionTarget target = interaction.Refresh();
 
             target.Exists.Should().BeTrue();
@@ -179,7 +179,7 @@ public sealed class ChestWindowTests
             buildings.PlaceStructure(12, 14, in door);
             buildings.PlaceStructure(12, 12, in chest);
 
-            InteractionController interaction = new(session);
+            InteractionController interaction = Interactions.Controller(session);
 
             // Behind west wall outside the house: chest is unreachable.
             session.PlayerPosition = new Vector2(9.5f * tile, 12.5f * tile);

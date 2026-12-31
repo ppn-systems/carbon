@@ -104,7 +104,11 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _session = session;
         _options = options;
         _screenshots = new ScreenshotKeeper(new PictureFolder(options.Paths.PicturesFolder));
-        _interaction = new InteractionController(_session);
+        _interaction = new InteractionController(
+            _session,
+            _session.Travel,
+            new InteractionSight(_session, _session, _session, _session.Quests),
+            new InteractionAsks(_session, _session.Building, _session.Smelting, _session.Storage, _session.Trading, _session.Mail, _session.Social));
         _camera = camera;
         _exit = new WorldExit(flow);
         _worldToScreen = world => _camera.WorldToScreen(in world);
@@ -114,6 +118,9 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     internal HudUiState HudState => _hudState;
 
     internal HudOverlayRenderer? HudRenderer => _hudRenderer;
+
+    /// <summary>Gets the buttons over the world (tests).</summary>
+    internal HudButtonPresses? HudButtons => _hudButtons;
 
     /// <summary>Gets the renderer of the world (tests).</summary>
     internal WorldSceneRenderer? WorldRenderer => _worldRenderer;
@@ -170,24 +177,24 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _sound?.Hear(_hudRenderer, _players.Duels);
 
         _worldCapture = _flow.Stage.Capture?.CreateWorldCapture(_session, _hudRenderer);
-        _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState);
-        TraderSearch traders = new(_session);
+        _hotkeys = new GameplayHotkeyRouter(_session, _session, _hudRenderer, _hudState);
+        TraderSearch traders = new(_session, _session, _session.Trading);
         _sync = new WindowSync(_session, _hudRenderer, _players, _treasure, traders, _options.Automation);
         _worldInput = new WorldInteractionInput(_session, _hudRenderer, _interaction, traders,
-            new WindowOpener(_session, _hudRenderer));
+            new WindowOpener(_session, _session, _session.Auction, _session.Bounties, _hudRenderer));
         LocalWorldSettings localWorld = new(_session, _hudRenderer, _flow.Worlds, _flow.Entrance.Target);
         _pauseMenu = new PauseMenu(_session, _hudRenderer, _flow.Entrance, _flow.Worlds, localWorld, this.ApplyZoomPreset, _exit.Begin);
-        _modChoices = new ModChoiceOnLeave(_hudRenderer, new ModChoiceStore(_options.Paths, _session, _flow.Stage.Mods.ReloadLocalModAssets));
-        _wheel = new WheelInput(_session, _hudRenderer);
-        _hotbarKeys = new HotbarKeys(_session, _hudRenderer.InventoryTab, _hudState);
+        _modChoices = new ModChoiceOnLeave(_hudRenderer, new ModChoiceStore(_options.Paths, _session, _session, _flow.Stage.Mods.ReloadLocalModAssets));
+        _wheel = new WheelInput(_session, _session.Bag, _hudRenderer);
+        _hotbarKeys = new HotbarKeys(_session.Bag, _hudRenderer.InventoryTab, _hudState);
         _chatInput = new ChatInput(_session, _hudRenderer.Elements.Chat, _hudRenderer.SocialWindow, _hudState, _players.Duels, _players.GuildWars, _players.Party);
         _accountPassword = new AccountPasswordInteraction(_hudRenderer, _flow.Entrance.SignIns);
         _pointer = new PointerOverHud(_session, _hudRenderer);
-        _hudButtons = new HudButtonPresses(_session, _hudRenderer, _treasure,
+        _hudButtons = new HudButtonPresses(_session, _session, _session, _hudRenderer, _treasure,
             new SocialButtonPresses(_players.Party, _players.GuildWars, _players.Duels, _players.TradeRequests, _players.TargetFrame));
-        _flight = new CreativeFlight(_session, _hudRenderer.Toasts.Push, _hudState, _options.Automation);
+        _flight = new CreativeFlight(_session, _session, _hudRenderer.Toasts.Push, _hudState, _options.Automation);
         _follow = new HeroFollow(_session, _options.Automation, _cameraRig, _worldRenderer, _hudRenderer.Map);
-        _feeds = new SessionFeeds(_session, _flow.Entrance.Notice, _screenshots, _worldRenderer, _hudRenderer.Map, _hudRenderer.Toasts, _sound?.Director);
+        _feeds = new SessionFeeds(new FeedSources(_session, _session.Events), _flow.Entrance.Notice, _screenshots, _worldRenderer, _hudRenderer.Map, _hudRenderer.Toasts, _sound?.Director);
         _picture = new WorldPicture(_session, _options.Automation, _worldRenderer, _hudRenderer, _cameraRig, _interaction, _arenaGround);
         _pause = new ScenePause(
             _flow.Stage, _flow.Worlds, _flow.Options, _flow.Entrance.Target, _session.HoldWorld, _hudRenderer, _sound);
@@ -291,7 +298,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _hudState.Chat.InputLine.Cancel();
         }
 
-        if (DeathScreenInput.Handle(_session, _hudRenderer, input.ConfirmPressed && !_hudState.IsCapturingText, input.LeftClickPressed, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight, _leave ??= () => _exit.Begin(_flow.Entrance.ReturnToTitleAsync())))
+        if (DeathScreenInput.Handle(_session, _session, _hudRenderer, input.ConfirmPressed && !_hudState.IsCapturingText, input.LeftClickPressed, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight, _leave ??= () => _exit.Begin(_flow.Entrance.ReturnToTitleAsync())))
         {
             if (_hudState.Windows.HasOpen)
             {
@@ -403,7 +410,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
         if (listens && _options.Automation.AutoAttackSeconds > 0f)
         {
-            _autoAttack.Update((float)dt, _options.Automation.AutoAttackSeconds, _session, _session);
+            _autoAttack.Update((float)dt, _options.Automation.AutoAttackSeconds, _session, _session.Bag, _session);
         }
 
         if (listens && _options.Automation.AutoRest)

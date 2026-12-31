@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Crafting.Forge;
 using Carbon.Desktop.Hud.Windows.Stations;
 using Carbon.Graphics.Batching.Common;
@@ -14,7 +14,7 @@ namespace Carbon.Desktop.Gameplay.Automation;
 /// The screenshot tool's <c>CARBON_FORGE_SERIES</c>: picks the chip of that many attempts on the open forge window and presses the button, through
 /// the same clicks a player makes, so the server strikes a real series (ADR-197). The capture waits for its answer.
 /// </summary>
-internal sealed class ForgeSeriesAutomation(IWorldSession session, ForgeWindow window, AutomationOptions options)
+internal sealed class ForgeSeriesAutomation(IWorldEconomyView economy, ForgeWindow window, AutomationOptions options)
 {
     // The layout is centred, so any screen gives the same clicks as long as they are read against it.
     private const int Width = 1280;
@@ -36,7 +36,7 @@ internal sealed class ForgeSeriesAutomation(IWorldSession session, ForgeWindow w
 
         if (_sent)
         {
-            if (session.Forge.ForgeResultSerial != _serial && !window.Vfx.IsActive)
+            if (economy.Forge.ForgeResultSerial != _serial && !window.Vfx.IsActive)
             {
                 _done = frame;
             }
@@ -58,7 +58,7 @@ internal sealed class ForgeSeriesAutomation(IWorldSession session, ForgeWindow w
         }
 
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
-        _serial = session.Forge.ForgeResultSerial;
+        _serial = economy.Forge.ForgeResultSerial;
         this.Click(ForgeAnvilLayout.GetAttemptRect(ox, oy, chip));
         for (int press = 0; press < (options.ForgeSeriesAsk ? 1 : 2) && !_sent; press++)
         {
@@ -78,7 +78,7 @@ internal sealed class ForgeSeriesAutomation(IWorldSession session, ForgeWindow w
     private void Click(RectangleF rect)
     {
         Vector2 centre = new(rect.X + (rect.Width * 0.5f), rect.Y + (rect.Height * 0.5f));
-        if (window.Widget.Click(centre, Width, Height) is { } request && request.TrySend(session.Forge))
+        if (window.Widget.Click(centre, Width, Height) is { } request && request.TrySend(economy.Forge))
         {
             window.Widget.Sent();
             _sent = true;

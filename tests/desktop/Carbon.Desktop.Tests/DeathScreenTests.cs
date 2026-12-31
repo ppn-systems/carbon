@@ -225,7 +225,7 @@ public sealed class DeathScreenTests : IDisposable
 
         for (int frame = 0; frame < 3; frame++)
         {
-            DeathScreenInput.Handle(session, _hud, confirmPressed: true, leftClickPressed: false, Vector2.Zero, Width, Height)
+            DeathScreenInput.Handle(session, session, _hud, confirmPressed: true, leftClickPressed: false, Vector2.Zero, Width, Height)
                 .Should().BeTrue("the death screen swallows gameplay input");
         }
 
@@ -240,11 +240,11 @@ public sealed class DeathScreenTests : IDisposable
         this.Wake(session);
         RectangleF button = _hud.Elements.DeathScreen.GetRespawnButtonRect(Width, Height);
 
-        DeathScreenInput.Handle(session, _hud, confirmPressed: false, leftClickPressed: true, new Vector2(10f, 10f), Width, Height).Should().BeTrue();
+        DeathScreenInput.Handle(session, session, _hud, confirmPressed: false, leftClickPressed: true, new Vector2(10f, 10f), Width, Height).Should().BeTrue();
         session.Commands.Should().BeEmpty("a click outside the button does nothing");
 
         Vector2 center = new(button.X + (button.Width * 0.5f), button.Y + (button.Height * 0.5f));
-        DeathScreenInput.Handle(session, _hud, confirmPressed: false, leftClickPressed: true, center, Width, Height).Should().BeTrue();
+        DeathScreenInput.Handle(session, session, _hud, confirmPressed: false, leftClickPressed: true, center, Width, Height).Should().BeTrue();
         session.Commands.Should().Equal("Respawn()");
     }
 
@@ -257,11 +257,11 @@ public sealed class DeathScreenTests : IDisposable
         RectangleF reviveBtn = _hud.Elements.DeathScreen.GetReviveInPlaceButtonRect(Width, Height);
         Vector2 center = new(reviveBtn.X + (reviveBtn.Width * 0.5f), reviveBtn.Y + (reviveBtn.Height * 0.5f));
 
-        DeathScreenInput.Handle(session, _hud, confirmPressed: false, leftClickPressed: true, center, Width, Height).Should().BeTrue();
+        DeathScreenInput.Handle(session, session, _hud, confirmPressed: false, leftClickPressed: true, center, Width, Height).Should().BeTrue();
         session.Commands.Should().BeEmpty("revive in place must stay blocked short of the price");
 
         session.LocalPlayerDiamonds = 3;
-        DeathScreenInput.Handle(session, _hud, confirmPressed: false, leftClickPressed: true, center, Width, Height).Should().BeTrue();
+        DeathScreenInput.Handle(session, session, _hud, confirmPressed: false, leftClickPressed: true, center, Width, Height).Should().BeTrue();
         session.Commands.Should().Equal("Respawn(InPlaceWithDiamond)");
     }
 
@@ -271,7 +271,7 @@ public sealed class DeathScreenTests : IDisposable
         RecordingWorldSession session = new();
         await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
 
-        DeathScreenInput.Handle(session, _hud, confirmPressed: true, leftClickPressed: true, Vector2.Zero, Width, Height).Should().BeFalse();
+        DeathScreenInput.Handle(session, session, _hud, confirmPressed: true, leftClickPressed: true, Vector2.Zero, Width, Height).Should().BeFalse();
 
         session.Commands.Should().BeEmpty();
     }

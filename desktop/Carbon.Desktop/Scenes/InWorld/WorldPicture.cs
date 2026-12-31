@@ -53,7 +53,7 @@ internal sealed class WorldPicture
         _interaction = interaction;
         _arenaGround = arenaGround;
         _lostSession = new LostSessionMenu(hud);
-        _rest = new RestPromptBuilder(session);
+        _rest = new RestPromptBuilder(session, session, session, session, session, session.Season);
         _worldToScreen = point => _rig.Camera.WorldToScreen(in point);
     }
 

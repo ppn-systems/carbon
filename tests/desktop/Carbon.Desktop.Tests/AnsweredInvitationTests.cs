@@ -52,9 +52,9 @@ public sealed class AnsweredInvitationTests : IDisposable
     {
         _session = _world.Inner;
         _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _state);
-        _duels = new DuelInteraction(_world, _hud, new AutomationOptions());
+        _duels = new DuelInteraction(_world, ((IWorldSession)_world).Duels, _hud, new AutomationOptions());
         _trade = new PlayerTradeDriver(_world, _hud, TimeProvider.System);
-        _party = new PartyInteraction(_world, _hud, new AutomationOptions());
+        _party = new PartyInteraction(_world, ((IWorldSession)_world).Parties, ((IWorldSession)_world).Chat, _hud, new AutomationOptions());
         _session.RemoteEntities.Returns([]);
         _session.Duels.Current.Returns((DuelView?)null);
         _session.PlayerTrade.Invites.Returns([]);

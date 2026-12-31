@@ -4,14 +4,14 @@ using System;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Input;
 
 namespace Carbon.Desktop.Gameplay.Input;
 
 /// <summary>The jump key, whose double press toggles flight in creative mode.</summary>
-internal sealed class CreativeFlight(IWorldSession session, Action<string, NoticeTone> notify, HudUiState hudState, AutomationOptions options)
+internal sealed class CreativeFlight(IWorldCombatView view, IHeroRequests hero, Action<string, NoticeTone> notify, HudUiState hudState, AutomationOptions options)
 {
     private float _sinceLastPress = 999f;
 
@@ -22,12 +22,12 @@ internal sealed class CreativeFlight(IWorldSession session, Action<string, Notic
         bool canJumpInput = !hudState.IsCapturingText && !hudState.Windows.HasOpen;
         bool jump = (canJumpInput && input.JumpPressed) ||
             string.Equals(options.UiPreview, "jump", StringComparison.OrdinalIgnoreCase);
-        if (canJumpInput && input.JumpPressed && session.IsLocalPlayerCreative)
+        if (canJumpInput && input.JumpPressed && view.IsLocalPlayerCreative)
         {
             if (_sinceLastPress <= 0.32f)
             {
-                bool nextFlight = !session.IsLocalPlayerFlying;
-                _ = session.TrySetCreativeFlight(nextFlight);
+                bool nextFlight = !view.IsLocalPlayerFlying;
+                _ = hero.TrySetCreativeFlight(nextFlight);
                 notify(
                     GameText.Get(nextFlight ? "creative.flight_enabled" : "creative.flight_disabled"),
                     NoticeTone.Info);
@@ -40,7 +40,7 @@ internal sealed class CreativeFlight(IWorldSession session, Action<string, Notic
             }
         }
 
-        if (session.IsLocalPlayerFlying)
+        if (view.IsLocalPlayerFlying)
         {
             jump = false;
         }

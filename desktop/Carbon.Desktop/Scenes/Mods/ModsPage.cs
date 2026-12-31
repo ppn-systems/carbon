@@ -3,9 +3,10 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Audio;
+using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
+using Carbon.Desktop.Abstractions.Connection;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Settings.Mods;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Menu.Browsing;
@@ -53,14 +54,15 @@ internal sealed class ModsPage : IMenuPage, IDisposable
 
     public ModsPage(
         PathOptions options,
-        IWorldSession session,
+        IConnectionStatus connection,
+        IServerModAssetSource server,
         EffectiveModAssets assets,
         IUiSoundSink? sounds,
         Action<MenuStatus> status,
         Func<GameScene> back)
     {
         ArgumentNullException.ThrowIfNull(assets);
-        _store = new ModChoiceStore(options, session, assets.ReloadLocalModAssets);
+        _store = new ModChoiceStore(options, connection, server, assets.ReloadLocalModAssets);
         _folder = new PackFolder(options);
         _sounds = sounds;
         _status = status ?? throw new ArgumentNullException(nameof(status));

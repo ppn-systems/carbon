@@ -4,9 +4,11 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Entities.Vitals;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Abstractions.World.Exploration;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Status.Targeting;
 using Carbon.Desktop.Rendering.Common;
@@ -24,10 +26,21 @@ namespace Carbon.Desktop.Gameplay.Interaction;
 /// Says which hint a bed shows (ADR-206 D1), by the rule of reach the server asks (<see cref="BedSearch"/>). The server
 /// alone decides what the rest key does. Allocation-free per frame.
 /// </summary>
-/// <param name="session">The world session.</param>
-internal sealed class RestPromptBuilder(IWorldSession session)
+/// <param name="terrain">The ground the beds stand on.</param>
+/// <param name="combat">The hero's health, needs and pose.</param>
+/// <param name="inventory">What the hero holds.</param>
+/// <param name="economy">Journeys and rifts.</param>
+/// <param name="profile">The hero's look.</param>
+/// <param name="season">The festival the hero is dressed for.</param>
+internal sealed class RestPromptBuilder(
+    IWorldTerrainView terrain, IWorldCombatView combat, IWorldInventoryView inventory, IWorldEconomyView economy, ICharacterProfile profile, ISeasonSession season)
 {
-    private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
+    private readonly IWorldTerrainView _terrain = terrain ?? throw new ArgumentNullException(nameof(terrain));
+    private readonly IWorldCombatView _combat = combat ?? throw new ArgumentNullException(nameof(combat));
+    private readonly IWorldInventoryView _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
+    private readonly IWorldEconomyView _economy = economy ?? throw new ArgumentNullException(nameof(economy));
+    private readonly ICharacterProfile _profile = profile ?? throw new ArgumentNullException(nameof(profile));
+    private readonly ISeasonSession _season = season ?? throw new ArgumentNullException(nameof(season));
 
     /// <summary>Gets the hint of this frame, or <see langword="null"/> when no bed has anything to say.</summary>
     /// <param name="worldToScreen">From world units to window pixels.</param>
@@ -41,9 +54,9 @@ internal sealed class RestPromptBuilder(IWorldSession session)
             return null;
         }
 
-        float tile = _session.ChunkWorld.TileSize;
+        float tile = _terrain.ChunkWorld.TileSize;
         RectangleF box = new(bed.AnchorX * tile, bed.AnchorY * tile, bed.Width * tile, bed.Height * tile);
-        InteractionPrompt stand = new(InteractionKind.None, OnScreen(worldToScreen, box), OnScreen(worldToScreen, HeroOutline.LocalBox(this.Figure(), new HeroViews(_session, _session.Rift), art)))
+        InteractionPrompt stand = new(InteractionKind.None, OnScreen(worldToScreen, box), OnScreen(worldToScreen, HeroOutline.LocalBox(this.Figure(), this.Own(), art)))
         {
             HeroPlate = heroPlate,
         };
@@ -55,7 +68,7 @@ internal sealed class RestPromptBuilder(IWorldSession session)
     {
         offer = default;
         bed = default;
-        if (!_session.IsReady || _session.Death.View is not null || _session.Death.IsLookingOn || _session.Travel.Journey.Preparing)
+        if (!_terrain.IsReady || _combat.Death.View is not null || _combat.Death.IsLookingOn || _economy.Travel.Journey.Preparing)
         {
             return false;
         }
@@ -65,7 +78,7 @@ internal sealed class RestPromptBuilder(IWorldSession session)
             return false;
         }
 
-        RestPicture rest = _session.Needs.RestPicture;
+        RestPicture rest = _combat.Needs.RestPicture;
         if (rest.Mode is RestMode.Sleeping or RestMode.SleepingComfortable && rest.InBed)
         {
             (offer, bed) = (RestOffer.GetUp, rest.Bed);
@@ -73,34 +86,36 @@ internal sealed class RestPromptBuilder(IWorldSession session)
         }
 
         // One who sits would be stood up by the key, which no bed has anything to say about.
-        if (rest.Mode != RestMode.None || _session.Needs.RestMode != RestMode.None)
+        if (rest.Mode != RestMode.None || _combat.Needs.RestMode != RestMode.None)
         {
             return false;
         }
 
         BedChoice choice = BedSearch.Find(
-            _session.ChunkWorld.Buildings,
-            _session.ChunkWorld.Records,
-            _session.LocalPlayerInterpolatedPosition,
-            _session.ChunkWorld.TileSize,
-            _session.Foods.Needs.BedReachTiles,
-            new SeenSleepers(_session));
+            _terrain.ChunkWorld.Buildings,
+            _terrain.ChunkWorld.Records,
+            _terrain.LocalPlayerInterpolatedPosition,
+            _terrain.ChunkWorld.TileSize,
+            _inventory.Foods.Needs.BedReachTiles,
+            new SeenSleepers(_terrain));
         (offer, bed) = (choice.Kind == BedChoiceKind.Free ? RestOffer.LieDown : RestOffer.Taken, choice.Bed);
         return choice.Kind != BedChoiceKind.None;
     }
 
-    private FigureViews Figure() => new(_session, _session, _session, _session.Season);
+    private FigureViews Figure() => new(_terrain, _inventory, _profile, _season);
+
+    private HeroViews Own() => new(_combat, _economy.Rift);
 
     // A world of the tower or a rift is named as its generator is.
     private RestCircumstances Circumstances(IVectorArtLibrary? art)
     {
-        bool known = ActorFooting.TryLocal(this.Figure(), new HeroViews(_session, _session.Rift), _session.LocalPlayer, art, false, 0f, out ActorFooting footing);
+        bool known = ActorFooting.TryLocal(this.Figure(), this.Own(), _combat.LocalPlayer, art, false, 0f, out ActorFooting footing);
         return new RestCircumstances(
-            _session.WorldId,
-            _session.LocalWater.SwimState >= SwimState.Swimming,
+            _terrain.WorldId,
+            _terrain.LocalWater.SwimState >= SwimState.Swimming,
             known && footing.Aboard,
             known && footing.IsRiding,
-            _session.IsLocalPlayerFlying);
+            _combat.IsLocalPlayerFlying);
     }
 
     private static RectangleF OnScreen(Func<Vector2, Vector2> worldToScreen, RectangleF world)
@@ -111,13 +126,13 @@ internal sealed class RestPromptBuilder(IWorldSession session)
     }
 
     // The beds others are seen to lie in.
-    private readonly struct SeenSleepers(IWorldSession session) : IBedOccupancy
+    private readonly struct SeenSleepers(IWorldTerrainView terrain) : IBedOccupancy
     {
         public bool IsTaken(in BedPlace bed)
         {
-            for (int i = 0; i < session.RemoteEntities.Count; i++)
+            for (int i = 0; i < terrain.RemoteEntities.Count; i++)
             {
-                RemoteEntityView other = session.RemoteEntities[i];
+                RemoteEntityView other = terrain.RemoteEntities[i];
                 if (other.Kind == EntityKind.Player && other.Rest.Mode is RestMode.Sleeping or RestMode.SleepingComfortable && other.Rest.Bed == bed)
                 {
                     return true;

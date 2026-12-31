@@ -41,7 +41,7 @@ internal sealed class SkillCast
         _feedback = feedback ?? throw new ArgumentNullException(nameof(feedback));
     }
 
-    /// <inheritdoc cref="Abstractions.World.Ports.IGameplayController.TryCastSkill"/>
+    /// <inheritdoc cref="Abstractions.World.Ports.IHeroRequests.TryCastSkill"/>
     public bool TryCast(ushort skillId, Vector2 aimWorldPosition)
     {
         if (!_outbox.CanSend || !_rules.TryFind(skillId, out byte abilityCode, out SkillDefinition skill))

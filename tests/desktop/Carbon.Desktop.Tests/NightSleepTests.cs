@@ -6,7 +6,6 @@ using Carbon.Contracts.Maps.Days;
 using Carbon.Contracts.Maps.Days.S2C;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Gameplay.Input;
-using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud.Status.Sleep;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Networking.World;
@@ -50,7 +49,7 @@ public sealed class NightSleepTests : IDisposable
     public void InteractKey_AsksToSleep_OnlyWhenTheNightIsOffered(NightSleepState state, int asks)
     {
         _session.Night = new NightSleepView(1U, state);
-        InteractionKeys keys = new(_session, new InteractionController(_session), new RecordingWindows());
+        InteractionKeys keys = new(_session, _session, Interactions.Controller(_session), new RecordingWindows());
 
         keys.Handle(default(DesktopInputFrame) with { InteractOrPickupPressed = true }, default);
 

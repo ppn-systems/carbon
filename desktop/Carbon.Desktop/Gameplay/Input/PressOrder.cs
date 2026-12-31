@@ -21,22 +21,22 @@ internal static class PressOrder
     {
         BuildPaletteState palette = hud.State.BuildPalette;
         return new PressList(
-            new FishFightPress(session),               // ADR-208 D9: a press in a contest is only the zone's
+            new FishFightPress(session.Fishing),               // ADR-208 D9: a press in a contest is only the zone's
             new NavigationBannerPress(session, hud),
             new MinimapPress(hud),
             new BuildPalettePress(session, hud),       // the palette is drawn over the hotbar's corner
             new StatusStripPress(session, hud),        // open details take a click anywhere, to close
-            new HotbarPress(session, hud),
+            new HotbarPress(session.Bag, hud),
             new SkillBarPress(session, hud, skills),
             new HudTakesPress(pointer),                // the rest of a widget: between its buttons nothing is struck
-            new PartyPingPress(session),               // a held ping key turns the click into a ping, whatever is in hand
-            new BlueprintPress(session, palette),      // a tool in hand works on the ground, not on who stands there
-            new OrderToolPress(session, palette),
-            new TalkGoalTraderPress(session, traders, windows), // the talk a quest asks for wins over the trade
+            new PartyPingPress(session.Parties),               // a held ping key turns the click into a ping, whatever is in hand
+            new BlueprintPress(session.Building, session, palette),      // a tool in hand works on the ground, not on who stands there
+            new OrderToolPress(session.Building, session, palette),
+            new TalkGoalTraderPress(session, session.Quests, traders, windows), // the talk a quest asks for wins over the trade
             new TraderPress(traders),                    // a trading smith is asked for its trade before its forge
-            new EntityPress(session, hud, windows),    // locks a monster and lets the press go on
+            new EntityPress(session, session, session, session.Quests, session, hud, windows),    // locks a monster and lets the press go on
             new HammerPress(session, palette),
-            new KitPress(session, palette),
+            new KitPress(session.Building, session, session, session, palette),
             striking);
     }
 
@@ -45,7 +45,7 @@ internal static class PressOrder
     {
         BuildPaletteState palette = hud.State.BuildPalette;
         return new PressList(
-            new QuickMovePress(session, hud),          // the hotbar, over whatever is in hand
+            new QuickMovePress(session.Bag, hud),          // the hotbar, over whatever is in hand
             new DropToolPress(palette),                // an armed tool is put away before anything is built or pulled down
             new HudTakesPress(pointer),                // nothing behind a widget is opened or pulled down
             new HammerPress(session, palette),
@@ -55,7 +55,7 @@ internal static class PressOrder
     /// <summary>The middle button, and a ping bound to a mouse button.</summary>
     public static PressList Middle(IWorldSession session, HudOverlayRenderer hud, PointerOverHud pointer) =>
         new(
-            new RadarPingPress(session, hud),          // on the radar the ping is for the tile shown, not the one behind it
-            new BoundPingPress(session),               // the ping needs no click, so the HUD does not take it
-            new CreativePickPress(session, hud, pointer));
+            new RadarPingPress(session.Parties, hud),          // on the radar the ping is for the tile shown, not the one behind it
+            new BoundPingPress(session.Parties),               // the ping needs no click, so the HUD does not take it
+            new CreativePickPress(session.Bag, session, session, session, hud, pointer));
 }

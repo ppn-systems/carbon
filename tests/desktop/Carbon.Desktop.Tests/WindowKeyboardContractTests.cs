@@ -105,7 +105,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         _fake.Inner.Auction.Returns(_auction);
         _fake.Inner.PlayerTrade.Returns(_playerTrade);
         _hud = new HudOverlayRenderer(_fake, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
-        _router = new GameplayHotkeyRouter(_fake, _hud, _state);
+        _router = new GameplayHotkeyRouter(_fake, _fake, _hud, _state);
     }
 
     public static TheoryData<string> Windows()

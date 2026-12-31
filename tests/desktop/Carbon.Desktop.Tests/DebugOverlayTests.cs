@@ -188,7 +188,7 @@ public sealed class DebugOverlayTests : IDisposable
     public void Take_TheSourceInAServerAndInItsOwnWorld_NamesTheServerOnlyThere()
     {
         using MenuFlow flow = new MenuFlowBuilder().Build();
-        DebugFactsSource source = new(flow.Session, flow.Entrance.Target, flow.Stage);
+        DebugFactsSource source = new(flow.Session, flow.Session, flow.Entrance.Target, flow.Stage);
         DebugSample sample = new(60, 17, 10, 100, InWorld: false, GraphicsQuality.High);
 
         DebugFacts server = source.Take(sample);

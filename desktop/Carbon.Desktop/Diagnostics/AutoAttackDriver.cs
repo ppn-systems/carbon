@@ -20,8 +20,9 @@ internal sealed class AutoAttackDriver
     /// <param name="dt">Frame seconds.</param>
     /// <param name="intervalSeconds">Seconds between swings.</param>
     /// <param name="world">Terrain and local player position view.</param>
-    /// <param name="controller">Gameplay controller that sends the swing.</param>
-    public void Update(float dt, float intervalSeconds, IWorldTerrainView world, IGameplayController controller)
+    /// <param name="bag">Selects the hotbar slot.</param>
+    /// <param name="hero">Sends the swing.</param>
+    public void Update(float dt, float intervalSeconds, IWorldTerrainView world, IBagRequests bag, IHeroRequests hero)
     {
         if (!world.IsReady)
         {
@@ -30,7 +31,7 @@ internal sealed class AutoAttackDriver
 
         if (!_slotSelected)
         {
-            controller.Bag.SelectHotbarSlot(0);
+            bag.SelectHotbarSlot(0);
             _slotSelected = true;
         }
 
@@ -41,6 +42,6 @@ internal sealed class AutoAttackDriver
         }
 
         _untilNext = intervalSeconds;
-        _ = controller.TryTriggerPrimaryAction(world.LocalPlayerInterpolatedPosition + new Vector2(24f, 0f));
+        _ = hero.TryTriggerPrimaryAction(world.LocalPlayerInterpolatedPosition + new Vector2(24f, 0f));
     }
 }

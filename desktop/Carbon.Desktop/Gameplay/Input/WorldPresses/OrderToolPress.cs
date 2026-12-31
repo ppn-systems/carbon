@@ -1,28 +1,28 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Construction;
+using Carbon.Desktop.Abstractions.World.Ports;
 
 namespace Carbon.Desktop.Gameplay.Input.WorldPresses;
 
 /// <summary>A press with an order armed gives the order for the tile under the cursor.</summary>
-internal sealed class OrderToolPress(IWorldSession session, BuildPaletteState palette) : IPressHandler
+internal sealed class OrderToolPress(IBuildingRequests building, IWorldTerrainView terrain, BuildPaletteState palette) : IPressHandler
 {
     public bool TryHandle(in WorldPress press)
     {
         switch (palette.ToolMode)
         {
             case BuildToolMode.Demolish:
-                _ = session.Building.TryDemolishStructure(press.Cursor);
+                _ = building.TryDemolishStructure(press.Cursor);
                 return true;
             case BuildToolMode.Repair:
-                _ = session.Building.TryRepairStructure(press.TileX, press.TileY);
+                _ = building.TryRepairStructure(press.TileX, press.TileY);
                 return true;
             case BuildToolMode.Uninstall:
-                _ = session.Building.TryUninstallStructure(press.TileX, press.TileY);
+                _ = building.TryUninstallStructure(press.TileX, press.TileY);
                 return true;
             case BuildToolMode.NoRoof:
-                _ = session.Building.TryToggleNoRoof(press.TileX, press.TileY, !session.ChunkWorld.Buildings.Roofs.IsNoRoofAt(press.TileX, press.TileY));
+                _ = building.TryToggleNoRoof(press.TileX, press.TileY, !terrain.ChunkWorld.Buildings.Roofs.IsNoRoofAt(press.TileX, press.TileY));
                 return true;
             case BuildToolMode.None:
             case BuildToolMode.Place:

@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Shrines;
 using Carbon.Desktop.Abstractions.World.Exploration;
-using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Economy.Vault;
 using Carbon.Maps.Data;
@@ -95,7 +94,7 @@ public sealed class ThingReachHintTests
             session.Inner.LocalPlayerInterpolatedPosition.Returns(new Vector2((x + besideIt + 0.5f) * world.TileSize, (y + 0.5f) * world.TileSize));
             session.Inner.RemoteEntities.Returns([]);
 
-            new InteractionController(session).Refresh().Kind.Should().Be(expected);
+            Interactions.Controller(session).Refresh().Kind.Should().Be(expected);
         }
     }
 
@@ -125,7 +124,7 @@ public sealed class ThingReachHintTests
     private static InteractionKind OfferedAt(RecordingWorldSession session, Vector2 player)
     {
         session.PlayerPosition = player;
-        return new InteractionController(session).Refresh().Kind;
+        return Interactions.Controller(session).Refresh().Kind;
     }
 
     private static Vector2 Centre(float tile) => new((Tx + 0.5f) * tile, (Ty + 0.5f) * tile);

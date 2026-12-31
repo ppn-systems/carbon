@@ -82,7 +82,7 @@ public sealed class WindowWheelTests : IDisposable
         IWorldSession session = window == "social" ? _social : _config;
         (Vector2 over, Func<float> position) = this.Open(window);
         float before = position();
-        WheelInput wheel = new(session, this.Hud);
+        WheelInput wheel = new(session, session.Bag, this.Hud);
 
         wheel.Handle(1, over, Width, Height);
 

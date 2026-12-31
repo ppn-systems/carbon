@@ -5,7 +5,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Input;
@@ -16,7 +16,7 @@ namespace Carbon.Desktop.Gameplay;
 
 /// <summary>The presses and keys of the pause menu in the world, and what they ask of the game.</summary>
 internal sealed class PauseMenu(
-    IWorldSession session,
+    IWorldEconomyView economy,
     HudOverlayRenderer hud,
     PlayEntrance entrance,
     LocalWorlds worlds,
@@ -61,9 +61,9 @@ internal sealed class PauseMenu(
                 hud.State.Windows.Close(hud.SettingsWindow);
                 break;
             case SettingsModalAction.LeaveRun:
-                _ = session.Rift.View.IsRunning
-                    ? session.Rift.TryLeave()
-                    : session.Tower.TryLeave();
+                _ = economy.Rift.View.IsRunning
+                    ? economy.Rift.TryLeave()
+                    : economy.Tower.TryLeave();
                 hud.State.Windows.Close(hud.SettingsWindow);
                 break;
             case SettingsModalAction.ReturnToTitle:

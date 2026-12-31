@@ -23,7 +23,7 @@ internal sealed class ModChoiceStage
     private readonly ModChoiceStore _store;
     private ModPackList? _packs;
 
-    public ModChoiceStage(string mods) => _store = new ModChoiceStore(new PathOptions { ModsDirectory = mods }, _session, static () => { });
+    public ModChoiceStage(string mods) => _store = new ModChoiceStore(new PathOptions { ModsDirectory = mods }, _session, _session, static () => { });
 
     public void Serve(string? id)
     {

@@ -187,7 +187,7 @@ public sealed class MenuDrawTests : IDisposable
         using BitmapFont font = this.Font(1f);
         using ModPackIconCache icons = new();
         SettingsModalWidget widget = new(new UiSettingsStore());
-        new ModChoiceStore(new PathOptions { ModsDirectory = Path.Combine(_dir, "mods") }, Substitute.For<IWorldSession>(), static () => { }).Load(widget.Mods.Choice);
+        new ModChoiceStore(new PathOptions { ModsDirectory = Path.Combine(_dir, "mods") }, Substitute.For<IWorldSession>(), Substitute.For<IWorldSession>(), static () => { }).Load(widget.Mods.Choice);
         widget.SelectTab(SettingsPage.Mods);
         SettingsModalContext context = new(InWorld: true);
         Vector2 mouse = new(400f, 260f);

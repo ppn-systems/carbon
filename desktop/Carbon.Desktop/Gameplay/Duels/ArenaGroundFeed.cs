@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Rendering.World.Arenas;
@@ -13,14 +13,14 @@ using Carbon.Desktop.Rendering.World.Arenas;
 namespace Carbon.Desktop.Gameplay.Duels;
 
 /// <summary>Turns the state of a duel and of a guild war into what the ground shows of them: the ring and the flags.</summary>
-/// <param name="session">World session.</param>
+/// <param name="terrain">The ground the arena is drawn on and who stands on it.</param>
 /// <param name="state">What the HUD knows of the duel and the war this frame.</param>
-internal sealed class ArenaGroundFeed(IWorldSession session, HudUiState state)
+internal sealed class ArenaGroundFeed(IWorldTerrainView terrain, HudUiState state)
 {
     // The ring is never wholly absent in a countdown: its first strokes stand by the fighters at once.
     private const float FirstStroke = 0.02f;
 
-    private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
+    private readonly IWorldTerrainView _terrain = terrain ?? throw new ArgumentNullException(nameof(terrain));
     private readonly HudUiState _state = state ?? throw new ArgumentNullException(nameof(state));
 
     /// <summary>Hands this frame's sight to the presenters of the ground.</summary>
@@ -51,15 +51,15 @@ internal sealed class ArenaGroundFeed(IWorldSession session, HudUiState state)
         ring.Show(new DuelRingSight(
             duel.Center,
             duel.Radius,
-            _session.ChunkWorld.TileSize,
+            _terrain.ChunkWorld.TileSize,
             duel.Phase == DuelPhase.Countdown ? Math.Clamp(1f - (left / DuelTimings.CountdownSeconds), FirstStroke, 1f) : 1f,
-            _session.LocalPlayerInterpolatedPosition,
+            _terrain.LocalPlayerInterpolatedPosition,
             this.PositionOf(duel.OpponentNetworkId)));
     }
 
     private Vector2? PositionOf(ulong networkId)
     {
-        IReadOnlyList<RemoteEntityView> remotes = _session.RemoteEntities;
+        IReadOnlyList<RemoteEntityView> remotes = _terrain.RemoteEntities;
         for (int i = 0; i < remotes.Count; i++)
         {
             if (remotes[i].NetworkId == networkId && remotes[i].Kind == EntityKind.Player)

@@ -342,7 +342,7 @@ public sealed class HudModalPriorityTests : IDisposable
 
     private void Escape()
     {
-        GameplayHotkeyRouter router = new(_session, _hud, _hud.State);
+        GameplayHotkeyRouter router = new(_session, _session, _hud, _hud.State);
         DesktopInputFrame frame = default(DesktopInputFrame) with { EscapePressed = true };
         router.RouteEscape(in frame);
     }

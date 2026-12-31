@@ -47,7 +47,7 @@ public sealed class WindowOpenerTests
             session.Inner.RemoteEntities.Returns(
                 [new RemoteEntityView(1UL, EntityKind.Npc, "npc", new Vector2(128f, 100f), Vector2.Zero, 8f, 200f, 200f, ArchetypeId: Archetype)]);
 
-            new InteractionController(session).Refresh().Kind.Should().Be(expected);
+            Interactions.Controller(session).Refresh().Kind.Should().Be(expected);
         }
     }
 }

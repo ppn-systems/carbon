@@ -44,12 +44,12 @@ internal sealed class WorldInteractionInput
         ArgumentNullException.ThrowIfNull(interaction);
         ArgumentNullException.ThrowIfNull(traders);
         ArgumentNullException.ThrowIfNull(windows);
-        _keys = new InteractionKeys(session, interaction, windows);
+        _keys = new InteractionKeys(session, session, interaction, windows);
         _pointer = new PointerOverHud(session, hud);
-        _building = new BuildGesture(session, hud);
-        _skills = new SkillCasting(session);
-        _striking = new Striking(session, hud, _pointer);
-        _demolish = new DemolishPress(session);
+        _building = new BuildGesture(session.Building, session, session, hud);
+        _skills = new SkillCasting(session, session, session);
+        _striking = new Striking(session, session, hud, _pointer);
+        _demolish = new DemolishPress(session.Building);
         _left = PressOrder.Left(session, hud, _pointer, traders, windows, _skills, _striking);
         _right = PressOrder.Right(session, hud, _pointer, _demolish);
         _middle = PressOrder.Middle(session, hud, _pointer);
