@@ -2,20 +2,6 @@
 # Remove a line when the file takes narrower ports. This list only shrinks.
 desktop/Carbon.Desktop.Abstractions/World/ItemUseRules.cs
 desktop/Carbon.Desktop.Hud/Activities/Bounties/BountyDayWatch.cs
-desktop/Carbon.Desktop.Hud/Activities/Bounties/BountyTrackerWidget.cs
-desktop/Carbon.Desktop.Hud/Activities/Bounties/Rendering/BountyTextFormatter.cs
-desktop/Carbon.Desktop.Hud/Activities/Festivals/FestivalShopWidget.cs
-desktop/Carbon.Desktop.Hud/Activities/Pets/PetChoice.cs
-desktop/Carbon.Desktop.Hud/Activities/Pets/PetFrameWidget.cs
-desktop/Carbon.Desktop.Hud/Activities/Pets/PetText.cs
-desktop/Carbon.Desktop.Hud/Activities/Pets/PetWords.cs
-desktop/Carbon.Desktop.Hud/Activities/Quests/Presentation/QuestSubject.cs
-desktop/Carbon.Desktop.Hud/Activities/Quests/Presentation/QuestSubjects.cs
-desktop/Carbon.Desktop.Hud/Activities/Quests/QuestOffer.cs
-desktop/Carbon.Desktop.Hud/Activities/Quests/QuestPage.cs
-desktop/Carbon.Desktop.Hud/Activities/Rift/RiftModalWidget.cs
-desktop/Carbon.Desktop.Hud/Activities/Rift/RiftOpenPage.cs
-desktop/Carbon.Desktop.Hud/Banners/HeroDown.cs
 desktop/Carbon.Desktop.Hud/Character/Attributes/AttributeList.cs
 desktop/Carbon.Desktop.Hud/Character/Attributes/AttributeOffer.cs
 desktop/Carbon.Desktop.Hud/Character/Attributes/AttributeQuestion.cs

@@ -39,12 +39,12 @@ internal sealed class QuestFooter
             return;
         }
 
-        bool enabled = QuestOffer.CanAccept(f.World) || QuestOffer.CanTurnIn(f.World, page.NpcNetworkId);
+        bool enabled = QuestOffer.CanAccept(f.World.Quests) || QuestOffer.CanTurnIn(f.World, f.World.Quests, page.NpcNetworkId);
         RectangleF main = QuestWindowLayout.Primary(in panel);
         UiButton.Draw(f.SpriteBatch, f.Skin, in main, UiButtonKind.Primary, UiButton.Resolve(in main, f.Mouse, page.PointerDown, enabled));
         RectangleF track = QuestWindowLayout.Track(in panel);
         UiCheckBox.Draw(f.SpriteBatch, f.Skin, in track, f.World.Quests.View.Tracked, f.Mouse is { } point && track.Contains(point));
-        if (QuestOffer.CanSkip(f.World))
+        if (QuestOffer.CanSkip(f.World.Quests))
         {
             RectangleF skip = QuestWindowLayout.Skip(in panel);
             UiButton.Draw(
@@ -92,13 +92,13 @@ internal sealed class QuestFooter
     private static void DrawActions(in HudWindowFrame f, in QuestPage page, in RectangleF panel)
     {
         QuestView view = f.World.Quests.View;
-        bool canSkip = QuestOffer.CanSkip(f.World);
-        bool enabled = QuestOffer.CanAccept(f.World) || QuestOffer.CanTurnIn(f.World, page.NpcNetworkId);
+        bool canSkip = QuestOffer.CanSkip(f.World.Quests);
+        bool enabled = QuestOffer.CanAccept(f.World.Quests) || QuestOffer.CanTurnIn(f.World, f.World.Quests, page.NpcNetworkId);
         RectangleF primary = QuestWindowLayout.Primary(in panel);
         UiButton.DrawLabel(
             f.SpriteBatch, f.Font, GameText.Get(view.Accepted ? "quest.turn_in" : "quest.accept"), in primary,
             UiButton.Resolve(in primary, f.Mouse, page.PointerDown, enabled));
-        if (QuestOffer.BlockedKey(f.World, page.NpcNetworkId) is { } blocked)
+        if (QuestOffer.BlockedKey(f.World, f.World.Quests, page.NpcNetworkId) is { } blocked)
         {
             RectangleF reason = QuestWindowLayout.Reason(in panel, canSkip);
             float line = f.Font.LineHeight * UiMetrics.CaptionScale;

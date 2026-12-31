@@ -31,7 +31,7 @@ public sealed class DeathScreenElement : HudElementView
     internal override void Step(in HudStep step)
     {
         _surface.Death.ReduceMotion = _surface.Settings.Display.ReduceMotion;
-        _surface.Death.Step(step.FrameDt, HeroDown.Of(_surface.State.DeathPreview, step.World).IsDown);
+        _surface.Death.Step(step.FrameDt, HeroDown.Of(_surface.State.DeathPreview, step.World.Death, step.World.Rift).IsDown);
     }
 
     internal override void DrawGeometry(in HudFrame f)

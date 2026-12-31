@@ -27,7 +27,7 @@ public sealed class QuestPictureTests
         for (int i = 0; i < quests.Count; i++)
         {
             QuestPicture picture = QuestPicture.Of(quests[i]);
-            QuestSubject.Find(world, picture).Id.Should().NotBe(0U, "{0} shows the {1} '{2}'", quests[i].Id, picture.Kind, picture.Code);
+            QuestSubject.Find(world, world, picture).Id.Should().NotBe(0U, "{0} shows the {1} '{2}'", quests[i].Id, picture.Kind, picture.Code);
         }
     }
 

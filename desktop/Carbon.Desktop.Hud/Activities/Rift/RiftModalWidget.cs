@@ -170,7 +170,7 @@ internal sealed class RiftModalWidget
         this.Add(f.World, RiftRules.ScrollItem, view.Scrolls);
     }
 
-    private void Add(IWorldReadModel world, string code, int count)
+    private void Add(IWorldInventoryView world, string code, int count)
     {
         // The names and art come from the world's catalog, which arrives with the config.
         if (world.Items.Rules.ItemCatalog.TryGetByCode(code, out ItemCatalogEntry? entry))

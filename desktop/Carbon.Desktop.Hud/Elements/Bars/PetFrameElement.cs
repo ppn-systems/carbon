@@ -14,7 +14,7 @@ internal sealed class PetFrameElement(HudSurface surface) : HudElementView
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) => PetFrameWidget.DrawSkin(spriteBatch, f.Skin, f.World.Pets.View, this.Top);
 
-    internal override void DrawGeometry(in HudFrame f) => PetFrameWidget.DrawGeometry(f.Geometry, f.World, f.Art, this.Top, f.AnimTime);
+    internal override void DrawGeometry(in HudFrame f) => PetFrameWidget.DrawGeometry(f.Geometry, f.World, f.World.Pets, f.Art, this.Top, f.AnimTime);
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) => _widget.DrawText(spriteBatch, f.Fonts.Ui, f.World, this.Top);
+    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) => _widget.DrawText(spriteBatch, f.Fonts.Ui, f.World, f.World.Pets, this.Top);
 }

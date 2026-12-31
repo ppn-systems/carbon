@@ -113,12 +113,12 @@ public sealed class QuestBookTests : System.IDisposable
         int index = Enumerable.Range(0, s_quests.Count).First(i => s_quests[i].Kind != QuestGoalKind.Talk && s_quests[i].Count > 1);
         IWorldSession world = World(index, accepted: true, progress: s_quests[index].Count - 1);
 
-        QuestOffer.CanTurnIn(world, 0UL).Should().BeFalse();
-        QuestOffer.BlockedKey(world, 0UL).Should().Be("quest.need_goal");
+        QuestOffer.CanTurnIn(world, world.Quests, 0UL).Should().BeFalse();
+        QuestOffer.BlockedKey(world, world.Quests, 0UL).Should().Be("quest.need_goal");
 
         world.Quests.View.Returns(new QuestView(true, index, true, s_quests[index].Count, true));
-        QuestOffer.CanTurnIn(world, 0UL).Should().BeTrue();
-        QuestOffer.BlockedKey(world, 0UL).Should().BeNull();
+        QuestOffer.CanTurnIn(world, world.Quests, 0UL).Should().BeTrue();
+        QuestOffer.BlockedKey(world, world.Quests, 0UL).Should().BeNull();
     }
 
     [Fact]
@@ -126,8 +126,8 @@ public sealed class QuestBookTests : System.IDisposable
     {
         IWorldSession world = BesideTalkers();
 
-        QuestOffer.BlockedKey(world, 0UL).Should().Be("quest.talk_hint");
-        QuestOffer.BlockedKey(world, ItsCharacter).Should().BeNull();
+        QuestOffer.BlockedKey(world, world.Quests, 0UL).Should().Be("quest.talk_hint");
+        QuestOffer.BlockedKey(world, world.Quests, ItsCharacter).Should().BeNull();
     }
 
     [Theory]
@@ -144,8 +144,8 @@ public sealed class QuestBookTests : System.IDisposable
 
         _ = hud.QuestWindow.HandlePointer(world, in pointer);
 
-        QuestOffer.CanTurnIn(world, npc).Should().Be(turnsIn);
-        QuestOffer.BlockedKey(world, npc).Should().Be(turnsIn ? null : "quest.talk_hint");
+        QuestOffer.CanTurnIn(world, world.Quests, npc).Should().Be(turnsIn);
+        QuestOffer.BlockedKey(world, world.Quests, npc).Should().Be(turnsIn ? null : "quest.talk_hint");
         world.Quests.Received(turnsIn ? 1 : 0).TryTurnIn(npc);
     }
 

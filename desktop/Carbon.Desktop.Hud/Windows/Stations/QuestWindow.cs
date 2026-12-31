@@ -95,7 +95,7 @@ public sealed class QuestWindow : HudWindow
         ThingStageStyle style = ThingStageStyle.Of(in f, display, _surface.QualityInUse);
         float? finished = this.HandIn.Shown is null ? null : this.HandIn.Since;
         QuestDefinition quest = quests[chosen];
-        QuestSubject subject = _subjects.Of(f.World, quest);
+        QuestSubject subject = _subjects.Of(f.World, f.World, quest);
         return new QuestPage(
             quest, chosen == view.Completed, this.NpcNetworkId, _surface.State.PointerDown, this.IsAskingToSkip(f.World), style, finished,
             subject, QuestLetter.Portrayed(QuestOffer.SpeakerOf(f.World, this.NpcNetworkId), subject));
@@ -109,7 +109,7 @@ public sealed class QuestWindow : HudWindow
     }
 
     internal bool IsAskingToSkip(IWorldReadModel world) =>
-        QuestOffer.CanSkip(world) && _skip.IsAsking(this.Now) && _skip.WasAskedAbout(world.Quests.Catalog[world.Quests.View.Completed].Id);
+        QuestOffer.CanSkip(world.Quests) && _skip.IsAsking(this.Now) && _skip.WasAskedAbout(world.Quests.Catalog[world.Quests.View.Completed].Id);
 
     // A quest window opened from the quest key stands at no NPC.
     internal override bool StaysOpen(IWorldSession session) => this.NpcNetworkId == 0UL || StationNpcReach.IsWithin(session, this.NpcNetworkId);
@@ -159,11 +159,11 @@ public sealed class QuestWindow : HudWindow
         ulong npc = this.NpcNetworkId;
         if (QuestWindowLayout.Primary(in panel).Contains(p.Mouse))
         {
-            if (QuestOffer.CanAccept(session))
+            if (QuestOffer.CanAccept(session.Quests))
             {
                 _ = session.Quests.TryAccept();
             }
-            else if (QuestOffer.CanTurnIn(session, npc))
+            else if (QuestOffer.CanTurnIn(session, session.Quests, npc))
             {
                 // Read before the send: the answer moves the count past the quest that was asked about.
                 int completed = session.Quests.View.Completed;
@@ -177,7 +177,7 @@ public sealed class QuestWindow : HudWindow
         {
             _ = session.Quests.TryTrack(!session.Quests.View.Tracked);
         }
-        else if (QuestOffer.CanSkip(session) && QuestWindowLayout.Skip(in panel).Contains(p.Mouse) &&
+        else if (QuestOffer.CanSkip(session.Quests) && QuestWindowLayout.Skip(in panel).Contains(p.Mouse) &&
             _skip.Press(session.Quests.Catalog[session.Quests.View.Completed].Id, this.Now))
         {
             // The reward is gone for good, so the first press only asked.
@@ -213,7 +213,7 @@ public sealed class QuestWindow : HudWindow
         {
             targets.Add(QuestWindowLayout.Primary(in panel));
             targets.Add(QuestWindowLayout.Track(in panel));
-            if (QuestOffer.CanSkip(world))
+            if (QuestOffer.CanSkip(world.Quests))
             {
                 targets.Add(QuestWindowLayout.Skip(in panel));
             }

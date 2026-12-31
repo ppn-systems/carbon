@@ -53,7 +53,7 @@ public sealed class PetsWindow : HudWindow
         }
 
         PetTarget target = PetChoice.Hit(in layout, p.Mouse, out int index);
-        _choice.Press(target, index, session);
+        _choice.Press(target, index, session, session.Pets);
         return true;
     }
 
@@ -68,5 +68,5 @@ public sealed class PetsWindow : HudWindow
     }
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height) =>
-        PetChoice.Collect(targets, world, PetWindowLayout.For(width, height));
+        PetChoice.Collect(targets, world, world.Pets, PetWindowLayout.For(width, height));
 }
