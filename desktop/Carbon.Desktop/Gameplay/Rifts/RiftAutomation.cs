@@ -5,7 +5,8 @@ using System.Collections.Generic;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Progression.Actors;
@@ -16,12 +17,16 @@ namespace Carbon.Desktop.Gameplay.Rifts;
 /// Screenshot automation of party rifts (<c>CARBON_RIFT</c>, <c>CARBON_RIFT_SHOT</c>): real requests only, the ones a
 /// player would send by clicking.
 /// </summary>
-/// <param name="session">World session.</param>
+/// <param name="terrain">Who stands near, and whether the hero is in the world.</param>
+/// <param name="rift">The rifts.</param>
+/// <param name="npcs">What an NPC does.</param>
 /// <param name="hud">HUD whose rift window the leader opens.</param>
 /// <param name="options">What the client does by itself.</param>
-internal sealed class RiftAutomation(IWorldSession session, HudOverlayRenderer hud, AutomationOptions options)
+internal sealed class RiftAutomation(IWorldTerrainView terrain, IRiftSession rift, INpcCapabilityLookup npcs, HudOverlayRenderer hud, AutomationOptions options)
 {
-    private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
+    private readonly IWorldTerrainView _terrain = terrain ?? throw new ArgumentNullException(nameof(terrain));
+    private readonly IRiftSession _rift = rift ?? throw new ArgumentNullException(nameof(rift));
+    private readonly INpcCapabilityLookup _npcs = npcs ?? throw new ArgumentNullException(nameof(npcs));
     private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
     private readonly AutomationOptions _options = options ?? throw new ArgumentNullException(nameof(options));
     private int _nextFrame;
@@ -30,12 +35,12 @@ internal sealed class RiftAutomation(IWorldSession session, HudOverlayRenderer h
     /// <summary>Sends what the mode calls for, at most once a second or two.</summary>
     public void Step(int frame)
     {
-        if (_options.RiftAuto is not { } mode || frame < _nextFrame || !_session.IsReady)
+        if (_options.RiftAuto is not { } mode || frame < _nextFrame || !_terrain.IsReady)
         {
             return;
         }
 
-        RiftView rift = _session.Rift.View;
+        RiftView rift = _rift.View;
         bool alone = _options.PartyAuto is null;
 
         // A rift for one does not start by opening it: a capture that wants a run agrees as well.
@@ -43,7 +48,7 @@ internal sealed class RiftAutomation(IWorldSession session, HudOverlayRenderer h
         if (agrees && rift.Phase == RiftPhase.Offer && (rift.AgreedMask & (1 << rift.SelfIndex)) == 0)
         {
             _nextFrame = frame + 60;
-            _ = _session.Rift.TryAnswer(accept: true);
+            _ = _rift.TryAnswer(accept: true);
         }
         else if (mode is "open" or "look" && rift.Phase == RiftPhase.None && (alone || _hud.State.Party is { Members.Count: > 1 }))
         {
@@ -58,11 +63,11 @@ internal sealed class RiftAutomation(IWorldSession session, HudOverlayRenderer h
 
             if (!rift.HasProgress || (mode == "look" && !_hud.RiftWindow.IsOpen))
             {
-                _hud.RiftWindow.Open(_session.Rift, keeper);
+                _hud.RiftWindow.Open(_rift, keeper);
             }
             else if (mode == "open")
             {
-                _ = _session.Rift.TryOpen(keeper, 1);
+                _ = _rift.TryOpen(keeper, 1);
             }
         }
     }
@@ -75,7 +80,7 @@ internal sealed class RiftAutomation(IWorldSession session, HudOverlayRenderer h
             return false;
         }
 
-        RiftView rift = _session.Rift.View;
+        RiftView rift = _rift.View;
         bool there = shot switch
         {
             "keeper" => rift is { Phase: RiftPhase.None, HasProgress: true } && _hud.RiftWindow.IsOpen,
@@ -95,10 +100,10 @@ internal sealed class RiftAutomation(IWorldSession session, HudOverlayRenderer h
 
     private ulong FindKeeper()
     {
-        IReadOnlyList<RemoteEntityView> remotes = _session.RemoteEntities;
+        IReadOnlyList<RemoteEntityView> remotes = _terrain.RemoteEntities;
         for (int i = 0; i < remotes.Count; i++)
         {
-            if (remotes[i].Kind == EntityKind.Npc && (_session.GetNpcCapabilities(remotes[i].ArchetypeId) & NpcCapabilities.Rift) != 0)
+            if (remotes[i].Kind == EntityKind.Npc && (_npcs.GetNpcCapabilities(remotes[i].ArchetypeId) & NpcCapabilities.Rift) != 0)
             {
                 return remotes[i].NetworkId;
             }

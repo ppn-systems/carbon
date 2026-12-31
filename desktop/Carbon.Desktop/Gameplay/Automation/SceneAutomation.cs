@@ -24,7 +24,7 @@ internal sealed class SceneAutomation(IWorldSession session, HudOverlayRenderer 
     private readonly MailAutomation _mail = new(session, session, session.Mail, hud.MailWindow, options);
     private readonly RepairAutomation _repair = new(session, session, hud.RepairWindow, options);
     private readonly PlayerTradeCaptureAutomation _playerTrade = new(session, session, session, session.PlayerTrade, hud, options.PlayerTradeAuto, TimeProvider.System);
-    private readonly RiftAutomation _rift = new(session, hud, options);
+    private readonly RiftAutomation _rift = new(session, session.Rift, session, hud, options);
 
     /// <summary>Takes a living frame, after the windows have their contents.</summary>
     public void Step(int frame)
