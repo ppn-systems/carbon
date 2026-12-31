@@ -60,7 +60,7 @@ public sealed class LuckyWheelWindow : HudWindow
         }
 
         LuckyWheelModalWidget.ActionKind action = _widget.TryHandleClick(
-            session,
+            session, session, session.LuckyWheel,
             p.Mouse,
             p.ViewportWidth,
             p.ViewportHeight,
@@ -78,7 +78,7 @@ public sealed class LuckyWheelWindow : HudWindow
     {
         ArgumentNullException.ThrowIfNull(world);
         this.Show(npcNetworkId);
-        _widget.OnOpened(world);
+        _widget.OnOpened(world.LuckyWheel);
     }
 
     /// <summary>Closes every window and shows the wheel of <paramref name="npcNetworkId"/> as it is.</summary>

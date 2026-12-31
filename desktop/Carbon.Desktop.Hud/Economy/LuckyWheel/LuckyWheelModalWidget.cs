@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Adventures.LuckyWheel;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
@@ -62,10 +63,10 @@ internal sealed class LuckyWheelModalWidget
     public bool IsShowcaseOpen => _spin.IsShowcaseOpen;
 
     /// <summary>Resets transient showcase/error state when the player opens the Fortune Teller's wheel.</summary>
-    public void OnOpened(IWorldReadModel world) => _spin.Reset(world);
+    public void OnOpened(ILuckyWheelSession luckyWheel) => _spin.Reset(luckyWheel);
 
     /// <summary>Skips an active spin animation (or dismisses the reward showcase) on Escape; returns <see langword="true"/> when consumed.</summary>
-    public bool HandleEscape(IWorldReadModel world) => _spin.HandleEscape(world);
+    public bool HandleEscape(IWorldInventoryView world) => _spin.HandleEscape(world);
 
     /// <summary>Drains one-shot audio flags produced since the last frame.</summary>
     public void ConsumeAudioFlags(
@@ -77,16 +78,18 @@ internal sealed class LuckyWheelModalWidget
         _spin.ConsumeAudioFlags(out pegTick, out spinStarted, out spinLanded, out jackpotLanded, out spinRefused);
 
     public ActionKind TryHandleClick(
-        IWorldReadModel world,
+        IWorldCombatView combat, IWorldInventoryView inventory, ILuckyWheelSession luckyWheel,
         Vector2 mousePos,
         int viewportWidth,
         int viewportHeight,
         out byte requestedSpinCount)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(inventory);
+        ArgumentNullException.ThrowIfNull(luckyWheel);
         requestedSpinCount = 0;
 
-        LuckyWheelTable table = world.Items.Rules.LuckyWheel;
+        LuckyWheelTable table = inventory.Items.Rules.LuckyWheel;
         LuckyWheelLayout layout = LuckyWheelLayout.For(viewportWidth, viewportHeight);
 
         if (_spin.IsSpinning)
@@ -106,29 +109,29 @@ internal sealed class LuckyWheelModalWidget
             return ActionKind.DismissShowcase;
         }
 
-        if (world.LuckyWheel.IsPending)
+        if (luckyWheel.IsPending)
         {
             return ActionKind.None;
         }
 
         if (layout.SpinOne.Contains(mousePos))
         {
-            return this.RequestSpin(world, table, table.SingleSpinCost, 1, ActionKind.SpinSingle, out requestedSpinCount);
+            return this.RequestSpin(combat, inventory, table, table.SingleSpinCost, 1, ActionKind.SpinSingle, out requestedSpinCount);
         }
 
         if (layout.SpinMany.Contains(mousePos))
         {
             byte multi = (byte)Math.Clamp(table.MultiSpinCount, 2, 32);
-            return this.RequestSpin(world, table, table.MultiSpinCost, multi, ActionKind.SpinMulti, out requestedSpinCount);
+            return this.RequestSpin(combat, inventory, table, table.MultiSpinCost, multi, ActionKind.SpinMulti, out requestedSpinCount);
         }
 
         return ActionKind.None;
     }
 
-    private ActionKind RequestSpin(IWorldReadModel world, LuckyWheelTable table, int cost, byte spins, ActionKind kind, out byte requestedSpinCount)
+    private ActionKind RequestSpin(IWorldCombatView combat, IWorldInventoryView inventory, LuckyWheelTable table, int cost, byte spins, ActionKind kind, out byte requestedSpinCount)
     {
         requestedSpinCount = 0;
-        switch (CheckSpin(world, table, cost, spins))
+        switch (CheckSpin(combat, inventory, table, cost, spins))
         {
             case LuckyWheelSpinCheck.MissingTickets:
                 _spin.Refuse(LuckyWheelError.InsufficientTickets, cost);
@@ -147,12 +150,12 @@ internal sealed class LuckyWheelModalWidget
     public void Render(in HudWindowFrame f, bool pointerDown)
     {
         LuckyWheelTable table = f.World.Items.Rules.LuckyWheel;
-        _spin.Advance(f.World, table, f.AnimTime);
+        _spin.Advance(f.World.LuckyWheel, table, f.AnimTime);
 
         LuckyWheelLayout layout = LuckyWheelLayout.For(f.ViewportWidth, f.ViewportHeight);
         bool pending = f.World.LuckyWheel.IsPending;
-        _lacksSingle = CheckSpin(f.World, table, table.SingleSpinCost, 1) == LuckyWheelSpinCheck.MissingTickets;
-        _lacksMulti = CheckSpin(f.World, table, table.MultiSpinCost, table.MultiSpinCount) == LuckyWheelSpinCheck.MissingTickets;
+        _lacksSingle = CheckSpin(f.World, f.World, table, table.SingleSpinCost, 1) == LuckyWheelSpinCheck.MissingTickets;
+        _lacksMulti = CheckSpin(f.World, f.World, table, table.MultiSpinCost, table.MultiSpinCount) == LuckyWheelSpinCheck.MissingTickets;
 
         int hovered = _prizes.Read(in f, in layout, table, out RectangleF anchor);
         bool showcase = _spin.IsShowcaseOpen && _spin.Wedges.Length > 0;
@@ -336,16 +339,16 @@ internal sealed class LuckyWheelModalWidget
     private static void Label(in HudWindowFrame f, RectangleF rect, string label, bool pointerDown, bool enabled) =>
         UiButton.DrawLabel(f.SpriteBatch, f.Font, label, in rect, UiButton.Resolve(in rect, f.Mouse, pointerDown, enabled));
 
-    private static LuckyWheelSpinCheck CheckSpin(IWorldReadModel world, LuckyWheelTable table, int cost, int spins)
+    private static LuckyWheelSpinCheck CheckSpin(IWorldCombatView combat, IWorldInventoryView inventory, LuckyWheelTable table, int cost, int spins)
     {
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         Span<ItemSlot> staged = stackalloc ItemSlot[PlayerInventoryLayout.BagLimit];
-        world.CopyInventorySlots(slots);
+        inventory.CopyInventorySlots(slots);
         InventoryDraft bag = InventoryDraft.Begin(slots[..PlayerInventoryLayout.BagLimit], staged);
-        return table.CheckSpin(in bag, cost, spins, world.IsLocalPlayerCreative);
+        return table.CheckSpin(in bag, cost, spins, combat.IsLocalPlayerCreative);
     }
 
-    private static int CountTickets(IWorldReadModel world, uint ticketItemId)
+    private static int CountTickets(IWorldInventoryView world, uint ticketItemId)
     {
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);

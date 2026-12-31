@@ -255,7 +255,7 @@ public sealed class WindowAllocationTests : IDisposable
     {
         LuckyWheelTable table = _world.Items.Rules.LuckyWheel;
         this.Put(0, table.TicketItemId, 20);
-        _wheel.OnOpened(_world);
+        _wheel.OnOpened(_world.LuckyWheel);
 
         this.Allocated(this.DrawWheel).Should().Be(0L);
     }
@@ -264,7 +264,7 @@ public sealed class WindowAllocationTests : IDisposable
     public void LuckyWheel_WithAPointerOnAPrize_AllocatesNothing()
     {
         LuckyWheelTable table = _world.Items.Rules.LuckyWheel;
-        _wheel.OnOpened(_world);
+        _wheel.OnOpened(_world.LuckyWheel);
         _wheelPointer = LuckyWheelLayout.For(Width, Height).Grand(0).Center;
 
         this.Allocated(this.DrawWheel).Should().Be(0L);
@@ -275,7 +275,7 @@ public sealed class WindowAllocationTests : IDisposable
     [InlineData(10)]
     public void LuckyWheel_ShowingWhatWasWon_AllocatesNothing(int spins)
     {
-        _wheel.OnOpened(_world);
+        _wheel.OnOpened(_world.LuckyWheel);
         this.DrawWheel();
         byte[] wedges = new byte[spins];
         this._world.Parts.Hero.LuckyWheel.ApplyReply(new LuckyWheelOutcomeView(OpStatus.Ok, LuckyWheelError.None, (byte)spins, wedges));

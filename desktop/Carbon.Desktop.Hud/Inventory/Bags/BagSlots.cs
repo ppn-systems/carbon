@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Inventory.Bags;
@@ -10,7 +10,7 @@ namespace Carbon.Desktop.Hud.Inventory.Bags;
 internal static class BagSlots
 {
     /// <summary>Gets the stack in bag slot <paramref name="slot"/>, or an empty one outside the bag.</summary>
-    internal static ItemSlot Read(IWorldSession session, int slot)
+    internal static ItemSlot Read(IWorldInventoryView session, int slot)
     {
         Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         session.CopyInventorySlots(bag);

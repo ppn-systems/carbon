@@ -26,16 +26,7 @@ desktop/Carbon.Desktop.Hud/Crafting/Forge/ForgeContext.cs
 desktop/Carbon.Desktop.Hud/Crafting/Recipes/CraftRecipePane.cs
 desktop/Carbon.Desktop.Hud/Crafting/Recipes/RecipeBrowser.cs
 desktop/Carbon.Desktop.Hud/Crafting/Recipes/RecipeRows.cs
-desktop/Carbon.Desktop.Hud/Economy/Auction/AuctionFocus.cs
-desktop/Carbon.Desktop.Hud/Economy/Auction/Browsing/AuctionBrowsing.cs
-desktop/Carbon.Desktop.Hud/Economy/Auction/Browsing/AuctionDeals.cs
-desktop/Carbon.Desktop.Hud/Economy/LuckyWheel/LuckyWheelModalWidget.cs
-desktop/Carbon.Desktop.Hud/Economy/LuckyWheel/LuckyWheelPrize.cs
-desktop/Carbon.Desktop.Hud/Economy/LuckyWheel/LuckyWheelSpin.cs
-desktop/Carbon.Desktop.Hud/Economy/LuckyWheel/LuckyWheelStatus.cs
 desktop/Carbon.Desktop.Hud/Economy/Stations/StationSwitch.cs
-desktop/Carbon.Desktop.Hud/Economy/Trade/TradeModalWidget.cs
-desktop/Carbon.Desktop.Hud/Economy/Trade/TradeRestock.cs
 desktop/Carbon.Desktop.Hud/Elements/Bars/DeathScreenElement.cs
 desktop/Carbon.Desktop.Hud/Elements/Bars/HotbarElement.cs
 desktop/Carbon.Desktop.Hud/Elements/Bars/MinimapElement.cs
@@ -72,7 +63,6 @@ desktop/Carbon.Desktop.Hud/Elements/Trackers/TreasureTrackerElement.cs
 desktop/Carbon.Desktop.Hud/Elements/Trackers/WayArrowsElement.cs
 desktop/Carbon.Desktop.Hud/Inventory/Bags/BagRequests.cs
 desktop/Carbon.Desktop.Hud/Inventory/Bags/BagSigns.cs
-desktop/Carbon.Desktop.Hud/Inventory/Bags/BagSlots.cs
 desktop/Carbon.Desktop.Hud/Inventory/Bags/CarriedStack.cs
 desktop/Carbon.Desktop.Hud/Inventory/Bags/HeroFigure.cs
 desktop/Carbon.Desktop.Hud/Inventory/Catalog/CatalogGrid.cs

@@ -3,7 +3,7 @@
 using System;
 using Carbon.Contracts.Items.Auctions;
 using Carbon.Desktop.Abstractions.Auction;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Economy.Auction.Browsing;
 using Carbon.Desktop.Hud.Economy.Auction.Selling;
@@ -18,7 +18,7 @@ namespace Carbon.Desktop.Hud.Economy.Auction;
 internal static class AuctionFocus
 {
     public static void Collect(
-        HudFocusTargets targets, IWorldSession world, AuctionContents contents, AuctionViewState view, in AuctionLayout layout)
+        HudFocusTargets targets, IWorldEconomyView economy, IWorldInventoryView inventory, AuctionContents contents, AuctionViewState view, in AuctionLayout layout)
     {
         if (view.Open != AuctionFilter.None)
         {
@@ -38,10 +38,10 @@ internal static class AuctionFocus
         switch (view.Tab)
         {
             case AuctionTab.Search:
-                Search(targets, world, contents, view, in layout);
+                Search(targets, economy, contents, view, in layout);
                 break;
             case AuctionTab.Mine:
-                Mine(targets, world, contents, view, in layout);
+                Mine(targets, inventory, contents, view, in layout);
                 break;
             case AuctionTab.Claims:
             default:
@@ -58,7 +58,7 @@ internal static class AuctionFocus
 
     // No Buy without the gold for it, no pager for one page.
     private static void Search(
-        HudFocusTargets targets, IWorldSession world, AuctionContents contents, AuctionViewState view, in AuctionLayout layout)
+        HudFocusTargets targets, IWorldEconomyView world, AuctionContents contents, AuctionViewState view, in AuctionLayout layout)
     {
         targets.Add(layout.Name);
         targets.Add(layout.Category);
@@ -83,7 +83,7 @@ internal static class AuctionFocus
 
     // A press on a bag slot only chooses what to sell, so the slots that hold something take focus.
     private static void Mine(
-        HudFocusTargets targets, IWorldSession world, AuctionContents contents, AuctionViewState view, in AuctionLayout layout)
+        HudFocusTargets targets, IWorldInventoryView world, AuctionContents contents, AuctionViewState view, in AuctionLayout layout)
     {
         for (int i = 0; i < contents.Mine.Count && i < AuctionLayout.MineRows; i++)
         {
