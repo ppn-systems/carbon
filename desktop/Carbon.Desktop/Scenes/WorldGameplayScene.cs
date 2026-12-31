@@ -410,7 +410,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
         if (listens && _options.Automation.AutoAttackSeconds > 0f)
         {
-            _autoAttack.Update((float)dt, _options.Automation.AutoAttackSeconds, _session, _session);
+            _autoAttack.Update((float)dt, _options.Automation.AutoAttackSeconds, _session, _session.Bag, _session);
         }
 
         if (listens && _options.Automation.AutoRest)
