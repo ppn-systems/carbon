@@ -47,7 +47,7 @@ public sealed class FlightFrameTests : IDisposable
         using AirshipFlight flight = new();
         StillWorld world = new();
         FlightRequest request = new(
-            device, VectorArtLibrary.LoadOrDefault(), world, world, world, sprites, skin, font, Matrix4x4.Identity, (1280, 720), (1280, 720))
+            device, VectorArtLibrary.LoadOrDefault(), world.Figures(), sprites, skin, font, Matrix4x4.Identity, (1280, 720), (1280, 720))
         {
             Time = 1f,
             Hour = hour,

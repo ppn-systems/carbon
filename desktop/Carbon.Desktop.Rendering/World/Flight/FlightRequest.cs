@@ -1,8 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Sprites;
@@ -14,9 +13,7 @@ namespace Carbon.Desktop.Rendering.World.Flight;
 /// <summary>What one frame of a flight is drawn with and for.</summary>
 /// <param name="Device">The graphics device.</param>
 /// <param name="Art">The art the hero is drawn from.</param>
-/// <param name="Terrain">The sky over the world.</param>
-/// <param name="Inventory">What the hero wears.</param>
-/// <param name="Profile">The hero's race and look.</param>
+/// <param name="Views">The sky over the world and what the hero is drawn from.</param>
 /// <param name="Sprites">The batch of the caption.</param>
 /// <param name="Skin">The skin of the caption's plate.</param>
 /// <param name="Font">The caption's font.</param>
@@ -26,9 +23,7 @@ namespace Carbon.Desktop.Rendering.World.Flight;
 internal readonly record struct FlightRequest(
     IGraphicsDevice Device,
     IVectorArtLibrary? Art,
-    IWorldTerrainView Terrain,
-    IWorldInventoryView Inventory,
-    ICharacterProfile Profile,
+    FigureViews Views,
     SpriteBatch Sprites,
     NineSliceUiSkin Skin,
     BitmapFont Font,
