@@ -149,8 +149,8 @@ desktop/Carbon.Desktop/Menu/ICaptureSession.cs
 desktop/Carbon.Desktop/DesktopApplication.cs
 desktop/Carbon.Desktop/Diagnostics/AutoAttackDriver.cs
 desktop/Carbon.Desktop/Menu/DebugFactsSource.cs
+desktop/Carbon.Desktop/Gameplay/Audio/HeroLook.cs
 desktop/Carbon.Desktop/Gameplay/Audio/PasserLook.cs
-desktop/Carbon.Desktop/Gameplay/Audio/WorldSoundProbe.cs
 desktop/Carbon.Desktop/Gameplay/Automation/ForgeDrillAutomation.cs
 desktop/Carbon.Desktop/Gameplay/Automation/ForgeSeriesAutomation.cs
 desktop/Carbon.Desktop/Gameplay/Automation/FurnaceAutomation.cs

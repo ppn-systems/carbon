@@ -24,6 +24,7 @@ public sealed class WideSessionPortTests
     private const string HandsOut = "it composes the HUD and hands each part its ports";
     private const string Gameplay = "desktop/Carbon.Desktop/Gameplay/";
     private const string ComposesPresses = "it composes the presses and hands each its ports";
+    private const string ComposesLooks = "it composes the looks of the sound frame and hands each its ports";
 
     private static readonly HashSet<string> s_wide = new(StringComparer.Ordinal) { "IWorldSession", "IWorldReadModel", "IGameplayController" };
 
@@ -37,6 +38,7 @@ public sealed class WideSessionPortTests
         [Composition + "HudInput.cs"] = HandsOut,
         [Composition + "HudOverlayRenderer.cs"] = HandsOut,
         [Composition + "HudWindows.cs"] = HandsOut,
+        [Gameplay + "Audio/WorldSoundProbe.cs"] = ComposesLooks,
         [Gameplay + "Input/PressOrder.cs"] = ComposesPresses,
         [Gameplay + "Input/WorldInteractionInput.cs"] = ComposesPresses,
     };

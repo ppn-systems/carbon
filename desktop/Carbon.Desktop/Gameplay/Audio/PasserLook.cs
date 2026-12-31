@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Audio.Tracking;
 using Carbon.Desktop.Rendering.World.Actors;
@@ -21,7 +21,7 @@ internal sealed class PasserLook
     private readonly Passer[] _passers = new Passer[NearestPassers.Capacity];
 
     /// <summary>Gets the passers of this frame, nearest first, valid until the next look.</summary>
-    public ReadOnlyMemory<Passer> Look(IWorldSession session, Vector2 listener)
+    public ReadOnlyMemory<Passer> Look(IWorldReadModel session, Vector2 listener)
     {
         IReadOnlyList<RemoteEntityView> remotes = session.RemoteEntities;
         _nearest.Clear(listener);
@@ -41,7 +41,7 @@ internal sealed class PasserLook
         return _passers.AsMemory(0, _nearest.Count);
     }
 
-    private static Passer Of(IWorldSession session, in RemoteEntityView remote)
+    private static Passer Of(IWorldReadModel session, in RemoteEntityView remote)
     {
         ChunkWorld2D world = session.ChunkWorld;
         int tileX = (int)MathF.Floor(remote.Position.X / world.TileSize);
@@ -58,10 +58,10 @@ internal sealed class PasserLook
             (remote.MaxHealth > 0f && remote.CurrentHealth <= 0f) || remote.JumpHeight > 0.01f,
             aboard ? default : world.Water.GetSwimStateAt(remote.Position),
             world.Ground.PeekTile(tileX, tileY).Biome,
-            WorldSoundProbe.FloorAt(world.Buildings, tileX, tileY));
+            HeroLook.FloorAt(world.Buildings, tileX, tileY));
     }
 
-    private static ushort RiddenBy(IWorldSession session, in RemoteEntityView rider) =>
+    private static ushort RiddenBy(IWorldReadModel session, in RemoteEntityView rider) =>
         (ushort)MountRiding.Resolve(
             session.ChunkWorld,
             session.WorldKind,
