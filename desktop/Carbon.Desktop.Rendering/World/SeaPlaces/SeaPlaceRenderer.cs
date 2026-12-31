@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Cells;
 using Carbon.Desktop.Rendering.Common;
@@ -12,6 +13,7 @@ using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.Water;
 using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Desktop.Rendering.World.Structures;
+using Carbon.Desktop.Rendering.World.Terrain;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
@@ -42,18 +44,18 @@ internal sealed class SeaPlaceRenderer(IVectorArtLibrary? art)
     private GeometryBatch? _batch;
 
     /// <summary>Draws what lies on the bed, over the water's own colour and under everything that swims or sails.</summary>
-    public void DrawBed(in WorldFrame frame, GeometryBatch batch, List<PointLight> lights, bool nightVision)
+    public void DrawBed(in WorldFrame frame, GeometryBatch batch, IWorldTerrainView terrain, List<PointLight> lights, bool nightVision)
     {
         _ = _index.Refresh(frame.Chunks);
-        WaterView water = frame.World.LocalWater;
-        bool diving = water.SwimState == SwimState.Diving;
+        WaterView water = terrain.LocalWater;
+        float? dived = water.SwimState == SwimState.Diving ? water.Depth : null;
         float time = frame.Feel.ReduceMotion || frame.Plain ? 0f : frame.Time;
         ColorRgba body = WaterBody.ColorFor(in water, frame.Light.NightDepth, nightVision);
         foreach ((int tx, int ty) in _index.GetSpan(StructureKind.Shipwreck))
         {
             if (_pictures.Place(PlaceKind.Shipwreck, tx, ty) is { } picture)
             {
-                this.Draw(in frame, batch, picture, tx, ty, diving, body, time, lights, chest: false);
+                this.Draw(in frame, batch, picture, tx, ty, dived, body, time, lights, chest: false);
             }
         }
 
@@ -61,7 +63,7 @@ internal sealed class SeaPlaceRenderer(IVectorArtLibrary? art)
         {
             if (_pictures.Place(PlaceKind.SunkenTemple, tx, ty) is { } picture)
             {
-                this.Draw(in frame, batch, picture, tx, ty, diving, body, time, lights, chest: false);
+                this.Draw(in frame, batch, picture, tx, ty, dived, body, time, lights, chest: false);
             }
         }
 
@@ -69,17 +71,17 @@ internal sealed class SeaPlaceRenderer(IVectorArtLibrary? art)
         {
             if (_pictures.Chest(tx, ty) is { } picture)
             {
-                this.Draw(in frame, batch, picture, tx, ty, diving, body, time, lights, chest: true);
+                this.Draw(in frame, batch, picture, tx, ty, dived, body, time, lights, chest: true);
             }
         }
     }
 
     /// <summary>Draws the bubbles that rise over the places in view.</summary>
-    public void DrawBubbles(in WorldFrame frame, GeometryBatch batch)
+    public void DrawBubbles(in WorldFrame frame, GeometryBatch batch, IWorldTerrainView terrain)
     {
         float time = frame.Feel.ReduceMotion ? 0f : frame.Time;
         float cell = CellFor(ArtOf(in frame));
-        bool diving = frame.World.LocalWater.SwimState == SwimState.Diving;
+        bool diving = terrain.LocalWater.SwimState == SwimState.Diving;
         int count = frame.Plain ? PlainBubbles : Bubbles;
         foreach ((int tx, int ty) in _index.GetSpan(StructureKind.Shipwreck))
         {
@@ -186,7 +188,7 @@ internal sealed class SeaPlaceRenderer(IVectorArtLibrary? art)
     private static int Sway(int row, float time) => (int)MathF.Round(1.6f * MathF.Sin((row / 3 * 0.9f) + (time * 1.5f)));
 
     private void Draw(
-        in WorldFrame frame, GeometryBatch batch, SeaPicture picture, int tx, int ty, bool diving, ColorRgba body, float time,
+        in WorldFrame frame, GeometryBatch batch, SeaPicture picture, int tx, int ty, float? dived, ColorRgba body, float time,
         List<PointLight> lights, bool chest)
     {
         float pixel = ArtOf(in frame);
@@ -216,9 +218,10 @@ internal sealed class SeaPlaceRenderer(IVectorArtLibrary? art)
 
         // The water as a diver sees it here: the bed's ground with the blue of the deep over it.
         ColorRgba water = default;
-        if (diving)
+        bool diving = dived is not null;
+        if (dived is { } depth)
         {
-            ColorRgba floor = WaterTint.At(art, centre, tile, frame.World.LocalWater.Depth, down: 1f);
+            ColorRgba floor = WaterTint.At(art, centre, tile, depth, down: 1f);
             float share = body.A / 255f;
             water = new ColorRgba(
                 (byte)float.Lerp(floor.R, body.R, share), (byte)float.Lerp(floor.G, body.G, share),

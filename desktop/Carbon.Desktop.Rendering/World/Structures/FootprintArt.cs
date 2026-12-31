@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Rendering.Overlays;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Desktop.VectorArt.Compiled.Rigs;

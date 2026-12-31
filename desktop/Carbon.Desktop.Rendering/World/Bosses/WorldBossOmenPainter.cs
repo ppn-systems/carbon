@@ -38,7 +38,7 @@ internal sealed class WorldBossOmenPainter
     /// <summary>Draws this frame's omen, flat on the ground and over it.</summary>
     public void Draw(
         GeometryBatch batch,
-        IWorldReadModel world,
+        IWorldTerrainView terrain,
         IVectorArtLibrary? art,
         ImpactPresenter impact,
         ImpactFeelOptions feel,
@@ -46,7 +46,7 @@ internal sealed class WorldBossOmenPainter
         bool low,
         DateTimeOffset now)
     {
-        WorldBossView boss = world.WorldBoss.View;
+        WorldBossView boss = terrain.WorldBoss.View;
         if (boss.Phase == WorldBossPhase.Announced)
         {
             _rises = boss.EndsAt;
@@ -64,15 +64,15 @@ internal sealed class WorldBossOmenPainter
         }
 
         float left = (float)(_rises - now).TotalSeconds;
-        Vector2 player = world.LocalPlayerInterpolatedPosition;
+        Vector2 player = terrain.LocalPlayerInterpolatedPosition;
         float distance = Vector2.DistanceSquared(player, _place);
         if (!WorldBossOmen.Shows(left) || distance > SightUnits * SightUnits)
         {
             return;
         }
 
-        float tile = world.ChunkWorld.TileSize;
-        ColorRgba ground = GroundColour.At(world, art, _place);
+        float tile = terrain.ChunkWorld.TileSize;
+        ColorRgba ground = GroundColour.At(terrain, art, _place);
         ColorRgba colour = art is not null && art.TryGetMonster(_species, out CompiledVectorRig? rig)
             ? rig.AccentColor
             : s_unknown;

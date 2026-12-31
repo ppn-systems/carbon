@@ -3,7 +3,7 @@
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 
-namespace Carbon.Desktop.Rendering.Overlays;
+namespace Carbon.Desktop.Rendering.Common;
 
 /// <summary>One bar for <see cref="BarPainter"/>, in whole window pixels.</summary>
 /// <param name="Inner">The track, inside the rim.</param>

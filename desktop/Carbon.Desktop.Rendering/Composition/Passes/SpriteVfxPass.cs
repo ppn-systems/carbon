@@ -48,7 +48,7 @@ internal sealed class SpriteVfxPass(IGraphicsDevice device) : IDisposable
     /// <summary>Indexes the sheets.</summary>
     public void CreateResources() => _library = this.Load();
 
-    public void Update(IWorldReadModel world, float dt)
+    public void Update(IWorldTerrainView terrain, IWorldCombatView combat, ICombatEventFeed events, float dt)
     {
         if (_library is null)
         {
@@ -59,10 +59,10 @@ internal sealed class SpriteVfxPass(IGraphicsDevice device) : IDisposable
         if (_presented)
         {
             // Before the first frame is presented, which size of a sheet will be drawn is not known.
-            _forecast.Ask(world, _library, _layer.Presentation.ArtPixel > 0f);
+            _forecast.Ask(terrain, combat, _library, _layer.Presentation.ArtPixel > 0f);
         }
 
-        _layer.Update(world, _library, dt);
+        _layer.Update(terrain, events, _library, dt);
     }
 
     /// <summary>Tells how this frame is presented.</summary>

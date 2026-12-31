@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Rendering.World.Actors.Poses;
 using Carbon.Desktop.VectorArt;
@@ -42,19 +43,20 @@ internal sealed class FlightPassenger
     private VisualEquipmentLoadout _loadout;
 
     /// <summary>Takes who flies from what the client knows of its own player.</summary>
-    public void Read(IWorldReadModel world, IVectorArtLibrary? art)
+    public void Read(IWorldInventoryView inventory, ICharacterProfile profile, IVectorArtLibrary? art)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(inventory);
+        ArgumentNullException.ThrowIfNull(profile);
         _art = art;
         _rig = null;
-        if (art is null || !CharacterLookResolver.TryResolve(art, world.Races.Current, world.LocalPlayerLook, out CompiledVectorRig? rig, out CharacterPalette palette))
+        if (art is null || !CharacterLookResolver.TryResolve(art, profile.Races.Current, profile.LocalPlayerLook, out CompiledVectorRig? rig, out CharacterPalette palette))
         {
             return;
         }
 
         _rig = rig;
         _palette = palette;
-        _loadout = WornLoadout.Of(world, 0, 0, 0);
+        _loadout = WornLoadout.Of(inventory, 0, 0, 0);
     }
 
     /// <summary>Takes who flies where no world says: a sheet of the capture tool brings its own hero.</summary>

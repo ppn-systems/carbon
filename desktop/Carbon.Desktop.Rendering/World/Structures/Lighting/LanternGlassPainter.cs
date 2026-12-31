@@ -6,7 +6,6 @@ using System.Numerics;
 using System.Runtime.InteropServices;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Common;
-using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
@@ -95,7 +94,7 @@ internal sealed class LanternGlassPainter
 
         foreach (ref readonly RemoteEntityView other in others)
         {
-            RectangleF body = HeroOutline.BoxAt(other.Position, HeroOutline.PersonHeight);
+            RectangleF body = FigureBox.BoxAt(other.Position, FigureBox.PersonHeight);
             if (body.Y + body.Height > foot && body.Overlaps(pane))
             {
                 return true;

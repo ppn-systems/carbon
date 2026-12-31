@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Rendering.World.Sky.Clouds;
+using Carbon.Desktop.Rendering.Atmospherics.Particles;
 
 namespace Carbon.Desktop.Rendering.World.Flight.Backdrop;
 

@@ -323,6 +323,6 @@ public sealed class ContactAndPropImpactTests
 
         public bool Low { get; init; }
 
-        public void Step(float dt) => this.Presenter.Update(_model, _model, dt, 1f, low: this.Low);
+        public void Step(float dt) => this.Presenter.Update(_model, _model, _model.Events, _model, new PropFrame(dt, 1f, Low: this.Low));
     }
 }

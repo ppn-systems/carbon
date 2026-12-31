@@ -23,9 +23,9 @@ namespace Carbon.Desktop.Rendering.World;
 internal static class FarmPlotRenderer
 {
     /// <summary>Draws the plots whose tiles lie in view.</summary>
-    public static void Draw(GeometryBatch batch, IWorldReadModel world, ChunkWorld2D chunks, in ViewBounds view, float time, in WindField wind)
+    public static void Draw(GeometryBatch batch, IWorldTerrainView terrain, ChunkWorld2D chunks, in ViewBounds view, float time, in WindField wind)
     {
-        if (world.Farming.Plots is { } plots)
+        if (terrain.Farming.Plots is { } plots)
         {
             Draw(batch, plots, chunks, view.Rect, Stopwatch.GetElapsedTime(0).TotalSeconds, time, in wind);
         }

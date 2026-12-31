@@ -59,8 +59,8 @@ public sealed class SaplingAimTests
     {
         using GeometryCapture capture = new();
         AimPass pass = new(new LoadedArt(null, new LootDropTracker()));
-        WorldFrame frame = new() { World = session, Chunks = world };
-        IReadOnlyList<VertexColor> drawn = capture.Draw(batch => pass.Draw(in frame, batch, new PlacementPreview(true, x, y), palette: null));
+        WorldFrame frame = new() { Chunks = world };
+        IReadOnlyList<VertexColor> drawn = capture.Draw(batch => pass.Draw(in frame, batch, new PlacementPreview(true, x, y), palette: null, session, session));
         return drawn.Any(v => v.Color == GeometryCapture.Packed(s_green));
     }
 

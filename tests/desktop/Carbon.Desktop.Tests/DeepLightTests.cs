@@ -52,9 +52,9 @@ public sealed class DeepLightTests
         List<PointLight> lights = [];
         IWorldReadModel world = Sea();
 
-        divers.Collect(lights, Water(SwimState.Diving), default, world, in s_view, 0.2f, lit: true);
-        divers.Collect(lights, Water(SwimState.Diving), default, world, in s_view, 0.2f, lit: true);
-        divers.Collect(lights, Water(SwimState.Diving), default, world, in s_view, 1f, lit: true);
+        divers.Collect(lights, Water(SwimState.Diving), default, world.Figures(), in s_view, 0.2f, lit: true);
+        divers.Collect(lights, Water(SwimState.Diving), default, world.Figures(), in s_view, 0.2f, lit: true);
+        divers.Collect(lights, Water(SwimState.Diving), default, world.Figures(), in s_view, 1f, lit: true);
 
         lights.Should().HaveCount(3);
         lights[0].Intensity.Should().BeApproximately(0.275f, 0.001f);
@@ -69,11 +69,11 @@ public sealed class DeepLightTests
         DiverLights divers = new();
         List<PointLight> lights = [];
         IWorldReadModel world = Sea();
-        divers.Collect(lights, Water(SwimState.Diving), default, world, in s_view, 1f, lit: true);
+        divers.Collect(lights, Water(SwimState.Diving), default, world.Figures(), in s_view, 1f, lit: true);
         lights.Clear();
 
-        divers.Collect(lights, Water(SwimState.Swimming), default, world, in s_view, 1f, lit: true);
-        divers.Collect(lights, Water(SwimState.Diving), default, world, in s_view, 0.1f, lit: true);
+        divers.Collect(lights, Water(SwimState.Swimming), default, world.Figures(), in s_view, 1f, lit: true);
+        divers.Collect(lights, Water(SwimState.Diving), default, world.Figures(), in s_view, 0.1f, lit: true);
 
         lights.Should().ContainSingle().Which.Intensity.Should().BeApproximately(0.1375f, 0.001f);
     }
@@ -89,7 +89,7 @@ public sealed class DeepLightTests
         others.AddRange(Enumerable.Range(3, 12).Select(i => Player((ulong)i, new Vector2(10f * Tile, 8f * Tile))));
         List<PointLight> lights = [];
 
-        new DiverLights().Collect(lights, Water(SwimState.Diving), default, Sea([.. others]), in s_view, 1f, lit: true);
+        new DiverLights().Collect(lights, Water(SwimState.Diving), default, Sea([.. others]).Figures(), in s_view, 1f, lit: true);
 
         lights.Should().HaveCount(1 + DiverLights.MaxOthers);
         lights.Skip(1).Should().OnlyContain(l => l.Intensity == 0.35f && l.Position.X == 10f * Tile);
@@ -224,13 +224,13 @@ public sealed class DeepLightTests
         DiverLights divers = new();
         List<PointLight> lights = [];
         IWorldReadModel world = Sea();
-        divers.Collect(lights, Water(SwimState.Diving), default, world, in s_view, 1f, lit: true);
+        divers.Collect(lights, Water(SwimState.Diving), default, world.Figures(), in s_view, 1f, lit: true);
         lights.Clear();
 
-        divers.Collect(lights, Water(SwimState.Swimming), default, world, in s_view, 1f, lit: false);
-        divers.Collect(lights, Water(SwimState.Diving), default, world, in s_view, 0.1f, lit: false);
+        divers.Collect(lights, Water(SwimState.Swimming), default, world.Figures(), in s_view, 1f, lit: false);
+        divers.Collect(lights, Water(SwimState.Diving), default, world.Figures(), in s_view, 0.1f, lit: false);
         lights.Should().BeEmpty();
-        divers.Collect(lights, Water(SwimState.Diving), default, world, in s_view, 0.1f, lit: true);
+        divers.Collect(lights, Water(SwimState.Diving), default, world.Figures(), in s_view, 0.1f, lit: true);
 
         lights.Should().ContainSingle().Which.Intensity.Should().BeApproximately(0.275f, 0.001f, "surfacing restarted the fade, and it ran on unseen");
     }
@@ -245,7 +245,7 @@ public sealed class DeepLightTests
         world.Items.Returns(items);
         List<PointLight> lights = [];
 
-        new DiverLights().Collect(lights, Water(SwimState.Swimming), default, world, in s_view, 1f, lit: true);
+        new DiverLights().Collect(lights, Water(SwimState.Swimming), default, world.Figures(), in s_view, 1f, lit: true);
 
         lights.Should().ContainSingle("only the swimmer without a boat dives");
     }
@@ -318,7 +318,7 @@ public sealed class DeepLightTests
         List<PointLight> lights = [];
         IWorldReadModel world = Sea(Player(1, new Vector2(10f * Tile, 8f * Tile)));
 
-        new DiverLights().Collect(lights, Water(SwimState.Diving), default, world, in s_view, 1f, lit: true, coreless: true);
+        new DiverLights().Collect(lights, Water(SwimState.Diving), default, world.Figures(), in s_view, 1f, lit: true, coreless: true);
 
         lights.Select(l => l.Coreless).Should().Equal(true, false);
     }

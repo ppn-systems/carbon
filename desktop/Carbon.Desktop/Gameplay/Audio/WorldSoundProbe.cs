@@ -16,6 +16,7 @@ using Carbon.Desktop.Audio.Tracking;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Windows.Stations;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.World;
 using Carbon.Desktop.Rendering.World.Actors;
@@ -95,7 +96,7 @@ internal sealed class WorldSoundProbe
                 session.Pose.Action,
                 SoundOf(session, session.Pose.Action.EquippedItemId),
                 EffectsOn(session),
-                BoatAboard.IsLocal(session),
+                BoatAboard.IsLocal(new FigureViews(session, session, session, session.Season), new HeroViews(session, session.Rift)),
                 RiddenBy(session, player)),
             Health = new HeroHealth(session.LocalPlayerHealth, session.LocalPlayerMaxHealth, session.Death.View is not null),
             Purse = new HeroPurse(
@@ -154,7 +155,7 @@ internal sealed class WorldSoundProbe
     // The animal under the hero: one who flies or has fallen is on none.
     private static ushort RiddenBy(IWorldSession session, Vector2 position)
     {
-        if (session.IsLocalPlayerFlying || WorldActorRenderer.IsLocalFallen(session))
+        if (session.IsLocalPlayerFlying || WorldActorRenderer.IsLocalFallen(new HeroViews(session, session.Rift)))
         {
             return 0;
         }

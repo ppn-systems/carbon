@@ -7,6 +7,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Views;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.Overlays.Nameplates;
 using Carbon.Desktop.Rendering.Overlays.Plates;

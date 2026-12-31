@@ -3,7 +3,7 @@
 using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Data;
 
-namespace Carbon.Desktop.Rendering.World.Underground.Motherlode;
+namespace Carbon.Desktop.Rendering.Common.Mines;
 
 /// <summary>The colours of one motherlode: its rock, tinted a little by its ore, and the ore itself.</summary>
 internal readonly record struct MotherlodePalette(

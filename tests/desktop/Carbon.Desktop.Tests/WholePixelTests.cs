@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Camera;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts;
 using Carbon.Desktop.Rendering.Overlays;
@@ -48,7 +49,7 @@ public sealed class WholePixelTests
         world.RemoteEntities.Returns(actors);
         world.LockedTargetNetworkId.Returns(1UL);
         CombatFeedbackTracker feedback = new();
-        feedback.Update(world, world, 0.016f, 0f, null);
+        feedback.Update(world, world, world.Events, 0.016f, 0f, null);
         CameraRig2D camera = new(new Camera2D(1280, 720), false);
         camera.SnapTo(new Vector2(0.37f, 0.61f));
         using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(Locale()), ui);
@@ -57,7 +58,7 @@ public sealed class WholePixelTests
 
         for (int frame = 1; frame <= 3; frame++)
         {
-            layout.Layout(TestOverlay.Frame(world, feedback, camera, fonts, frame * 0.1f) with { Scale = scale });
+            layout.Layout(TestOverlay.Frame(feedback, camera, fonts, frame * 0.1f) with { Scale = scale }, world.Figures(), world.Own(), world.Roll());
         }
 
         int checkedPlates = 0;

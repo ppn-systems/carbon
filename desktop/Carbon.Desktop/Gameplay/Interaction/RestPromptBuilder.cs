@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Status.Targeting;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
@@ -42,7 +43,7 @@ internal sealed class RestPromptBuilder(IWorldSession session)
 
         float tile = _session.ChunkWorld.TileSize;
         RectangleF box = new(bed.AnchorX * tile, bed.AnchorY * tile, bed.Width * tile, bed.Height * tile);
-        InteractionPrompt stand = new(InteractionKind.None, OnScreen(worldToScreen, box), OnScreen(worldToScreen, HeroOutline.LocalBox(_session, art)))
+        InteractionPrompt stand = new(InteractionKind.None, OnScreen(worldToScreen, box), OnScreen(worldToScreen, HeroOutline.LocalBox(this.Figure(), new HeroViews(_session, _session.Rift), art)))
         {
             HeroPlate = heroPlate,
         };
@@ -88,10 +89,12 @@ internal sealed class RestPromptBuilder(IWorldSession session)
         return choice.Kind != BedChoiceKind.None;
     }
 
+    private FigureViews Figure() => new(_session, _session, _session, _session.Season);
+
     // A world of the tower or a rift is named as its generator is.
     private RestCircumstances Circumstances(IVectorArtLibrary? art)
     {
-        bool known = ActorFooting.TryLocal(_session, _session.LocalPlayer, art, false, 0f, out ActorFooting footing);
+        bool known = ActorFooting.TryLocal(this.Figure(), new HeroViews(_session, _session.Rift), _session.LocalPlayer, art, false, 0f, out ActorFooting footing);
         return new RestCircumstances(
             _session.WorldId,
             _session.LocalWater.SwimState >= SwimState.Swimming,

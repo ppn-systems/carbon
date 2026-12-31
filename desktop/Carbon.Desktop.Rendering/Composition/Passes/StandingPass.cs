@@ -4,23 +4,23 @@ using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Common.LightingAndWeather;
-using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Desktop.Rendering.World.Props;
 using Carbon.Desktop.Rendering.World.Structures.Lighting;
+using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 
 namespace Carbon.Desktop.Rendering.Composition.Passes;
 
 /// <summary>Draws everything that stands, north to south.</summary>
 internal sealed class StandingPass(
-    PropsPainter props, FiguresPainter figures, HousesPass houses, LighthouseRenderer lighthouses, HeroSight sight, LoadedArt art,
+    PropsPainter props, FiguresPainter figures, HousesPass houses, LighthouseRenderer lighthouses, HeroSight sight,
     GrassBend grass)
 {
-    public void Draw(in WorldFrame frame, GeometryBatch batch, List<PointLight> lights, DepthOrder order)
+    public void Draw(in WorldFrame frame, GeometryBatch batch, List<PointLight> lights, DepthOrder order, RectangleF hero)
     {
-        sight.BeginFrame(frame.Dt, HeroOutline.LocalBox(frame.World, art.Library));
+        sight.BeginFrame(frame.Dt, hero);
         grass.BeginFrame(frame.Time);
         ReadOnlySpan<DepthKey> keys = order.Sorted();
         for (int i = 0; i < keys.Length; i++)

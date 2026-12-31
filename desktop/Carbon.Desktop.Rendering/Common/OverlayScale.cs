@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 
-namespace Carbon.Desktop.Rendering.Overlays;
+namespace Carbon.Desktop.Rendering.Common;
 
 /// <summary>
 /// The UI scale of what floats over the world: lengths are in layout units and land on whole window pixels.

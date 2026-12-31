@@ -13,15 +13,15 @@ namespace Carbon.Desktop.Rendering.Effects.Skills;
 /// <summary>The light each cast in sight gives at its caster's hand (<see cref="CastFlash"/>).</summary>
 internal static class CastLights
 {
-    public static void Collect(List<PointLight> lights, IWorldReadModel world)
+    public static void Collect(List<PointLight> lights, IWorldTerrainView terrain, IWorldCombatView combat)
     {
-        ActionState own = world.Pose.Action;
+        ActionState own = combat.Pose.Action;
         if (own.IsActive)
         {
-            Add(lights, own.Kind, own.Progress, world.LocalPlayerInterpolatedPosition, own.AimDirection);
+            Add(lights, own.Kind, own.Progress, terrain.LocalPlayerInterpolatedPosition, own.AimDirection);
         }
 
-        IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
+        IReadOnlyList<RemoteEntityView> remotes = terrain.RemoteEntities;
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView other = remotes[i];

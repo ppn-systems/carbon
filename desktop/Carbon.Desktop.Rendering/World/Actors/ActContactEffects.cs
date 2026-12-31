@@ -29,11 +29,11 @@ internal sealed class ActContactEffects(IVectorArtLibrary? art)
     /// <summary>Takes one actor's act this frame.</summary>
     /// <param name="actor">The actor's key.</param>
     /// <param name="action">The act as drawn.</param>
-    /// <param name="world">The world, for what is hit.</param>
+    /// <param name="terrain">The world, for what is hit.</param>
     /// <param name="foot">The actor's feet.</param>
     /// <param name="toward">The way the actor faces.</param>
     /// <param name="flying">Whether cells may fly: not at Low and not with Reduce Motion.</param>
-    public void Observe(ulong actor, in ActionState action, IWorldReadModel world, Vector2 foot, Vector2 toward, bool flying)
+    public void Observe(ulong actor, in ActionState action, IWorldTerrainView terrain, Vector2 foot, Vector2 toward, bool flying)
     {
         if (!_clock.Reaches(actor, in action) || !flying || toward.LengthSquared() <= 1e-4f)
         {
@@ -41,7 +41,7 @@ internal sealed class ActContactEffects(IVectorArtLibrary? art)
         }
 
         Vector2 way = Vector2.Normalize(toward);
-        (ColorRgba hit, ColorRgba shade) = this.ColoursAt(world.ChunkWorld, foot + (way * world.ChunkWorld.TileSize));
+        (ColorRgba hit, ColorRgba shade) = this.ColoursAt(terrain.ChunkWorld, foot + (way * terrain.ChunkWorld.TileSize));
         this.Cells.Burst(ActAnimations.ActOf(action.Kind), foot, way, hit, shade);
     }
 

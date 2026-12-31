@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Common;
@@ -56,9 +57,9 @@ internal sealed class GroundPass(LootDropTracker loot, LoadedArt art)
     }
 
     /// <summary>Shadows, markers, drop marks, then the danger zones of everyone who stands on the ground and of the dying.</summary>
-    public void DrawActors(in WorldFrame frame, GeometryBatch batch, FiguresInView figures)
+    public void DrawActors(
+        in WorldFrame frame, GeometryBatch batch, FiguresInView figures, in FigureViews views, in HeroViews own, ITravelSession travel)
     {
-        IWorldReadModel world = frame.World;
         SunShadow.State sun = frame.Sun;
         ImpactFeelOptions feel = frame.Feel;
         float animTime = frame.Time;
@@ -71,17 +72,17 @@ internal sealed class GroundPass(LootDropTracker loot, LoadedArt art)
         journeys.Begin();
         for (int i = 0; i < entities.Count; i++)
         {
-            if (ActorFooting.TryLocal(world, entities[i], art.Library, frame.Downed, animTime, out ActorFooting footing))
+            if (ActorFooting.TryLocal(views, own, entities[i], art.Library, frame.Downed, animTime, out ActorFooting footing))
             {
-                this.DrawLocal(batch, world, in footing, in sun, mounts, feel, animTime);
-                if (entities[i] == world.LocalPlayer)
+                this.DrawLocal(batch, own.Combat, in footing, in sun, mounts, feel, animTime);
+                if (entities[i] == own.Combat.LocalPlayer)
                 {
-                    journeys.DrawOwn(batch, world, footing.Foot, animTime, feel.ReduceMotion, feel.ReduceFlashes);
+                    journeys.DrawOwn(batch, views.Terrain, travel, footing.Foot, animTime, feel.ReduceMotion, feel.ReduceFlashes);
                 }
             }
         }
 
-        Vector2 playerPos = world.LocalPlayerInterpolatedPosition;
+        Vector2 playerPos = views.Terrain.LocalPlayerInterpolatedPosition;
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView remote = remotes[i];
@@ -92,12 +93,12 @@ internal sealed class GroundPass(LootDropTracker loot, LoadedArt art)
 
             if (remote.Kind == EntityKind.LootDrop)
             {
-                LootLook look = LootLook.Of(world.Items.Rules, in remote, loot, animTime, feel, plain);
+                LootLook look = LootLook.Of(views.Inventory.Items.Rules, in remote, loot, animTime, feel, plain);
                 LootDropRenderer.DrawGround(batch, in remote, in look);
                 continue;
             }
 
-            ActorFooting footing = ActorFooting.Remote(world, in remote, art.Library);
+            ActorFooting footing = ActorFooting.Remote(views, in remote, art.Library);
             // The shadow of an arriving figure goes where it goes and grows with it.
             (Vector2 shift, float size) = spectacle.TryGet(remote.NetworkId, out ArrivalFigure stage)
                 ? (stage.Frame.Offset, stage.Frame.Shadow)
@@ -111,7 +112,7 @@ internal sealed class GroundPass(LootDropTracker loot, LoadedArt art)
             {
                 _markers.DrawVillager(batch, remote.NetworkId, in footing, remote.Position, playerPos, frame.Chunks.Hand, frame.Dt);
             }
-            else if (remote.Kind == EntityKind.Monster && remote.NetworkId == world.LockedTargetNetworkId)
+            else if (remote.Kind == EntityKind.Monster && remote.NetworkId == own.Combat.LockedTargetNetworkId)
             {
                 GroundMarkerRenderer.DrawLock(batch, in footing, animTime, feel.ReduceFlashes);
             }
@@ -119,7 +120,7 @@ internal sealed class GroundPass(LootDropTracker loot, LoadedArt art)
             GroundMarkerRenderer.DrawStatusRings(batch, in footing, remote.VisualEffects, animTime, feel.ReduceFlashes);
             if ((remote.VisualEffects & ActorVisualEffectMask.Preparing) != 0)
             {
-                journeys.DrawOther(batch, world, remote.NetworkId, footing.Foot, animTime, feel.ReduceMotion, feel.ReduceFlashes);
+                journeys.DrawOther(batch, views.Terrain, remote.NetworkId, footing.Foot, animTime, feel.ReduceMotion, feel.ReduceFlashes);
             }
         }
 
@@ -132,7 +133,7 @@ internal sealed class GroundPass(LootDropTracker loot, LoadedArt art)
             RemoteEntityView remote = remotes[i];
             if (remote.Kind is EntityKind.Monster or EntityKind.Pet && (remote.Attack.IsActive || remote.Attack.StrikeSeconds < MathF.Max(AttackTelegraphRenderer.StrikeFlashSeconds, StrikeBursts.Seconds)))
             {
-                Vector2 foot = ActorFooting.Remote(world, in remote, art.Library).Foot;
+                Vector2 foot = ActorFooting.Remote(views, in remote, art.Library).Foot;
                 AttackTelegraphRenderer.Draw(batch, foot, remote.Attack, animTime, feel: feel, plain: plain);
                 StrikeBurstRenderer.DrawGround(batch, foot, remote.Attack, feel.ReduceMotion);
             }
@@ -141,15 +142,15 @@ internal sealed class GroundPass(LootDropTracker loot, LoadedArt art)
         art.Actors.Dying.DrawShadows(batch, figures.Dying, in sun);
     }
 
-    private void DrawLocal(GeometryBatch batch, IWorldReadModel world, in ActorFooting footing, in SunShadow.State sun, MountChoreography mounts, ImpactFeelOptions feel, float animTime)
+    private void DrawLocal(GeometryBatch batch, IWorldCombatView combat, in ActorFooting footing, in SunShadow.State sun, MountChoreography mounts, ImpactFeelOptions feel, float animTime)
     {
         // ADR-202 D11: who looks on casts no shadow and has no ring at their feet.
-        if (world.Death.IsLookingOn)
+        if (combat.Death.IsLookingOn)
         {
             return;
         }
 
-        (bool slowed, ActorVisualEffectMask effects) = WorldActorRenderer.ResolveLocalStatusVisuals(world);
+        (bool slowed, ActorVisualEffectMask effects) = WorldActorRenderer.ResolveLocalStatusVisuals(combat);
         _slowTrail.Update(footing.Foot, animTime - _trailTime, slowed);
         _trailTime = animTime;
         _slowTrail.Draw(batch, footing.Radius * 1.1f);

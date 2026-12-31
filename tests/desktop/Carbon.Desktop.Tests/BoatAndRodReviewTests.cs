@@ -245,7 +245,8 @@ public sealed class BoatAndRodReviewTests
     private static VertexColor[] Draw(WorldActorRenderer renderer, StillWorld world, float time)
     {
         using HeadlessGeometry geometry = new(ArtPixel);
-        renderer.DrawLocalEntity(geometry.Batch, world, world.LocalPlayer, new ImpactPresenter(), ImpactFeelOptions.Default, previewDowned: false, plain: false, time);
+        renderer.DrawLocalEntity(
+            geometry.Batch, world.Figures(), world.Own(), world.Travel, world.LocalPlayer, new ImpactPresenter(), new DrawMoment(ImpactFeelOptions.Default, time));
         return geometry.Vertices.ToArray();
     }
 
@@ -280,7 +281,9 @@ public sealed class BoatAndRodReviewTests
         OverlayLayout layout = new(new LootLabelLayout(new LootDropTracker()));
         for (int frame = 1; frame <= 3; frame++)
         {
-            layout.Layout(TestOverlay.Frame(world, feedback, camera, fonts, frame * 0.1f) with { Art = HeroArt.Library, RealmTitles = true });
+            layout.Layout(
+                TestOverlay.Frame(feedback, camera, fonts, frame * 0.1f) with { Art = HeroArt.Library, RealmTitles = true },
+                world.Figures(), world.Own(), world.Roll());
         }
 
         return layout.Plates.ToArray().Single(static plate => plate.Id == ulong.MaxValue);

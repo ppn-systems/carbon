@@ -9,6 +9,7 @@ using Carbon.Contracts.Common.Worlds;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
+using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts;
 using Carbon.Desktop.Rendering.World.Actors.Badges;
@@ -45,24 +46,23 @@ internal sealed class FiguresInView(IFigureArt art, LootDropTracker loot, Impact
     /// <summary>Gets how many figures are falling.</summary>
     public int Dying { get; private set; }
 
-    public void Collect(in WorldFrame frame)
+    public void Collect(in WorldFrame frame, in FigureViews views, in HeroViews own, IWorldDyingMonsterView dead)
     {
-        IWorldReadModel world = frame.World;
         _entities.Clear();
         _places.Clear();
         _depths.Clear();
         _remotes.Clear();
         _lights.Clear();
         _feet.Clear();
-        _underground = world.WorldKind == WorldKind.Dungeon;
+        _underground = views.Terrain.WorldKind == WorldKind.Dungeon;
         grass.Clear(frame.Hero);
 
-        _tileSize = world.ChunkWorld.TileSize;
-        this.CollectOwn(world);
+        _tileSize = views.Terrain.ChunkWorld.TileSize;
+        this.CollectOwn(views.Terrain, own.Combat);
 
         // The dying first: what they dropped is held until they lie on the ground.
         DyingMonsterPresenter dying = art.Actors.Dying;
-        this.Dying = dying.Collect(world, impact, frame.Feel, frame.Plain, frame.Time);
+        this.Dying = dying.Collect(dead, in views, own.Combat, impact, new DrawMoment(frame.Feel, frame.Time, frame.Plain));
         for (int i = 0; i < this.Dying; i++)
         {
             loot.NoteDeath(dying.IdOf(i), dying.FootOf(i), frame.Time + dying.LandingIn(i));
@@ -70,7 +70,7 @@ internal sealed class FiguresInView(IFigureArt art, LootDropTracker loot, Impact
             this.Glow(in falling, dying.FrameOf(i).Light, frame.Time);
         }
 
-        IReadOnlyList<RemoteEntityView> remotes = world.RemoteEntities;
+        IReadOnlyList<RemoteEntityView> remotes = views.Terrain.RemoteEntities;
         loot.Observe(remotes, frame.Hero, frame.Time);
         for (int i = 0; i < remotes.Count; i++)
         {
@@ -78,7 +78,7 @@ internal sealed class FiguresInView(IFigureArt art, LootDropTracker loot, Impact
             // An angler outside the view is drawn while the float of their line is in it (ADR-153 D11).
             bool inView = frame.View.Reaches(remote.Position, Margin) ||
                 (remote.Cast.Cast != SeenCast.None &&
-                    frame.View.Reaches(CastDirector.WaterOf(remote.Cast.TileX, remote.Cast.TileY, world.ChunkWorld.TileSize), Margin) &&
+                    frame.View.Reaches(CastDirector.WaterOf(remote.Cast.TileX, remote.Cast.TileY, views.Terrain.ChunkWorld.TileSize), Margin) &&
                     SeenCastStory.MomentOf(remote.Cast, frame.Feel.ReduceMotion) != CastMoment.None);
             if (inView && !(remote.Kind == EntityKind.LootDrop && loot.IsHeld(remote.NetworkId)))
             {
@@ -91,7 +91,7 @@ internal sealed class FiguresInView(IFigureArt art, LootDropTracker loot, Impact
         _feet.HandNearestTo(_lights, frame.Hero);
 
         // The arrivals and phases of the monsters in view move on here; the passes only draw them.
-        art.Actors.Spectacle.Collect(world, _remotes, impact, frame.Feel, frame.Plain, frame.Dt);
+        art.Actors.Spectacle.Collect(in views, _remotes, impact, frame.Feel, frame.Plain, frame.Dt);
     }
 
     /// <summary>Hands over the lights of the figures, at the point of the frame where they belong.</summary>
@@ -124,9 +124,9 @@ internal sealed class FiguresInView(IFigureArt art, LootDropTracker loot, Impact
         }
     }
 
-    private void CollectOwn(IWorldReadModel world)
+    private void CollectOwn(IWorldTerrainView terrain, IWorldCombatView combat)
     {
-        WorldSimulation simulation = world.Simulation;
+        WorldSimulation simulation = terrain.Simulation;
         ReadOnlySpan<Entity> active = simulation.Entities.ActiveEntitiesSpan;
         for (int i = 0; i < active.Length; i++)
         {
@@ -141,7 +141,7 @@ internal sealed class FiguresInView(IFigureArt art, LootDropTracker loot, Impact
             _entities.Add(entity);
             _places.Add(transform.Position);
             float line = transform.Position.Y + collider.Radius;
-            _depths.Add(entity == world.LocalPlayer ? world.Needs.RestPicture.Depth(line, _tileSize) : line);
+            _depths.Add(entity == combat.LocalPlayer ? combat.Needs.RestPicture.Depth(line, _tileSize) : line);
             grass.Add(transform.Position);
         }
     }

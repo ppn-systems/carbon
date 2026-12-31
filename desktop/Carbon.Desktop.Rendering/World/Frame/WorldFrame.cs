@@ -2,7 +2,6 @@
 
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Rendering.Atmospherics;
 using Carbon.Desktop.Rendering.Atmospherics.Biomes;
 using Carbon.Desktop.Rendering.Camera;
@@ -18,8 +17,6 @@ namespace Carbon.Desktop.Rendering.World.Frame;
 /// </summary>
 internal readonly struct WorldFrame
 {
-    public IWorldReadModel World { get; init; }
-
     public ChunkWorld2D Chunks { get; init; }
 
     public CameraRig2D Camera { get; init; }

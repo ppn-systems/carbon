@@ -45,19 +45,20 @@ internal static class MountRiding
 
     /// <summary>Gets the animal under a character, or <see langword="null"/> on foot or without art.</summary>
     /// <param name="art">Vector art.</param>
-    /// <param name="world">World read model.</param>
+    /// <param name="terrain">The ground and the world it belongs to.</param>
+    /// <param name="inventory">The item definitions.</param>
     /// <param name="heldItemId">The character's held item.</param>
     /// <param name="effects">The character's visual effects.</param>
     /// <param name="position">Character position.</param>
-    public static CompiledRideArt? ArtUnder(IVectorArtLibrary? art, IWorldReadModel world, uint heldItemId, ActorVisualEffectMask effects, Vector2 position)
+    public static CompiledRideArt? ArtUnder(IVectorArtLibrary? art, IWorldTerrainView terrain, IWorldInventoryView inventory, uint heldItemId, ActorVisualEffectMask effects, Vector2 position)
     {
-        ArgumentNullException.ThrowIfNull(world);
-        if (art is null || ActorMotion.HeldDefinition(world, heldItemId) is not { MountSpeed: > 0f } held)
+        ArgumentNullException.ThrowIfNull(terrain);
+        if (art is null || ActorMotion.HeldDefinition(inventory, heldItemId) is not { MountSpeed: > 0f } held)
         {
             return null;
         }
 
-        uint ridden = Resolve(world.ChunkWorld, world.WorldKind, world.WorldId, held, effects, position);
+        uint ridden = Resolve(terrain.ChunkWorld, terrain.WorldKind, terrain.WorldId, held, effects, position);
         return ridden != 0U && art.TryGetRide(ridden, out CompiledRideArt? mount) ? mount : null;
     }
 }

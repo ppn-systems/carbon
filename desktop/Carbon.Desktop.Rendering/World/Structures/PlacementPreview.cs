@@ -25,20 +25,23 @@ public readonly record struct PlacementPreview(bool HasTile, int TileX, int Tile
     public static PlacementPreview None => new(false, int.MinValue, int.MinValue);
 
     /// <summary>Resolves the aimed tile for this frame.</summary>
-    /// <param name="world">The world read model (reach, inventory, selected slot, item rules).</param>
+    /// <param name="inventory">The selected slot and the item rules.</param>
+    /// <param name="construction">The build reach.</param>
     /// <param name="aimedWorldPosition">The cursor's world position, if any.</param>
     /// <param name="buildPalette">The build palette, if any.</param>
     /// <param name="playerPos">The local player's position.</param>
     /// <param name="tileSize">World units per tile.</param>
     /// <returns>The preview.</returns>
     public static PlacementPreview Resolve(
-        IWorldReadModel world,
+        IWorldInventoryView inventory,
+        IWorldConstructionView construction,
         Vector2? aimedWorldPosition,
         BuildPaletteState? buildPalette,
         Vector2 playerPos,
         float tileSize)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(inventory);
+        ArgumentNullException.ThrowIfNull(construction);
         if (!aimedWorldPosition.HasValue)
         {
             return None;
@@ -47,20 +50,20 @@ public readonly record struct PlacementPreview(bool HasTile, int TileX, int Tile
         float reachPx;
         if (buildPalette is { HasActiveTool: true })
         {
-            reachPx = world.BuildReachTiles * tileSize;
+            reachPx = construction.BuildReachTiles * tileSize;
         }
         else
         {
-            ItemSlot held = world.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount
-                ? world.GetInventorySlot(world.SelectedHotbarSlot)
+            ItemSlot held = inventory.SelectedHotbarSlot < PlayerInventoryLayout.HotbarCount
+                ? inventory.GetInventorySlot(inventory.SelectedHotbarSlot)
                 : ItemSlot.Empty;
-            if (held.IsEmpty || !world.Items.Rules.Items.TryGet(held.ItemId, out ItemArchetype? heldArchetype) ||
+            if (held.IsEmpty || !inventory.Items.Rules.Items.TryGet(held.ItemId, out ItemArchetype? heldArchetype) ||
                 heldArchetype.Category is not (ItemCategory.Placeable or ItemCategory.Tool))
             {
                 return None;
             }
 
-            reachPx = heldArchetype.Category == ItemCategory.Placeable ? world.BuildReachTiles * tileSize : ToolReach.Px;
+            reachPx = heldArchetype.Category == ItemCategory.Placeable ? construction.BuildReachTiles * tileSize : ToolReach.Px;
         }
 
         int tileX = (int)MathF.Floor(aimedWorldPosition.Value.X / tileSize);

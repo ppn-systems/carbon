@@ -8,6 +8,7 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Combat;
+using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Common;
@@ -56,9 +57,12 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
     /// <summary>How the animals under riders stand.</summary>
     public MountChoreography Mounts => _mounts ??= new MountChoreography(art, _motion);
 
-    private LocalActorPresenter Local => _local ??= new LocalActorPresenter(art, _motion, _jumpMotion, _jumpDust, this.Mounts, _boats, _acts);
+    private LocalActorPresenter Local => _local ??= new LocalActorPresenter(art, _motion, this.Jumps, this.Mounts, _boats, _acts, _signs);
 
-    private RemoteActorPresenter Remote => _remote ??= new RemoteActorPresenter(art, _motion, _jumpMotion, _jumpDust, new PlayerCarriers(this.Mounts, _boats), _acts, this.Spectacle);
+    private RemoteActorPresenter Remote => _remote ??= new RemoteActorPresenter(
+        art, _signs, new RemoteFigurePresenter(art, _motion, this.Jumps, new PlayerCarriers(this.Mounts, _boats), _acts, this.Spectacle, _signs));
+
+    private JumpTrack Jumps => new(_jumpMotion, _jumpDust);
 
     private RemoteLootPresenter Loot => _loot ??= new RemoteLootPresenter(art, loot);
 
@@ -105,40 +109,37 @@ internal sealed class WorldActorRenderer(IVectorArtLibrary? art, LootDropTracker
 
     public void DrawLocalEntity(
         GeometryBatch batch,
-        IWorldReadModel world,
+        in FigureViews views,
+        in HeroViews own,
+        ITravelSession travel,
         Entity entity,
         ImpactPresenter impact,
-        ImpactFeelOptions feel,
-        bool previewDowned,
-        bool plain,
-        float animTime) =>
-        this.Local.Draw(batch, world, entity, impact, feel, previewDowned, plain, animTime, _signs);
+        in DrawMoment moment) =>
+        this.Local.Draw(batch, in views, in own, travel, entity, impact, in moment);
 
     /// <summary>Whether the own character lies down: on the death screen, or fallen in a rift, which shows none (ADR-106).</summary>
-    internal static bool IsLocalFallen(IWorldReadModel world) => world.Death.View is not null || world.Rift.View.IsSelfDown;
+    internal static bool IsLocalFallen(in HeroViews own) => own.Combat.Death.View is not null || own.Rift.View.IsSelfDown;
 
     /// <summary>Gets where the head of the remote figure drawn last carries a hat, or <see langword="null"/>.</summary>
     public Vector2? RemoteHeadSeat => _remote?.HeadSeat;
 
     public void DrawRemoteEntity(
         GeometryBatch batch,
-        IWorldReadModel world,
+        in FigureViews views,
+        IWorldCombatView combat,
         in RemoteEntityView remote,
         ImpactPresenter impact,
-        ImpactFeelOptions feel,
         List<PointLight> lights,
-        float animTime,
-        bool plain,
-        bool isNight)
+        in DrawMoment moment)
     {
         if (remote.Kind == EntityKind.LootDrop)
         {
             _remote?.ForgetHeadSeat();
-            this.Loot.Draw(batch, world.Items.Rules, in remote, lights, feel, plain, animTime);
+            this.Loot.Draw(batch, views.Inventory.Items.Rules, in remote, lights, moment.Feel, moment.Plain, moment.Time);
             return;
         }
 
-        this.Remote.Draw(batch, world, in remote, impact, feel, lights, animTime, plain, isNight, _signs);
+        this.Remote.Draw(batch, in views, combat, in remote, impact, lights, in moment);
     }
 
     public static void DrawActionTrails(GeometryBatch batch, IWorldTerrainView terrain, IWorldCombatView combat, Vector2 playerPos, bool reduceMotion, bool reduceFlashes = false)

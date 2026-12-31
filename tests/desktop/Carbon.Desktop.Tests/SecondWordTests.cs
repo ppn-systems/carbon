@@ -112,7 +112,7 @@ public sealed class SecondWordTests : IAsyncDisposable
 
     private void Frame(float seconds)
     {
-        _layer.Update(_session, _library, seconds);
+        _layer.Update(_session, _session.Events, _library, seconds);
         RemoteEntityState state = this.State();
         state.Attack.Advance(seconds);
         _voices.Look();
