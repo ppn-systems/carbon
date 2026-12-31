@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Graphics.Windowing.Abstractions;
 using Silk.NET.Input;
 
 namespace Carbon.Graphics.Windowing.Input;

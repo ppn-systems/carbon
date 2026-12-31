@@ -303,8 +303,8 @@ public sealed partial class WorldGameplaySceneInputTests
 
         _ = _scene.Settings.Keys.Bindings.Assign(GameAction.Ping, InputBinding.Of(InputKey.Y));
         _scene.Settings.Display.ShowMinimap = true;
-        _session.Items.Returns(new Abstractions.Configuration.Synced.SyncedItemCatalog());
-        _session.Foods.Returns(new Abstractions.Configuration.Synced.SyncedFoodCatalog());
+        _session.Items.Returns(new Abstractions.Catalogs.SyncedItemCatalog());
+        _session.Foods.Returns(new Abstractions.Catalogs.SyncedFoodCatalog());
         _session.Skills.Returns(new Abstractions.Configuration.Synced.SyncedSkillCatalog());
         _session.LocalStatusEffects.Returns(new List<LocalStatusEffect>());
         this.Frame();

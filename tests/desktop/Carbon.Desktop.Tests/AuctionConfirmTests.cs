@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Auction;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Hud.Composition;

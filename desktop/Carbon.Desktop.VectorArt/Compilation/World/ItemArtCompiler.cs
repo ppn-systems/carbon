@@ -4,13 +4,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Numerics;
-using Carbon.Desktop.VectorArt.Characters.Armor;
-using Carbon.Desktop.VectorArt.Characters.Equipment;
 using Carbon.Desktop.VectorArt.Compiled;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Desktop.VectorArt.Dtos;
 using Carbon.Desktop.VectorArt.Dtos.Blueprints;
 using Carbon.Desktop.VectorArt.Dtos.Rigs;
-using Carbon.Desktop.VectorArt.Rendering.Shapes;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.VectorArt.Compilation.World;

@@ -3,7 +3,6 @@
 using System;
 using System.Linq;
 using Carbon.Host.Launch.Parsing;
-using Carbon.Host.Lifecycle.Shutdown;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Launch.Settings;

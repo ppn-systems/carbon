@@ -13,7 +13,10 @@ namespace Carbon.Creatures.Definitions;
 /// <summary>Reads <c>monsters.json</c>, judges it and builds the <see cref="MonsterCatalog"/>.</summary>
 public static class MonsterCompiler
 {
-    private const string File = CreatureContent.MonstersFileName;
+    /// <summary>Monster catalog document file name.</summary>
+    public const string FileName = "monsters.json";
+
+    private const string File = FileName;
 
     /// <summary>Parses and judges a <c>monsters.json</c> document.</summary>
     /// <exception cref="InvalidDataException">The document is refused; the message begins with its name.</exception>

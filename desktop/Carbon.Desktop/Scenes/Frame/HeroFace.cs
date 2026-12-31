@@ -5,8 +5,8 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Hud.Activities.Quests.Presentation;
 using Carbon.Desktop.Menu;
-using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Characters;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Desktop.VectorArt.Interface;
 using Carbon.Graphics.Batching.Geometry;
 

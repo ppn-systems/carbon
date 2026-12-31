@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Graphics.Scenes.Abstractions;
 using Carbon.Graphics.Scenes.Base;
-using Carbon.Graphics.Scenes.Director;
 
 namespace Carbon.Desktop.Scenes.Frame;
 

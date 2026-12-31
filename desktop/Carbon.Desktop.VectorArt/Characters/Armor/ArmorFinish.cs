@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.VectorArt.Compiled;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Desktop.VectorArt.Items;
-using Carbon.Desktop.VectorArt.Rendering.Rigs;
-using Carbon.Desktop.VectorArt.Rendering.Shapes;
+using Carbon.Desktop.VectorArt.Painting;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Enchanting;
 

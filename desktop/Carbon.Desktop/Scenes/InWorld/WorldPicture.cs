@@ -17,7 +17,7 @@ using Carbon.Desktop.Rendering.Overlays;
 using Carbon.Desktop.Rendering.World.Frame;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
-using Carbon.Graphics.Scenes.Director;
+using Carbon.Graphics.Scenes.Abstractions;
 
 namespace Carbon.Desktop.Scenes.InWorld;
 

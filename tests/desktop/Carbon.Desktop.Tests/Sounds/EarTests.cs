@@ -10,6 +10,7 @@ using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Audio;
+using Carbon.Desktop.Audio.Playback;
 using Carbon.Desktop.Audio.Tracking;
 using Carbon.Desktop.Gameplay.Audio;
 using Carbon.Desktop.Hud.Elements;

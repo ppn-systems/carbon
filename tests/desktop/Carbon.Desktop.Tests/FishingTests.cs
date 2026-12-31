@@ -3,15 +3,14 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Adventures.Fishing;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.VectorArt.Animation.Compiled;
-using Carbon.Desktop.VectorArt.Characters.Equipment;
 using Carbon.Desktop.VectorArt.Compiled;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Desktop.VectorArt.Rendering.Rigs;
 using Carbon.Graphics.Animation.Directions;

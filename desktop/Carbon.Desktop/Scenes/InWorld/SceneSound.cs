@@ -2,6 +2,7 @@
 
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Audio;
+using Carbon.Desktop.Audio.Playback;
 using Carbon.Desktop.Gameplay.Audio;
 using Carbon.Desktop.Gameplay.Duels;
 using Carbon.Desktop.Hud.Composition;

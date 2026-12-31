@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Audio.Creatures;
+using Carbon.Desktop.Audio.Playback;
 using Carbon.Desktop.Audio.Tracking;
 
 namespace Carbon.Desktop.Audio.Voices.World;

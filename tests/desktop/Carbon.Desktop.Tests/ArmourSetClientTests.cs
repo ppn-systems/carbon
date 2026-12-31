@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Hud.ItemCells.Cards;
 using Carbon.Desktop.Ui.Controls.Text;
 using Carbon.Desktop.Ui.Skin;

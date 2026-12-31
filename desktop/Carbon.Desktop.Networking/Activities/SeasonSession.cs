@@ -11,7 +11,7 @@ using Carbon.Contracts.Adventures.Seasons.C2S;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Maps.Environment.S2C;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Core.Transport;

@@ -9,7 +9,7 @@ using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt.Characters.Armor;
 using Carbon.Desktop.VectorArt.Items;
-using Carbon.Desktop.VectorArt.Rendering.Rigs;
+using Carbon.Desktop.VectorArt.Painting;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;

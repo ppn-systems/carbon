@@ -3,7 +3,7 @@
 using System;
 using System.Linq;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Composition;

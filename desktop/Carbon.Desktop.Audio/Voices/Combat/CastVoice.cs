@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Desktop.Audio.Environment;
+using Carbon.Desktop.Audio.Playback;
 
 namespace Carbon.Desktop.Audio.Voices.Combat;
 

@@ -9,6 +9,7 @@ using System.Threading;
 using Carbon.Graphics.Audio.Backend;
 using Carbon.Graphics.Audio.Catalog;
 using Carbon.Graphics.Audio.Decoding;
+using Carbon.Graphics.Audio.Mixing;
 using FluentAssertions;
 using Xunit;
 

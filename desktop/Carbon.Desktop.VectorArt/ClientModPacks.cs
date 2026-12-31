@@ -5,7 +5,6 @@ using System.IO;
 using Carbon.Configuration.Modding;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.VectorArt.Compilation;
 
 namespace Carbon.Desktop.VectorArt;
 

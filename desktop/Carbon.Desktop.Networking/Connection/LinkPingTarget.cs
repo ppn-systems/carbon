@@ -3,7 +3,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.Connection;
 using Nalix.SDK.Transport;
 using Nalix.SDK.Transport.Extensions;
 

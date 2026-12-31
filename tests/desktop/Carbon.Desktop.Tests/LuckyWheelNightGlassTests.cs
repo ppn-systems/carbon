@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Threading.Tasks;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Hud.Economy.LuckyWheel;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Skin.Panels;

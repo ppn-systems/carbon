@@ -7,7 +7,7 @@ using Carbon.Contracts.Adventures.LuckyWheel;
 using Carbon.Contracts.Adventures.LuckyWheel.C2S;
 using Carbon.Contracts.Adventures.LuckyWheel.S2C;
 using Carbon.Contracts.Common;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Networking.Core;

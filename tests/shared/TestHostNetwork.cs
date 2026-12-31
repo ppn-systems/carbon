@@ -13,7 +13,7 @@ using Carbon.Abstractions.Social.Parties;
 using Carbon.Application.Identity.Guests;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
-using Carbon.Host;
+using Carbon.Host.Composition;
 using Carbon.Host.Composition.Accounts;
 using Carbon.Host.Composition.Commands;
 using Carbon.Host.Composition.Community;

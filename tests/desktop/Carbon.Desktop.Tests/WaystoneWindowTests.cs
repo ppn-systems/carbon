@@ -13,7 +13,7 @@ using Carbon.Desktop.Hud.Minimap.Travel;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.World.Lifecycle;
 using Carbon.Desktop.Tests.Fakes;
-using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.OpenGL.Abstractions;
 using FluentAssertions;

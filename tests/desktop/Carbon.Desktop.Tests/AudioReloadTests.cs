@@ -10,6 +10,7 @@ using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Audio.Environment;
+using Carbon.Desktop.Audio.Playback;
 using Carbon.Desktop.Audio.Tracking;
 using Carbon.Graphics.Audio.Backend;
 using Carbon.Maps.Biomes;

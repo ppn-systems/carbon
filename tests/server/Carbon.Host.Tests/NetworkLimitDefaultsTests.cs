@@ -3,6 +3,7 @@
 using System;
 using System.IO;
 using System.Net;
+using Carbon.Host.Composition;
 using FluentAssertions;
 using Nalix.Environment.Configuration;
 using Nalix.Environment.IO;

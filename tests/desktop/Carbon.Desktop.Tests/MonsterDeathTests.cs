@@ -6,6 +6,7 @@ using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Networking.Core.Entities;
 using Carbon.Desktop.Rendering.World.Actors.Badges;
 using Carbon.Desktop.VectorArt.Animation.Poses;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

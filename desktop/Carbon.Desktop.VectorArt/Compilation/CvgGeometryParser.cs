@@ -5,14 +5,11 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Numerics;
-using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Desktop.VectorArt.Animation.Compiled;
-using Carbon.Desktop.VectorArt.Animation.Motion;
 using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Desktop.VectorArt.Compiled;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Desktop.VectorArt.Dtos;
 using Carbon.Desktop.VectorArt.Dtos.Rigs;
-using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.VectorArt.Compilation;

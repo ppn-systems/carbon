@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Abstractions.World;
+using Carbon.Host.Launch.Settings;
 using Carbon.Host.Lifecycle.Shutdown;
 using Carbon.Host.Lifecycle.Singleplayer;
 using Carbon.Host.Lifecycle.Ticking;

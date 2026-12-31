@@ -9,7 +9,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Host.Configuration;
 using Carbon.Host.Lifecycle.Operations;
-using Carbon.Host.Lifecycle.Shutdown;
 using Carbon.Testing;
 using FluentAssertions;
 using Xunit;

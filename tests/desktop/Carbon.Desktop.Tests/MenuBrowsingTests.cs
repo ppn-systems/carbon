@@ -13,7 +13,7 @@ using Carbon.Desktop.Menu.Browsing.Servers;
 using Carbon.Desktop.Menu.Browsing.Worlds;
 using Carbon.Desktop.Scenes.Browsing;
 using Carbon.Desktop.Scenes.Browsing.Worlds;
-using Carbon.Desktop.Ui.Skin;
+using Carbon.Desktop.Ui.Fonts;
 using FluentAssertions;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;

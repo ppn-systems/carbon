@@ -7,7 +7,7 @@ using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Entities.Attacks;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;

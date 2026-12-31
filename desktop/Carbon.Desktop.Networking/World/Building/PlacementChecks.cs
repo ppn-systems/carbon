@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Contracts.Maps.Building;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Networking.Core;

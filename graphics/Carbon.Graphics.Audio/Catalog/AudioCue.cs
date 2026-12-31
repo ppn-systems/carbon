@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.ObjectModel;
+using Carbon.Graphics.Audio.Mixing;
 
 namespace Carbon.Graphics.Audio.Catalog;
 

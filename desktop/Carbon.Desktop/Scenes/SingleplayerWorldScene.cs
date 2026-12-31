@@ -6,7 +6,7 @@ using Carbon.Desktop.Menu.Browsing.Worlds;
 using Carbon.Desktop.Scenes.Browsing;
 using Carbon.Desktop.Scenes.Browsing.Worlds;
 using Carbon.Desktop.VectorArt;
-using Carbon.Graphics.Scenes.Director;
+using Carbon.Graphics.Scenes.Abstractions;
 
 namespace Carbon.Desktop.Scenes;
 

@@ -33,7 +33,7 @@ public sealed partial class WorldGameplaySceneInputTests
 
     private void OpenBagWith(uint item, ushort quantity = 5)
     {
-        _session.Items.Returns(new Abstractions.Configuration.Synced.SyncedItemCatalog());
+        _session.Items.Returns(new Abstractions.Catalogs.SyncedItemCatalog());
         _fake.Inventory[FirstSlot] = new ItemSlot(item, quantity);
         this.Press(Key.E);
         this.Move(SlotAt(FirstSlot));
@@ -234,7 +234,7 @@ public sealed partial class WorldGameplaySceneInputTests
     {
         PlayerModalLayout layout = PlayerModalTabs.ComputeCompactLayout(1280, 720);
         Vector2 bagSlot = Middle(InventoryModalLayout.GetSlotRect(in layout, PlayerInventoryLayout.BackpackStart));
-        _session.Items.Returns(new Abstractions.Configuration.Synced.SyncedItemCatalog());
+        _session.Items.Returns(new Abstractions.Catalogs.SyncedItemCatalog());
         _fake.Inventory[PlayerInventoryLayout.BackpackStart] = new ItemSlot(StarterGameCatalog.IronSword, 1);
         this.Press(Key.E);
         this.Move(bagSlot);
@@ -278,7 +278,7 @@ public sealed partial class WorldGameplaySceneInputTests
 
     private static uint ConsumableId()
     {
-        foreach (ItemCatalogEntry entry in new Abstractions.Configuration.Synced.SyncedItemCatalog().Rules.ItemCatalog.All)
+        foreach (ItemCatalogEntry entry in new Abstractions.Catalogs.SyncedItemCatalog().Rules.ItemCatalog.All)
         {
             if (entry.Rarity == ItemRarity.Common && entry.MaxStack > 9)
             {

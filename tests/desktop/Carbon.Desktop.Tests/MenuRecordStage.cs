@@ -29,7 +29,6 @@ using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.Scenes.Abstractions;
-using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Scenes.Transitions;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;

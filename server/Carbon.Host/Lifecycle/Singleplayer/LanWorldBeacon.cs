@@ -3,6 +3,7 @@
 using System;
 using System.Threading;
 using Carbon.Contracts.Common.Discovery;
+using Carbon.Host.Networking;
 using Microsoft.Extensions.Logging;
 
 namespace Carbon.Host.Lifecycle.Singleplayer;

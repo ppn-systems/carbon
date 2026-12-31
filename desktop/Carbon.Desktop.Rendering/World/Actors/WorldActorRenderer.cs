@@ -24,7 +24,7 @@ using Carbon.Desktop.Rendering.World.Loot;
 using Carbon.Desktop.Rendering.World.Shots;
 using Carbon.Desktop.Rendering.World.Terrain.Roofs.Geometry;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Characters;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Items.Containers;
 using Carbon.Items.Enchanting;

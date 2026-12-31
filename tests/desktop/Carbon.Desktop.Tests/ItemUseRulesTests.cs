@@ -3,6 +3,7 @@
 using System.Numerics;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Common.Worlds;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;

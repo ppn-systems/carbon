@@ -294,7 +294,7 @@ public sealed class FairFightWorldTests
 
         private static MonsterCatalog CatalogWithSureProcs()
         {
-            JsonNode document = JsonNode.Parse(File.ReadAllText(Path.Combine(s_configDir, CreatureContent.MonstersFileName)))!;
+            JsonNode document = JsonNode.Parse(File.ReadAllText(Path.Combine(s_configDir, MonsterCompiler.FileName)))!;
             foreach (JsonNode? monster in document["monsters"]!.AsArray())
             {
                 foreach (JsonNode? attack in monster!["attacks"]!.AsArray())

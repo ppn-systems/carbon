@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.Menu;
-using Carbon.Graphics.Scenes.Director;
+using Carbon.Graphics.Scenes.Abstractions;
 
 namespace Carbon.Desktop.Scenes.Browsing;
 

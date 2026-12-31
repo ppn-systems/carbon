@@ -9,7 +9,6 @@ using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.ItemCells.Stage;
 using Carbon.Desktop.VectorArt.Interface;
-using Carbon.Graphics.Batching.ArtPixels;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 

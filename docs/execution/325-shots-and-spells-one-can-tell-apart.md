@@ -15,7 +15,7 @@
 > - `tests/desktop/Carbon.Desktop.Tests/**`
 > - `tools/screenshots/Carbon.ScreenshotTool/Sheets/**` (one new sheet), `tools/screenshots/scenarios.txt`
 > - `docs/art/combat-animation.md`, `docs/art/look.md`, `docs/gameplay/monsters.md`, `docs/adr/ADR-164-*.md`, `docs/adr/ADR-036*.md` (one dated line), `docs/screenshots/325-*/**`
-> - Caller edits only: `GroundPass.cs`, `WorldSceneRenderer.cs`, `WorldEffectsPass.cs`, `WorldActorRenderer.cs`, `RemoteActorPresenter.cs`, `LocalActorPresenter.cs` (all in `desktop/Carbon.Desktop.Rendering/World/**`), `desktop/Carbon.Desktop.Rendering/Feedback/CombatFeedbackTracker.cs` (it alone takes the events of a hit and a heal), `desktop/Carbon.Desktop.Networking/{Replication/CombatHitSession,Session/MultiplayerSession}.cs`, `desktop/Carbon.Desktop.Audio/WorldSoundCues.cs`
+> - Caller edits only: `GroundPass.cs`, `WorldSceneRenderer.cs`, `WorldEffectsPass.cs`, `WorldActorRenderer.cs`, `RemoteActorPresenter.cs`, `LocalActorPresenter.cs` (all in `desktop/Carbon.Desktop.Rendering/World/**`), `desktop/Carbon.Desktop.Rendering/Feedback/CombatFeedbackTracker.cs` (it alone takes the events of a hit and a heal), `desktop/Carbon.Desktop.Networking/{Replication/CombatHitSession,Session/MultiplayerSession}.cs`, `desktop/Carbon.Desktop.Audio/Playback/WorldSoundCues.cs`
 
 ## Context
 

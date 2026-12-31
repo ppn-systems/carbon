@@ -57,8 +57,8 @@ public sealed partial class WorldGameplaySceneInputTests
     // press: 0 left, 1 shift and left, 2 right.
     internal string CatalogPress(CreativeCatalogCategory tab, CatalogTarget target, Carrying carrying, int press)
     {
-        _session.Items.Returns(new Abstractions.Configuration.Synced.SyncedItemCatalog());
-        _session.Foods.Returns(new Abstractions.Configuration.Synced.SyncedFoodCatalog());
+        _session.Items.Returns(new Abstractions.Catalogs.SyncedItemCatalog());
+        _session.Foods.Returns(new Abstractions.Catalogs.SyncedFoodCatalog());
         _session.LocalCharacterTraits.Returns(CharacterTraits.CreativeMode);
         _session.IsLocalPlayerCreative.Returns(true);
         _fake.Inventory[0] = new ItemSlot(160U, 5);

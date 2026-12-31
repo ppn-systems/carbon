@@ -4,6 +4,7 @@ using Carbon.Application.Achievements;
 using Carbon.Application.Achievements.State;
 using Carbon.Application.Chat;
 using Carbon.Application.Social;
+using Carbon.Application.World.Deeds;
 using Carbon.Host.Networking.Sinks.Social;
 using Microsoft.Extensions.Logging;
 

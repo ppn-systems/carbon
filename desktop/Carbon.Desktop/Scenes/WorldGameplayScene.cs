@@ -30,8 +30,8 @@ using Carbon.Desktop.Scenes.InWorld;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.OpenGL.Device;
+using Carbon.Graphics.Scenes.Abstractions;
 using Carbon.Graphics.Scenes.Base;
-using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Input;
 
 namespace Carbon.Desktop.Scenes;
@@ -87,7 +87,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     private int _frameCount;
     private readonly InteractionController _interaction;
     private readonly Func<Vector2, Vector2> _worldToScreen;
-    private Carbon.Graphics.Windowing.Abstractions.IInputState? _boundTextInput;
+    private Carbon.Graphics.Windowing.Input.IInputState? _boundTextInput;
     private int _appliedModAssetsVersion;
 
     /// <summary>

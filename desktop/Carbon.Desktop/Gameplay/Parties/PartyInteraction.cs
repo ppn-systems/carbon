@@ -92,7 +92,7 @@ internal sealed class PartyInteraction(IWorldSession session, HudOverlayRenderer
             return true;
         }
 
-        Carbon.Desktop.Ui.Skin.UiScaleState ui = _hud.UiScale;
+        Carbon.Desktop.Ui.Fonts.UiScaleState ui = _hud.UiScale;
         ui.Resize(width, height);
         Vector2 mouse = ui.ToCanvas(input.MouseScreenPosition);
         if (!PartyFrameWidget.Covers(_hud.State.Party, _hud.Surface.LeftColumn.Party, mouse))

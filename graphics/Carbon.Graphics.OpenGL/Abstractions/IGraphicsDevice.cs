@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.OpenGL.States;
 using Silk.NET.OpenGL;
 

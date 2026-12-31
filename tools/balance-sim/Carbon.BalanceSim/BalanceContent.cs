@@ -7,7 +7,9 @@ using System.Text;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Creatures;
+using Carbon.Creatures.Definitions;
 using Carbon.Creatures.Spawning;
+using Carbon.Creatures.Spawning.Config;
 using Carbon.Economy;
 using Carbon.Maps.Props;
 using Carbon.Maps.Props.Growth;
@@ -86,7 +88,7 @@ internal sealed class BalanceContent
 
         ConfigCatalog catalog = new(1U, entries);
         GameEconomy economy = GameEconomy.Load(catalog);
-        CreatureContent creatures = CreatureContent.FromJson(Read(catalog, CreatureContent.MonstersFileName), Read(catalog, CreatureContent.SpawningFileName));
+        CreatureContent creatures = CreatureContent.FromJson(Read(catalog, MonsterCompiler.FileName), Read(catalog, SpawningCompiler.FileName));
         ProgressionConfig progression = ProgressionConfig.LoadFromJson(Read(catalog, "progression.json"));
         DefinitionRegistry<ushort, SkillDefinition> skills = SkillBookCatalog.LoadFromJson(Read(catalog, "skills.json"));
         return new BalanceContent(catalog, economy, creatures, progression, skills);
