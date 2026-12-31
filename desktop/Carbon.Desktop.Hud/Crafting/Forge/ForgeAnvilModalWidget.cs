@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
+using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
@@ -30,7 +31,7 @@ internal sealed class ForgeAnvilModalWidget
     private readonly IForgeTab[] _tabs;
     private readonly ItemSlot[] _slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
     private readonly IWorldInventoryView _inventory;
-    private readonly IWorldEconomyView _economy;
+    private readonly IForgeSession _anvil;
     private ForgeTab _tab;
     private double _time;
 
@@ -39,7 +40,7 @@ internal sealed class ForgeAnvilModalWidget
         ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(economy);
         _inventory = inventory;
-        _economy = economy;
+        _anvil = economy.Forge;
         this.Enhance = new EnhanceTab(this.Vfx, _work, inventory, economy);
         this.Enchanting = new EnchantTab(inventory, economy);
         this.Sockets = new GemTab(inventory, economy);
@@ -101,7 +102,7 @@ internal sealed class ForgeAnvilModalWidget
     public void Update(float dt, bool open = true, bool reduceMotion = false)
     {
         _time += dt;
-        this.Vfx.Update(dt, _economy.Forge.ForgeResultSerial, _economy.Forge.LastOutcome, _economy.Forge.LastNewLevel);
+        this.Vfx.Update(dt, _anvil.ForgeResultSerial, _anvil.LastOutcome, _anvil.LastNewLevel);
         this.Enchanting.Observe(dt);
         _work.Follow(this.Vfx.IsActive, this.Vfx.PlayingOutcome);
         if (open)

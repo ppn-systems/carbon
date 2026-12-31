@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Common;
@@ -22,6 +23,7 @@ internal sealed class EnchantTab : IForgeTab
 {
     private readonly EnchantingView _view;
     private readonly IWorldEconomyView _economy;
+    private readonly IForgeSession _anvil;
     private int _shownSlot = -1;
     private uint _seenSerial;
     private bool _serialSeeded;
@@ -29,6 +31,7 @@ internal sealed class EnchantTab : IForgeTab
     public EnchantTab(IWorldInventoryView inventory, IWorldEconomyView economy)
     {
         _economy = economy;
+        _anvil = economy.Forge;
         _view = new EnchantingView(inventory, economy);
     }
 
@@ -55,7 +58,7 @@ internal sealed class EnchantTab : IForgeTab
     /// <summary>Picks up a new server result.</summary>
     public void Observe(float dt)
     {
-        uint serial = _economy.Forge.EnchantResultSerial;
+        uint serial = _anvil.EnchantResultSerial;
         if (!_serialSeeded)
         {
             _seenSerial = serial;
@@ -72,7 +75,7 @@ internal sealed class EnchantTab : IForgeTab
         this.Effects.EndPending();
 
         // An answer about an item that is no longer shown plays nothing on the one that is.
-        EnchantOutcomeView result = _economy.Forge.LastEnchantResult;
+        EnchantOutcomeView result = _anvil.LastEnchantResult;
         if (result.SlotIndex != _shownSlot)
         {
             return;
