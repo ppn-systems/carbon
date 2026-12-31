@@ -104,7 +104,11 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _session = session;
         _options = options;
         _screenshots = new ScreenshotKeeper(new PictureFolder(options.Paths.PicturesFolder));
-        _interaction = new InteractionController(_session);
+        _interaction = new InteractionController(
+            _session,
+            _session.Travel,
+            new InteractionSight(_session, _session, _session, _session.Quests),
+            new InteractionAsks(_session, _session.Building, _session.Smelting, _session.Storage, _session.Trading, _session.Mail, _session.Social));
         _camera = camera;
         _exit = new WorldExit(flow);
         _worldToScreen = world => _camera.WorldToScreen(in world);
@@ -177,7 +181,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         TraderSearch traders = new(_session);
         _sync = new WindowSync(_session, _hudRenderer, _players, _treasure, traders, _options.Automation);
         _worldInput = new WorldInteractionInput(_session, _hudRenderer, _interaction, traders,
-            new WindowOpener(_session, _hudRenderer));
+            new WindowOpener(_session, _session, _session.Auction, _session.Bounties, _hudRenderer));
         LocalWorldSettings localWorld = new(_session, _hudRenderer, _flow.Worlds, _flow.Entrance.Target);
         _pauseMenu = new PauseMenu(_session, _hudRenderer, _flow.Entrance, _flow.Worlds, localWorld, this.ApplyZoomPreset, _exit.Begin);
         _modChoices = new ModChoiceOnLeave(_hudRenderer, new ModChoiceStore(_options.Paths, _session, _flow.Stage.Mods.ReloadLocalModAssets));

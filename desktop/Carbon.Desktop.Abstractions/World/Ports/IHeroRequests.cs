@@ -4,8 +4,8 @@ using System.Numerics;
 
 namespace Carbon.Desktop.Abstractions.World.Ports;
 
-/// <summary>What the hero is asked to do in the world: strike, harvest, cast, fly, pick up and aim. Each only asks: the server decides.</summary>
-public interface IHeroRequests
+/// <summary>What the hero is asked to do in the world: strike, harvest, cast, fly, pick up, aim and pass a portal. Each only asks: the server decides.</summary>
+public interface IHeroRequests : IPortalRequests
 {
     /// <summary>
     /// Executes primary attack, structure placement, tool harvest, or consumable action aimed toward

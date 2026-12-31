@@ -3,8 +3,8 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Maps.Travel;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Exploration;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Status.Targeting;
 using Carbon.Graphics.Batching.Common;
 
@@ -16,12 +16,15 @@ namespace Carbon.Desktop.Gameplay.Interaction;
 /// the prompt for <see cref="Current"/> and <see cref="TryInteract"/> acts on <see cref="Current"/>, so the two can never
 /// disagree. The server validates every request. Allocation-free per frame.
 /// </summary>
-/// <param name="session">World session.</param>
-internal sealed class InteractionController(IWorldSession session)
+/// <param name="terrain">The world around the hero.</param>
+/// <param name="travel">Shrines and journeys.</param>
+/// <param name="sight">What the key reads besides.</param>
+/// <param name="asks">What the key asks of the server.</param>
+internal sealed class InteractionController(IWorldTerrainView terrain, ITravelSession travel, InteractionSight sight, InteractionAsks asks)
 {
-    private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
-    private readonly InteractionCollector _collector = new(session);
-    private readonly PromptFrame _prompt = new(session);
+    private readonly IWorldTerrainView _terrain = terrain ?? throw new ArgumentNullException(nameof(terrain));
+    private readonly InteractionCollector _collector = new(terrain, travel, sight);
+    private readonly PromptFrame _prompt = new(terrain, travel, sight.Construction);
     private FarmRepeat? _farmRepeat;
 
     /// <summary>Gets the target of the interact key this frame (also what the prompt shows).</summary>
@@ -31,7 +34,7 @@ internal sealed class InteractionController(IWorldSession session)
     /// <returns>The new <see cref="Current"/>.</returns>
     public InteractionTarget Refresh()
     {
-        if (!_session.IsReady)
+        if (!_terrain.IsReady)
         {
             this.Current = InteractionTarget.None;
             return this.Current;
@@ -39,7 +42,7 @@ internal sealed class InteractionController(IWorldSession session)
 
         Span<InteractionCandidate> buffer = stackalloc InteractionCandidate[InteractionCollector.MaxCandidates];
         int count = _collector.Collect(buffer, doorsOnly: false);
-        this.Current = InteractionTargeting.SelectNearest(_session.LocalPlayerInterpolatedPosition, buffer[..count]);
+        this.Current = InteractionTargeting.SelectNearest(_terrain.LocalPlayerInterpolatedPosition, buffer[..count]);
         return this.Current;
     }
 
@@ -62,12 +65,12 @@ internal sealed class InteractionController(IWorldSession session)
     {
         ArgumentNullException.ThrowIfNull(windows);
         InteractionTarget target = this.Current;
-        (_farmRepeat ??= new FarmRepeat(_session)).Begin(in target);
+        (_farmRepeat ??= new FarmRepeat(_terrain, sight.Construction, sight.Inventory)).Begin(in target);
         return target.Kind switch
         {
-            InteractionKind.PickUp or InteractionKind.PickUpFull => _session.TryPickupLoot(target.NetworkId),
-            InteractionKind.Trade => _session.Trading.TryOpen(target.NetworkId),
-            InteractionKind.OpenDoor or InteractionKind.CloseDoor => _session.Building.TryToggleDoor(target.TileX, target.TileY),
+            InteractionKind.PickUp or InteractionKind.PickUpFull => asks.Hero.TryPickupLoot(target.NetworkId),
+            InteractionKind.Trade => asks.Trading.TryOpen(target.NetworkId),
+            InteractionKind.OpenDoor or InteractionKind.CloseDoor => asks.Building.TryToggleDoor(target.TileX, target.TileY),
             InteractionKind.Forge or InteractionKind.SkillMaster or InteractionKind.LuckyWheel or InteractionKind.Tower
                 or InteractionKind.Quest or InteractionKind.Festival or InteractionKind.Rift or InteractionKind.Waystone
                 or InteractionKind.BountyBoard or InteractionKind.InnBoard or InteractionKind.Auction
@@ -75,15 +78,15 @@ internal sealed class InteractionController(IWorldSession session)
             InteractionKind.Portal => this.TriggerPortalInteract(target.TileX, target.TileY),
             InteractionKind.EnterCave => this.RequestPortalTransfer(WorldPortalTargets.Caverns, target.TileX, target.TileY),
             InteractionKind.ExitCave => this.RequestPortalTransfer(WorldPortalTargets.Overworld, target.TileX, target.TileY),
-            InteractionKind.Shrine => _session.Travel.TryPray(target.TileX, target.TileY),
-            InteractionKind.Furnace => _session.Smelting.TryOpen(target.TileX, target.TileY),
-            InteractionKind.Chest => _session.Storage.TryOpen(target.TileX, target.TileY),
-            InteractionKind.GuildVault => _session.Social.Vault.TryOpen(),
-            InteractionKind.FarmPlant => _session.Farming.TryPlant(target.TileX, target.TileY),
-            InteractionKind.FarmWater or InteractionKind.FarmFill => _session.Farming.TryWater(target.TileX, target.TileY),
-            InteractionKind.FarmHarvest => _session.Farming.TryHarvest(target.TileX, target.TileY),
-            InteractionKind.FarmClear => _session.Farming.TryClearPlot(target.TileX, target.TileY),
-            InteractionKind.Mailbox => _session.Mail.TryOpen(),
+            InteractionKind.Shrine => travel.TryPray(target.TileX, target.TileY),
+            InteractionKind.Furnace => asks.Smelting.TryOpen(target.TileX, target.TileY),
+            InteractionKind.Chest => asks.Storage.TryOpen(target.TileX, target.TileY),
+            InteractionKind.GuildVault => asks.Social.Vault.TryOpen(),
+            InteractionKind.FarmPlant => _terrain.Farming.TryPlant(target.TileX, target.TileY),
+            InteractionKind.FarmWater or InteractionKind.FarmFill => _terrain.Farming.TryWater(target.TileX, target.TileY),
+            InteractionKind.FarmHarvest => _terrain.Farming.TryHarvest(target.TileX, target.TileY),
+            InteractionKind.FarmClear => _terrain.Farming.TryClearPlot(target.TileX, target.TileY),
+            InteractionKind.Mailbox => asks.Mail.TryOpen(),
             InteractionKind.None => false,
             _ => false,
         };
@@ -96,7 +99,7 @@ internal sealed class InteractionController(IWorldSession session)
 
     private bool TriggerPortalInteract(int tileX, int tileY)
     {
-        string targetWorldId = string.Equals(_session.WorldId, WorldPortalTargets.Skyhaven, StringComparison.OrdinalIgnoreCase)
+        string targetWorldId = string.Equals(_terrain.WorldId, WorldPortalTargets.Skyhaven, StringComparison.OrdinalIgnoreCase)
             ? WorldPortalTargets.Overworld
             : WorldPortalTargets.Skyhaven;
         return this.RequestPortalTransfer(targetWorldId, tileX, tileY);
@@ -104,7 +107,7 @@ internal sealed class InteractionController(IWorldSession session)
 
     private bool RequestPortalTransfer(string targetWorldId, int tileX, int tileY)
     {
-        _ = _session.RequestPortalInteractAsync(targetWorldId, tileX, tileY);
+        _ = asks.Hero.RequestPortalInteractAsync(targetWorldId, tileX, tileY);
         return true;
     }
 
@@ -112,14 +115,14 @@ internal sealed class InteractionController(IWorldSession session)
     /// <returns><see langword="true"/> when a request was sent.</returns>
     public bool TryToggleNearestDoor()
     {
-        if (!_session.IsReady)
+        if (!_terrain.IsReady)
         {
             return false;
         }
 
         Span<InteractionCandidate> buffer = stackalloc InteractionCandidate[InteractionCollector.MaxCandidates];
         int count = _collector.Collect(buffer, doorsOnly: true);
-        InteractionTarget door = InteractionTargeting.SelectNearest(_session.LocalPlayerInterpolatedPosition, buffer[..count]);
-        return door.Exists && _session.Building.TryToggleDoor(door.TileX, door.TileY);
+        InteractionTarget door = InteractionTargeting.SelectNearest(_terrain.LocalPlayerInterpolatedPosition, buffer[..count]);
+        return door.Exists && asks.Building.TryToggleDoor(door.TileX, door.TileY);
     }
 }

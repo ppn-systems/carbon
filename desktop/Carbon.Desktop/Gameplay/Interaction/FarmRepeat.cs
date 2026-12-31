@@ -2,8 +2,8 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Exploration;
+using Carbon.Desktop.Abstractions.World.Ports;
 
 namespace Carbon.Desktop.Gameplay.Interaction;
 
@@ -11,8 +11,10 @@ namespace Carbon.Desktop.Gameplay.Interaction;
 /// Holding the interact key repeats the farm action it started (plant, water or harvest, never clear) on the next plot in
 /// reach, one request at a time: the next goes out only once the server answered the last, and a refusal ends the hold.
 /// </summary>
-/// <param name="session">World session.</param>
-internal sealed class FarmRepeat(IWorldSession session)
+/// <param name="terrain">The world around the hero.</param>
+/// <param name="construction">What may be built.</param>
+/// <param name="inventory">The bag.</param>
+internal sealed class FarmRepeat(IWorldTerrainView terrain, IWorldConstructionView construction, IWorldInventoryView inventory)
 {
     /// <summary>How long the key is held before the first repeat, so a tap acts once.</summary>
     public const double HoldSeconds = 0.35;
@@ -20,7 +22,7 @@ internal sealed class FarmRepeat(IWorldSession session)
     /// <summary>The shortest time between repeats; four a second is well inside the server's limit on farm actions.</summary>
     public const double IntervalSeconds = 0.25;
 
-    private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
+    private readonly IWorldTerrainView _terrain = terrain ?? throw new ArgumentNullException(nameof(terrain));
     private readonly HashSet<(int X, int Y)> _done = new(64);
     private InteractionKind _kind;
     private double? _nextAt;
@@ -32,7 +34,7 @@ internal sealed class FarmRepeat(IWorldSession session)
     {
         this.Stop();
         if (target.Kind is not (InteractionKind.FarmPlant or InteractionKind.FarmWater or InteractionKind.FarmHarvest) ||
-            _session.Farming.Plots is not { } plots)
+            _terrain.Farming.Plots is not { } plots)
         {
             return;
         }
@@ -61,7 +63,7 @@ internal sealed class FarmRepeat(IWorldSession session)
             return;
         }
 
-        if (!held || _session.Farming.Plots is not { } plots || plots.RefusedActions != _refusedBefore)
+        if (!held || _terrain.Farming.Plots is not { } plots || plots.RefusedActions != _refusedBefore)
         {
             this.Stop();
             return;
@@ -74,7 +76,7 @@ internal sealed class FarmRepeat(IWorldSession session)
         }
 
         Span<InteractionCandidate> candidates = stackalloc InteractionCandidate[InteractionCollector.MaxCandidates];
-        int count = FarmInteraction.Collect(_session, candidates);
+        int count = FarmInteraction.Collect(_terrain, construction, inventory, candidates);
         int kept = 0;
         for (int i = 0; i < count; i++)
         {
@@ -85,7 +87,7 @@ internal sealed class FarmRepeat(IWorldSession session)
             }
         }
 
-        InteractionTarget next = InteractionTargeting.SelectNearest(_session.LocalPlayerInterpolatedPosition, candidates[..kept]);
+        InteractionTarget next = InteractionTargeting.SelectNearest(_terrain.LocalPlayerInterpolatedPosition, candidates[..kept]);
         // With nothing in reach the hold goes on: walking brings the next plot.
         if (next.Exists && this.Ask(next.TileX, next.TileY))
         {
@@ -97,7 +99,7 @@ internal sealed class FarmRepeat(IWorldSession session)
 
     // The verb of the run that is held down.
     private bool Ask(int tileX, int tileY) =>
-        _kind == InteractionKind.FarmPlant ? _session.Farming.TryPlant(tileX, tileY)
-        : _kind == InteractionKind.FarmWater ? _session.Farming.TryWater(tileX, tileY)
-        : _session.Farming.TryHarvest(tileX, tileY);
+        _kind == InteractionKind.FarmPlant ? _terrain.Farming.TryPlant(tileX, tileY)
+        : _kind == InteractionKind.FarmWater ? _terrain.Farming.TryWater(tileX, tileY)
+        : _terrain.Farming.TryHarvest(tileX, tileY);
 }

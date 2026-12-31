@@ -580,7 +580,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
             new(5UL, Contracts.Entities.Presence.EntityKind.LootDrop, "Loot", _player, Vector2.Zero, 8f, 1f, 1f, ArchetypeId: 2),
         });
 
-        InteractionController interaction = new(_fake);
+        InteractionController interaction = Interactions.Controller(_fake);
 
         interaction.Refresh().Kind.Should().Be(expected);
     }

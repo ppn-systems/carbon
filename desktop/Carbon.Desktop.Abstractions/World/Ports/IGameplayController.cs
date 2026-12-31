@@ -14,7 +14,7 @@ namespace Carbon.Desktop.Abstractions.World.Ports;
 /// <summary>
 /// Role-segregated gameplay command dispatch port for movement, combat, harvesting, crafting, and construction (ISP).
 /// </summary>
-public interface IGameplayController : IPortalRequests, IHeroRequests
+public interface IGameplayController : IHeroRequests
 {
     /// <summary>Advances client simulation, prediction reconciliation, chunk streaming, and interpolation for the frame.</summary>
     void Update(double dt, Vector2 moveDir, bool sprint, bool jump = false);

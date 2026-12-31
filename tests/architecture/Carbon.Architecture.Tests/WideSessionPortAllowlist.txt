@@ -169,14 +169,7 @@ desktop/Carbon.Desktop/Gameplay/Input/PointerOverHud.cs
 desktop/Carbon.Desktop/Gameplay/Input/Striking.cs
 desktop/Carbon.Desktop/Gameplay/Input/WindowKeyboard.cs
 desktop/Carbon.Desktop/Gameplay/Input/WorldPresses/WheelInput.cs
-desktop/Carbon.Desktop/Gameplay/Interaction/FarmInteraction.cs
-desktop/Carbon.Desktop/Gameplay/Interaction/FarmRepeat.cs
-desktop/Carbon.Desktop/Gameplay/Interaction/InteractionCollector.cs
-desktop/Carbon.Desktop/Gameplay/Interaction/InteractionController.cs
-desktop/Carbon.Desktop/Gameplay/Interaction/PromptFrame.cs
 desktop/Carbon.Desktop/Gameplay/Interaction/RestPromptBuilder.cs
-desktop/Carbon.Desktop/Gameplay/Interaction/ShrineInteraction.cs
-desktop/Carbon.Desktop/Gameplay/Interaction/WindowOpener.cs
 desktop/Carbon.Desktop/Gameplay/LocalWorldSettings.cs
 desktop/Carbon.Desktop/Gameplay/Parties/PartyInteraction.cs
 desktop/Carbon.Desktop/Gameplay/PauseMenu.cs
