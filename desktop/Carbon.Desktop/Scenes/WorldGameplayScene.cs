@@ -115,6 +115,9 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
 
     internal HudOverlayRenderer? HudRenderer => _hudRenderer;
 
+    /// <summary>Gets the buttons over the world (tests).</summary>
+    internal HudButtonPresses? HudButtons => _hudButtons;
+
     /// <summary>Gets the renderer of the world (tests).</summary>
     internal WorldSceneRenderer? WorldRenderer => _worldRenderer;
 
