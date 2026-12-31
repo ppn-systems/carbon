@@ -122,12 +122,12 @@ public static class Enchanter
         ulong tick)
     {
         const EnchantAction action = EnchantAction.Enchant;
-        if (catalog.GetScrollGrade(scrollItemId) == ScrollGrade.None)
+        if (catalog.Scrolls.GetScrollGrade(scrollItemId) == ScrollGrade.None)
         {
             return EnchantAttempt.Refused(EnchantError.InvalidRequest, action);
         }
 
-        if (!catalog.ScrollReachesTier(scrollItemId, tier))
+        if (!catalog.Scrolls.ScrollReachesTier(scrollItemId, tier))
         {
             return EnchantAttempt.Refused(EnchantError.ScrollTooWeak, action);
         }
@@ -158,7 +158,7 @@ public static class Enchanter
         // Every check passed: the scroll is taken and the line rolled. The pool is known non-empty, so the roll succeeds.
         _ = inventory.TryRemove(scrollItemId, 1);
         ItemSlot current = inventory.GetSlot(slotIndex);
-        _ = EnchantPool.TryRollLine(catalog, item, tier, in lines, catalog.GetRankWeights(scrollItemId), ref random, out EnchantLine line);
+        _ = EnchantPool.TryRollLine(catalog, item, tier, in lines, catalog.Scrolls.GetRankWeights(scrollItemId), ref random, out EnchantLine line);
         _ = lines.TryAppend(line, out ItemEnchantments next);
         inventory.SetSlot(slotIndex, current with { Enchantments = next });
         return new EnchantAttempt(EnchantError.None, action, target.ItemId, (byte)count, line.EnchantId, line.Rank, gold);
@@ -178,7 +178,7 @@ public static class Enchanter
         ref DeterministicRandom random,
         ulong tick)
     {
-        uint expectedScroll = action == EnchantAction.Cleanse ? catalog.CleansingScrollId : catalog.RerollScrollId;
+        uint expectedScroll = action == EnchantAction.Cleanse ? catalog.Scrolls.CleansingScrollId : catalog.Scrolls.RerollScrollId;
         if (expectedScroll == 0U || scrollItemId != expectedScroll)
         {
             return EnchantAttempt.Refused(EnchantError.InvalidRequest, action);
@@ -211,7 +211,7 @@ public static class Enchanter
         }
 
         float room = catalog.GetBudget(def.Category) - catalog.GetUsedBudget(in lines, def.Category, lineIndex);
-        byte rank = EnchantPool.RollRank(def, catalog.RerollWeights, room, ref random);
+        byte rank = EnchantPool.RollRank(def, catalog.Scrolls.RerollWeights, room, ref random);
         inventory.SetSlot(slotIndex, current with { Enchantments = lines.WithRank(lineIndex, rank) });
         return new EnchantAttempt(EnchantError.None, action, target.ItemId, (byte)lineIndex, line.EnchantId, rank, gold);
     }

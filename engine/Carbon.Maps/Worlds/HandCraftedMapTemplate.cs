@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 
 namespace Carbon.Maps.Worlds;
@@ -14,33 +13,22 @@ namespace Carbon.Maps.Worlds;
 /// </summary>
 public sealed class HandCraftedMapTemplate
 {
-    private static readonly MapTile s_defaultSkyTile =
-        new(BiomeKind.SkyAbyss, 0.0f, 0.45f, 0.50f, IsSolid: true, Variant: 0, HeightLevel: 0);
-
-    private readonly MapTile[] _tiles;
+    private readonly HandCraftedTerrain _terrain;
     private readonly Dictionary<long, List<HandCraftedPropPlacement>> _propsByChunk;
 
     internal HandCraftedMapTemplate(
         string mapId,
-        int originX,
-        int originY,
-        int width,
-        int height,
+        HandCraftedTerrain terrain,
         (int X, int Y) spawnTile,
         (int X, int Y) balloonDockTile,
-        MapTile[] tiles,
         List<HandCraftedStructurePlacement> structures,
         Dictionary<long, List<HandCraftedPropPlacement>> propsByChunk,
         List<HandCraftedNpcPlacement> npcs)
     {
         this.MapId = mapId;
-        this.OriginX = originX;
-        this.OriginY = originY;
-        this.Width = width;
-        this.Height = height;
+        _terrain = terrain;
         this.SpawnTile = spawnTile;
         this.BalloonDockTile = balloonDockTile;
-        _tiles = tiles;
         this.Structures = structures;
         _propsByChunk = propsByChunk;
         this.Npcs = npcs;
@@ -50,16 +38,16 @@ public sealed class HandCraftedMapTemplate
     public string MapId { get; }
 
     /// <summary>World tile X of grid column 0.</summary>
-    public int OriginX { get; }
+    public int OriginX => _terrain.Area.OriginX;
 
     /// <summary>World tile Y of grid row 0.</summary>
-    public int OriginY { get; }
+    public int OriginY => _terrain.Area.OriginY;
 
     /// <summary>Map width in tiles.</summary>
-    public int Width { get; }
+    public int Width => _terrain.Area.Width;
 
     /// <summary>Map height in tiles.</summary>
-    public int Height { get; }
+    public int Height => _terrain.Area.Height;
 
     /// <summary>Default player arrival tile.</summary>
     public (int X, int Y) SpawnTile { get; }
@@ -81,17 +69,7 @@ public sealed class HandCraftedMapTemplate
         (byte)(((uint)(worldX * 73856093) ^ (uint)(worldY * 19349663)) & 0xFF);
 
     /// <summary>Samples the terrain tile at <paramref name="worldX"/>, <paramref name="worldY"/> in O(1).</summary>
-    public MapTile SampleTile(int worldX, int worldY)
-    {
-        int lx = worldX - this.OriginX;
-        int ly = worldY - this.OriginY;
-        if ((uint)lx >= (uint)this.Width || (uint)ly >= (uint)this.Height)
-        {
-            return s_defaultSkyTile with { Variant = ComputeTileVariant(worldX, worldY) };
-        }
-
-        return _tiles[(ly * this.Width) + lx];
-    }
+    public MapTile SampleTile(int worldX, int worldY) => _terrain.SampleTile(worldX, worldY);
 
     /// <summary>Returns the pre-indexed props belonging to chunk <c>(chunkX, chunkY)</c>.</summary>
     public ReadOnlySpan<HandCraftedPropPlacement> GetPropsInChunk(int chunkX, int chunkY)

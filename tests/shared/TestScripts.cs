@@ -29,7 +29,7 @@ internal static class TestScripts
             string path = Path.Combine(directory, "test.script.json");
             File.WriteAllText(path, JsonSerializer.Serialize(document, s_options));
             ModManifest manifest = ModManifest.LoadFromJson($$"""{"id":"{{modId}}","name":"Test","version":"1.0.0","loadOrder":1}""");
-            ModPack pack = new(manifest, directory, false, null, new Dictionary<string, string>(), null, null, null, null, [path]);
+            ModPack pack = new(manifest, directory, null, new Dictionary<string, string>(), default, [path]);
             return ScriptRuntime.LoadFromMods([pack]);
         }
         finally

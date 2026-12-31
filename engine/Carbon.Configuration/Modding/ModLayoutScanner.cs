@@ -14,7 +14,7 @@ namespace Carbon.Configuration.Modding;
 /// </summary>
 internal static class ModLayoutScanner
 {
-    public static ModPack Scan(ModManifest manifest, string rootDir, bool isArchive, string? archivePath)
+    public static ModPack Scan(ModManifest manifest, string rootDir, string? archivePath)
     {
         ArgumentNullException.ThrowIfNull(manifest);
         ArgumentException.ThrowIfNullOrWhiteSpace(rootDir);
@@ -37,10 +37,7 @@ internal static class ModLayoutScanner
             }
         }
 
-        string? artDir = OptionalSubdir(rootDir, "assets", "art");
-        string? audioDir = OptionalSubdir(rootDir, "assets", "audio");
-        string? vfxDir = OptionalSubdir(rootDir, "assets", "vfx");
-        string? locDir = OptionalSubdir(rootDir, "assets", "localization");
+        ModAssetFolders assets = ModAssetFolders.Under(rootDir);
 
         string candidateIcon = Path.Combine(rootDir, ModPackFormat.PackIconFileName);
         string? packIconPath = File.Exists(candidateIcon) ? candidateIcon : null;
@@ -56,20 +53,10 @@ internal static class ModLayoutScanner
         return new ModPack(
             manifest,
             rootDir,
-            isArchive,
             archivePath,
             configFiles.Count == 0 ? FrozenDictionary<string, string>.Empty : configFiles.ToFrozenDictionary(StringComparer.Ordinal),
-            artDir,
-            audioDir,
-            vfxDir,
-            locDir,
+            assets,
             scriptFiles,
             packIconPath);
-    }
-
-    private static string? OptionalSubdir(string rootDir, string part1, string part2)
-    {
-        string path = Path.Combine(rootDir, part1, part2);
-        return Directory.Exists(path) ? path : null;
     }
 }

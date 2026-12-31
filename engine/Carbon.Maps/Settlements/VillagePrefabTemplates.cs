@@ -25,7 +25,7 @@ internal static class VillagePrefabTemplates
         [
             new(StructureKind.MarketStall, mirror ? 2 : 1, 1, StructureRotation.North),
         ];
-        return new VillageBuildingTemplate("stall", VillageBuildingRole.Stall, W, H, cells, furniture, (mirror ? 2 : 1, 0), 0);
+        return new VillageBuildingTemplate("stall", VillageBuildingRole.Stall, new VillageFootprint(W, H, cells), furniture, (mirror ? 2 : 1, 0), 0);
     }
 
     // A 5x5 central village plaza built strictly from standard blocks: paved floor, 4 corner roof pillars, campfire, tables, guard spot.
@@ -45,7 +45,7 @@ internal static class VillagePrefabTemplates
             new(StructureKind.WoodTable, 1, 3, StructureRotation.North),
             new(StructureKind.WoodTable, 3, 3, StructureRotation.North),
         ];
-        return new VillageBuildingTemplate("plaza", VillageBuildingRole.Plaza, W, H, cells, furniture, (2, 2), 0);
+        return new VillageBuildingTemplate("plaza", VillageBuildingRole.Plaza, new VillageFootprint(W, H, cells), furniture, (2, 2), 0);
     }
 
     // A 7x6 stone ore assay depot: enclosed rear vault with ore chests & assay table, plus a 2-row pillared market counter.
@@ -65,7 +65,7 @@ internal static class VillagePrefabTemplates
             new(StructureKind.WoodShelf, 5, 1, StructureRotation.North),
             new(StructureKind.MarketStall, 1, 5, StructureRotation.North),
         ];
-        return new VillageBuildingTemplate("ore-exchange-7x6", VillageBuildingRole.OreExchange, W, H, cells, furniture, (1, 4), 1);
+        return new VillageBuildingTemplate("ore-exchange-7x6", VillageBuildingRole.OreExchange, new VillageFootprint(W, H, cells), furniture, (1, 4), 1);
     }
 
     // A 7x6 grocer/bakery market: enclosed kitchen with stove, shelf & chest, plus a 2-row pillared produce stand.
@@ -88,7 +88,7 @@ internal static class VillagePrefabTemplates
             new(StructureKind.MarketStall, 1, 5, StructureRotation.North),
             new(StructureKind.WoodTable, 5, 5, StructureRotation.North),
         ];
-        return new VillageBuildingTemplate("food-market-7x6", VillageBuildingRole.FoodMarket, W, H, cells, furniture, (1, 4), 1);
+        return new VillageBuildingTemplate("food-market-7x6", VillageBuildingRole.FoodMarket, new VillageFootprint(W, H, cells), furniture, (1, 4), 1);
     }
 
     // A 9x11 monumental mountain stone sanctuary: 9x9 stone chamber + 2-row pillared forecourt with flanking pillars & braziers.
@@ -113,7 +113,7 @@ internal static class VillagePrefabTemplates
             new(StructureKind.Campfire, 1, 10, StructureRotation.North),
             new(StructureKind.Campfire, 7, 10, StructureRotation.North),
         ];
-        return new VillageBuildingTemplate("shrine-9x11-sanctuary", VillageBuildingRole.Shrine, W, H, cells, furniture, (4, 2), 1);
+        return new VillageBuildingTemplate("shrine-9x11-sanctuary", VillageBuildingRole.Shrine, new VillageFootprint(W, H, cells), furniture, (4, 2), 1);
     }
 
     // A compact 7x9 mountain stone sanctuary fallback for narrow mountain ridges.
@@ -136,7 +136,7 @@ internal static class VillagePrefabTemplates
             new(StructureKind.Campfire, 1, 7, StructureRotation.North),
             new(StructureKind.Campfire, 5, 7, StructureRotation.North),
         ];
-        return new VillageBuildingTemplate("shrine-7x7-sanctuary", VillageBuildingRole.Shrine, W, H, cells, furniture, (3, 3), 1);
+        return new VillageBuildingTemplate("shrine-7x7-sanctuary", VillageBuildingRole.Shrine, new VillageFootprint(W, H, cells), furniture, (3, 3), 1);
     }
 
     private static char[] CreateShellWithApron(int width, int bodyHeight, int totalHeight)

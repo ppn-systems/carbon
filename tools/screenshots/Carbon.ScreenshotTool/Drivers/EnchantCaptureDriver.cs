@@ -81,7 +81,7 @@ internal sealed class EnchantCaptureDriver(CaptureSetup setup) : CaptureDriver
             return;
         }
 
-        uint scroll = _session.Items.Rules.Enchantments.GetScrollItemId(ScrollGrade.Minor);
+        uint scroll = _session.Items.Rules.Enchantments.Scrolls.GetScrollItemId(ScrollGrade.Minor);
         if (_session.Forge.TryEnchant((ushort)_slot, (ushort)scroll))
         {
             _hud.ForgeWindow.BeginEnchantPending();

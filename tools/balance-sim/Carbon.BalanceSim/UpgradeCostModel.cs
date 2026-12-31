@@ -208,8 +208,8 @@ internal sealed class UpgradeCostModel(BalanceContent content, BalanceProfile pr
         ArgumentNullException.ThrowIfNull(catalog);
         foreach (ScrollGrade grade in new[] { ScrollGrade.Minor, ScrollGrade.Greater, ScrollGrade.Ancient })
         {
-            uint id = catalog.GetScrollItemId(grade);
-            if (id != 0U && catalog.ScrollReachesTier(id, tier))
+            uint id = catalog.Scrolls.GetScrollItemId(grade);
+            if (id != 0U && catalog.Scrolls.ScrollReachesTier(id, tier))
             {
                 return id;
             }
