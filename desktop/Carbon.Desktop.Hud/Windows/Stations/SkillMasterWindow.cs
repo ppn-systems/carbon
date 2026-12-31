@@ -82,7 +82,7 @@ public sealed class SkillMasterWindow : HudWindow
     {
         if (_confirm.IsOpen)
         {
-            if (_confirm.Click(session, p.Mouse, p.ViewportWidth, p.ViewportHeight, this.Now))
+            if (_confirm.Click(session, session, p.Mouse, p.ViewportWidth, p.ViewportHeight, this.Now))
             {
                 _ = _confirm.Operation == SkillTrainingOp.SkipWithDiamonds
                     ? session.Growth.TrySkipSkillTraining(this.NpcNetworkId)
@@ -99,7 +99,8 @@ public sealed class SkillMasterWindow : HudWindow
             return true;
         }
 
-        SkillMasterModalWidget.ActionKind action = _widget.TryHandleClick(session, p.Mouse, p.ViewportWidth, p.ViewportHeight, out ushort skillId);
+        SkillMasterModalWidget.ActionKind action = _widget.TryHandleClick(session, session, p.Mouse, p.ViewportWidth, p.ViewportHeight,
+            out ushort skillId);
         switch (action)
         {
             case SkillMasterModalWidget.ActionKind.StartTraining:
@@ -130,6 +131,6 @@ public sealed class SkillMasterWindow : HudWindow
             return;
         }
 
-        _widget.CollectFocus(targets, world, width, height);
+        _widget.CollectFocus(targets, world, world, width, height);
     }
 }

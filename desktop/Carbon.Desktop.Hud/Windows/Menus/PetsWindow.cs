@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Hud.Activities.Pets;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
@@ -53,20 +53,20 @@ public sealed class PetsWindow : HudWindow
         }
 
         PetTarget target = PetChoice.Hit(in layout, p.Mouse, out int index);
-        _choice.Press(target, index, session);
+        _choice.Press(target, index, session, session.Pets);
         return true;
     }
 
     /// <summary>Closes every window and opens the pet window.</summary>
-    public void Open(IWorldReadModel world)
+    public void Open(IPetSession pets)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(pets);
         this.Registry.CloseAll();
-        _choice.Open(world.Pets.View);
+        _choice.Open(pets.View);
         _widget.Moments.Reset();
         this.Registry.Open(this);
     }
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height) =>
-        PetChoice.Collect(targets, world, PetWindowLayout.For(width, height));
+        PetChoice.Collect(targets, world, world.Pets, PetWindowLayout.For(width, height));
 }

@@ -50,7 +50,7 @@ public sealed class CraftingTab : HudPlayerTab
     internal CraftingStation? Station => _widget.Browser.Station;
 
     /// <summary>Gets the item the shown recipe makes, or 0.</summary>
-    internal uint ChosenItem(IWorldReadModel world) =>
+    internal uint ChosenItem(IWorldInventoryView world) =>
         _widget.Browser.TryGetChosen(world.Items.Rules, out CraftingRecipe? chosen) ? chosen.Output.ItemId : 0U;
 
     /// <summary>Shows the recipe that makes <paramref name="itemId"/>, if the window has one.</summary>

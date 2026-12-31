@@ -4,8 +4,9 @@ using System;
 using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Economy;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common.Toasts;
 using Carbon.Items.Containers;
 
@@ -20,7 +21,7 @@ internal sealed class BagRequests(InventoryDialogState question, CharacterMarks 
     /// <summary>
     /// Destroys the whole stack in <paramref name="slotIndex"/> (creative), asking first when it is a favourite.
     /// </summary>
-    public void Destroy(IWorldSession session, int slotIndex)
+    public void Destroy(IWorldInventoryView inventory, IBagRequests bag, int slotIndex)
     {
         if (slotIndex < 0 || slotIndex >= PlayerInventoryLayout.TotalCapacity)
         {
@@ -28,21 +29,21 @@ internal sealed class BagRequests(InventoryDialogState question, CharacterMarks 
         }
 
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        session.CopyInventorySlots(slots);
+        inventory.CopyInventorySlots(slots);
         if (!slots[slotIndex].IsEmpty && marks.IsFavorite(slots[slotIndex].ItemId))
         {
             question.OpenConfirmDestroy(slotIndex, in slots[slotIndex]);
             return;
         }
 
-        _ = session.Bag.TryDestroyInventoryItem((ushort)slotIndex, 0);
+        _ = bag.TryDestroyInventoryItem((ushort)slotIndex, 0);
     }
 
     /// <summary>Asks to quick stack the bag into nearby chests, leaving favourites where they are.</summary>
-    public void QuickStack(IWorldSession session)
+    public void QuickStack(IWorldInventoryView inventory, IChestSession storage)
     {
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        session.CopyInventorySlots(slots);
+        inventory.CopyInventorySlots(slots);
         ulong favorites = 0UL;
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
@@ -52,14 +53,14 @@ internal sealed class BagRequests(InventoryDialogState question, CharacterMarks 
             }
         }
 
-        _ = session.Storage.TryQuickStack(favorites);
+        _ = storage.TryQuickStack(favorites);
     }
 
     /// <summary>Destroys everything in the hotbar and backpack (creative), asking first when a favourite is among it.</summary>
-    public void Clear(IWorldSession session)
+    public void Clear(IWorldInventoryView inventory, IBagRequests bag)
     {
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        session.CopyInventorySlots(slots);
+        inventory.CopyInventorySlots(slots);
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
             if (!slots[i].IsEmpty && marks.IsFavorite(slots[i].ItemId))
@@ -69,13 +70,13 @@ internal sealed class BagRequests(InventoryDialogState question, CharacterMarks 
             }
         }
 
-        _ = this.SendClear(session);
+        _ = this.SendClear(bag);
     }
 
     /// <summary>Clears the bag without asking: the question has been answered.</summary>
-    public bool SendClear(IWorldSession session)
+    public bool SendClear(IBagRequests bag)
     {
-        bool sent = session.Bag.TryCreativeClear();
+        bool sent = bag.TryCreativeClear();
         toasts.Push(GameText.Get("creative.bag_cleared"), NoticeTone.Info);
         return sent;
     }
@@ -84,7 +85,7 @@ internal sealed class BagRequests(InventoryDialogState question, CharacterMarks 
     /// Drops <paramref name="quantity"/> of <paramref name="slotIndex"/>, or opens the confirmation first for rare,
     /// enhanced equipped or favourite items. Returns <see langword="true"/> when the confirmation opened.
     /// </summary>
-    public bool Drop(IWorldSession session, int slotIndex, int quantity)
+    public bool Drop(IWorldInventoryView inventory, IBagRequests bag, int slotIndex, int quantity)
     {
         if (slotIndex < 0 || slotIndex >= PlayerInventoryLayout.TotalCapacity)
         {
@@ -92,15 +93,15 @@ internal sealed class BagRequests(InventoryDialogState question, CharacterMarks 
         }
 
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        session.CopyInventorySlots(slots);
+        inventory.CopyInventorySlots(slots);
         ItemSlot item = slots[slotIndex];
-        if (InventoryActionPolicy.RequiresDropConfirmation(session.Items.Rules, in item, slotIndex, marks.IsFavorite(item.ItemId)))
+        if (InventoryActionPolicy.RequiresDropConfirmation(inventory.Items.Rules, in item, slotIndex, marks.IsFavorite(item.ItemId)))
         {
             question.OpenConfirmDrop(slotIndex, in item, quantity);
             return true;
         }
 
-        _ = session.Bag.TryDropInventoryItem((ushort)slotIndex, quantity);
+        _ = bag.TryDropInventoryItem((ushort)slotIndex, quantity);
         return false;
     }
 }

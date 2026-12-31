@@ -18,7 +18,7 @@ internal sealed class LuckyWheelStatus
     private readonly CachedText _text = new();
 
     /// <summary>Gets the line and its colour; empty while there is nothing to report.</summary>
-    public (string Text, ColorRgba Color) Resolve(IWorldReadModel world, LuckyWheelTable table, LuckyWheelSpin spin, bool pending)
+    public (string Text, ColorRgba Color) Resolve(IWorldInventoryView world, LuckyWheelTable table, LuckyWheelSpin spin, bool pending)
     {
         if (spin.FlashingError != LuckyWheelError.None)
         {

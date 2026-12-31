@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Hud.Activities.Quests.Presentation;
 using Carbon.Desktop.Hud.ItemCells.Stage;
 using Carbon.Progression.Quests;
@@ -28,8 +29,8 @@ internal readonly record struct QuestPage(
     int Speaker)
 {
     /// <summary>The goal's progress to show: a finished quest is full, a talk quest counts only when it is handed in.</summary>
-    public long Progress(Carbon.Desktop.Abstractions.World.Ports.IWorldReadModel world) =>
+    public long Progress(IQuestSession quests) =>
         !this.Current ? QuestGoalRules.Needed(this.Quest)
-        : this.Quest.Kind == QuestGoalKind.Talk || !world.Quests.View.Accepted ? 0L
-        : System.Math.Min(world.Quests.View.Progress, this.Quest.Count);
+        : this.Quest.Kind == QuestGoalKind.Talk || !quests.View.Accepted ? 0L
+        : System.Math.Min(quests.View.Progress, this.Quest.Count);
 }

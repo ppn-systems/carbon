@@ -44,7 +44,7 @@ internal sealed class PetChoice(TimeProvider time)
         }
     }
 
-    public static ItemSlot Held(IWorldReadModel world)
+    public static ItemSlot Held(IWorldInventoryView world)
     {
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         world.CopyInventorySlots(slots);
@@ -52,9 +52,9 @@ internal sealed class PetChoice(TimeProvider time)
     }
 
     /// <summary>Takes a press at a place of the window.</summary>
-    public void Press(PetTarget target, int index, IWorldReadModel world)
+    public void Press(PetTarget target, int index, IWorldInventoryView inventory, IPetSession petsFeature)
     {
-        PetView pets = world.Pets.View;
+        PetView pets = petsFeature.View;
         this.Follow(pets);
         if (target == PetTarget.Cell && index < pets.Slots.Count)
         {
@@ -72,23 +72,23 @@ internal sealed class PetChoice(TimeProvider time)
         if (target == PetTarget.Primary)
         {
             _release.Reset();
-            _ = pets.ActiveSlot == this.Selected ? world.Pets.TryDismiss() : world.Pets.TrySummon(slot);
+            _ = pets.ActiveSlot == this.Selected ? petsFeature.TryDismiss() : petsFeature.TrySummon(slot);
         }
-        else if (target == PetTarget.Feed && !Held(world).IsEmpty)
+        else if (target == PetTarget.Feed && !Held(inventory).IsEmpty)
         {
             _release.Reset();
-            _ = world.Pets.TryFeed(slot, world.SelectedHotbarSlot);
+            _ = petsFeature.TryFeed(slot, inventory.SelectedHotbarSlot);
         }
         else if (target == PetTarget.Release && _release.Press(_chosen, this.Now))
         {
-            _ = world.Pets.TryRelease(slot);
+            _ = petsFeature.TryRelease(slot);
         }
     }
 
     /// <summary>Lists what can be pressed, in reading order: no free place, no Feed with an empty hand.</summary>
-    public static void Collect(HudFocusTargets targets, IWorldReadModel world, in PetWindowLayout layout)
+    public static void Collect(HudFocusTargets targets, IWorldInventoryView inventory, IPetSession petsFeature, in PetWindowLayout layout)
     {
-        int pets = Math.Min(world.Pets.View.Slots.Count, PetWindowLayout.Cells);
+        int pets = Math.Min(petsFeature.View.Slots.Count, PetWindowLayout.Cells);
         for (int i = 0; i < pets; i++)
         {
             targets.Add(layout.Cell(i));
@@ -98,7 +98,7 @@ internal sealed class PetChoice(TimeProvider time)
         {
             targets.Add(layout.Release);
             targets.Add(layout.Primary);
-            if (!Held(world).IsEmpty)
+            if (!Held(inventory).IsEmpty)
             {
                 targets.Add(layout.Feed);
             }

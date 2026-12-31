@@ -58,5 +58,6 @@
         <None Include="ConstructorSizeAllowlist.txt" />
         <None Include="LiveOpcodeAllowlist.txt" />
         <None Include="LocalizationLiteralAllowlist.txt" />
+        <None Include="WideSessionPortAllowlist.txt" />
     </ItemGroup>
 </Project>

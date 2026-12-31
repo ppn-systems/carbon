@@ -216,7 +216,7 @@ public sealed class HudInput
             // No button takes the focus before the window stands: Enter would answer what is not shown.
             if (_surface.Death.IsWindowStanding)
             {
-                DeathScreenElement.CollectFocus(_focusTargets, world, width, height);
+                DeathScreenElement.CollectFocus(_focusTargets, world, world.Death, width, height);
             }
         }
         else
@@ -279,7 +279,11 @@ public sealed class HudInput
     public void OpenCodexModal() => _codex.Open();
 
     /// <summary>Opens the pet window (ADR-104).</summary>
-    public void OpenPetModal(IWorldReadModel world) => _pets.Open(world);
+    public void OpenPetModal(IWorldReadModel world)
+    {
+        ArgumentNullException.ThrowIfNull(world);
+        _pets.Open(world.Pets);
+    }
 
     /// <summary>Gets whether the status effect details panel is open.</summary>
     public bool IsStatusEffectDetailsOpen => _statusEffects.IsStatusEffectDetailsOpen;

@@ -57,7 +57,7 @@ internal sealed class PetWords
         _ = ChatTextWrapper.Wrap(text, width, span => font.MeasureString(span, TextLayoutOptions.Default, UiMetrics.CaptionScale).Width, _rows);
     }
 
-    public void Read(IWorldReadModel world, PetView pets, int selected)
+    public void Read(IWorldCombatView world, PetView pets, int selected)
     {
         this.Title = _title.Format("pets.window_title", new TextArg("count", pets.Slots.Count));
         (uint, int, int) key = (pets.Serial, selected, GameText.Current.Version);

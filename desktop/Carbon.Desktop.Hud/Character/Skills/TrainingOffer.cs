@@ -14,10 +14,10 @@ internal readonly record struct TrainingOffer(SkillDrill Drill, bool Drilling, b
 {
     public bool CanTrain => this.Offered && this.Block == TrainingBlock.None;
 
-    public static TrainingOffer Of(IWorldReadModel world, SkillDefinition skill)
+    public static TrainingOffer Of(IWorldCombatView combat, IWorldEconomyView economy, SkillDefinition skill)
     {
-        SkillDrill drill = SkillDrill.Of(world);
-        SkillNeed need = SkillNeed.Of(world, skill, world.Growth.GetSkillRank(skill.Id));
+        SkillDrill drill = SkillDrill.Of(combat, economy);
+        SkillNeed need = SkillNeed.Of(combat, skill, combat.Growth.GetSkillRank(skill.Id));
         TrainingBlock block = drill.Running ? TrainingBlock.Busy
             : need.LacksPower ? TrainingBlock.Power
             : need.LacksPotential ? TrainingBlock.Potential

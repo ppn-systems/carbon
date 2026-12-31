@@ -40,7 +40,7 @@ internal sealed class CraftIngredientsView
 
     public static void DrawGeometry(
         GeometryBatch batch,
-        IWorldReadModel world,
+        IWorldInventoryView world,
         IVectorArtLibrary? art,
         in PlayerModalLayout layout,
         CraftingRecipe recipe,
@@ -60,7 +60,7 @@ internal sealed class CraftIngredientsView
         UiGlyphQueue signs,
         NineSliceUiSkin skin,
         GameFontSet fonts,
-        IWorldReadModel world,
+        IWorldInventoryView world,
         ReadOnlySpan<ItemSlot> slots,
         in PlayerModalLayout layout,
         CraftRecipePane pane,
@@ -85,7 +85,7 @@ internal sealed class CraftIngredientsView
         UiGlyphQueue signs,
         NineSliceUiSkin skin,
         GameFontSet fonts,
-        IWorldReadModel world,
+        IWorldInventoryView world,
         ReadOnlySpan<ItemSlot> slots,
         CraftRecipePane pane,
         in RectangleF row,

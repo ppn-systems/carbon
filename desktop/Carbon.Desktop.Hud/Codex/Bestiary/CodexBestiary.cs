@@ -15,7 +15,7 @@ internal sealed class CodexBestiary
 
     public IReadOnlyList<MonsterDefinition> Species => _species;
 
-    public void Filter(IWorldReadModel world, CodexBestiaryFilter filter)
+    public void Filter(IWorldCombatView world, CodexBestiaryFilter filter)
     {
         _species.Clear();
         ReadOnlySpan<MonsterDefinition> all = world.Monsters.Current.Definitions;

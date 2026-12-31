@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Inventory.Bags;
@@ -17,7 +17,7 @@ internal sealed class BagQuestionInput(InventoryQuestion question, BagRequests r
     private readonly KeyRepeat _stepRepeat = new();
 
     /// <summary>Takes this frame's input; returns <see langword="true"/> when a question was open and used the frame.</summary>
-    public bool Handle(IWorldSession session, in HudWindowInput input)
+    public bool Handle(IWorldInventoryView inventory, IBagRequests bag, in HudWindowInput input)
     {
         InventoryDialogState dialog = question.State;
         this.RepeatStep(in input);
@@ -27,7 +27,7 @@ internal sealed class BagQuestionInput(InventoryQuestion question, BagRequests r
         }
 
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        session.CopyInventorySlots(slots);
+        inventory.CopyInventorySlots(slots);
         if (dialog.SlotIndex < 0 || dialog.SlotIndex >= slots.Length || dialog.IsStale(in slots[dialog.SlotIndex]))
         {
             dialog.Close();
@@ -44,11 +44,11 @@ internal sealed class BagQuestionInput(InventoryQuestion question, BagRequests r
             button = InventoryDialogButton.Confirm;
         }
 
-        this.Answer(session, button, in input);
+        this.Answer(bag, button, in input);
         return true;
     }
 
-    private void Answer(IWorldSession session, InventoryDialogButton button, in HudWindowInput input)
+    private void Answer(IBagRequests bag, InventoryDialogButton button, in HudWindowInput input)
     {
         InventoryDialogState dialog = question.State;
         switch (button)
@@ -63,10 +63,10 @@ internal sealed class BagQuestionInput(InventoryQuestion question, BagRequests r
                 ushort slot = (ushort)dialog.SlotIndex;
                 _ = dialog.Kind switch
                 {
-                    InventoryDialogKind.Split => session.Bag.TrySplitInventorySlot(slot, dialog.Quantity),
-                    InventoryDialogKind.ConfirmDrop => session.Bag.TryDropInventoryItem(slot, dialog.Quantity),
-                    InventoryDialogKind.ConfirmDestroy => session.Bag.TryDestroyInventoryItem(slot, 0),
-                    InventoryDialogKind.ConfirmClearBag => requests.SendClear(session),
+                    InventoryDialogKind.Split => bag.TrySplitInventorySlot(slot, dialog.Quantity),
+                    InventoryDialogKind.ConfirmDrop => bag.TryDropInventoryItem(slot, dialog.Quantity),
+                    InventoryDialogKind.ConfirmDestroy => bag.TryDestroyInventoryItem(slot, 0),
+                    InventoryDialogKind.ConfirmClearBag => requests.SendClear(bag),
                     InventoryDialogKind.None or _ => false,
                 };
                 dialog.Close();

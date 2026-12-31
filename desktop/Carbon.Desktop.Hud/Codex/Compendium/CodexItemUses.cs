@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Creatures.Definitions;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
@@ -52,9 +53,10 @@ internal sealed class CodexItemUses
     /// <summary>Gets whether the materials overflow their place.</summary>
     public bool Scrolls => _range.IsScrollable;
 
-    public void Prepare(IWorldReadModel world, uint itemId, in CodexModalLayout modal, CodexModalState state)
+    public void Prepare(IWorldCombatView combat, IWorldInventoryView inventory, ICodexSession codex, uint itemId, in CodexModalLayout modal,
+        CodexModalState state)
     {
-        bool known = CodexDiscovery.Item(world, itemId);
+        bool known = CodexDiscovery.Item(combat, codex, itemId);
         _itemId = known ? itemId : 0U;
         _range = state.RecipeScroll;
         if (_scrolled != itemId)
@@ -64,11 +66,11 @@ internal sealed class CodexItemUses
             _ = _range.MoveTo(0);
         }
 
-        (ItemRules?, uint, int) key = (world.Items.Rules, _itemId, GameText.Current.Version);
+        (ItemRules?, uint, int) key = (inventory.Items.Rules, _itemId, GameText.Current.Version);
         if (key != _namesKey)
         {
-            this.ListRecipes(world.Items.Rules, _itemId);
-            this.ListSources(world, known, itemId, key);
+            this.ListRecipes(inventory.Items.Rules, _itemId);
+            this.ListSources(inventory, known, itemId, key);
         }
 
         new CodexCompendiumLayout(modal).FitIngredients(_range, this.IngredientCount, _sources.Length);
@@ -104,7 +106,7 @@ internal sealed class CodexItemUses
         }
     }
 
-    private void ListSources(IWorldReadModel world, bool known, uint itemId, (ItemRules?, uint, int) key)
+    private void ListSources(IWorldInventoryView world, bool known, uint itemId, (ItemRules?, uint, int) key)
     {
         _namesKey = key;
         _sourceNames.Clear();
@@ -124,7 +126,8 @@ internal sealed class CodexItemUses
         {
             if (_lines[i].IsMaterial)
             {
-                ItemRow.Draw(spriteBatch, skin, in row, this.State(frame.World, i), Over(row, frame.Mouse), chosen: false);
+                ItemRow.Draw(spriteBatch, skin, in row, this.State(frame.World, frame.World, frame.World.Codex, i), Over(row, frame.Mouse),
+                    chosen: false);
             }
         }
 
@@ -143,7 +146,7 @@ internal sealed class CodexItemUses
         {
             if (_lines[i].IsMaterial)
             {
-                ItemRow.DrawIcon(batch, frame.Art, in row, this.State(frame.World, i), frame.Time, frame.Quality);
+                ItemRow.DrawIcon(batch, frame.Art, in row, this.State(frame.World, frame.World, frame.World.Codex, i), frame.Time, frame.Quality);
             }
         }
     }
@@ -172,7 +175,7 @@ internal sealed class CodexItemUses
             }
 
             RectangleF cell = ItemRow.CellRect(in row);
-            ItemCellState state = this.State(frame.World, i);
+            ItemCellState state = this.State(frame.World, frame.World, frame.World.Codex, i);
             if (state.Empty)
             {
                 UiText.DrawCenteredTruncatedText(spriteBatch, font, "?", in cell, cell.Width, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.BodyScale);
@@ -212,7 +215,7 @@ internal sealed class CodexItemUses
     {
         CodexCompendiumLayout layout = new(frame.Layout);
         if (frame.Mouse is { } mouse && layout.IngredientRows(_range, _sources.Length).TryHit(mouse, out int index) &&
-            _lines[index].IsMaterial && !this.State(frame.World, index).Empty)
+            _lines[index].IsMaterial && !this.State(frame.World, frame.World, frame.World.Codex, index).Empty)
         {
             _ = layout.IngredientRows(_range, _sources.Length).TryGetRect(index, out RectangleF row);
             ItemSlot item = CodexItemDetail.Sample(frame.World, _lines[index].ItemId);
@@ -223,7 +226,7 @@ internal sealed class CodexItemUses
         _card.Hide();
     }
 
-    public void HandleClick(Vector2 point, in CodexModalLayout modal, CodexModalState state, IWorldReadModel world)
+    public void HandleClick(Vector2 point, in CodexModalLayout modal, CodexModalState state, IWorldCombatView world)
     {
         CodexCompendiumLayout layout = new(modal);
         if (_bar.HandlePointer(layout.IngredientTrack(_range, _sources.Length), _range, point, pressed: true, down: true))
@@ -277,7 +280,7 @@ internal sealed class CodexItemUses
     // The rows of materials on the page, which the sources stand under.
     private int RowsShown => Math.Min(_range.Visible, this.IngredientCount);
 
-    private static ushort ArchetypeOf(IWorldReadModel world, string monsterId)
+    private static ushort ArchetypeOf(IWorldCombatView world, string monsterId)
     {
         ReadOnlySpan<MonsterDefinition> all = world.Monsters.Current.Definitions;
         for (int i = 0; i < all.Length; i++)
@@ -295,11 +298,11 @@ internal sealed class CodexItemUses
 
     private static bool Over(in RectangleF rect, Vector2? mouse) => mouse is { } point && rect.Contains(point);
 
-    private ItemCellState State(IWorldReadModel world, int index)
+    private ItemCellState State(IWorldCombatView combat, IWorldInventoryView inventory, ICodexSession codex, int index)
     {
         CodexRecipeLine ingredient = _lines[index];
-        return CodexDiscovery.Item(world, ingredient.ItemId)
-            ? ItemCellState.OfStack(world.Items.Rules, ingredient.ItemId, ingredient.Quantity)
+        return CodexDiscovery.Item(combat, codex, ingredient.ItemId)
+            ? ItemCellState.OfStack(inventory.Items.Rules, ingredient.ItemId, ingredient.Quantity)
             : new ItemCellState { Empty = true };
     }
 

@@ -82,7 +82,7 @@ public sealed class HudFrameStepper
         }
 
         _flight.Watch(world, state.IsVisible);
-        _elements.Toasts.Age(world, frameDt);
+        _elements.Toasts.Age(world, world, world, world.Pets, frameDt);
         if (!state.IsVisible || !world.IsReady || windowWidth <= 0 || windowHeight <= 0)
         {
             return;

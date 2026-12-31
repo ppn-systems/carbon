@@ -171,7 +171,7 @@ public sealed class InventoryCardFocusTests : IDisposable
         HudWindowFrame frame = new(
             _world, null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, AnimTime: 5f, TransitionAlpha: 1f);
         _geometry.Begin(Matrix4x4.Identity);
-        int hovered = widget.DrawGeometry(_geometry, _world, null, Width, Height, pointer, 1f, GraphicsQuality.High);
+        int hovered = widget.DrawGeometry(_geometry, _world, _world, null, Width, Height, pointer, 1f, GraphicsQuality.High);
         _geometry.End();
         widget.DrawCard(in frame, hovered);
         return widget.PointerCards.Slot.Bounds;

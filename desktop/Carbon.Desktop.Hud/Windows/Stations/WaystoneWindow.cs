@@ -7,7 +7,6 @@ using Carbon.Contracts.Maps.Travel;
 using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Exploration;
-using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Elements;
@@ -53,17 +52,17 @@ public sealed class WaystoneWindow : HudWindow, IWaystoneStone
     {
         f.DrawScrim(138);
         _widget.Render(
-            f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.ScreenProj, f.World, _worldId, this, f.ViewportWidth, f.ViewportHeight,
+            f.SpriteBatch, f.Geometry, f.Skin, f.Font, f.ScreenProj, f.World.Travel, _worldId, this, f.ViewportWidth, f.ViewportHeight,
             f.Mouse, _surface.State.PointerDown);
     }
 
     /// <summary>Opens the window at a waystone and asks the server where it can take the player.</summary>
-    public void Open(IWorldReadModel world, string worldId, int tileX, int tileY)
+    public void Open(ITravelSession travel, string worldId, int tileX, int tileY)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(travel);
         ArgumentNullException.ThrowIfNull(worldId);
         this.Show(worldId, tileX, tileY);
-        _ = world.Travel.TryListWaystones(tileX, tileY);
+        _ = travel.TryListWaystones(tileX, tileY);
     }
 
     /// <summary>Shows the window at a waystone without asking for its list.</summary>

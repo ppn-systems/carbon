@@ -168,7 +168,7 @@ internal sealed class EnhanceNotesView
             return false;
         }
 
-        byte level = EnhanceStageView.LevelShown(_vfx, frame.Forge.World, outcome, frame.Forge.Item.UpgradeLevel);
+        byte level = EnhanceStageView.LevelShown(_vfx, frame.Forge.World.Forge, outcome, frame.Forge.Item.UpgradeLevel);
         bool gained = outcome == EnhancementOutcome.Success;
         string text = _turned.Get(level, static l => $"+{l}");
         float scale = UiMetrics.TitleScale * (gained ? ForgeNumberMotion.Scale(since, frame.Window.ReduceMotion) : 1f);

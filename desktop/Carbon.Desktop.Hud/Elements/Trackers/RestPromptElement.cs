@@ -38,7 +38,7 @@ internal sealed class RestPromptElement(HudSurface surface, InteractPromptElemen
 
         BitmapFont font = f.Fonts.Ui;
         RestPrompt onCanvas = prompt with { Stand = prompt.Stand.OnCanvas(surface.Resources.UiScale) };
-        box = _widget.Layout(font, in onCanvas, interact.Bounds(f.World, font));
+        box = _widget.Layout(font, in onCanvas, interact.Bounds(f.World.Pose, font));
         return true;
     }
 }

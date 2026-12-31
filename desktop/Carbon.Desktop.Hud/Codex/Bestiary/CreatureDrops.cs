@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Hud.Codex.Compendium;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.ItemCells;
@@ -28,7 +28,7 @@ internal sealed class CreatureDrops
     private int _shown = -1;
 
     /// <summary>Sizes the drop scroll; another creature's drops start at their top.</summary>
-    public CodexCellGrid Fit(CodexBestiaryLayout layout, CodexModalState state, IWorldReadModel world, in CreatureStudy study)
+    public CodexCellGrid Fit(CodexBestiaryLayout layout, CodexModalState state, ICodexSession codex, in CreatureStudy study)
     {
         CodexCellGrid grid = layout.Drops(study.Places, state.DropScroll);
         if (_shown != study.Monster.ArchetypeId)
@@ -37,13 +37,13 @@ internal sealed class CreatureDrops
             _ = state.DropScroll.MoveTo(0);
         }
 
-        grid.Fit(study.Drops(world).Length);
+        grid.Fit(study.Drops(codex).Length);
         return grid;
     }
 
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in CodexFrame frame, CodexCellGrid grid, in CreatureStudy study)
     {
-        ReadOnlySpan<ushort> drops = study.Drops(frame.World);
+        ReadOnlySpan<ushort> drops = study.Drops(frame.World.Codex);
         for (int d = 0; !study.Knows.Drops && d < UnknownCells; d++)
         {
             RectangleF cell = Unknown(grid, d);
@@ -60,7 +60,7 @@ internal sealed class CreatureDrops
 
     public static void DrawGeometry(GeometryBatch batch, in CodexFrame frame, CodexCellGrid grid, in CreatureStudy study)
     {
-        ReadOnlySpan<ushort> drops = study.Drops(frame.World);
+        ReadOnlySpan<ushort> drops = study.Drops(frame.World.Codex);
         for (int d = 0; frame.Art is { } art && grid.TryGet(d, drops.Length, out int index, out RectangleF cell); d++)
         {
             ItemCell.DrawIcon(batch, art, in cell, State(in frame, drops[index], cell), frame.Time, frame.Quality);
@@ -71,7 +71,7 @@ internal sealed class CreatureDrops
     {
         float left = grid.Bounds.X;
         CodexText.At(spriteBatch, frame.Font, GameText.Get("codex.drops_header"), left, captionY, grid.Bounds.Width, UiPalette.TextWarm);
-        ReadOnlySpan<ushort> drops = study.Drops(frame.World);
+        ReadOnlySpan<ushort> drops = study.Drops(frame.World.Codex);
         for (int d = 0; !study.Knows.Drops && d < UnknownCells; d++)
         {
             RectangleF cell = Unknown(grid, d);
@@ -91,7 +91,7 @@ internal sealed class CreatureDrops
 
     public void DrawCard(SpriteBatch spriteBatch, GeometryBatch geometryBatch, NineSliceUiSkin skin, in CodexFrame frame, CodexCellGrid grid, in CreatureStudy study)
     {
-        ReadOnlySpan<ushort> drops = study.Drops(frame.World);
+        ReadOnlySpan<ushort> drops = study.Drops(frame.World.Codex);
         for (int d = 0; frame.Mouse is { } mouse && grid.TryGet(d, drops.Length, out int index, out RectangleF cell); d++)
         {
             if (cell.Contains(mouse))
@@ -108,9 +108,9 @@ internal sealed class CreatureDrops
     public bool HandlePointer(CodexCellGrid grid, CodexModalState state, Vector2 point, bool pressed, bool down) =>
         _bar.HandlePointer(grid.Track, state.DropScroll, point, pressed, down);
 
-    public static bool HandleClick(Vector2 point, CodexCellGrid grid, CodexModalState state, IWorldReadModel world, in CreatureStudy study)
+    public static bool HandleClick(Vector2 point, CodexCellGrid grid, CodexModalState state, ICodexSession codex, in CreatureStudy study)
     {
-        ReadOnlySpan<ushort> drops = study.Drops(world);
+        ReadOnlySpan<ushort> drops = study.Drops(codex);
         if (!grid.TryHit(point, drops.Length, out int drop))
         {
             return false;
@@ -120,9 +120,9 @@ internal sealed class CreatureDrops
         return true;
     }
 
-    public static void CollectFocus(HudFocusTargets targets, CodexCellGrid grid, IWorldReadModel world, in CreatureStudy study)
+    public static void CollectFocus(HudFocusTargets targets, CodexCellGrid grid, ICodexSession codex, in CreatureStudy study)
     {
-        int drops = study.Drops(world).Length;
+        int drops = study.Drops(codex).Length;
         for (int d = 0; grid.TryGet(d, drops, out _, out RectangleF cell); d++)
         {
             targets.Add(cell);

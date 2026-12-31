@@ -58,7 +58,7 @@ internal sealed class RiftAutomation(IWorldSession session, HudOverlayRenderer h
 
             if (!rift.HasProgress || (mode == "look" && !_hud.RiftWindow.IsOpen))
             {
-                _hud.RiftWindow.Open(_session, keeper);
+                _hud.RiftWindow.Open(_session.Rift, keeper);
             }
             else if (mode == "open")
             {

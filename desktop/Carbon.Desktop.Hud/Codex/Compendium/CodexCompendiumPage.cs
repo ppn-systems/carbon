@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Localization.Text;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.ItemCells;
@@ -37,15 +38,15 @@ internal sealed class CodexCompendiumPage : ICodexPage
     public CodexItemUses Uses => _uses;
 
     /// <summary>The cell of an item: one never found is an empty box, which gives not even its rarity away.</summary>
-    public static ItemCellState CellState(IWorldReadModel world, uint itemId) =>
-        CodexDiscovery.Item(world, itemId) ? ItemCellState.OfStack(world.Items.Rules, itemId) : new ItemCellState { Empty = true };
+    public static ItemCellState CellState(IWorldCombatView combat, IWorldInventoryView inventory, ICodexSession codex, uint itemId) =>
+        CodexDiscovery.Item(combat, codex, itemId) ? ItemCellState.OfStack(inventory.Items.Rules, itemId) : new ItemCellState { Empty = true };
 
     public void Prepare(in CodexFrame frame)
     {
         this.Rebuild(frame.Layout, frame.State, frame.World);
         uint chosen = this.Chosen(frame.State);
-        _detail.Prepare(frame.World, chosen);
-        _uses.Prepare(frame.World, chosen, frame.Layout, frame.State);
+        _detail.Prepare(frame.World, frame.World, frame.World.Codex, chosen);
+        _uses.Prepare(frame.World, frame.World, frame.World.Codex, chosen, frame.Layout, frame.State);
     }
 
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in CodexFrame frame)
@@ -73,7 +74,7 @@ internal sealed class CodexCompendiumPage : ICodexPage
         CodexCompendiumLayout layout = new(frame.Layout);
         for (int i = 0; this.TryGetCell(layout, frame.State, i, out ItemCatalogEntry item, out RectangleF cell); i++)
         {
-            ItemCell.DrawIcon(batch, frame.Art, in cell, CellState(frame.World, item.Id), frame.Time, frame.Quality);
+            ItemCell.DrawIcon(batch, frame.Art, in cell, CellState(frame.World, frame.World, frame.World.Codex, item.Id), frame.Time, frame.Quality);
         }
 
         _detail.DrawGeometry(batch, in frame);
@@ -93,7 +94,7 @@ internal sealed class CodexCompendiumPage : ICodexPage
         int found = 0;
         for (int i = 0; i < _items.Count; i++)
         {
-            found += CodexDiscovery.Item(frame.World, _items[i].Id) ? 1 : 0;
+            found += CodexDiscovery.Item(frame.World, frame.World.Codex, _items[i].Id) ? 1 : 0;
         }
 
         RectangleF pane = frame.Layout.LeftPane;
@@ -153,14 +154,14 @@ internal sealed class CodexCompendiumPage : ICodexPage
             }
         }
 
-        _uses.Prepare(world, this.Chosen(state), in modal, state);
+        _uses.Prepare(world, world, world.Codex, this.Chosen(state), in modal, state);
         _uses.HandleClick(point, in modal, state, world);
     }
 
     public void Scroll(int rows, Vector2 point, in CodexModalLayout layout, CodexModalState state, IWorldReadModel world)
     {
         this.Rebuild(layout, state, world);
-        _uses.Prepare(world, this.Chosen(state), in layout, state);
+        _uses.Prepare(world, world, world.Codex, this.Chosen(state), in layout, state);
 
         // The wheel moves what it is over: the materials when they overflow, else the grid.
         if (new CodexCompendiumLayout(layout).UsesColumn.Contains(point) && _uses.Scrolls)
@@ -193,7 +194,7 @@ internal sealed class CodexCompendiumPage : ICodexPage
             targets.Add(cell);
         }
 
-        _uses.Prepare(world, this.Chosen(state), in modal, state);
+        _uses.Prepare(world, world, world.Codex, this.Chosen(state), in modal, state);
         _uses.CollectFocus(targets, in modal);
     }
 
@@ -206,7 +207,11 @@ internal sealed class CodexCompendiumPage : ICodexPage
     };
 
     private ItemCellState State(in CodexFrame frame, uint itemId, in RectangleF cell, uint chosen) =>
-        CellState(frame.World, itemId) with { Hover = frame.Mouse is { } m && cell.Contains(m), Chosen = itemId == chosen };
+        CellState(frame.World, frame.World, frame.World.Codex, itemId) with
+        {
+            Hover = frame.Mouse is { } m && cell.Contains(m),
+            Chosen = itemId == chosen,
+        };
 
     // The cell at a place of the grid as scrolled; false past the last one.
     private bool TryGetCell(CodexCompendiumLayout layout, CodexModalState state, int visible, out ItemCatalogEntry item, out RectangleF cell)
@@ -224,7 +229,7 @@ internal sealed class CodexCompendiumPage : ICodexPage
         return true;
     }
 
-    private void Rebuild(in CodexModalLayout modal, CodexModalState state, IWorldReadModel world)
+    private void Rebuild(in CodexModalLayout modal, CodexModalState state, IWorldInventoryView world)
     {
         _items.Clear();
         ReadOnlySpan<ItemCatalogEntry> all = world.Items.Rules.ItemCatalog.All;

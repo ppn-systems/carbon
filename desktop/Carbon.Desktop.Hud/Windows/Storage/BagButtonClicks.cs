@@ -2,7 +2,8 @@
 
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Economy;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Common.Toasts;
 using Carbon.Desktop.Hud.Inventory;
@@ -15,7 +16,8 @@ namespace Carbon.Desktop.Hud.Windows.Storage;
 internal sealed class BagButtonClicks(InventoryTab tab, BagDrag bag, BagRequests requests, ToastFeedWidget toasts)
 {
     /// <summary>Takes a left press on one of the buttons; returns whether it was on one.</summary>
-    public bool TryHandle(IWorldSession session, in HudWindowInput input)
+    public bool TryHandle(IWorldCombatView combat, IWorldInventoryView inventory, IBagRequests bagFeature, IChestSession storage,
+        in HudWindowInput input)
     {
         if (!input.LeftPressed)
         {
@@ -28,7 +30,7 @@ internal sealed class BagButtonClicks(InventoryTab tab, BagDrag bag, BagRequests
         }
         else if (this.IsOn(InventoryButton.Skills, in input))
         {
-            if (tab.Window!.HasAccessibleClassSkills(session))
+            if (tab.Window!.HasAccessibleClassSkills(combat))
             {
                 this.Turn(PlayerModalTab.Skills);
             }
@@ -40,12 +42,12 @@ internal sealed class BagButtonClicks(InventoryTab tab, BagDrag bag, BagRequests
         else if (this.IsOn(InventoryButton.Sort, in input))
         {
             bag.PutDown();
-            _ = session.Bag.TrySortInventory();
+            _ = bagFeature.TrySortInventory();
         }
         else if (this.IsOn(InventoryButton.QuickStack, in input))
         {
             bag.PutDown();
-            requests.QuickStack(session);
+            requests.QuickStack(inventory, storage);
         }
         else
         {

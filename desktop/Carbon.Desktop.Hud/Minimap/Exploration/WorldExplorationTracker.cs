@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
@@ -27,59 +28,63 @@ internal sealed class WorldExplorationTracker
     public ExploredMap Map { get; }
 
     public void UpdateExploration(
-        IWorldReadModel world,
+        ICharacterProfile profile, IWorldTerrainView terrain, IDeathSession death,
         IVectorArtLibrary? art,
         ToastFeedWidget toasts,
         float frameDt,
         int maxChunksToBake = 4)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(terrain);
+        ArgumentNullException.ThrowIfNull(death);
         ArgumentNullException.ThrowIfNull(toasts);
-        if (!world.IsReady)
+        if (!terrain.IsReady)
         {
             return;
         }
 
-        this.Map.BindWorld(world.WorldSeed, world.ActiveCharacterName, world.WorldId);
-        this.Map.RecordAroundPlayer(world.ChunkWorld, art, world.LocalPlayerInterpolatedPosition, frameDt, maxChunksToBake: maxChunksToBake);
-        this.FollowDeath(world);
+        this.Map.BindWorld(terrain.WorldSeed, profile.ActiveCharacterName, terrain.WorldId);
+        this.Map.RecordAroundPlayer(terrain.ChunkWorld, art, terrain.LocalPlayerInterpolatedPosition, frameDt, maxChunksToBake: maxChunksToBake);
+        this.FollowDeath(profile, terrain, death);
 
-        if (this.Map.Way.CheckArrival(world.LocalPlayerInterpolatedPosition, world.ChunkWorld.TileSize, 5f, out string arrivedLabel))
+        if (this.Map.Way.CheckArrival(terrain.LocalPlayerInterpolatedPosition, terrain.ChunkWorld.TileSize, 5f, out string arrivedLabel))
         {
             toasts.Push(GameText.Format("world_map.arrived_toast", new TextArg("name", arrivedLabel)));
         }
     }
 
     /// <summary>Follows a death while the dead screen holds the frame, and nothing else of exploration.</summary>
-    public void FollowDeathInWorld(IWorldReadModel world)
+    public void FollowDeathInWorld(ICharacterProfile profile, IWorldTerrainView terrain, IDeathSession death)
     {
-        ArgumentNullException.ThrowIfNull(world);
-        if (world.IsReady)
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(terrain);
+        ArgumentNullException.ThrowIfNull(death);
+        if (terrain.IsReady)
         {
-            this.Map.BindWorld(world.WorldSeed, world.ActiveCharacterName, world.WorldId);
-            this.FollowDeath(world);
+            this.Map.BindWorld(terrain.WorldSeed, profile.ActiveCharacterName, terrain.WorldId);
+            this.FollowDeath(profile, terrain, death);
         }
     }
 
     // The spot is taken at the first sight of the death: the respawn moves the player before the screen closes.
-    internal void FollowDeath(IWorldReadModel world)
+    internal void FollowDeath(ICharacterProfile profile, IWorldTerrainView terrain, IDeathSession deathFeature)
     {
-        if (world.Death.View is DeathView death)
+        if (deathFeature.View is DeathView death)
         {
             if (!_dead)
             {
                 _dead = true;
-                float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
-                Vector2 tile = world.LocalPlayerInterpolatedPosition / tileSize;
-                this.Map.Way.RecordDeath(world.LocalPlayerInterpolatedPosition, tileSize);
-                _fallen = death.Loot is { } loot ? new DeathLootTrail(world.WorldId, tile.X, tile.Y, loot) : null;
-                _fallenCharacter = world.ActiveCharacterName;
+                float tileSize = MathF.Max(1f, terrain.ChunkWorld.TileSize);
+                Vector2 tile = terrain.LocalPlayerInterpolatedPosition / tileSize;
+                this.Map.Way.RecordDeath(terrain.LocalPlayerInterpolatedPosition, tileSize);
+                _fallen = death.Loot is { } loot ? new DeathLootTrail(terrain.WorldId, tile.X, tile.Y, loot) : null;
+                _fallenCharacter = profile.ActiveCharacterName;
             }
 
             return;
         }
 
-        if (_fallen is { } trail && string.Equals(_fallenCharacter, world.ActiveCharacterName, StringComparison.Ordinal))
+        if (_fallen is { } trail && string.Equals(_fallenCharacter, profile.ActiveCharacterName, StringComparison.Ordinal))
         {
             this.Map.Way.TrackLoot(trail);
         }

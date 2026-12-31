@@ -26,24 +26,24 @@ public sealed class NightSleepElement : HudElementView
         _widget.DrawText(spriteBatch, f.Fonts.Ui, f.World.Pose.Sleep.Night.State, f.ViewportWidth, f.ViewportHeight);
 
     internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight) =>
-        this.IsOnButton(world, mouse, windowWidth, windowHeight) ? PlateKind.Plate : PlateKind.None;
+        this.IsOnButton(world.Pose, mouse, windowWidth, windowHeight) ? PlateKind.Plate : PlateKind.None;
 
     /// <summary>Handles a click on the button; returns <see langword="true"/> when it took the click.</summary>
-    public bool HandleClick(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
+    public bool HandleClick(IHeroPose pose, Vector2 mouse, int windowWidth, int windowHeight)
     {
-        ArgumentNullException.ThrowIfNull(world);
-        if (!_surface.State.IsVisible || _surface.State.Windows.HasOpen || !this.IsOnButton(world, mouse, windowWidth, windowHeight))
+        ArgumentNullException.ThrowIfNull(pose);
+        if (!_surface.State.IsVisible || _surface.State.Windows.HasOpen || !this.IsOnButton(pose, mouse, windowWidth, windowHeight))
         {
             return false;
         }
 
-        _ = world.Pose.Sleep.TrySleep();
+        _ = pose.Sleep.TrySleep();
         return true;
     }
 
-    private bool IsOnButton(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
+    private bool IsOnButton(IHeroPose pose, Vector2 mouse, int windowWidth, int windowHeight)
     {
-        if (world.Pose.Sleep.Night.State != NightSleepState.Offered)
+        if (pose.Sleep.Night.State != NightSleepState.Offered)
         {
             return false;
         }

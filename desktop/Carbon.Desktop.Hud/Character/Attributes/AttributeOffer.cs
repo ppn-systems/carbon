@@ -18,7 +18,7 @@ internal readonly record struct AttributeOffer(uint Points, uint Max, ulong Cost
     public bool CanBuy => this.Open && this.Affordable;
 
     /// <summary>Gets the offer of <paramref name="attribute"/>; nothing is open before the rules are synced.</summary>
-    public static AttributeOffer For(IWorldReadModel world, PrimaryAttributeId attribute)
+    public static AttributeOffer For(IWorldCombatView world, PrimaryAttributeId attribute)
     {
         ArgumentNullException.ThrowIfNull(world);
         uint points = world.Growth.GetAttributePoints(attribute);

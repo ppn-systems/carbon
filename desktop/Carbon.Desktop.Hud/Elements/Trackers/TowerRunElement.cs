@@ -3,6 +3,7 @@
 using System;
 using System.Diagnostics;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Activities.Rift;
@@ -43,18 +44,19 @@ public sealed class TowerRunElement : HudElementView
     }
 
     /// <summary>Handles a click on the run display's Leave button; returns <see langword="true"/> when it took the click.</summary>
-    public bool HandleTowerRunClick(IWorldReadModel world, Vector2 mousePos, int viewportWidth)
+    public bool HandleTowerRunClick(IWorldTerrainView terrain, ITowerSession tower, Vector2 mousePos, int viewportWidth)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(terrain);
+        ArgumentNullException.ThrowIfNull(tower);
         (mousePos, viewportWidth) = _surface.ToCanvas(mousePos, viewportWidth);
-        if (!_surface.State.IsVisible || _surface.State.Windows.HasOpen || !world.Tower.View.IsRunning || RunCardFold.IsFolded(world) || !TowerRunWidget.LeaveButton(viewportWidth, _surface.TopStack.Instance).Contains(mousePos))
+        if (!_surface.State.IsVisible || _surface.State.Windows.HasOpen || !tower.View.IsRunning || RunCardFold.IsFolded(terrain) || !TowerRunWidget.LeaveButton(viewportWidth, _surface.TopStack.Instance).Contains(mousePos))
         {
             return false;
         }
 
         if (_leave.Press(Stopwatch.GetElapsedTime(0).TotalSeconds))
         {
-            _ = world.Tower.TryLeave();
+            _ = tower.TryLeave();
         }
 
         return true;

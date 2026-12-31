@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Character;
@@ -37,10 +38,12 @@ internal sealed class InventoryHeroCard
     private readonly CachedLabel<(int Row, object Config, SheetReading Reading, int Version)> _tip = new();
 
     /// <summary>Takes this frame's numbers; call it once before the passes.</summary>
-    public void Refresh(IWorldReadModel world)
+    public void Refresh(ICharacterProfile profile, IWorldCombatView combat, IWorldInventoryView inventory)
     {
-        ArgumentNullException.ThrowIfNull(world);
-        if (_stats.Update(world, world.Progression?.Current, hovered: null))
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(inventory);
+        if (_stats.Update(profile, combat, inventory, combat.Progression?.Current, hovered: null))
         {
             _values.Refresh(_stats);
         }
@@ -93,7 +96,7 @@ internal sealed class InventoryHeroCard
     /// Draws the name and the rows' words in a text pass. Words and numbers are two calls because each font is its own
     /// texture, and going back and forth would cost a draw per line.
     /// </summary>
-    public void DrawWords(SpriteBatch spriteBatch, GameFontSet fonts, IWorldReadModel world, in RectangleF card)
+    public void DrawWords(SpriteBatch spriteBatch, GameFontSet fonts, ICharacterProfile world, in RectangleF card)
     {
         ArgumentNullException.ThrowIfNull(fonts);
         ArgumentNullException.ThrowIfNull(world);
@@ -115,19 +118,25 @@ internal sealed class InventoryHeroCard
     }
 
     /// <summary>Draws the Power, the Potential, the two balances and the rows' values in a text pass.</summary>
-    public void DrawNumbers(SpriteBatch spriteBatch, NineSliceUiSkin skin, GameFontSet fonts, IWorldReadModel world, in RectangleF card)
+    public void DrawNumbers(SpriteBatch spriteBatch, NineSliceUiSkin skin, GameFontSet fonts, IWorldCombatView combat, IWorldEconomyView economy,
+        in RectangleF card)
     {
         ArgumentNullException.ThrowIfNull(fonts);
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(combat);
+        ArgumentNullException.ThrowIfNull(economy);
         const float scale = UiMetrics.BodyScale;
         float left = card.X + UiMetrics.CardInset;
         float room = card.Width - (UiMetrics.CardInset * 2f);
         BitmapFont font = fonts.Numeric;
-        Text(spriteBatch, font, _power.Get(world.LocalPlayerPower, room, font, scale), left, card.Y + InventoryModalLayout.CardPower, UiPalette.TextPrimary, scale);
-        ColorRgba potential = PotentialHeader.PaysForSomething(world) ? UiPalette.SuccessText : UiPalette.TextPrimary;
-        Text(spriteBatch, font, _potential.Get(world.LocalPlayerPotential, room, font, scale), left, card.Y + InventoryModalLayout.CardPotential, potential, scale);
-        MoneyText.DrawText(spriteBatch, skin, font, world.LocalPlayerGold, new Vector2(left, card.Y + InventoryModalLayout.CardMoney), diamond: false);
-        MoneyText.DrawText(spriteBatch, skin, font, world.LocalPlayerDiamonds, new Vector2(DiamondLeft(in card), card.Y + InventoryModalLayout.CardMoney), diamond: true);
+        Text(spriteBatch, font, _power.Get(combat.LocalPlayerPower, room, font, scale), left, card.Y + InventoryModalLayout.CardPower,
+            UiPalette.TextPrimary, scale);
+        ColorRgba potential = PotentialHeader.PaysForSomething(combat) ? UiPalette.SuccessText : UiPalette.TextPrimary;
+        Text(spriteBatch, font, _potential.Get(combat.LocalPlayerPotential, room, font, scale), left, card.Y + InventoryModalLayout.CardPotential,
+            potential, scale);
+        MoneyText.DrawText(spriteBatch, skin, font, economy.LocalPlayerGold, new Vector2(left, card.Y + InventoryModalLayout.CardMoney),
+            diamond: false);
+        MoneyText.DrawText(spriteBatch, skin, font, economy.LocalPlayerDiamonds,
+            new Vector2(DiamondLeft(in card), card.Y + InventoryModalLayout.CardMoney), diamond: true);
         if (_stats.Config is null)
         {
             return;

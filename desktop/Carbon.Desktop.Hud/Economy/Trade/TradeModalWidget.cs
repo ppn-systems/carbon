@@ -72,7 +72,7 @@ public sealed class TradeModalWidget
 
     /// <summary>Finds the item under <paramref name="mouse"/>: a good (as the piece a purchase gives) or an occupied bag cell.</summary>
     internal static bool TryGetHovered(
-        Vector2 mouse, TraderView trader, IWorldReadModel world, int viewportWidth, int viewportHeight, int stockScrollOffset,
+        Vector2 mouse, TraderView trader, IWorldInventoryView world, int viewportWidth, int viewportHeight, int stockScrollOffset,
         out ItemSlot item, out RectangleF anchor, out int bagSlot)
     {
         bagSlot = -1;

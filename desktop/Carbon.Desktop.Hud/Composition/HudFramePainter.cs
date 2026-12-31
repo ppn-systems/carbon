@@ -94,7 +94,7 @@ public sealed class HudFramePainter
             _surface.QualityInUse, _surface.Settings.Display.ReduceMotion);
         HudFrame frame = new(world, hudFonts, resources.GeometryBatch, resources.UiSkin, _surface.Art, _stepper.AnimTime, viewportWidth, viewportHeight, bgMouse, behind.Feedback, PlayerCanvasPos: playerCanvasPos, NightDepth: behind.NightDepth, CameraZoom: behind.CameraZoom);
         // A life's end is a moment of its own: the veil, the world and what is said of it, nothing of the HUD (ADR-202).
-        HeroDown down = HeroDown.Of(state.DeathPreview, world);
+        HeroDown down = HeroDown.Of(state.DeathPreview, world.Death, world.Rift);
         if (!state.Windows.IsCovering && down.Death is not { IsFinal: true })
         {
             // Hide the main HUD overlay whenever a modal is open (or still animating out) so the workspace fills the screen without clutter.

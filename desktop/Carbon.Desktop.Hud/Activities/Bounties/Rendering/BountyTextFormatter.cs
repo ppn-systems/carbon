@@ -14,7 +14,7 @@ namespace Carbon.Desktop.Hud.Activities.Bounties.Rendering;
 /// </summary>
 internal static class BountyTextFormatter
 {
-    public static string ResolveTargetName(IWorldReadModel world, ushort targetId)
+    public static string ResolveTargetName(IWorldCombatView world, ushort targetId)
     {
         if (world.ResolveMonsterNameKey(targetId) is { } monsterKey)
         {
@@ -44,7 +44,7 @@ internal static class BountyTextFormatter
         BountyRefusal.NotPossible or BountyRefusal.None or _ => "bounty.error.not_possible",
     });
 
-    public static string FormatObjective(CachedText cache, IWorldReadModel world, in BountyContractView contract)
+    public static string FormatObjective(CachedText cache, IWorldCombatView world, in BountyContractView contract)
     {
         string target = ResolveTargetName(world, contract.TargetId);
         return contract.ObjectiveKind switch

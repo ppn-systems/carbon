@@ -61,7 +61,7 @@ public sealed class PlayerWindow : HudWindow
     {
         if (this.ActiveTab == PlayerModalTab.Inventory)
         {
-            _inventory.HandleInput(session, in input);
+            _inventory.HandleInput(session, session, session.Bag, session.Storage, in input);
         }
         else
         {

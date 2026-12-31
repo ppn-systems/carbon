@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 
@@ -15,9 +16,9 @@ internal readonly record struct HeroDown(DeathView? Death, int RiftWait)
     public bool IsDown => this.Death is not null || this.RiftWait > 0;
 
     /// <summary>Reads it from the world; <paramref name="preview"/> is the death a capture shows.</summary>
-    public static HeroDown Of(DeathView? preview, IWorldReadModel world)
+    public static HeroDown Of(DeathView? preview, IDeathSession deathPort, IRiftSession rift)
     {
-        DeathView? death = preview ?? world.Death.View;
-        return new HeroDown(death, death is null && world.Rift.View.IsRunning ? world.Rift.View.RespawnSeconds : 0);
+        DeathView? death = preview ?? deathPort.View;
+        return new HeroDown(death, death is null && rift.View.IsRunning ? rift.View.RespawnSeconds : 0);
     }
 }

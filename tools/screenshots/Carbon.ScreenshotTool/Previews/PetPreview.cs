@@ -32,7 +32,7 @@ internal sealed class PetPreview(PreviewSeed seed) : UiPreview
         if (_frame == 2)
         {
             this.Tell(pets, PetResult.None, fed: false, grown: false);
-            seed.Hud.PetsWindow.Open(seed.Session);
+            seed.Hud.PetsWindow.Open(seed.Session.Pets);
         }
         else if (_frame == MomentFrame && seed.Argument is "fed" or "level")
         {

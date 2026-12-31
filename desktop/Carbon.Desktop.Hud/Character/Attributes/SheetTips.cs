@@ -31,7 +31,7 @@ internal sealed class SheetTips
     }
 
     /// <summary>Gets what <paramref name="mouse"/> rests on.</summary>
-    public SheetTipTarget At(BitmapFont font, IWorldReadModel world, in CharacterSheetLayout layout, Vector2? mouse)
+    public SheetTipTarget At(BitmapFont font, IWorldCombatView world, in CharacterSheetLayout layout, Vector2? mouse)
     {
         if (mouse is not { } at || world.Progression?.Current is null)
         {
@@ -46,7 +46,7 @@ internal sealed class SheetTips
     private static RectangleF Beside(in CharacterSheetLayout layout, in RectangleF part) =>
         new(layout.Window.Ox, part.Y, layout.Window.PanelW, part.Height);
 
-    private SheetTipTarget Find(BitmapFont font, IWorldReadModel world, in CharacterSheetLayout layout, Vector2 at)
+    private SheetTipTarget Find(BitmapFont font, IWorldCombatView world, in CharacterSheetLayout layout, Vector2 at)
     {
         for (int i = 0; i < SheetValues.All.Length; i++)
         {
@@ -78,7 +78,7 @@ internal sealed class SheetTips
     }
 
     /// <summary>Gets the tip of <paramref name="target"/>; empty when there is none.</summary>
-    public string Text(IWorldReadModel world, CharacterStatsPreview preview, in SheetTipTarget target)
+    public string Text(IWorldCombatView world, CharacterStatsPreview preview, in SheetTipTarget target)
     {
         ArgumentNullException.ThrowIfNull(preview);
         if (target.Kind == SheetTipKind.None || preview.Config is not { } config)

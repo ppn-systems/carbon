@@ -15,7 +15,7 @@ internal static class NearbyVillageSign
     public const float CaptionTiles = 3f;
 
     /// <summary>Finds the nearest sign within <see cref="CaptionTiles"/> of the hero. Allocation-free.</summary>
-    public static bool TryFind(IWorldReadModel world, out int tileX, out int tileY)
+    public static bool TryFind(IWorldTerrainView world, out int tileX, out int tileY)
     {
         float size = world.ChunkWorld.TileSize;
         Vector2 hero = world.LocalPlayerInterpolatedPosition / size;

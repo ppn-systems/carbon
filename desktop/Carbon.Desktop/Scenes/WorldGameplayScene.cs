@@ -437,7 +437,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _feeds!.Flush();
         if (end == FrameEnd.DeathScreen)
         {
-            _hudRenderer!.Map.Exploration.FollowDeathInWorld(_session); // ADR-122 D2
+            _hudRenderer!.Map.Exploration.FollowDeathInWorld(_session, _session, _session.Death); // ADR-122 D2
         }
         else if (end == FrameEnd.Living)
         {

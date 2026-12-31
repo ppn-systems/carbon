@@ -9,7 +9,7 @@ namespace Carbon.Desktop.Hud.Activities.Pets;
 /// <summary>The localized words of the pet window and frame. Every key is a constant, so a lookup allocates nothing.</summary>
 internal static class PetText
 {
-    public static string Name(IWorldReadModel world, ushort species) =>
+    public static string Name(IWorldCombatView world, ushort species) =>
         world.ResolveMonsterNameKey(species) is { } key ? GameText.Get(key) : GameText.Get("pets.title");
 
     public static string Trait(PetTrait trait) => trait switch

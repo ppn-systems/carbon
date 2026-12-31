@@ -2,7 +2,6 @@
 
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World.Activities;
-using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Activities.Pets;
 using Carbon.Desktop.Hud.Common.Toasts;
 
@@ -13,9 +12,9 @@ internal sealed class PetResultWatch(ToastFeedWidget feed)
 {
     private uint _told;
 
-    public void Step(IWorldReadModel world)
+    public void Step(IPetSession petsFeature)
     {
-        PetView pets = world.Pets.View;
+        PetView pets = petsFeature.View;
         if (pets.Serial == _told)
         {
             return;

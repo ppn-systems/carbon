@@ -169,6 +169,6 @@ public sealed class AuctionWindow : HudServerWindow<AuctionContents>
         }
 
         AuctionLayout layout = AuctionLayout.For(width, height);
-        AuctionFocus.Collect(targets, world, contents, this.View, in layout);
+        AuctionFocus.Collect(targets, world, world, contents, this.View, in layout);
     }
 }

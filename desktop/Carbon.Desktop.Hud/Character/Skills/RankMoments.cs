@@ -27,12 +27,12 @@ internal sealed class RankMoments
 
     public void Forget() => _seen.Clear();
 
-    public void Observe(IWorldReadModel world, IReadOnlyList<SkillDefinition> skills, float time)
+    public void Observe(IHeroGrowth growth, IReadOnlyList<SkillDefinition> skills, float time)
     {
         for (int i = 0; i < skills.Count; i++)
         {
             ushort id = skills[i].Id;
-            byte rank = world.Growth.GetSkillRank(id);
+            byte rank = growth.GetSkillRank(id);
             if (!_seen.TryGetValue(id, out (byte Rank, float At) seen))
             {
                 _seen[id] = (rank, float.NegativeInfinity);

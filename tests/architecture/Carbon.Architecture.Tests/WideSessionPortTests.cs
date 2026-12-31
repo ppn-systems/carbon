@@ -1,0 +1,88 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using FluentAssertions;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Xunit;
+
+namespace Carbon.Architecture.Tests;
+
+/// <summary>
+/// ADR-111 D3 and D6: a class of the client is handed what it uses. <c>IWorldSession</c>, <c>IWorldReadModel</c> and
+/// <c>IGameplayController</c> gather everything, so the files of <c>desktop/</c> that name one of them only get fewer.
+/// </summary>
+public sealed class WideSessionPortTests
+{
+    private const string ListPath = "tests/architecture/Carbon.Architecture.Tests/WideSessionPortAllowlist.txt";
+    private const string Abstractions = "desktop/Carbon.Desktop.Abstractions/";
+    private const string Composition = "desktop/Carbon.Desktop.Hud/Composition/";
+    private const string Declares = "it declares the interface";
+    private const string HandsOut = "it composes the HUD and hands each part its ports";
+
+    private static readonly HashSet<string> s_wide = new(StringComparer.Ordinal) { "IWorldSession", "IWorldReadModel", "IGameplayController" };
+
+    /// <summary>The files that name one of the interfaces by right. An entry says why.</summary>
+    private static readonly Dictionary<string, string> s_byRight = new(StringComparer.Ordinal)
+    {
+        [Abstractions + "Session/IWorldSession.cs"] = Declares,
+        ["desktop/Carbon.Desktop.Networking/Session/MultiplayerSession.cs"] = "it is the session",
+        [Composition + "HudFramePainter.cs"] = HandsOut,
+        [Composition + "HudFrameStepper.cs"] = HandsOut,
+        [Composition + "HudInput.cs"] = HandsOut,
+        [Composition + "HudOverlayRenderer.cs"] = HandsOut,
+    };
+
+    [Fact]
+    public void DesktopFiles_ShouldNotStartToNameAWidePort()
+    {
+        HashSet<string> listed = Listed();
+        Violations.ShouldBeEmpty(
+            Naming(DesktopSources()).Where(path => !listed.Contains(path) && !s_byRight.ContainsKey(path)),
+            "take the narrowest port that answers what the class asks (ADR-111 D3), not the whole session or read model");
+    }
+
+    [Fact]
+    public void Lists_ShouldNotContainStaleEntries()
+    {
+        HashSet<string> naming = [.. Naming(DesktopSources())];
+        Violations.ShouldBeEmpty(
+            Listed().Concat(s_byRight.Keys).Where(path => !naming.Contains(path)),
+            "a file that no longer names a wide port leaves the list, so it cannot start again");
+    }
+
+    [Theory]
+    [InlineData("class A { void F(IWorldSession session) { } }", true)]
+    [InlineData("class A { private readonly IWorldReadModel? _world; }", true)]
+    [InlineData("class A(Ports.IGameplayController game) { }", true)]
+    [InlineData("class A { object F(object o) => (IWorldSession)o; }", true)]
+    [InlineData("/// <summary>Not <see cref=\"IWorldSession\"/>.</summary>\nclass A { } // IWorldReadModel", false)]
+    [InlineData("class A { string F() => \"IWorldSession\"; void G(IWorldTerrainView terrain) { } }", false)]
+    public void Naming_ReportsAUseOfTheType_NotAMention(string text, bool names)
+    {
+        string[] found = [.. Naming([("New.cs", text)])];
+
+        found.Should().Equal(names ? ["New.cs"] : []);
+    }
+
+    private static IEnumerable<string> Naming(IEnumerable<(string Path, string Text)> sources) =>
+        sources.Where(s => CSharpSyntaxTree.ParseText(s.Text).GetRoot().DescendantNodes()
+                .OfType<SimpleNameSyntax>()
+                .Any(name => s_wide.Contains(name.Identifier.ValueText)))
+            .Select(s => s.Path);
+
+    private static HashSet<string> Listed() =>
+        File.ReadAllLines(Path.Combine(RepositoryLayout.Root, ListPath))
+            .Select(line => line.Trim())
+            .Where(line => line.Length > 0 && !line.StartsWith('#'))
+            .ToHashSet(StringComparer.Ordinal);
+
+    private static IEnumerable<(string Path, string Text)> DesktopSources() =>
+        RepositoryLayout.Projects
+            .Where(p => p.Layer == "desktop")
+            .SelectMany(RepositoryLayout.SourceFiles)
+            .Select(path => (RepositoryLayout.Relative(path), File.ReadAllText(path)));
+}

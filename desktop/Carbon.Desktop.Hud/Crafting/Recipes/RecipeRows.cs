@@ -50,7 +50,7 @@ internal sealed class RecipeRows
     public void Release() => _scrollBar.Release();
 
     /// <summary>Takes a click on the scroll bar or a row; returns whether it was on one.</summary>
-    public bool Click(Vector2 mouse, in PlayerModalLayout layout, IWorldReadModel world)
+    public bool Click(Vector2 mouse, in PlayerModalLayout layout, IWorldInventoryView world)
     {
         if (_scrollBar.HandlePointer(GetScrollTrackRect(in layout), _browser.List.Range, mouse, pressed: true, down: true))
         {
@@ -75,7 +75,7 @@ internal sealed class RecipeRows
         }
     }
 
-    public void CollectFocus(HudFocusTargets targets, in PlayerModalLayout layout, IWorldReadModel world)
+    public void CollectFocus(HudFocusTargets targets, in PlayerModalLayout layout, IWorldInventoryView world)
     {
         foreach (ShownRecipe row in this.Shown(in layout, world))
         {
@@ -86,7 +86,7 @@ internal sealed class RecipeRows
     }
 
     public void DrawSkin(
-        SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldReadModel world, in PlayerModalLayout layout, Vector2? mouse, bool pointerDown)
+        SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldInventoryView world, in PlayerModalLayout layout, Vector2? mouse, bool pointerDown)
     {
         UiSurface.DrawCard(spriteBatch, skin, GetListCardRect(in layout));
         foreach (ShownRecipe row in this.Shown(in layout, world))
@@ -114,7 +114,7 @@ internal sealed class RecipeRows
     }
 
     public void DrawIcons(
-        GeometryBatch batch, IVectorArtLibrary? art, IWorldReadModel world, in PlayerModalLayout layout, float time, GraphicsQuality quality)
+        GeometryBatch batch, IVectorArtLibrary? art, IWorldInventoryView world, in PlayerModalLayout layout, float time, GraphicsQuality quality)
     {
         foreach (ShownRecipe row in this.Shown(in layout, world))
         {
@@ -127,7 +127,7 @@ internal sealed class RecipeRows
     }
 
     /// <summary>Writes the recipe cells' numbers, which have a font of their own, before the window's words.</summary>
-    public void DrawCellText(SpriteBatch spriteBatch, NineSliceUiSkin skin, GameFontSet fonts, IWorldReadModel world, in PlayerModalLayout layout)
+    public void DrawCellText(SpriteBatch spriteBatch, NineSliceUiSkin skin, GameFontSet fonts, IWorldInventoryView world, in PlayerModalLayout layout)
     {
         foreach (ShownRecipe row in this.Shown(in layout, world))
         {
@@ -190,11 +190,11 @@ internal sealed class RecipeRows
     }
 
     // Two recipes that make one thing read alike: their rows show what each of them takes.
-    private bool ShowsIngredients(IWorldReadModel world, in ShownRecipe row) =>
+    private bool ShowsIngredients(IWorldInventoryView world, in ShownRecipe row) =>
         _browser.List.SharesOutput(world.Items.Rules.Recipes.All, _browser.List.Range.First + row.Shown);
 
     private UiRowList Rows(in PlayerModalLayout layout) => new(GetListBounds(in layout), ItemRow.Height, ItemRow.Pitch, _browser.List.Range);
 
-    private ShownRecipes Shown(in PlayerModalLayout layout, IWorldReadModel world) =>
+    private ShownRecipes Shown(in PlayerModalLayout layout, IWorldInventoryView world) =>
         new(this.Rows(in layout), _browser.List, world.Items.Rules.Recipes.All);
 }

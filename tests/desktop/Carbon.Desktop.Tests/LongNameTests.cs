@@ -62,11 +62,11 @@ public sealed class LongNameTests
         world.ResolveMonsterNameKey(1).Returns(new string('m', 60));
         HudColumnFit fit = new();
         BountyTrackerWidget tracker = new();
-        fit.SetBounties(tracker.Prepare(world, spoken.Font));
+        fit.SetBounties(tracker.Prepare(world, world, world.Bounties, spoken.Font));
         fit.Arrange(100f, 600f, cardAboveTop: 40f);
 
         sprites.Begin();
-        tracker.DrawText(sprites, spoken.Font, world, fit, 1280);
+        tracker.DrawText(sprites, spoken.Font, world.Bounties, fit, 1280);
         List<(RectangleF Bounds, uint Color)> drawn = BatchContents.TintedSprites(sprites);
         sprites.End();
 

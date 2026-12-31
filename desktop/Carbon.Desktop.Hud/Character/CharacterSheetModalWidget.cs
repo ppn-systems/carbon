@@ -86,7 +86,7 @@ internal sealed class CharacterSheetModalWidget
         BitmapFont font = f.Fonts.Ui;
 
         // Refreshed once a frame, before anything reads it.
-        _ = _preview.Update(f.World, f.World.Progression?.Current, AttributeList.Considered(f.World, in layout, f.Mouse));
+        _ = _preview.Update(f.World, f.World, f.World, f.World.Progression?.Current, AttributeList.Considered(f.World, in layout, f.Mouse));
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
         UiWindowFrame.Draw(f.SpriteBatch, f.Skin, in frame, UiButton.Resolve(in close, f.Mouse, pointerDown), window.Scale);
@@ -107,14 +107,14 @@ internal sealed class CharacterSheetModalWidget
         PlayerModalTabs.DrawBackToInventoryGeometry(f.Geometry, in window);
         CharacterNumbersCard.DrawGeometry(f.Geometry, in layout);
         _attributes.DrawGeometry(f.Geometry, font, f.World, in layout);
-        _hero.DrawGeometry(f.Geometry, f.World, f.Art, f.ReduceMotion ? 0f : f.AnimTime, in layout);
+        _hero.DrawGeometry(f.Geometry, f.World, f.World, f.Art, f.ReduceMotion ? 0f : f.AnimTime, in layout);
         f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
         UiWindowFrame.DrawTitle(f.SpriteBatch, font, GameText.Get("character.title"), window.ContentX, window.Oy, respec.X - window.ContentX - UiMetrics.Space2, window.Scale);
         PlayerModalTabs.DrawBackToInventoryText(f.SpriteBatch, font, in window);
         this.DrawRespecLabel(in f, respec, respecState);
-        _hero.DrawText(f.SpriteBatch, f.Fonts, f.World, _preview.Level, in layout);
+        _hero.DrawText(f.SpriteBatch, f.Fonts, f.World, f.World, f.World.Achievements, _preview.Level, in layout);
         _numbers.DrawText(f.SpriteBatch, font, _preview, in layout);
         bool told = _gains.Draw(f.SpriteBatch, font, _preview.Gains, layout.Hint);
         _potential.DrawText(f.SpriteBatch, font, f.World, in layout, showHint: !told);

@@ -33,15 +33,15 @@ public sealed class DeathLootTrailTests
         WorldExplorationTracker tracker = new(string.Empty);
         IWorldReadModel world = World("overworld", new Vector2(100f, 200f) * Tile);
         world.Death.View.Returns(new DeathView(DeathCause.Starvation, 0, null, 500L, this.Countdown()));
-        tracker.FollowDeath(world);
+        tracker.FollowDeath(world, world, world.Death);
 
         // The respawn moves the player before the death screen closes.
         world.LocalPlayerInterpolatedPosition.Returns(Vector2.Zero);
-        tracker.FollowDeath(world);
+        tracker.FollowDeath(world, world, world.Death);
         tracker.Map.Way.LootTrail.Should().BeNull("a dead player is not being led anywhere yet");
 
         world.Death.View.Returns((DeathView?)null);
-        tracker.FollowDeath(world);
+        tracker.FollowDeath(world, world, world.Death);
 
         tracker.Map.Way.TryGetTarget(out MapNavigationTarget target).Should().BeTrue();
         (target.TileX, target.TileY, target.SecondsLeft, target.OtherWorldId).Should().Be((100f, 200f, 300, null));
@@ -53,9 +53,9 @@ public sealed class DeathLootTrailTests
         WorldExplorationTracker tracker = new(string.Empty);
         IWorldReadModel world = World("overworld", new Vector2(100f, 200f) * Tile);
         world.Death.View.Returns(new DeathView(DeathCause.Starvation, 0));
-        tracker.FollowDeath(world);
+        tracker.FollowDeath(world, world, world.Death);
         world.Death.View.Returns((DeathView?)null);
-        tracker.FollowDeath(world);
+        tracker.FollowDeath(world, world, world.Death);
 
         tracker.Map.Way.LootTrail.Should().BeNull();
     }

@@ -20,7 +20,7 @@ internal sealed class CarriedStack(CreativeCatalogState catalog)
     public void DrawIcon(
         GeometryBatch batch,
         IVectorArtLibrary? art,
-        IWorldReadModel world,
+        IWorldInventoryView world,
         in InventoryPage page,
         int carriedSlot,
         Vector2 pointer,
@@ -45,7 +45,7 @@ internal sealed class CarriedStack(CreativeCatalogState catalog)
     }
 
     public void DrawText(
-        SpriteBatch spriteBatch, GameFontSet fonts, IWorldReadModel world, in InventoryPage page, int carriedSlot, Vector2 pointer)
+        SpriteBatch spriteBatch, GameFontSet fonts, IWorldInventoryView world, in InventoryPage page, int carriedSlot, Vector2 pointer)
     {
         if (carriedSlot >= 0)
         {

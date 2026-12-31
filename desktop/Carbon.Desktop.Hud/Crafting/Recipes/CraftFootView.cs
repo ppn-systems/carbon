@@ -45,7 +45,7 @@ internal sealed class CraftFootView
         UiGlyphQueue signs,
         NineSliceUiSkin skin,
         BitmapFont font,
-        IWorldReadModel world,
+        IWorldEconomyView world,
         in PlayerModalLayout layout,
         CraftRecipePane pane,
         CraftingRecipe recipe,

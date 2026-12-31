@@ -174,7 +174,7 @@ public sealed class CharacterStatsPreviewTests
             world.Inner.Growth.RaceId.Returns(raceId);
             world.Inner.Items.Returns(new SyncedItemCatalog());
             CharacterStatsPreview preview = new();
-            preview.Update(world, s_config, null).Should().BeTrue();
+            preview.Update(world, world, world, s_config, null).Should().BeTrue();
             return preview.Current.MaxHealth;
         }
         finally

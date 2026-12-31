@@ -56,7 +56,7 @@ internal sealed class WindowOpener(IWorldSession session, HudOverlayRenderer hud
             case InteractionKind.Auction:
                 return _session.Auction.TryOpen();
             case InteractionKind.BountyBoard:
-                _hud.BountyBoardWindow.Open(_session, target.TileX, target.TileY);
+                _hud.BountyBoardWindow.Open(_session.Bounties, target.TileX, target.TileY);
                 return true;
             case InteractionKind.InnBoard:
                 _hud.InnBoardWindow.Open(_session, target.TileX, target.TileY);
@@ -65,10 +65,10 @@ internal sealed class WindowOpener(IWorldSession session, HudOverlayRenderer hud
                 _hud.SkillMasterWindow.Open(target.NetworkId);
                 return true;
             case InteractionKind.LuckyWheel:
-                _hud.LuckyWheelWindow.Open(_session, target.NetworkId);
+                _hud.LuckyWheelWindow.Open(_session.LuckyWheel, target.NetworkId);
                 return true;
             case InteractionKind.Tower:
-                _hud.TowerWindow.Open(_session, target.NetworkId);
+                _hud.TowerWindow.Open(_session.Tower, target.NetworkId);
                 return true;
             case InteractionKind.Quest:
                 _hud.QuestWindow.Open(target.NetworkId);
@@ -77,10 +77,10 @@ internal sealed class WindowOpener(IWorldSession session, HudOverlayRenderer hud
                 _hud.FestivalWindow.Open(target.NetworkId);
                 return true;
             case InteractionKind.Rift:
-                _hud.RiftWindow.Open(_session, target.NetworkId);
+                _hud.RiftWindow.Open(_session.Rift, target.NetworkId);
                 return true;
             case InteractionKind.Waystone:
-                _hud.WaystoneWindow.Open(_session, _session.WorldId, target.TileX, target.TileY);
+                _hud.WaystoneWindow.Open(_session.Travel, _session.WorldId, target.TileX, target.TileY);
                 return true;
             case InteractionKind.Craft:
             case InteractionKind.Cook:

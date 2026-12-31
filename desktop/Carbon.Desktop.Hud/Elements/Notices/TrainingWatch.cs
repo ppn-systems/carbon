@@ -3,6 +3,7 @@
 using System;
 using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Abstractions.World.Ports;
@@ -20,24 +21,24 @@ internal sealed class TrainingWatch(HeroStore heroes, ToastFeedWidget feed)
 {
     private readonly DerivedTextCache _skillNames = new("skill.", ".name");
 
-    public void Step(IWorldReadModel world)
+    public void Step(ICharacterProfile profile, IWorldCombatView combat, IWorldTerrainView terrain)
     {
-        Guid characterId = world.ActiveCharacterId;
-        if (!world.IsReady || characterId == Guid.Empty)
+        Guid characterId = profile.ActiveCharacterId;
+        if (!terrain.IsReady || characterId == Guid.Empty)
         {
             return;
         }
 
-        ushort training = world.Growth.TrainingSkillId;
-        byte target = world.Growth.TrainingTargetRank;
+        ushort training = combat.Growth.TrainingSkillId;
+        byte target = combat.Growth.TrainingTargetRank;
         bool remembered = heroes.Trainings.TryGet(characterId, out PendingTraining pending);
         if (remembered ? pending == new PendingTraining(training, target) : training == 0)
         {
             return;
         }
 
-        if (remembered && world.Growth.GetSkillRank(pending.SkillId) >= pending.Rank &&
-            world.Skills.Current.TryGet(pending.SkillId, out SkillDefinition? skill))
+        if (remembered && combat.Growth.GetSkillRank(pending.SkillId) >= pending.Rank &&
+            combat.Skills.Current.TryGet(pending.SkillId, out SkillDefinition? skill))
         {
             feed.Push(
                 GameText.Format(

@@ -79,7 +79,7 @@ public sealed class ChestWindow : HudServerWindow<ChestView>
     {
         if (this.Content is ChestView chest)
         {
-            _gestures.Handle(session, chest, in input);
+            _gestures.Handle(session, session.Storage, chest, in input);
         }
     }
 

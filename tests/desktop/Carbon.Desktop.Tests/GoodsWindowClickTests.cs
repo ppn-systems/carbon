@@ -174,7 +174,7 @@ public sealed class GoodsWindowClickTests : IDisposable
         SyncedItemCatalog items = new();
         _session.Inner.Items.Returns(items);
         _session.Inventory[0] = new ItemSlot(items.Rules.LuckyWheel.TicketItemId, 10);
-        _hud.LuckyWheelWindow.Open(_session, 3UL);
+        _hud.LuckyWheelWindow.Open(_session.LuckyWheel, 3UL);
         this.Click(LuckyWheelLayout.For(this.CanvasWidth, this.CanvasHeight).SpinOne);
 
         _ = _session.Inner.LuckyWheel.Received(1).TrySpin(3UL, 1);

@@ -79,7 +79,7 @@ internal sealed class CatalogTabs(CreativeCatalogState catalog)
     }
 
     public void DrawIcons(
-        GeometryBatch batch, IWorldReadModel world, IVectorArtLibrary? art, in PlayerModalLayout layout, float animTime, GraphicsQuality quality)
+        GeometryBatch batch, IWorldInventoryView world, IVectorArtLibrary? art, in PlayerModalLayout layout, float animTime, GraphicsQuality quality)
     {
         float size = MathF.Round(24f * layout.Scale);
         for (int i = 0; i < CreativeCatalogLayout.TabCount; i++)

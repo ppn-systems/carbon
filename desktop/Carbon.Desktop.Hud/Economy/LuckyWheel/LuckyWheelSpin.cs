@@ -3,6 +3,7 @@
 using System;
 using Carbon.Contracts.Adventures.LuckyWheel;
 using Carbon.Contracts.Common;
+using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Items.Definitions;
@@ -82,20 +83,20 @@ internal sealed class LuckyWheelSpin
     }
 
     /// <summary>Takes the server's latest outcome and moves the wheel on to <paramref name="animTime"/>.</summary>
-    public void Advance(IWorldReadModel world, LuckyWheelTable table, float animTime)
+    public void Advance(ILuckyWheelSession luckyWheel, LuckyWheelTable table, float animTime)
     {
         float dt = _lastAnimTime < 0f ? 0f : Math.Clamp(animTime - _lastAnimTime, 0f, 0.1f);
         _lastAnimTime = animTime;
 
-        this.SyncServerOutcome(world, table);
+        this.SyncServerOutcome(luckyWheel, table);
         this.StepAnimation(dt, table);
     }
 
     /// <summary>Resets transient showcase/error state when the player opens the Fortune Teller's wheel.</summary>
-    public void Reset(IWorldReadModel world)
+    public void Reset(ILuckyWheelSession luckyWheel)
     {
-        ArgumentNullException.ThrowIfNull(world);
-        _observedSerial = world.LuckyWheel.ResultSerial;
+        ArgumentNullException.ThrowIfNull(luckyWheel);
+        _observedSerial = luckyWheel.ResultSerial;
         _serialPrimed = true;
         _isSpinning = false;
         _showShowcase = false;
@@ -106,7 +107,7 @@ internal sealed class LuckyWheelSpin
     }
 
     /// <summary>Skips an active spin animation (or dismisses the reward showcase) on Escape; returns <see langword="true"/> when consumed.</summary>
-    public bool HandleEscape(IWorldReadModel world)
+    public bool HandleEscape(IWorldInventoryView world)
     {
         ArgumentNullException.ThrowIfNull(world);
         if (_isSpinning)
@@ -144,9 +145,9 @@ internal sealed class LuckyWheelSpin
         _audioSpinRefused = false;
     }
 
-    private void SyncServerOutcome(IWorldReadModel world, LuckyWheelTable table)
+    private void SyncServerOutcome(ILuckyWheelSession luckyWheel, LuckyWheelTable table)
     {
-        uint serial = world.LuckyWheel.ResultSerial;
+        uint serial = luckyWheel.ResultSerial;
         if (!_serialPrimed)
         {
             _observedSerial = serial;
@@ -160,7 +161,7 @@ internal sealed class LuckyWheelSpin
         }
 
         _observedSerial = serial;
-        LuckyWheelOutcomeView outcome = world.LuckyWheel.LastResult;
+        LuckyWheelOutcomeView outcome = luckyWheel.LastResult;
         if (!outcome.Succeeded)
         {
             _isSpinning = false;

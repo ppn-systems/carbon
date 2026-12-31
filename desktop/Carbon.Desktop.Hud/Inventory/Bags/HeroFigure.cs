@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Characters;
@@ -31,16 +32,17 @@ internal sealed class HeroFigure
     private (CompiledVectorRig? Rig, CompiledItemVectorArt? Weapon, VisualEquipmentLoadout Worn, RectangleF Well) _shown;
     private (Vector2 Feet, float Height) _place;
 
-    public void Draw(GeometryBatch batch, IWorldReadModel world, IVectorArtLibrary? art, in RectangleF doll, float animTime)
+    public void Draw(GeometryBatch batch, ICharacterProfile profile, IWorldInventoryView inventory, IVectorArtLibrary? art, in RectangleF doll,
+        float animTime)
     {
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
+        inventory.CopyInventorySlots(slots);
         if (art is not null &&
             CharacterLookResolver.TryResolve(
-                art, world.Races.Current, world.LocalPlayerLook, out CompiledVectorRig? heroRig, out CharacterPalette palette) &&
+                art, profile.Races.Current, profile.LocalPlayerLook, out CompiledVectorRig? heroRig, out CharacterPalette palette) &&
             heroRig is not null)
         {
-            ItemSlot activeItem = world.SelectedHotbarSlot < slots.Length ? slots[world.SelectedHotbarSlot] : ItemSlot.Empty;
+            ItemSlot activeItem = inventory.SelectedHotbarSlot < slots.Length ? slots[inventory.SelectedHotbarSlot] : ItemSlot.Empty;
             CompiledItemVectorArt? weaponArt = null;
             if (!activeItem.IsEmpty)
             {

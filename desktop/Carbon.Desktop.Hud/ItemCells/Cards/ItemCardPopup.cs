@@ -38,7 +38,7 @@ internal sealed class ItemCardPopup(bool showValue = true, bool comparesHeld = t
 
     /// <summary>Gets where the card of <paramref name="item"/> goes, without drawing it.</summary>
     public RectangleF Place(
-        IWorldReadModel world,
+        IWorldCombatView combat, IWorldInventoryView inventory,
         GameFontSet fonts,
         in ItemSlot item,
         in RectangleF anchor,
@@ -49,7 +49,7 @@ internal sealed class ItemCardPopup(bool showValue = true, bool comparesHeld = t
         ItemCardActions actions = ItemCardActions.None,
         bool favorite = false)
     {
-        ItemCardContent content = _card.Fill(world, in item, slot, actions, favorite);
+        ItemCardContent content = _card.Fill(combat, inventory, in item, slot, actions, favorite);
         if (content.IsEmpty)
         {
             return default;
@@ -81,7 +81,8 @@ internal sealed class ItemCardPopup(bool showValue = true, bool comparesHeld = t
         ArgumentNullException.ThrowIfNull(canvas.SpriteBatch);
         ArgumentNullException.ThrowIfNull(canvas.Geometry);
         RectangleF box = this.Place(
-            surface.World, canvas.Fonts, in item, in anchor, surface.ViewportWidth, surface.ViewportHeight, slot, in keepClear, actions, favorite);
+            surface.World, surface.World, canvas.Fonts, in item, in anchor, surface.ViewportWidth, surface.ViewportHeight, slot, in keepClear,
+                actions, favorite);
         if (box.Width <= 0f)
         {
             this.Hide();

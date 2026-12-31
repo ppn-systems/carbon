@@ -3,6 +3,7 @@
 using System;
 using System.Diagnostics;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Activities.Rift;
@@ -29,25 +30,25 @@ public sealed class RiftRunElement : HudElementView
 
     internal override void Prepare(in HudStep step)
     {
-        RiftView run = Shown(step.World);
+        RiftView run = Shown(step.World, step.World.Rift);
         _open = RiftRunCardLayout.IsOpen(step.ViewportWidth, in run, _open, this.IsAsking, step.BackgroundMouse, _surface.TopStack.Instance);
     }
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
-        RiftView run = Shown(f.World);
+        RiftView run = Shown(f.World, f.World.Rift);
         RiftRunWidget.DrawSkin(spriteBatch, f.Skin, in run, f.ViewportWidth, f.BackgroundMouse, _surface.State.PointerDown, _open, _surface.TopStack.Instance);
     }
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
     {
-        RiftView run = Shown(f.World);
+        RiftView run = Shown(f.World, f.World.Rift);
         _widget.DrawText(spriteBatch, f.Fonts.Ui, in run, f.ViewportWidth, _open, this.IsAsking, _surface.TopStack.Instance);
     }
 
     internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
     {
-        RiftView run = Shown(world);
+        RiftView run = Shown(world, world.Rift);
         (Vector2 point, int width) = _surface.ToCanvas(mouse, windowWidth);
         return run.IsRunning && RiftRunCardLayout.Panel(width, in run, _open, _surface.TopStack.Instance).Contains(point)
             ? PlateKind.Plate
@@ -56,15 +57,16 @@ public sealed class RiftRunElement : HudElementView
 
     private bool IsAsking => _leave.IsAsking(Stopwatch.GetElapsedTime(0).TotalSeconds);
 
-    private static RiftView Shown(IWorldReadModel world) => RunCardFold.IsFolded(world) ? default : world.Rift.View;
+    private static RiftView Shown(IWorldTerrainView terrain, IRiftSession rift) => RunCardFold.IsFolded(terrain) ? default : rift.View;
 
     /// <summary>Handles a click on the rift run's card; returns <see langword="true"/> when it took the click.</summary>
-    public bool HandleRiftRunClick(IWorldReadModel world, Vector2 mousePos, int viewportWidth)
+    public bool HandleRiftRunClick(IWorldTerrainView terrain, IRiftSession rift, Vector2 mousePos, int viewportWidth)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(terrain);
+        ArgumentNullException.ThrowIfNull(rift);
         (mousePos, viewportWidth) = _surface.ToCanvas(mousePos, viewportWidth);
-        RiftView run = world.Rift.View;
-        if (!_surface.State.IsVisible || _surface.State.Windows.HasOpen || !_open || !run.IsRunning || RunCardFold.IsFolded(world))
+        RiftView run = rift.View;
+        if (!_surface.State.IsVisible || _surface.State.Windows.HasOpen || !_open || !run.IsRunning || RunCardFold.IsFolded(terrain))
         {
             return false;
         }
@@ -77,7 +79,7 @@ public sealed class RiftRunElement : HudElementView
 
         if (_leave.Press(Stopwatch.GetElapsedTime(0).TotalSeconds))
         {
-            _ = world.Rift.TryLeave();
+            _ = rift.TryLeave();
         }
 
         return true;

@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Abstractions.World.Ports;
@@ -71,7 +72,7 @@ internal sealed class MonsterTargetWidget
     }
 
     public void UpdateTarget(
-        IWorldReadModel world,
+        ICharacterProfile profile, IWorldCombatView combat, IWorldTerrainView terrain,
         CombatFeedbackTracker? feedback,
         Vector2? aimedWorldPos,
         float frameDt,
@@ -80,19 +81,19 @@ internal sealed class MonsterTargetWidget
         IVectorArtLibrary? art)
     {
         _hasTarget = false;
-        if (feedback is not null && feedback.TryResolveTargetEntity(world, world, aimedWorldPos, out RemoteEntityView found, out float ghost))
+        if (feedback is not null && feedback.TryResolveTargetEntity(combat, terrain, aimedWorldPos, out RemoteEntityView found, out float ghost))
         {
             // Kept after the target is lost, so the card fades out with what it showed.
             (_activeTarget, _ghostRatio, _hasTarget) = (found, ghost, true);
-            _village = VillageOf(world, in found);
+            _village = VillageOf(terrain, in found);
         }
 
-        _isLocked = _hasTarget && _activeTarget.NetworkId != 0UL && _activeTarget.NetworkId == world.LockedTargetNetworkId;
-        _races = world.Races.Current;
+        _isLocked = _hasTarget && _activeTarget.NetworkId != 0UL && _activeTarget.NetworkId == combat.LockedTargetNetworkId;
+        _races = profile.Races.Current;
 
         // A boss in view (targeted or nearby) swaps the small card for the wide boss bar.
         RemoteEntityView? bossCandidate = _hasTarget ? _activeTarget : null;
-        _bossBar.Update(world, in bossCandidate, frameDt, reduceMotion, reduceFlashes, art);
+        _bossBar.Update(terrain, in bossCandidate, frameDt, reduceMotion, reduceFlashes, art);
         if (_bossBar.IsVisible)
         {
             _hasTarget = false;
@@ -232,7 +233,7 @@ internal sealed class MonsterTargetWidget
     }
 
     // The village a guard or a trader stands in; a monster or anyone else is not said to be of one.
-    private static string? VillageOf(IWorldReadModel world, in RemoteEntityView target)
+    private static string? VillageOf(IWorldTerrainView world, in RemoteEntityView target)
     {
         if (target.Kind != EntityKind.Npc || !NpcCatalog.Embedded.TryGetSpec(target.ArchetypeId, out NpcArchetypeSpec spec) ||
             (spec.Capabilities & (NpcCapabilities.TownGuard | NpcCapabilities.Trader)) == 0)

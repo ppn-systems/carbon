@@ -23,7 +23,7 @@ internal static class CardText
     public static string[] Of(ItemCard card, IWorldReadModel world, in ItemSlot item, int slot = -1)
     {
         List<UiTextLine> lines = [];
-        card.Fill(world, in item, slot).CopyLines(lines);
+        card.Fill(world, world, in item, slot).CopyLines(lines);
         return [.. lines.ConvertAll(static line => line.Text)];
     }
 }
