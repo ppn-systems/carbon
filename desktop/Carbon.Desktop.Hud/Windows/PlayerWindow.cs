@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
@@ -24,8 +23,11 @@ public sealed class PlayerWindow : HudWindow
     private readonly List<SkillDefinition> _skillScratch = new(8);
     private PlayerModalTab _activeTab = PlayerModalTab.Inventory;
 
-    internal PlayerWindow(InventoryTab inventory, CharacterTab character, CraftingTab crafting, SkillsTab skills)
+    private readonly IWorldCombatView _combat;
+
+    internal PlayerWindow(InventoryTab inventory, CharacterTab character, CraftingTab crafting, SkillsTab skills, IWorldCombatView combat)
     {
+        _combat = combat;
         _inventory = inventory;
         _crafting = crafting;
         _character = character;
@@ -61,7 +63,7 @@ public sealed class PlayerWindow : HudWindow
     {
         if (this.ActiveTab == PlayerModalTab.Inventory)
         {
-            _inventory.HandleInput(session, session, session.Bag, session.Storage, in input);
+            _inventory.HandleInput(in input);
         }
         else
         {
@@ -118,21 +120,16 @@ public sealed class PlayerWindow : HudWindow
 
     private HudPlayerTab Active => _tabs[(int)this.ActiveTab];
 
-    /// <summary>Returns whether <paramref name="world"/> currently has at least one accessible class skill.</summary>
-    public bool HasAccessibleClassSkills(IWorldCombatView world)
-    {
-        ArgumentNullException.ThrowIfNull(world);
-        return PlayerModalTabs.HasClassSkills(world, _skillScratch);
-    }
+    /// <summary>Returns whether the character currently has at least one accessible class skill.</summary>
+    public bool HasAccessibleClassSkills() => PlayerModalTabs.HasClassSkills(_combat, _skillScratch);
 
     /// <summary>
     /// Opens or switches to <paramref name="tab"/>, or closes the window if it already shows <paramref name="tab"/>.
     /// Returns <see langword="false"/> if <paramref name="tab"/> is <see cref="PlayerModalTab.Skills"/> and the character has no class skills.
     /// </summary>
-    public bool OpenOrToggle(IWorldCombatView world, PlayerModalTab tab)
+    public bool OpenOrToggle(PlayerModalTab tab)
     {
-        ArgumentNullException.ThrowIfNull(world);
-        if (tab == PlayerModalTab.Skills && !this.HasAccessibleClassSkills(world))
+        if (tab == PlayerModalTab.Skills && !this.HasAccessibleClassSkills())
         {
             return false;
         }
@@ -168,11 +165,11 @@ public sealed class PlayerWindow : HudWindow
     /// Opens the crafting page, listing only what <paramref name="station"/> makes, or everything for
     /// <see langword="null"/>. An open page only changes what it lists.
     /// </summary>
-    public void OpenCraftingAt(IWorldCombatView world, CraftingStation? station)
+    public void OpenCraftingAt(CraftingStation? station)
     {
         if (!this.IsOpen || this.ActiveTab != PlayerModalTab.Crafting)
         {
-            _ = this.OpenOrToggle(world, PlayerModalTab.Crafting);
+            _ = this.OpenOrToggle(PlayerModalTab.Crafting);
         }
 
         _crafting.ShowStation(station);

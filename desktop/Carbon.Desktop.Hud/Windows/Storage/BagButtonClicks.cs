@@ -16,7 +16,7 @@ namespace Carbon.Desktop.Hud.Windows.Storage;
 internal sealed class BagButtonClicks(InventoryTab tab, BagDrag bag, BagRequests requests, ToastFeedWidget toasts)
 {
     /// <summary>Takes a left press on one of the buttons; returns whether it was on one.</summary>
-    public bool TryHandle(IWorldCombatView combat, IWorldInventoryView inventory, IBagRequests bagFeature, IChestSession storage,
+    public bool TryHandle(IWorldInventoryView inventory, IBagRequests bagFeature, IChestSession storage,
         in HudWindowInput input)
     {
         if (!input.LeftPressed)
@@ -30,7 +30,7 @@ internal sealed class BagButtonClicks(InventoryTab tab, BagDrag bag, BagRequests
         }
         else if (this.IsOn(InventoryButton.Skills, in input))
         {
-            if (tab.Window!.HasAccessibleClassSkills(combat))
+            if (tab.Window!.HasAccessibleClassSkills())
             {
                 this.Turn(PlayerModalTab.Skills);
             }

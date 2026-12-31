@@ -58,8 +58,8 @@ public sealed class WindowWheelTests : IDisposable
     public WindowWheelTests()
     {
         _config.Feature<GameConfigSession>().Apply(ShippedConfig.Catalog("items", "food", "recipes", "enhancement", "monsters", "progression"));
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state, _ui, PlayerFiles.InMemory());
+        _social.Social = Substitute.For<ISocialSession>();
+        _hud = new HudOverlayRenderer(_social, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
     }
 
     public void Dispose()
@@ -145,7 +145,6 @@ public sealed class WindowWheelTests : IDisposable
                     [.. Enumerable.Repeat(new TraderOfferWire { ItemId = 1, UnitPrice = 1 }, 40)], [], CanRepair: false));
                 return (middle, () => _hud.TradeWindow.StockScrollOffset);
             case "social":
-                _social.Social = Substitute.For<ISocialSession>();
                 _social.Social.Snapshot.Returns(SocialSnapshot.Empty with { BlockedPlayers = [.. Enumerable.Range(0, 30).Select(i => $"player{i}")] });
                 _hud.SocialWindow.Open(SocialTab.Blocked);
                 RectangleF social = SocialModalLayout.WindowRect(Width, Height);

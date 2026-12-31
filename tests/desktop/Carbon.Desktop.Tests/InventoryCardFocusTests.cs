@@ -68,8 +68,7 @@ public sealed class InventoryCardFocusTests : IDisposable
         _world.Inner.Items.Returns(_items);
         _world.Inner.Skills.Returns(new SyncedSkillCatalog());
         _world.Inventory[BagSlot] = new ItemSlot(StarterGameCatalog.IronSword, 1, Durability: 10f);
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state, _ui, PlayerFiles.InMemory());
+        _hud = new HudOverlayRenderer(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
         _hud.PlayerWindow.ActiveTab = PlayerModalTab.Inventory;
         _hud.State.Windows.Open(_hud.PlayerWindow);
     }

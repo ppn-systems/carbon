@@ -153,8 +153,7 @@ public sealed class ChangedControlTests : IDisposable
         _world.Inventory[0] = new ItemSlot(piece, 1);
         _world.Inventory[1] = new ItemSlot(items.Rules.Gems.ItemOf(new Gem(1)), 1);
         HudUiState state = new();
-        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), state);
+        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), state);
         hud.ForgeWindow.SocketMode = true;
 
         hud.ForgeWindow.Step(LaterSeconds, _world);

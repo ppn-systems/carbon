@@ -135,7 +135,7 @@ public sealed class DebugOverlayTests : IDisposable
         using GL gl = HeadlessGl.Create();
         using GraphicsDevice device = new(gl);
         using SpriteBatch sprites = new(device);
-        using HudOverlayRenderer hud = new(device, string.Empty, VectorArtLibrary.LoadOrDefault());
+        using HudOverlayRenderer hud = new(QuietWorld.Session(), device, new HudStores(string.Empty), VectorArtLibrary.LoadOrDefault());
         LogRing ring = new();
         ring.Take(new LogLine(DateTimeOffset.UnixEpoch, "a line", IsError: true));
         DisplaySettings display = new UiSettings().Display;

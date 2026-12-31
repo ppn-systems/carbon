@@ -6,6 +6,7 @@ using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Economy;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Common.Toasts;
@@ -28,9 +29,17 @@ public sealed class ChestWindow : HudServerWindow<ChestView>
     private readonly ChestBulkTransfer _bulk;
     private readonly ChestGestures _gestures;
 
-    internal ChestWindow(HudSurface surface, ToastFeedWidget toasts, TimeProvider time)
+    private readonly IChestSession _storage;
+    private readonly IWorldInventoryView _inventory;
+    private readonly IWorldTerrainView _terrain;
+
+    internal ChestWindow(HudSurface surface, ToastFeedWidget toasts, TimeProvider time,
+        IChestSession storage, IWorldInventoryView inventory, IWorldTerrainView terrain)
     {
         _surface = surface;
+        _storage = storage;
+        _inventory = inventory;
+        _terrain = terrain;
         _toasts = toasts;
         _bulk = new ChestBulkTransfer(time);
         _gestures = new ChestGestures(this, _bulk, toasts);
@@ -50,12 +59,12 @@ public sealed class ChestWindow : HudServerWindow<ChestView>
         this.DragChestSlot = -1;
     }
 
-    internal override ChestView? Active(IWorldSession session) => session.Storage.Active;
+    internal override ChestView? Active(IWorldSession session) => _storage.Active;
 
-    internal override void Dismiss(IWorldSession session) => session.Storage.Close();
+    internal override void Dismiss(IWorldSession session) => _storage.Close();
 
     internal override bool IsInReach(IWorldSession session, ChestView view) =>
-        StationWindowReach.CanStillReach(session, view.TileX, view.TileY);
+        StationWindowReach.CanStillReach(_terrain, view.TileX, view.TileY);
 
     internal override void Followed(IWorldSession session, ChestView? active)
     {
@@ -67,8 +76,8 @@ public sealed class ChestWindow : HudServerWindow<ChestView>
         else if (_bulk.Kind != ChestBulkKind.None)
         {
             Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-            session.CopyInventorySlots(bag);
-            if (_bulk.Step(active, bag, session.Storage, session.Items.Rules, _surface.State.Marks.Favorites) is { } reason)
+            _inventory.CopyInventorySlots(bag);
+            if (_bulk.Step(active, bag, _storage, _inventory.Items.Rules, _surface.State.Marks.Favorites) is { } reason)
             {
                 _toasts.Push(GameText.Get(reason), NoticeTone.Warning);
             }
@@ -79,7 +88,7 @@ public sealed class ChestWindow : HudServerWindow<ChestView>
     {
         if (this.Content is ChestView chest)
         {
-            _gestures.Handle(session, session.Storage, chest, in input);
+            _gestures.Handle(_inventory, _storage, chest, in input);
         }
     }
 

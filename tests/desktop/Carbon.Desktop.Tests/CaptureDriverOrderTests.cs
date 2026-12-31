@@ -81,7 +81,7 @@ public sealed class CaptureDriverOrderTests
 
     private static IReadOnlyList<CaptureDriver> Drivers()
     {
-        CaptureSetup setup = new(QuietWorld.For<IWorldSession>(), Hud: null!, new AutomationOptions(), new PathOptions(), ToolWords.Read(static _ => null));
+        CaptureSetup setup = new(QuietWorld.Session(), Hud: null!, new AutomationOptions(), new PathOptions(), ToolWords.Read(static _ => null));
         PreviewSeed seed = new(setup.Session, Hud: null!, setup.Words, string.Empty, string.Empty);
         return DriverList.Create(setup, PreviewList.Create(seed));
     }

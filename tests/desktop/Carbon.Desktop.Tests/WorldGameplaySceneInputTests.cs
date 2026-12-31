@@ -116,6 +116,9 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
         _context = new SceneContext(window, new Camera2D(1280f, 720f), _scenes);
 
         _flow = this.BuildFlow();
+        global::Carbon.Desktop.Abstractions.Social.ISocialSession social = Substitute.For<global::Carbon.Desktop.Abstractions.Social.ISocialSession>();
+        social.Snapshot.Returns(global::Carbon.Desktop.Abstractions.Social.SocialSnapshot.Empty);
+        _fake.Social = social;
         _scene = new WorldGameplayScene(_flow);
         _scene.Load(_context);
         _scene.Enter(_context);

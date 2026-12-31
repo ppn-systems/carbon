@@ -54,7 +54,7 @@ public sealed class WorldSoundProbeTests : IDisposable
     [Fact]
     public void Windows_OpeningSwitchingAndClosing_AreEachHeardOnce()
     {
-        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty, Substitute.For<IVectorArtLibrary>(), _hud);
+        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _hud);
         this.Look();
         _sound.Started.Clear();
 
@@ -75,7 +75,7 @@ public sealed class WorldSoundProbeTests : IDisposable
     [Fact]
     public void Read_TraderOpen_IsTrueOnlyWhileTheTradeWindowIsOnTop()
     {
-        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty, Substitute.For<IVectorArtLibrary>(), _hud);
+        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _hud);
 
         _hud.Windows.Open(hud.TradeWindow);
         WorldSoundFrame trading = this.Read();

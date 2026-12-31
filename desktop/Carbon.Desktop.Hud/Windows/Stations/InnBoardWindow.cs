@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Maps.Building;
@@ -26,8 +25,11 @@ public sealed class InnBoardWindow : HudWindow
     private readonly InnBoardWidget _widget;
     private (ulong Seed, int TileX, int TileY) _read;
 
-    internal InnBoardWindow(HudSurface surface, KnownVillages? villages = null)
+    private readonly IWorldTerrainView _terrain;
+
+    internal InnBoardWindow(HudSurface surface, KnownVillages? villages, IWorldTerrainView terrain)
     {
+        _terrain = terrain;
         _surface = surface;
         _widget = new InnBoardWidget(villages);
     }
@@ -41,13 +43,12 @@ public sealed class InnBoardWindow : HudWindow
     internal Task<BoardReading>? Reading { get; private set; }
 
     /// <summary>Opens the window at the board on a tile and reads it when it has not been read.</summary>
-    public void Open(IWorldTerrainView world, int tileX, int tileY)
+    public void Open(int tileX, int tileY)
     {
-        ArgumentNullException.ThrowIfNull(world);
         this.Tile = (tileX, tileY);
-        (ulong, int, int) asked = (world.WorldSeed, tileX, tileY);
+        (ulong, int, int) asked = (_terrain.WorldSeed, tileX, tileY);
         if ((this.Reading is null || this.Reading.IsFaulted || _read != asked) &&
-            world.ChunkWorld.Generator is ProceduralWorldGenerator generator)
+            _terrain.ChunkWorld.Generator is ProceduralWorldGenerator generator)
         {
             _read = asked;
             this.Reading = Task.Run(() => BoardReading.At(generator, tileX, tileY));
@@ -71,7 +72,7 @@ public sealed class InnBoardWindow : HudWindow
     }
 
     internal override bool StaysOpen(IWorldSession session) =>
-        StationWindowReach.CanStillReach(session, this.Tile.TileX, this.Tile.TileY, InteractionReach.Of(StructureKind.InnBoard));
+        StationWindowReach.CanStillReach(_terrain, this.Tile.TileX, this.Tile.TileY, InteractionReach.Of(StructureKind.InnBoard));
 
     internal override void Sync(IWorldSession session, float dt)
     {

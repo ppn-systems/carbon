@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Character.Skills;
 using Carbon.Desktop.Hud.Common;
@@ -16,8 +17,12 @@ public sealed class SkillsTab : HudPlayerTab
     private readonly HudSurface _surface;
     private readonly ClassSkillsModalWidget _widget;
 
-    internal SkillsTab(HudSurface surface)
+    private readonly IWorldCombatView _combat;
+
+    internal SkillsTab(HudSurface surface,
+        IWorldCombatView combat)
     {
+        _combat = combat;
         _surface = surface;
         _widget = new ClassSkillsModalWidget();
     }
@@ -56,14 +61,14 @@ public sealed class SkillsTab : HudPlayerTab
             this.Window!.ReturnToInventoryOnClose = false;
             this.Window!.ActiveTab = PlayerModalTab.Inventory;
         }
-        else if (_widget.TryHandleClick(session, p.Mouse, p.ViewportWidth, p.ViewportHeight, right, out byte slot, out ushort skill))
+        else if (_widget.TryHandleClick(_combat, p.Mouse, p.ViewportWidth, p.ViewportHeight, right, out byte slot, out ushort skill))
         {
-            _ = session.Growth.TryEquipSkillSlot(slot, skill);
+            _ = _combat.Growth.TryEquipSkillSlot(slot, skill);
         }
 
         return true;
     }
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height) =>
-        _widget.CollectFocus(targets, world, width, height);
+        _widget.CollectFocus(targets, _combat, width, height);
 }

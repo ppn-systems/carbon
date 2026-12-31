@@ -15,7 +15,7 @@ internal sealed class HotbarKeys(IWorldSession session, InventoryTab inventoryTa
         if (!hudState.IsCapturingText &&
             input.NumberSlotPressed is byte slotIdx)
         {
-            if (!inventoryTab.TryTakeNumberKey(session, session, session.Bag, slotIdx, input.ShiftHeld, input.MouseScreenPosition, windowWidth,
+            if (!inventoryTab.TryTakeNumberKey(slotIdx, input.ShiftHeld, input.MouseScreenPosition, windowWidth,
                 windowHeight))
             {
                 if (hudState.BuildPalette.IsOpen)

@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Economy;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Economy.PlayerTrade;
@@ -24,9 +25,17 @@ public sealed class PlayerTradeWindow : HudViewWindow<PlayerTradeView>
     private bool _shown;
     private uint? _cancelledAtDeath;
 
-    internal PlayerTradeWindow(HudSurface surface, TimeProvider time)
+    private readonly IPlayerTradeSession _trade;
+    private readonly IWorldEconomyView _economy;
+    private readonly IWorldInventoryView _inventory;
+
+    internal PlayerTradeWindow(HudSurface surface, TimeProvider time,
+        IPlayerTradeSession trade, IWorldEconomyView economy, IWorldInventoryView inventory)
     {
         _surface = surface;
+        _trade = trade;
+        _economy = economy;
+        _inventory = inventory;
         _lockPause = new LockPause(time);
         _gestures = new PlayerTradeGestures(this, surface.State, _lockPause, time, cue => this.SfxCue?.Invoke(cue));
     }
@@ -42,11 +51,10 @@ public sealed class PlayerTradeWindow : HudViewWindow<PlayerTradeView>
     // A window the HUD closed (Escape, another window) cancels the trade; an open trade takes the place of any window.
     internal override void Sync(IWorldSession session, float dt)
     {
-        IPlayerTradeSession trade = session.PlayerTrade;
-        PlayerTradeView? active = trade.Active;
+        PlayerTradeView? active = _trade.Active;
         if (_shown && this.Content is null && active is { IsWindowOpen: true })
         {
-            _ = trade.TryCancel(active);
+            _ = _trade.TryCancel(active);
             active = null;
         }
 
@@ -72,13 +80,12 @@ public sealed class PlayerTradeWindow : HudViewWindow<PlayerTradeView>
     // A trade stays until the server answers, so the one cancelled is remembered and not cancelled again.
     internal override void LetGo(IWorldSession session)
     {
-        IPlayerTradeSession trade = session.PlayerTrade;
-        PlayerTradeView? active = trade.Active;
+        PlayerTradeView? active = _trade.Active;
         if (active is null)
         {
             _cancelledAtDeath = null;
         }
-        else if (active.IsWindowOpen && active.SessionId != _cancelledAtDeath && trade.TryCancel(active))
+        else if (active.IsWindowOpen && active.SessionId != _cancelledAtDeath && _trade.TryCancel(active))
         {
             _cancelledAtDeath = active.SessionId;
         }
@@ -90,7 +97,7 @@ public sealed class PlayerTradeWindow : HudViewWindow<PlayerTradeView>
 
     internal override void HandleInput(IWorldSession session, in HudWindowInput input)
     {
-        if (this.Content is PlayerTradeView trade && _gestures.Handle(session, session, session.PlayerTrade, trade, in input))
+        if (this.Content is PlayerTradeView trade && _gestures.Handle(_economy, _inventory, _trade, trade, in input))
         {
             _shown = false;
         }

@@ -153,7 +153,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             LocalCheatsNever = _flow.Target.ActiveLocalWorld?.Rules.AllowsCheats == false,
             LocalCheatsUsed = _flow.Target.IsOwnWorld && (_flow.Target.ActiveLocalWorld?.CheatsUsed == true || _flow.Target.ActiveLocalWorld?.AllowCheats == true),
         };
-        _hudRenderer = new HudOverlayRenderer(context.Device, _options.Paths.MapsDirectory, _worldRenderer.VectorArt, _hudState, _flow.Ui, _flow.Files);
+        _hudRenderer = new HudOverlayRenderer(_session, context.Device, new HudStores(_options.Paths.MapsDirectory, _flow.Files), _worldRenderer.VectorArt, _hudState, _flow.Ui);
         _hudRenderer.Map.Place = _flow.Target.PlayPlace;
         _hudRenderer.Surface.Window = _flow.Window;
         _hudRenderer.Surface.Link = _session;

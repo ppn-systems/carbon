@@ -72,8 +72,7 @@ public sealed partial class WorldGameplaySceneInputTests
     [Fact]
     public void DeathScreen_WithATradeBetweenTwo_CancelsItOnceWhileTheServerIsSilent()
     {
-        IPlayerTradeSession trade = Substitute.For<IPlayerTradeSession>();
-        _session.PlayerTrade.Returns(trade);
+        IPlayerTradeSession trade = _session.PlayerTrade;
         PlayerTradeView open = TradeOf(1U);
         trade.Active.Returns(open);
         trade.TryCancel(default!).ReturnsForAnyArgs(true);
@@ -119,8 +118,7 @@ public sealed partial class WorldGameplaySceneInputTests
                 _session.Smelting.When(static s => s.Close()).Do(_ => closed = true);
                 return (() => hud.FurnaceWindow.Show(furnace), () => _session.Smelting.Received(1).Close());
             case ServerWindow.GuildVault:
-                ISocialSession social = Substitute.For<ISocialSession>();
-                _fake.Social = social;
+                ISocialSession social = _fake.Social;
                 GuildVaultContents vault = new(2, 27, 10_000L, 10_000L, 35_000L, 5, new ItemSlot[54], []);
                 social.Vault.Active.Returns(_ => closed ? null : vault);
                 social.Vault.When(static v => v.Close()).Do(_ => closed = true);

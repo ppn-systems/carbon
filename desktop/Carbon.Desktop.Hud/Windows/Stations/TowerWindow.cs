@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Activities.Runs;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Activities.Tower;
 using Carbon.Desktop.Hud.Common;
@@ -21,7 +22,16 @@ public sealed class TowerWindow : HudWindow
     private readonly HudSurface _surface;
     private readonly TowerModalWidget _widget = new();
 
-    internal TowerWindow(HudSurface surface) => _surface = surface;
+    private readonly ITowerSession _tower;
+    private readonly IWorldTerrainView _terrain;
+
+    internal TowerWindow(HudSurface surface,
+        ITowerSession tower, IWorldTerrainView terrain)
+    {
+        _surface = surface;
+        _tower = tower;
+        _terrain = terrain;
+    }
 
     internal override bool TakesPointerOnly => true;
 
@@ -31,7 +41,7 @@ public sealed class TowerWindow : HudWindow
         _widget.Render(in f, _surface.State.PointerDown);
     }
 
-    internal override bool StaysOpen(IWorldSession session) => StationNpcReach.IsWithin(session, this.NpcNetworkId);
+    internal override bool StaysOpen(IWorldSession session) => StationNpcReach.IsWithin(_terrain, this.NpcNetworkId);
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height)
     {
@@ -50,14 +60,14 @@ public sealed class TowerWindow : HudWindow
             return true;
         }
 
-        TowerView view = session.Tower.View;
+        TowerView view = _tower.View;
         switch (TowerModalWidget.HitTest(in view, in panel, p.Mouse, out byte floor))
         {
             case TowerClick.Enter:
-                _ = session.Tower.TryEnter(this.NpcNetworkId, floor);
+                _ = _tower.TryEnter(this.NpcNetworkId, floor);
                 break;
             case TowerClick.Claim:
-                _ = session.Tower.TryClaimReward(this.NpcNetworkId, floor);
+                _ = _tower.TryClaimReward(this.NpcNetworkId, floor);
                 break;
             case TowerClick.None:
             default:
@@ -88,7 +98,7 @@ public sealed class TowerWindow : HudWindow
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
-        TowerView view = world.Tower.View;
+        TowerView view = _tower.View;
         RectangleF panel = TowerWindowLayout.Panel(width, height);
         for (int i = 0; view.HasProgress && i < TowerRules.MilestoneCount; i++)
         {

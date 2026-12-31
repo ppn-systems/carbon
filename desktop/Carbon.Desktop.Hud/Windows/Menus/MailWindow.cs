@@ -37,11 +37,20 @@ public sealed class MailWindow : HudServerWindow<MailContents>
     private readonly MailClicks _clicks;
     private float _untilPoll;
 
-    internal MailWindow(HudSurface surface, ToastFeedWidget toasts, TimeProvider time)
+    private readonly IMailSession _mail;
+    private readonly IWorldInventoryView _inventory;
+    private readonly IWorldTerrainView _terrain;
+
+    internal MailWindow(HudSurface surface, ToastFeedWidget toasts, TimeProvider time,
+        IMailSession mail, IWorldInventoryView inventory, IWorldTerrainView terrain)
     {
+        _mail = mail;
+        _inventory = inventory;
+        _terrain = terrain;
         _surface = surface;
         _toasts = toasts;
-        _clicks = new MailClicks(this, time);
+        _clicks = new MailClicks(this, time, mail, inventory);
+        _clicks.Listen();
     }
 
     /// <summary>Gets the window's own state.</summary>
@@ -55,16 +64,14 @@ public sealed class MailWindow : HudServerWindow<MailContents>
     // Keeps the envelope current and says what the server answered, whether the window is open or not.
     internal override void Follow(IWorldSession session, float dt)
     {
-        _clicks.Follow(session);
-        IMailSession mail = session.Mail;
         _untilPoll -= dt;
-        if (_untilPoll <= 0f && session.IsReady)
+        if (_untilPoll <= 0f && _terrain.IsReady)
         {
-            _untilPoll = mail.TryPoll() ? PollSeconds : 1f;
+            _untilPoll = _mail.TryPoll() ? PollSeconds : 1f;
         }
 
-        _surface.State.MailUnread = mail.Unread;
-        if (mail.TryTakeReply(out MailReply reply) && MailText.Reply(reply) is { } line)
+        _surface.State.MailUnread = _mail.Unread;
+        if (_mail.TryTakeReply(out MailReply reply) && MailText.Reply(reply) is { } line)
         {
             _toasts.Push(line, reply.Result == MailResultCode.Ok ? NoticeTone.Info : NoticeTone.Warning);
             if (reply is { Request: MailRequestKind.Send, Result: MailResultCode.Ok })
@@ -77,17 +84,17 @@ public sealed class MailWindow : HudServerWindow<MailContents>
         if (this.View.HasAttachments)
         {
             Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-            session.CopyInventorySlots(bag);
+            _inventory.CopyInventorySlots(bag);
             this.View.LetGo(bag[..PlayerInventoryLayout.BagLimit]);
         }
     }
 
-    internal override MailContents? Active(IWorldSession session) => session.Mail.Active;
+    internal override MailContents? Active(IWorldSession session) => _mail.Active;
 
-    internal override void Dismiss(IWorldSession session) => session.Mail.Close();
+    internal override void Dismiss(IWorldSession session) => _mail.Close();
 
-    internal override bool IsInReach(IWorldSession session, MailContents view) => session.ChunkWorld.Hand.TryFindPiece(
-        session.LocalPlayerInterpolatedPosition, StructureKind.Mailbox, StructureKind.Mailbox,
+    internal override bool IsInReach(IWorldSession session, MailContents view) => _terrain.ChunkWorld.Hand.TryFindPiece(
+        _terrain.LocalPlayerInterpolatedPosition, StructureKind.Mailbox, StructureKind.Mailbox,
         new ThingReach(InteractionReach.Of(StructureKind.Mailbox).Widened(CloseSlackTiles).WholeTiles, ReachMeasure.TileSquare), out _, out _);
 
     internal override void Showing(MailContents? next, bool wasShown)
@@ -107,7 +114,6 @@ public sealed class MailWindow : HudServerWindow<MailContents>
     {
         if (this.Content is { } contents)
         {
-            _clicks.Follow(session);
             _clicks.Handle(contents, in input);
         }
     }
@@ -155,7 +161,7 @@ public sealed class MailWindow : HudServerWindow<MailContents>
         }
         else
         {
-            this.CollectLetter(targets, world, in layout);
+            this.CollectLetter(targets, _inventory, in layout);
         }
 
         targets.Add(layout.Close);

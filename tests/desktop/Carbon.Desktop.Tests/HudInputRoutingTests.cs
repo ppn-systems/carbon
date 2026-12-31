@@ -3,8 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using System.Runtime.CompilerServices;
-using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Composition;
@@ -30,16 +28,20 @@ public sealed class HudInputRoutingTests : IDisposable
     private const int Height = 720;
 
     private readonly HudUiState _state = new();
+    private readonly RecordingWorldSession _session = new();
     private readonly HudOverlayRenderer _hud;
 
     public HudInputRoutingTests()
     {
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state);
+        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _state);
         _hud.Settings.Display.ShowMinimap = true;
     }
 
-    public void Dispose() => _hud.Dispose();
+    public void Dispose()
+    {
+        _hud.Dispose();
+        _session.DisposeAsync().AsTask().GetAwaiter().GetResult();
+    }
 
     [Fact]
     public void TryHitTestHotbar_HiddenHud_HitsNothing()
@@ -83,10 +85,9 @@ public sealed class HudInputRoutingTests : IDisposable
     [InlineData(PlayerModalTab.Inventory, true, true)]
     [InlineData(PlayerModalTab.Character, true, false)]
     [InlineData(PlayerModalTab.Inventory, false, false)]
-    public async Task BagPress_PicksUpOnlyOnTheBagPageOfAShownHud(PlayerModalTab page, bool shown, bool picks)
+    public void BagPress_PicksUpOnlyOnTheBagPageOfAShownHud(PlayerModalTab page, bool shown, bool picks)
     {
-        RecordingWorldSession session = new();
-        await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
+        RecordingWorldSession session = _session;
         session[0] = new ItemSlot(session.Items.Rules.ItemCatalog.All[0].Id, 1);
         _hud.State.Windows.Open(_hud.PlayerWindow);
         _hud.PlayerWindow.ActiveTab = page;
@@ -126,10 +127,9 @@ public sealed class HudInputRoutingTests : IDisposable
     }
 
     [Fact]
-    public async Task BagPress_AtDoubleWindowSize_MapsWindowPixelsOntoTheCanvas()
+    public void BagPress_AtDoubleWindowSize_MapsWindowPixelsOntoTheCanvas()
     {
-        RecordingWorldSession session = new();
-        await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
+        RecordingWorldSession session = _session;
         session[7] = new ItemSlot(session.Items.Rules.ItemCatalog.All[0].Id, 1);
         _hud.State.Windows.Open(_hud.PlayerWindow);
         Vector2 centre = _hud.InventoryTab.SlotCenter(7, Width, Height);

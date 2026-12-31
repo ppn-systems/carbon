@@ -3,6 +3,7 @@
 using System.Numerics;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
@@ -26,8 +27,16 @@ public sealed class RepairWindow : HudWindow
 
     private readonly StationSwitch _switch;
 
-    internal RepairWindow(HudSurface surface, StationSwitch stations)
+    private readonly IRepairSession _repair;
+    private readonly IWorldInventoryView _inventory;
+    private readonly IWorldEconomyView _economy;
+
+    internal RepairWindow(HudSurface surface, StationSwitch stations,
+        IRepairSession repair, IWorldInventoryView inventory, IWorldEconomyView economy)
     {
+        _repair = repair;
+        _inventory = inventory;
+        _economy = economy;
         _surface = surface;
         _switch = stations;
     }
@@ -44,10 +53,10 @@ public sealed class RepairWindow : HudWindow
     }
 
     /// <summary>Opens the window at the best place in reach (<see cref="RepairPlaces.Best"/>).</summary>
-    public void OpenBest(IWorldEconomyView world) => this.Open(RepairPlaces.Best(world));
+    public void OpenBest() => this.Open(RepairPlaces.Best(_economy));
 
     /// <summary>Closes the window when it is open, or opens it at the best place in reach (the repair key).</summary>
-    public void Toggle(IWorldEconomyView world)
+    public void Toggle()
     {
         if (this.IsOpen)
         {
@@ -55,11 +64,11 @@ public sealed class RepairWindow : HudWindow
             return;
         }
 
-        this.OpenBest(world);
+        this.OpenBest();
     }
 
     // Advances the animation and takes in what the server answered.
-    internal override void Sync(IWorldSession session, float dt) => this.State.Update(dt, session.Repair);
+    internal override void Sync(IWorldSession session, float dt) => this.State.Update(dt, _repair);
 
     // A press selects one item or sends its repair, a held one drags the list; the server validates and spends everything.
     internal override void HandleInput(IWorldSession session, in HudWindowInput input)
@@ -81,27 +90,27 @@ public sealed class RepairWindow : HudWindow
         }
 
         (float ox, float oy) = RepairLayout.Origin(input.ViewportWidth, input.ViewportHeight);
-        if (_switch.TryPress(input.Mouse, RepairLayout.Window(ox, oy), StationScreen.Repair, session))
+        if (_switch.TryPress(input.Mouse, RepairLayout.Window(ox, oy), StationScreen.Repair, _economy))
         {
             return;
         }
 
-        if (RepairVenueTabs.TryHit(input.Mouse, ox, oy, session, out RepairVenue venue))
+        if (RepairVenueTabs.TryHit(input.Mouse, ox, oy, _economy, out RepairVenue venue))
         {
             this.State.ChangeVenue(venue);
             return;
         }
 
-        switch (this.State.HandleClick(input.Mouse, session, input.ViewportWidth, input.ViewportHeight))
+        switch (this.State.HandleClick(input.Mouse, _inventory, input.ViewportWidth, input.ViewportHeight))
         {
             case RepairTarget.Close:
                 this.Registry.Close(this);
                 break;
             case RepairTarget.RepairFull:
-                _ = this.State.TryStart(session, session, session.Repair, partial: false);
+                _ = this.State.TryStart(_inventory, _economy, _repair, partial: false);
                 break;
             case RepairTarget.RepairPartial:
-                _ = this.State.TryStart(session, session, session.Repair, partial: true);
+                _ = this.State.TryStart(_inventory, _economy, _repair, partial: true);
                 break;
             case RepairTarget.None:
             case RepairTarget.Consumed:
@@ -154,7 +163,7 @@ public sealed class RepairWindow : HudWindow
         targets.Add(RepairLayout.PartialButtonRect(ox, oy));
         targets.Add(RepairLayout.CloseRect(ox, oy));
         RectangleF window = RepairLayout.Window(ox, oy);
-        StationSwitch.CollectFocus(targets, in window, StationScreens.Read(world, StationScreen.Repair));
-        RepairVenueTabs.CollectFocus(targets, ox, oy, world);
+        StationSwitch.CollectFocus(targets, in window, StationScreens.Read(_economy, StationScreen.Repair));
+        RepairVenueTabs.CollectFocus(targets, ox, oy, _economy);
     }
 }

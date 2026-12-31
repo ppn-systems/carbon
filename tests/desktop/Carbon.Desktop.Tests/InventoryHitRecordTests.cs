@@ -76,7 +76,7 @@ public sealed class InventoryHitRecordTests : BagRecordTestBase
                     .Append(tab.TryHitTestCreativeTrashButton(on, wide, high) ? 'D' : '-')
                     .Append(tab.TryHitTestCreativeCategoryTab(on, wide, high, out int category)
                     ? category.ToString(System.Globalization.CultureInfo.InvariantCulture) : "-")
-                    .Append(tab.TryHitTestCreativeCatalogItem(this.Stage.World, on, wide, high, out ushort item, out int most)
+                    .Append(tab.TryHitTestCreativeCatalogItem(on, wide, high, out ushort item, out int most)
                     ? $"{item}x{most}" : "-")
                     .Append(';');
             }

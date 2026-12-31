@@ -14,7 +14,7 @@ namespace Carbon.Desktop.Abstractions.World.Ports;
 /// <summary>
 /// Role-segregated gameplay command dispatch port for movement, combat, harvesting, crafting, and construction (ISP).
 /// </summary>
-public interface IGameplayController
+public interface IGameplayController : IPortalRequests
 {
     /// <summary>Advances client simulation, prediction reconciliation, chunk streaming, and interpolation for the frame.</summary>
     void Update(double dt, Vector2 moveDir, bool sprint, bool jump = false);
@@ -87,9 +87,4 @@ public interface IGameplayController
 
     /// <summary>Selects or cycles the nearest alive hostile monster within <paramref name="maxRange"/> world units.</summary>
     bool CycleNearestHostileTarget(float maxRange = 340f);
-
-    /// <summary>
-    /// Requests boarding a world portal or Skyhaven airship balloon dock (ADR-050).
-    /// </summary>
-    System.Threading.Tasks.Task RequestPortalInteractAsync(string targetWorldId, int portalTileX, int portalTileY);
 }
