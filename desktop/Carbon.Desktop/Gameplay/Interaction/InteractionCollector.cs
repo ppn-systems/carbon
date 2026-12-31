@@ -6,6 +6,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.World;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
@@ -22,8 +23,17 @@ namespace Carbon.Desktop.Gameplay.Interaction;
 /// </summary>
 /// <param name="terrain">The world around the hero.</param>
 /// <param name="travel">Shrines.</param>
-/// <param name="sight">What the key reads besides.</param>
-internal sealed class InteractionCollector(IWorldTerrainView terrain, ITravelSession travel, InteractionSight sight)
+/// <param name="inventory">What the hero carries: whether loot fits and what a plot can be done with.</param>
+/// <param name="construction">What may be built.</param>
+/// <param name="npcs">Who offers what.</param>
+/// <param name="quests">Whom a quest points at.</param>
+internal sealed class InteractionCollector(
+    IWorldTerrainView terrain,
+    ITravelSession travel,
+    IWorldInventoryView inventory,
+    IWorldConstructionView construction,
+    INpcCapabilityLookup npcs,
+    IQuestSession quests)
 {
     /// <summary>Most candidates looked at in one frame (entities and structures together).</summary>
     public const int MaxCandidates = 96;
@@ -49,7 +59,7 @@ internal sealed class InteractionCollector(IWorldTerrainView terrain, ITravelSes
             {
                 int x = ptx + dx;
                 int y = pty + dy;
-                if (!doorsOnly && ShrineInteraction.TryGetCandidate(_terrain, travel, sight.Construction, player, x, y, out InteractionCandidate shrine))
+                if (!doorsOnly && ShrineInteraction.TryGetCandidate(_terrain, travel, construction, player, x, y, out InteractionCandidate shrine))
                 {
                     output[count++] = shrine;
                 }
@@ -60,7 +70,7 @@ internal sealed class InteractionCollector(IWorldTerrainView terrain, ITravelSes
             }
         }
 
-        return doorsOnly ? count : count + FarmInteraction.Collect(_terrain, sight.Construction, sight.Inventory, output[count..]);
+        return doorsOnly ? count : count + FarmInteraction.Collect(_terrain, construction, inventory, output[count..]);
     }
 
     private int CollectEntities(Span<InteractionCandidate> output)
@@ -70,14 +80,14 @@ internal sealed class InteractionCollector(IWorldTerrainView terrain, ITravelSes
         HandRule hand = _terrain.ChunkWorld.Hand;
         IReadOnlyList<RemoteEntityView> remotes = _terrain.RemoteEntities;
         Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        sight.Inventory.CopyInventorySlots(bag);
+        inventory.CopyInventorySlots(bag);
         for (int i = 0; i < remotes.Count && count < output.Length; i++)
         {
             RemoteEntityView e = remotes[i];
             (InteractionKind kind, float radius) = this.Classify(in e);
             if (kind != InteractionKind.None && hand.ReachesPoint(player, e.Position, radius))
             {
-                if (kind == InteractionKind.PickUp && !LootRoom.Fits(bag, sight.Inventory.Items.Rules.GetMaxStackSize(e.ArchetypeId), in e))
+                if (kind == InteractionKind.PickUp && !LootRoom.Fits(bag, inventory.Items.Rules.GetMaxStackSize(e.ArchetypeId), in e))
                 {
                     kind = InteractionKind.PickUpFull;
                 }
@@ -141,7 +151,7 @@ internal sealed class InteractionCollector(IWorldTerrainView terrain, ITravelSes
             return (InteractionKind.None, 0f);
         }
 
-        InteractionKind kind = WindowOpener.KindOf(sight.Npcs.GetNpcCapabilities(e.ArchetypeId), sight.Quests.IsGoalNpc(e.ArchetypeId));
+        InteractionKind kind = WindowOpener.KindOf(npcs.GetNpcCapabilities(e.ArchetypeId), quests.IsGoalNpc(e.ArchetypeId));
         return (kind, InteractionReach.TalkPx);
     }
 }

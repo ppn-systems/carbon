@@ -108,8 +108,11 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _interaction = new InteractionController(
             _session,
             _session.Travel,
-            new InteractionSight(_session, _session, _session, _session.Quests),
-            new InteractionAsks(_session, _session.Building, _session.Smelting, _session.Storage, _session.Trading, _session.Mail, _session.Social));
+            _session,
+            _session,
+            _session,
+            _session.Quests,
+            new InteractionRequests(_session, _session.Building, _session.Smelting, _session.Storage, _session.Trading, _session.Mail, _session.Social));
         _camera = camera;
         _exit = new WorldExit(flow);
         _worldToScreen = world => _camera.WorldToScreen(in world);

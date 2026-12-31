@@ -12,8 +12,11 @@ internal static class Interactions
     public static InteractionController Controller(IWorldSession session) => new(
         session,
         session.Travel,
-        new InteractionSight(session, session, session, session.Quests),
-        new InteractionAsks(session, session.Building, session.Smelting, session.Storage, session.Trading, session.Mail, session.Social));
+        session,
+        session,
+        session,
+        session.Quests,
+        new InteractionRequests(session, session.Building, session.Smelting, session.Storage, session.Trading, session.Mail, session.Social));
 
     public static WindowOpener Opener(IWorldSession session, HudOverlayRenderer hud) =>
         new(session, session, session.Auction, session.Bounties, hud);
