@@ -7,7 +7,6 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
-using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World.Structures;

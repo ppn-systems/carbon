@@ -6,7 +6,6 @@ using Carbon.Desktop.Rendering.World.Terrain.Baking;
 using Carbon.Desktop.VectorArt;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
-using Carbon.Maps.Hydrology;
 
 namespace Carbon.Desktop.Rendering.World.Terrain.Shores.Edges;
 

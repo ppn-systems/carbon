@@ -3,9 +3,9 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
+using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Benchmarks;

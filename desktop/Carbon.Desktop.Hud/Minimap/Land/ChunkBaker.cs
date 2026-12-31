@@ -3,9 +3,9 @@
 using System;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
-using Carbon.Maps.Hydrology;
 using Carbon.Maps.Props;
 using Carbon.Maps.Streaming;
 

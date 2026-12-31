@@ -4,8 +4,8 @@ using System;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
-using Carbon.Maps.Hydrology;
 using Carbon.Maps.Streaming;
 
 namespace Carbon.Desktop.Rendering.World.Structures.Bakers;

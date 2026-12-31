@@ -18,8 +18,8 @@ public readonly record struct BiomeProperties(
         new(BiomeKind.DeepOcean, IsSolid: true, MoveSpeedMultiplier: 0.0f, ColorRgba: 0x1B3854FF),
 
         // ShallowWater: Painterly clear turquoise water (0x389BB8FF). The speed here is the waterline value;
-        // ChunkWorld2D slows wading further with depth (see Hydrology.WaterWading).
-        new(BiomeKind.ShallowWater, IsSolid: false, MoveSpeedMultiplier: Hydrology.WaterWading.ShoreSpeedMultiplier, ColorRgba: 0x389BB8FF),
+        // ChunkWorld2D slows wading further with depth (see WaterWading).
+        new(BiomeKind.ShallowWater, IsSolid: false, MoveSpeedMultiplier: WaterWading.ShoreSpeedMultiplier, ColorRgba: 0x389BB8FF),
 
         // BeachSand: Soft warm natural beach sand (0xDEC89AFF)
         new(BiomeKind.BeachSand, IsSolid: false, MoveSpeedMultiplier: 0.9f, ColorRgba: 0xDEC89AFF),
