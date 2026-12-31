@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Maps.Building;
-using Carbon.Maps.Navigation;
 using Carbon.Maps.Streaming.PropEditing;
 
 namespace Carbon.Maps.Streaming;

@@ -7,7 +7,6 @@ using Carbon.Maps.Building;
 using Carbon.Maps.Building.Construction;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Navigation;
 using Carbon.Maps.Streaming.PropEditing;
 
 namespace Carbon.Maps.Streaming;

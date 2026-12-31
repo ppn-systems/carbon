@@ -7,4 +7,3 @@ Caverns <> Landmarks
 Generators <> Landmarks
 Generators <> Worlds
 Landmarks <> Streaming
-Navigation <> Streaming
