@@ -85,7 +85,7 @@ public sealed class WindowFocusControlsTests : IDisposable
 
         this.ForgeControls().Should().BeEquivalentTo(always, "no scroll is carried, so the action button is off");
 
-        _world.Inventory[10] = new ItemSlot(_items.Rules.Enchantments.GetScrollItemId(ScrollGrade.Minor), 1);
+        _world.Inventory[10] = new ItemSlot(_items.Rules.Enchantments.Scrolls.GetScrollItemId(ScrollGrade.Minor), 1);
         this.ForgeControls().Should().BeEquivalentTo(always.Append(ForgeAnvilLayout.GetForgeButtonRect(ox, oy)));
         this.ForgeControls().Should().ContainInOrder([EnchantingLayout.ChoiceRect(ox, oy, 0), EnchantingLayout.LineRect(ox, oy, 0)], "the scrolls stand above the lines");
     }

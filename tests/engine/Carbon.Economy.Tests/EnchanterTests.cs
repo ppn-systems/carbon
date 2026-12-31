@@ -35,11 +35,11 @@ public sealed class EnchanterTests
 
     private static EnchantmentCatalog Catalog => Rules.Enchantments;
 
-    private static uint Minor => Catalog.GetScrollItemId(ScrollGrade.Minor);
+    private static uint Minor => Catalog.Scrolls.GetScrollItemId(ScrollGrade.Minor);
 
-    private static uint Greater => Catalog.GetScrollItemId(ScrollGrade.Greater);
+    private static uint Greater => Catalog.Scrolls.GetScrollItemId(ScrollGrade.Greater);
 
-    private static uint Ancient => Catalog.GetScrollItemId(ScrollGrade.Ancient);
+    private static uint Ancient => Catalog.Scrolls.GetScrollItemId(ScrollGrade.Ancient);
 
     [Fact]
     public void Enchant_AddsExactlyOneLinePerUse()
@@ -68,8 +68,8 @@ public sealed class EnchanterTests
     public void Enchant_RankDistributionMatchesScrollGrade(ScrollGrade grade)
     {
         const int Rolls = 40_000;
-        uint scroll = Catalog.GetScrollItemId(grade);
-        ReadOnlySpan<int> weights = Catalog.GetRankWeights(scroll);
+        uint scroll = Catalog.Scrolls.GetScrollItemId(grade);
+        ReadOnlySpan<int> weights = Catalog.Scrolls.GetRankWeights(scroll);
         Catalog.TryGet(1, out EnchantDefinition keenEdge).Should().BeTrue();
         keenEdge.MaxRank.Should().Be(5, "the test enchant must allow every rank");
 
@@ -170,7 +170,7 @@ public sealed class EnchanterTests
             goldPerHour.Should().BePositive($"some monsters drop gold in stages {minLevel}..{maxLevel}");
 
             // The cheapest scroll that reaches the tier, valued at its base price.
-            uint scroll = new[] { Minor, Greater, Ancient }.First(s => Catalog.ScrollReachesTier(s, tier));
+            uint scroll = new[] { Minor, Greater, Ancient }.First(s => Catalog.Scrolls.ScrollReachesTier(s, tier));
             long scrollGold = s_economy.Items.TryGet(scroll, out ItemCatalogEntry? entry) ? entry.BasePrice : 0L;
             int lines = Catalog.GetMaxLines(tier);
 
@@ -218,7 +218,7 @@ public sealed class EnchanterTests
     [Fact]
     public void Enchant_NeverExceedsCategoryBudgets()
     {
-        uint reroll = Catalog.RerollScrollId;
+        uint reroll = Catalog.Scrolls.RerollScrollId;
         foreach ((string item, uint scroll) in Kits())
         {
             for (ulong seed = 1; seed <= 300; seed++)
@@ -281,7 +281,7 @@ public sealed class EnchanterTests
             ("weak scroll", () => Kit("demon_cleaver", Minor, scrolls: 2), EnchantAction.Enchant, Minor, 0, EnchantError.ScrollTooWeak),
             ("no scroll", () => Kit("iron_sword", Minor, scrolls: 0), EnchantAction.Enchant, Minor, 0, EnchantError.MissingScroll),
             ("not gear", () => Kit("iron_ore", Minor, scrolls: 2), EnchantAction.Enchant, Minor, 0, EnchantError.NotEnchantable),
-            ("no line", () => Kit("iron_sword", Catalog.CleansingScrollId, scrolls: 2), EnchantAction.Cleanse, Catalog.CleansingScrollId, 2, EnchantError.NoSuchLine),
+            ("no line", () => Kit("iron_sword", Catalog.Scrolls.CleansingScrollId, scrolls: 2), EnchantAction.Cleanse, Catalog.Scrolls.CleansingScrollId, 2, EnchantError.NoSuchLine),
             ("cap", Capped, EnchantAction.Enchant, Minor, 0, EnchantError.LineCapReached),
         ];
 

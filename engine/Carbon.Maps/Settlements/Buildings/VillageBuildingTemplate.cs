@@ -34,28 +34,19 @@ public sealed class VillageBuildingTemplate
     /// <summary>Cell left as natural ground.</summary>
     public const char EmptyCell = ' ';
 
-    private readonly char[] _cells;
+    private readonly VillageFootprint _footprint;
 
     internal VillageBuildingTemplate(
         string id,
         VillageBuildingRole role,
-        int width,
-        int height,
-        char[] cells,
+        VillageFootprint footprint,
         IReadOnlyList<VillageFurniture> furniture,
         (int X, int Y)? npcSpot,
         int roomCount)
     {
-        if (cells.Length != width * height)
-        {
-            throw new ArgumentException("The cell grid does not match the size.", nameof(cells));
-        }
-
         this.Id = id;
         this.Role = role;
-        this.Width = width;
-        this.Height = height;
-        _cells = cells;
+        _footprint = footprint;
         this.Furniture = furniture;
         this.NpcSpot = npcSpot;
         this.RoomCount = roomCount;
@@ -68,10 +59,10 @@ public sealed class VillageBuildingTemplate
     public VillageBuildingRole Role { get; }
 
     /// <summary>Gets the authored width in tiles.</summary>
-    public int Width { get; }
+    public int Width => _footprint.Width;
 
     /// <summary>Gets the authored height in tiles.</summary>
-    public int Height { get; }
+    public int Height => _footprint.Height;
 
     /// <summary>Gets the furniture in authored coordinates.</summary>
     public IReadOnlyList<VillageFurniture> Furniture { get; }
@@ -86,8 +77,7 @@ public sealed class VillageBuildingTemplate
     /// <param name="x">Cell X.</param>
     /// <param name="y">Cell Y.</param>
     /// <returns>The cell character, or <see cref="EmptyCell"/> outside the grid.</returns>
-    public char CellAt(int x, int y) =>
-        (uint)x < (uint)this.Width && (uint)y < (uint)this.Height ? _cells[(y * this.Width) + x] : EmptyCell;
+    public char CellAt(int x, int y) => _footprint.CellAt(x, y);
 
     /// <summary>Gets whether another template has exactly the same footprint (size and every cell).</summary>
     /// <param name="other">The other template.</param>
@@ -95,27 +85,15 @@ public sealed class VillageBuildingTemplate
     public bool HasSameFootprint(VillageBuildingTemplate other)
     {
         ArgumentNullException.ThrowIfNull(other);
-        return this.Width == other.Width && this.Height == other.Height && _cells.AsSpan().SequenceEqual(other._cells);
+        return _footprint.IsSameAs(other._footprint);
     }
 
     /// <summary>Gets the rotated size for <paramref name="turns"/> clockwise quarter turns.</summary>
-    public (int Width, int Height) RotatedSize(int turns) =>
-        (turns & 1) == 0 ? (this.Width, this.Height) : (this.Height, this.Width);
+    public (int Width, int Height) RotatedSize(int turns) => _footprint.RotatedSize(turns);
 
     /// <summary>
     /// Maps an authored cell to the cell of the template rotated by <paramref name="turns"/> clockwise quarter turns.
     /// One turn moves the south-facing entrance to the west side, two to the north, three to the east.
     /// </summary>
-    public (int X, int Y) Rotate(int x, int y, int turns)
-    {
-        int w = this.Width;
-        int h = this.Height;
-        return (turns & 3) switch
-        {
-            0 => (x, y),
-            1 => (h - 1 - y, x),
-            2 => (w - 1 - x, h - 1 - y),
-            _ => (y, w - 1 - x),
-        };
-    }
+    public (int X, int Y) Rotate(int x, int y, int turns) => _footprint.Rotate(x, y, turns);
 }

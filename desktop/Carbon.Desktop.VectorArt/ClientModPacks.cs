@@ -24,7 +24,7 @@ public static class ClientModPacks
         ArgumentNullException.ThrowIfNull(pack);
         try
         {
-            if (pack.LocalizationDirectory is { Length: > 0 } localization)
+            if (pack.Assets.Localization is { Length: > 0 } localization)
             {
                 string[] tables = Directory.GetFiles(localization, "*.ini");
                 for (int i = 0; i < tables.Length; i++)
@@ -33,7 +33,7 @@ public static class ClientModPacks
                 }
             }
 
-            if (pack.ArtDirectory is { Length: > 0 } art)
+            if (pack.Assets.Art is { Length: > 0 } art)
             {
                 VectorArtCatalogLoader.ApplyOverlayDirectory(new VectorArtLibrary(), art);
             }

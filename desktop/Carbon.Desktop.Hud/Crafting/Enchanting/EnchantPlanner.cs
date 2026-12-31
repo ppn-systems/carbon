@@ -30,11 +30,11 @@ internal static class EnchantPlanner
         ArgumentNullException.ThrowIfNull(catalog);
         return choice switch
         {
-            0 => catalog.GetScrollItemId(ScrollGrade.Minor),
-            1 => catalog.GetScrollItemId(ScrollGrade.Greater),
-            2 => catalog.GetScrollItemId(ScrollGrade.Ancient),
-            3 => catalog.CleansingScrollId,
-            4 => catalog.RerollScrollId,
+            0 => catalog.Scrolls.GetScrollItemId(ScrollGrade.Minor),
+            1 => catalog.Scrolls.GetScrollItemId(ScrollGrade.Greater),
+            2 => catalog.Scrolls.GetScrollItemId(ScrollGrade.Ancient),
+            3 => catalog.Scrolls.CleansingScrollId,
+            4 => catalog.Scrolls.RerollScrollId,
             _ => 0U,
         };
     }
@@ -96,7 +96,7 @@ internal static class EnchantPlanner
                 : null;
         }
 
-        return !catalog.ScrollReachesTier(scroll, tier) ? "enchanting.scroll.too_weak"
+        return !catalog.Scrolls.ScrollReachesTier(scroll, tier) ? "enchanting.scroll.too_weak"
             : lines.Count >= catalog.GetMaxLines(tier) ? "enchanting.cap_reached"
             : EnchantPool.PoolWeight(catalog, item, tier, in lines) <= 0 ? "enchanting.pool_empty"
             : economy.LocalPlayerGold < price ? "forge.not_enough_gold"

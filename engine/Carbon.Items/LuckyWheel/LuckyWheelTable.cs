@@ -28,13 +28,12 @@ public sealed class LuckyWheelTable
     public const int MaxMultiSpinCount = 20;
 
     private readonly LuckyWheelWedge[] _wedges;
+    private readonly LuckyWheelSpinPrices _prices;
 
     private LuckyWheelTable(
         uint ticketItemId,
         string ticketItemCode,
-        int singleSpinCost,
-        int multiSpinCount,
-        int multiSpinCost,
+        LuckyWheelSpinPrices prices,
         LuckyWheelWedge[] wedges,
         int maxGoldPerSpin,
         int maxDiamondsPerSpin)
@@ -42,9 +41,7 @@ public sealed class LuckyWheelTable
         _wedges = wedges;
         this.TicketItemId = ticketItemId;
         this.TicketItemCode = ticketItemCode;
-        this.SingleSpinCost = singleSpinCost;
-        this.MultiSpinCount = multiSpinCount;
-        this.MultiSpinCost = multiSpinCost;
+        _prices = prices;
         this.MaxGoldPerSpin = maxGoldPerSpin;
         this.MaxDiamondsPerSpin = maxDiamondsPerSpin;
     }
@@ -56,13 +53,13 @@ public sealed class LuckyWheelTable
     public string TicketItemCode { get; }
 
     /// <summary>Gets the ticket cost of a single spin.</summary>
-    public int SingleSpinCost { get; }
+    public int SingleSpinCost => _prices.Single;
 
     /// <summary>Gets the number of rolls performed by a multi-spin batch.</summary>
-    public int MultiSpinCount { get; }
+    public int MultiSpinCount => _prices.MultiCount;
 
     /// <summary>Gets the ticket cost of a multi-spin batch.</summary>
-    public int MultiSpinCost { get; }
+    public int MultiSpinCost => _prices.Multi;
 
     /// <summary>Gets the highest Gold amount any single wedge can grant (used for pre-roll wallet headroom checks).</summary>
     public int MaxGoldPerSpin { get; }
@@ -81,15 +78,7 @@ public sealed class LuckyWheelTable
     }
 
     /// <summary>Resolves the ticket cost for <paramref name="spinCount"/> (<c>1</c> or <see cref="MultiSpinCount"/>), or <c>-1</c> if unsupported.</summary>
-    public int GetTicketCost(int spinCount)
-    {
-        if (spinCount == 1)
-        {
-            return this.SingleSpinCost;
-        }
-
-        return spinCount == this.MultiSpinCount ? this.MultiSpinCost : -1;
-    }
+    public int GetTicketCost(int spinCount) => _prices.CostOf(spinCount);
 
     /// <summary>
     /// Checks a spin against the bag and takes its tickets out of <paramref name="bag"/> (none in Creative Mode). A spin
@@ -140,12 +129,7 @@ public sealed class LuckyWheelTable
             throw new InvalidDataException($"lucky_wheel.json ticketItem '{document.TicketItem}' must exist in items.json.");
         }
 
-        if (document.SingleSpinCost < 1 ||
-            document.MultiSpinCount is < 2 or > MaxMultiSpinCount ||
-            document.MultiSpinCost < 1)
-        {
-            throw new InvalidDataException("lucky_wheel.json requires singleSpinCost >= 1, 2 <= multiSpinCount <= 20, and multiSpinCost >= 1.");
-        }
+        LuckyWheelSpinPrices prices = LuckyWheelSpinPrices.From(document);
 
         IReadOnlyList<LuckyWheelWedgeDefinition> defs = document.Wedges ?? [];
         if (defs.Count is < MinWedges or > MaxWedges)
@@ -234,9 +218,7 @@ public sealed class LuckyWheelTable
         return new LuckyWheelTable(
             ticket.Id,
             ticket.Code,
-            document.SingleSpinCost,
-            document.MultiSpinCount,
-            document.MultiSpinCost,
+            prices,
             wedges,
             maxGold,
             maxDiamonds);

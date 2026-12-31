@@ -158,7 +158,7 @@ public static class EnchantmentCompiler
         }
 
         EnchantCost prices = new(baseGold, cost.GrowthPercent, cost.MaxGrowthMultiplier, cost.ServiceGoldPercent);
-        return new EnchantmentCatalog(limits, all, scrolls, cleansing, reroll, rerollWeights, prices, families);
+        return new EnchantmentCatalog(limits, all, new EnchantScrolls(scrolls, cleansing, reroll, rerollWeights), prices, families);
     }
 
     private static EnchantDefinition CompileEnchant(EnchantEntryDefinition entry, Dictionary<string, string[]> families)
@@ -229,14 +229,9 @@ public static class EnchantmentCompiler
             (byte)entry.NumericId,
             entry.Id,
             entry.Category,
-            targets,
-            slots,
-            entry.RangedOnly,
-            entry.Effect,
-            values,
-            entry.BudgetScale,
+            new EnchantFit(targets, slots, entry.RangedOnly, entry.MinItemTier),
+            new EnchantPower(entry.Effect, values, entry.BudgetScale),
             entry.Weight,
-            entry.MinItemTier,
             new byte[(entry.IncompatibleWith ?? []).Count]);
     }
 

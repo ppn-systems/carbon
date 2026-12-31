@@ -103,7 +103,7 @@ internal static class InnLayouts
         Add(StructureKind.Chair, 3, 11, turned: StructureRotation.East);
 
         return new VillageBuildingTemplate(
-            $"inn_{variant}", VillageBuildingRole.House, Width, s_rows.Length, cells, furniture,
+            $"inn_{variant}", VillageBuildingRole.House, new VillageFootprint(Width, s_rows.Length, cells), furniture,
             (mirrored ? Width - 1 - KeeperX : KeeperX, KeeperY), roomCount: 1);
     }
 }

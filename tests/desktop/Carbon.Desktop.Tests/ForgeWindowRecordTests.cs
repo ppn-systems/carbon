@@ -100,8 +100,8 @@ public sealed class ForgeWindowRecordTests : IDisposable
     {
         ItemEnchantments two = new(0x0102_0101UL, 2);
         _world.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1, Enchantments: two);
-        _world.Inventory[10] = new ItemSlot(_items.Rules.Enchantments.GetScrollItemId(ScrollGrade.Minor), 1);
-        _world.Inventory[11] = new ItemSlot(_items.Rules.Enchantments.CleansingScrollId, 1);
+        _world.Inventory[10] = new ItemSlot(_items.Rules.Enchantments.Scrolls.GetScrollItemId(ScrollGrade.Minor), 1);
+        _world.Inventory[11] = new ItemSlot(_items.Rules.Enchantments.Scrolls.CleansingScrollId, 1);
 
         this.Press(Tab(1), "enchant tab");
         this.Press(ActionButton, "action");

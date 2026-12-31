@@ -6,6 +6,7 @@ using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
 using Carbon.Items.Enchanting;
 using Carbon.Items.Enhancement;
+using Carbon.Maps.Props.Growth;
 
 namespace Carbon.Items.Catalog.Tools;
 
@@ -112,41 +113,40 @@ public static class ToolUsagePolicy
 
     /// <summary>
     /// Evaluates a strike that digs up a tree stump (ADR-040 D1): a pickaxe digs at its full mineral damage, an axe at
-    /// <paramref name="axeEfficiency"/> of its wood damage, and bare hands (or anything else) at
-    /// <paramref name="bareHandDamage"/>, slowly but never blocked. A stump needs no tool tier. Tools wear as usual and a
+    /// the axe's share of its wood damage, and bare hands (or anything else) at
+    /// the bare-hand damage, slowly but never blocked. A stump needs no tool tier. Tools wear as usual and a
     /// blade dulls, as on wood.
     /// </summary>
     /// <param name="rules">Item tables.</param>
     /// <param name="slot">The held item (empty: bare hands).</param>
-    /// <param name="bareHandDamage">Damage of a strike without a digging tool (<c>props.json</c> <c>trees.dig</c>).</param>
-    /// <param name="axeEfficiency">Share of an axe's wood damage dealt to a stump.</param>
+    /// <param name="digging">How hard a stump is to dig up.</param>
     /// <returns>The evaluation.</returns>
-    public static PropStrikeEvaluation EvaluateStumpDig(ItemRules rules, in ItemSlot slot, float bareHandDamage, float axeEfficiency)
+    public static PropStrikeEvaluation EvaluateStumpDig(ItemRules rules, in ItemSlot slot, in StumpDigging digging)
     {
         ArgumentNullException.ThrowIfNull(rules);
         if (slot.IsEmpty || !rules.Items.TryGet(slot.ItemId, out ItemArchetype? def))
         {
-            return new PropStrikeEvaluation(bareHandDamage, 0, 0f, ToolStrikeOutcome.Optimal);
+            return new PropStrikeEvaluation(digging.BareHandDamage, 0, 0f, ToolStrikeOutcome.Optimal);
         }
 
         float upgradeMult = ItemEnhancementRules.GetStatMultiplier(rules, ItemEnhancementPolicy.GetUpgradeLevel(in slot));
         float wear = def.MaxDurability > 0f ? 1.0f : 0f;
         if (def.Category == ItemCategory.Weapon)
         {
-            return new PropStrikeEvaluation(bareHandDamage, 0, 4.5f, ToolStrikeOutcome.SwordMisuseOnWood);
+            return new PropStrikeEvaluation(digging.BareHandDamage, 0, 4.5f, ToolStrikeOutcome.SwordMisuseOnWood);
         }
 
         if ((def.Capabilities & ToolCapabilities.MineMineral) != 0)
         {
-            return new PropStrikeEvaluation(MathF.Max(bareHandDamage, rules.GetMineralHarvestDamage(slot.ItemId) * upgradeMult * GetHarvestEnchantMultiplier(rules, in slot, ToolTargetKind.Mineral)), def.HarvestTier, wear, ToolStrikeOutcome.Optimal);
+            return new PropStrikeEvaluation(MathF.Max(digging.BareHandDamage, rules.GetMineralHarvestDamage(slot.ItemId) * upgradeMult * GetHarvestEnchantMultiplier(rules, in slot, ToolTargetKind.Mineral)), def.HarvestTier, wear, ToolStrikeOutcome.Optimal);
         }
 
         if ((def.Capabilities & ToolCapabilities.ChopFlora) != 0)
         {
-            return new PropStrikeEvaluation(MathF.Max(bareHandDamage, rules.GetFloraHarvestDamage(slot.ItemId) * axeEfficiency * upgradeMult * GetHarvestEnchantMultiplier(rules, in slot, ToolTargetKind.Flora)), def.HarvestTier, wear, ToolStrikeOutcome.Optimal);
+            return new PropStrikeEvaluation(MathF.Max(digging.BareHandDamage, rules.GetFloraHarvestDamage(slot.ItemId) * digging.AxeEfficiency * upgradeMult * GetHarvestEnchantMultiplier(rules, in slot, ToolTargetKind.Flora)), def.HarvestTier, wear, ToolStrikeOutcome.Optimal);
         }
 
-        return new PropStrikeEvaluation(bareHandDamage, 0, wear, ToolStrikeOutcome.Optimal);
+        return new PropStrikeEvaluation(digging.BareHandDamage, 0, wear, ToolStrikeOutcome.Optimal);
     }
 
     /// <summary>
