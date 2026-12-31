@@ -5,7 +5,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.Session;
 
 namespace Carbon.Desktop.Menu.Joining;
 
@@ -15,16 +14,18 @@ namespace Carbon.Desktop.Menu.Joining;
 /// </summary>
 internal sealed class JoinRunner : IDisposable
 {
-    private readonly MenuFlow _flow;
+    private readonly PlayEntrance _entrance;
+    private readonly PlayerFiles _files;
     private readonly JoinState _state;
     private readonly CancellationTokenSource _cts = new();
     private JoinRequest? _asked;
     private Task? _running;
     private Task? _revoke;
 
-    public JoinRunner(MenuFlow flow, JoinState state)
+    public JoinRunner(PlayEntrance entrance, PlayerFiles files, JoinState state)
     {
-        _flow = flow ?? throw new ArgumentNullException(nameof(flow));
+        _entrance = entrance ?? throw new ArgumentNullException(nameof(entrance));
+        _files = files ?? throw new ArgumentNullException(nameof(files));
         _state = state ?? throw new ArgumentNullException(nameof(state));
     }
 
@@ -61,25 +62,25 @@ internal sealed class JoinRunner : IDisposable
             switch (request)
             {
                 case JoinRequest.SaveHeroName save:
-                    HeroStore heroes = _flow.Files.Heroes;
+                    HeroStore heroes = _files.Heroes;
                     heroes.Profile.Name = save.Name;
                     _ = heroes.Save(heroes.Profile); // a name that is not written is used all the same, and said nowhere
                     request = _state.NameSaved(save.Name);
                     break;
                 case JoinRequest.ClearRemembered clear:
-                    _ = _flow.SignIns.TryClearRemembered(clear.Account);
-                    request = _state.Answers.RememberedCleared(_flow.Notice.Take());
+                    _ = _entrance.SignIns.TryClearRemembered(clear.Account);
+                    request = _state.Answers.RememberedCleared(_entrance.Notice.Take());
                     break;
                 case JoinRequest.Forget forget:
-                    _revoke = _flow.SignIns.ForgetAsync(forget.Account);
-                    request = _state.Answers.Forgot(_flow.Notice.Take());
+                    _revoke = _entrance.SignIns.ForgetAsync(forget.Account);
+                    request = _state.Answers.Forgot(_entrance.Notice.Take());
                     break;
                 case JoinRequest.ForgetSignIn forget:
-                    _revoke = _flow.SignIns.ForgetSignInAsync(forget.Server);
+                    _revoke = _entrance.SignIns.ForgetSignInAsync(forget.Server);
                     request = _state.Answers.SignInForgotten();
                     break;
                 case JoinRequest.SignOut:
-                    _ = _flow.Session.LogoutAsync();
+                    _ = _entrance.Gateway.LogoutAsync();
                     return JoinExit.Stay;
                 case JoinRequest.ServerList list:
                     return this.Leave(list);
@@ -102,7 +103,7 @@ internal sealed class JoinRunner : IDisposable
         _cts.Cancel();
         if (list.EndsSignIn)
         {
-            _flow.EndSignIn(list.AfterRunning ? this.PendingTask : Task.CompletedTask);
+            _entrance.EndSignIn(list.AfterRunning ? this.PendingTask : Task.CompletedTask);
         }
 
         return JoinExit.ServerList;
@@ -111,16 +112,16 @@ internal sealed class JoinRunner : IDisposable
     private void Start(JoinRequest request)
     {
         CancellationToken ct = _cts.Token;
-        IWorldSession session = _flow.Session;
+        IAuthenticationGateway session = _entrance.Gateway;
         Task? task = request switch
         {
-            JoinRequest.AwaitSignOut => _flow.Leaving,
+            JoinRequest.AwaitSignOut => _entrance.Leaving,
             JoinRequest.Probe probe => session.CheckProfileStatusAsync(probe.Server.Host, probe.Server.Port, probe.Name, ct),
             JoinRequest.TokenSignIn token => session.LoginWithTokenAsync(token.Host, token.Port, token.Token, ct),
             JoinRequest.PasswordSignIn { Registers: true } it => session.RegisterAsync(it.Server.Host, it.Server.Port, it.Name, it.Password, ct),
             JoinRequest.PasswordSignIn it => session.LoginAsync(it.Server.Host, it.Server.Port, it.Name, it.Password, ct),
-            JoinRequest.Remember remember => _flow.SignIns.RememberAsync(remember.Name, remember.Server),
-            JoinRequest.EnterWorld enter => _flow.Hero.EnterAsync(enter.Name, ct),
+            JoinRequest.Remember remember => _entrance.SignIns.RememberAsync(remember.Name, remember.Server),
+            JoinRequest.EnterWorld enter => _entrance.Hero.EnterAsync(enter.Name, ct),
             _ => null,
         };
 

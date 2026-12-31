@@ -56,9 +56,9 @@ internal sealed class BootSplashScene : GameScene
         base.Load(context);
         _geometry = new GeometryBatch(context.Device);
         IGraphicsDevice device = context.Device;
-        _flow.Ui.EnsureFonts(() => new ScaledFontCache(scale => GameFontLoader.LoadFontSet(device, locale: null, scale)));
-        _flow.Ui.ReloadChoice();
-        _flow.Ui.Resize(context.WindowWidth, context.WindowHeight);
+        _flow.Stage.Ui.EnsureFonts(() => new ScaledFontCache(scale => GameFontLoader.LoadFontSet(device, locale: null, scale)));
+        _flow.Stage.Ui.ReloadChoice();
+        _flow.Stage.Ui.Resize(context.WindowWidth, context.WindowHeight);
     }
 
     /// <inheritdoc/>
@@ -71,7 +71,7 @@ internal sealed class BootSplashScene : GameScene
             return;
         }
 
-        if (_flow.Options.Server.AutoLogin || _flow.Capture?.SkipSplash == true)
+        if (_flow.Options.Server.AutoLogin || _flow.Stage.Capture?.SkipSplash == true)
         {
             this.Finish(context);
             return;
@@ -98,7 +98,7 @@ internal sealed class BootSplashScene : GameScene
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(spriteBatch);
-        if (_geometry is null || _flow.Ui.Fonts is null)
+        if (_geometry is null || _flow.Stage.Ui.Fonts is null)
         {
             return;
         }
@@ -110,8 +110,8 @@ internal sealed class BootSplashScene : GameScene
             return;
         }
 
-        _flow.Ui.Resize(width, height);
-        BitmapFont? font = _flow.Ui.Font;
+        _flow.Stage.Ui.Resize(width, height);
+        BitmapFont? font = _flow.Stage.Ui.Font;
         if (font is null)
         {
             return;
@@ -127,9 +127,9 @@ internal sealed class BootSplashScene : GameScene
         context.Device.SetClearColor(new Vector4(s_splashBg.R / 255f, s_splashBg.G / 255f, s_splashBg.B / 255f, 1f));
         context.Device.Clear(ClearBufferMask.ColorBufferBit);
 
-        int cw = _flow.Ui.CanvasWidth;
-        int ch = _flow.Ui.CanvasHeight;
-        Matrix4x4 proj = ScreenProjection.TopLeft(width / _flow.Ui.Scale, height / _flow.Ui.Scale);
+        int cw = _flow.Stage.Ui.CanvasWidth;
+        int ch = _flow.Stage.Ui.CanvasHeight;
+        Matrix4x4 proj = ScreenProjection.TopLeft(width / _flow.Stage.Ui.Scale, height / _flow.Stage.Ui.Scale);
 
         const float barW = 460f;
         const float barH = 14f;
@@ -149,7 +149,7 @@ internal sealed class BootSplashScene : GameScene
 
         spriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: proj);
         ColorRgba black = UiPalette.TextOutline;
-        BitmapFont displayFont = _flow.Ui.FontSet?.Wordmark ?? font;
+        BitmapFont displayFont = _flow.Stage.Ui.FontSet?.Wordmark ?? font;
         string title = GameText.Get("login.title");
         TextMeasureOutcome titleMeasure = displayFont.MeasureString(title, TextLayoutOptions.Default, TitleWordmark.NameScale);
         float titleTop = MathF.Floor((ch * 0.36f) - (titleMeasure.Height * 0.5f));
@@ -182,7 +182,7 @@ internal sealed class BootSplashScene : GameScene
         try
         {
             next = this.CreateNext();
-            context.Scenes.ChangeScene(next, transitionDuration: _flow.Options.Server.AutoLogin || _flow.Capture?.SkipSplash == true ? 0f : 0.18f);
+            context.Scenes.ChangeScene(next, transitionDuration: _flow.Options.Server.AutoLogin || _flow.Stage.Capture?.SkipSplash == true ? 0f : 0.18f);
             next = null;
         }
         finally
@@ -194,7 +194,7 @@ internal sealed class BootSplashScene : GameScene
     // Automatic sign-in, captures and a forced language already decided how the game starts, so none of them is asked.
     private GameScene CreateNext()
     {
-        if (!_flow.Options.Server.AutoLogin && _flow.Capture is null && _flow.Options.View.Language is null)
+        if (!_flow.Options.Server.AutoLogin && _flow.Stage.Capture is null && _flow.Options.View.Language is null)
         {
             if (_flow.Files.Settings.Settings.General.Language.Length == 0)
             {

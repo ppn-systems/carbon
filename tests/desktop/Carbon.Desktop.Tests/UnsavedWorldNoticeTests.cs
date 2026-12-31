@@ -53,9 +53,9 @@ public sealed class UnsavedWorldNoticeTests
             LocalWorld = localWorld,
         }.Build();
 
-        await flow.ReturnToTitleAsync().ConfigureAwait(true);
+        await flow.Entrance.ReturnToTitleAsync().ConfigureAwait(true);
 
-        flow.TakeUnsavedWorld().Should().Be(stop);
-        flow.TakeUnsavedWorld().Should().BeNull();
+        flow.Worlds.TakeUnsavedWorld().Should().Be(stop);
+        flow.Worlds.TakeUnsavedWorld().Should().BeNull();
     }
 }

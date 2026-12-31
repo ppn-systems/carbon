@@ -99,7 +99,7 @@ public sealed class MenuDrawTests : IDisposable
     public void ServerBrowser_DrawsTheListTheFormsAndTheDeleteQuestion(int servers)
     {
         using MenuFlow flow = this.Flow(servers);
-        flow.Target.SelectedServer = flow.Servers.Servers[^1];
+        flow.Entrance.Target.SelectedServer = flow.Servers.Directory.Servers[^1];
         using ServerSelectScene scene = new(flow);
         this.Show(scene);
 
@@ -112,7 +112,7 @@ public sealed class MenuDrawTests : IDisposable
         this.Frame(scene);
         scene.EnterAddMode();
         this.Frame(scene);
-        scene.EnterEditMode(flow.Target.SelectedServer);
+        scene.EnterEditMode(flow.Entrance.Target.SelectedServer);
         this.Frame(scene);
         scene.EnterDirectConnectMode();
         this.Frame(scene);

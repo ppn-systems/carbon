@@ -29,7 +29,7 @@ public sealed partial class WorldGameplaySceneInputTests
     {
         if (singleplayer)
         {
-            _flow.Target.PlayLocally(new LocalWorldEntry("w", "World", 1UL, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "w", "w"));
+            _flow.Entrance.Target.PlayLocally(new LocalWorldEntry("w", "World", 1UL, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "w", "w"));
         }
 
         TaskCompletionSource saved = new();

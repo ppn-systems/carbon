@@ -340,7 +340,7 @@ public sealed partial class MenuScreensRecordTests : IDisposable
         TaskCompletionSource signingOut = new(TaskCreationOptions.RunContinuationsAsynchronously);
         if (name == "cancel leaving")
         {
-            stage.Flow.EndSignIn(signingOut.Task);
+            stage.Flow.Entrance.EndSignIn(signingOut.Task);
         }
 
         MenuScene scene = stage.Load();

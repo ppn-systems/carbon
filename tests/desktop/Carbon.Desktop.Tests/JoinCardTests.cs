@@ -527,7 +527,7 @@ public sealed partial class JoinCardTests : JoinTestsStage
                 this.Probe("kestrel", ProfileAvailability.Registered);
                 if (step.EndsWith("notice", StringComparison.Ordinal))
                 {
-                    this.Flow.Notice.Tell("file.notice");
+                    this.Flow.Entrance.Notice.Tell("file.notice");
                 }
 
                 scene = this.Enter();
@@ -537,7 +537,7 @@ public sealed partial class JoinCardTests : JoinTestsStage
                 this.Probe("kestrel", ProfileAvailability.Available);
                 if (step.EndsWith("notice", StringComparison.Ordinal))
                 {
-                    this.Flow.Notice.Tell("file.notice");
+                    this.Flow.Entrance.Notice.Tell("file.notice");
                 }
 
                 scene = this.Enter();

@@ -18,7 +18,8 @@ namespace Carbon.Desktop.Gameplay;
 internal sealed class PauseMenu(
     IWorldSession session,
     HudOverlayRenderer hud,
-    MenuFlow flow,
+    PlayEntrance entrance,
+    LocalWorlds worlds,
     LocalWorldSettings world,
     Action<int> applyZoomPreset,
     Action<Task> startPendingLogout)
@@ -66,10 +67,10 @@ internal sealed class PauseMenu(
                 hud.State.Windows.Close(hud.SettingsWindow);
                 break;
             case SettingsModalAction.ReturnToTitle:
-                startPendingLogout(flow.ReturnToTitleAsync());
+                startPendingLogout(entrance.ReturnToTitleAsync());
                 break;
             case SettingsModalAction.SignOut:
-                startPendingLogout(flow.SignIns.SignOutAsync(flow.ReturnToTitleAsync));
+                startPendingLogout(entrance.SignIns.SignOutAsync(entrance.ReturnToTitleAsync));
                 break;
             case SettingsModalAction.ZoomChanged:
                 applyZoomPreset(hud.Settings.Display.CameraZoomPreset);
@@ -87,13 +88,13 @@ internal sealed class PauseMenu(
                 world.ToggleCheats();
                 break;
             case SettingsModalAction.OpenLan:
-                this.Asked(flow.LocalWorld.TrySetLanOpen(true));
+                this.Asked(worlds.Host.TrySetLanOpen(true));
                 break;
             case SettingsModalAction.CloseLan:
-                this.Asked(flow.LocalWorld.TrySetLanOpen(false));
+                this.Asked(worlds.Host.TrySetLanOpen(false));
                 break;
             case SettingsModalAction.SendOutGuest:
-                this.Asked(flow.LocalWorld.TrySendOut(hud.SettingsWindow.Widget.Lan.Chosen));
+                this.Asked(worlds.Host.TrySendOut(hud.SettingsWindow.Widget.Lan.Chosen));
                 break;
             case SettingsModalAction.None:
             case SettingsModalAction.SettingChanged:

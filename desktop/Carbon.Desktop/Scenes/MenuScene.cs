@@ -39,11 +39,11 @@ internal abstract class MenuScene : GameScene
         : base(name)
     {
         this.Flow = flow ?? throw new ArgumentNullException(nameof(flow));
-        _capture = flow.Capture?.CreateMenuCapture(captureName);
+        _capture = flow.Stage.Capture?.CreateMenuCapture(captureName);
         _transition = new MenuTransition(flow.Options.View.MenuMotion);
         this.Typing = new MenuTypedInput(this.OnCharacter, this.OnEditingKey, this.OnBackspace);
-        this.Screen = new MenuScreenScale(flow.Ui);
-        _scenery = new MenuScenery(flow.Backdrop, flow.RefreshBackdrop, flow.PlayMenuMusic);
+        this.Screen = new MenuScreenScale(flow.Stage.Ui);
+        _scenery = new MenuScenery(flow.Backdrop, flow.RefreshBackdrop, flow.Stage.PlayMenuMusic);
     }
 
     protected MenuFlow Flow { get; }
@@ -101,8 +101,8 @@ internal abstract class MenuScene : GameScene
         DisplaySettings display = this.Flow.Files.Settings.Settings.Display;
         this.ReducedMotion = display.ReduceMotion;
         _transition.ReduceMotion = display.ReduceMotion;
-        this.Skin?.Requests.SoftShadows = this.Flow.QualityInUse != GraphicsQuality.Low;
-        if (this.Flow.Notice.Take() is { } notice)
+        this.Skin?.Requests.SoftShadows = this.Flow.Stage.QualityInUse != GraphicsQuality.Low;
+        if (this.Flow.Entrance.Notice.Take() is { } notice)
         {
             this.Status.Set(notice, isError: true);
         }
@@ -115,7 +115,7 @@ internal abstract class MenuScene : GameScene
     {
         foreach (MenuButton? button in buttons)
         {
-            button?.Sounds = this.Flow.Audio;
+            button?.Sounds = this.Flow.Stage.Audio;
         }
     }
 
@@ -132,7 +132,7 @@ internal abstract class MenuScene : GameScene
     {
         ArgumentNullException.ThrowIfNull(context);
         base.Update(context, dt);
-        _ = this.Flow.Mods.PollModAssetRefresh();
+        _ = this.Flow.Stage.Mods.PollModAssetRefresh();
         this.Elapsed += (float)dt;
         _transition.Advance((float)dt);
         _scenery.Advance(context, (float)dt);
@@ -208,7 +208,7 @@ internal abstract class MenuScene : GameScene
 
         if (header is not null)
         {
-            MenuShapePainter.DrawHeading(spriteBatch, font, this.Flow.Ui.FontSet?.Heading ?? font, header, in shape, in card, canvasWidth);
+            MenuShapePainter.DrawHeading(spriteBatch, font, this.Flow.Stage.Ui.FontSet?.Heading ?? font, header, in shape, in card, canvasWidth);
         }
 
         this.DrawTexts(spriteBatch, font);
@@ -223,9 +223,9 @@ internal abstract class MenuScene : GameScene
         }
 
         base.Render(context, spriteBatch, dt);
-        if (this.Flow.Overlay is { } overlay && this.Flow.Ui.FontSet is { } fonts)
+        if (this.Flow.Stage.Overlay is { } overlay && this.Flow.Stage.Ui.FontSet is { } fonts)
         {
-            DebugOverlayFrame frame = new(dt, 8f, canvasHeight - 40f, InWorld: false, this.Flow.QualityInUse);
+            DebugOverlayFrame frame = new(dt, 8f, canvasHeight - 40f, InWorld: false, this.Flow.Stage.QualityInUse);
             overlay.Draw(context.Device, spriteBatch, skin, fonts.Caption, in proj, in frame);
         }
 

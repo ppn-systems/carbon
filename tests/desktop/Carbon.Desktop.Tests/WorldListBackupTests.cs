@@ -261,9 +261,9 @@ public sealed class WorldListBackupTests : IDisposable
         _ = list.Reload();
         WorldListPage page = new(_flow, list, new WorldDraft(), _ => { });
 
-        _flow.Ui.Resize(width, height);
-        int canvasW = _flow.Ui.CanvasWidth;
-        int canvasH = _flow.Ui.CanvasHeight;
+        _flow.Stage.Ui.Resize(width, height);
+        int canvasW = _flow.Stage.Ui.CanvasWidth;
+        int canvasH = _flow.Stage.Ui.CanvasHeight;
 
         _ = page.Layout(canvasW, page.BandTop, canvasH - page.BandInset);
 

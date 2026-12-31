@@ -299,8 +299,8 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
         loading.Update(_context, 0.5);
 
         loading.Progress.Should().Be(1f);
-        _flow.Target.IsOwnWorld.Should().BeTrue();
-        _flow.Target.ActiveLocalWorld.Should().NotBeNull();
+        _flow.Entrance.Target.IsOwnWorld.Should().BeTrue();
+        _flow.Entrance.Target.ActiveLocalWorld.Should().NotBeNull();
         _changes.Should().ContainSingle().Which.Should().BeOfType<WorldGameplayScene>();
 
         // Re-open list, verify two-step Delete confirmation.
@@ -315,7 +315,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
         listScene.IsConfirmingDelete.Should().BeTrue();
         _worlds.List().Should().ContainSingle("first click only asks confirmation");
 
-        this.Click(CenterOf(listScene.List.View.Question.ConfirmBounds(_flow.Ui.CanvasWidth, _flow.Ui.CanvasHeight)));
+        this.Click(CenterOf(listScene.List.View.Question.ConfirmBounds(_flow.Stage.Ui.CanvasWidth, _flow.Stage.Ui.CanvasHeight)));
         listScene.Update(_context, 0.016);
         listScene.IsConfirmingDelete.Should().BeFalse();
         _worlds.List().Should().BeEmpty("confirm delete deletes the world");
@@ -344,7 +344,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
 
         loading.HasFailed.Should().BeTrue();
         loading.ErrorMessage.Should().Be(GameText.Get("singleplayer.error.host_missing"));
-        _flow.Target.IsOwnWorld.Should().BeFalse();
+        _flow.Entrance.Target.IsOwnWorld.Should().BeFalse();
         await _localWorld.Received(1).StopAsync().ConfigureAwait(true);
 
         this.Click(CenterOf(loading.BackButtonBounds));
@@ -394,7 +394,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
 
         timeoutLoading.HasFailed.Should().BeTrue();
         timeoutLoading.ErrorMessage.Should().Be(GameText.Get("singleplayer.error.start_failed"));
-        _flow.Target.IsOwnWorld.Should().BeFalse();
+        _flow.Entrance.Target.IsOwnWorld.Should().BeFalse();
         await _localWorld.Received(1).StopAsync().ConfigureAwait(true);
 
         LocalWorldEntry cancelWorld = _worlds.Create("CanceledWorld", 12UL);
@@ -409,7 +409,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
 
         cancelLoading.HasFailed.Should().BeTrue("uncancelled internal OperationCanceledException must surface failure instead of hanging");
         cancelLoading.ErrorMessage.Should().Be(GameText.Get("singleplayer.error.start_failed"));
-        _flow.Target.IsOwnWorld.Should().BeFalse();
+        _flow.Entrance.Target.IsOwnWorld.Should().BeFalse();
         await _localWorld.Received(1).StopAsync().ConfigureAwait(true);
     }
 
@@ -424,18 +424,18 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
         browser.Page.Should().BeSameAs(browser.Form);
         browser.Page.Title.Should().Be(GameText.Get("multiplayer.add"));
         this.SubmitServerForm(browser, "Friends", "friends.carbon.gg:57222");
-        _flow.Servers.Servers.Should().HaveCount(2);
-        _flow.Target.SelectedServer.Name.Should().Be("Friends");
+        _flow.Servers.Directory.Servers.Should().HaveCount(2);
+        _flow.Entrance.Target.SelectedServer.Name.Should().Be("Friends");
 
-        browser.EnterEditMode(_flow.Target.SelectedServer);
+        browser.EnterEditMode(_flow.Entrance.Target.SelectedServer);
         this.SubmitServerForm(browser, "Friends Updated", "friends.carbon.gg:57223");
-        _flow.Target.SelectedServer.Name.Should().Be("Friends Updated");
-        _flow.Target.SelectedServer.Port.Should().Be(57223);
+        _flow.Entrance.Target.SelectedServer.Name.Should().Be("Friends Updated");
+        _flow.Entrance.Target.SelectedServer.Port.Should().Be(57223);
 
         browser.EnterDirectConnectMode();
         this.SubmitServerForm(browser, name: null, "198.51.100.8:58000");
-        _flow.Target.SelectedServer.Host.Should().Be("198.51.100.8");
-        _flow.Target.SelectedServer.Port.Should().Be(58000);
+        _flow.Entrance.Target.SelectedServer.Host.Should().Be("198.51.100.8");
+        _flow.Entrance.Target.SelectedServer.Port.Should().Be(58000);
         _changes.Should().ContainSingle().Which.Should().BeOfType<ServerJoinScene>();
     }
 
@@ -443,14 +443,14 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
     public async Task MenuFlow_ReturnToTitleInSingleplayer_StopsLocalWorld()
     {
         LocalWorldEntry world = _worlds.Create("Solo", 123UL);
-        _flow.Target.PlayLocally(world);
+        _flow.Entrance.Target.PlayLocally(world);
 
-        await _flow.ReturnToTitleAsync().ConfigureAwait(true);
+        await _flow.Entrance.ReturnToTitleAsync().ConfigureAwait(true);
 
         await _session.Received(1).LogoutAsync(Arg.Any<CancellationToken>()).ConfigureAwait(true);
         await _localWorld.Received(1).StopAsync().ConfigureAwait(true);
-        _flow.Target.IsOwnWorld.Should().BeFalse();
-        _flow.Target.ActiveLocalWorld.Should().BeNull();
+        _flow.Entrance.Target.IsOwnWorld.Should().BeFalse();
+        _flow.Entrance.Target.ActiveLocalWorld.Should().BeNull();
     }
 
     [Fact]
@@ -461,7 +461,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests : IDisposable,
             Substitute.For<IGraphicsDevice>(), string.Empty,
             Carbon.Desktop.VectorArt.VectorArtLibrary.LoadOrDefault(),
             state,
-            _flow.Ui);
+            _flow.Stage.Ui);
         GameplayHotkeyRouter router = new(_session, hud, state);
 
         DesktopInputFrame frame = new() { ToggleSocialPressed = true };

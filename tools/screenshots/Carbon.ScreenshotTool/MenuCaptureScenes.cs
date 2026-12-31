@@ -110,8 +110,8 @@ internal static class MenuCaptureScenes
 
     private static ServerSelectScene Nearby(MenuFlow flow, CaptureNearbyWorlds heard)
     {
-        flow.Nearby?.Dispose();
-        flow.Nearby = heard;
+        flow.Servers.Nearby?.Dispose();
+        flow.Servers.Nearby = heard;
         return new ServerSelectScene(flow);
     }
 
@@ -151,7 +151,7 @@ internal static class MenuCaptureScenes
     {
         CaptureListSamples.Worlds(flow);
         SingleplayerWorldScene scene = new(flow);
-        open(flow.Worlds.List()[0], scene.Form.Draft);
+        open(flow.Worlds.Store.List()[0], scene.Form.Draft);
         scene.Take(context: null, MenuStep.Form);
         if (seed is not null)
         {
@@ -216,7 +216,7 @@ internal static class MenuCaptureScenes
     // waits here: this is screenshot tooling against its own throwaway server.
     private static async Task CreateAccount(MenuFlow flow)
     {
-        _ = await flow.Session.RegisterAsync(flow.Target.SelectedServer.Host, flow.Target.SelectedServer.Port, flow.Files.Heroes.Profile.Name, flow.Options.Server.Password).ConfigureAwait(false);
+        _ = await flow.Session.RegisterAsync(flow.Entrance.Target.SelectedServer.Host, flow.Entrance.Target.SelectedServer.Port, flow.Files.Heroes.Profile.Name, flow.Options.Server.Password).ConfigureAwait(false);
         await flow.Session.LogoutAsync().ConfigureAwait(false);
     }
 }

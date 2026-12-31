@@ -13,7 +13,7 @@ using Carbon.Maps.Biomes;
 namespace Carbon.Desktop.Menu;
 
 /// <summary>Asks the game for the debug facts: the link, the server, the hero's tile, the graphics card and the version.</summary>
-internal sealed class DebugFactsSource(MenuFlow flow)
+internal sealed class DebugFactsSource(IWorldSession session, PlayTarget target, MenuStage stage)
 {
     private readonly string _version = ShortVersion(typeof(DebugFactsSource).Assembly);
     private object? _server;
@@ -25,26 +25,26 @@ internal sealed class DebugFactsSource(MenuFlow flow)
     public DebugFacts Take(in DebugSample sample) => new(
         sample.Fps,
         sample.WorstFrameMs,
-        flow.Session.Ping,
+        session.Ping,
         this.ServerAddress(),
-        sample.InWorld && flow.Session.IsReady ? this.Place() : null,
+        sample.InWorld && session.IsReady ? this.Place() : null,
         sample.DrawCalls,
         sample.Vertices,
-        flow.GraphicsChip ?? string.Empty,
+        stage.GraphicsChip ?? string.Empty,
         sample.Quality,
         _version);
 
     private string? ServerAddress()
     {
-        if (flow.Target.IsOwnWorld)
+        if (target.IsOwnWorld)
         {
             return null;
         }
 
-        if (!ReferenceEquals(_server, flow.Target.SelectedServer))
+        if (!ReferenceEquals(_server, target.SelectedServer))
         {
-            _server = flow.Target.SelectedServer;
-            _address = string.Create(CultureInfo.InvariantCulture, $"{flow.Target.SelectedServer.Host}:{flow.Target.SelectedServer.Port}");
+            _server = target.SelectedServer;
+            _address = string.Create(CultureInfo.InvariantCulture, $"{target.SelectedServer.Host}:{target.SelectedServer.Port}");
         }
 
         return _address;
@@ -52,7 +52,6 @@ internal sealed class DebugFactsSource(MenuFlow flow)
 
     private HeroPlace Place()
     {
-        IWorldSession session = flow.Session;
         float tile = MathF.Max(1f, session.ChunkWorld.TileSize);
         Vector2 at = session.LocalPlayerInterpolatedPosition / tile;
         int x = (int)MathF.Floor(at.X);

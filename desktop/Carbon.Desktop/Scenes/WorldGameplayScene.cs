@@ -100,7 +100,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _flow = flow ?? throw new ArgumentNullException(nameof(flow));
         IWorldSession session = flow.Session;
         DesktopOptions options = flow.Options;
-        Camera2D camera = flow.Camera;
+        Camera2D camera = flow.Stage.Camera;
         _session = session;
         _options = options;
         _screenshots = new ScreenshotKeeper(new PictureFolder(options.Paths.PicturesFolder));
@@ -141,54 +141,55 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         ArgumentNullException.ThrowIfNull(context);
         base.Load(context);
 
-        _ = _flow.Mods.PollModAssetRefresh();
+        _ = _flow.Stage.Mods.PollModAssetRefresh();
         _cameraRig = new CameraRig2D(_camera, _options.View.MacroView);
         _cameraRig.Resize(context.WindowWidth, context.WindowHeight);
-        _worldRenderer = new WorldSceneRenderer(context.Device, _options.View, _flow.Mods.VectorArt.Value, _flow.Mods.Roots);
-        _appliedModAssetsVersion = _flow.Mods.ModAssetsVersion;
+        _worldRenderer = new WorldSceneRenderer(context.Device, _options.View, _flow.Stage.Mods.VectorArt.Value, _flow.Stage.Mods.Roots);
+        _appliedModAssetsVersion = _flow.Stage.Mods.ModAssetsVersion;
         _hudState = new HudUiState
         {
-            IsOwnWorld = _flow.Target.IsOwnWorld,
-            LocalCheatsEnabled = _flow.Target.IsOwnWorld && _flow.Target.ActiveLocalWorld?.AllowCheats == true,
-            LocalCheatsNever = _flow.Target.ActiveLocalWorld?.Rules.AllowsCheats == false,
-            LocalCheatsUsed = _flow.Target.IsOwnWorld && (_flow.Target.ActiveLocalWorld?.CheatsUsed == true || _flow.Target.ActiveLocalWorld?.AllowCheats == true),
+            IsOwnWorld = _flow.Entrance.Target.IsOwnWorld,
+            LocalCheatsEnabled = _flow.Entrance.Target.IsOwnWorld && _flow.Entrance.Target.ActiveLocalWorld?.AllowCheats == true,
+            LocalCheatsNever = _flow.Entrance.Target.ActiveLocalWorld?.Rules.AllowsCheats == false,
+            LocalCheatsUsed = _flow.Entrance.Target.IsOwnWorld && (_flow.Entrance.Target.ActiveLocalWorld?.CheatsUsed == true || _flow.Entrance.Target.ActiveLocalWorld?.AllowCheats == true),
         };
-        _hudRenderer = new HudOverlayRenderer(context.Device, _options.Paths.MapsDirectory, _worldRenderer.VectorArt, _hudState, _flow.Ui, _flow.Files);
-        _hudRenderer.Map.Place = _flow.Target.PlayPlace;
-        _hudRenderer.Surface.Window = _flow.Window;
+        _hudRenderer = new HudOverlayRenderer(context.Device, _options.Paths.MapsDirectory, _worldRenderer.VectorArt, _hudState, _flow.Stage.Ui, _flow.Files);
+        _hudRenderer.Map.Place = _flow.Entrance.Target.PlayPlace;
+        _hudRenderer.Surface.Window = _flow.Stage.Window;
         _hudRenderer.Surface.Link = _session;
-        _hudRenderer.Surface.OpenLogFolder = _flow.OpenLogFolder;
+        _hudRenderer.Surface.OpenLogFolder = _flow.Stage.OpenLogFolder;
         _hudRenderer.Surface.CopyText = text => context.Window.TrySetClipboard(text);
-        if (_flow.Audio is not null)
+        if (_flow.Stage.Audio is not null)
         {
-            _sound = new SceneSound(_flow.Audio, _session, _camera, _worldRenderer);
-            _hudRenderer.SettingsWindow.Widget.Audio.Devices = _flow.Audio.OutputDevices;
+            _sound = new SceneSound(_flow.Stage.Audio, _session, _camera, _worldRenderer);
+            _hudRenderer.SettingsWindow.Widget.Audio.Devices = _flow.Stage.Audio.OutputDevices;
         }
 
         _players = new PlayerFeatures(_session, _hudRenderer, _options.Automation, cue => _sound?.Director.OnPlayerTradeCue(cue));
         _arenaGround = new ArenaGroundFeed(_session, _hudState);
         _sound?.Hear(_hudRenderer, _players.Duels);
 
-        _worldCapture = _flow.Capture?.CreateWorldCapture(_session, _hudRenderer);
+        _worldCapture = _flow.Stage.Capture?.CreateWorldCapture(_session, _hudRenderer);
         _hotkeys = new GameplayHotkeyRouter(_session, _hudRenderer, _hudState);
         TraderSearch traders = new(_session);
         _sync = new WindowSync(_session, _hudRenderer, _players, _treasure, traders, _options.Automation);
         _worldInput = new WorldInteractionInput(_session, _hudRenderer, _interaction, traders,
             new WindowOpener(_session, _hudRenderer));
-        LocalWorldSettings localWorld = new(_session, _hudRenderer, _flow);
-        _pauseMenu = new PauseMenu(_session, _hudRenderer, _flow, localWorld, this.ApplyZoomPreset, _exit.Begin);
-        _modChoices = new ModChoiceOnLeave(_hudRenderer, new ModChoiceStore(_options.Paths, _session, _flow.Mods.ReloadLocalModAssets));
+        LocalWorldSettings localWorld = new(_session, _hudRenderer, _flow.Worlds, _flow.Entrance.Target);
+        _pauseMenu = new PauseMenu(_session, _hudRenderer, _flow.Entrance, _flow.Worlds, localWorld, this.ApplyZoomPreset, _exit.Begin);
+        _modChoices = new ModChoiceOnLeave(_hudRenderer, new ModChoiceStore(_options.Paths, _session, _flow.Stage.Mods.ReloadLocalModAssets));
         _wheel = new WheelInput(_session, _hudRenderer);
         _hotbarKeys = new HotbarKeys(_session, _hudRenderer.InventoryTab, _hudState);
         _chatInput = new ChatInput(_session, _hudRenderer.Elements.Chat, _hudRenderer.SocialWindow, _hudState, _players.Duels, _players.GuildWars, _players.Party);
-        _accountPassword = new AccountPasswordInteraction(_hudRenderer, _flow);
+        _accountPassword = new AccountPasswordInteraction(_hudRenderer, _flow.Entrance.SignIns);
         _pointer = new PointerOverHud(_session, _hudRenderer);
         _hudButtons = new HudButtonPresses(_session, _hudRenderer, _treasure, _players.Party, _players.GuildWars, _players.Duels, _players.TradeRequests, _players.TargetFrame);
         _flight = new CreativeFlight(_session, _hudRenderer.Toasts.Push, _hudState, _options.Automation);
         _follow = new HeroFollow(_session, _options.Automation, _cameraRig, _worldRenderer, _hudRenderer.Map);
-        _feeds = new SessionFeeds(_session, _flow.Notice, _screenshots, _worldRenderer, _hudRenderer.Map, _hudRenderer.Toasts, _sound?.Director);
+        _feeds = new SessionFeeds(_session, _flow.Entrance.Notice, _screenshots, _worldRenderer, _hudRenderer.Map, _hudRenderer.Toasts, _sound?.Director);
         _picture = new WorldPicture(_session, _options.Automation, _worldRenderer, _hudRenderer, _cameraRig, _interaction, _arenaGround);
-        _pause = new ScenePause(_flow, _hudRenderer, _sound);
+        _pause = new ScenePause(
+            _flow.Stage, _flow.Worlds, _flow.Options, _flow.Entrance.Target, _session.HoldWorld, _hudRenderer, _sound);
         this.ApplyZoomPreset(_hudRenderer.Settings.Display.CameraZoomPreset);
 
         _worldRenderer.EnsureWorldBound(_session);
@@ -239,11 +240,11 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             return;
         }
 
-        _ = _flow.Mods.PollModAssetRefresh();
-        if (_appliedModAssetsVersion != _flow.Mods.ModAssetsVersion)
+        _ = _flow.Stage.Mods.PollModAssetRefresh();
+        if (_appliedModAssetsVersion != _flow.Stage.Mods.ModAssetsVersion)
         {
-            _appliedModAssetsVersion = _flow.Mods.ModAssetsVersion;
-            _worldRenderer.ReloadModAssets(_flow.Mods.Roots, _flow.Mods.VectorArt.Value);
+            _appliedModAssetsVersion = _flow.Stage.Mods.ModAssetsVersion;
+            _worldRenderer.ReloadModAssets(_flow.Stage.Mods.Roots, _flow.Stage.Mods.VectorArt.Value);
             _hudRenderer.UpdateVectorArt(_worldRenderer.VectorArt);
         }
 
@@ -289,7 +290,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
             _hudState.Chat.InputLine.Cancel();
         }
 
-        if (DeathScreenInput.Handle(_session, _hudRenderer, input.ConfirmPressed && !_hudState.IsCapturingText, input.LeftClickPressed, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight, _leave ??= () => _exit.Begin(_flow.ReturnToTitleAsync())))
+        if (DeathScreenInput.Handle(_session, _hudRenderer, input.ConfirmPressed && !_hudState.IsCapturingText, input.LeftClickPressed, input.MouseScreenPosition, context.WindowWidth, context.WindowHeight, _leave ??= () => _exit.Begin(_flow.Entrance.ReturnToTitleAsync())))
         {
             if (_hudState.Windows.HasOpen)
             {
@@ -351,7 +352,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         bool chatUsedClick = _chatInput!.Route(in input, context.WindowWidth, context.WindowHeight, (float)dt);
         if (input.LeftClickPressed && _hudState.Windows.HasOpen && _hudState.IsVisible)
         {
-            _flow.Audio?.Click();
+            _flow.Stage.Audio?.Click();
         }
 
         _hotkeys!.RouteToggles(in input);
@@ -469,7 +470,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         }
 
         _picture.Draw(context, spriteBatch, (float)dt, _mouseScreenPosition, _mouseWorldPosition);
-        LuckyWheelSounds.Play(_hudRenderer.LuckyWheelWindow, _flow.Audio);
+        LuckyWheelSounds.Play(_hudRenderer.LuckyWheelWindow, _flow.Stage.Audio);
 
         base.Render(context, spriteBatch, dt);
         this.DrawOverlay(context, spriteBatch, dt);
@@ -491,7 +492,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
     // Over the HUD and its windows, at the left foot: above the chat, under the party's frames. A hidden HUD hides it too.
     private void DrawOverlay(SceneContext context, SpriteBatch spriteBatch, double dt)
     {
-        if (_flow.Overlay is not { } overlay || !_hudState.IsVisible)
+        if (_flow.Stage.Overlay is not { } overlay || !_hudState.IsVisible)
         {
             return;
         }

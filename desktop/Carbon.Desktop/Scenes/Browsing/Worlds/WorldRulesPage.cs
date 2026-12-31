@@ -23,10 +23,10 @@ internal sealed class WorldRulesPage : IMenuPage
     private readonly MenuButton _done = new(GameText.Get("rules.done"), MenuButtonStyle.Primary);
     private readonly MenuButtonRing<WorldRulesStop> _ring;
 
-    public WorldRulesPage(MenuFlow flow, WorldDraft draft)
+    public WorldRulesPage(MenuStage stage, WorldDraft draft)
     {
-        ArgumentNullException.ThrowIfNull(flow);
-        _ui = flow.Ui;
+        ArgumentNullException.ThrowIfNull(stage);
+        _ui = stage.Ui;
         _controls = new WorldRulesControls(draft);
         MenuStop<WorldRulesStop>[] stops = new MenuStop<WorldRulesStop>[_controls.Count + 1];
         for (int i = 0; i < _controls.Count; i++)
@@ -36,7 +36,7 @@ internal sealed class WorldRulesPage : IMenuPage
         }
 
         stops[^1] = new(WorldRulesStop.Done, _done);
-        _ring = new MenuButtonRing<WorldRulesStop>(flow.Audio, stops);
+        _ring = new MenuButtonRing<WorldRulesStop>(stage.Audio, stops);
     }
 
     public string Title => GameText.Get("rules.title");

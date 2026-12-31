@@ -65,7 +65,7 @@ public sealed class ServerSelectNearbyTests : IDisposable
             Probe = _probe,
             Camera = new Camera2D(1280f, 720f),
         }.Build();
-        _flow.Nearby = _watch;
+        _flow.Servers.Nearby = _watch;
         _scene = new ServerSelectScene(_flow);
         _scene.Enter(_context);
         this.Step();
@@ -128,7 +128,7 @@ public sealed class ServerSelectNearbyTests : IDisposable
         this.Press(Key.Enter);
 
         _changes.Should().ContainSingle().Which.Should().BeOfType<ServerJoinScene>();
-        _flow.Target.SelectedServer.Should().BeEquivalentTo(new { Host = "192.168.1.20", Port = (ushort)40000 });
+        _flow.Entrance.Target.SelectedServer.Should().BeEquivalentTo(new { Host = "192.168.1.20", Port = (ushort)40000 });
     }
 
     [Fact]
@@ -141,7 +141,7 @@ public sealed class ServerSelectNearbyTests : IDisposable
 
         _changes.Should().BeEmpty();
         _scene.Status.Message.Should().Be(GameText.Get("multiplayer.lan_other_version"));
-        _scene.Browser.MayJoin(_flow.Target.SelectedServer).Should().BeFalse();
+        _scene.Browser.MayJoin(_flow.Entrance.Target.SelectedServer).Should().BeFalse();
     }
 
     [Fact]

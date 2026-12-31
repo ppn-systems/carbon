@@ -36,7 +36,7 @@ internal sealed class MenuSettingsScene : MenuScene, IKeyCaptureHost
     {
         _widget = new SettingsModalWidget(flow.Files.Settings);
         _widget.Display.Context = this.ModalContext;
-        if (flow.Audio is { } audio)
+        if (flow.Stage.Audio is { } audio)
         {
             _widget.Audio.Devices = audio.OutputDevices;
         }
@@ -83,7 +83,7 @@ internal sealed class MenuSettingsScene : MenuScene, IKeyCaptureHost
         : _widget.CurrentPage == SettingsPage.Options ? "options.display_interface"
         : _widget.Open.HeadingKey);
 
-    private SettingsModalContext ModalContext => new(Window: this.Flow.Window, OpenLogFolder: this.Flow.OpenLogFolder);
+    private SettingsModalContext ModalContext => new(Window: this.Flow.Stage.Window, OpenLogFolder: this.Flow.Stage.OpenLogFolder);
 
     private bool OnHub => _widget.CurrentPage == SettingsPage.Menu;
 

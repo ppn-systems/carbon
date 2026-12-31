@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Progression.Races;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Profiles;
@@ -13,12 +14,12 @@ using Carbon.Graphics.Batching.Geometry;
 namespace Carbon.Desktop.Scenes.Frame;
 
 /// <summary>The face of the one hero of this player, as the menus show it.</summary>
-internal sealed class HeroFace(MenuFlow flow)
+internal sealed class HeroFace(PlayerFiles files, EffectiveModAssets mods, Func<RaceCatalog> races)
 {
     private readonly SpeakerHead _head = new();
 
     /// <summary>Gets the hero whose face this is.</summary>
-    public HeroProfile Hero => flow.Files.Heroes.Profile;
+    public HeroProfile Hero => files.Heroes.Profile;
 
     /// <summary>
     /// Draws the face within <paramref name="side"/> units around <paramref name="center"/>. Returns whether there was
@@ -28,12 +29,12 @@ internal sealed class HeroFace(MenuFlow flow)
     {
         ArgumentNullException.ThrowIfNull(geometry);
         // The backdrop compiles the art on a worker; the title never waits for it.
-        if (!flow.Mods.VectorArt.IsReady || flow.Mods.VectorArt.Value is not { } art)
+        if (!mods.VectorArt.IsReady || mods.VectorArt.Value is not { } art)
         {
             return false;
         }
 
-        if (!CharacterLookResolver.TryResolve(art, flow.Races, this.Hero.Look, out CompiledVectorRig? rig, out CharacterPalette palette) || rig is null)
+        if (!CharacterLookResolver.TryResolve(art, races(), this.Hero.Look, out CompiledVectorRig? rig, out CharacterPalette palette) || rig is null)
         {
             return false;
         }
