@@ -32,12 +32,12 @@ public sealed class ReconnectPurseLiveTests
             await live.UntilAsync(() => client.LocalPlayerGold == 500 && client.LocalPlayerDiamonds == 7, "the purse is told").ConfigureAwait(true);
             using NamedAudio sound = NamedAudio.Create();
             WorldSoundDirector director = new(sound.Audio);
-            WorldSoundProbe probe = new();
+            WorldSoundProbe probe = new(client);
             HudUiState hud = new();
             long least = long.MaxValue;
             void Listen()
             {
-                WorldSoundFrame frame = probe.Read(client, hud, Vector2.Zero, night: false, rain: 0f);
+                WorldSoundFrame frame = probe.Read(hud, Vector2.Zero, night: false, rain: 0f);
                 director.Update(in frame, client.RemoteEntities, 1f / 30f);
                 sound.Audio.Update(1f / 30f);
                 least = long.Min(least, long.Min(client.LocalPlayerGold, client.LocalPlayerDiamonds));

@@ -56,7 +56,7 @@ public sealed class EarTests
 #pragma warning restore CA2000
         audio.Engine.LoadClips();
         WorldSoundDirector director = new(audio);
-        WorldSoundProbe probe = new();
+        WorldSoundProbe probe = new(crowd.Session);
 #pragma warning disable CA2000 // It holds no unmanaged state in a test.
         HudUiState hud = new();
 #pragma warning restore CA2000
@@ -69,7 +69,7 @@ public sealed class EarTests
         AllocationResult window = AllocationProbe.Measure(400, warmupIterations: 400, i =>
         {
             _ = crowd.Frame();
-            WorldSoundFrame frame = probe.Read(crowd.Session, hud, Vector2.Zero, night: false, rain: 0f, dt: Frame);
+            WorldSoundFrame frame = probe.Read(hud, Vector2.Zero, night: false, rain: 0f, dt: Frame);
             passers = frame.Passers.Length;
             for (int k = 0; k < passers; k++)
             {
@@ -102,7 +102,7 @@ public sealed class EarTests
         List<RemoteEntityView> remotes = [];
         session.Inner.RemoteEntities.Returns(remotes);
         WorldSoundDirector director = new(sound.Audio);
-        WorldSoundProbe probe = new();
+        WorldSoundProbe probe = new(session);
         HudUiState hud = new();
 #pragma warning restore CA2000
         for (int i = 0; i < 40; i++)
@@ -111,7 +111,7 @@ public sealed class EarTests
             session.Inner.Pose.Action.Returns(new ActionState(ActionAnimationKind.Till, 1f, remaining, Vector2.UnitX, EquippedItemId: 0, ComboStep: 0));
             remotes.Clear();
             remotes.Add(new RemoteEntityView(9, EntityKind.Player, "other", new Vector2(i * 6f, 40f), Vector2.Zero, 8f, 100f, 100f));
-            WorldSoundFrame frame = probe.Read(session, hud, Vector2.Zero, night: false, rain: 0f, still, Frame);
+            WorldSoundFrame frame = probe.Read(hud, Vector2.Zero, night: false, rain: 0f, still, Frame);
             frame.Around = frame.Around with { Severed = false };
             director.Update(in frame, remotes, Frame);
             sound.Audio.Update(Frame);

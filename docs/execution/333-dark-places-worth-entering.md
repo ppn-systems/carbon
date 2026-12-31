@@ -9,7 +9,7 @@
 > - `desktop/Carbon.Desktop.Rendering/World/{RiftTorchRenderer,RiftPoolRenderer,CavePortalLights}.cs` (they move there or go)
 > - `desktop/Carbon.Desktop.Rendering/World/Terrain/{ChunkGeometryBaker,CliffBaker}.cs`, new files under `desktop/Carbon.Desktop.Rendering/World/Terrain/Underground/`
 > - `desktop/Carbon.Desktop.Rendering/World/Structures/{PixelFlame,FlameShape,FlameBlock,StationLight,StationLights,StationFires}.cs`, `desktop/Carbon.Desktop.Rendering/World/Actors/{MonsterRankLight,FiguresInView}.cs`
-> - `desktop/Carbon.Desktop.Rendering/Atmospherics/{SkyLightRule,SkyConditions,WorldSky,SceneSky,GroundSky,BiomeParticles,BiomeParticleField,AmbientParticleKind,BiomeLook,LandAir}.cs`
+> - `desktop/Carbon.Desktop.Rendering/Atmospherics/{SkyLightRule,SkyConditions,WorldSky,SceneSky,GroundSky,BiomeParticles,AmbientParticleKind,BiomeLook,LandAir}.cs`, `desktop/Carbon.Desktop.Rendering/World/Weathering/BiomeParticleField.cs`
 > - `desktop/Carbon.Desktop.Rendering/World/Props/{PropsInView,PropsPainter}.cs`, `desktop/Carbon.Desktop.VectorArt/{CompiledPropLight,CompiledPropArt,Compilation/PropArtCompiler,Dtos/CvgPointLightDto,Dtos/CvgPropBlueprintDto,Rendering/VectorPropRenderer}.cs` (the soul brazier: its flame, and a light for each variant)
 > - `desktop/Carbon.Desktop.Rendering/PostProcessing/TimeOfDayGrading.cs`, `desktop/Carbon.Desktop.Rendering/World/WorldLightingPass.cs`
 > - `engine/Carbon.Maps/Generators/TowerGenerator.cs` (the tile around an arena)

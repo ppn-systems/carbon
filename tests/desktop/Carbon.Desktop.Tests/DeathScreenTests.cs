@@ -292,12 +292,12 @@ public sealed class DeathScreenTests : IDisposable
         RecordingWorldSession session = _session;
         _hud.Elements.DeathScreen.Step(new HudStep(1f / 60f, Width, BackgroundMouse: null, Feedback: null, AimedWorldPos: null));
 
-        _hud.Input.MoveFocus(session, backwards: false, Width, Height);
-        _hud.Input.TryGetFocusPoint(session, Width, Height, out _).Should().BeFalse("no button is shown yet");
+        _hud.Input.MoveFocus(session.Death, backwards: false, Width, Height);
+        _hud.Input.TryGetFocusPoint(session.Death, Width, Height, out _).Should().BeFalse("no button is shown yet");
 
         this.Wake();
-        _hud.Input.MoveFocus(session, backwards: false, Width, Height);
-        _hud.Input.TryGetFocusPoint(session, Width, Height, out _).Should().BeTrue();
+        _hud.Input.MoveFocus(session.Death, backwards: false, Width, Height);
+        _hud.Input.TryGetFocusPoint(session.Death, Width, Height, out _).Should().BeTrue();
     }
 
     // The screen takes a press once the hero has fallen and the window stands.

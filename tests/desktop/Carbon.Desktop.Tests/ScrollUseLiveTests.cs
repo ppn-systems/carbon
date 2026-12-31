@@ -80,7 +80,7 @@ public sealed class ScrollUseLiveTests
         await hero.StepAsync(5).ConfigureAwait(true);
         ushort skill = hero.Client.Items.Rules.Items.GetRequired(itemId).UnlocksSkillId;
         ItemSlot held = hero.Client.GetInventorySlot(slot);
-        ItemUseRules.Refusal(hero.Client, in held).Should().BeNull();
+        ItemUseRules.Refusal(hero.Client, hero.Client, hero.Client, in held).Should().BeNull();
 
         _ = hero.Client.TryTriggerPrimaryAction(hero.Client.LocalPlayerInterpolatedPosition + new Vector2(32f, 0f));
 

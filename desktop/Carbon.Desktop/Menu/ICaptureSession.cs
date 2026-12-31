@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Settings.Diagnostics;
@@ -30,5 +29,5 @@ internal interface ICaptureSession
     IMenuSceneCapture? CreateMenuCapture(string sceneName);
 
     /// <summary>Creates a world-scene capture driver once the HUD renderer has initialized.</summary>
-    IWorldSceneCapture? CreateWorldCapture(IWorldSession session, HudOverlayRenderer hud);
+    IWorldSceneCapture? CreateWorldCapture(HudOverlayRenderer hud);
 }

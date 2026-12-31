@@ -64,13 +64,13 @@ public sealed class FrameMakesNoGroundTests
 
         // Steps: a hero who has just stepped over the edge.
         session.Inner.LocalPlayerInterpolatedPosition.Returns(hero + new Vector2(tile, 0f));
-        _ = new WorldSoundProbe().Read(session, new HudUiState(), Vector2.Zero, night: false, rain: 0f);
+        _ = new WorldSoundProbe(session).Read(new HudUiState(), Vector2.Zero, night: false, rain: 0f);
         world.Chunks.ActiveCount.Should().Be(loaded, "the sounds of steps");
 
         // Others beyond the edge: one on foot, one with a horse in hand, one with a boat.
         Vector2 beyond = hero + new Vector2(2f * tile, 0f);
         session.Inner.RemoteEntities.Returns([Passer(2, beyond, 0), Passer(3, beyond, 440), Passer(4, beyond, 403)]);
-        new WorldSoundProbe().Read(session, new HudUiState(), hero, night: false, rain: 0f).Passers.Length.Should().Be(3);
+        new WorldSoundProbe(session).Read(new HudUiState(), hero, night: false, rain: 0f).Passers.Length.Should().Be(3);
         world.Chunks.ActiveCount.Should().Be(loaded, "the sounds of others");
         session.Inner.RemoteEntities.Returns([]);
 

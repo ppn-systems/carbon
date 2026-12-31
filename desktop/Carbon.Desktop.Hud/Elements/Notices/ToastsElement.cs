@@ -15,7 +15,14 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.Desktop.Hud.Elements.Notices;
 
 /// <summary>Fading notification toasts.</summary>
-internal sealed class ToastsElement(HudSurface surface, HudColumn column, ToastFeedWidget feed, IWorldCombatView combat) : HudElementView
+internal sealed class ToastsElement(
+    HudSurface surface,
+    HudColumn column,
+    ToastFeedWidget feed,
+    ICharacterProfile profile,
+    IWorldCombatView combat,
+    IWorldTerrainView terrain,
+    IPetSession pets) : HudElementView
 {
     /// <summary>Gets the feed itself; other parts of the HUD push their notices into it.</summary>
     public ToastFeedWidget Feed { get; } = feed;
@@ -36,7 +43,7 @@ internal sealed class ToastsElement(HudSurface surface, HudColumn column, ToastF
     /// Ages the notices and tells the new ones; once a frame, with the HUD hidden too, so that none shows long after its
     /// time.
     /// </summary>
-    internal void Age(ICharacterProfile profile, IWorldCombatView combat, IWorldTerrainView terrain, IPetSession pets, float frameDt)
+    internal void Age(float frameDt)
     {
         this.Feed.ReduceMotion = surface.Settings.Display.ReduceMotion;
         this.Feed.Step(frameDt);

@@ -370,8 +370,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _omen.Draw(_geometryBatch, world, _art.Library, _impact, frame.Feel, _lights, frame.Plain, DateTimeOffset.UtcNow);
         _lighthouses.Collect(in frame, _lights, _order);
         _ground.DrawActors(in frame, _geometryBatch, _figures, in views, in own, travel);
-        _figurePainter.Bind(in views, in own, travel);
-        _standing.Draw(in frame, _geometryBatch, _lights, _order, hero);
+        _standing.Draw(in frame, _geometryBatch, _lights, _order, hero, in views, in own, travel);
         _art.Actors.DrawActCells(_geometryBatch, _bound.Houses?.Cover); // over what is worked and who works it
         _aim.DrawSites(in frame, _geometryBatch, _bound.Houses?.Cover);
         _canopies.Draw(in frame, _geometryBatch);

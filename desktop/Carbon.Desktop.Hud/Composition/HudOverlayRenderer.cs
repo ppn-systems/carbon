@@ -69,7 +69,7 @@ public sealed class HudOverlayRenderer : IDisposable
         this.Map = new HudMap(_surface, stores.MapsDirectory, toasts, session);
         this.Elements = new HudElements(_surface, this.Map, toasts, session);
         _windows = new HudWindows(_surface, this.Elements, this.Map, toasts, time ?? TimeProvider.System, session);
-        this.Input = new HudInput(_surface, this.State.Windows, this.WorldMapWindow, this.CodexWindow, this.PetsWindow, this.Elements.StatusStrip);
+        this.Input = new HudInput(_surface, this.State.Windows, this.WorldMapWindow, this.CodexWindow, this.PetsWindow, this.Elements.StatusStrip, this.Elements.DeathScreen);
         this.Typing = new HudTyping(_surface, this.State.Windows, this.Input);
         this.Flight = new TownFlight();
         this.Stepper = new HudFrameStepper(_surface, this.Elements, this.ForgeWindow, this.Flight);

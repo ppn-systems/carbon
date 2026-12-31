@@ -209,9 +209,8 @@ public sealed class OfferClosingTests
     public void WarAnswerButtons_AskTheirOwnFlag_WhichTheWarRightSets(GuildRank rank, bool answers)
     {
         using Rig rig = new();
-        ISocialSession social = Substitute.For<ISocialSession>();
-        _ = social.Snapshot.Returns(SocialSnapshot.Empty with { GuildName = "Knights", MyRank = rank });
-        rig.Hud.SocialWindow.Update(social, "An", 0.1f);
+        _ = rig.Session.Social.Snapshot.Returns(SocialSnapshot.Empty with { GuildName = "Knights", MyRank = rank });
+        rig.Hud.SocialWindow.Update(0.1f);
         rig.War(GuildWarPhase.Challenged, incoming: true);
         rig.Wars.Sync(1);
         rig.State.CanAnswerGuildWar.Should().Be(answers);

@@ -15,7 +15,7 @@ internal sealed class FocusPreview(PreviewSeed seed) : UiPreview
         {
             for (int i = 0; i < presses; i++)
             {
-                seed.Hud.Input.MoveFocus(seed.Session, backwards: false, frame.Width, frame.Height);
+                seed.Hud.Input.MoveFocus(seed.Session.Death, backwards: false, frame.Width, frame.Height);
             }
         }
 

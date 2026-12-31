@@ -37,7 +37,11 @@ public sealed class SocialGuildRecordTests : IDisposable
     private readonly ISocialSession _social = Substitute.For<ISocialSession>();
     private readonly WindowRecordStage _stage;
 
-    public SocialGuildRecordTests() => _stage = new WindowRecordStage(arrange: world => world.Social = _social);
+    public SocialGuildRecordTests() => _stage = new WindowRecordStage(arrange: world =>
+    {
+        world.Social = _social;
+        world.Inner.ActiveCharacterName.Returns(Self);
+    });
 
     public void Dispose() => _stage.Dispose();
 
@@ -168,7 +172,7 @@ public sealed class SocialGuildRecordTests : IDisposable
 
     private void Draw()
     {
-        this.Window.Update(_social, Self, 0f);
+        this.Window.Update(0f);
         _stage.Draw(this.Window, Width, Height);
     }
 

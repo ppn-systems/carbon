@@ -13,11 +13,11 @@ namespace Carbon.Architecture.Tests;
 
 /// <summary>
 /// ADR-111 D3 and D6: a class of the client is handed what it uses. <c>IWorldSession</c>, <c>IWorldReadModel</c> and
-/// <c>IGameplayController</c> gather everything, so the files of <c>desktop/</c> that name one of them only get fewer.
+/// <c>IGameplayController</c> gather everything, so a file of <c>desktop/</c> names one of them only by right, with a
+/// reason: it declares or is the session, or it composes others and hands them their ports.
 /// </summary>
 public sealed class WideSessionPortTests
 {
-    private const string ListPath = "tests/architecture/Carbon.Architecture.Tests/WideSessionPortAllowlist.txt";
     private const string Abstractions = "desktop/Carbon.Desktop.Abstractions/";
     private const string Composition = "desktop/Carbon.Desktop.Hud/Composition/";
     private const string Declares = "it declares the interface";
@@ -44,11 +44,12 @@ public sealed class WideSessionPortTests
         [Composition + "HudElements.cs"] = HandsOut,
         [Composition + "HudFramePainter.cs"] = HandsOut,
         [Composition + "HudFrameStepper.cs"] = HandsOut,
-        [Composition + "HudInput.cs"] = HandsOut,
         [Composition + "HudMap.cs"] = HandsOut,
         [Composition + "HudOverlayRenderer.cs"] = HandsOut,
         [Composition + "HudWindows.cs"] = HandsOut,
         [Desktop + "DesktopApplication.cs"] = ComposesApp,
+        [Desktop + "Menu/MenuFlow.cs"] = "the world scene composes the world from the session it hands on",
+        [Desktop + "Scenes/InWorld/WorldPicture.cs"] = "it composes the frame's picture and hands the renderer and the HUD the world they draw",
         [Desktop + "Scenes/InWorld/PlayerFeatures.cs"] = ComposesFeatures,
         [Desktop + "Scenes/InWorld/WindowSync.cs"] = ComposesWindowSync,
         [Desktop + "Scenes/WorldGameplayScene.cs"] = ComposesScene,
@@ -64,9 +65,8 @@ public sealed class WideSessionPortTests
     [Fact]
     public void DesktopFiles_ShouldNotStartToNameAWidePort()
     {
-        HashSet<string> listed = Listed();
         Violations.ShouldBeEmpty(
-            Naming(DesktopSources()).Where(path => !listed.Contains(path) && !s_byRight.ContainsKey(path)),
+            Naming(DesktopSources()).Where(path => !s_byRight.ContainsKey(path)),
             "take the narrowest port that answers what the class asks (ADR-111 D3), not the whole session or read model");
     }
 
@@ -75,8 +75,8 @@ public sealed class WideSessionPortTests
     {
         HashSet<string> naming = [.. Naming(DesktopSources())];
         Violations.ShouldBeEmpty(
-            Listed().Concat(s_byRight.Keys).Where(path => !naming.Contains(path)),
-            "a file that no longer names a wide port leaves the list, so it cannot start again");
+            s_byRight.Keys.Where(path => !naming.Contains(path)),
+            "a file that no longer names a wide port leaves the entries by right, so it cannot start again");
     }
 
     [Theory]
@@ -98,12 +98,6 @@ public sealed class WideSessionPortTests
                 .OfType<SimpleNameSyntax>()
                 .Any(name => s_wide.Contains(name.Identifier.ValueText)))
             .Select(s => s.Path);
-
-    private static HashSet<string> Listed() =>
-        File.ReadAllLines(Path.Combine(RepositoryLayout.Root, ListPath))
-            .Select(line => line.Trim())
-            .Where(line => line.Length > 0 && !line.StartsWith('#'))
-            .ToHashSet(StringComparer.Ordinal);
 
     private static IEnumerable<(string Path, string Text)> DesktopSources() =>
         RepositoryLayout.Projects

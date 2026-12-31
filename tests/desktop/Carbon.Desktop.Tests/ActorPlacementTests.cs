@@ -407,7 +407,7 @@ public sealed class ActorPlacementTests : IAsyncDisposable
             _figures.Remotes.Clear();
             _figures.Remotes.Add(remote);
             WorldFrame frame = new() { Chunks = _frame.Chunks, View = _frame.View, Feel = _frame.Feel, Quality = _frame.Quality, Time = time };
-            this.Painter().DrawOther(in frame, batch, [], 0);
+            this.Painter().DrawOther(in frame, batch, [], 0, _world!.Figures(), _world!.Own().Combat);
         }
 
         public void Draw(GeometryBatch batch)
@@ -416,14 +416,11 @@ public sealed class ActorPlacementTests : IAsyncDisposable
             PropImpactPresenter impacts = new(new CombatFeedbackTracker(), _impact, _art.Library, _loot);
             PropsPainter props = new(_art, new PropsInView(_art, impacts), impacts, _grass, sight, new WeatherMarks());
             StandingPass standing = new(props, this.Painter(), new HousesPass(new BoundWorld(), _art), new LighthouseRenderer(sight), sight, _grass);
-            standing.Draw(in _frame, batch, [], _order, HeroOutline.LocalBox(_world!.Figures(), _world!.Own(), _art.Library));
+            standing.Draw(
+                in _frame, batch, [], _order, HeroOutline.LocalBox(_world!.Figures(), _world!.Own(), _art.Library),
+                _world!.Figures(), _world!.Own(), _world!.Travel);
         }
 
-        private FiguresPainter Painter()
-        {
-            FiguresPainter painter = new(_art, _figures, _impact, new FestivalHatPainter(_art));
-            painter.Bind(_world!.Figures(), _world!.Own(), _world!.Travel);
-            return painter;
-        }
+        private FiguresPainter Painter() => new(_art, _figures, _impact, new FestivalHatPainter(_art));
     }
 }

@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Maps.Travel;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Status.Targeting;
@@ -18,13 +19,23 @@ namespace Carbon.Desktop.Gameplay.Interaction;
 /// </summary>
 /// <param name="terrain">The world around the hero.</param>
 /// <param name="travel">Shrines and journeys.</param>
-/// <param name="sight">What the key reads besides.</param>
-/// <param name="asks">What the key asks of the server.</param>
-internal sealed class InteractionController(IWorldTerrainView terrain, ITravelSession travel, InteractionSight sight, InteractionAsks asks)
+/// <param name="inventory">What the hero carries.</param>
+/// <param name="construction">What may be built.</param>
+/// <param name="npcs">Who offers what.</param>
+/// <param name="quests">Whom a quest points at.</param>
+/// <param name="requests">What the key asks of the server.</param>
+internal sealed class InteractionController(
+    IWorldTerrainView terrain,
+    ITravelSession travel,
+    IWorldInventoryView inventory,
+    IWorldConstructionView construction,
+    INpcCapabilityLookup npcs,
+    IQuestSession quests,
+    InteractionRequests requests)
 {
     private readonly IWorldTerrainView _terrain = terrain ?? throw new ArgumentNullException(nameof(terrain));
-    private readonly InteractionCollector _collector = new(terrain, travel, sight);
-    private readonly PromptFrame _prompt = new(terrain, travel, sight.Construction);
+    private readonly InteractionCollector _collector = new(terrain, travel, inventory, construction, npcs, quests);
+    private readonly PromptFrame _prompt = new(terrain, travel, construction);
     private FarmRepeat? _farmRepeat;
 
     /// <summary>Gets the target of the interact key this frame (also what the prompt shows).</summary>
@@ -65,12 +76,12 @@ internal sealed class InteractionController(IWorldTerrainView terrain, ITravelSe
     {
         ArgumentNullException.ThrowIfNull(windows);
         InteractionTarget target = this.Current;
-        (_farmRepeat ??= new FarmRepeat(_terrain, sight.Construction, sight.Inventory)).Begin(in target);
+        (_farmRepeat ??= new FarmRepeat(_terrain, construction, inventory)).Begin(in target);
         return target.Kind switch
         {
-            InteractionKind.PickUp or InteractionKind.PickUpFull => asks.Hero.TryPickupLoot(target.NetworkId),
-            InteractionKind.Trade => asks.Trading.TryOpen(target.NetworkId),
-            InteractionKind.OpenDoor or InteractionKind.CloseDoor => asks.Building.TryToggleDoor(target.TileX, target.TileY),
+            InteractionKind.PickUp or InteractionKind.PickUpFull => requests.TryPickUp(target.NetworkId),
+            InteractionKind.Trade => requests.TryTrade(target.NetworkId),
+            InteractionKind.OpenDoor or InteractionKind.CloseDoor => requests.TryToggleDoor(target.TileX, target.TileY),
             InteractionKind.Forge or InteractionKind.SkillMaster or InteractionKind.LuckyWheel or InteractionKind.Tower
                 or InteractionKind.Quest or InteractionKind.Festival or InteractionKind.Rift or InteractionKind.Waystone
                 or InteractionKind.BountyBoard or InteractionKind.InnBoard or InteractionKind.Auction
@@ -79,14 +90,14 @@ internal sealed class InteractionController(IWorldTerrainView terrain, ITravelSe
             InteractionKind.EnterCave => this.RequestPortalTransfer(WorldPortalTargets.Caverns, target.TileX, target.TileY),
             InteractionKind.ExitCave => this.RequestPortalTransfer(WorldPortalTargets.Overworld, target.TileX, target.TileY),
             InteractionKind.Shrine => travel.TryPray(target.TileX, target.TileY),
-            InteractionKind.Furnace => asks.Smelting.TryOpen(target.TileX, target.TileY),
-            InteractionKind.Chest => asks.Storage.TryOpen(target.TileX, target.TileY),
-            InteractionKind.GuildVault => asks.Social.Vault.TryOpen(),
             InteractionKind.FarmPlant => _terrain.Farming.TryPlant(target.TileX, target.TileY),
             InteractionKind.FarmWater or InteractionKind.FarmFill => _terrain.Farming.TryWater(target.TileX, target.TileY),
             InteractionKind.FarmHarvest => _terrain.Farming.TryHarvest(target.TileX, target.TileY),
             InteractionKind.FarmClear => _terrain.Farming.TryClearPlot(target.TileX, target.TileY),
-            InteractionKind.Mailbox => asks.Mail.TryOpen(),
+            InteractionKind.Furnace => requests.TryOpenFurnace(target.TileX, target.TileY),
+            InteractionKind.Chest => requests.TryOpenChest(target.TileX, target.TileY),
+            InteractionKind.GuildVault => requests.TryOpenGuildVault(),
+            InteractionKind.Mailbox => requests.TryOpenMail(),
             InteractionKind.None => false,
             _ => false,
         };
@@ -107,7 +118,7 @@ internal sealed class InteractionController(IWorldTerrainView terrain, ITravelSe
 
     private bool RequestPortalTransfer(string targetWorldId, int tileX, int tileY)
     {
-        _ = asks.Hero.RequestPortalInteractAsync(targetWorldId, tileX, tileY);
+        requests.RequestPortal(targetWorldId, tileX, tileY);
         return true;
     }
 
@@ -123,6 +134,6 @@ internal sealed class InteractionController(IWorldTerrainView terrain, ITravelSe
         Span<InteractionCandidate> buffer = stackalloc InteractionCandidate[InteractionCollector.MaxCandidates];
         int count = _collector.Collect(buffer, doorsOnly: true);
         InteractionTarget door = InteractionTargeting.SelectNearest(_terrain.LocalPlayerInterpolatedPosition, buffer[..count]);
-        return door.Exists && asks.Building.TryToggleDoor(door.TileX, door.TileY);
+        return door.Exists && requests.TryToggleDoor(door.TileX, door.TileY);
     }
 }

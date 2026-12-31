@@ -104,7 +104,7 @@ public sealed class InventoryCardFocusTests : IDisposable
     [Fact]
     public void TheControlTheKeyboardIsOn_IsWhereWindowsTakeThePointerToBe_UntilTheMouseMoves()
     {
-        _hud.Input.MoveFocus(_world, backwards: false, Width, Height);
+        _hud.Input.MoveFocus(_world.Death, backwards: false, Width, Height);
         RectangleF focused = _hud.Input.FocusedRect!.Value;
         Vector2 resting = new(5f, 5f);
 
@@ -125,7 +125,7 @@ public sealed class InventoryCardFocusTests : IDisposable
         RectangleF sign = InventoryButtons.Rect(in page, (InventoryButton)button);
         for (int i = 0; i < 80 && _hud.Input.FocusedRect != sign; i++)
         {
-            _hud.Input.MoveFocus(_world, backwards: false, Width, Height);
+            _hud.Input.MoveFocus(_world.Death, backwards: false, Width, Height);
         }
 
         BagSignTips.At(in page, _hud.Input.WindowPointer(mouse: null)).Should().Be((InventoryButton)button);
@@ -135,7 +135,7 @@ public sealed class InventoryCardFocusTests : IDisposable
     [Fact]
     public void ACarriedStack_StaysUnderThePointer_WhileTheKeyboardIsOnAControl()
     {
-        _hud.Input.MoveFocus(_world, backwards: false, Width, Height);
+        _hud.Input.MoveFocus(_world.Death, backwards: false, Width, Height);
         Vector2 pointer = new(5f, 5f);
 
         _hud.InventoryTab.CarriedSlot = BagSlot;

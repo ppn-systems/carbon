@@ -230,7 +230,7 @@ public sealed class ItemUseRulesTests
     private HudNotice? Refusal()
     {
         ItemSlot held = _bag[0];
-        return ItemUseRules.Refusal(_world, in held);
+        return ItemUseRules.Refusal(_world, _world, _world, in held);
     }
 }
 

@@ -2,7 +2,7 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
@@ -32,6 +32,7 @@ public sealed class HudInput
     private readonly CodexWindow _codex;
     private readonly PetsWindow _pets;
     private readonly StatusEffectsElement _statusEffects;
+    private readonly DeathScreenElement _deathScreen;
     private readonly HudFocusTargets _focusTargets = new();
     private int _focusIndex = -1;
     private int _focusLayer;
@@ -42,7 +43,7 @@ public sealed class HudInput
 
     private const float PointerTakesOverAt = 4f;
 
-    internal HudInput(HudSurface surface, HudWindowRegistry windows, WorldMapWindow worldMap, CodexWindow codex, PetsWindow pets, StatusEffectsElement statusEffects)
+    internal HudInput(HudSurface surface, HudWindowRegistry windows, WorldMapWindow worldMap, CodexWindow codex, PetsWindow pets, StatusEffectsElement statusEffects, DeathScreenElement deathScreen)
     {
         _surface = surface;
         _windows = windows;
@@ -50,6 +51,7 @@ public sealed class HudInput
         _codex = codex;
         _pets = pets;
         _statusEffects = statusEffects;
+        _deathScreen = deathScreen;
     }
 
     /// <summary>Gets the focused control in canvas units, or <see langword="null"/> when nothing has focus.</summary>
@@ -59,9 +61,9 @@ public sealed class HudInput
     public void ClearFocus() => _focusIndex = -1;
 
     /// <summary>Moves the focus to the next control of the top window, or the previous one; wraps at both ends.</summary>
-    public void MoveFocus(IWorldSession world, bool backwards, int windowWidth, int windowHeight)
+    public void MoveFocus(IDeathSession death, bool backwards, int windowWidth, int windowHeight)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(death);
         int layer = this.FocusLayer();
         if (layer != _focusLayer)
         {
@@ -69,7 +71,7 @@ public sealed class HudInput
             _focusIndex = -1;
         }
 
-        int count = this.CollectFocusTargets(world, windowWidth, windowHeight);
+        int count = this.CollectFocusTargets(death, windowWidth, windowHeight);
         if (count == 0)
         {
             _focusIndex = -1;
@@ -118,9 +120,9 @@ public sealed class HudInput
     /// Drops the focus when another layer is on top or the control under the ring is no longer the one focused, so Enter
     /// never presses what the ring is not on. A fixed button keeps it when only its place in the list changed.
     /// </summary>
-    public void ValidateFocus(IWorldSession world, int windowWidth, int windowHeight)
+    public void ValidateFocus(IDeathSession death, int windowWidth, int windowHeight)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(death);
         if (_focusIndex < 0)
         {
             return;
@@ -132,7 +134,7 @@ public sealed class HudInput
             return;
         }
 
-        int count = this.CollectFocusTargets(world, windowWidth, windowHeight);
+        int count = this.CollectFocusTargets(death, windowWidth, windowHeight);
         _focusIndex = this.Find(_focusRect, _focusIndex, count);
     }
 
@@ -156,11 +158,11 @@ public sealed class HudInput
     }
 
     /// <summary>Returns the window-pixel centre of the focused control, where Enter clicks.</summary>
-    public bool TryGetFocusPoint(IWorldSession world, int windowWidth, int windowHeight, out Vector2 point)
+    public bool TryGetFocusPoint(IDeathSession death, int windowWidth, int windowHeight, out Vector2 point)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(death);
         point = default;
-        this.ValidateFocus(world, windowWidth, windowHeight);
+        this.ValidateFocus(death, windowWidth, windowHeight);
         if (_focusIndex < 0)
         {
             return false;
@@ -202,7 +204,7 @@ public sealed class HudInput
     }
 
     /// <summary>Fills the focus list for the top window (or the death screen) and returns how many controls it holds.</summary>
-    private int CollectFocusTargets(IWorldSession world, int windowWidth, int windowHeight)
+    private int CollectFocusTargets(IDeathSession death, int windowWidth, int windowHeight)
     {
         _focusTargets.Clear();
         (_, int width, int height) = _surface.ToCanvas(Vector2.Zero, windowWidth, windowHeight);
@@ -211,12 +213,12 @@ public sealed class HudInput
             return 0;
         }
 
-        if (world.Death.View is not null)
+        if (death.View is not null)
         {
             // No button takes the focus before the window stands: Enter would answer what is not shown.
             if (_surface.Death.IsWindowStanding)
             {
-                DeathScreenElement.CollectFocus(_focusTargets, world, world.Death, width, height);
+                _deathScreen.CollectFocus(_focusTargets, death, width, height);
             }
         }
         else
@@ -279,10 +281,10 @@ public sealed class HudInput
     public void OpenCodexModal() => _codex.Open();
 
     /// <summary>Opens the pet window (ADR-104).</summary>
-    public void OpenPetModal(IWorldReadModel world)
+    public void OpenPetModal(IPetSession pets)
     {
-        ArgumentNullException.ThrowIfNull(world);
-        _pets.Open(world.Pets);
+        ArgumentNullException.ThrowIfNull(pets);
+        _pets.Open(pets);
     }
 
     /// <summary>Gets whether the status effect details panel is open.</summary>

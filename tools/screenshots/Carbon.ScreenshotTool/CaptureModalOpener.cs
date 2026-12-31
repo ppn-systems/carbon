@@ -42,7 +42,7 @@ internal static class CaptureModalOpener
 
         if (string.Equals(modal, "pets", StringComparison.Ordinal))
         {
-            hud.Input.OpenPetModal(world);
+            hud.Input.OpenPetModal(world.Pets);
             return;
         }
 

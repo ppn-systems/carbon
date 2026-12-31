@@ -41,7 +41,15 @@ namespace Carbon.Desktop;
 internal static class DesktopApplication
 {
     /// <summary>Initializes networking pools, session, optional local host, and runs the window loop until exit.</summary>
-    public static async Task<int> RunAsync(DesktopOptions options, ICaptureSession? capture = null, RunDiagnostics? diagnostics = null)
+    /// <param name="options">How the client is started.</param>
+    /// <param name="capture">The capture hooks of the screenshot tool.</param>
+    /// <param name="diagnostics">Where the run writes what happened.</param>
+    /// <param name="sessionOpened">Hears of the session once, before any scene: a capture composes its pictures from it.</param>
+    public static async Task<int> RunAsync(
+        DesktopOptions options,
+        ICaptureSession? capture = null,
+        RunDiagnostics? diagnostics = null,
+        Action<IWorldSession>? sessionOpened = null)
     {
         diagnostics ??= RunDiagnostics.None();
         ArgumentNullException.ThrowIfNull(options);
@@ -57,9 +65,16 @@ internal static class DesktopApplication
         Task<MultiplayerSession> connecting = Task.Run(() => new MultiplayerSession(options.Server, options.Paths));
         LocalWorld localWorld = new(options.Paths);
 
+        IWorldSession OpenSession()
+        {
+            MultiplayerSession opened = connecting.GetAwaiter().GetResult();
+            sessionOpened?.Invoke(opened);
+            return opened;
+        }
+
         try
         {
-            RunWindowLoop(() => connecting.GetAwaiter().GetResult(), localWorld, options, modAssets, files, capture, diagnostics);
+            RunWindowLoop(OpenSession, localWorld, options, modAssets, files, capture, diagnostics);
             return 0;
         }
         finally

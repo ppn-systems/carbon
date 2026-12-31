@@ -41,9 +41,9 @@ public sealed class SettingsCheatsQuestionTests : IDisposable
         RectangleF cheats = SettingsRects.LocalCheats(Width, Height);
         _ = _hud.SettingsWindow.HandleSettingsClick(new Vector2(cheats.X + 8f, cheats.Y + 8f), Width, Height);
 
-        _hud.Input.MoveFocus(_fake, backwards: false, Width, Height);
+        _hud.Input.MoveFocus(_fake.Death, backwards: false, Width, Height);
 
-        _hud.Input.TryGetFocusPoint(_fake, Width, Height, out Vector2 point).Should().BeTrue();
+        _hud.Input.TryGetFocusPoint(_fake.Death, Width, Height, out Vector2 point).Should().BeTrue();
         SettingsRects.CheatsCancel(Width, Height).Contains(point).Should().BeTrue();
     }
 }

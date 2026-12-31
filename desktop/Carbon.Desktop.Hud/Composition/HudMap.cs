@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common.Toasts;
@@ -63,8 +64,8 @@ internal sealed class HudMap : IDisposable
     }
 
     /// <summary>Updates chunk exploration history, last-death capture, arrival checks and the async disk save.</summary>
-    public void Explore(IWorldReadModel world, float frameDt, int maxChunksToBake = 4) =>
-        _exploration.UpdateExploration(world, world, world.Death, _surface.Art, _toasts, frameDt, maxChunksToBake);
+    public void Explore(ICharacterProfile profile, IWorldTerrainView terrain, IDeathSession death, float frameDt, int maxChunksToBake = 4) =>
+        _exploration.UpdateExploration(profile, terrain, death, _surface.Art, _toasts, frameDt, maxChunksToBake);
 
     public void Dispose()
     {

@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Input;
@@ -19,7 +19,7 @@ internal sealed class WindowKeyboard
     private Vector2? _release;
 
     /// <summary>Returns <paramref name="input"/> with the keys the focus used turned into what they do.</summary>
-    public DesktopInputFrame Apply(in DesktopInputFrame input, IWorldSession session, HudOverlayRenderer hud, HudUiState state, int windowWidth, int windowHeight)
+    public DesktopInputFrame Apply(in DesktopInputFrame input, IDeathSession death, HudOverlayRenderer hud, HudUiState state, int windowWidth, int windowHeight)
     {
         if (_release is Vector2 release)
         {
@@ -36,7 +36,7 @@ internal sealed class WindowKeyboard
             };
         }
 
-        bool windowOpen = state.Windows.HasOpen || session.Death.View is not null;
+        bool windowOpen = state.Windows.HasOpen || death.View is not null;
         if (!windowOpen || input.LeftClickPressed || input.RightClickPressed || input.ScrollSlotDelta != 0)
         {
             hud.Input.ClearFocus();
@@ -48,10 +48,10 @@ internal sealed class WindowKeyboard
             return input;
         }
 
-        hud.Input.ValidateFocus(session, windowWidth, windowHeight);
+        hud.Input.ValidateFocus(death, windowWidth, windowHeight);
         if (input.ChatTabPressed)
         {
-            hud.Input.MoveFocus(session, input.ShiftHeld, windowWidth, windowHeight);
+            hud.Input.MoveFocus(death, input.ShiftHeld, windowWidth, windowHeight);
             return input with { ChatTabPressed = false, CycleTargetPressed = false };
         }
 
@@ -62,7 +62,7 @@ internal sealed class WindowKeyboard
         }
 
         if (input.ConfirmPressed &&
-            (hud.Input.TryGetFocusPoint(session, windowWidth, windowHeight, out Vector2 point) ||
+            (hud.Input.TryGetFocusPoint(death, windowWidth, windowHeight, out Vector2 point) ||
              hud.Input.TryGetDefaultConfirmPoint(windowWidth, windowHeight, out point)))
         {
             // While the pointer holds a button its own click or drag is running, so Enter waits.

@@ -33,7 +33,7 @@ public sealed class HudElements
         this.Column = column;
         this.ChatWidget = chat;
 
-        this.Toasts = new ToastsElement(surface, column, feed, world);
+        this.Toasts = new ToastsElement(surface, column, feed, world, world, world, world.Pets);
         this.PlayerTarget = new PlayerTargetElement(surface, world, world, world.Achievements);
         this.Connection = new ConnectionBannerElement(surface, world);
         this.LevelUp = new LevelUpBannerElement(surface, world);

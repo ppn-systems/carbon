@@ -1,9 +1,12 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Configuration.Modding.Assets;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
+using Carbon.Desktop.Abstractions.Connection;
+using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Menu.Backdrop;
 using Carbon.Progression.Races;
@@ -40,7 +43,20 @@ internal sealed class MenuFlow : IDisposable
         _effects = new SettingsEffects(files.Settings, stage.Ui, stage.Audio, this.RefreshBackdrop);
     }
 
+    /// <summary>Gets the whole session, which the world scene composes the world from. A menu screen asks for a part below.</summary>
     public IWorldSession Session { get; }
+
+    /// <summary>Gets signing in and out.</summary>
+    public IAuthenticationGateway Authentication => this.Session;
+
+    /// <summary>Gets whether the server is reached.</summary>
+    public IConnectionStatus Connection => this.Session;
+
+    /// <summary>Gets the mod assets the server has.</summary>
+    public IServerModAssetSource ServerMods => this.Session;
+
+    /// <summary>Gets how far the download of the server's assets has come.</summary>
+    public ModAssetSyncProgress ModAssetSyncProgress => this.Session.ModAssetSyncProgress;
 
     public DesktopOptions Options { get; }
 

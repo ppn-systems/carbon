@@ -39,7 +39,7 @@ public sealed class WorldSoundProbeTests : IDisposable
     private readonly NamedAudio _sound = NamedAudio.Create();
     private readonly SubstituteWorldSession _session = new();
     private readonly ChunkWorld2D _world = new(new ProceduralWorldGenerator(1337UL));
-    private readonly WorldSoundProbe _probe = new();
+    private readonly WorldSoundProbe _probe;
     private readonly HudUiState _hud = new();
     private readonly WorldSoundDirector _director;
     private Vector2 _hero;
@@ -49,6 +49,7 @@ public sealed class WorldSoundProbeTests : IDisposable
         _director = new WorldSoundDirector(_sound.Audio);
         _session.Inner.ChunkWorld.Returns(_world);
         this.StandAt(HeroX, HeroY);
+        _probe = new WorldSoundProbe(_session);
     }
 
     [Fact]
@@ -342,7 +343,7 @@ public sealed class WorldSoundProbeTests : IDisposable
     private void Set(int tileX, int tileY, DoorState state) =>
         _world.Buildings.SetDoorState(tileX, tileY, state, out _).Should().BeTrue();
 
-    private WorldSoundFrame Read(float rain = 0f) => _probe.Read(_session, _hud, _hero, night: false, rain);
+    private WorldSoundFrame Read(float rain = 0f) => _probe.Read(_hud, _hero, night: false, rain);
 
     private void Look(float rain = 0f)
     {

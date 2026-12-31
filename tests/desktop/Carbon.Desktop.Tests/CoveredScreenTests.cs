@@ -56,7 +56,8 @@ public sealed class CoveredScreenTests : IDisposable
 
     private readonly SubstituteWorldSession _fake = new();
 
-    // What the HUD is drawn from: a substitute session serves too little to draw.
+    // What each frame is stepped and painted from: a substitute session serves too little to draw. The elements of the HUD
+    // hold the ports of the substitute, which they were built with.
     private readonly StillWorld _shown = new();
     private readonly IWorldSession _session;
     private readonly IInputState _input = Substitute.For<IInputState>();
@@ -297,9 +298,8 @@ public sealed class CoveredScreenTests : IDisposable
     [Fact]
     public void APetResult_ThatCameWhileTheHudWasHidden_IsToldThen_AndDoesNotShowLater()
     {
-        IPetSession pets = Substitute.For<IPetSession>();
+        IPetSession pets = _session.Pets;
         pets.View.Returns(PetView.Empty);
-        _shown.Pets = pets;
         this.Press(Key.F1);
         this.Draw();
 

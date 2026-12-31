@@ -249,7 +249,6 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
     public long LocalPlayerDiamonds { get; set; }
     public CharacterTraits LocalCharacterTraits => Unused<CharacterTraits>();
     public byte SelectedHotbarSlot => 0;
-    public InventoryContainer Inventory => Unused<InventoryContainer>();
     public ulong WorldSeed => Unused<ulong>();
     public ulong LockedTargetNetworkId => Unused<ulong>();
     public bool LastForgeSucceeded => Unused<bool>();

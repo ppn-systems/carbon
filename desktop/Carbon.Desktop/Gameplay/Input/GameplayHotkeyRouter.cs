@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Composition;
@@ -17,19 +18,22 @@ namespace Carbon.Desktop.Gameplay.Input;
 /// </summary>
 internal sealed class GameplayHotkeyRouter
 {
-    private readonly IWorldReadModel _world;
+    private readonly IWorldCombatView _combat;
+    private readonly IPetSession _pets;
     private readonly IHeroRequests _hero;
     private readonly HudOverlayRenderer _hud;
     private readonly HudUiState _state;
 
     /// <summary>Initializes a new instance of the <see cref="GameplayHotkeyRouter"/> class.</summary>
-    /// <param name="world">The locked target, rest and the pets.</param>
+    /// <param name="combat">The locked target and rest.</param>
+    /// <param name="pets">The pets their window shows.</param>
     /// <param name="hero">Sends what the keys ask of the hero.</param>
     /// <param name="hud">HUD renderer (inventory dialog, status details, toasts, settings).</param>
     /// <param name="state">HUD window state.</param>
-    public GameplayHotkeyRouter(IWorldReadModel world, IHeroRequests hero, HudOverlayRenderer hud, HudUiState state)
+    public GameplayHotkeyRouter(IWorldCombatView combat, IPetSession pets, IHeroRequests hero, HudOverlayRenderer hud, HudUiState state)
     {
-        _world = world ?? throw new ArgumentNullException(nameof(world));
+        _combat = combat ?? throw new ArgumentNullException(nameof(combat));
+        _pets = pets ?? throw new ArgumentNullException(nameof(pets));
         _hero = hero ?? throw new ArgumentNullException(nameof(hero));
         _hud = hud ?? throw new ArgumentNullException(nameof(hud));
         _state = state ?? throw new ArgumentNullException(nameof(state));
@@ -79,7 +83,7 @@ internal sealed class GameplayHotkeyRouter
             {
                 _state.BuildPalette.Close();
             }
-            else if (_world.LockedTargetNetworkId != 0UL)
+            else if (_combat.LockedTargetNetworkId != 0UL)
             {
                 _hero.SetLockedTarget(0UL);
             }
@@ -122,7 +126,7 @@ internal sealed class GameplayHotkeyRouter
 
         if (input.ToggleRestPressed && !_state.Windows.HasOpen)
         {
-            _ = _world.Growth.TryToggleRest();
+            _ = _combat.Growth.TryToggleRest();
         }
 
         if (input.CycleTargetPressed && !_state.Windows.HasOpen)
@@ -212,7 +216,7 @@ internal sealed class GameplayHotkeyRouter
             }
             else
             {
-                _hud.Input.OpenPetModal(_world);
+                _hud.Input.OpenPetModal(_pets);
             }
         }
     }
