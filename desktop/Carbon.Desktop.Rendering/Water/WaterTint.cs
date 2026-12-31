@@ -45,5 +45,5 @@ internal static class WaterTint
     }
 
     private static BiomeSurfaceStyle Style(IVectorArtLibrary? art, BiomeKind biome) =>
-        art is not null && art.TryGetBiome((byte)biome, out CompiledBiomeArt? found) ? found.Surface : s_fallback;
+        art is not null && art.TryGetBiome((byte)biome, out CompiledBiomeArt? found) ? found.Ground.Surface : s_fallback;
 }

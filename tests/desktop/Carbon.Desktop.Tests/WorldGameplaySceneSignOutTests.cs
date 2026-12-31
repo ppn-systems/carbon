@@ -20,7 +20,7 @@ public sealed partial class WorldGameplaySceneInputTests
     public void EscMenu_TabToSignOutAndEnter_ForgetsTheSavedLogin()
     {
         RememberedAccount saved = new("kestrel", "127.0.0.1", 7777, new Bytes32(new byte[32]), ManualClock.DefaultStart.AddDays(7));
-        _flow.Accounts.LoadForServer("127.0.0.1", 7777).Returns(saved);
+        _flow.Servers.Accounts.LoadForServer("127.0.0.1", 7777).Returns(saved);
         this.Press(Key.Escape);
         RectangleF signOut = SettingsRects.MenuSignOut(1280, 720);
         Vector2 centre = new(signOut.X + (signOut.Width * 0.5f), signOut.Y + (signOut.Height * 0.5f));
@@ -32,7 +32,7 @@ public sealed partial class WorldGameplaySceneInputTests
         this.PressAndSettle(Key.Enter);
 
         _ = _session.Received(1).LogoutAsync(Arg.Any<CancellationToken>());
-        _flow.Accounts.Received(1).Clear("127.0.0.1", 7777);
+        _flow.Servers.Accounts.Received(1).Clear("127.0.0.1", 7777);
         _ = _session.Received(1).RevokeRememberTokenAsync("127.0.0.1", 7777, saved.Token, Arg.Any<CancellationToken>());
     }
 }

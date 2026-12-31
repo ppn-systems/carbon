@@ -21,19 +21,14 @@ internal static class BiomeArtCompiler
         }
 
         CompiledVectorShape[][] variants = Details(dto, filePath);
-        return new CompiledBiomeArt(
-            dto.BiomeId,
-            dto.Id,
-            dto.DisplayName,
+        BiomeCliffColors cliff = new(Colour(dto.CliffBase, dto), Colour(dto.CliffStrata, dto), Colour(dto.CliffShadow, dto));
+        BiomeTileDetails details = new(dto.DetailChancePercent, variants);
+        BiomeGroundLook ground = new(
             Colour(dto.GroundColor, dto),
             Colour(dto.MinimapColor, dto),
-            Colour(dto.CliffBase, dto),
-            Colour(dto.CliffStrata, dto),
-            Colour(dto.CliffShadow, dto),
-            dto.DetailChancePercent,
-            variants,
             BiomeSurfaceCompiler.Compile(dto, filePath),
             BiomeDecalCompiler.Compile(dto, filePath));
+        return new CompiledBiomeArt(dto.BiomeId, dto.Id, dto.DisplayName, ground, cliff, details);
     }
 
     private static ColorRgba Colour(string value, CvgBiomeBlueprintDto dto) => CvgGeometryParser.ParseColor(value, dto.Palette);

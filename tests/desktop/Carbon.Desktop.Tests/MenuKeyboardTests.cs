@@ -25,7 +25,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
     public void ServerBrowser_TabReachesEveryButton()
     {
         GameServer own = _servers.AddUserServer("Mine", "10.0.0.9", 57207);
-        _flow.Target.SelectedServer = own;
+        _flow.Entrance.Target.SelectedServer = own;
         using ServerSelectScene scene = new(_flow);
         scene.Enter(_context);
         HashSet<int> reached = [];
@@ -48,7 +48,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
     {
         GameServer own = _servers.AddUserServer("Mine", "10.0.0.9", 57207);
         _ = _servers.AddUserServer("Other", "10.0.0.10", 57207);
-        _flow.Target.SelectedServer = own;
+        _flow.Entrance.Target.SelectedServer = own;
         using ServerSelectScene scene = new(_flow);
         scene.Enter(_context);
         this.TabUntil(scene, () => scene.FocusIndex == _servers.Servers.Count + 5);
@@ -73,7 +73,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
     public void ServerBrowser_DoubleClickOnDeleteRemovesNothing()
     {
         GameServer own = _servers.AddUserServer("Mine", "10.0.0.9", 57207);
-        _flow.Target.SelectedServer = own;
+        _flow.Entrance.Target.SelectedServer = own;
         using ServerSelectScene scene = new(_flow);
         scene.Enter(_context);
         scene.Update(_context, 0.016);
@@ -97,7 +97,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
     public void ServerBrowser_AfterTheDeleteQuestionEveryButtonWorksAgain(bool confirm)
     {
         GameServer own = _servers.AddUserServer("Mine", "10.0.0.9", 57207);
-        _flow.Target.SelectedServer = own;
+        _flow.Entrance.Target.SelectedServer = own;
         using ServerSelectScene scene = new(_flow);
         scene.Enter(_context);
         this.TabUntil(scene, () => scene.FocusIndex == _servers.Servers.Count + 5);

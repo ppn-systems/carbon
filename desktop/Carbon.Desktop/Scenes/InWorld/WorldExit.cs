@@ -26,7 +26,7 @@ internal sealed class WorldExit(MenuFlow flow)
     public bool IsLeaving => _pending is not null;
 
     /// <summary>Gets whether the screen says the local world is being saved: leaving it has taken over a second.</summary>
-    public bool IsShowingSavingNotice => _pending is not null && flow.Target.IsOwnWorld && _seconds > 1f;
+    public bool IsShowingSavingNotice => _pending is not null && flow.Entrance.Target.IsOwnWorld && _seconds > 1f;
 
     /// <summary>Waits for <paramref name="logout"/> before the title screen.</summary>
     public void Begin(Task logout) => _pending = logout;

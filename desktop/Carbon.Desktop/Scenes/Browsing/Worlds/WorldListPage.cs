@@ -61,10 +61,10 @@ internal sealed class WorldListPage : IMenuPage
         _draft = draft;
         _status = status;
         _folder = folder;
-        _view = new MenuListView(VisibleRows, RowHeight, RowPitch, flow.Audio);
-        _rows = new WorldRows(worlds, _view, flow.Ui);
+        _view = new MenuListView(VisibleRows, RowHeight, RowPitch, flow.Stage.Audio);
+        _rows = new WorldRows(worlds, _view, flow.Stage.Ui);
         _footer = new WorldFooter(
-            flow.Audio,
+            flow.Stage.Audio,
             () => _worlds.Selected is not null,
             focused => _search.IsFocused = focused,
             () => _backupTask is not null,
@@ -138,7 +138,7 @@ internal sealed class WorldListPage : IMenuPage
         this.PollBackup();
         _focus.Sync();
         bool reducedMotion = _flow.Files.Settings.Settings.Display.ReduceMotion;
-        if (_view.UpdateQuestion(in frame, _flow.Ui.CanvasWidth, _flow.Ui.CanvasHeight, reducedMotion, out MenuFormAction answer))
+        if (_view.UpdateQuestion(in frame, _flow.Stage.Ui.CanvasWidth, _flow.Stage.Ui.CanvasHeight, reducedMotion, out MenuFormAction answer))
         {
             if (answer != MenuFormAction.None)
             {

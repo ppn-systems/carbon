@@ -257,7 +257,7 @@ public sealed partial class JoinPathTests : JoinTestsStage
                 finish = () => entering.SetResult((true, "entered"));
                 break;
             case "signout":
-                this.Flow.EndSignIn(leaving.Task);
+                this.Flow.Entrance.EndSignIn(leaving.Task);
                 scene = this.Enter();
                 this.Frame(scene);
                 finish = leaving.SetResult;
@@ -277,7 +277,7 @@ public sealed partial class JoinPathTests : JoinTestsStage
     {
         for (int i = 0; i < 6; i++)
         {
-            Task.WaitAny([this.Flow.Leaving], TimeSpan.FromSeconds(30)).Should().Be(0);
+            Task.WaitAny([this.Flow.Entrance.Leaving], TimeSpan.FromSeconds(30)).Should().Be(0);
             Task.WaitAny([scene.PendingTask], TimeSpan.FromSeconds(30)).Should().Be(0);
             this.Frame(scene);
         }
@@ -287,7 +287,7 @@ public sealed partial class JoinPathTests : JoinTestsStage
     {
         TaskCompletionSource leaving = new();
         this.Probe("kestrel", ProfileAvailability.Registered);
-        this.Flow.EndSignIn(leaving.Task);
+        this.Flow.Entrance.EndSignIn(leaving.Task);
         ServerJoinScene scene = this.Enter();
         this.Frame(scene);
         string before = this.Outcome(scene);

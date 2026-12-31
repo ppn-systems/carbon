@@ -1,11 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Gameplay.Duels;
-using Carbon.Desktop.Gameplay.GuildWars;
-using Carbon.Desktop.Gameplay.Parties;
-using Carbon.Desktop.Gameplay.PlayerTrade;
-using Carbon.Desktop.Gameplay.Targeting;
 using Carbon.Desktop.Gameplay.Treasure;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Input;
@@ -18,23 +13,14 @@ internal sealed class HudButtonPresses(
     IWorldSession session,
     HudOverlayRenderer hud,
     TreasureInteraction treasure,
-    PartyInteraction party,
-    GuildWarInteraction guildWars,
-    DuelInteraction duels,
-    TradeRequests tradeRequests,
-    PlayerTargetFrame targetFrame)
+    SocialButtonPresses social)
 {
     public bool Handle(in DesktopInputFrame input, int width, int height) =>
         hud.State.IsVisible &&
         ((input.LeftClickPressed && hud.Elements.RiftRun.HandleRiftRunClick(session, session.Rift, input.MouseScreenPosition, width)) ||
         (input.LeftClickPressed && hud.Elements.NightSleep.HandleClick(session.Pose, input.MouseScreenPosition, width, height)) ||
         (input.LeftClickPressed && hud.Elements.TowerRun.HandleTowerRunClick(session, session.Tower, input.MouseScreenPosition, width)) ||
-        (!hud.State.IsAlone &&
-            (party.HandleHudClick(in input, width, height) ||
-            guildWars.HandleHudClick(in input, width, height) ||
-            duels.HandleHudClick(in input, width, height) ||
-            tradeRequests.HandleCard(in input, width, height) ||
-            targetFrame.HandleClick(in input, width, height))) ||
+        (!hud.State.IsAlone && social.Handle(in input, width, height)) ||
         this.HandleTreasureClick(in input, width, height));
 
     // The server's countdown: the ring draws itself over it.

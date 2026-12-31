@@ -225,7 +225,7 @@ public sealed partial class WorldGameplaySceneInputTests
     // The player's own world, in a window that has the focus, with a server that takes the pause.
     private void PlayOwnWorld()
     {
-        _flow.Target.PlayLocally(new LocalWorldEntry("w", "World", 1UL, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "w", "w"));
+        _flow.Entrance.Target.PlayLocally(new LocalWorldEntry("w", "World", 1UL, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, "w", "w"));
         _localWorld.TrySetPaused(Arg.Any<bool>()).Returns(true);
         _context.Window.IsFocused.Returns(true);
         this.Hud.IsOwnWorld = true;

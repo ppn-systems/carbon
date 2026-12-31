@@ -29,7 +29,7 @@ internal sealed partial class MenuRecordStage
         {
             this.Host.IsRunning.Returns(true);
             this.Host.StopAsync().Returns(Task.FromResult(new LocalWorldStop(LocalWorldSave.NotSaved, null)));
-            this.Flow.ReturnToTitleAsync().GetAwaiter().GetResult();
+            this.Flow.Entrance.ReturnToTitleAsync().GetAwaiter().GetResult();
         }
 
         // The profile page opens from here and reads them.

@@ -24,7 +24,7 @@ public sealed class PickedLanguageTests : IDisposable
         using MenuFlow flow = new MenuFlowBuilder { Options = options }.Build();
         _ = LanguagePreference.Take(flow.Files.Settings, "en");
 
-        flow.Mods.ReloadLocalModAssets();
+        flow.Stage.Mods.ReloadLocalModAssets();
 
         GameText.Current.Language.Should().Be("en");
     }

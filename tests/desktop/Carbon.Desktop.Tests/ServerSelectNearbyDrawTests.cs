@@ -25,7 +25,7 @@ public sealed class ServerSelectNearbyDrawTests : IDisposable
     {
         _ = GameText.Initialize("en");
         _stage = new MenuRecordStage(1280, 720, servers: 1, worlds: 0);
-        _stage.Flow.Nearby = _watch;
+        _stage.Flow.Servers.Nearby = _watch;
     }
 
     public void Dispose()

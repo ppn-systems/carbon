@@ -546,8 +546,8 @@ public sealed class TerrainGroundAndShoreTests
         foreach (BiomeKind biome in new[] { BiomeKind.ShallowWater, BiomeKind.DeepOcean })
         {
             art.TryGetBiome((byte)biome, out CompiledBiomeArt? biomeArt).Should().BeTrue();
-            IEnumerable<CompiledVectorShape> shapes = biomeArt!.DetailVariants.SelectMany(v => v)
-                .Concat(biomeArt.DecalLayers.SelectMany(l => l.Variants).SelectMany(v => v.Shapes));
+            IEnumerable<CompiledVectorShape> shapes = biomeArt!.Details.Variants.SelectMany(v => v)
+                .Concat(biomeArt.Ground.DecalLayers.SelectMany(l => l.Variants).SelectMany(v => v.Shapes));
             shapes.Should().NotContain(s => s.Kind == VectorShapeKind.Ring, $"a ring on {biome} reads as interface");
         }
     }
@@ -556,7 +556,7 @@ public sealed class TerrainGroundAndShoreTests
     public void StampTileShapes_BendingGrass_MovesItsTipsAndKeepsItsFeet()
     {
         LoadArt().TryGetBiome((byte)BiomeKind.LushPlains, out CompiledBiomeArt? plains).Should().BeTrue();
-        BiomeDecalVariant tuft = plains!.DecalLayers.Single(l => l.Id == "grass").Variants[0];
+        BiomeDecalVariant tuft = plains!.Ground.DecalLayers.Single(l => l.Id == "grass").Variants[0];
         ChunkMeshBuilder builder = new();
 
         VectorMeshBaker.StampTileShapes(builder, tuft.Shapes, 0f, 0f, TileSize);
@@ -572,8 +572,8 @@ public sealed class TerrainGroundAndShoreTests
     {
         LoadArt().TryGetBiome((byte)BiomeKind.LushPlains, out CompiledBiomeArt? plains).Should().BeTrue();
 
-        plains!.DecalLayers.Single(l => l.Id == "grass").Field.Should().Be(BiomeDecalField.Flora);
-        plains.DecalLayers.Single(l => l.Id == "flowers").Field.Should().Be(BiomeDecalField.Flora);
+        plains!.Ground.DecalLayers.Single(l => l.Id == "grass").Field.Should().Be(BiomeDecalField.Flora);
+        plains.Ground.DecalLayers.Single(l => l.Id == "flowers").Field.Should().Be(BiomeDecalField.Flora);
     }
 
     // The line at an art pixel as the bake asks for it, on an edge without corners or deep water.

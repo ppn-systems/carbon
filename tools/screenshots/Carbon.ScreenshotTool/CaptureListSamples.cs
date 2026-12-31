@@ -38,14 +38,14 @@ internal static class CaptureListSamples
     /// <summary>Creates sample worlds when the scenario's own folder has none.</summary>
     public static void Worlds(MenuFlow flow)
     {
-        if (flow.Worlds.List().Count > 0)
+        if (flow.Worlds.Store.List().Count > 0)
         {
             return;
         }
 
         for (int i = 1; i <= Rows; i++)
         {
-            _ = flow.Worlds.Create(
+            _ = flow.Worlds.Store.Create(
                 $"Sample World {i.ToString(CultureInfo.InvariantCulture)}", (ulong)(1000 + i), rules: i <= s_rules.Length ? s_rules[i - 1] : null);
         }
     }
@@ -56,14 +56,14 @@ internal static class CaptureListSamples
     // Three worlds, the newest of them one whose life has ended, as the host would have marked it (ADR-202 D12).
     public static void EndedWorld(MenuFlow flow)
     {
-        if (flow.Worlds.List().Count > 0)
+        if (flow.Worlds.Store.List().Count > 0)
         {
             return;
         }
 
-        _ = flow.Worlds.Create("Sample World 2", 1002UL, rules: Harsh);
-        _ = flow.Worlds.Create("Sample World 3", 1003UL);
-        LocalWorldEntry ended = flow.Worlds.Create("A Last Life", 1001UL, rules: OneLife);
+        _ = flow.Worlds.Store.Create("Sample World 2", 1002UL, rules: Harsh);
+        _ = flow.Worlds.Store.Create("Sample World 3", 1003UL);
+        LocalWorldEntry ended = flow.Worlds.Store.Create("A Last Life", 1001UL, rules: OneLife);
         File.WriteAllText(Path.Combine(ended.WorldDirectory, LocalWorldEnd.FileName), "day = 12\nrealm = forsaken_stray\n");
     }
 

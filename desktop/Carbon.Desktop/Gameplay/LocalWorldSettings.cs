@@ -14,11 +14,11 @@ using Carbon.Desktop.Menu;
 namespace Carbon.Desktop.Gameplay;
 
 /// <summary>The settings of a local world changed from inside it: its game mode and whether cheats are allowed.</summary>
-internal sealed class LocalWorldSettings(IWorldSession session, HudOverlayRenderer hud, MenuFlow flow)
+internal sealed class LocalWorldSettings(IWorldSession session, HudOverlayRenderer hud, LocalWorlds worlds, PlayTarget target)
 {
     public void ToggleGameMode()
     {
-        if (!flow.Target.IsOwnWorld || !hud.State.LocalCheatsEnabled)
+        if (!target.IsOwnWorld || !hud.State.LocalCheatsEnabled)
         {
             return;
         }
@@ -36,7 +36,7 @@ internal sealed class LocalWorldSettings(IWorldSession session, HudOverlayRender
     // A paused world answers only when it goes on, so the menu shows what was asked until then (ADR-199 D6).
     private bool TrySetGameMode(GameMode mode)
     {
-        bool sent = flow.LocalWorld.TrySetGameMode(mode);
+        bool sent = worlds.Host.TrySetGameMode(mode);
         if (sent && hud.State.IsWorldHeld)
         {
             hud.State.AskedGameMode = mode;
@@ -47,14 +47,14 @@ internal sealed class LocalWorldSettings(IWorldSession session, HudOverlayRender
 
     public void ToggleCheats()
     {
-        if (!flow.Target.IsOwnWorld || flow.Target.ActiveLocalWorld is not { } world)
+        if (!target.IsOwnWorld || target.ActiveLocalWorld is not { } world)
         {
             return;
         }
 
         HudUiState state = hud.State;
         bool allowed = !state.LocalCheatsEnabled;
-        if (!flow.LocalWorld.TrySetCheatsEnabled(allowed))
+        if (!worlds.Host.TrySetCheatsEnabled(allowed))
         {
             return;
         }
@@ -66,8 +66,8 @@ internal sealed class LocalWorldSettings(IWorldSession session, HudOverlayRender
 
         try
         {
-            LocalWorldEntry updated = flow.Worlds.Update(world.Id, world.Name, allowed);
-            flow.Target.PlayLocally(updated);
+            LocalWorldEntry updated = worlds.Store.Update(world.Id, world.Name, allowed);
+            target.PlayLocally(updated);
             state.LocalCheatsEnabled = updated.AllowCheats;
             state.LocalCheatsUsed = updated.CheatsUsed;
         }

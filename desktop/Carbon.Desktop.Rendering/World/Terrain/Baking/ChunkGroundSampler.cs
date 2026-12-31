@@ -75,7 +75,7 @@ internal sealed class ChunkGroundSampler
     {
         if (art is not null && art.TryGetBiome((byte)biome, out CompiledBiomeArt? biomeArt))
         {
-            return biomeArt.Surface;
+            return biomeArt.Ground.Surface;
         }
 
         // No blueprint: a flat style from the engine's biome colour, created once per biome.

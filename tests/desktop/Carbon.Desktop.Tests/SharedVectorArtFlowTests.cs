@@ -32,24 +32,24 @@ public sealed class SharedVectorArtFlowTests
             Accounts = Substitute.For<IRememberedAccountStore>(),
             Servers = ServerDirectory.FromIni(null, "127.0.0.1", 7777),
         }.Build();
-        IVectorArtLibrary? first = flow.Mods.VectorArt.Value;
+        IVectorArtLibrary? first = flow.Stage.Mods.VectorArt.Value;
 
         // What signing in to a server without art mods does.
         session.RaiseServerModAssets(SyncedServerModAssets.Empty);
-        flow.Mods.PollModAssetRefresh().Should().BeTrue();
+        flow.Stage.Mods.PollModAssetRefresh().Should().BeTrue();
 
-        flow.Mods.VectorArt.Value.Should().BeSameAs(first);
+        flow.Stage.Mods.VectorArt.Value.Should().BeSameAs(first);
 
         session.RaiseServerModAssets(new SyncedServerModAssets(1, [], null, ["no-such-art-directory"], [], [], []));
-        flow.Mods.PollModAssetRefresh().Should().BeTrue();
+        flow.Stage.Mods.PollModAssetRefresh().Should().BeTrue();
 
-        IVectorArtLibrary? modded = flow.Mods.VectorArt.Value;
+        IVectorArtLibrary? modded = flow.Stage.Mods.VectorArt.Value;
         modded.Should().NotBeSameAs(first);
 
         // Leaving that server takes the overlay away again, which is also a new version.
         session.RaiseServerModAssets(SyncedServerModAssets.Empty);
-        flow.Mods.PollModAssetRefresh().Should().BeTrue();
+        flow.Stage.Mods.PollModAssetRefresh().Should().BeTrue();
 
-        flow.Mods.VectorArt.Value.Should().NotBeSameAs(modded);
+        flow.Stage.Mods.VectorArt.Value.Should().NotBeSameAs(modded);
     }
 }

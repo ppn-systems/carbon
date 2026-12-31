@@ -39,10 +39,10 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         this.SubmitServerForm(browser, "Others", "others.carbon.gg:57223");
         browser.Page.Should().BeSameAs(browser.Form, "what was typed is kept");
         browser.Page.Title.Should().Be(GameText.Get("multiplayer.add"));
-        _flow.Servers.Servers.Should().HaveCount(2, "the new one is not in the file");
-        browser.List.Delete(_flow.Servers.Servers[^1]);
+        _flow.Servers.Directory.Servers.Should().HaveCount(2, "the new one is not in the file");
+        browser.List.Delete(_flow.Servers.Directory.Servers[^1]);
 
-        _flow.Servers.Servers.Should().HaveCount(2).And.Contain(s => s.Name == "Friends");
+        _flow.Servers.Directory.Servers.Should().HaveCount(2).And.Contain(s => s.Name == "Friends");
         browser.Status.Message.Should().Be(GameText.Get("multiplayer.status.save_failed"));
     }
 
@@ -122,11 +122,11 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
             Probe = _probe,
         }.Build();
 
-        (await flow.SignIns.RememberAsync("kestrel", _flow.Target.SelectedServer)).Should().BeFalse();
-        flow.Notice.Take().Should().Be(GameText.Get("login.status.account_not_saved"));
+        (await flow.Entrance.SignIns.RememberAsync("kestrel", _flow.Entrance.Target.SelectedServer)).Should().BeFalse();
+        flow.Entrance.Notice.Take().Should().Be(GameText.Get("login.status.account_not_saved"));
 
-        flow.SignIns.TryClearRemembered(new RememberedAccount("kestrel", "127.0.0.1", 57207, default, ManualClock.DefaultStart)).Should().BeFalse();
-        flow.Notice.Take().Should().Be(GameText.Get("login.status.account_not_removed"));
+        flow.Entrance.SignIns.TryClearRemembered(new RememberedAccount("kestrel", "127.0.0.1", 57207, default, ManualClock.DefaultStart)).Should().BeFalse();
+        flow.Entrance.Notice.Take().Should().Be(GameText.Get("login.status.account_not_removed"));
     }
 
     [Fact]
@@ -148,10 +148,10 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
 
         using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
         {
-            await flow.SignIns.SignOutAsync(flow.ReturnToTitleAsync).ConfigureAwait(true);
+            await flow.Entrance.SignIns.SignOutAsync(flow.Entrance.ReturnToTitleAsync).ConfigureAwait(true);
         }
 
-        flow.Notice.Take().Should().Be(GameText.Get("login.status.account_not_removed"));
+        flow.Entrance.Notice.Take().Should().Be(GameText.Get("login.status.account_not_removed"));
     }
 
     [Fact]

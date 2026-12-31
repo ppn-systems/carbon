@@ -92,11 +92,11 @@ public sealed class ExploredMapPerServerTests : IDisposable
             Probe = Substitute.For<IServerProbe>(),
         }.Build();
 
-        flow.Target.SelectedServer = new GameServer("x", "Far", "Far.Example", 5000);
-        flow.Target.PlayPlace.Should().Be("server:far.example:5000");
+        flow.Entrance.Target.SelectedServer = new GameServer("x", "Far", "Far.Example", 5000);
+        flow.Entrance.Target.PlayPlace.Should().Be("server:far.example:5000");
 
-        flow.Target.PlayLocally(new FileLocalWorldStore(_dir).Create("Home", 1UL));
-        flow.Target.PlayPlace.Should().Be($"world:{flow.Target.ActiveLocalWorld!.Id}");
+        flow.Entrance.Target.PlayLocally(new FileLocalWorldStore(_dir).Create("Home", 1UL));
+        flow.Entrance.Target.PlayPlace.Should().Be($"world:{flow.Entrance.Target.ActiveLocalWorld!.Id}");
     }
 
     private ExploredMap Archive(string place)

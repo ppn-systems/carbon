@@ -31,15 +31,15 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
             .Returns(Task.FromResult(new LocalWorldEndpoint("127.0.0.1", 59001, 59002, "local", "SECRET")));
         _session.LoginAsync("127.0.0.1", 59001, "local", "SECRET", Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new AuthenticationOutcome(AuthenticationStatus.SignedIn)));
-        _flow.Target.SelectedServer = _servers.Servers[0];
+        _flow.Entrance.Target.SelectedServer = _servers.Servers[0];
         using WorldLoadingScene loading = new(_flow, world);
 
         loading.Enter(_context);
         await Eventually.CompletesAsync(loading.LaunchTask, "the loading screen ends its work").ConfigureAwait(true);
         loading.Update(_context, 0.5);
 
-        _flow.Target.IsOwnWorld.Should().BeTrue();
-        _flow.Target.SelectedServer.Should().Be(_servers.Servers[0]);
+        _flow.Entrance.Target.IsOwnWorld.Should().BeTrue();
+        _flow.Entrance.Target.SelectedServer.Should().Be(_servers.Servers[0]);
     }
 
     [Fact]
@@ -59,14 +59,14 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
             Probe = _probe,
             Audio = audio,
         }.Build();
-        int before = flow.Mods.ModAssetsVersion;
+        int before = flow.Stage.Mods.ModAssetsVersion;
 
         session.RaiseServerModAssets(SyncedServerModAssets.Empty);
         session.RaiseServerModAssets(SyncedServerModAssets.Empty);
 
-        flow.Mods.PollModAssetRefresh().Should().BeTrue();
-        flow.Mods.PollModAssetRefresh().Should().BeFalse("there is nothing new");
-        flow.Mods.ModAssetsVersion.Should().Be(before + 1);
+        flow.Stage.Mods.PollModAssetRefresh().Should().BeTrue();
+        flow.Stage.Mods.PollModAssetRefresh().Should().BeFalse("there is nothing new");
+        flow.Stage.Mods.ModAssetsVersion.Should().Be(before + 1);
     }
 
     [Fact]
@@ -76,7 +76,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         _session.CreateCharacterAsync(Arg.Any<string>(), Arg.Any<CharacterLook>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromResult(new CharacterCreationOutcome(CharacterCreationStatus.NameTaken)));
 
-        WorldEntryOutcome outcome = await _flow.Hero.EnterAsync(_flow.Files.Heroes.Profile.Name).ConfigureAwait(true);
+        WorldEntryOutcome outcome = await _flow.Entrance.Hero.EnterAsync(_flow.Files.Heroes.Profile.Name).ConfigureAwait(true);
 
         outcome.NameTaken.Should().BeTrue();
         outcome.Message.Should().Be(GameText.Get("auth.name_taken"));
