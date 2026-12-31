@@ -122,7 +122,7 @@ public sealed class WindowAllocationTests : IDisposable
     private readonly Texture2D _atlasTexture;
     private readonly BitmapFont _font;
     private readonly MultiplayerSession _world = new(new ServerOptions(), new PathOptions());
-    private readonly CodexModalWidget _codex = new();
+    private readonly CodexModalWidget _codex;
     private readonly CharacterSheetModalWidget _sheet = new();
     private readonly LuckyWheelModalWidget _wheel = new();
     private readonly ForgeAnvilModalWidget _forge;
@@ -133,6 +133,7 @@ public sealed class WindowAllocationTests : IDisposable
 
     public WindowAllocationTests()
     {
+        _codex = new CodexModalWidget(_world, _world, _world.Codex, _world.Achievements);
         _forge = new ForgeAnvilModalWidget(_world, _world);
         _ = _localizer.SetLanguage("en");
         GameText.Current = _localizer;
@@ -1067,7 +1068,7 @@ public sealed class WindowAllocationTests : IDisposable
     private long Allocated(Action frame) => AllocationProbe.Measure(50, warmupIterations: 50, _ => frame()).Bytes;
 
     private void DrawCodex(CodexModalState state) =>
-        _codex.Render(_sprites, _geometry, _skin, _fonts ??= new GameFontSet(_font), Matrix4x4.Identity, _world, null, state, Width, Height, null, 0f);
+        _codex.Render(new HudWindowFrame(_world, null, _sprites, _geometry, _skin, _fonts ??= new GameFontSet(_font), Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, null, 0f, 1f), state, pointerDown: false);
 
     private void DrawSheet()
     {

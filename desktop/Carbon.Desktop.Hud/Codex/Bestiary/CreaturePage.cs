@@ -5,6 +5,8 @@ using System.Numerics;
 using Carbon.Creatures.Definitions;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Localization.Text;
+using Carbon.Desktop.Abstractions.World.Activities;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Ui.Controls;
@@ -28,12 +30,20 @@ internal sealed class CreaturePage
 
     private readonly CachedText _levelText = new();
     private readonly CachedText _wayText = new();
+    private readonly IWorldCombatView _combat;
+    private readonly ICodexSession _codex;
+
+    public CreaturePage(IWorldCombatView combat, ICodexSession codex)
+    {
+        _combat = combat;
+        _codex = codex;
+    }
 
     public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, in CodexFrame frame, CodexBestiaryLayout layout, in CreatureStudy study)
     {
         RectangleF stage = layout.Stage(study.Places);
         skin.DrawFill(spriteBatch, in stage, UiPalette.GlassCell);
-        if (TryFloor(in frame, in study, out BiomeKind land))
+        if (this.TryFloor(in study, out BiomeKind land))
         {
             ColorRgba ground = MinimapPalette.GetBiomeColor(land, frame.Art);
             float depth = MathF.Round(stage.Height * FloorShare);
@@ -56,7 +66,7 @@ internal sealed class CreaturePage
             RectangleF row = layout.PlaceRect(i, study.Places);
             UiRow.Draw(spriteBatch, skin, in row, frame.Mouse is { } point && row.Contains(point));
             BiomeKind biome = study.Monster.PreferredBiomes[i];
-            ColorRgba swatch = CodexDiscovery.Biome(frame.World, frame.World.Codex, biome) ? MinimapPalette.GetBiomeColor(biome,
+            ColorRgba swatch = CodexDiscovery.Biome(_combat, _codex, biome) ? MinimapPalette.GetBiomeColor(biome,
                 frame.Art) : UiPalette.GlassCell;
             skin.DrawFill(spriteBatch, new RectangleF(row.X + 8f, row.Y + 6f, 12f, 12f), swatch);
         }
@@ -99,7 +109,7 @@ internal sealed class CreaturePage
         CodexText.At(
             spriteBatch, font, _wayText.Format(way.Key, new TextArg("count", way.Count)),
             facts.X, Gauge(layout).Bottom + 6f, facts.Width, UiPalette.TextPrimary, UiMetrics.CaptionScale);
-        DrawPlaces(spriteBatch, in frame, layout, in study);
+        this.DrawPlaces(spriteBatch, in frame, layout, in study);
     }
 
     /// <summary>Opens the atlas at the place under <paramref name="point"/>.</summary>
@@ -130,12 +140,12 @@ internal sealed class CreaturePage
         new(layout.Facts.X, layout.Facts.Y + GaugeTop, layout.Facts.Width, UiGauge.Thin);
 
     // A land says where the creature lives, so it shows only once the places do.
-    private static bool TryFloor(in CodexFrame frame, in CreatureStudy study, out BiomeKind land)
+    private bool TryFloor(in CreatureStudy study, out BiomeKind land)
     {
         for (int i = 0; i < study.Places; i++)
         {
             land = study.Monster.PreferredBiomes[i];
-            if (CodexDiscovery.Biome(frame.World, frame.World.Codex, land))
+            if (CodexDiscovery.Biome(_combat, _codex, land))
             {
                 return true;
             }
@@ -159,7 +169,7 @@ internal sealed class CreaturePage
         }
     }
 
-    private static void DrawPlaces(SpriteBatch spriteBatch, in CodexFrame frame, CodexBestiaryLayout layout, in CreatureStudy study)
+    private void DrawPlaces(SpriteBatch spriteBatch, in CodexFrame frame, CodexBestiaryLayout layout, in CreatureStudy study)
     {
         BitmapFont font = frame.Font;
         RectangleF first = layout.PlaceRect(0, study.Places);
@@ -177,9 +187,9 @@ internal sealed class CreaturePage
             CodexText.Middle(
                 spriteBatch,
                 font,
-                GameText.Get(CodexDiscovery.BiomeNameKey(frame.World, frame.World.Codex, biome)),
+                GameText.Get(CodexDiscovery.BiomeNameKey(_combat, _codex, biome)),
                 new RectangleF(row.X + 28f, row.Y, row.Width - 36f, row.Height),
-                CodexDiscovery.Biome(frame.World, frame.World.Codex, biome) ? UiPalette.TextPrimary : UiPalette.TextMuted);
+                CodexDiscovery.Biome(_combat, _codex, biome) ? UiPalette.TextPrimary : UiPalette.TextMuted);
         }
     }
 }

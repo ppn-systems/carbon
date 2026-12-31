@@ -4,13 +4,6 @@ desktop/Carbon.Desktop.Abstractions/World/ItemUseRules.cs
 desktop/Carbon.Desktop.Hud/Chat/Autocomplete/ChatAutocompleteController.cs
 desktop/Carbon.Desktop.Hud/Chat/Autocomplete/ChatCompletionSources.cs
 desktop/Carbon.Desktop.Hud/Chat/ChatPanelWidget.cs
-desktop/Carbon.Desktop.Hud/Codex/Bestiary/CodexBestiaryPage.cs
-desktop/Carbon.Desktop.Hud/Codex/CodexAchievementsPage.cs
-desktop/Carbon.Desktop.Hud/Codex/CodexFrame.cs
-desktop/Carbon.Desktop.Hud/Codex/CodexModalWidget.cs
-desktop/Carbon.Desktop.Hud/Codex/Compendium/CodexAtlasPage.cs
-desktop/Carbon.Desktop.Hud/Codex/Compendium/CodexCompendiumPage.cs
-desktop/Carbon.Desktop.Hud/Codex/ICodexPage.cs
 desktop/Carbon.Desktop.Hud/Common/CardSurface.cs
 desktop/Carbon.Desktop.Hud/Common/Frames/HudWindow.cs
 desktop/Carbon.Desktop.Hud/Common/Frames/HudWindowFrame.cs
