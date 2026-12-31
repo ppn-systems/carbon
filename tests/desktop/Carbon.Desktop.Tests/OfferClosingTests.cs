@@ -264,8 +264,8 @@ public sealed class OfferClosingTests
         public Rig()
         {
             _hud = new HudOverlayRenderer(this.Session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), this.State);
-            this.Wars = new GuildWarInteraction(this.Session, _hud, new AutomationOptions());
-            this.Party = new PartyInteraction(this.Session, _hud, new AutomationOptions(), this.Clock);
+            this.Wars = new GuildWarInteraction(this.Session, this.Session.GuildWars, _hud, new AutomationOptions());
+            this.Party = new PartyInteraction(this.Session, this.Session.Parties, this.Session.Chat, _hud, new AutomationOptions(), this.Clock);
         }
 
         public ManualClock Clock { get; } = new();

@@ -7,7 +7,7 @@ using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Social.GuildWars;
@@ -20,12 +20,14 @@ namespace Carbon.Desktop.Gameplay.GuildWars;
 /// refused, and turns the panel's button and <c>/war</c> into requests. The accept and sign-up lines of the chat are the
 /// generic offers. The server decides everything else.
 /// </summary>
-/// <param name="session">World session.</param>
+/// <param name="terrain">Whether the hero is in the world.</param>
+/// <param name="guildWars">The guild wars.</param>
 /// <param name="hud">HUD that draws the war panel.</param>
 /// <param name="options">What the client does by itself (the screenshot tool's <c>CARBON_WAR</c>).</param>
-internal sealed class GuildWarInteraction(IWorldSession session, HudOverlayRenderer hud, AutomationOptions options)
+internal sealed class GuildWarInteraction(IWorldTerrainView terrain, IGuildWarSession guildWars, HudOverlayRenderer hud, AutomationOptions options)
 {
-    private readonly IWorldSession _session = session ?? throw new ArgumentNullException(nameof(session));
+    private readonly IWorldTerrainView _terrain = terrain ?? throw new ArgumentNullException(nameof(terrain));
+    private readonly IGuildWarSession _guildWars = guildWars ?? throw new ArgumentNullException(nameof(guildWars));
     private readonly HudOverlayRenderer _hud = hud ?? throw new ArgumentNullException(nameof(hud));
     private readonly AutomationOptions _options = options ?? throw new ArgumentNullException(nameof(options));
     private DateTimeOffset _lastNoticeSeen;
@@ -38,7 +40,7 @@ internal sealed class GuildWarInteraction(IWorldSession session, HudOverlayRende
     /// <param name="frame">Frame counter (the screenshot automation).</param>
     public void Sync(int frame)
     {
-        IGuildWarSession wars = _session.GuildWars;
+        IGuildWarSession wars = _guildWars;
         GuildWarView? current = wars.Current;
         _hud.State.GuildWar = current;
         GuildWarPhase phase = current?.Phase ?? GuildWarPhase.None;
@@ -111,7 +113,7 @@ internal sealed class GuildWarInteraction(IWorldSession session, HudOverlayRende
             return;
         }
 
-        _ = button.Send(_session.GuildWars);
+        _ = button.Send(_guildWars);
     }
 
     // An answered or lapsed challenge and a joined or closed sign-up take the chat's buttons with them, whoever acted.
@@ -132,7 +134,7 @@ internal sealed class GuildWarInteraction(IWorldSession session, HudOverlayRende
     /// <param name="tag">Guild tag.</param>
     public void Challenge(string tag)
     {
-        if (_session.GuildWars.TryChallenge(tag))
+        if (_guildWars.TryChallenge(tag))
         {
             _hud.Toasts.Push(GameText.Format("guild_war.challenge_sent", new TextArg("tag", tag)));
         }
@@ -158,7 +160,7 @@ internal sealed class GuildWarInteraction(IWorldSession session, HudOverlayRende
     private void Automate(int frame)
     {
         string? mode = _options.GuildWarAuto;
-        if (mode is null || frame < 120 || frame < _nextAutoFrame || !_session.IsReady)
+        if (mode is null || frame < 120 || frame < _nextAutoFrame || !_terrain.IsReady)
         {
             return;
         }
@@ -167,16 +169,16 @@ internal sealed class GuildWarInteraction(IWorldSession session, HudOverlayRende
         GuildWarView? war = _hud.State.GuildWar;
         if (war is null && mode.StartsWith("challenge:", StringComparison.Ordinal) && _phaseFrame == 0)
         {
-            _ = _session.GuildWars.TryChallenge(mode["challenge:".Length..]);
+            _ = _guildWars.TryChallenge(mode["challenge:".Length..]);
         }
         else if (mode == "accept" && war is { Phase: GuildWarPhase.Challenged, Incoming: true })
         {
-            _ = _session.GuildWars.TryAccept();
+            _ = _guildWars.TryAccept();
         }
 
         if (war is { Phase: GuildWarPhase.SignUp, SignedUp: false })
         {
-            _ = _session.GuildWars.TrySignUp();
+            _ = _guildWars.TrySignUp();
         }
     }
 }

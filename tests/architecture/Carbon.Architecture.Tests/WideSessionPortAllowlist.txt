@@ -153,10 +153,6 @@ desktop/Carbon.Desktop/Gameplay/Audio/HeroLook.cs
 desktop/Carbon.Desktop/Gameplay/Audio/PasserLook.cs
 desktop/Carbon.Desktop/Gameplay/Automation/ForgeDrillAutomation.cs
 desktop/Carbon.Desktop/Gameplay/Automation/ForgeSeriesAutomation.cs
-desktop/Carbon.Desktop/Gameplay/Duels/ArenaGroundFeed.cs
-desktop/Carbon.Desktop/Gameplay/Duels/DuelCaptureAutomation.cs
-desktop/Carbon.Desktop/Gameplay/Duels/DuelInteraction.cs
-desktop/Carbon.Desktop/Gameplay/GuildWars/GuildWarInteraction.cs
 desktop/Carbon.Desktop/Gameplay/Input/GameplayHotkeyRouter.cs
 desktop/Carbon.Desktop/Gameplay/Input/HudPresses/ChatInput.cs
 desktop/Carbon.Desktop/Gameplay/Input/HudPresses/NavigationBannerPress.cs
@@ -166,7 +162,6 @@ desktop/Carbon.Desktop/Gameplay/Input/WindowKeyboard.cs
 desktop/Carbon.Desktop/Gameplay/Input/WorldPresses/WheelInput.cs
 desktop/Carbon.Desktop/Gameplay/Interaction/RestPromptBuilder.cs
 desktop/Carbon.Desktop/Gameplay/LocalWorldSettings.cs
-desktop/Carbon.Desktop/Gameplay/Parties/PartyInteraction.cs
 desktop/Carbon.Desktop/Gameplay/PauseMenu.cs
 desktop/Carbon.Desktop/Gameplay/PlayerTrade/PlayerTradeCaptureAutomation.cs
 desktop/Carbon.Desktop/Gameplay/PlayerTrade/TradeRequests.cs
