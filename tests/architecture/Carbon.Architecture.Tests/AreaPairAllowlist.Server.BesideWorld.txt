@@ -1,3 +1,2 @@
 # ADR-220: the pairs of areas of server/Carbon.Application beside World that still name each other. The list only shrinks.
-Achievements <> World
 Commands <> World

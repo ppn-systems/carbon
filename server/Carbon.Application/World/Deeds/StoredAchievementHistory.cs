@@ -3,13 +3,14 @@
 using System;
 using System.Numerics;
 using System.Threading.Tasks;
+using Carbon.Application.Achievements;
 using Carbon.Application.Data.Stores.Progression;
 using Carbon.Application.World.Codex;
 using Carbon.Application.World.Players.Activities;
 using Carbon.Creatures.Definitions;
 using Carbon.Progression.Achievements;
 
-namespace Carbon.Application.Achievements;
+namespace Carbon.Application.World.Deeds;
 
 /// <summary>Counts what the codex and the challenge tower already stored (ADR-108 D2).</summary>
 public sealed class StoredAchievementHistory(CodexStore? codex, TowerStore? tower, MonsterCatalog? monsters) : IAchievementHistory
