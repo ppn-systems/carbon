@@ -10,13 +10,13 @@ using Carbon.Desktop.Input;
 namespace Carbon.Desktop.Gameplay.Input;
 
 /// <summary>Where the pointer is: on a window, on a plate of the HUD or on the world behind them.</summary>
-internal sealed class PointerOverHud(IWorldReadModel world, HudOverlayRenderer hud)
+internal sealed class PointerOverHud(IWorldCombatView combat, HudOverlayRenderer hud)
 {
     /// <summary>Returns what is under <paramref name="mouse"/>, in window pixels.</summary>
     public PointerPlace PlaceOf(Vector2 mouse, int width, int height)
     {
         // The death screen takes the pointer, with the HUD hidden too.
-        if (world.Death.View is not null)
+        if (combat.Death.View is not null)
         {
             return PointerPlace.Window;
         }

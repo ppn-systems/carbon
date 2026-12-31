@@ -4,7 +4,6 @@ desktop/Carbon.Desktop.Abstractions/World/ItemUseRules.cs
 desktop/Carbon.Desktop/Menu/ICaptureSession.cs
 desktop/Carbon.Desktop/Gameplay/Input/GameplayHotkeyRouter.cs
 desktop/Carbon.Desktop/Gameplay/Input/HudPresses/ChatInput.cs
-desktop/Carbon.Desktop/Gameplay/Input/PointerOverHud.cs
 desktop/Carbon.Desktop/Gameplay/Input/Striking.cs
 desktop/Carbon.Desktop/Gameplay/Input/WindowKeyboard.cs
 desktop/Carbon.Desktop/Menu/MenuFlow.cs
