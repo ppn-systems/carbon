@@ -44,7 +44,7 @@ internal sealed class CraftPaneView
 
     public void DrawGeometry(
         GeometryBatch batch,
-        IWorldReadModel world,
+        IWorldInventoryView world,
         IVectorArtLibrary? art,
         in PlayerModalLayout layout,
         CraftingRecipe recipe,
@@ -62,7 +62,7 @@ internal sealed class CraftPaneView
         UiGlyphQueue signs,
         NineSliceUiSkin skin,
         GameFontSet fonts,
-        IWorldReadModel world,
+        IWorldEconomyView economy, IWorldInventoryView inventory,
         ReadOnlySpan<ItemSlot> slots,
         in PlayerModalLayout layout,
         CraftRecipePane pane,
@@ -70,8 +70,8 @@ internal sealed class CraftPaneView
         Vector2? mouse,
         bool pointerDown)
     {
-        _head.DrawText(spriteBatch, fonts.Ui, world, slots, in layout, recipe, pane.Outlook.InReach);
-        _ingredients.DrawText(spriteBatch, signs, skin, fonts, world, slots, in layout, pane, recipe);
-        _foot.DrawText(spriteBatch, signs, skin, fonts.Ui, world, in layout, pane, recipe, mouse, pointerDown);
+        _head.DrawText(spriteBatch, fonts.Ui, inventory, slots, in layout, recipe, pane.Outlook.InReach);
+        _ingredients.DrawText(spriteBatch, signs, skin, fonts, inventory, slots, in layout, pane, recipe);
+        _foot.DrawText(spriteBatch, signs, skin, fonts.Ui, economy, in layout, pane, recipe, mouse, pointerDown);
     }
 }

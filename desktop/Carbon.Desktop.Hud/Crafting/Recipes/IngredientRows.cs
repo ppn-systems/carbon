@@ -35,7 +35,7 @@ internal sealed class IngredientRows
     public int Count { get; private set; }
 
     /// <summary>Reads which rows are short and where their material comes from, for <paramref name="quantity"/> crafts.</summary>
-    public void Plan(IWorldReadModel world, ReadOnlySpan<ItemSlot> slots, CraftingRecipe recipe, int quantity)
+    public void Plan(IWorldInventoryView world, ReadOnlySpan<ItemSlot> slots, CraftingRecipe recipe, int quantity)
     {
         ArgumentNullException.ThrowIfNull(world);
         ArgumentNullException.ThrowIfNull(recipe);

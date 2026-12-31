@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Localization.Text;
+using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Crafting.Forge;
@@ -58,8 +59,8 @@ internal sealed class EnhanceStageView
     }
 
     /// <summary>Gets the level the outcome leaves; a preview has no server result and shows what the piece would reach.</summary>
-    internal static byte LevelShown(ForgeEnhancementVfx vfx, IWorldReadModel world, EnhancementOutcome outcome, byte from) =>
-        vfx.IsPreview ? ForgeEnhancementVfx.LevelAfter(outcome, from) : world.Forge.LastNewLevel;
+    internal static byte LevelShown(ForgeEnhancementVfx vfx, IForgeSession forge, EnhancementOutcome outcome, byte from) =>
+        vfx.IsPreview ? ForgeEnhancementVfx.LevelAfter(outcome, from) : forge.LastNewLevel;
 
     public void DrawText(in ForgeFrame frame, in ItemSlot item, bool captioned = true)
     {
@@ -70,7 +71,7 @@ internal sealed class EnhanceStageView
             return;
         }
 
-        byte level = LevelShown(_vfx, frame.Forge.World, shown, item.UpgradeLevel);
+        byte level = LevelShown(_vfx, frame.Forge.World.Forge, shown, item.UpgradeLevel);
         RectangleF band = this.Band(frame.Forge);
         UiText.DrawCenteredTruncatedText(
             frame.Window.SpriteBatch,
@@ -92,7 +93,7 @@ internal sealed class EnhanceStageView
             return;
         }
 
-        string text = _gained.Get(LevelShown(_vfx, frame.Forge.World, EnhancementOutcome.Success, from), static l => $"+{l}");
+        string text = _gained.Get(LevelShown(_vfx, frame.Forge.World.Forge, EnhancementOutcome.Success, from), static l => $"+{l}");
         float scale = UiMetrics.TitleScale * ForgeNumberMotion.Scale(since, frame.Window.ReduceMotion);
         float width = frame.Window.Font.MeasureString(text, TextLayoutOptions.Default, scale).Width;
         RectangleF stage = ForgeAnvilLayout.GetStageRect(frame.Forge.Ox, frame.Forge.Oy);

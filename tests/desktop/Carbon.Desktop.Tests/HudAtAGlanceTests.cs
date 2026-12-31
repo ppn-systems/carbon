@@ -121,7 +121,7 @@ public sealed class HudAtAGlanceTests : IAsyncDisposable
         _ = marks.TryTogglePin(recipe.Id);
         PinnedCards cards = new(marks);
         PinnedTrackerWidget tracker = new(cards);
-        cards.Step(_world, null);
+        cards.Step(_world, _world, null);
         VectorArtLibrary art = VectorArtLibrary.LoadOrDefault()!;
         HudColumnFit fit = new();
         fit.SetPins([tracker.FullHeight(0)]);
@@ -373,7 +373,7 @@ public sealed class HudAtAGlanceTests : IAsyncDisposable
 
         void Frame(int _)
         {
-            cards.Step(_world, null);
+            cards.Step(_world, _world, null);
             fit.SetPins([pinned.FullHeight(0)]);
             fit.Arrange(100f, 600f, cardAboveTop: 40f);
             hover = PinnedTrackerWidget.CellRect(Width, 100f + PinnedTrackerWidget.Padding, 0).Center;

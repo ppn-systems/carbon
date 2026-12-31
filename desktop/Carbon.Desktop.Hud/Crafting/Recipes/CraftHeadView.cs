@@ -51,7 +51,7 @@ internal sealed class CraftHeadView
 
     public void DrawGeometry(
         GeometryBatch batch,
-        IWorldReadModel world,
+        IWorldInventoryView world,
         IVectorArtLibrary? art,
         in PlayerModalLayout layout,
         CraftingRecipe recipe,
@@ -73,7 +73,7 @@ internal sealed class CraftHeadView
     public void DrawText(
         SpriteBatch spriteBatch,
         BitmapFont font,
-        IWorldReadModel world,
+        IWorldInventoryView world,
         ReadOnlySpan<ItemSlot> slots,
         in PlayerModalLayout layout,
         CraftingRecipe recipe,
@@ -84,7 +84,7 @@ internal sealed class CraftHeadView
         this.DrawRise(spriteBatch, font, GetStageRect(in layout));
     }
 
-    private static ItemCellState OutputState(IWorldReadModel world, CraftingRecipe recipe) =>
+    private static ItemCellState OutputState(IWorldInventoryView world, CraftingRecipe recipe) =>
         ItemCellState.OfStack(world.Items.Rules, recipe.Output.ItemId, recipe.Output.Quantity);
 
     // How many more the player has now, over the stage for a moment.
@@ -116,7 +116,7 @@ internal sealed class CraftHeadView
     }
 
     // The name; under what it is good for, the station at the left and how many are owned at the right.
-    private void DrawNames(SpriteBatch spriteBatch, BitmapFont font, IWorldReadModel world, ReadOnlySpan<ItemSlot> slots, in PlayerModalLayout layout, CraftingRecipe recipe, bool inReach)
+    private void DrawNames(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView world, ReadOnlySpan<ItemSlot> slots, in PlayerModalLayout layout, CraftingRecipe recipe, bool inReach)
     {
         RectangleF use = GetUseRect(in layout);
         float top = GetStageRect(in layout).Y;
@@ -134,7 +134,7 @@ internal sealed class CraftHeadView
             spriteBatch, font, GameText.Get(CraftingStationNames.Key(recipe.Station)), new Vector2(use.X, line), use.Width - ownedWidth - UiMetrics.Space1, station, UiPalette.TextOutline, UiMetrics.BodyScale);
     }
 
-    private string Summary(IWorldReadModel world, uint itemId)
+    private string Summary(IWorldInventoryView world, uint itemId)
     {
         (uint, ItemRules?, FoodCatalog?, int) key = (itemId, world.Items.Rules, world.Foods.Current, GameText.Current.Version);
         if (key != _summaryKey)

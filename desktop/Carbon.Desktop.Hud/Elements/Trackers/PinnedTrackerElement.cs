@@ -29,7 +29,7 @@ internal sealed class PinnedTrackerElement : HudElementView
     internal override void Step(in HudStep step)
     {
         _cards.Fade(step.FrameDt);
-        _cards.Step(step.World, _feed);
+        _cards.Step(step.World, step.World, _feed);
         Span<float> heights = stackalloc float[CharacterMarks.MaxPins];
         for (int i = 0; i < _cards.Count; i++)
         {
