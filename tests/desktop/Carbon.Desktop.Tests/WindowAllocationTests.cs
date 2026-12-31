@@ -123,8 +123,8 @@ public sealed class WindowAllocationTests : IDisposable
     private readonly BitmapFont _font;
     private readonly MultiplayerSession _world = new(new ServerOptions(), new PathOptions());
     private readonly CodexModalWidget _codex;
-    private readonly CharacterSheetModalWidget _sheet = new();
-    private readonly LuckyWheelModalWidget _wheel = new();
+    private readonly CharacterSheetModalWidget _sheet;
+    private readonly LuckyWheelModalWidget _wheel;
     private readonly ForgeAnvilModalWidget _forge;
     private readonly CraftingModalWidget _crafting;
 
@@ -134,8 +134,10 @@ public sealed class WindowAllocationTests : IDisposable
     public WindowAllocationTests()
     {
         _codex = new CodexModalWidget(_world, _world, _world.Codex, _world.Achievements);
-        _forge = new ForgeAnvilModalWidget(_world, _world);
-        _crafting = new CraftingModalWidget(_world, _world, _world, _world);
+        _forge = new ForgeAnvilModalWidget(_world, _world, new ItemCardFactory(_world, _world));
+        _crafting = new CraftingModalWidget(_world, _world, _world, _world, new ItemCardFactory(_world, _world));
+        _sheet = new CharacterSheetModalWidget(_world, _world, _world, _world.Achievements);
+        _wheel = new LuckyWheelModalWidget(_world, _world, _world, _world.LuckyWheel, new ItemCardFactory(_world, _world));
         _ = _localizer.SetLanguage("en");
         GameText.Current = _localizer;
         _sprites = new SpriteBatch(_device);
@@ -346,7 +348,7 @@ public sealed class WindowAllocationTests : IDisposable
     {
         using InventorySlotChangedEvent change = new() { Slot = new ItemSlotWire { SlotIndex = 0, Stack = new ItemStackWire { ItemId = (ushort)StarterGameCatalog.IronSword, Quantity = 1, Durability = 10f } } };
         this._world.Parts.Carried.Inventory.OnSlotChanged(change);
-        RepairModalWidget repair = new();
+        RepairModalWidget repair = new(_world, new ItemCardFactory(_world, _world));
         RepairWindowState state = new();
         state.Begin(RepairVenue.Station);
         (float ox, float oy) = RepairLayout.Origin(Width, Height);
@@ -457,7 +459,7 @@ public sealed class WindowAllocationTests : IDisposable
         ItemSlot[] bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
         _world.CopyInventorySlots(bag);
         basket.Sale.AddFromBag(0, bag[0], trader, wholeStack: true).Should().BeTrue();
-        TradeModalWidget widget = new();
+        TradeModalWidget widget = new(_world, _world);
         _world.Items.GetDisplayName(sword).Should().Be("Iron Sword", "the window draws the synced names");
 
         using GameFontSet fonts = new(_font);
@@ -467,7 +469,7 @@ public sealed class WindowAllocationTests : IDisposable
         this.Allocated(() =>
         {
             HudWindowFrame frame = new(
-                _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, onARow, 0f, 1f);
+                null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, onARow, 0f, 1f);
             widget.Render(in frame, trader, basket, -1, 0, pointerDown: false);
         }).Should().Be(0L);
     }
@@ -505,13 +507,13 @@ public sealed class WindowAllocationTests : IDisposable
             basket.Cart.AddFromStock(i, trader, 1).Should().BeTrue();
         }
 
-        TradeModalWidget widget = new();
+        TradeModalWidget widget = new(_world, _world);
         using GameFontSet fonts = new(_font);
 
         this.Allocated(() =>
         {
             HudWindowFrame frame = new(
-                _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, default, 0f, 1f);
+                null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, default, 0f, 1f);
             basket.Sync(trader, bag);
             widget.Render(in frame, trader, basket, -1, 0, pointerDown: false);
         }).Should().Be(0L);
@@ -529,7 +531,7 @@ public sealed class WindowAllocationTests : IDisposable
         GuildVaultContents vault = new(
             2, 27, 1_840L, 1_000L, 5_000L, 3, slots, [new GuildVaultLine("Ann", GuildVaultLogKind.Donate, 0u, 100L, 5L)]);
         GuildVaultViewState view = new() { ShowLog = log, ConfirmDonate = asked - 1 };
-        GuildVaultModalWidget widget = new();
+        GuildVaultModalWidget widget = new(_world);
         using GameFontSet fonts = new(_font);
         GuildVaultLayout layout = GuildVaultLayout.For(Width, Height);
         Vector2 pointer = log ? layout.LogRow(0).Center : layout.Rooms.SlotRect(40).Center;
@@ -537,7 +539,7 @@ public sealed class WindowAllocationTests : IDisposable
         this.Allocated(() =>
         {
             HudWindowFrame frame = new(
-                _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
+                null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
             widget.Render(in frame, vault, view, pointerDown: false);
         }).Should().Be(0L);
     }
@@ -549,15 +551,15 @@ public sealed class WindowAllocationTests : IDisposable
         ItemSlot[] slots = new ItemSlot[54];
         slots[0] = new ItemSlot(StarterGameCatalog.IronSword, 1, UpgradeLevel: 4);
         ChestView chest = new(0, 0, 54, slots);
-        ChestModalWidget widget = new();
-        ItemCardPopup card = new();
+        ChestModalWidget widget = new(_world);
+        ItemCardPopup card = new ItemCardFactory(_world, _world).Card();
         using GameFontSet fonts = new(_font);
         Vector2 pointer = ChestLayout.For(Width, Height, 54).SlotRect(0).Center;
 
         this.Allocated(() =>
         {
             HudWindowFrame frame = new(
-                _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
+                null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
             widget.Render(in frame, chest, -1, -1, pointerDown: false);
             if (widget.TryGetHovered(pointer, chest, _world, Width, Height, out ItemSlot item, out RectangleF anchor, out int bagSlot))
             {
@@ -574,15 +576,15 @@ public sealed class WindowAllocationTests : IDisposable
         FurnaceView furnace = new(
             0, 0, (ushort)StarterGameCatalog.IronSword, 3, (ushort)StarterGameCatalog.IronSword, 2, (ushort)StarterGameCatalog.IronSword, 1,
             4, 8, 1f, 4f, true, DateTimeOffset.UnixEpoch);
-        FurnaceModalWidget widget = new();
-        ItemCardPopup card = new();
+        FurnaceModalWidget widget = new(_world);
+        ItemCardPopup card = new ItemCardFactory(_world, _world).Card();
         using GameFontSet fonts = new(_font);
         Vector2 pointer = FurnaceLayout.For(Width, Height).Input.Center;
 
         this.Allocated(() =>
         {
             HudWindowFrame frame = new(
-                _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
+                null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
             widget.Render(in frame, furnace, -1, DateTimeOffset.UnixEpoch.AddSeconds(1), pointerDown: false);
             if (widget.TryGetHovered(pointer, furnace, _world, Width, Height, out ItemSlot item, out RectangleF anchor, out int bagSlot))
             {
@@ -600,14 +602,14 @@ public sealed class WindowAllocationTests : IDisposable
         PlayerTradeView trade = new(
             1U, PlayerTradePhase.Locked, 2UL, "Ann", 1U, DateTimeOffset.UnixEpoch.AddSeconds(3), true, true, false, false, 250L, 1_000_000L,
             [new PlayerTradeLine(0, item)], [new PlayerTradeLine(0, item)]);
-        PlayerTradeModalWidget widget = new();
+        PlayerTradeModalWidget widget = new(_world, new ItemCardFactory(_world, _world));
         using GameFontSet fonts = new(_font);
         Vector2 pointer = PlayerTradeLayout.For(Width, Height).Offer(mine: false).SlotRect(0).Center;
 
         this.Allocated(() =>
         {
             HudWindowFrame frame = new(
-                _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
+                null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
             widget.Render(in frame, trade, DateTimeOffset.UnixEpoch, pointerDown: false);
         }).Should().Be(0L);
     }
@@ -621,7 +623,7 @@ public sealed class WindowAllocationTests : IDisposable
         opening.Moments.Open(1UL);
         MailViewState claimed = new() { Selected = 1UL };
         claimed.Moments.Claim(held.Letters[0]);
-        MailModalWidget widget = new();
+        MailModalWidget widget = new(_world);
         using GameFontSet fonts = new(_font);
 
         foreach ((MailContents contents, MailViewState view) in new[] { (held, opening), (taken, claimed) })
@@ -630,7 +632,7 @@ public sealed class WindowAllocationTests : IDisposable
             {
                 // A tenth of a second in: the seal half broken, the parcel on its way up.
                 HudWindowFrame frame = new(
-                    _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, null, 0f, 1f);
+                    null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, null, 0f, 1f);
                 widget.Render(in frame, contents, view, pointerDown: false);
             }).Should().Be(0L);
         }
@@ -647,7 +649,7 @@ public sealed class WindowAllocationTests : IDisposable
         AuctionContents contents = new(new AuctionTerms(2, 5, 1L, 1L, 100_000_000L, 10), 0, 1, [entry], [entry], [entry]);
         AuctionViewState view = new() { Tab = tab, SellSlot = 0, SellFee = 2L, SellTax = 5L, SellProceeds = 95L };
         view.Price.SetText("100");
-        AuctionModalWidget widget = new(new HudSurface(new HudUiState(), PlayerFiles.InMemory(), null!));
+        AuctionModalWidget widget = new(new HudSurface(new HudUiState(), PlayerFiles.InMemory(), null!), _world, _world);
         using GameFontSet fonts = new(_font);
         AuctionLayout layout = AuctionLayout.For(Width, Height);
         Vector2 pointer = (tab == AuctionTab.Claims ? layout.Claim(0) : tab == AuctionTab.Mine ? layout.Mine(0) : layout.Found(0)).Center;
@@ -655,7 +657,7 @@ public sealed class WindowAllocationTests : IDisposable
         this.Allocated(() =>
         {
             HudWindowFrame frame = new(
-                _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
+                null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
             widget.Render(in frame, contents, view, pointerDown: false);
         }).Should().Be(0L);
     }
@@ -666,7 +668,7 @@ public sealed class WindowAllocationTests : IDisposable
         using SeasonChangedEvent christmas = new() { Season = SeasonKind.Christmas };
         SeasonSession season = _world.Parts.Services.Season;
         season.OnStatus(christmas);
-        FestivalShopWidget widget = new();
+        FestivalShopWidget widget = new(season, _world, new ItemCardFactory(_world, _world));
         using GameFontSet fonts = new(_font);
         int rows = FestivalCatalog.Embedded.Get(SeasonKind.Christmas)!.Offers.Length;
         RectangleF panel = FestivalWindowLayout.Panel(Width, Height, rows);
@@ -675,7 +677,7 @@ public sealed class WindowAllocationTests : IDisposable
         this.Allocated(() =>
         {
             HudWindowFrame frame = new(
-                _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
+                null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
             widget.Render(in frame, pointerDown: false, visit: 1);
         }).Should().Be(0L);
     }
@@ -691,7 +693,7 @@ public sealed class WindowAllocationTests : IDisposable
         MailViewState view = new() { Tab = tab, Selected = 3UL };
         view.Gold.SetText("10");
         view.Toggle(0, item);
-        MailModalWidget widget = new();
+        MailModalWidget widget = new(_world);
         using GameFontSet fonts = new(_font);
         MailLayout layout = MailLayout.For(Width, Height);
         Vector2 pointer = (tab == MailTab.Inbox ? layout.Attachments.SlotRect(0) : layout.Attached.SlotRect(0)).Center;
@@ -699,7 +701,7 @@ public sealed class WindowAllocationTests : IDisposable
         this.Allocated(() =>
         {
             HudWindowFrame frame = new(
-                _world, null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
+                null, _sprites, _geometry, _skin, fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, 0f, 1f);
             widget.Render(in frame, contents, view, pointerDown: false);
         }).Should().Be(0L);
     }
@@ -775,7 +777,7 @@ public sealed class WindowAllocationTests : IDisposable
         CreativeCatalogState catalog = new();
         catalog.SearchInput.SetText(search);
         CreativeCatalogPanel panel = new(catalog);
-        CatalogPointerCard card = new(panel);
+        CatalogPointerCard card = new(panel, _world, new ItemCardFactory(_world, _world));
         PlayerModalLayout layout = InventoryModalLayout.Compute(Width, Height, showCreativeCatalog: true);
         RectangleF cell = CreativeCatalogLayout.GetGridSlotRect(in layout, 2);
         Vector2 mouse = new(cell.X + (cell.Width * 0.5f), cell.Y + (cell.Height * 0.5f));
@@ -800,7 +802,7 @@ public sealed class WindowAllocationTests : IDisposable
     {
         _fonts ??= new GameFontSet(_font);
         return new HudWindowFrame(
-            _world, null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, mouse, AnimTime: 5f, TransitionAlpha: 1f);
+            null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, mouse, AnimTime: 5f, TransitionAlpha: 1f);
     }
 
     [Theory]
@@ -809,8 +811,8 @@ public sealed class WindowAllocationTests : IDisposable
     public void CharacterSheetQuestions_AllocateNothing(bool respec)
     {
         _fonts ??= new GameFontSet(_font);
-        AttributeQuestion attribute = new();
-        RespecQuestion reset = new();
+        AttributeQuestion attribute = new(_world);
+        RespecQuestion reset = new(_world, _world);
         if (respec)
         {
             this._world.Parts.Core.Local.Growth.Progression.AddAttribute(PrimaryAttributeId.Attack, 3U);
@@ -836,8 +838,8 @@ public sealed class WindowAllocationTests : IDisposable
     public void SkillWindows_WithAHoveredSkill_AllocateNothing(bool master)
     {
         _fonts ??= new GameFontSet(_font);
-        ClassSkillsModalWidget skills = new();
-        SkillMasterModalWidget trainer = new();
+        ClassSkillsModalWidget skills = new(_world, _world);
+        SkillMasterModalWidget trainer = new(_world, _world);
         RectangleF card = SkillWindowLayout.For(Width, Height, strip: !master).SkillCell(passive: false, 0);
         SkillMomentStyle style = new(ReduceMotion: false, ReduceFlashes: false, Rings: true);
         Vector2 mouse = new(card.X + 8f, card.Y + 8f);
@@ -994,7 +996,7 @@ public sealed class WindowAllocationTests : IDisposable
     private void DrawWheel()
     {
         HudWindowFrame frame = new(
-            _world, null, _sprites, _geometry, _skin, _fonts ??= new GameFontSet(_font), Matrix4x4.Identity, Matrix4x4.Identity,
+            null, _sprites, _geometry, _skin, _fonts ??= new GameFontSet(_font), Matrix4x4.Identity, Matrix4x4.Identity,
             Width, Height, _wheelPointer, 0f, 1f);
         _wheel.Render(in frame, pointerDown: false);
     }
@@ -1035,7 +1037,7 @@ public sealed class WindowAllocationTests : IDisposable
     }
 
     private HudWindowFrame Frame(Vector2 mouse, float time = 0f) =>
-        new(_world, null, _sprites, _geometry, _skin, _fonts!, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, mouse, time, 1f);
+        new(null, _sprites, _geometry, _skin, _fonts!, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, mouse, time, 1f);
 
     // Every monster killed often enough for its whole page, and every item found.
     private void Discover(uint killed = 100U)
@@ -1069,7 +1071,7 @@ public sealed class WindowAllocationTests : IDisposable
     private long Allocated(Action frame) => AllocationProbe.Measure(50, warmupIterations: 50, _ => frame()).Bytes;
 
     private void DrawCodex(CodexModalState state) =>
-        _codex.Render(new HudWindowFrame(_world, null, _sprites, _geometry, _skin, _fonts ??= new GameFontSet(_font), Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, null, 0f, 1f), state, pointerDown: false);
+        _codex.Render(new HudWindowFrame(null, _sprites, _geometry, _skin, _fonts ??= new GameFontSet(_font), Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, null, 0f, 1f), state, pointerDown: false);
 
     private void DrawSheet()
     {

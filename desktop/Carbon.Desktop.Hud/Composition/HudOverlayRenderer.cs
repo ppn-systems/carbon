@@ -6,6 +6,7 @@ using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Hud.ItemCells.Cards;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Toasts;
 using Carbon.Desktop.Hud.Elements;
@@ -62,7 +63,7 @@ public sealed class HudOverlayRenderer : IDisposable
         ui.Choice = this.Settings.Display.UiScaleChoice;
         _resources = new HudResourceSet(device, ui, ownsUi);
         this.State = state ?? new HudUiState();
-        _surface = new HudSurface(this.State, files, _resources) { Art = artRepository ?? VectorArtLibrary.LoadOrDefault() };
+        _surface = new HudSurface(this.State, files, _resources) { Art = artRepository ?? VectorArtLibrary.LoadOrDefault(), Cards = new ItemCardFactory(session, session) };
 
         ToastFeedWidget toasts = new();
         this.Map = new HudMap(_surface, stores.MapsDirectory, toasts, session);

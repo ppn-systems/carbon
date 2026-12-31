@@ -25,10 +25,21 @@ namespace Carbon.Desktop.Hud.Economy.Trade;
 /// </summary>
 public sealed class TradeModalWidget
 {
+    private readonly IWorldInventoryView _inventory;
+    private readonly IWorldEconomyView _economy;
+
+    internal TradeModalWidget(IWorldInventoryView inventory, IWorldEconomyView economy)
+    {
+        _inventory = inventory;
+        _economy = economy;
+        _goods = new TradeGoodsCard(inventory);
+        _sale = new TradeSaleCard(inventory);
+    }
+
     private readonly TradeHeader _header = new();
-    private readonly TradeGoodsCard _goods = new();
+    private readonly TradeGoodsCard _goods;
     private readonly TradeBagCard _bag = new();
-    private readonly TradeSaleCard _sale = new();
+    private readonly TradeSaleCard _sale;
     private readonly ItemSlot[] _slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
 
     /// <summary>Gets the scroll bars of the two lists.</summary>
@@ -110,10 +121,10 @@ public sealed class TradeModalWidget
         ArgumentNullException.ThrowIfNull(trader);
         ArgumentNullException.ThrowIfNull(basket);
         TradeModalLayout layout = Layout(f.ViewportWidth, f.ViewportHeight, trader, basket, stockScrollOffset);
-        f.World.CopyInventorySlots(_slots);
-        _bag.Read(f.World.Items.Rules, trader, basket, _slots, in layout, f.Mouse);
+        _inventory.CopyInventorySlots(_slots);
+        _bag.Read(_inventory.Items.Rules, trader, basket, _slots, in layout, f.Mouse);
         this.ScrollBars.Follow(in layout);
-        long balance = trader.UsesDiamonds ? f.World.LocalPlayerDiamonds : f.World.LocalPlayerGold;
+        long balance = trader.UsesDiamonds ? _economy.LocalPlayerDiamonds : _economy.LocalPlayerGold;
         TradeView view = new(layout, trader, basket, balance, f.Mouse, pointerDown);
 
         f.DrawScrim(UiPalette.Scrim.A);
@@ -142,7 +153,7 @@ public sealed class TradeModalWidget
         if (f.Mouse is { } mouse && (uint)draggedSlot < PlayerInventoryLayout.BagLimit && !_slots[draggedSlot].IsEmpty)
         {
             f.Geometry.Begin(f.ScreenProj);
-            DragGhost.DrawIcon(f.Geometry, f.Art, ItemCellState.Of(f.World.Items.Rules, in _slots[draggedSlot]), mouse, f.AnimTime, f.Quality);
+            DragGhost.DrawIcon(f.Geometry, f.Art, ItemCellState.Of(_inventory.Items.Rules, in _slots[draggedSlot]), mouse, f.AnimTime, f.Quality);
             f.Geometry.End();
             f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
             DragGhost.DrawText(f.SpriteBatch, f.Font, _slots[draggedSlot].Quantity, mouse);

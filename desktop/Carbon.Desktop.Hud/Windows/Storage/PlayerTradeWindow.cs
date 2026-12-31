@@ -17,7 +17,7 @@ namespace Carbon.Desktop.Hud.Windows.Storage;
 public sealed class PlayerTradeWindow : HudViewWindow<PlayerTradeView>
 {
     private readonly HudSurface _surface;
-    private readonly PlayerTradeModalWidget _widget = new();
+    private readonly PlayerTradeModalWidget _widget;
 
     private readonly PlayerTradeGestures _gestures;
     private readonly LockPause _lockPause;
@@ -31,6 +31,7 @@ public sealed class PlayerTradeWindow : HudViewWindow<PlayerTradeView>
     internal PlayerTradeWindow(HudSurface surface, TimeProvider time,
         IPlayerTradeSession trade, IWorldEconomyView economy, IWorldInventoryView inventory)
     {
+        _widget = new PlayerTradeModalWidget(inventory, surface.Cards);
         _surface = surface;
         _trade = trade;
         _economy = economy;

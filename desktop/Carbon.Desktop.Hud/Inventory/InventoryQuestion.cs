@@ -26,6 +26,7 @@ namespace Carbon.Desktop.Hud.Inventory;
 internal sealed class InventoryQuestion
 {
     private readonly CharacterMarks _marks;
+    private readonly IWorldInventoryView _inventory;
     private readonly UiConfirmDialog _dialog = new();
     private readonly CachedText _amount = new();
     private (InventoryDialogKind Kind, ItemSlot Item, int Quantity, bool Favorite, int Version) _key = (InventoryDialogKind.None, ItemSlot.Empty, -1, false, -1);
@@ -33,7 +34,11 @@ internal sealed class InventoryQuestion
     private ItemSlot _item;
     private int _quantity;
 
-    public InventoryQuestion(CharacterMarks marks) => _marks = marks;
+    internal InventoryQuestion(CharacterMarks marks, IWorldInventoryView inventory)
+    {
+        _marks = marks;
+        _inventory = inventory;
+    }
 
     /// <summary>Gets the dialog state (kind, item, quantity).</summary>
     public InventoryDialogState State { get; } = new();
@@ -75,7 +80,7 @@ internal sealed class InventoryQuestion
     {
         if (this.State.IsOpen)
         {
-            this.Describe(frame.World);
+            this.Describe(_inventory);
         }
 
         _dialog.Update(this.State.IsOpen, in _content, frame.AnimTime, frame.ReduceMotion);
@@ -89,7 +94,7 @@ internal sealed class InventoryQuestion
         UiDialogLayout layout = _dialog.Layout(width, height);
         RectangleF cell = layout.Cell;
         RectangleF stepper = layout.Stepper;
-        ItemCellState state = ItemCellState.Of(frame.World.Items.Rules, in _item);
+        ItemCellState state = ItemCellState.Of(_inventory.Items.Rules, in _item);
 
         frame.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: frame.ScreenProj);
         _dialog.Draw(frame.SpriteBatch, frame.Skin, width, height, frame.Mouse, pointerDown);

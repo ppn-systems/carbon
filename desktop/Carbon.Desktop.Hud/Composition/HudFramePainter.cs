@@ -90,7 +90,7 @@ public sealed class HudFramePainter
         resources.GeometryBatch.End();
 
         HudWindowFrame windowFrame = new(
-            world, _surface.Art, spriteBatch, resources.GeometryBatch, resources.UiSkin, hudFonts, screenProj, screenProj,
+            _surface.Art, spriteBatch, resources.GeometryBatch, resources.UiSkin, hudFonts, screenProj, screenProj,
             viewportWidth, viewportHeight, _input.WindowPointer(mouseScreenPos), _stepper.AnimTime, TransitionAlpha: 1f,
             _surface.QualityInUse, _surface.Settings.Display.ReduceMotion);
         HudFrame frame = new(hudFonts, resources.GeometryBatch, resources.UiSkin, _surface.Art, _stepper.AnimTime, viewportWidth, viewportHeight, bgMouse, behind.Feedback, PlayerCanvasPos: playerCanvasPos, NightDepth: behind.NightDepth, CameraZoom: behind.CameraZoom);

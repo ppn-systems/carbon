@@ -21,7 +21,7 @@ namespace Carbon.Desktop.Hud.Windows.Stations;
 public sealed class BountyBoardWindow : HudWindow
 {
     private readonly HudSurface _surface;
-    private readonly BountyBoardModalWidget _widget = new();
+    private readonly BountyBoardModalWidget _widget;
 
     private readonly AbandonConfirm _abandon = new();
     private BountyDayWatch? _dayWatch;
@@ -30,8 +30,9 @@ public sealed class BountyBoardWindow : HudWindow
     private readonly IWorldTerrainView _terrain;
 
     internal BountyBoardWindow(HudSurface surface,
-        IBountySession bounties, IWorldTerrainView terrain)
+        IBountySession bounties, IWorldTerrainView terrain, IWorldCombatView combat)
     {
+        _widget = new BountyBoardModalWidget(combat, terrain, bounties);
         _surface = surface;
         _bounties = bounties;
         _terrain = terrain;

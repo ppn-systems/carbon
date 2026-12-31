@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Identity;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Profiles;
@@ -28,20 +29,24 @@ public sealed class InventoryTab : HudPlayerTab, IInventoryHand
 
     private readonly BagInput _input;
 
+    private readonly ICharacterProfile _profile;
     private readonly IWorldCombatView _combat;
+    private readonly IWorldEconomyView _economy;
     private readonly IWorldInventoryView _inventory;
     private readonly IBagRequests _bag;
     private readonly IChestSession _storage;
 
     internal InventoryTab(HudSurface surface, ToastFeedWidget toasts,
-        IWorldCombatView combat, IWorldInventoryView inventory, IBagRequests bag, IChestSession storage)
+        in InventoryViews views, IBagRequests bag, IChestSession storage)
     {
-        _combat = combat;
-        _inventory = inventory;
+        _profile = views.Profile;
+        _combat = views.Combat;
+        _economy = views.Economy;
+        _inventory = views.Inventory;
         _bag = bag;
         _storage = storage;
         _surface = surface;
-        _widget = new InventoryModalWidget(surface.State, this);
+        _widget = new InventoryModalWidget(surface.State, this, views.Inventory, surface.Cards);
         _input = new BagInput(this, toasts);
     }
 
@@ -105,24 +110,24 @@ public sealed class InventoryTab : HudPlayerTab, IInventoryHand
     internal override void Render(in HudWindowFrame f)
     {
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        _widget.DrawSkin(f.SpriteBatch, f.Skin, f.World, f.World, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse);
+        _widget.DrawSkin(f.SpriteBatch, f.Skin, _profile, _combat, _inventory, f.ViewportWidth, f.ViewportHeight, f.Mouse);
         f.SpriteBatch.End();
 
         f.Geometry.Begin(f.ScreenProj);
-        int hoveredSlot = _widget.DrawGeometry(f.Geometry, f.World, f.World, f.Art, f.ViewportWidth, f.ViewportHeight, f.Mouse, f.AnimTime,
+        int hoveredSlot = _widget.DrawGeometry(f.Geometry, _profile, _inventory, f.Art, f.ViewportWidth, f.ViewportHeight, f.Mouse, f.AnimTime,
             ForgeSheen.QualityFor(_surface.Settings.Display, _surface.QualityInUse));
         f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        _widget.DrawText(f.SpriteBatch, f.Skin, f.Fonts, f.World, f.World, f.World, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse);
+        _widget.DrawText(f.SpriteBatch, f.Skin, f.Fonts, _profile, _combat, _economy, _inventory, f.ViewportWidth, f.ViewportHeight, f.Mouse);
         f.SpriteBatch.End();
 
         f.Geometry.Begin(f.ScreenProj);
-        _widget.DrawTopOverlayGeometry(f.Geometry, f.World, f.Art, f.ViewportWidth, f.ViewportHeight, f.Mouse, f.AnimTime, f.Quality);
+        _widget.DrawTopOverlayGeometry(f.Geometry, _inventory, f.Art, f.ViewportWidth, f.ViewportHeight, f.Mouse, f.AnimTime, f.Quality);
         f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        _widget.DrawTopOverlayText(f.SpriteBatch, f.Fonts, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse);
+        _widget.DrawTopOverlayText(f.SpriteBatch, f.Fonts, _inventory, f.ViewportWidth, f.ViewportHeight, f.Mouse);
         f.SpriteBatch.End();
 
         _widget.DrawCard(in f, hoveredSlot);

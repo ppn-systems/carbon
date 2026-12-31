@@ -21,8 +21,18 @@ namespace Carbon.Desktop.Hud.Activities.Festivals;
 /// <summary>The festival keeper's window (ADR-109 D3): the running event's goods and their price in tokens.</summary>
 internal sealed class FestivalShopWidget
 {
+    private readonly ISeasonSession _season;
+    private readonly IWorldInventoryView _inventory;
+
+    internal FestivalShopWidget(ISeasonSession season, IWorldInventoryView inventory, ItemCardFactory cards)
+    {
+        _season = season;
+        _inventory = inventory;
+        _card = cards.Card();
+    }
+
     private readonly FestivalShopLabels _labels = new();
-    private readonly ItemCardPopup _card = new();
+    private readonly ItemCardPopup _card;
     private readonly ItemCellState[] _cells = new ItemCellState[FestivalWindowLayout.MaxRows];
     private int _visit;
     private int _answersBeforeVisit;
@@ -59,15 +69,15 @@ internal sealed class FestivalShopWidget
 
     public void Render(in HudWindowFrame f, bool pointerDown, int visit)
     {
-        SeasonView season = f.World.Season.View;
-        Festival? festival = f.World.Season.Festivals.Get(season.Season);
-        int held = festival is null ? 0 : CountHeld(f.World, festival.TokenItemId);
+        SeasonView season = _season.View;
+        Festival? festival = _season.Festivals.Get(season.Season);
+        int held = festival is null ? 0 : CountHeld(_inventory, festival.TokenItemId);
         int rows = festival is null ? 0 : Math.Min(festival.Offers.Length, FestivalWindowLayout.MaxRows);
         RectangleF panel = FestivalWindowLayout.Panel(f.ViewportWidth, f.ViewportHeight, rows);
         int hovered = -1;
         for (int i = 0; i < rows; i++)
         {
-            _cells[i] = ItemCellState.Of(f.World.Items.Rules, new ItemSlot(festival!.Offers[i].ItemId, 1));
+            _cells[i] = ItemCellState.Of(_inventory.Items.Rules, new ItemSlot(festival!.Offers[i].ItemId, 1));
             if (f.Mouse is { } at && FestivalWindowLayout.Row(in panel, i).Contains(at))
             {
                 hovered = i;
@@ -143,7 +153,7 @@ internal sealed class FestivalShopWidget
             return;
         }
 
-        string tokens = _labels.Tokens(f.World.Items, festival, season.Season, held, version);
+        string tokens = _labels.Tokens(_inventory.Items, festival, season.Season, held, version);
         UiText.DrawTruncatedOutlinedString(
             f.SpriteBatch, f.Font, tokens, new Vector2(x, panel.Y + UiMetrics.WindowContentTop), width, UiPalette.TextWarm, outline, UiMetrics.BodyScale);
         if (season.EndsAtUnixSeconds > 0L)
@@ -158,8 +168,8 @@ internal sealed class FestivalShopWidget
             FestivalOffer offer = festival.Offers[i];
             RectangleF row = FestivalWindowLayout.Row(in panel, i);
             RectangleF buy = FestivalWindowLayout.Buy(in row);
-            string name = _labels.Name(f.World.Items, i, offer.ItemId, version);
-            string price = _labels.Price(f.World.Items, festival, i, offer.Tokens, version);
+            string name = _labels.Name(_inventory.Items, i, offer.ItemId, version);
+            string price = _labels.Price(_inventory.Items, festival, i, offer.Tokens, version);
             ItemRow.DrawText(f.SpriteBatch, f.Skin, f.Fonts, in row, in _cells[i], name, price, row.Right - buy.X);
             UiButton.DrawLabel(
                 f.SpriteBatch, f.Font, GameText.Get("season.shop.buy"), in buy,

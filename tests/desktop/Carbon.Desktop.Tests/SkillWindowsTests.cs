@@ -57,7 +57,7 @@ public sealed class SkillWindowsTests
         }
 
         HudFocusTargets targets = new();
-        new SkillMasterModalWidget().CollectFocus(targets, _world, _world, Width, Height);
+        new SkillMasterModalWidget(_world, _world).CollectFocus(targets, _world, _world, Width, Height);
 
         SkillWindowLayout layout = SkillWindowLayout.For(Width, Height, strip: false);
         (string Name, RectangleF Rect)[] buttons = [("train", layout.TrainButton), ("cancel", layout.CancelButton), ("skip", layout.SkipButton)];
@@ -74,7 +74,7 @@ public sealed class SkillWindowsTests
         this.Learned(SkillCatalog.WhirlwindId, (byte)rank);
         HudFocusTargets targets = new();
 
-        new ClassSkillsModalWidget().CollectFocus(targets, _world, Width, Height);
+        new ClassSkillsModalWidget(_world, _world).CollectFocus(targets, _world, Width, Height);
 
         RectangleF first = SkillWindowLayout.For(Width, Height, strip: true).BarSlot(0);
         Enumerable.Range(0, targets.Count).Any(i => targets[i].Equals(first)).Should().Be(strip);

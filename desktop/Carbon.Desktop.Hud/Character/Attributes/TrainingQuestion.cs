@@ -22,6 +22,15 @@ namespace Carbon.Desktop.Hud.Character.Attributes;
 /// </summary>
 internal sealed class TrainingQuestion
 {
+    private readonly IWorldCombatView _combat;
+    private readonly IWorldEconomyView _economy;
+
+    internal TrainingQuestion(IWorldCombatView combat, IWorldEconomyView economy)
+    {
+        _combat = combat;
+        _economy = economy;
+    }
+
     private readonly SpendDialog _dialog = new();
     private readonly CachedText _body = new();
     private readonly DerivedTextCache _skillNames = new("skill.", ".name");
@@ -74,9 +83,9 @@ internal sealed class TrainingQuestion
         UiDialogContent content = default;
         if (_dialog.IsOpen)
         {
-            if (f.World.Growth.TrainingSkillId == this.SkillId && f.World.Skills.Current.TryGet(this.SkillId, out SkillDefinition? skill))
+            if (_combat.Growth.TrainingSkillId == this.SkillId && _combat.Skills.Current.TryGet(this.SkillId, out SkillDefinition? skill))
             {
-                content = this.Ask(f.World, f.World, skill);
+                content = this.Ask(_combat, _economy, skill);
             }
             else
             {

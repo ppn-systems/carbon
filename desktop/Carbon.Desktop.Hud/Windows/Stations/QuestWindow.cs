@@ -24,16 +24,21 @@ namespace Carbon.Desktop.Hud.Windows.Stations;
 public sealed class QuestWindow : HudWindow
 {
     private readonly HudSurface _surface;
-    private readonly QuestModalWidget _widget = new();
+    private readonly QuestModalWidget _widget;
     private readonly QuestSubjects _subjects = new();
     private readonly AskFirst<string> _skip = new(LeaveConfirm.MaxSeconds);
 
     private readonly IQuestSession _quests;
     private readonly IWorldTerrainView _terrain;
+    private readonly IWorldInventoryView _inventory;
+    private readonly IWorldCombatView _combat;
 
     internal QuestWindow(HudSurface surface,
-        IQuestSession quests, IWorldTerrainView terrain)
+        IQuestSession quests, IWorldTerrainView terrain, IWorldInventoryView inventory, IWorldCombatView combat)
     {
+        _combat = combat;
+        _inventory = inventory;
+        _widget = new QuestModalWidget(quests, terrain, inventory, surface.Cards);
         _surface = surface;
         _quests = quests;
         _terrain = terrain;
@@ -103,7 +108,7 @@ public sealed class QuestWindow : HudWindow
         ThingStageStyle style = ThingStageStyle.Of(in f, display, _surface.QualityInUse);
         float? finished = this.HandIn.Shown is null ? null : this.HandIn.Since;
         QuestDefinition quest = quests[chosen];
-        QuestSubject subject = _subjects.Of(f.World, f.World, quest);
+        QuestSubject subject = _subjects.Of(_combat, _inventory, quest);
         return new QuestPage(
             quest, chosen == view.Completed, this.NpcNetworkId, _surface.State.PointerDown, this.IsAskingToSkip(_quests), style, finished,
             subject, QuestLetter.Portrayed(QuestOffer.SpeakerOf(_terrain, this.NpcNetworkId), subject));

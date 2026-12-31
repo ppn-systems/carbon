@@ -113,5 +113,5 @@ public sealed class QuestBookScrollBarTests : IDisposable
     private static HudWindowInput Pointer(Vector2 mouse) => new(mouse, Width, Height);
 
     private void Render(QuestWindow window, Vector2 mouse) =>
-        window.Render(new HudWindowFrame(_world, null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, mouse, 0f, 1f));
+        window.Render(new HudWindowFrame(null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, mouse, 0f, 1f));
 }

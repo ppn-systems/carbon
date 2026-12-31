@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.Localization.Text;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Crafting.Enhancing;
 using Carbon.Desktop.Hud.Crafting.Forge;
+using Carbon.Desktop.Hud.ItemCells.Cards;
 using Carbon.Desktop.Rendering.Effects.Forge;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
@@ -32,7 +33,7 @@ public sealed class ForgeSeriesWindowTests : IDisposable
 
     public ForgeSeriesWindowTests()
     {
-        _forge = new ForgeAnvilModalWidget(_world, _world);
+        _forge = new ForgeAnvilModalWidget(_world, _world, new ItemCardFactory(_world, _world));
         _world.Inner.Items.Returns(_items);
         _world.Inner.IsNearForgeStation().Returns(true);
         _world.Inner.IsNearForgeStation(Arg.Any<float>()).Returns(true);

@@ -28,6 +28,10 @@ namespace Carbon.Desktop.Hud.Economy.Smelting;
 /// </summary>
 internal sealed class FurnaceModalWidget
 {
+    private readonly IWorldInventoryView _inventory;
+
+    internal FurnaceModalWidget(IWorldInventoryView inventory) => _inventory = inventory;
+
     private static readonly ColorRgba s_glow = new(249, 115, 22, 70);
     private static readonly ColorRgba s_gaugeFill = new(245, 158, 11, 255);
 
@@ -42,8 +46,8 @@ internal sealed class FurnaceModalWidget
     {
         ArgumentNullException.ThrowIfNull(furnace);
         FurnaceLayout layout = FurnaceLayout.For(f.ViewportWidth, f.ViewportHeight);
-        this.Read(f.World, layout, furnace, dragSlot, f.Mouse);
-        SmeltingTable table = f.World.Items.Rules.RecipeCatalog.Smelting;
+        this.Read(_inventory, layout, furnace, dragSlot, f.Mouse);
+        SmeltingTable table = _inventory.Items.Rules.RecipeCatalog.Smelting;
         RectangleF close = layout.Close;
         RectangleF input = layout.Input;
         RectangleF fuel = layout.Fuel;
@@ -78,7 +82,7 @@ internal sealed class FurnaceModalWidget
         layout.Bag.DrawIcons(f.Geometry, f.Art, _bagCells, f.AnimTime, f.Quality);
         if (f.Mouse is { } held && (uint)dragSlot < (uint)_bag.Length)
         {
-            DragGhost.DrawIcon(f.Geometry, f.Art, ItemCellState.Of(f.World.Items.Rules, in _bag[dragSlot]), held, f.AnimTime, f.Quality);
+            DragGhost.DrawIcon(f.Geometry, f.Art, ItemCellState.Of(_inventory.Items.Rules, in _bag[dragSlot]), held, f.AnimTime, f.Quality);
         }
 
         f.Geometry.End();

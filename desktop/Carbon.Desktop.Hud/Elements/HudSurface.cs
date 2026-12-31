@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Hud.ItemCells.Cards;
 using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Session;
@@ -48,6 +49,9 @@ internal sealed class HudSurface(HudUiState state, PlayerFiles files, HudResourc
 
     /// <summary>Gets or sets the game window the display settings act on; <see langword="null"/> in tests and tools.</summary>
     public IGameWindow? Window { get; set; }
+
+    /// <summary>Gets or sets what makes the item cards of the windows and the hotbar; the HUD sets it when it is built.</summary>
+    public ItemCardFactory Cards { get; set; } = null!;
 
     /// <summary>Gets or sets where the ping is read; <see langword="null"/> in tools and most tests.</summary>
     public ILinkPing? Link { get; set; }

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Ports;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Hud.Activities.Quests.Presentation;
@@ -22,6 +23,10 @@ namespace Carbon.Desktop.Hud.Activities.Quests;
 /// </summary>
 internal sealed class QuestStage
 {
+    private readonly IWorldInventoryView _inventory;
+
+    internal QuestStage(IWorldInventoryView inventory) => _inventory = inventory;
+
     public const float ItemSize = 116f;
 
     private const float CreatureSize = 124f;
@@ -57,7 +62,7 @@ internal sealed class QuestStage
         float scale = ThingStageMotion.Scale(age, style.ReduceMotion);
         float flare = ThingStageMotion.Flare(age, style.ReduceFlashes);
         bool item = subject.Kind == QuestPictureKind.Item;
-        ItemCellState thing = item ? ItemCellState.OfStack(f.World.Items.Rules, subject.Id, 1) : default;
+        ItemCellState thing = item ? ItemCellState.OfStack(_inventory.Items.Rules, subject.Id, 1) : default;
         ThingStage.DrawLight(
             f.Geometry, in stage, center, item ? ItemSize : CreatureSize, item && thing.Rarity.A > 0 ? thing.Rarity : s_lantern, flare, style.Light,
             LanternStrength, item ? ItemShadow : FigureShadow);

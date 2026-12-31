@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Ports;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Localization.Text;
@@ -17,6 +18,10 @@ namespace Carbon.Desktop.Hud.Character.Skills;
 /// <summary>Draws the block under a skill's facts: what the next rank asks for, or the training under way.</summary>
 internal sealed class SkillNeedView
 {
+    private readonly IWorldCombatView _combat;
+
+    internal SkillNeedView(IWorldCombatView combat) => _combat = combat;
+
     private readonly CachedText _title = new();
     private readonly CachedLabel<(ulong Have, ulong Need, int Language)> _power = new();
     private readonly CachedLabel<(ulong Have, ulong Need, int Language)> _potential = new();
@@ -27,7 +32,7 @@ internal sealed class SkillNeedView
     /// <summary>Writes what the next rank asks for, and keeps the crosses of what is short in <paramref name="signs"/>.</summary>
     public void DrawText(in HudWindowFrame f, in SkillWindowLayout layout, SkillDefinition skill, byte rank, UiGlyphQueue signs, bool isOwnWorld = false)
     {
-        SkillNeed need = SkillNeed.Of(f.World, skill, rank);
+        SkillNeed need = SkillNeed.Of(_combat, skill, rank);
         if (need.Next.Verdict == SkillRankVerdict.HighestRank)
         {
             this.Left(in f, layout.Need(0), GameText.Get("hud.skills.highest"), UiPalette.TextWarm);

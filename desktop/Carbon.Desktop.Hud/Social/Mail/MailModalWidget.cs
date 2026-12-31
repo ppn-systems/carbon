@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Ports;
 using System;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Mail;
@@ -16,12 +17,21 @@ namespace Carbon.Desktop.Hud.Social.Mail;
 /// <summary>Draws the mail window (ADR-110): the frame, the tabs and the page of the tab shown.</summary>
 internal sealed class MailModalWidget
 {
+    private readonly IWorldInventoryView _inventory;
+
+    internal MailModalWidget(IWorldInventoryView inventory)
+    {
+        _inventory = inventory;
+        _letter = new MailLetterCard(inventory);
+        _write = new MailWritePage(inventory);
+    }
+
     private static readonly string[] s_tabKeys = ["mail.tab.inbox", "mail.tab.write"];
 
     private readonly UiTabStrip _tabs = new();
     private readonly MailInboxPage _inbox = new();
-    private readonly MailLetterCard _letter = new();
-    private readonly MailWritePage _write = new();
+    private readonly MailLetterCard _letter;
+    private readonly MailWritePage _write;
     private readonly ItemSlot[] _bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
 
     public void Render(in HudWindowFrame f, MailContents contents, MailViewState view, bool pointerDown)
@@ -29,8 +39,8 @@ internal sealed class MailModalWidget
         ArgumentNullException.ThrowIfNull(contents);
         ArgumentNullException.ThrowIfNull(view);
         MailLayout layout = MailLayout.For(f.ViewportWidth, f.ViewportHeight);
-        f.World.CopyInventorySlots(_bag);
-        view.Labels.Refresh(contents, view, f.World, f.Font, in layout);
+        _inventory.CopyInventorySlots(_bag);
+        view.Labels.Refresh(contents, view, _inventory, f.Font, in layout);
         bool inbox = view.Tab == MailTab.Inbox;
         view.Moments.Follow(contents, f.AnimTime);
         MailEntry? opened = inbox ? MailLabels.Opened(contents, view) : null;

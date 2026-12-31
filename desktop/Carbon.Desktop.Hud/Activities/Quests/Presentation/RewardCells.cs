@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Ports;
 using System.Numerics;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.ItemCells;
@@ -15,10 +16,18 @@ namespace Carbon.Desktop.Hud.Activities.Quests.Presentation;
 /// </summary>
 internal sealed class RewardCells
 {
+    private readonly IWorldInventoryView _inventory;
+
+    internal RewardCells(IWorldInventoryView inventory, ItemCardFactory cards)
+    {
+        _inventory = inventory;
+        _card = cards.Card();
+    }
+
     public const int Capacity = 4;
 
     private readonly (uint Id, int Count)[] _items = new (uint, int)[Capacity];
-    private readonly ItemCardPopup _card = new(showValue: true, comparesHeld: true);
+    private readonly ItemCardPopup _card;
     private RectangleF _line;
     private ItemCellSize _size;
 
@@ -55,7 +64,7 @@ internal sealed class RewardCells
         for (int i = 0; i < this.Count; i++)
         {
             RectangleF cell = this.CellRect(i);
-            ItemCell.Draw(f.SpriteBatch, f.Skin, in cell, this.State(in f, i) with { Hover = Hovered(in cell, f.Mouse) });
+            ItemCell.Draw(f.SpriteBatch, f.Skin, in cell, this.State(i) with { Hover = Hovered(in cell, f.Mouse) });
         }
     }
 
@@ -65,7 +74,7 @@ internal sealed class RewardCells
         {
             RectangleF cell = this.CellRect(i);
             float scale = swell is { } moment ? moment.ScaleOf(i, f.AnimTime) : 1f;
-            ItemCell.DrawIcon(f.Geometry, f.Art, in cell, this.State(in f, i), f.AnimTime, f.Quality, scale);
+            ItemCell.DrawIcon(f.Geometry, f.Art, in cell, this.State(i), f.AnimTime, f.Quality, scale);
         }
     }
 
@@ -74,7 +83,7 @@ internal sealed class RewardCells
         for (int i = 0; i < this.Count; i++)
         {
             RectangleF cell = this.CellRect(i);
-            ItemCell.DrawText(f.SpriteBatch, f.Skin, f.Fonts, in cell, this.State(in f, i));
+            ItemCell.DrawText(f.SpriteBatch, f.Skin, f.Fonts, in cell, this.State(i));
         }
     }
 
@@ -99,5 +108,5 @@ internal sealed class RewardCells
 
     private static bool Hovered(in RectangleF cell, Vector2? mouse) => mouse is { } point && cell.Contains(point);
 
-    private ItemCellState State(in HudWindowFrame f, int index) => ItemCellState.OfStack(f.World.Items.Rules, _items[index].Id, _items[index].Count);
+    private ItemCellState State(int index) => ItemCellState.OfStack(_inventory.Items.Rules, _items[index].Id, _items[index].Count);
 }

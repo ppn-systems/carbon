@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.ItemCells.Cards;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Adventures.Rifts;
@@ -33,12 +35,23 @@ namespace Carbon.Desktop.Hud.Activities.Rift;
 /// </summary>
 internal sealed class RiftModalWidget
 {
-    private readonly RiftOpenPage _page = new();
+    private readonly IRiftSession _rift;
+    private readonly IWorldInventoryView _inventory;
+
+    internal RiftModalWidget(IRiftSession rift, IWorldInventoryView inventory, ItemCardFactory cards)
+    {
+        _rift = rift;
+        _inventory = inventory;
+        _page = new RiftOpenPage(inventory, cards);
+        _reward = new RewardCells(inventory, cards);
+    }
+
+    private readonly RiftOpenPage _page;
     private readonly CachedLabel<(int Tier, int Level, int Version)> _aloneHead = new();
     private readonly CachedLabel<(int Seconds, int Version)> _aloneSeconds = new();
     private readonly CachedLabel<(int Tier, int Level, int Seconds, int Version)> _offer = new();
     private readonly CachedLabel<(string Name, int State, int Version)>[] _members = CachedLabel<(string Name, int State, int Version)>.Rows(RiftWindowLayout.MemberRows);
-    private readonly RewardCells _reward = new();
+    private readonly RewardCells _reward;
 
     /// <summary>Gets whether the hero may open a rift, as of the last <see cref="ReadWhoGoes"/>.</summary>
     public bool MayOpen => _page.Company.MayOpen;
@@ -107,14 +120,14 @@ internal sealed class RiftModalWidget
 
     public void Render(in HudWindowFrame f, int chosenTier, bool pointerDown)
     {
-        RiftView view = f.World.Rift.View;
+        RiftView view = _rift.View;
         RectangleF panel = RiftWindowLayout.Panel(f.ViewportWidth, f.ViewportHeight);
         this.FillReward(in f, in view, in panel);
         bool page = view.Phase == RiftPhase.None && view.HasProgress;
         int tier = ChosenTier(in view, chosenTier);
         if (page)
         {
-            _page.Prepare(in f, in view, in panel, tier);
+            _page.Prepare(in view, in panel, tier);
         }
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
@@ -166,8 +179,8 @@ internal sealed class RiftModalWidget
         float width = (cells * ItemCell.Small) + (Math.Max(0, cells - 1) * ItemCell.Gap) + money;
         RectangleF centred = new(MathF.Floor(line.Center.X - (width * 0.5f)), line.Y, width, line.Height);
         _reward.Begin(in centred, ItemCellSize.Small);
-        this.Add(f.World, RiftRules.ShardItem, view.Shards);
-        this.Add(f.World, RiftRules.ScrollItem, view.Scrolls);
+        this.Add(_inventory, RiftRules.ShardItem, view.Shards);
+        this.Add(_inventory, RiftRules.ScrollItem, view.Scrolls);
     }
 
     private void Add(IWorldInventoryView world, string code, int count)

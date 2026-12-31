@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Ports;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Items.Mail;
@@ -22,6 +23,10 @@ namespace Carbon.Desktop.Hud.Social.Mail;
 /// </summary>
 internal sealed class MailWritePage
 {
+    private readonly IWorldInventoryView _inventory;
+
+    internal MailWritePage(IWorldInventoryView inventory) => _inventory = inventory;
+
     private const float LineHeight = 20f;
 
     private readonly ItemCellState[] _bag = new ItemCellState[PlayerInventoryLayout.BagLimit];
@@ -36,7 +41,7 @@ internal sealed class MailWritePage
         for (int i = 0; i < _bag.Length; i++)
         {
             bool hover = !bag[i].IsEmpty && f.Mouse is { } at && pane.SlotRect(i).Contains(at);
-            _bag[i] = ItemCellState.Of(f.World.Items.Rules, in bag[i]) with
+            _bag[i] = ItemCellState.Of(_inventory.Items.Rules, in bag[i]) with
             {
                 SetAside = view.Attached.Contains(i),
                 Refused = bag[i].IsPerishable,
@@ -49,7 +54,7 @@ internal sealed class MailWritePage
         {
             ItemSlot item = view.Attached[i] < 0 ? ItemSlot.Empty : bag[view.Attached[i]];
             bool hover = !item.IsEmpty && f.Mouse is { } at && grid.SlotRect(i).Contains(at);
-            _attached[i] = ItemCellState.Of(f.World.Items.Rules, in item) with { Hover = hover };
+            _attached[i] = ItemCellState.Of(_inventory.Items.Rules, in item) with { Hover = hover };
         }
     }
 

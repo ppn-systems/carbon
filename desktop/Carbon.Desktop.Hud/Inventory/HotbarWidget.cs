@@ -61,13 +61,17 @@ internal sealed class HotbarWidget
 
     private readonly VitalsClusterWidget _vitals = new();
     private readonly SlotReactions _reactions;
-    private readonly ItemCardPopup _card = new();
+    private readonly ItemCardPopup _card;
     private float _selectionX = float.NaN;
     private float _lastAnimTime;
     private bool _reduceMotion;
     private bool _extras = true;
 
-    public HotbarWidget(SlotReactions? reactions = null) => _reactions = reactions ?? new SlotReactions();
+    internal HotbarWidget(ItemCardFactory cards, SlotReactions? reactions = null)
+    {
+        _card = cards.Card();
+        _reactions = reactions ?? new SlotReactions();
+    }
 
     /// <summary>Gets where slot <paramref name="index"/> is drawn; the selected one stands higher.</summary>
     internal static RectangleF SlotRect(int index, int selected, int viewportWidth, int viewportHeight)
@@ -262,16 +266,16 @@ internal sealed class HotbarWidget
     }
 
     /// <summary>Draws the card of the hovered slot's item, clear of the hotbar and the skill bar.</summary>
-    internal void DrawCard(in HudWindowFrame frame, int hoveredSlot)
+    internal void DrawCard(in HudWindowFrame frame, IWorldInventoryView inventory, int hoveredSlot)
     {
-        ItemSlot item = hoveredSlot >= 0 ? frame.World.GetInventorySlot(hoveredSlot) : ItemSlot.Empty;
+        ItemSlot item = hoveredSlot >= 0 ? inventory.GetInventorySlot(hoveredSlot) : ItemSlot.Empty;
         if (item.IsEmpty)
         {
             _card.Hide();
             return;
         }
 
-        RectangleF anchor = SlotRect(hoveredSlot, frame.World.SelectedHotbarSlot, frame.ViewportWidth, frame.ViewportHeight);
+        RectangleF anchor = SlotRect(hoveredSlot, inventory.SelectedHotbarSlot, frame.ViewportWidth, frame.ViewportHeight);
         // The card stands clear of the plate and of the skill bar above it.
         RectangleF plate = PlateRect(frame.ViewportWidth, frame.ViewportHeight);
         RectangleF skills = HudBarLayout.GetSkillBarFrameRect(frame.ViewportWidth, frame.ViewportHeight);

@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.ItemCells.Cards;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Adventures.Towers;
@@ -30,10 +33,18 @@ namespace Carbon.Desktop.Hud.Activities.Tower;
 /// </summary>
 internal sealed class TowerModalWidget
 {
+    private readonly ITowerSession _tower;
+
+    internal TowerModalWidget(ITowerSession tower, IWorldInventoryView inventory, ItemCardFactory cards)
+    {
+        _tower = tower;
+        _rewards = CreateRewards(inventory, cards);
+    }
+
     private readonly CachedLabel<(int Floor, int Version)> _best = new();
     private readonly CachedLabel<(int Floor, int Version)>[] _floors = CachedLabel<(int Floor, int Version)>.Rows(TowerRules.MilestoneCount);
     private readonly CachedLabel<(int Floor, int Version)>[] _titles = CachedLabel<(int Floor, int Version)>.Rows(TowerRules.MilestoneCount);
-    private readonly RewardCells[] _rewards = CreateRewards();
+    private readonly RewardCells[] _rewards;
 
     public static int StartFloor(int index) => 1 + (index * TowerRules.MilestoneFloors);
 
@@ -73,7 +84,7 @@ internal sealed class TowerModalWidget
     /// <summary>Draws the window on the shared frame (docs/art/hud-ui.md).</summary>
     public void Render(in HudWindowFrame f, bool pointerDown)
     {
-        TowerView view = f.World.Tower.View;
+        TowerView view = _tower.View;
         RectangleF panel = TowerWindowLayout.Panel(f.ViewportWidth, f.ViewportHeight);
         int rows = this.Fill(in view, in panel);
 
@@ -99,12 +110,12 @@ internal sealed class TowerModalWidget
     internal static bool CanClaim(in TowerView view, int index) =>
         view.HighestFloor >= (index + 1) * TowerRules.MilestoneFloors && (view.ClaimedMask & (1 << index)) == 0;
 
-    private static RewardCells[] CreateRewards()
+    private static RewardCells[] CreateRewards(IWorldInventoryView inventory, ItemCardFactory cards)
     {
         RewardCells[] rewards = new RewardCells[TowerRules.MilestoneCount];
         for (int i = 0; i < rewards.Length; i++)
         {
-            rewards[i] = new RewardCells();
+            rewards[i] = new RewardCells(inventory, cards);
         }
 
         return rewards;

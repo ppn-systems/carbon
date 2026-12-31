@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Ports;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Items.Auctions;
@@ -18,6 +19,10 @@ namespace Carbon.Desktop.Hud.Economy.Auction.Selling;
 /// <summary>The claim box: two columns of rows that scroll, each with its Claim button.</summary>
 internal sealed class AuctionClaimsPage
 {
+    private readonly IWorldInventoryView _inventory;
+
+    internal AuctionClaimsPage(IWorldInventoryView inventory) => _inventory = inventory;
+
     public void DrawSkin(in HudWindowFrame f, in AuctionLayout layout, AuctionContents contents, AuctionViewState view, bool pointerDown)
     {
         view.ClaimRows.Resize((contents.Claims.Count + 1) / 2, AuctionLayout.ClaimsInView / 2);
@@ -26,7 +31,7 @@ internal sealed class AuctionClaimsPage
         {
             RectangleF line = layout.Claim(place);
             ItemRow.Draw(
-                f.SpriteBatch, f.Skin, in line, ItemCellState.Of(f.World.Items.Rules, contents.Claims[first + place].Item),
+                f.SpriteBatch, f.Skin, in line, ItemCellState.Of(_inventory.Items.Rules, contents.Claims[first + place].Item),
                 f.Mouse is { } at && line.Contains(at), chosen: false);
             if (contents.Claims[first + place].Item.IsEmpty)
             {
@@ -48,7 +53,7 @@ internal sealed class AuctionClaimsPage
         for (int place = 0; place < Shown(contents, first); place++)
         {
             ItemRow.DrawIcon(
-                f.Geometry, f.Art, layout.Claim(place), ItemCellState.Of(f.World.Items.Rules, contents.Claims[first + place].Item),
+                f.Geometry, f.Art, layout.Claim(place), ItemCellState.Of(_inventory.Items.Rules, contents.Claims[first + place].Item),
                 f.AnimTime, f.Quality);
         }
     }
@@ -68,7 +73,7 @@ internal sealed class AuctionClaimsPage
             RectangleF line = layout.Claim(place);
             AuctionRow row = rows[first + place];
             ItemRow.DrawText(
-                f.SpriteBatch, f.Skin, f.Fonts, in line, ItemCellState.Of(f.World.Items.Rules, contents.Claims[first + place].Item),
+                f.SpriteBatch, f.Skin, f.Fonts, in line, ItemCellState.Of(_inventory.Items.Rules, contents.Claims[first + place].Item),
                 row.Title, row.Second, line.Right - layout.ClaimButton(place).X);
             RectangleF claim = layout.ClaimButton(place);
             UiButton.DrawLabel(

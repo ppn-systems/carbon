@@ -56,7 +56,7 @@ public sealed class QuestChapterUiTests
         {
             Use(language);
 
-            new CharacterSheetModalWidget().LevelText(15).Should().Be(expected);
+            Sheet().LevelText(15).Should().Be(expected);
         }
         finally
         {
@@ -130,4 +130,10 @@ public sealed class QuestChapterUiTests
     private static string Body(string quest) => QuestLetter.BodyText(quest);
 
     private static string Name(string item) => GameText.Get("item." + item + ".name");
+
+    private static CharacterSheetModalWidget Sheet()
+    {
+        IWorldSession quiet = QuietWorld.Session();
+        return new CharacterSheetModalWidget(quiet, quiet, quiet, quiet.Achievements);
+    }
 }

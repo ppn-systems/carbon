@@ -18,14 +18,22 @@ namespace Carbon.Desktop.Hud.Economy.Auction;
 /// </summary>
 internal sealed class AuctionTooltip
 {
-    private readonly ItemCardPopup _card = new();
+    private readonly IWorldInventoryView _inventory;
+
+    internal AuctionTooltip(IWorldInventoryView inventory, ItemCardFactory cards)
+    {
+        _inventory = inventory;
+        _card = cards.Card();
+    }
+
+    private readonly ItemCardPopup _card;
 
     /// <summary>Draws the card of the hovered row or bag stack, when it holds an item.</summary>
     public void Render(in HudWindowFrame frame, AuctionContents contents, AuctionViewState view)
     {
         ArgumentNullException.ThrowIfNull(contents);
         if (frame.Mouse is not Vector2 at ||
-            !TryGetHovered(contents, view, frame.World, frame.ViewportWidth, frame.ViewportHeight, at, out ItemSlot item, out int slot, out RectangleF rect))
+            !TryGetHovered(contents, view, _inventory, frame.ViewportWidth, frame.ViewportHeight, at, out ItemSlot item, out int slot, out RectangleF rect))
         {
             _card.Hide();
             return;

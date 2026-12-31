@@ -34,7 +34,7 @@ namespace Carbon.Desktop.Hud.Codex.Compendium;
 /// </summary>
 internal sealed class CodexItemUses
 {
-    private readonly ItemCardPopup _card = new(comparesHeld: false);
+    private readonly ItemCardPopup _card;
     private readonly List<string> _sourceNames = new(4);
     private readonly List<CodexRecipeLine> _lines = new(16);
     private readonly UiScrollBar _bar = new();
@@ -46,6 +46,7 @@ internal sealed class CodexItemUses
 
     public CodexItemUses(IWorldCombatView combat, IWorldInventoryView inventory, ICodexSession codex)
     {
+        _card = new ItemCardPopup(combat, inventory, comparesHeld: false);
         _combat = combat;
         _inventory = inventory;
         _codex = codex;

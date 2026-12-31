@@ -10,6 +10,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Economy.LuckyWheel;
+using Carbon.Desktop.Hud.ItemCells.Cards;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
@@ -81,7 +82,7 @@ public sealed class LuckyWheelRefusalTests : IDisposable
             {
                 world.Inner.Items.Returns(items);
                 world.Inventory[0] = new ItemSlot(items.Rules.LuckyWheel.TicketItemId, 10);
-                LuckyWheelModalWidget widget = new();
+                LuckyWheelModalWidget widget = new(world, world, world, world.LuckyWheel, new ItemCardFactory(world, world));
                 widget.OnOpened(world.LuckyWheel);
                 LuckyWheelSpin spin = new();
                 spin.Reset(world.LuckyWheel);
@@ -92,7 +93,7 @@ public sealed class LuckyWheelRefusalTests : IDisposable
                 world.Inner.LuckyWheel.LastResult.Returns(new LuckyWheelOutcomeView(OpStatus.Conflict, error, 0, []));
                 world.Inner.LuckyWheel.ResultSerial.Returns(1U);
                 HudWindowFrame frame = new(
-                    world, null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, 1280, 720, null, 0f, 1f);
+                    null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, 1280, 720, null, 0f, 1f);
                 widget.Render(in frame, pointerDown: false);
 
                 // The same request and answer, read by the status line.

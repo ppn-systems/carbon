@@ -62,7 +62,7 @@ public sealed class SkillMasterWindowTests
     public void Confirmation_SaysYesOnlyFromTheConfirmButton(SkillTrainingOp operation)
     {
         _world.LocalPlayerDiamonds.Returns(1_000_000L);
-        TrainingQuestion question = new();
+        TrainingQuestion question = new(_world, _world);
         UiDialogLayout dialog = UiDialogLayout.For(Width, Height, hasCell: false, hasStepper: false);
         bool Press(RectangleF button, double now) => question.Click(_world, _world, new Vector2(button.X + 1f, button.Y + 1f), Width, Height, now);
 
@@ -126,7 +126,7 @@ public sealed class SkillMasterWindowTests
     [Fact]
     public void Confirmation_OfATrainingThatEnded_DoesNothing()
     {
-        TrainingQuestion question = new();
+        TrainingQuestion question = new(_world, _world);
         question.Open(SkillTrainingOp.Cancel, SkillCatalog.WhirlwindId, now: 1.0);
         _world.Growth.TrainingSkillId.Returns((ushort)0);
         RectangleF confirm = UiDialogLayout.For(Width, Height, hasCell: false, hasStepper: false).Confirm;
@@ -137,6 +137,6 @@ public sealed class SkillMasterWindowTests
     private SkillMasterModalWidget.ActionKind Click(Func<SkillWindowLayout, RectangleF> button)
     {
         RectangleF rect = button(SkillWindowLayout.For(Width, Height, strip: false));
-        return new SkillMasterModalWidget().TryHandleClick(_world, _world, new Vector2(rect.X + 1f, rect.Y + 1f), Width, Height, out _);
+        return new SkillMasterModalWidget(_world, _world).TryHandleClick(_world, _world, new Vector2(rect.X + 1f, rect.Y + 1f), Width, Height, out _);
     }
 }

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Ports;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
@@ -22,12 +23,16 @@ namespace Carbon.Desktop.Hud.Activities.Pets;
 /// </summary>
 internal sealed class PetDetail
 {
+    private readonly IWorldInventoryView _inventory;
+
+    internal PetDetail(IWorldInventoryView inventory) => _inventory = inventory;
+
     private ItemCellState _held;
 
     public void Read(in HudWindowFrame f, ItemSlot held)
     {
         RectangleF cell = PetWindowLayout.For(f.ViewportWidth, f.ViewportHeight).FeedCell;
-        _held = ItemCellState.Of(f.World.Items.Rules, in held) with { Hover = !held.IsEmpty && f.Mouse is { } at && cell.Contains(at) };
+        _held = ItemCellState.Of(_inventory.Items.Rules, in held) with { Hover = !held.IsEmpty && f.Mouse is { } at && cell.Contains(at) };
     }
 
     public void DrawSkin(

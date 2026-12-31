@@ -21,6 +21,10 @@ namespace Carbon.Desktop.Hud.Character.Attributes;
 /// </summary>
 internal sealed class AttributeQuestion
 {
+    private readonly IWorldCombatView _combat;
+
+    internal AttributeQuestion(IWorldCombatView combat) => _combat = combat;
+
     private const int MaxPerQuestion = 1000;
 
     private readonly SpendDialog _dialog = new(hasStepper: true);
@@ -95,9 +99,9 @@ internal sealed class AttributeQuestion
         SpendAmount amount = default;
         if (_dialog.IsOpen)
         {
-            if (this.TryBounds(f.World, out ProgressionConfig? cfg, out int limit))
+            if (this.TryBounds(_combat, out ProgressionConfig? cfg, out int limit))
             {
-                (content, amount) = this.Ask(f.World, cfg, limit);
+                (content, amount) = this.Ask(_combat, cfg, limit);
             }
             else
             {

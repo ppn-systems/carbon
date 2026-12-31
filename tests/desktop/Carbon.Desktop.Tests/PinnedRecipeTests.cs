@@ -10,6 +10,7 @@ using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Common.Toasts;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Crafting.Recipes;
+using Carbon.Desktop.Hud.ItemCells.Cards;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;
@@ -89,7 +90,7 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
     [Fact]
     public void PinButton_PinsTheSelectedRecipe()
     {
-        CraftingModalWidget widget = new(_window, _window, _window, _window, marks: _marks);
+        CraftingModalWidget widget = new(_window, _window, _window, _window, new ItemCardFactory(_window, _window), marks: _marks);
         widget.Browser.Select(1);
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
 
@@ -105,7 +106,7 @@ public sealed class PinnedRecipeTests : IAsyncDisposable
         CraftingRecipe MadeBy(uint item) => recipes.FirstOrDefault(r => r.Output.ItemId == item && r.Station != CraftingStation.Furnace)!;
         CraftingRecipe parent = recipes.First(r => r.Station != CraftingStation.Furnace && MadeBy(r.Ingredients[0].ItemId) is not null);
         CraftingRecipe child = MadeBy(parent.Ingredients[0].ItemId);
-        CraftingModalWidget widget = new(_window, _window, _window, _window, marks: _marks);
+        CraftingModalWidget widget = new(_window, _window, _window, _window, new ItemCardFactory(_window, _window), marks: _marks);
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(1280, 720);
         widget.Browser.Select((ushort)parent.Id);
 

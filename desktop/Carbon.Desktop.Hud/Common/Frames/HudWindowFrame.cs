@@ -2,7 +2,6 @@
 
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Desktop.VectorArt;
@@ -14,7 +13,6 @@ using Carbon.Graphics.Fonts.Rendering;
 namespace Carbon.Desktop.Hud.Common.Frames;
 
 /// <summary>Per-frame inputs of <see cref="HudWindow.Render"/>.</summary>
-/// <param name="World">The world read model the windows draw from.</param>
 /// <param name="Art">The vector art store, or null when art is unavailable.</param>
 /// <param name="SpriteBatch">The sprite batch for window skins, text and icons.</param>
 /// <param name="Geometry">The geometry batch for scrims and panel geometry.</param>
@@ -30,7 +28,6 @@ namespace Carbon.Desktop.Hud.Common.Frames;
 /// <param name="Quality">The graphics quality, which decides how gear glows.</param>
 /// <param name="ReduceMotion">Whether movement in windows is replaced by fades.</param>
 internal readonly record struct HudWindowFrame(
-    IWorldReadModel World,
     IVectorArtLibrary? Art,
     SpriteBatch SpriteBatch,
     GeometryBatch Geometry,
@@ -51,7 +48,7 @@ internal readonly record struct HudWindowFrame(
     /// <summary>Gets what an item card is drawn on over this window.</summary>
     public CardSurface CardSurface => new(
         new CardCanvas(this.SpriteBatch, this.Geometry, this.Skin, this.Fonts, this.Art, this.ScreenProj),
-        this.World, this.ViewportWidth, this.ViewportHeight, this.AnimTime, this.Quality);
+        this.ViewportWidth, this.ViewportHeight, this.AnimTime, this.Quality);
 
     /// <summary>Dims the world behind the window; the alpha follows the open/close transition.</summary>
     public void DrawScrim(byte baseAlpha)

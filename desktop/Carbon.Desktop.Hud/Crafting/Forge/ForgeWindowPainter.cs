@@ -17,10 +17,12 @@ namespace Carbon.Desktop.Hud.Crafting.Forge;
 /// <summary>Draws the forge window around its shown tab: the frame, the tabs, the gear grid and the card under the pointer.</summary>
 internal sealed class ForgeWindowPainter
 {
+    internal ForgeWindowPainter(ItemCardFactory cards) => _card = cards.Card();
+
     private static readonly string[] s_tabKeys = ["enchanting.tab.enhance", "enchanting.tab.enchant", "forge.socket.tab"];
 
     private readonly UiTabStrip _strip = new();
-    private readonly ItemCardPopup _card = new();
+    private readonly ItemCardPopup _card;
     private readonly UiGlyphQueue _signs = new();
 
     public void DrawSkin(in ForgeFrame frame, ForgeTab shownTab, ForgeGearList gear, IForgeTab shown)

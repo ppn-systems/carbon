@@ -31,6 +31,21 @@ namespace Carbon.Desktop.Hud.Economy.LuckyWheel;
 /// </summary>
 internal sealed class LuckyWheelModalWidget
 {
+    private readonly IWorldCombatView _combat;
+    private readonly IWorldInventoryView _inventory;
+    private readonly ILuckyWheelSession _luckyWheel;
+
+    internal LuckyWheelModalWidget(IWorldCombatView combat, IWorldInventoryView inventory, IWorldEconomyView economy, ILuckyWheelSession luckyWheel, ItemCardFactory cards)
+    {
+        _combat = combat;
+        _inventory = inventory;
+        _luckyWheel = luckyWheel;
+        _header = new LuckyWheelHeader(inventory, economy, combat);
+        _prizes = new LuckyWheelPrizeList(inventory);
+        _showcase = new LuckyWheelShowcase(inventory);
+        _card = cards.Card(comparesHeld: false);
+    }
+
     public enum ActionKind : byte
     {
         None = 0,
@@ -40,7 +55,7 @@ internal sealed class LuckyWheelModalWidget
         DismissShowcase = 4,
     }
 
-    private readonly ItemCardPopup _card = new(comparesHeld: false);
+    private readonly ItemCardPopup _card;
     private readonly List<UiTextLine> _currencyTooltipLines = new(2);
     private int _cachedCurrencyTipWedge = -1;
     private int _cachedCurrencyTipLocale = -1;
@@ -49,9 +64,9 @@ internal sealed class LuckyWheelModalWidget
     private readonly CachedLabel<(int Count, int Cost, int Version)> _spinMultiLabel = new();
     private readonly LuckyWheelSpin _spin = new();
     private readonly LuckyWheelStatus _status = new();
-    private readonly LuckyWheelHeader _header = new();
-    private readonly LuckyWheelPrizeList _prizes = new();
-    private readonly LuckyWheelShowcase _showcase = new();
+    private readonly LuckyWheelHeader _header;
+    private readonly LuckyWheelPrizeList _prizes;
+    private readonly LuckyWheelShowcase _showcase;
 
     private bool _lacksSingle;
     private bool _lacksMulti;
@@ -150,13 +165,13 @@ internal sealed class LuckyWheelModalWidget
 
     public void Render(in HudWindowFrame f, bool pointerDown)
     {
-        LuckyWheelTable table = f.World.Items.Rules.LuckyWheel;
-        _spin.Advance(f.World.LuckyWheel, table, f.AnimTime);
+        LuckyWheelTable table = _inventory.Items.Rules.LuckyWheel;
+        _spin.Advance(_luckyWheel, table, f.AnimTime);
 
         LuckyWheelLayout layout = LuckyWheelLayout.For(f.ViewportWidth, f.ViewportHeight);
-        bool pending = f.World.LuckyWheel.IsPending;
-        _lacksSingle = CheckSpin(f.World, f.World, table, table.SingleSpinCost, 1) == LuckyWheelSpinCheck.MissingTickets;
-        _lacksMulti = CheckSpin(f.World, f.World, table, table.MultiSpinCost, table.MultiSpinCount) == LuckyWheelSpinCheck.MissingTickets;
+        bool pending = _luckyWheel.IsPending;
+        _lacksSingle = CheckSpin(_combat, _inventory, table, table.SingleSpinCost, 1) == LuckyWheelSpinCheck.MissingTickets;
+        _lacksMulti = CheckSpin(_combat, _inventory, table, table.MultiSpinCost, table.MultiSpinCount) == LuckyWheelSpinCheck.MissingTickets;
 
         int hovered = _prizes.Read(in f, in layout, table, out RectangleF anchor);
         bool showcase = _spin.IsShowcaseOpen && _spin.Wedges.Length > 0;
@@ -230,7 +245,7 @@ internal sealed class LuckyWheelModalWidget
         RectangleF panel = layout.Window;
         UiWindowFrame.DrawCloseGlyph(f.Geometry, in panel);
         _header.DrawIcons(in f, in layout, table);
-        LuckyWheelDisc.DrawGeometry(in f, in layout, table, _spin, onWheel);
+        LuckyWheelDisc.DrawGeometry(in f, in layout, _inventory.Items.Rules, table, _spin, onWheel);
         _prizes.DrawIcons(in f, in layout, table);
         if (_spin.IsSpinning)
         {
@@ -262,14 +277,14 @@ internal sealed class LuckyWheelModalWidget
         UiWindowFrame.DrawTitle(
             f.SpriteBatch, f.Font, GameText.Get("lucky_wheel.title"), panel.X + UiMetrics.WindowInset + UiMetrics.Space1, panel.Y,
             panel.Width - 80f);
-        _header.DrawText(in f, in layout, CountTickets(f.World, table.TicketItemId));
+        _header.DrawText(in f, in layout, CountTickets(_inventory, table.TicketItemId));
         _prizes.DrawText(in f, in layout, table);
         if (!showcase)
         {
             LuckyWheelDisc.DrawAmounts(in f, in layout, table, _spin);
         }
 
-        (status, ColorRgba color) = _status.Resolve(f.World, table, _spin, pending);
+        (status, ColorRgba color) = _status.Resolve(_inventory, table, _spin, pending);
         RectangleF statusBox = layout.Status;
         bool cut = status.Length > 0 && TwoLineText.Draw(f.SpriteBatch, f.Font, status, in statusBox, color, centered: true);
 
@@ -303,7 +318,7 @@ internal sealed class LuckyWheelModalWidget
         LuckyWheelWedge wedge = table.Wedges[hovered];
         if (wedge.RewardKind == LuckyWheelRewardKind.Item && wedge.ItemId != 0U)
         {
-            float maxDurability = f.World.Items.Rules.Items.TryGet(wedge.ItemId, out ItemArchetype? item) ? item.MaxDurability : 0f;
+            float maxDurability = _inventory.Items.Rules.Items.TryGet(wedge.ItemId, out ItemArchetype? item) ? item.MaxDurability : 0f;
             ItemSlot preview = new(wedge.ItemId, Math.Max(1, wedge.Amount), Durability: maxDurability);
             _card.Render(f.CardSurface, in preview, in anchor);
             return;
@@ -322,7 +337,7 @@ internal sealed class LuckyWheelModalWidget
             _cachedCurrencyTipLocale = version;
             _currencyTooltipLines.Clear();
             string title = string.Concat(
-                LuckyWheelPrize.Name(f.World, wedge), " x", GameText.Numbers.Quantity(wedge.Amount));
+                LuckyWheelPrize.Name(_inventory, wedge), " x", GameText.Numbers.Quantity(wedge.Amount));
             _currencyTooltipLines.Add(new UiTextLine(title, ItemRarityColors.GetTitle(wedge.Rarity)));
             _currencyTooltipLines.Add(new UiTextLine(ItemRarities.NameOf(wedge.Rarity), UiPalette.TextMuted));
         }

@@ -13,6 +13,7 @@ using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Elements.Bars;
 using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Hud.ItemCells.Cards;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;
@@ -179,7 +180,7 @@ public sealed class ItemUseRulesTests
     [Fact]
     public void HotbarCooldownVeil_SitsOnTheSlotTheWidgetHitTests()
     {
-        HotbarWidget widget = new();
+        HotbarWidget widget = new(new ItemCardFactory(QuietWorld.Session(), QuietWorld.Session()));
         for (int i = 0; i < PlayerInventoryLayout.HotbarCount; i++)
         {
             RectangleF rect = HotbarElement.SlotRect(i, selected: -1, 1280, 720);

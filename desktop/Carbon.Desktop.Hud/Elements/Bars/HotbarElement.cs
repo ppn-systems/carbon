@@ -79,7 +79,7 @@ public sealed class HotbarElement : HudElementView
 
     /// <summary>Draws the hovered slot's item card over the whole HUD.</summary>
     internal void DrawCard(in HudWindowFrame frame) =>
-        _hotbar.DrawCard(in frame, _surface.State.IsBuildPaletteShown ? -1 : _hoveredSlot);
+        _hotbar.DrawCard(in frame, _inventory, _surface.State.IsBuildPaletteShown ? -1 : _hoveredSlot);
 
     internal override PlateKind HitPlate(Vector2 mouse, int windowWidth, int windowHeight) =>
         this.IsOverHotbar(mouse, windowWidth, windowHeight) ? PlateKind.Slots : PlateKind.None;

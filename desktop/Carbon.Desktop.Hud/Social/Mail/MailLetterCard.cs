@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Ports;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Items.Mail;
@@ -20,6 +21,10 @@ namespace Carbon.Desktop.Hud.Social.Mail;
 /// </summary>
 internal sealed class MailLetterCard
 {
+    private readonly IWorldInventoryView _inventory;
+
+    internal MailLetterCard(IWorldInventoryView inventory) => _inventory = inventory;
+
     private const float Rise = 12f;
 
     private static readonly ColorRgba s_shelf = new(255, 255, 255, 8);
@@ -43,7 +48,7 @@ internal sealed class MailLetterCard
         CellGrid grid = layout.Attachments;
         for (int i = 0; i < _count; i++)
         {
-            _cells[i] = ItemCellState.Of(f.World.Items.Rules, fading ? moments.Taken[i] : opened!.Items[i]) with
+            _cells[i] = ItemCellState.Of(_inventory.Items.Rules, fading ? moments.Taken[i] : opened!.Items[i]) with
             {
                 Hover = !fading && f.Mouse is { } at && grid.SlotRect(i).Contains(at),
             };

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Ports;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -19,6 +20,10 @@ namespace Carbon.Desktop.Hud.Character.Skills;
 /// <summary>Draws the wall of skills: the active ones over the passive ones, one cell each.</summary>
 internal sealed class SkillWallView
 {
+    private readonly IWorldCombatView _combat;
+
+    internal SkillWallView(IWorldCombatView combat) => _combat = combat;
+
     private const float PipSize = 6f;
     private const float PipGap = 2f;
     private const float GaugeHeight = 3f;
@@ -130,7 +135,7 @@ internal sealed class SkillWallView
         for (int i = 0; i < skills.Count; i++)
         {
             SkillDefinition skill = skills[i];
-            byte rank = f.World.Growth.GetSkillRank(skill.Id);
+            byte rank = _combat.Growth.GetSkillRank(skill.Id);
             RectangleF cell = layout.SkillCell(passive, i);
             Vector2 center = new(cell.X + MathF.Round(cell.Width * 0.5f), cell.Y + layout.Units(30f));
             ColorRgba accent = SkillGlyphRenderer.ResolveAccentColor(skill);

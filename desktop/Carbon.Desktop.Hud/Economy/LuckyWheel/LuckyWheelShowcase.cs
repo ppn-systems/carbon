@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Ports;
 using System;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Localization.Text;
@@ -18,6 +19,10 @@ namespace Carbon.Desktop.Hud.Economy.LuckyWheel;
 /// <summary>What was won, over the wheel: one prize with its name, or the ten of a long spin, and Continue.</summary>
 internal sealed class LuckyWheelShowcase
 {
+    private readonly IWorldInventoryView _inventory;
+
+    internal LuckyWheelShowcase(IWorldInventoryView inventory) => _inventory = inventory;
+
     private const int MostWon = 10;
 
     private readonly ItemCellState[] _cells = new ItemCellState[MostWon];
@@ -34,7 +39,7 @@ internal sealed class LuckyWheelShowcase
             if (spin.Wedges[i] < table.Wedges.Length)
             {
                 _won[_count] = table.Wedges[spin.Wedges[i]];
-                _cells[_count] = LuckyWheelPrize.Cell(f.World.Items.Rules, _won[_count]);
+                _cells[_count] = LuckyWheelPrize.Cell(_inventory.Items.Rules, _won[_count]);
                 _count++;
             }
         }
@@ -105,13 +110,13 @@ internal sealed class LuckyWheelShowcase
         LuckyWheelWedge wedge = _won[0];
         float under = layout.Won(0, 1).Bottom;
         LuckyWheelWords.Center(
-            in f, LuckyWheelPrize.Name(f.World, wedge), in card, under + 20f,
-            ItemRarityColors.GetTitle(LuckyWheelPrize.Rarity(f.World.Items.Rules, wedge)), UiMetrics.TitleScale);
+            in f, LuckyWheelPrize.Name(_inventory, wedge), in card, under + 20f,
+            ItemRarityColors.GetTitle(LuckyWheelPrize.Rarity(_inventory.Items.Rules, wedge)), UiMetrics.TitleScale);
         Span<char> amount = stackalloc char[NumberText.MaxLength + 1];
         amount[0] = 'x';
         int digits = GameText.Numbers.Quantity(wedge.Amount, amount[1..]);
         LuckyWheelWords.Center(in f, amount[..(digits + 1)], in card, under + 50f, UiPalette.TextWarm);
         LuckyWheelWords.Center(
-            in f, ItemRarities.NameOf(LuckyWheelPrize.Rarity(f.World.Items.Rules, wedge)), in card, under + 76f, UiPalette.TextMuted);
+            in f, ItemRarities.NameOf(LuckyWheelPrize.Rarity(_inventory.Items.Rules, wedge)), in card, under + 76f, UiPalette.TextMuted);
     }
 }

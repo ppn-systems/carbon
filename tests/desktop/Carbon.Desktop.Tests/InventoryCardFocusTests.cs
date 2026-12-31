@@ -12,6 +12,7 @@ using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Inventory.Bags;
 using Carbon.Desktop.Hud.Inventory.Catalog;
+using Carbon.Desktop.Hud.ItemCells.Cards;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;
@@ -148,7 +149,7 @@ public sealed class InventoryCardFocusTests : IDisposable
         _world.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1, Durability: 10f);
         _state.IsCreativeMode = true;
         PlayerModalLayout layout = InventoryModalLayout.Compute(Width, Height, showCreativeCatalog: true);
-        CatalogPointerCard card = new(new CreativeCatalogPanel(_hud.InventoryTab.Creative));
+        CatalogPointerCard card = new(new CreativeCatalogPanel(_hud.InventoryTab.Creative), _world, new ItemCardFactory(_world, _world));
         ItemCatalogEntry[] items = [.. _hud.InventoryTab.Creative.GetFilteredItems(_items.Rules.ItemCatalog)];
         int sword = Array.FindIndex(items, static item => item.Id == StarterGameCatalog.IronSword);
         sword.Should().BeGreaterThanOrEqualTo(0);
@@ -156,7 +157,7 @@ public sealed class InventoryCardFocusTests : IDisposable
         RectangleF cell = CreativeCatalogLayout.GetGridSlotRect(in layout, sword - (_hud.InventoryTab.Creative.ScrollRow * CreativeCatalogState.GridColumns));
         Vector2 pointer = new(cell.X + (cell.Width * 0.5f), cell.Y + (cell.Height * 0.5f));
         HudWindowFrame frame = new(
-            _world, null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, AnimTime: 5f, TransitionAlpha: 1f);
+            null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, AnimTime: 5f, TransitionAlpha: 1f);
 
         card.Draw(in frame, in layout);
 
@@ -166,9 +167,9 @@ public sealed class InventoryCardFocusTests : IDisposable
 
     private RectangleF Draw(Vector2? pointer)
     {
-        InventoryModalWidget widget = new(_state, _hud.InventoryTab);
+        InventoryModalWidget widget = new(_state, _hud.InventoryTab, _world, new ItemCardFactory(_world, _world));
         HudWindowFrame frame = new(
-            _world, null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, AnimTime: 5f, TransitionAlpha: 1f);
+            null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, pointer, AnimTime: 5f, TransitionAlpha: 1f);
         _geometry.Begin(Matrix4x4.Identity);
         int hovered = widget.DrawGeometry(_geometry, _world, _world, null, Width, Height, pointer, 1f, GraphicsQuality.High);
         _geometry.End();

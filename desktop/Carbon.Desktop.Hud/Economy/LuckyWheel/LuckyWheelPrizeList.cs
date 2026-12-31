@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.ItemCells;
@@ -13,6 +14,10 @@ namespace Carbon.Desktop.Hud.Economy.LuckyWheel;
 /// <summary>What the wheel can give: the grand prizes by name, the others as cells under them.</summary>
 internal sealed class LuckyWheelPrizeList
 {
+    private readonly IWorldInventoryView _inventory;
+
+    internal LuckyWheelPrizeList(IWorldInventoryView inventory) => _inventory = inventory;
+
     private const int GrandPrizes = 2;
 
     private readonly ItemCellState[] _cells = new ItemCellState[32];
@@ -28,7 +33,7 @@ internal sealed class LuckyWheelPrizeList
         _otherCount = 0;
         for (int i = 0; i < table.Wedges.Length && i < _cells.Length; i++)
         {
-            _cells[i] = LuckyWheelPrize.Cell(f.World.Items.Rules, table.Wedges[i]);
+            _cells[i] = LuckyWheelPrize.Cell(_inventory.Items.Rules, table.Wedges[i]);
             if (table.Wedges[i].IsJackpot && _grandCount < GrandPrizes)
             {
                 _grand[_grandCount++] = i;
@@ -107,8 +112,8 @@ internal sealed class LuckyWheelPrizeList
             float x = cell.Right + UiMetrics.Space2;
             RectangleF name = new(x, cell.Y + 8f, layout.PrizeCard.Right - UiMetrics.CardInset - x, cell.Height - 16f);
             _ = TwoLineText.Draw(
-                f.SpriteBatch, f.Font, LuckyWheelPrize.Name(f.World, wedge), in name,
-                ItemRarityColors.GetTitle(LuckyWheelPrize.Rarity(f.World.Items.Rules, wedge)), centered: false);
+                f.SpriteBatch, f.Font, LuckyWheelPrize.Name(_inventory, wedge), in name,
+                ItemRarityColors.GetTitle(LuckyWheelPrize.Rarity(_inventory.Items.Rules, wedge)), centered: false);
         }
 
         RectangleF caption = layout.PrizeCaption;

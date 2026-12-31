@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Ports;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
@@ -17,13 +18,21 @@ namespace Carbon.Desktop.Hud.Character.Skills;
 /// <summary>Draws the page of the chosen skill: what it is, what it does now and next, and what the next rank asks for.</summary>
 internal sealed class SkillPageView
 {
+    private readonly IWorldCombatView _combat;
+
+    internal SkillPageView(IWorldCombatView combat)
+    {
+        _combat = combat;
+        _need = new SkillNeedView(combat);
+    }
+
     private const float PipSize = 8f;
     private const float PipGap = 3f;
 
     private readonly DerivedTextCache _names = new("skill.", ".name");
     private readonly DerivedTextCache _summaries = new("skill.", ".summary");
     private readonly SkillFacts _facts = new();
-    private readonly SkillNeedView _need = new();
+    private readonly SkillNeedView _need;
     private readonly CachedText _rank = new();
     private readonly UiGlyphQueue _signs = new();
 
@@ -42,7 +51,7 @@ internal sealed class SkillPageView
     public void DrawGeometry(
         in HudWindowFrame f, in SkillWindowLayout layout, SkillDefinition skill, RankMoments moments, in SkillMomentStyle style)
     {
-        byte rank = f.World.Growth.GetSkillRank(skill.Id);
+        byte rank = _combat.Growth.GetSkillRank(skill.Id);
         ColorRgba accent = SkillGlyphRenderer.ResolveAccentColor(skill);
         RectangleF well = layout.Well;
         Vector2 center = new(well.X + MathF.Round(well.Width * 0.5f), well.Y + MathF.Round(well.Height * 0.5f));
@@ -60,7 +69,7 @@ internal sealed class SkillPageView
 
     public void DrawText(in HudWindowFrame f, in SkillWindowLayout layout, SkillDefinition skill, in SkillDrill drill, bool isOwnWorld = false)
     {
-        byte rank = f.World.Growth.GetSkillRank(skill.Id);
+        byte rank = _combat.Growth.GetSkillRank(skill.Id);
         RectangleF name = layout.Name;
         _ = TwoLineText.Draw(
             f.SpriteBatch, f.Font, _names.Text(skill.Code, skill.DisplayName), in name, rank > 0 ? UiPalette.TextWarm : UiPalette.TextPrimary,
@@ -91,7 +100,7 @@ internal sealed class SkillPageView
 
     private void DrawFacts(in HudWindowFrame f, in SkillWindowLayout layout, SkillDefinition skill, byte rank)
     {
-        _ = _facts.Update(skill, rank, f.World.LocalPlayerMaxMana, f.World.LocalPlayerMaxStamina);
+        _ = _facts.Update(skill, rank, _combat.LocalPlayerMaxMana, _combat.LocalPlayerMaxStamina);
         for (int i = 0; i < _facts.Lines.Count; i++)
         {
             SkillFactRow.Draw(in f, layout.Fact(i), _facts.Lines[i], _signs);

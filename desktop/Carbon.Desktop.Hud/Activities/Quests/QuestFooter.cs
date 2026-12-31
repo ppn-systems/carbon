@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.ItemCells.Cards;
+using Carbon.Desktop.Abstractions.World.Ports;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
@@ -21,12 +23,22 @@ namespace Carbon.Desktop.Hud.Activities.Quests;
 /// </summary>
 internal sealed class QuestFooter
 {
-    private readonly QuestReward _reward = new();
+    private readonly IQuestSession _quests;
+    private readonly IWorldTerrainView _terrain;
+
+    internal QuestFooter(IQuestSession quests, IWorldTerrainView terrain, IWorldInventoryView inventory, ItemCardFactory cards)
+    {
+        _quests = quests;
+        _terrain = terrain;
+        _reward = new QuestReward(inventory, cards);
+    }
+
+    private readonly QuestReward _reward;
 
     public void DrawSkin(in HudWindowFrame f, in QuestPage page, in RectangleF panel)
     {
         RectangleF line = QuestWindowLayout.RewardCells(in panel);
-        _reward.Fill(in f, page.Quest, in line);
+        _reward.Fill(page.Quest, in line);
         _reward.DrawSkin(in f, page.Quest, in line);
         if (!page.Current)
         {
@@ -39,12 +51,12 @@ internal sealed class QuestFooter
             return;
         }
 
-        bool enabled = QuestOffer.CanAccept(f.World.Quests) || QuestOffer.CanTurnIn(f.World, f.World.Quests, page.NpcNetworkId);
+        bool enabled = QuestOffer.CanAccept(_quests) || QuestOffer.CanTurnIn(_terrain, _quests, page.NpcNetworkId);
         RectangleF main = QuestWindowLayout.Primary(in panel);
         UiButton.Draw(f.SpriteBatch, f.Skin, in main, UiButtonKind.Primary, UiButton.Resolve(in main, f.Mouse, page.PointerDown, enabled));
         RectangleF track = QuestWindowLayout.Track(in panel);
-        UiCheckBox.Draw(f.SpriteBatch, f.Skin, in track, f.World.Quests.View.Tracked, f.Mouse is { } point && track.Contains(point));
-        if (QuestOffer.CanSkip(f.World.Quests))
+        UiCheckBox.Draw(f.SpriteBatch, f.Skin, in track, _quests.View.Tracked, f.Mouse is { } point && track.Contains(point));
+        if (QuestOffer.CanSkip(_quests))
         {
             RectangleF skip = QuestWindowLayout.Skip(in panel);
             UiButton.Draw(
@@ -68,7 +80,7 @@ internal sealed class QuestFooter
 
         if (page.Current)
         {
-            DrawActions(in f, in page, in panel);
+            this.DrawActions(in f, in page, in panel);
         }
         else if (page.FinishedSince is null)
         {
@@ -89,16 +101,16 @@ internal sealed class QuestFooter
         }
     }
 
-    private static void DrawActions(in HudWindowFrame f, in QuestPage page, in RectangleF panel)
+    private void DrawActions(in HudWindowFrame f, in QuestPage page, in RectangleF panel)
     {
-        QuestView view = f.World.Quests.View;
-        bool canSkip = QuestOffer.CanSkip(f.World.Quests);
-        bool enabled = QuestOffer.CanAccept(f.World.Quests) || QuestOffer.CanTurnIn(f.World, f.World.Quests, page.NpcNetworkId);
+        QuestView view = _quests.View;
+        bool canSkip = QuestOffer.CanSkip(_quests);
+        bool enabled = QuestOffer.CanAccept(_quests) || QuestOffer.CanTurnIn(_terrain, _quests, page.NpcNetworkId);
         RectangleF primary = QuestWindowLayout.Primary(in panel);
         UiButton.DrawLabel(
             f.SpriteBatch, f.Font, GameText.Get(view.Accepted ? "quest.turn_in" : "quest.accept"), in primary,
             UiButton.Resolve(in primary, f.Mouse, page.PointerDown, enabled));
-        if (QuestOffer.BlockedKey(f.World, f.World.Quests, page.NpcNetworkId) is { } blocked)
+        if (QuestOffer.BlockedKey(_terrain, _quests, page.NpcNetworkId) is { } blocked)
         {
             RectangleF reason = QuestWindowLayout.Reason(in panel, canSkip);
             float line = f.Font.LineHeight * UiMetrics.CaptionScale;

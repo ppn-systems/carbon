@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Ports;
 using System;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Localization;
@@ -15,10 +16,10 @@ namespace Carbon.Desktop.Hud.Economy.Auction.Browsing;
 /// The pane beside the goods: the stage and, under it, whichever of the four faces is due: what was just done, a listing to
 /// buy, a listing of one's own, or the sale being made.
 /// </summary>
-internal sealed class AuctionPane(IHudDisplay surface)
+internal sealed class AuctionPane(IHudDisplay surface, IWorldInventoryView inventory, IWorldEconomyView economy)
 {
-    private readonly AuctionStage _stage = new(surface);
-    private readonly AuctionBuyPane _buy = new();
+    private readonly AuctionStage _stage = new(surface, inventory);
+    private readonly AuctionBuyPane _buy = new(economy);
     private readonly AuctionOwnPane _own = new();
     private readonly AuctionSalePanel _sale = new();
     private readonly ItemSlot[] _named = new ItemSlot[1];
@@ -41,13 +42,13 @@ internal sealed class AuctionPane(IHudDisplay surface)
         {
             _named[0] = item;
             _version = GameText.Current.Version;
-            _name = item.IsEmpty ? string.Empty : AuctionLabels.Counted(f.World, in item);
+            _name = item.IsEmpty ? string.Empty : AuctionLabels.Counted(inventory, in item);
         }
 
         _stage.Read(in f, in item, _name, done);
         if (search)
         {
-            _buy.Read(in f, _done ? null : _listing);
+            _buy.Read(_done ? null : _listing);
         }
         else if (_listing is { } own)
         {

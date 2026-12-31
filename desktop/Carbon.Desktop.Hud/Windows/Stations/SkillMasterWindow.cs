@@ -18,8 +18,8 @@ namespace Carbon.Desktop.Hud.Windows.Stations;
 public sealed class SkillMasterWindow : HudWindow
 {
     private readonly HudSurface _surface;
-    private readonly SkillMasterModalWidget _widget = new();
-    private readonly TrainingQuestion _confirm = new();
+    private readonly SkillMasterModalWidget _widget;
+    private readonly TrainingQuestion _confirm;
 
     /// <summary>The clock of the double-click guard.</summary>
     internal TimeProvider Time { get; set; } = TimeProvider.System;
@@ -35,6 +35,8 @@ public sealed class SkillMasterWindow : HudWindow
     internal SkillMasterWindow(HudSurface surface,
         IWorldCombatView combat, IWorldEconomyView economy, ITraderSession trading, IWorldTerrainView terrain)
     {
+        _widget = new SkillMasterModalWidget(combat, economy);
+        _confirm = new TrainingQuestion(combat, economy);
         _surface = surface;
         _combat = combat;
         _economy = economy;

@@ -19,10 +19,22 @@ namespace Carbon.Desktop.Hud.Character;
 /// </summary>
 internal sealed class ClassSkillsModalWidget
 {
+    private readonly IWorldCombatView _combat;
+    private readonly IWorldEconomyView _economy;
+
+    public ClassSkillsModalWidget(IWorldCombatView combat, IWorldEconomyView economy)
+    {
+        _combat = combat;
+        _economy = economy;
+        _wall = new SkillWallView(combat);
+        _page = new SkillPageView(combat);
+        _strip = new SkillStripView(combat);
+    }
+
     private readonly SkillBook _book = new();
-    private readonly SkillWallView _wall = new();
-    private readonly SkillPageView _page = new();
-    private readonly SkillStripView _strip = new();
+    private readonly SkillWallView _wall;
+    private readonly SkillPageView _page;
+    private readonly SkillStripView _strip;
     private readonly RankMoments _moments = new();
     private readonly ushort[] _equipped = new ushort[HudBarLayout.SkillBarSlotCount];
 
@@ -117,11 +129,11 @@ internal sealed class ClassSkillsModalWidget
     {
         SkillWindowLayout layout = SkillWindowLayout.For(f.ViewportWidth, f.ViewportHeight, strip: true);
         PlayerModalLayout window = layout.Window;
-        _book.Populate(f.World);
-        f.World.Growth.CopyEquippedSkillSlots(_equipped);
-        _moments.Observe(f.World.Growth, _book.All, f.AnimTime);
-        SkillDrill drill = SkillDrill.Of(f.World, f.World);
-        bool open = this.CanAssign(f.World.Growth);
+        _book.Populate(_combat);
+        _combat.Growth.CopyEquippedSkillSlots(_equipped);
+        _moments.Observe(_combat.Growth, _book.All, f.AnimTime);
+        SkillDrill drill = SkillDrill.Of(_combat, _economy);
+        bool open = this.CanAssign(_combat.Growth);
         RectangleF frame = PlayerModalTabs.WindowRect(in window);
         RectangleF close = UiWindowFrame.CloseRect(in frame, window.Scale);
 

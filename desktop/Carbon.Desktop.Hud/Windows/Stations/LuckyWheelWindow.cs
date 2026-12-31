@@ -17,7 +17,7 @@ namespace Carbon.Desktop.Hud.Windows.Stations;
 public sealed class LuckyWheelWindow : HudWindow
 {
     private readonly HudSurface _surface;
-    private readonly LuckyWheelModalWidget _widget = new();
+    private readonly LuckyWheelModalWidget _widget;
 
     private readonly ILuckyWheelSession _luckyWheel;
     private readonly IWorldCombatView _combat;
@@ -25,8 +25,9 @@ public sealed class LuckyWheelWindow : HudWindow
     private readonly IWorldTerrainView _terrain;
 
     internal LuckyWheelWindow(HudSurface surface,
-        ILuckyWheelSession luckyWheel, IWorldCombatView combat, IWorldInventoryView inventory, IWorldTerrainView terrain)
+        ILuckyWheelSession luckyWheel, IWorldCombatView combat, IWorldInventoryView inventory, IWorldTerrainView terrain, IWorldEconomyView economy)
     {
+        _widget = new LuckyWheelModalWidget(combat, inventory, economy, luckyWheel, surface.Cards);
         _surface = surface;
         _luckyWheel = luckyWheel;
         _combat = combat;

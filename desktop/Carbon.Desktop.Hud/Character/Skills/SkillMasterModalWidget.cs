@@ -22,6 +22,17 @@ namespace Carbon.Desktop.Hud.Character.Skills;
 /// </summary>
 internal sealed class SkillMasterModalWidget
 {
+    private readonly IWorldCombatView _combat;
+    private readonly IWorldEconomyView _economy;
+
+    public SkillMasterModalWidget(IWorldCombatView combat, IWorldEconomyView economy)
+    {
+        _combat = combat;
+        _economy = economy;
+        _wall = new SkillWallView(combat);
+        _page = new SkillPageView(combat);
+    }
+
     public enum ActionKind : byte
     {
         None = 0,
@@ -32,8 +43,8 @@ internal sealed class SkillMasterModalWidget
     }
 
     private readonly SkillBook _book = new();
-    private readonly SkillWallView _wall = new();
-    private readonly SkillPageView _page = new();
+    private readonly SkillWallView _wall;
+    private readonly SkillPageView _page;
     private readonly TrainingFootView _foot = new();
     private readonly RankMoments _moments = new();
     private readonly CachedLabel<(long Diamonds, int Language)> _diamonds = new();
@@ -137,10 +148,10 @@ internal sealed class SkillMasterModalWidget
     {
         SkillWindowLayout layout = SkillWindowLayout.For(f.ViewportWidth, f.ViewportHeight, strip: false);
         PlayerModalLayout window = layout.Window;
-        _book.Populate(f.World);
-        _moments.Observe(f.World.Growth, _book.All, f.AnimTime);
-        SkillDrill drill = SkillDrill.Of(f.World, f.World);
-        TrainingOffer offer = _book.Chosen is { } chosen ? TrainingOffer.Of(f.World, f.World, chosen) : default;
+        _book.Populate(_combat);
+        _moments.Observe(_combat.Growth, _book.All, f.AnimTime);
+        SkillDrill drill = SkillDrill.Of(_combat, _economy);
+        TrainingOffer offer = _book.Chosen is { } chosen ? TrainingOffer.Of(_combat, _economy, chosen) : default;
         RectangleF frame = PlayerModalTabs.WindowRect(in window);
         RectangleF close = GetCloseRect(in window);
         RectangleF shop = GetShopButtonRect(in window);
@@ -196,7 +207,7 @@ internal sealed class SkillMasterModalWidget
         float s = window.Scale;
         UiWindowFrame.DrawTitle(f.SpriteBatch, f.Font, GameText.Get("skill_master.title"), window.ContentX, window.Oy, MathF.Round(200f * s), s);
         string diamonds = _diamonds.Get(
-            (f.World.LocalPlayerDiamonds, GameText.Current.Version),
+            (_economy.LocalPlayerDiamonds, GameText.Current.Version),
             static k => GameText.Format("skill_master.diamonds", TextArg.Compact("diamonds", (ulong)Math.Max(0L, k.Diamonds))));
         float width = f.Font.MeasureString(diamonds, scale: UiMetrics.BodyScale).Width;
         f.SpriteBatch.DrawOutlinedString(

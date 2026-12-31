@@ -6,6 +6,7 @@ using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Hud.Crafting.Enhancing;
 using Carbon.Desktop.Hud.Crafting.Forge;
 using Carbon.Desktop.Hud.Economy.Repair;
+using Carbon.Desktop.Hud.ItemCells.Cards;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Catalog;
@@ -37,7 +38,7 @@ public sealed class MakingWindowRuleTests : IDisposable
     [InlineData(true, true, true)]
     public void ForgeButton_IsOffExactlyWhenAReasonIsGiven(bool atForge, bool rich, bool stocked)
     {
-        EnhanceTab tab = new ForgeAnvilModalWidget(_world, _world).Enhance;
+        EnhanceTab tab = new ForgeAnvilModalWidget(_world, _world, new ItemCardFactory(_world, _world)).Enhance;
         _world.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
         ItemEnhancementRules.TryGetStep(_items.Rules, in _world.Inventory[0], out EnhancementStep? step).Should().BeTrue();
         if (stocked)

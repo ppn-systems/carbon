@@ -23,13 +23,13 @@ public sealed class PetsWindow : HudWindow
     private readonly IPetSession _pets;
 
     internal PetsWindow(HudSurface surface, TimeProvider time,
-        IWorldInventoryView inventory, IPetSession pets)
+        IWorldInventoryView inventory, IPetSession pets, IWorldCombatView combat)
     {
         _inventory = inventory;
         _pets = pets;
         _surface = surface;
         _choice = new PetChoice(time);
-        _widget = new PetModalWidget(surface, time);
+        _widget = new PetModalWidget(surface, time, pets, combat, inventory);
     }
 
     /// <summary>Gets the moment the window is showing.</summary>

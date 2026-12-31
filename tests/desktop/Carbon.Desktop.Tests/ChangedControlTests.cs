@@ -14,6 +14,7 @@ using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Crafting.Forge;
 using Carbon.Desktop.Hud.Crafting.Gems;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.ItemCells.Cards;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.Social.Tabs;
 using Carbon.Desktop.Tests.Fakes;
@@ -50,7 +51,7 @@ public sealed class ChangedControlTests : IDisposable
     public ChangedControlTests()
     {
         _widget = new SocialModalWidget(_state);
-        _forge = new ForgeAnvilModalWidget(_world, _world);
+        _forge = new ForgeAnvilModalWidget(_world, _world, new ItemCardFactory(_world, _world));
     }
 
     public void Dispose() => ((IAsyncDisposable)_world).DisposeAsync().AsTask().GetAwaiter().GetResult();

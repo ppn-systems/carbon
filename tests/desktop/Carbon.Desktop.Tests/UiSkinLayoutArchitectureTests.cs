@@ -11,6 +11,7 @@ using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Hud.ItemCells.Cards;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
@@ -34,8 +35,8 @@ public sealed class UiSkinLayoutArchitectureTests
         IWorldSession quiet = QuietWorld.Session();
         using HudOverlayRenderer hud = new(quiet, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), new HudUiState());
         InventoryModalWidget bag = hud.InventoryTab.Widget;
-        CraftingModalWidget crafting = new(quiet, quiet, quiet, quiet);
-        ClassSkillsModalWidget skills = new();
+        CraftingModalWidget crafting = new(quiet, quiet, quiet, quiet, new ItemCardFactory(quiet, quiet));
+        ClassSkillsModalWidget skills = new(quiet, quiet);
 
         (int Width, int Height)[] viewports =
         [

@@ -19,6 +19,10 @@ namespace Carbon.Desktop.Hud.Economy.Storage;
 /// <summary>The guild vault window (ADR-085): draws the level card, the rooms or the log, and the bag in three passes.</summary>
 internal sealed class GuildVaultModalWidget
 {
+    private readonly IWorldInventoryView _inventory;
+
+    internal GuildVaultModalWidget(IWorldInventoryView inventory) => _inventory = inventory;
+
     private readonly GuildVaultLevelCard _level = new();
     private readonly GuildVaultRoomsCard _rooms = new();
     private readonly ItemSlot[] _slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
@@ -29,12 +33,12 @@ internal sealed class GuildVaultModalWidget
         ArgumentNullException.ThrowIfNull(vault);
         ArgumentNullException.ThrowIfNull(view);
         GuildVaultLayout layout = GuildVaultLayout.For(f.ViewportWidth, f.ViewportHeight);
-        f.World.CopyInventorySlots(_slots);
-        view.Labels.Refresh(vault, view.ConfirmDonate, f.World, f.Font, layout.LogRow(0).Width);
+        _inventory.CopyInventorySlots(_slots);
+        view.Labels.Refresh(vault, view.ConfirmDonate, _inventory, f.Font, layout.LogRow(0).Width);
         view.LogRange.Resize(view.Labels.Log.Length, GuildVaultLayout.LogRows);
         _ = view.LogRange.MoveTo(view.LogScroll);
-        this.ReadBag(f.World.Items.Rules, view, layout, f.Mouse);
-        _rooms.Read(f.World.Items.Rules, vault, view, in layout, f.Mouse);
+        this.ReadBag(_inventory.Items.Rules, view, layout, f.Mouse);
+        _rooms.Read(_inventory.Items.Rules, vault, view, in layout, f.Mouse);
         ItemSlot held = Held(vault, view, _slots);
 
         f.DrawScrim(UiPalette.Scrim.A);
@@ -52,7 +56,7 @@ internal sealed class GuildVaultModalWidget
         layout.Bag.DrawIcons(f.Geometry, f.Art, _bag, f.AnimTime, f.Quality);
         if (f.Mouse is { } at && !held.IsEmpty)
         {
-            DragGhost.DrawIcon(f.Geometry, f.Art, ItemCellState.Of(f.World.Items.Rules, in held), at, f.AnimTime, f.Quality);
+            DragGhost.DrawIcon(f.Geometry, f.Art, ItemCellState.Of(_inventory.Items.Rules, in held), at, f.AnimTime, f.Quality);
         }
 
         f.Geometry.End();

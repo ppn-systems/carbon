@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Ports;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Input;
@@ -17,6 +18,10 @@ namespace Carbon.Desktop.Hud.Character.Skills;
 /// <summary>Draws the nine slots of the skill bar under the skill window's wall and page.</summary>
 internal sealed class SkillStripView
 {
+    private readonly IWorldCombatView _combat;
+
+    internal SkillStripView(IWorldCombatView combat) => _combat = combat;
+
     private static readonly ColorRgba s_veil = new(10, 12, 22, 150);
     private static readonly ColorRgba s_empty = new(255, 255, 255, 14);
     private static readonly ColorRgba s_emptyEdge = new(255, 255, 255, 40);
@@ -61,7 +66,7 @@ internal sealed class SkillStripView
             RectangleF slot = layout.BarSlot(i);
             if (book.Find(equipped[i]) is { } skill)
             {
-                byte rank = f.World.Growth.GetSkillRank(skill.Id);
+                byte rank = _combat.Growth.GetSkillRank(skill.Id);
                 Vector2 center = new(slot.X + MathF.Round(slot.Width * 0.5f), slot.Y + MathF.Round(slot.Height * 0.5f));
                 SkillGlyphRenderer.Draw(
                     f.Geometry, skill.AnimArchetype, center, SkillGlyphRenderer.ResolveAccentColor(skill), rank > 0,

@@ -24,8 +24,8 @@ namespace Carbon.Desktop.Hud.Windows.Menus;
 public sealed class MailWindow : HudServerWindow<MailContents>
 {
     private readonly HudSurface _surface;
-    private readonly MailTooltip _tooltip = new();
-    private readonly MailModalWidget _widget = new();
+    private readonly MailTooltip _tooltip;
+    private readonly MailModalWidget _widget;
 
     private const float PollSeconds = 60f;
 
@@ -43,6 +43,8 @@ public sealed class MailWindow : HudServerWindow<MailContents>
     internal MailWindow(HudSurface surface, ToastFeedWidget toasts, TimeProvider time,
         IMailSession mail, IWorldInventoryView inventory, IWorldTerrainView terrain)
     {
+        _widget = new MailModalWidget(inventory);
+        _tooltip = new MailTooltip(inventory, surface.Cards);
         _mail = mail;
         _inventory = inventory;
         _terrain = terrain;

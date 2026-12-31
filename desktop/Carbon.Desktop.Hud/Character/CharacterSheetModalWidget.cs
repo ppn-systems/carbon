@@ -1,5 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Identity;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Abstractions.World.Activities;
 using System.Numerics;
 using Carbon.Contracts.Entities.Growth;
 using Carbon.Desktop.Abstractions.Localization;
@@ -30,9 +33,20 @@ internal sealed class CharacterSheetModalWidget
     private readonly PotentialHeader _potential = new();
     private readonly KillGainsLine _gains = new();
     private readonly SheetTips _tips;
+    private readonly ICharacterProfile _profile;
+    private readonly IWorldCombatView _combat;
+    private readonly IWorldInventoryView _inventory;
+    private readonly IAchievementSession _achievements;
     private readonly CachedLabel<(bool Creative, int Count, int Version)> _respecLabel = new();
 
-    public CharacterSheetModalWidget() => _tips = new SheetTips(_potential);
+    public CharacterSheetModalWidget(ICharacterProfile profile, IWorldCombatView combat, IWorldInventoryView inventory, IAchievementSession achievements)
+    {
+        _profile = profile;
+        _combat = combat;
+        _inventory = inventory;
+        _achievements = achievements;
+        _tips = new SheetTips(_potential);
+    }
 
     public static bool ContainsPoint(Vector2 mouse, int viewportWidth, int viewportHeight)
     {
@@ -80,13 +94,13 @@ internal sealed class CharacterSheetModalWidget
         RectangleF frame = PlayerModalTabs.WindowRect(in window);
         RectangleF close = UiWindowFrame.CloseRect(in frame, window.Scale);
         RectangleF respec = layout.RespecButton;
-        bool canReset = AttributeRespec.HasAllocatedSteps(f.World);
+        bool canReset = AttributeRespec.HasAllocatedSteps(_combat);
         UiButtonState respecState = UiButton.Resolve(in respec, f.Mouse, pointerDown, canReset);
 
         BitmapFont font = f.Fonts.Ui;
 
         // Refreshed once a frame, before anything reads it.
-        _ = _preview.Update(f.World, f.World, f.World, f.World.Progression?.Current, AttributeList.Considered(f.World, in layout, f.Mouse));
+        _ = _preview.Update(_profile, _combat, _inventory, _combat.Progression?.Current, AttributeList.Considered(_combat, in layout, f.Mouse));
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
         UiWindowFrame.Draw(f.SpriteBatch, f.Skin, in frame, UiButton.Resolve(in close, f.Mouse, pointerDown), window.Scale);
@@ -96,34 +110,34 @@ internal sealed class CharacterSheetModalWidget
         RectangleF right = layout.RightCard;
         UiSurface.DrawCard(f.SpriteBatch, f.Skin, in left);
         UiSurface.DrawCard(f.SpriteBatch, f.Skin, in right);
-        SheetHeroCard.DrawSkin(f.SpriteBatch, f.Skin, f.World, in layout);
+        SheetHeroCard.DrawSkin(f.SpriteBatch, f.Skin, _combat, in layout);
         _numbers.DrawSkin(f.SpriteBatch, f.Skin, font, _preview, in layout);
-        _attributes.DrawSkin(f.SpriteBatch, f.Skin, font, f.World, in layout, f.Mouse, pointerDown);
-        _potential.DrawSkin(f.SpriteBatch, f.Skin, font, f.World, in layout);
+        _attributes.DrawSkin(f.SpriteBatch, f.Skin, font, _combat, in layout, f.Mouse, pointerDown);
+        _potential.DrawSkin(f.SpriteBatch, f.Skin, font, _combat, in layout);
         f.SpriteBatch.End();
 
         f.Geometry.Begin(f.ScreenProj);
         UiWindowFrame.DrawCloseGlyph(f.Geometry, in frame, window.Scale);
         PlayerModalTabs.DrawBackToInventoryGeometry(f.Geometry, in window);
         CharacterNumbersCard.DrawGeometry(f.Geometry, in layout);
-        _attributes.DrawGeometry(f.Geometry, font, f.World, in layout);
-        _hero.DrawGeometry(f.Geometry, f.World, f.World, f.Art, f.ReduceMotion ? 0f : f.AnimTime, in layout);
+        _attributes.DrawGeometry(f.Geometry, font, _combat, in layout);
+        _hero.DrawGeometry(f.Geometry, _profile, _combat, f.Art, f.ReduceMotion ? 0f : f.AnimTime, in layout);
         f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
         UiWindowFrame.DrawTitle(f.SpriteBatch, font, GameText.Get("character.title"), window.ContentX, window.Oy, respec.X - window.ContentX - UiMetrics.Space2, window.Scale);
         PlayerModalTabs.DrawBackToInventoryText(f.SpriteBatch, font, in window);
         this.DrawRespecLabel(in f, respec, respecState);
-        _hero.DrawText(f.SpriteBatch, f.Fonts, f.World, f.World, f.World.Achievements, _preview.Level, in layout);
+        _hero.DrawText(f.SpriteBatch, f.Fonts, _profile, _combat, _achievements, _preview.Level, in layout);
         _numbers.DrawText(f.SpriteBatch, font, _preview, in layout);
         bool told = _gains.Draw(f.SpriteBatch, font, _preview.Gains, layout.Hint);
-        _potential.DrawText(f.SpriteBatch, font, f.World, in layout, showHint: !told);
-        _attributes.DrawText(f.SpriteBatch, font, f.World, _preview, in layout);
-        SheetTipTarget target = _tips.At(font, f.World, in layout, f.Mouse);
+        _potential.DrawText(f.SpriteBatch, font, _combat, in layout, showHint: !told);
+        _attributes.DrawText(f.SpriteBatch, font, _combat, _preview, in layout);
+        SheetTipTarget target = _tips.At(font, _combat, in layout, f.Mouse);
         if (target.Kind != SheetTipKind.None)
         {
             RectangleF anchor = target.Anchor;
-            TextTip.Draw(f.SpriteBatch, f.Skin, font, _tips.Text(f.World, _preview, in target), in anchor, f.ViewportWidth, f.ViewportHeight);
+            TextTip.Draw(f.SpriteBatch, f.Skin, font, _tips.Text(_combat, _preview, in target), in anchor, f.ViewportWidth, f.ViewportHeight);
         }
 
         f.SpriteBatch.End();
@@ -144,7 +158,7 @@ internal sealed class CharacterSheetModalWidget
     private void DrawRespecLabel(in HudWindowFrame f, RectangleF button, UiButtonState state)
     {
         string label = _respecLabel.Get(
-            (f.World.IsLocalPlayerCreative, AttributeRespec.CountBackpackElixirs(f.World), GameText.Current.Version),
+            (_combat.IsLocalPlayerCreative, AttributeRespec.CountBackpackElixirs(_inventory), GameText.Current.Version),
             static k => k.Creative
                 ? GameText.Get("character.respec_button_free")
                 : GameText.Format("character.respec_button", new TextArg("count", k.Count)));

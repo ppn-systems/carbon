@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Hud.Crafting.Forge;
+using Carbon.Desktop.Hud.ItemCells.Cards;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Catalog;
@@ -26,7 +27,7 @@ public sealed class ForgeChoiceTests : IDisposable
 
     public ForgeChoiceTests()
     {
-        _forge = new ForgeAnvilModalWidget(_world, _world);
+        _forge = new ForgeAnvilModalWidget(_world, _world, new ItemCardFactory(_world, _world));
         _world.Inner.Items.Returns(new SyncedItemCatalog());
         _world.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
         _world.Inventory[1] = new ItemSlot(StarterGameCatalog.IronSword, 1, UpgradeLevel: 7);

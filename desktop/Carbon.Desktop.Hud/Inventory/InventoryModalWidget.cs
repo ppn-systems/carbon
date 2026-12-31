@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.ItemCells.Cards;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
@@ -36,16 +37,16 @@ internal sealed class InventoryModalWidget
     private readonly HeroFigure _figure = new();
     private readonly CarriedStack _carried;
 
-    public InventoryModalWidget(IInventoryHud state, IInventoryHand tab)
+    internal InventoryModalWidget(IInventoryHud state, IInventoryHand tab, IWorldInventoryView inventory, ItemCardFactory cards)
     {
         ArgumentNullException.ThrowIfNull(state);
         _state = state;
         _tab = tab;
         _cells = new InventoryCells(state.Marks);
         _carried = new CarriedStack(tab.Creative);
-        this.Question = new InventoryQuestion(state.Marks);
+        this.Question = new InventoryQuestion(state.Marks, inventory);
         this.CreativePanel = new CreativeCatalogPanel(tab.Creative);
-        this.PointerCards = new InventoryPointerCards(state.Marks, this.CreativePanel);
+        this.PointerCards = new InventoryPointerCards(state.Marks, this.CreativePanel, inventory, cards);
     }
 
     /// <summary>Gets the question drawn over the bag.</summary>
