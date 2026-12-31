@@ -57,7 +57,6 @@ desktop/Carbon.Desktop.Hud/Elements/Trackers/TreasureTrackerElement.cs
 desktop/Carbon.Desktop.Hud/Elements/Trackers/WayArrowsElement.cs
 desktop/Carbon.Desktop.Hud/Minimap/WorldMap/Marks/MapSources.cs
 desktop/Carbon.Desktop.Hud/Minimap/WorldMap/WorldMapModalWidget.cs
-desktop/Carbon.Desktop.Hud/Social/Mail/LetterDraft.cs
 desktop/Carbon.Desktop.Hud/Status/PlayerFrameWidget.cs
 desktop/Carbon.Desktop.Hud/Status/Targeting/BossHealthBarWidget.cs
 desktop/Carbon.Desktop.Hud/Status/Targeting/MonsterTargetWidget.cs
