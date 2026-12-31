@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
-using Carbon.Desktop.Hud.Quests.Presentation;
+using Carbon.Desktop.Hud.Activities.Quests.Presentation;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Tests.Fakes;

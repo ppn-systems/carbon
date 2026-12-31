@@ -1,10 +1,10 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.Activities.Pets;
 using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.Party;
-using Carbon.Desktop.Hud.Pets;
-using Carbon.Desktop.Hud.PlayerFrame;
-using Carbon.Desktop.Hud.Targeting;
+using Carbon.Desktop.Hud.Social.Party;
+using Carbon.Desktop.Hud.Status;
+using Carbon.Desktop.Hud.Status.Targeting;
 
 namespace Carbon.Desktop.Hud.Elements;
 

@@ -17,7 +17,7 @@ using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Text;
+using Carbon.Desktop.Hud.Status;
 using Carbon.Desktop.Networking.Configuration;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Core.Entities;

@@ -2,7 +2,7 @@
 
 using System.Threading.Tasks;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Hud.LuckyWheel;
+using Carbon.Desktop.Hud.Economy.LuckyWheel;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Skin.Panels;
 using Carbon.Graphics.Batching.Common;

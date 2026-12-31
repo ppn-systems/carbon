@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Configuration.Settings;
-using Carbon.Desktop.Hud.PlayerFrame;
+using Carbon.Desktop.Hud.Status;
 using Carbon.Graphics.Batching.Sprites;
 
 namespace Carbon.Desktop.Hud.Elements.Bars;

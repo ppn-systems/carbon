@@ -3,7 +3,7 @@
 using System;
 using Carbon.Contracts.Items.Smelting;
 using Carbon.Desktop.Abstractions.World.Economy;
-using Carbon.Desktop.Hud.Smelting;
+using Carbon.Desktop.Hud.Economy.Smelting;
 using Carbon.Desktop.Hud.Windows.Stations;
 using Carbon.Items.Catalog;
 using Carbon.Items.Containers;

@@ -19,7 +19,7 @@ using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.GuildWars;
+using Carbon.Desktop.Hud.Social.GuildWars;
 using Carbon.Desktop.Hud.Windows.Menus;
 using Carbon.Desktop.Hud.Windows.Stations;
 using Carbon.Desktop.Menu;

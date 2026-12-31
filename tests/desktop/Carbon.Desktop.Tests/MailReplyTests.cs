@@ -6,7 +6,7 @@ using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Mail;
+using Carbon.Desktop.Hud.Social.Mail;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;

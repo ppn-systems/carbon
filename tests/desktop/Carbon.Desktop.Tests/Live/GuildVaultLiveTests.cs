@@ -2,13 +2,13 @@
 
 using System.Linq;
 using System.Threading.Tasks;
-using Carbon.Contracts.Social.Guilds.C2S;
 using Carbon.Contracts.Social.GuildVault;
 using Carbon.Contracts.Social.GuildVault.C2S;
+using Carbon.Contracts.Social.Guilds.C2S;
 using Carbon.Contracts.Social.Notices.C2S;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.Hud.Storage;
+using Carbon.Desktop.Hud.Economy.Storage;
 using Carbon.Economy.Vault;
 using Carbon.Items.Containers;
 using FluentAssertions;

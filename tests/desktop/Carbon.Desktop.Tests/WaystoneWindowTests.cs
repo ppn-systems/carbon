@@ -9,7 +9,7 @@ using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Travel;
+using Carbon.Desktop.Hud.Minimap.Travel;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Networking.World.Lifecycle;
 using Carbon.Desktop.Tests.Fakes;

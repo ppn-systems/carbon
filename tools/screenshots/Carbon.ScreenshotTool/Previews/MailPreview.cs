@@ -6,7 +6,7 @@ using System.Numerics;
 using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Items.Mail;
 using Carbon.Contracts.Items.Mail.S2C;
-using Carbon.Desktop.Hud.Mail;
+using Carbon.Desktop.Hud.Social.Mail;
 using Carbon.Desktop.Networking.Social;
 using Carbon.Items.Catalog;
 

@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Contracts.Entities.Duels;
 using Carbon.Desktop.Abstractions.World.Social;
-using Carbon.Desktop.Hud.Duels;
+using Carbon.Desktop.Hud.Social.Duels;
 using FluentAssertions;
 using Xunit;
 

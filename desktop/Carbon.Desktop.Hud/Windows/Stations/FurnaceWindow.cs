@@ -7,9 +7,9 @@ using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Common.Toasts;
+using Carbon.Desktop.Hud.Economy.Smelting;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.ItemCells.Cards;
-using Carbon.Desktop.Hud.Smelting;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;
 

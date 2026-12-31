@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Hud.Festivals;
+using Carbon.Desktop.Hud.Activities.Festivals;
 using Carbon.Economy.Seasons;
 using Carbon.Testing;
 using Xunit;

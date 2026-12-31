@@ -15,7 +15,7 @@ using Carbon.Desktop.Abstractions.Singleplayer.Storage;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Diagnostics;
-using Carbon.Desktop.Hud.Diagnostics;
+using Carbon.Desktop.Hud.Settings.Diagnostics;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Menu;
 using Carbon.Desktop.Networking.Connection.Transport;

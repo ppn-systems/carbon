@@ -3,7 +3,7 @@
 using System.Linq;
 using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Desktop.Abstractions.World.Activities.Runs;
-using Carbon.Desktop.Hud.Bounties;
+using Carbon.Desktop.Hud.Activities.Bounties;
 using FluentAssertions;
 using Xunit;
 

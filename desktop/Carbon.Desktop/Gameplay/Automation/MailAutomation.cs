@@ -9,7 +9,7 @@ using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Inventory.Bags;
-using Carbon.Desktop.Hud.Mail;
+using Carbon.Desktop.Hud.Social.Mail;
 using Carbon.Desktop.Hud.Windows.Menus;
 using Carbon.Desktop.Ui.Controls.Text;
 using Carbon.Items.Containers;

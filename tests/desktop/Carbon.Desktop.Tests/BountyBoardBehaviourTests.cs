@@ -7,7 +7,7 @@ using Carbon.Contracts.Adventures.Bounties;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Activities.Runs;
-using Carbon.Desktop.Hud.Bounties;
+using Carbon.Desktop.Hud.Activities.Bounties;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.ItemCells;

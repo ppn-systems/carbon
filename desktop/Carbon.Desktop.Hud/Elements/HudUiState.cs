@@ -14,10 +14,10 @@ using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Duels;
 using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.Invitations;
-using Carbon.Desktop.Hud.Targeting;
+using Carbon.Desktop.Hud.Social.Duels;
+using Carbon.Desktop.Hud.Social.Invitations;
+using Carbon.Desktop.Hud.Status.Targeting;
 
 namespace Carbon.Desktop.Hud.Elements;
 

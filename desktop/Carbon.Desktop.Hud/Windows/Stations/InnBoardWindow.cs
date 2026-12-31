@@ -10,7 +10,7 @@ using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Minimap.Markers;
-using Carbon.Desktop.Hud.Travel;
+using Carbon.Desktop.Hud.Minimap.Travel;
 using Carbon.Maps.Building;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks.Places;

@@ -10,7 +10,7 @@ using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.StatusEffects;
+using Carbon.Desktop.Hud.Status.StatusEffects;
 using Carbon.Desktop.Networking.Core.Entities;
 using Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts;
 using Carbon.Desktop.Tests.Fakes;

@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.World.Economy;
-using Carbon.Desktop.Hud.Smelting;
+using Carbon.Desktop.Hud.Economy.Smelting;
 using Carbon.Graphics.Batching.Common;
 using FluentAssertions;
 using Xunit;

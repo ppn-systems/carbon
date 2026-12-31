@@ -8,7 +8,7 @@ using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Targeting;
+using Carbon.Desktop.Hud.Status.Targeting;
 using Carbon.Desktop.Rendering.Camera;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Feedback;

@@ -8,7 +8,7 @@ using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Social;
-using Carbon.Desktop.Hud.Targeting;
+using Carbon.Desktop.Hud.Status.Targeting;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 

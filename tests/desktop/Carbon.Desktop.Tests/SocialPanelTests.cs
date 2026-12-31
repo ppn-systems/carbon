@@ -16,7 +16,7 @@ using Carbon.Desktop.Hud.Chat;
 using Carbon.Desktop.Hud.Elements.Bars;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Hud.Social.Tabs;
-using Carbon.Desktop.Hud.Targeting;
+using Carbon.Desktop.Hud.Status.Targeting;
 using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Controls.Text;

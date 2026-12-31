@@ -10,8 +10,8 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Invitations;
-using Carbon.Desktop.Hud.Party;
+using Carbon.Desktop.Hud.Social.Invitations;
+using Carbon.Desktop.Hud.Social.Party;
 using Carbon.Desktop.Input;
 
 namespace Carbon.Desktop.Gameplay.Parties;

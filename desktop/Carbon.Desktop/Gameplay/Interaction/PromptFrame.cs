@@ -5,7 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Maps.Travel;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Exploration;
-using Carbon.Desktop.Hud.Targeting;
+using Carbon.Desktop.Hud.Status.Targeting;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.Gameplay.Interaction;

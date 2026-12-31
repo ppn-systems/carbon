@@ -18,7 +18,7 @@ using Carbon.Desktop.Gameplay.Parties;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Elements.Notices;
-using Carbon.Desktop.Hud.Invitations;
+using Carbon.Desktop.Hud.Social.Invitations;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;

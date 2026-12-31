@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Hud.Common.Toasts;
-using Carbon.Desktop.Hud.Targeting;
+using Carbon.Desktop.Hud.Status.Targeting;
 using Carbon.Graphics.Batching.Sprites;
 
 namespace Carbon.Desktop.Hud.Elements.Bars;

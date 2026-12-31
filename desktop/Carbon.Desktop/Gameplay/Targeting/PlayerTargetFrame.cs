@@ -8,9 +8,9 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud.Composition;
+using Carbon.Desktop.Hud.Economy.PlayerTrade;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.PlayerTrade;
-using Carbon.Desktop.Hud.Targeting;
+using Carbon.Desktop.Hud.Status.Targeting;
 using Carbon.Desktop.Input;
 
 namespace Carbon.Desktop.Gameplay.Targeting;

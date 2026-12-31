@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Maps.Days;
 using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.Sleep;
+using Carbon.Desktop.Hud.Status.Sleep;
 using Carbon.Graphics.Batching.Sprites;
 
 namespace Carbon.Desktop.Hud.Elements.Bars;

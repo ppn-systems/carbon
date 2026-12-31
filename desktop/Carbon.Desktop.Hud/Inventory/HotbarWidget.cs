@@ -12,7 +12,7 @@ using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.ItemCells;
 using Carbon.Desktop.Hud.ItemCells.Cards;
-using Carbon.Desktop.Hud.Vitals;
+using Carbon.Desktop.Hud.Status.Vitals;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;

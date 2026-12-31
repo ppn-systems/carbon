@@ -4,7 +4,7 @@ using System;
 using System.IO;
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Creatures.Spawning.Config;
-using Carbon.Desktop.Hud.Clock;
+using Carbon.Desktop.Hud.Status.Clock;
 using Carbon.Maps.Generators;
 using Carbon.Testing;
 using FluentAssertions;

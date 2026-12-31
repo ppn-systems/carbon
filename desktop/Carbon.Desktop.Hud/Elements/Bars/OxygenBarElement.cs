@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Water;
+using Carbon.Desktop.Hud.Status.Water;
 using Carbon.Graphics.Batching.Sprites;
 
 namespace Carbon.Desktop.Hud.Elements.Bars;

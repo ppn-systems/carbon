@@ -11,7 +11,7 @@ using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World;
 using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Storage;
+using Carbon.Desktop.Hud.Economy.Storage;
 using Carbon.Desktop.Hud.Windows.Stations;
 using Carbon.Desktop.Networking.Player.Activities;
 using Carbon.Desktop.Networking.Session;

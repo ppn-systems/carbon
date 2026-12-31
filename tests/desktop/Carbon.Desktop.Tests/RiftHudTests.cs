@@ -6,7 +6,7 @@ using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Contracts.Adventures.Rifts.S2C;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Rift;
+using Carbon.Desktop.Hud.Activities.Rift;
 using Carbon.Desktop.Networking.Activities;
 using Carbon.Desktop.Rendering.Common.Mines;
 using Carbon.Desktop.Rendering.World.Actors;

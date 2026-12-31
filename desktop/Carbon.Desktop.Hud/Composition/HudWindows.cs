@@ -3,8 +3,8 @@
 using System;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Common.Toasts;
+using Carbon.Desktop.Hud.Economy.Stations;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Stations;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Hud.Windows.Menus;
 using Carbon.Desktop.Hud.Windows.PlayerTabs;

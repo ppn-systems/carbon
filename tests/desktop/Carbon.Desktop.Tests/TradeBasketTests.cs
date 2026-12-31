@@ -9,7 +9,7 @@ using Carbon.Contracts.Items.Traders;
 using Carbon.Contracts.Items.Traders.S2C;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Economy.Trading;
-using Carbon.Desktop.Hud.Trade;
+using Carbon.Desktop.Hud.Economy.Trade;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Graphics.Batching.Common;

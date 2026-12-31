@@ -19,7 +19,7 @@ using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Common.Labels;
 using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.ItemCells;
-using Carbon.Desktop.Hud.Vitals;
+using Carbon.Desktop.Hud.Status.Vitals;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Skin;

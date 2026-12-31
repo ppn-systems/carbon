@@ -5,7 +5,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.StatusEffects;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Banners;
-using Carbon.Desktop.Hud.StatusEffects;
+using Carbon.Desktop.Hud.Status.StatusEffects;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Atlases;

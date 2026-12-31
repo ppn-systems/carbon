@@ -6,7 +6,7 @@ using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Common.Toasts;
 using Carbon.Desktop.Hud.Elements.Trackers;
-using Carbon.Desktop.Hud.Mail;
+using Carbon.Desktop.Hud.Social.Mail;
 using Carbon.Desktop.Rendering.World.Fishing;
 using Carbon.Graphics.Batching.Sprites;
 

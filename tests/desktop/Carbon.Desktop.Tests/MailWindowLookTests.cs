@@ -11,7 +11,7 @@ using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Mail;
+using Carbon.Desktop.Hud.Social.Mail;
 using Carbon.Desktop.Hud.Windows.Menus;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;

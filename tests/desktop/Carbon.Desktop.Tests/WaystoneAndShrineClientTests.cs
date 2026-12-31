@@ -6,7 +6,7 @@ using Carbon.Contracts.Maps;
 using Carbon.Contracts.Maps.Shrines;
 using Carbon.Contracts.Maps.Travel;
 using Carbon.Desktop.Abstractions.World.Exploration;
-using Carbon.Desktop.Hud.Travel;
+using Carbon.Desktop.Hud.Minimap.Travel;
 using Carbon.Desktop.Networking.Session;
 using Carbon.Maps.Biomes;
 using FluentAssertions;

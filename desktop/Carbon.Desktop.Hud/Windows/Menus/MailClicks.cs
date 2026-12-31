@@ -7,7 +7,7 @@ using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Inventory.Bags;
-using Carbon.Desktop.Hud.Mail;
+using Carbon.Desktop.Hud.Social.Mail;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Windows.Menus;

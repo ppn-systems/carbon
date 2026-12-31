@@ -4,7 +4,7 @@ using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Rift;
+using Carbon.Desktop.Hud.Activities.Rift;
 using FluentAssertions;
 using Xunit;
 

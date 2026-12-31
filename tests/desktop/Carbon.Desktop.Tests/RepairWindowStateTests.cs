@@ -5,7 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.World.Economy;
-using Carbon.Desktop.Hud.Repair;
+using Carbon.Desktop.Hud.Economy.Repair;
 using Carbon.Desktop.Rendering.Effects;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;

@@ -8,7 +8,7 @@ using Carbon.Contracts.Social.Notices;
 using Carbon.Contracts.Social.Notices.S2C;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.World.Activities.Runs;
-using Carbon.Desktop.Hud.Bounties.Rendering;
+using Carbon.Desktop.Hud.Activities.Bounties.Rendering;
 using Carbon.Desktop.Hud.Chat.Messages;
 using Carbon.Desktop.Networking.Activities;
 using Carbon.Desktop.Networking.Core;

@@ -10,7 +10,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.GuildWars;
+using Carbon.Desktop.Hud.Social.GuildWars;
 using Carbon.Desktop.Input;
 
 namespace Carbon.Desktop.Gameplay.GuildWars;

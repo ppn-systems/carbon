@@ -5,7 +5,7 @@ using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.World.Economy;
-using Carbon.Desktop.Hud.Invitations;
+using Carbon.Desktop.Hud.Social.Invitations;
 
 namespace Carbon.Desktop.Hud.Elements.Notices;
 

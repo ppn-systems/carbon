@@ -6,7 +6,7 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
-using Carbon.Desktop.Hud.Bosses;
+using Carbon.Desktop.Hud.Activities.Bosses;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.Markers;
 using Carbon.Desktop.Hud.Minimap.Pins;

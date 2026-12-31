@@ -7,7 +7,7 @@ using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Invitations;
+using Carbon.Desktop.Hud.Social.Invitations;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Sprites;

@@ -3,8 +3,8 @@
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Hud.Activities.Pets;
 using Carbon.Desktop.Hud.Common.Toasts;
-using Carbon.Desktop.Hud.Pets;
 
 namespace Carbon.Desktop.Hud.Elements.Notices;
 

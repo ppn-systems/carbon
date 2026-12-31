@@ -3,7 +3,7 @@
 using System;
 using Carbon.Contracts.Adventures.Rifts;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Rift;
+using Carbon.Desktop.Hud.Activities.Rift;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Fonts.Rendering;

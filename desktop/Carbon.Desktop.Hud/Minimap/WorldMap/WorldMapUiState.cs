@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.Abstractions.Hud;
+using Carbon.Desktop.Hud.Activities.Rift;
 using Carbon.Desktop.Hud.Minimap.Pins;
-using Carbon.Desktop.Hud.Rift;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Desktop.Ui.Controls.Layout;
 using Carbon.Desktop.Ui.Controls.Text;

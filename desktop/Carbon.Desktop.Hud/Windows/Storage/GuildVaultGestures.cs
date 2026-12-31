@@ -7,8 +7,8 @@ using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Hud.Common.Frames;
+using Carbon.Desktop.Hud.Economy.Storage;
 using Carbon.Desktop.Hud.Inventory.Bags;
-using Carbon.Desktop.Hud.Storage;
 using Carbon.Desktop.Ui.Controls.Layout;
 
 namespace Carbon.Desktop.Hud.Windows.Storage;

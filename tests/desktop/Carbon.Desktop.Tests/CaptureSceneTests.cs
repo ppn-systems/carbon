@@ -12,7 +12,7 @@ using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Gameplay.Automation;
 using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Mail;
+using Carbon.Desktop.Hud.Social.Mail;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.ScreenshotTool;
 using Carbon.ScreenshotTool.Drivers;

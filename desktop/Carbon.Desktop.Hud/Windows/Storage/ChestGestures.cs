@@ -8,8 +8,8 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Common.Toasts;
+using Carbon.Desktop.Hud.Economy.Storage;
 using Carbon.Desktop.Hud.Inventory.Bags;
-using Carbon.Desktop.Hud.Storage;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Windows.Storage;

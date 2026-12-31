@@ -5,7 +5,7 @@ using Carbon.Contracts.Social.GuildVault;
 using Carbon.Contracts.Social.GuildVault.S2C;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.Storage;
+using Carbon.Desktop.Hud.Economy.Storage;
 using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Items.Containers;

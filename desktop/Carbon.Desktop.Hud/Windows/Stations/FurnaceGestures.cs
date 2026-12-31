@@ -9,7 +9,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Common.Toasts;
-using Carbon.Desktop.Hud.Smelting;
+using Carbon.Desktop.Hud.Economy.Smelting;
 using Carbon.Items.Containers;
 using Carbon.Items.Crafting;
 using Carbon.Items.Smelting;

@@ -2,7 +2,7 @@
 
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.World.Exploration;
-using Carbon.Desktop.Hud.Storage;
+using Carbon.Desktop.Hud.Economy.Storage;
 using Carbon.Economy.Vendor;
 using Carbon.Maps.Building;
 

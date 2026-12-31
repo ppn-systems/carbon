@@ -3,8 +3,8 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Targeting;
-using Carbon.Desktop.Hud.Villages;
+using Carbon.Desktop.Hud.Status.Targeting;
+using Carbon.Desktop.Hud.Status.Villages;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;

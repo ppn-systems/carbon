@@ -9,7 +9,7 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Common.Frames;
-using Carbon.Desktop.Hud.LuckyWheel;
+using Carbon.Desktop.Hud.Economy.LuckyWheel;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Desktop.Ui.Skin;

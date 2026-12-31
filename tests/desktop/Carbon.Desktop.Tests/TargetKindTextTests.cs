@@ -7,7 +7,7 @@ using System.Linq;
 using System.Text.Json;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Hud.Targeting;
+using Carbon.Desktop.Hud.Status.Targeting;
 using Carbon.Desktop.Ui.Fonts;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Progression.Actors;

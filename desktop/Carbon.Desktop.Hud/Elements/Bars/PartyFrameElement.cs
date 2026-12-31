@@ -2,7 +2,7 @@
 
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.Party;
+using Carbon.Desktop.Hud.Social.Party;
 using Carbon.Graphics.Batching.Sprites;
 
 namespace Carbon.Desktop.Hud.Elements.Bars;

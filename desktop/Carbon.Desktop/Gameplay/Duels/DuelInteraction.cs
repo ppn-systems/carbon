@@ -14,9 +14,9 @@ using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud.Composition;
-using Carbon.Desktop.Hud.Duels;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Invitations;
+using Carbon.Desktop.Hud.Social.Duels;
+using Carbon.Desktop.Hud.Social.Invitations;
 using Carbon.Desktop.Input;
 using Carbon.Graphics.Batching.Common;
 

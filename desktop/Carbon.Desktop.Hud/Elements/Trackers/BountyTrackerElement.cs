@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Hud.Bounties;
+using Carbon.Desktop.Hud.Activities.Bounties;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Graphics.Batching.Sprites;
 

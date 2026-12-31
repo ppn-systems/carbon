@@ -4,7 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.World.Activities;
-using Carbon.Desktop.Hud.Treasure;
+using Carbon.Desktop.Hud.Activities.Treasure;
 
 namespace Carbon.Desktop.Gameplay.Treasure;
 

@@ -8,7 +8,7 @@ using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Common.Toasts;
-using Carbon.Desktop.Hud.Duels;
+using Carbon.Desktop.Hud.Social.Duels;
 using Carbon.Desktop.Ui.Skin;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;

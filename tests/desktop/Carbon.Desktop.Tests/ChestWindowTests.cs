@@ -8,7 +8,7 @@ using Carbon.Contracts.Items.Storage.S2C;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Gameplay.Interaction;
-using Carbon.Desktop.Hud.Storage;
+using Carbon.Desktop.Hud.Economy.Storage;
 using Carbon.Desktop.Networking.Economy;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;

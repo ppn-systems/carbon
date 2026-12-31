@@ -7,9 +7,9 @@ using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Crafting.Recipes;
+using Carbon.Desktop.Hud.Economy.Repair;
+using Carbon.Desktop.Hud.Economy.Stations;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Repair;
-using Carbon.Desktop.Hud.Stations;
 using Carbon.Economy.Vendor;
 using Carbon.Graphics.Batching.Common;
 

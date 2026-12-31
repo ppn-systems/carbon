@@ -9,7 +9,7 @@ using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Elements.Bars;
-using Carbon.Desktop.Hud.Party;
+using Carbon.Desktop.Hud.Social.Party;
 using Carbon.Desktop.Networking.Social;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;

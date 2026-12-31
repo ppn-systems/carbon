@@ -53,7 +53,7 @@ public sealed class OwnWorldAndAloneTests
         "Carbon.Desktop.Hud/Composition/HudFrameStepper.cs",
         "Carbon.Desktop.Hud/Composition/HudInput.cs",
         "Carbon.Desktop.Hud/Elements/Notices/InvitationFeed.cs",
-        "Carbon.Desktop.Hud/Rift/RiftOpenPage.cs",
+        "Carbon.Desktop.Hud/Activities/Rift/RiftOpenPage.cs",
         "Carbon.Desktop.Hud/Windows/Menus/SocialWindow.cs",
         "Carbon.Desktop/Gameplay/Automation/SceneAutomation.cs",
         "Carbon.Desktop/Gameplay/Input/HudPresses/ChatInput.cs",

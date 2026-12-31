@@ -4,7 +4,7 @@ using System;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Common.Toasts;
-using Carbon.Desktop.Hud.Villages;
+using Carbon.Desktop.Hud.Status.Villages;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Maps.Landmarks;

@@ -7,7 +7,7 @@ using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Minimap;
-using Carbon.Desktop.Hud.Party;
+using Carbon.Desktop.Hud.Social.Party;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Animation.Compiled;

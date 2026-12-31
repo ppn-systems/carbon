@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.World.Economy;
-using Carbon.Desktop.Hud.Smelting;
+using Carbon.Desktop.Hud.Economy.Smelting;
 using Carbon.Items.Catalog;
 using Carbon.Items.Crafting;
 using FluentAssertions;

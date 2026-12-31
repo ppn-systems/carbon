@@ -2,7 +2,7 @@
 
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.Treasure;
+using Carbon.Desktop.Hud.Activities.Treasure;
 using Carbon.Graphics.Batching.Sprites;
 
 namespace Carbon.Desktop.Hud.Elements.Trackers;

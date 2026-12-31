@@ -3,10 +3,10 @@
 using System;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Hud.Auction;
-using Carbon.Desktop.Hud.Auction.Browsing;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Common.Toasts;
+using Carbon.Desktop.Hud.Economy.Auction;
+using Carbon.Desktop.Hud.Economy.Auction.Browsing;
 using Carbon.Desktop.Hud.Inventory.Bags;
 
 namespace Carbon.Desktop.Hud.Windows.Stations;

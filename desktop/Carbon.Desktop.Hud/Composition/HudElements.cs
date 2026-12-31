@@ -3,14 +3,14 @@
 using Carbon.Desktop.Hud.Build;
 using Carbon.Desktop.Hud.Character.Skills;
 using Carbon.Desktop.Hud.Chat;
-using Carbon.Desktop.Hud.Clock;
 using Carbon.Desktop.Hud.Common.Toasts;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Elements.Bars;
 using Carbon.Desktop.Hud.Elements.Notices;
 using Carbon.Desktop.Hud.Elements.Trackers;
 using Carbon.Desktop.Hud.Inventory;
-using Carbon.Desktop.Hud.StatusEffects;
+using Carbon.Desktop.Hud.Status.Clock;
+using Carbon.Desktop.Hud.Status.StatusEffects;
 
 namespace Carbon.Desktop.Hud.Composition;
 

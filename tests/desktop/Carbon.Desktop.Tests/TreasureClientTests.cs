@@ -9,7 +9,7 @@ using Carbon.Contracts.Adventures.Treasure.S2C;
 using Carbon.Contracts.Common;
 using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Gameplay.Treasure;
-using Carbon.Desktop.Hud.Treasure;
+using Carbon.Desktop.Hud.Activities.Treasure;
 using Carbon.Desktop.Networking.Player.Activities;
 using FluentAssertions;
 using Xunit;

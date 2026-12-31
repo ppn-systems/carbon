@@ -7,8 +7,8 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
+using Carbon.Desktop.Hud.Economy.PlayerTrade;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.PlayerTrade;
 using Carbon.Items.Containers;
 
 namespace Carbon.Desktop.Hud.Windows.Storage;

@@ -2,7 +2,7 @@
 
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Ports;
-using Carbon.Desktop.Hud.GuildWars;
+using Carbon.Desktop.Hud.Social.GuildWars;
 using Carbon.Graphics.Batching.Sprites;
 
 namespace Carbon.Desktop.Hud.Elements.Notices;

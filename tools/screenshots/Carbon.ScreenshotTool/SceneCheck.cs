@@ -9,7 +9,7 @@ using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Gameplay.Automation;
 using Carbon.Desktop.Gameplay.PlayerTrade;
 using Carbon.Desktop.Hud.Elements;
-using Carbon.Desktop.Hud.Mail;
+using Carbon.Desktop.Hud.Social.Mail;
 using Carbon.Desktop.Hud.Windows;
 using Carbon.Desktop.Hud.Windows.Menus;
 using Carbon.Desktop.Hud.Windows.Stations;
