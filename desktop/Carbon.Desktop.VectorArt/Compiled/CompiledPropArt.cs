@@ -2,8 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.VectorArt.Compilation;
-using Carbon.Desktop.VectorArt.Rendering.Props;
 
 namespace Carbon.Desktop.VectorArt.Compiled;
 

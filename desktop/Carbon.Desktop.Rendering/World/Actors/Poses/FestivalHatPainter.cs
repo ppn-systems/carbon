@@ -8,8 +8,8 @@ using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Festivals;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Animation.Poses;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Geometry;
 

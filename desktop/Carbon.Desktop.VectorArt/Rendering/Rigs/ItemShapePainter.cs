@@ -2,8 +2,8 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Compiled;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Desktop.VectorArt.Items;
 using Carbon.Desktop.VectorArt.Rendering.Shapes;
 using Carbon.Graphics.Batching.Geometry;
@@ -41,7 +41,7 @@ internal static class ItemShapePainter
             ShapeInk ink;
             if (sweep.IsActive)
             {
-                ShapeColouring lit = colouring with { Tint = tint.WithBrighten(MathF.Max(tint.Brighten, sweep.LiftAt(AnchorOf(in shape)))) };
+                ShapeColouring lit = colouring with { Tint = tint.WithBrighten(MathF.Max(tint.Brighten, sweep.LiftAt(shape.Anchor()))) };
                 ink = lit.Of(in shape);
             }
             else
@@ -51,22 +51,5 @@ internal static class ItemShapePainter
 
             ShapePainter.Paint(batch, in shape, in at, in ink);
         }
-    }
-
-    /// <summary>Gets a representative point of <paramref name="shape"/> in design units (its centre, or its vertex mean).</summary>
-    public static Vector2 AnchorOf(in CompiledVectorShape shape)
-    {
-        if (shape.Kind == VectorShapeKind.Polygon && shape.PolygonPoints is { Length: > 0 } points)
-        {
-            Vector2 sum = Vector2.Zero;
-            for (int i = 0; i < points.Length; i++)
-            {
-                sum += points[i];
-            }
-
-            return sum / points.Length;
-        }
-
-        return shape.Kind is VectorShapeKind.Capsule or VectorShapeKind.Line ? (shape.P0 + shape.P1) * 0.5f : shape.P0;
     }
 }

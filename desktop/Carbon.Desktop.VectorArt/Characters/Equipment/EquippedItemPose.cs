@@ -3,11 +3,9 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.VectorArt.Animation;
-using Carbon.Desktop.VectorArt.Animation.Compiled;
-using Carbon.Desktop.VectorArt.Animation.Motion;
 using Carbon.Desktop.VectorArt.Animation.Poses;
 using Carbon.Desktop.VectorArt.Compiled;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Graphics.Animation.Directions;
 

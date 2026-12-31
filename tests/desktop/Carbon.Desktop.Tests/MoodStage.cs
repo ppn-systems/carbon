@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Compilation;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 
 namespace Carbon.Desktop.Tests;
 

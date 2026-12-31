@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Desktop.VectorArt.Animation.Poses;
-using Carbon.Desktop.VectorArt.Characters;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 
 namespace Carbon.Desktop.VectorArt.Animation;
 

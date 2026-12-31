@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Desktop.VectorArt.Characters;
 using Carbon.Desktop.VectorArt.Compiled;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Desktop.VectorArt.Items;
 using Carbon.Desktop.VectorArt.Rendering.Rigs;
 using Carbon.Graphics.Batching.Common;

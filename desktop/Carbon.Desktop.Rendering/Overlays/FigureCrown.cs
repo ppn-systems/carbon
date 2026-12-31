@@ -13,8 +13,8 @@ using Carbon.Desktop.Rendering.World.Boats;
 using Carbon.Desktop.Rendering.World.Festivals;
 using Carbon.Desktop.Rendering.World.Fishing.Painters;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Characters;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Graphics.Animation.Directions;
 
 namespace Carbon.Desktop.Rendering.Overlays;

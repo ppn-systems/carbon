@@ -3,8 +3,7 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
-using Carbon.Desktop.VectorArt.Characters.Armor;
-using Carbon.Desktop.VectorArt.Characters.Equipment;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Graphics.Batching.Common;
 
 namespace Carbon.Desktop.VectorArt.Compiled;

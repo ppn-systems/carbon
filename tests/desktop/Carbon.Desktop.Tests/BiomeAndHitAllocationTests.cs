@@ -9,7 +9,7 @@ using Carbon.Desktop.Rendering.Atmospherics.Particles;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.Feedback;
 using Carbon.Desktop.Rendering.Feedback.NumbersAndImpacts;
-using Carbon.Desktop.VectorArt.Animation.Poses;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Maps.Biomes;
 using Carbon.Testing;
 using FluentAssertions;

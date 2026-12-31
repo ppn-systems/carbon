@@ -3,10 +3,10 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Carbon.Desktop.VectorArt.Animation.Compiled;
 using Carbon.Desktop.VectorArt.Compilation.Rigs;
 using Carbon.Desktop.VectorArt.Compilation.World;
 using Carbon.Desktop.VectorArt.Compiled;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Desktop.VectorArt.Dtos;
 using Carbon.Desktop.VectorArt.Dtos.Biomes;
 using Carbon.Desktop.VectorArt.Dtos.Catalogs;

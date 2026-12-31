@@ -1,13 +1,4 @@
 # ADR-220: the pairs of areas of Carbon.Desktop.VectorArt that still name each other. The list only shrinks.
-(root) <> Animation
-(root) <> Biomes
 (root) <> Compilation
-(root) <> Compiled
-Animation <> Characters
-Animation <> Compiled
-Characters <> Compiled
 Characters <> Rendering
-Compilation <> Compiled
-Compilation <> Rendering
-Compiled <> Rendering
 Items <> Rendering

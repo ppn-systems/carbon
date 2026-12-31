@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 
+
 namespace Carbon.Desktop.VectorArt.Dtos.Rigs;
 
 internal sealed class CvgEquipmentVisualDto

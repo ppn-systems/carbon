@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Desktop.VectorArt.Dtos;
 using Carbon.Desktop.VectorArt.Dtos.Rigs;
-using Carbon.Desktop.VectorArt.Rendering.Shapes;
 
 namespace Carbon.Desktop.VectorArt.Compilation.Rigs;
 

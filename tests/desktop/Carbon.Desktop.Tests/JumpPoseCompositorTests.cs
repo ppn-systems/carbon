@@ -3,8 +3,8 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Rendering.Effects;
-using Carbon.Desktop.VectorArt.Animation;
 using Carbon.Desktop.VectorArt.Animation.Poses;
+using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using FluentAssertions;
 using Xunit;
 
