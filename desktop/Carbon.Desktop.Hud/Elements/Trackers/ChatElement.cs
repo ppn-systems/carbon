@@ -64,7 +64,6 @@ public sealed class ChatElement : HudElementView
     /// <param name="mouseWindowPos">Mouse in window pixels, if any.</param>
     /// <param name="windowWidth">Window width.</param>
     /// <param name="windowHeight">Window height.</param>
-    /// <param name="world">The world read model, if any, for player and catalog command completions.</param>
     /// <param name="social">The social session, if any, for online friend/guild player command completions.</param>
     public void Update(
         IChatSession session,
@@ -72,12 +71,11 @@ public sealed class ChatElement : HudElementView
         Vector2? mouseWindowPos,
         int windowWidth,
         int windowHeight,
-        IWorldReadModel? world,
         ISocialSession? social)
     {
         (Vector2 mouse, int width, int height) = _surface.ToCanvas(mouseWindowPos ?? Vector2.Zero, windowWidth, windowHeight);
         bool mouseOverHud = mouseWindowPos is not null && _surface.State.IsVisible && !_surface.State.Windows.HasOpen && !_surface.State.IsBuildPaletteShown;
-        _chat.Update(session, frameDt, mouseOverHud ? mouse : null, width, height, world, social);
+        _chat.Update(session, frameDt, mouseOverHud ? mouse : null, width, height, social);
     }
 
     /// <summary>Gets whether a chat offer still waits for an answer.</summary>

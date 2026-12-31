@@ -12,6 +12,7 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
+using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -48,7 +49,7 @@ public sealed class WorldMapReadoutTests : IDisposable
         state.Camera.Place(new Vector2(16f, 16f));
         WorldMapLayout layout = WorldMapLayout.Compute(Width, Height);
         Vector2 mouse = new(layout.MapViewport.X + (layout.MapViewport.Width * 0.5f), layout.MapViewport.Y + (layout.MapViewport.Height * 0.5f));
-        using WorldMapModalWidget map = new(Substitute.For<IGraphicsDevice>()) { Time = new ManualClock() };
+        using WorldMapModalWidget map = WorldMaps.Widget(Substitute.For<IGraphicsDevice>(), world, new ManualClock());
         map.TryGetTile(mouse, archive.Pins, archive.Way, state, Width, Height, out int tileX, out int tileY).Should().BeTrue();
         archive.Chunks.TryGetBiome(tileX, tileY, out BiomeKind biome).Should().BeTrue();
 

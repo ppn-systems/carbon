@@ -26,7 +26,7 @@ public sealed class HudElements
         HudUiState state = surface.State;
         DayNightClockWidget clock = new();
         StatusEffectStripWidget statusStrip = new();
-        ChatPanelWidget chat = new(state.Chat) { Villages = map.Villages };
+        ChatPanelWidget chat = new(state.Chat, world, world, world, world) { Villages = map.Villages };
         HotbarWidget hotbar = new(state.Reactions);
         SkillBarWidget skillBar = new(state.Reactions);
         HudColumn column = new(surface, map.Minimap, map.WorldMap, clock, statusStrip);

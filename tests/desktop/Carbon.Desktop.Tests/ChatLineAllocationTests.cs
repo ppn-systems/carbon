@@ -75,7 +75,7 @@ public sealed class ChatLineAllocationTests : IDisposable
         }
 
         _session.AvailableCommands.Returns([]);
-        widget.Update(_session, 0.016f, mouse: null, Width, Height, world: null, social: null);
+        widget.Update(_session, 0.016f, mouse: null, Width, Height, social: null);
 
         AllocationResult result = AllocationProbe.Measure(120, 120, _ =>
         {

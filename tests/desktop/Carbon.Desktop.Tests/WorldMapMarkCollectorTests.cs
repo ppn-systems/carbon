@@ -18,6 +18,7 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Progression.Actors;
+using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;
 
@@ -54,7 +55,7 @@ public sealed class WorldMapMarkCollectorTests : IDisposable
         WorldMapView view = new(0f, 0f, radiusTiles, s_viewport);
         MapMarkList list = new();
 
-        new WorldMapMarkCollector().Collect(list, this.Sources(), in view, in s_plot);
+        WorldMaps.Collector(_world).Collect(list, this.Sources(), in view, in s_plot);
 
         Folk(list).Should().Be(traders);
     }
@@ -67,7 +68,7 @@ public sealed class WorldMapMarkCollectorTests : IDisposable
         WorldMapView view = new(0f, 0f, 26f, s_viewport);
         MapMarkList list = new();
 
-        new WorldMapMarkCollector().Collect(list, this.Sources(), in view, in s_plot);
+        WorldMaps.Collector(_world).Collect(list, this.Sources(), in view, in s_plot);
 
         List<MinimapIconKind> kinds = [];
         foreach (MapMark mark in list.Marks)
@@ -88,7 +89,7 @@ public sealed class WorldMapMarkCollectorTests : IDisposable
         WorldMapView view = new(350f, 0f, 200f, s_viewport);
         MapMarkList list = new();
 
-        new WorldMapMarkCollector().Collect(list, this.Sources(), in view, in s_plot);
+        WorldMaps.Collector(_world).Collect(list, this.Sources(), in view, in s_plot);
 
         Folk(list).Should().Be(2);
     }
@@ -100,7 +101,7 @@ public sealed class WorldMapMarkCollectorTests : IDisposable
         _archive.Chunks.Start(Places((MapLandmarkKind.RiverVillage, 0, 0), (MapLandmarkKind.CaveEntrance, 8, 0)), savedComing: false);
         WorldMapView view = new(0f, 0f, 26f, s_viewport);
         MapMarkList list = new();
-        new WorldMapMarkCollector().Collect(list, this.Sources(), in view, in s_plot);
+        WorldMaps.Collector(_world).Collect(list, this.Sources(), in view, in s_plot);
         Vector2[] sizes = new Vector2[list.Marks.Length];
         Array.Fill(sizes, new Vector2(72f, 13f));
         RectangleF[] places = new RectangleF[list.Marks.Length];
@@ -121,7 +122,7 @@ public sealed class WorldMapMarkCollectorTests : IDisposable
         WorldMapView view = new(0f, 0f, radiusTiles, s_viewport);
         MapMarkList list = new();
 
-        new WorldMapMarkCollector().Collect(list, this.Sources(), in view, in s_plot);
+        WorldMaps.Collector(_world).Collect(list, this.Sources(), in view, in s_plot);
 
         (list.Marks[IndexOf(list, MapMarkKind.Village)].Name is not null).Should().Be(village);
         (list.Marks[IndexOf(list, MapMarkKind.CaveEntrance)].Name is not null).Should().Be(cave);
@@ -136,7 +137,7 @@ public sealed class WorldMapMarkCollectorTests : IDisposable
         WorldMapView view = new(0f, 0f, 26f, s_viewport);
         MapMarkList list = new();
 
-        new WorldMapMarkCollector().Collect(list, this.Sources() with { Party = party }, in view, in s_plot);
+        WorldMaps.Collector(_world).Collect(list, this.Sources() with { Party = party }, in view, in s_plot);
 
         List<MapMark> arrows = Arrows(list);
         arrows.Should().ContainSingle("the friend is looked for, a pin nobody is led to is not");
@@ -157,7 +158,7 @@ public sealed class WorldMapMarkCollectorTests : IDisposable
         MapSources from = this.Sources();
         from.State.ShowPins = showPins;
 
-        new WorldMapMarkCollector().Collect(list, in from, in view, in s_plot);
+        WorldMaps.Collector(_world).Collect(list, in from, in view, in s_plot);
 
         Arrows(list).Should().HaveCount(arrows);
     }
@@ -213,7 +214,7 @@ public sealed class WorldMapMarkCollectorTests : IDisposable
         return folk;
     }
 
-    private MapSources Sources() => new(_world, _archive.Chunks, _archive.Pins, _archive.Way, new WorldMapUiState(), [], null);
+    private MapSources Sources() => new(_archive.Chunks, _archive.Pins, _archive.Way, new WorldMapUiState(), [], null);
 
     private void Trader(ulong id, float tileX) => this.Spawn(id, EntityKind.Npc, WorldActorCatalog.GeneralTrader, tileX);
 

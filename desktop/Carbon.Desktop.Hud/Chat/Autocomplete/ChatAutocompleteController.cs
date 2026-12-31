@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Ports;
@@ -18,7 +19,7 @@ namespace Carbon.Desktop.Hud.Chat.Autocomplete;
 /// </summary>
 internal sealed class ChatAutocompleteController
 {
-    private readonly ChatCompletionSources _sources = new();
+    private readonly ChatCompletionSources _sources;
     private readonly List<CommandSuggestion> _suggestions = new(16);
     private readonly List<CommandHintPart> _hint = new(8);
 
@@ -30,6 +31,18 @@ internal sealed class ChatAutocompleteController
     private int _lastSourcesVersion = -1;
     private int _selectedIndex;
     private int _scrollOffset;
+
+    /// <summary>Initializes a new instance of the <see cref="ChatAutocompleteController"/> class.</summary>
+    /// <param name="profile">Names the local character, if any.</param>
+    /// <param name="terrain">Holds the players in view and the known worlds, if any.</param>
+    /// <param name="inventory">Holds the item and enchantment catalogs, if any.</param>
+    /// <param name="combat">Holds the status effects and monsters, if any.</param>
+    internal ChatAutocompleteController(
+        ICharacterProfile? profile = null,
+        IWorldTerrainView? terrain = null,
+        IWorldInventoryView? inventory = null,
+        IWorldCombatView? combat = null) =>
+        _sources = new ChatCompletionSources(profile, terrain, inventory, combat);
 
     /// <summary>Gets the active completion suggestions (tests).</summary>
     internal IReadOnlyList<CommandSuggestion> Suggestions => _suggestions;
@@ -46,7 +59,7 @@ internal sealed class ChatAutocompleteController
         _availableCommands = availableCommands ?? [];
 
     /// <summary>Refreshes the players and catalog codes that arguments are completed from.</summary>
-    internal void SyncCompletionSources(IWorldReadModel? world, ISocialSession? social) => _sources.Sync(world, social);
+    internal void SyncCompletionSources(ISocialSession? social) => _sources.Sync(social);
 
     /// <summary>Records an active player name seen in chat for Tab/argument completion.</summary>
     internal void RecordKnownPlayer(string senderName) => _sources.RecordKnownPlayer(senderName);

@@ -4,6 +4,8 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
+using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Hud.Minimap.Exploration;
@@ -31,7 +33,9 @@ namespace Carbon.Desktop.Hud.Minimap.WorldMap;
 internal sealed class WorldMapModalWidget : IDisposable
 {
     private readonly WorldMapTerrainPainter _terrain;
-    private readonly WorldMapMarkCollector _collector = new();
+    private readonly WorldMapMarkCollector _collector;
+    private readonly IWorldTerrainView _land;
+    private readonly IQuestSession _quests;
     private readonly MapMarkList _marks = new();
     private readonly WorldMapLabelPainter _labels = new();
     private readonly WorldMapStatusPainter _status = new();
@@ -39,8 +43,14 @@ internal sealed class WorldMapModalWidget : IDisposable
     private readonly WorldMapInputController _input = new();
     private bool _disposed;
 
-    public WorldMapModalWidget(IGraphicsDevice device) =>
+    public WorldMapModalWidget(
+        IGraphicsDevice device, IWorldTerrainView terrain, INpcCapabilityLookup npcs, IQuestSession quests, IHeroPose pose, ITravelSession travel)
+    {
         _terrain = new WorldMapTerrainPainter(device ?? throw new ArgumentNullException(nameof(device)));
+        _collector = new WorldMapMarkCollector(terrain, npcs, quests, pose, travel);
+        _land = terrain;
+        _quests = quests;
+    }
 
     /// <summary>Gets or sets the party pings marked on the map (ADR-122).</summary>
     public IReadOnlyList<PartyPingView> Pings { get; set; } = [];
@@ -79,10 +89,10 @@ internal sealed class WorldMapModalWidget : IDisposable
         WorldMapUiState state,
         MapPins pins,
         WayMarker way,
-        IWorldTerrainView world,
+        IWorldTerrainView terrain,
         int viewportWidth,
         int viewportHeight) =>
-        _input.HandleInput(mouseCanvas, leftClickPressed, leftMouseDown, rightClickPressed, state, pins, way, world, viewportWidth, viewportHeight, this.Now);
+        _input.HandleInput(mouseCanvas, leftClickPressed, leftMouseDown, rightClickPressed, state, pins, way, terrain, viewportWidth, viewportHeight, this.Now);
 
     public void Render(
         SpriteBatch spriteBatch,
@@ -90,7 +100,6 @@ internal sealed class WorldMapModalWidget : IDisposable
         Matrix4x4 screenProj,
         NineSliceUiSkin skin,
         GameFontSet fonts,
-        IWorldReadModel world,
         ExploredChunks chunks,
         MapPins pins,
         WayMarker way,
@@ -105,7 +114,7 @@ internal sealed class WorldMapModalWidget : IDisposable
         state.Camera.Still = look.Still;
         if (!state.Camera.IsPlaced)
         {
-            state.Camera.Place(world.LocalPlayerInterpolatedPosition / MathF.Max(1f, world.ChunkWorld.TileSize));
+            state.Camera.Place(_land.LocalPlayerInterpolatedPosition / MathF.Max(1f, _land.ChunkWorld.TileSize));
         }
 
         double now = this.Now;
@@ -114,8 +123,8 @@ internal sealed class WorldMapModalWidget : IDisposable
         WorldMapPlot plot = WorldMapPlot.For(in layout, in panel, state);
         state.OpenedAt ??= look.Seconds;
         float sinceOpened = look.Seconds - state.OpenedAt.Value;
-        _collector.Collect(_marks, new MapSources(world, chunks, pins, way, state, this.Pings, this.Party), in view, in plot);
-        _terrain.Prepare(chunks, world.ChunkWorld, in view);
+        _collector.Collect(_marks, new MapSources(chunks, pins, way, state, this.Pings, this.Party), in view, in plot);
+        _terrain.Prepare(chunks, _land.ChunkWorld, in view);
 
         // The map and what stands on it.
         batch.Begin(screenProj);
@@ -131,7 +140,7 @@ internal sealed class WorldMapModalWidget : IDisposable
         batch.Begin(screenProj);
         UiWindowFrame.DrawCloseGlyph(batch, in layout.Window);
         WorldMapToolbar.DrawGlyphs(batch, in layout);
-        WorldMapMarkPainter.DrawAreas(batch, world.Quests, world.Treasure, in view, in plot);
+        WorldMapMarkPainter.DrawAreas(batch, _quests, _land.Treasure, in view, in plot);
         // The ring closes on the hero once the sheet lies open.
         WorldMapMarkPainter.Draw(batch, _marks.Marks, in look, sinceOpened - MapUnfold.Seconds);
         WorldMapGhostPin.Draw(batch, state, in plot, mouse);
@@ -175,7 +184,7 @@ internal sealed class WorldMapModalWidget : IDisposable
             WorldMapLegend.DrawText(spriteBatch, fonts.Ui, in layout);
         }
 
-        _status.DrawText(spriteBatch, fonts, world, chunks, state, in layout, in view, in plot, mouse);
+        _status.DrawText(spriteBatch, fonts, _land, chunks, state, in layout, in view, in plot, mouse);
         string? cutName = _side.DrawText(spriteBatch, skin, fonts.Ui, pins, way, state, in panel, mouse, pointerDown, now, out RectangleF cutRow);
         if (cutName is not null)
         {

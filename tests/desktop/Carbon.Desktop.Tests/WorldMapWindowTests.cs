@@ -19,6 +19,7 @@ using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
+using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -41,7 +42,7 @@ public sealed class WorldMapWindowTests : IDisposable
     public WorldMapWindowTests()
     {
         _hud = new HudOverlayRenderer(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
-        _widget = new WorldMapModalWidget(Substitute.For<IGraphicsDevice>()) { Time = _clock };
+        _widget = WorldMaps.Widget(Substitute.For<IGraphicsDevice>(), _world, _clock);
         _world.ReplicatedWorld.ChunkWorld = new ChunkWorld2D(new ProceduralWorldGenerator(9001UL), 32);
         _hud.Input.OpenWorldMapModal();
     }

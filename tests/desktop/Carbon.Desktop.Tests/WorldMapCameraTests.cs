@@ -10,6 +10,7 @@ using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
+using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;
@@ -30,7 +31,7 @@ public sealed class WorldMapCameraTests : IDisposable
 
     public WorldMapCameraTests()
     {
-        _widget = new WorldMapModalWidget(Substitute.For<IGraphicsDevice>()) { Time = _clock };
+        _widget = WorldMaps.Widget(Substitute.For<IGraphicsDevice>(), _world, _clock);
         _world.ChunkWorld.Returns(new ChunkWorld2D(new ProceduralWorldGenerator(9001UL), 32f));
         _state.Camera.Place(new Vector2(40f, -12f));
     }

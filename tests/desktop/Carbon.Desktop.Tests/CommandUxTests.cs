@@ -348,11 +348,11 @@ public sealed class CommandUxTests
             [new GuildMemberEntry("GuildMateOnline", GuildRank.Officer, true)],
             0U));
 
-        ChatAutocompleteController controller = new();
+        ChatAutocompleteController controller = new(world, world, world, world);
         controller.SyncSessionCommands(ServerCommandTree.ForOwner());
         controller.RecordKnownPlayer("[System]");
         controller.RecordKnownPlayer("ChatSender");
-        controller.SyncCompletionSources(world, social);
+        controller.SyncCompletionSources(social);
 
         ChatPanelState state = new();
         state.BeginCommandTyping();
@@ -375,7 +375,7 @@ public sealed class CommandUxTests
         ChatAutocompleteController controller = new();
         controller.SyncSessionCommands(ServerCommandTree.ForOwner());
         controller.RecordKnownPlayer("Bobby");
-        controller.SyncCompletionSources(world: null, social: null);
+        controller.SyncCompletionSources(social: null);
         ChatPanelState state = new();
         state.BeginCommandTyping();
         state.InputLine.Replace("/tp Bozz north");

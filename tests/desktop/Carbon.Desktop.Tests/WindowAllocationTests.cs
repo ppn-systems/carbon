@@ -203,9 +203,9 @@ public sealed class WindowAllocationTests : IDisposable
         WorldMapSidePanel.For(in layout, archive.Pins, archive.Way, state).List.TryGetRect(1, out RectangleF row).Should().BeTrue();
         Matrix4x4 projection = Matrix4x4.CreateOrthographicOffCenter(0f, Width, Height, 0f, -1f, 1f);
         GameFontSet fonts = _fonts ??= new GameFontSet(_font);
-        using WorldMapModalWidget map = new(_device);
+        using WorldMapModalWidget map = WorldMaps.Widget(_device, _world);
 
-        this.Allocated(() => map.Render(_sprites, _geometry, projection, _skin, fonts, _world, archive.Chunks, archive.Pins, archive.Way, state, Width, Height, row.Center))
+        this.Allocated(() => map.Render(_sprites, _geometry, projection, _skin, fonts, archive.Chunks, archive.Pins, archive.Way, state, Width, Height, row.Center))
             .Should().Be(0L);
     }
 

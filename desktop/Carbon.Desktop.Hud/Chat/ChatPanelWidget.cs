@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Chat;
 using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Chat.Autocomplete;
 using Carbon.Desktop.Hud.Chat.Input;
@@ -39,7 +40,7 @@ internal sealed class ChatPanelWidget
     private readonly ChatBoxView _box;
     private readonly ChatNameMenuView _menu;
     private readonly ChatPanelPainter _painter;
-    private readonly ChatAutocompleteController _autocomplete = new();
+    private readonly ChatAutocompleteController _autocomplete;
     private readonly ChatLineIntake _intake;
     private readonly ChatTypingKeys _keys;
     private readonly ChatClickRouter _clicks;
@@ -49,8 +50,18 @@ internal sealed class ChatPanelWidget
 
     /// <summary>Initializes a new instance of the <see cref="ChatPanelWidget"/> class.</summary>
     /// <param name="state">The panel state.</param>
-    internal ChatPanelWidget(ChatPanelState state)
+    /// <param name="profile">Names the local character to complete, if any.</param>
+    /// <param name="terrain">Holds the players and worlds to complete, if any.</param>
+    /// <param name="inventory">Holds the item and enchantment codes to complete, if any.</param>
+    /// <param name="combat">Holds the status effects and monsters to complete, if any.</param>
+    internal ChatPanelWidget(
+        ChatPanelState state,
+        ICharacterProfile? profile = null,
+        IWorldTerrainView? terrain = null,
+        IWorldInventoryView? inventory = null,
+        IWorldCombatView? combat = null)
     {
+        _autocomplete = new ChatAutocompleteController(profile, terrain, inventory, combat);
         _state = state ?? throw new ArgumentNullException(nameof(state));
         _log = new ChatLogPainter(state);
         _input = new ChatInputBox(state, _log);
@@ -89,7 +100,6 @@ internal sealed class ChatPanelWidget
     /// <param name="mouse">Mouse on the canvas, if any.</param>
     /// <param name="viewportWidth">Canvas width.</param>
     /// <param name="viewportHeight">Canvas height.</param>
-    /// <param name="world">The world read model, if any, for player and catalog command completions.</param>
     /// <param name="social">The social session, if any, for online friend/guild player command completions.</param>
     internal void Update(
         IChatSession session,
@@ -97,13 +107,12 @@ internal sealed class ChatPanelWidget
         Vector2? mouse,
         int viewportWidth,
         int viewportHeight,
-        IWorldReadModel? world,
         ISocialSession? social)
     {
         ArgumentNullException.ThrowIfNull(session);
         _state.Fee.Diamonds = session.WorldFeeDiamonds;
         _autocomplete.SyncSessionCommands(session.AvailableCommands);
-        _autocomplete.SyncCompletionSources(world, social);
+        _autocomplete.SyncCompletionSources(social);
         _intake.Drain(session);
 
         _hoverMouse = mouse;

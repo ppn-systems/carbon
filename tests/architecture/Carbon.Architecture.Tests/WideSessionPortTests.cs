@@ -36,6 +36,7 @@ public sealed class WideSessionPortTests
         [Composition + "HudFramePainter.cs"] = HandsOut,
         [Composition + "HudFrameStepper.cs"] = HandsOut,
         [Composition + "HudInput.cs"] = HandsOut,
+        [Composition + "HudMap.cs"] = HandsOut,
         [Composition + "HudOverlayRenderer.cs"] = HandsOut,
         [Composition + "HudWindows.cs"] = HandsOut,
         [World + "WorldSceneRenderer.cs"] = "it composes the world's frame and hands each pass its ports",
