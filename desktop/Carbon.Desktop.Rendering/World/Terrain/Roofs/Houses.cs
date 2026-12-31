@@ -23,13 +23,12 @@ internal sealed class Houses
         this.Survey = new HouseSurvey(tileSize, this.InView, new RoomFinder(), new BuildingGrouper(ground), this.Fronts, roofs, this.Decks);
         this.Place = new PlayerPlace(this.InView, tileSize);
         this.Opacity = new RoofOpacity(this.InView, this.Place, this.Area);
+        FacadeRenderer facade = new(tileSize, this.Fronts);
         this.Renderer = new RoofRenderer(
-            tileSize,
             this.InView,
-            roofs,
-            this.Area,
+            new HouseLayerCollector(tileSize, this.InView, roofs, this.Area, this.Opacity, facade),
             this.Opacity,
-            new FacadeRenderer(tileSize, this.Fronts),
+            facade,
             new HouseShadowPainter(tileSize, this.Fronts),
             new RectRoofPainter(tileSize, this.Area, entrance, this.Decks),
             new RunsRoofPainter(tileSize, roofs, this.Area, new RunsDeckPainter(tileSize, this.Area, this.Decks)));
