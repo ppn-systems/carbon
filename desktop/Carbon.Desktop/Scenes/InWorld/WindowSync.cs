@@ -36,7 +36,7 @@ internal sealed class WindowSync
         _hud = hud;
         _players = players;
         _treasure = treasure;
-        _storage = new NearbyStorage(session, hud);
+        _storage = new NearbyStorage(session.Storage, hud);
         _automation = new SceneAutomation(session, hud, traders, options);
     }
 

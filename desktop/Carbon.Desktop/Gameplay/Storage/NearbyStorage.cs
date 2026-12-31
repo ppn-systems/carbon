@@ -3,7 +3,6 @@
 using Carbon.Contracts.Items.Storage;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Composition;
@@ -14,14 +13,13 @@ namespace Carbon.Desktop.Gameplay.Storage;
 /// The chests around the player, whichever window is open (ADR-123): which of them the server is asked to count, the answer
 /// to a quick stack and a chest the player may no longer open.
 /// </summary>
-/// <param name="session">World session.</param>
+/// <param name="storage">The chests.</param>
 /// <param name="hud">HUD that says the answers.</param>
-internal sealed class NearbyStorage(IWorldSession session, HudOverlayRenderer hud)
+internal sealed class NearbyStorage(IChestSession storage, HudOverlayRenderer hud)
 {
     /// <summary>Takes the frame's step, before the chest window follows the server.</summary>
     public void Sync()
     {
-        IChestSession storage = session.Storage;
         if (storage.TryTakeAccessLost())
         {
             hud.Toasts.Push(GameText.Get("chest.access_lost"), NoticeTone.Warning);
