@@ -89,8 +89,7 @@ public sealed class ChatElement : HudElementView
 
     /// <summary>Sends or runs the typed chat line (ADR-058).</summary>
     /// <param name="chat">Chat session.</param>
-    /// <param name="diamonds">The player's diamond balance (for the World fee).</param>
-    public void Submit(IChatSession chat, long diamonds) => _chat.Submit(chat, diamonds);
+    public void Submit(IChatSession chat) => _chat.Submit(chat, _economy.LocalPlayerDiamonds);
 
     /// <summary>Processes Up/Down history &amp; autocomplete selection plus Tab completion while typing (ADR-065).</summary>
     public void HandleTypingKeys(IChatSession chat, bool upPressed, bool downPressed, bool tabPressed, bool shiftHeld) =>

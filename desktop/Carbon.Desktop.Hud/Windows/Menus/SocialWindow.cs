@@ -1,9 +1,9 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Chat;
+using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
@@ -30,10 +30,12 @@ public sealed class SocialWindow : HudWindow
     private readonly ISocialSession _social;
     private readonly IChatSession _chat;
     private readonly IWorldEconomyView _economy;
+    private readonly ICharacterProfile _profile;
 
     internal SocialWindow(HudSurface surface, PlayerTargetElement playerTarget,
-        ISocialSession social, IChatSession chat, IWorldEconomyView economy)
+        ISocialSession social, IChatSession chat, IWorldEconomyView economy, ICharacterProfile profile)
     {
+        _profile = profile;
         _social = social;
         _chat = chat;
         _economy = economy;
@@ -104,26 +106,16 @@ public sealed class SocialWindow : HudWindow
     /// Takes the latest friends and guild (ADR-060): the Social panel's rows and hover, the chat name menu's guild entry,
     /// the dimmed Guild chat tab and the usable icons of the player target frame.
     /// </summary>
-    /// <param name="social">Friends and guilds.</param>
-    /// <param name="selfName">The local character's name.</param>
     /// <param name="frameDt">Frame seconds.</param>
-    /// <param name="chatSession">Optional chat session for accepting/declining offers or unblocking players.</param>
-    /// <param name="localBalance">Local player's current gold balance for founding-cost checks.</param>
-    public void Update(
-        ISocialSession social,
-        string selfName,
-        float frameDt,
-        IChatSession? chatSession = null,
-        long localBalance = 0L)
+    public void Update(float frameDt)
     {
-        ArgumentNullException.ThrowIfNull(social);
-        _widget.Update(social, _surface.State.Chat, selfName, frameDt, chatSession, localBalance);
+        _widget.Update(_social, _surface.State.Chat, _profile.ActiveCharacterName, frameDt, _chat, _economy.LocalPlayerGold);
 
-        SocialSnapshot snapshot = social.Snapshot;
+        SocialSnapshot snapshot = _social.Snapshot;
         _surface.State.Chat.InGuild = snapshot.InGuild;
         _surface.State.Chat.CanInviteToGuild = GuildPermissions.CanInvite(snapshot.MyRank);
         _surface.State.CanAnswerGuildWar = GuildPermissions.CanAnswerWar(snapshot.MyRank);
-        _playerTarget.UpdateActions(social);
+        _playerTarget.UpdateActions(_social);
     }
 
     internal override bool ServesSoloWorld => false;

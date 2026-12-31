@@ -20,6 +20,7 @@ using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.ScreenshotTool.Previews;
 using FluentAssertions;
+using NSubstitute;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
@@ -149,7 +150,8 @@ public sealed class SocialGuildPageTests : IDisposable
     {
         SampleSocial.PushGuild((SocialSession)_stage.World.Social, Self, inGuild: true, nowUnix: 1_800_000_000L);
         this.Window.Open(SocialTab.Guild);
-        this.Window.Update(_stage.World.Social, Self, 0f);
+        _stage.World.Inner.ActiveCharacterName.Returns(Self);
+        this.Window.Update(0f);
         _stage.Draw(this.Window, Width, Height);
     }
 }

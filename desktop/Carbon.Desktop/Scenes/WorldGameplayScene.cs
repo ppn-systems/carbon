@@ -188,7 +188,10 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _modChoices = new ModChoiceOnLeave(_hudRenderer, new ModChoiceStore(_options.Paths, _session, _session, _flow.Stage.Mods.ReloadLocalModAssets));
         _wheel = new WheelInput(_session, _session.Bag, _hudRenderer);
         _hotbarKeys = new HotbarKeys(_session.Bag, _hudRenderer.InventoryTab, _hudState);
-        _chatInput = new ChatInput(_session, _hudRenderer.Elements.Chat, _hudRenderer.SocialWindow, _hudState, _players.Duels, _players.GuildWars, _players.Party);
+        _hudRenderer.Elements.Chat.Connect(
+            new ChatSessionActions(_session.Social, _session.PlayerTrade, _hudState, _players.Duels, _players.GuildWars, _players.Party));
+        _chatInput = new ChatInput(
+            _hudRenderer.Elements.Chat, _hudRenderer.SocialWindow, _hudState, _session.Social, _session.Chat, _session.Building, _session.Death);
         _accountPassword = new AccountPasswordInteraction(_hudRenderer, _flow.Entrance.SignIns);
         _pointer = new PointerOverHud(_session, _hudRenderer);
         _hudButtons = new HudButtonPresses(_session, _session, _session, _hudRenderer, _treasure,

@@ -48,7 +48,7 @@ internal sealed class HudWindows : IDisposable
         this.MailWindow = windows.Register(new MailWindow(surface, feed, time, session.Mail, session, session));
         this.PlayerTradeWindow = windows.Register(new PlayerTradeWindow(surface, time, session.PlayerTrade, session, session));
         this.ForgeWindow = windows.Register(forge);
-        this.SocialWindow = windows.Register(new SocialWindow(surface, elements.PlayerTarget, session.Social, session.Chat, session));
+        this.SocialWindow = windows.Register(new SocialWindow(surface, elements.PlayerTarget, session.Social, session.Chat, session, session));
         this.BountyBoardWindow = windows.Register(new BountyBoardWindow(surface, session.Bounties, session, session));
         this.InnBoardWindow = windows.Register(new InnBoardWindow(surface, map.Villages, session));
         this.CodexWindow = windows.Register(new CodexWindow(surface, session, session, session.Codex, session.Achievements));
