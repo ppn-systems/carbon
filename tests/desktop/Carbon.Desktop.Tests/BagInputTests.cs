@@ -568,12 +568,12 @@ public sealed class BagInputTests : IAsyncDisposable
         _session[OtherBackpackSlot] = new ItemSlot(_rareStackable, 1);
         _ = _hud.State.Marks.ToggleFavorite(_commonStackable);
 
-        this.Requests.Destroy(_session, BackpackSlot);
+        this.Requests.Destroy(_session, _session.Bag, BackpackSlot);
 
         this.Question.Kind.Should().Be(InventoryDialogKind.ConfirmDestroy);
         _session.Commands.Should().BeEmpty();
         this.Frame(this.DialogButtonAt(InventoryDialogButton.Confirm), leftPressed: true);
-        this.Requests.Destroy(_session, OtherBackpackSlot);
+        this.Requests.Destroy(_session, _session.Bag, OtherBackpackSlot);
 
         _session.Commands.Should().Equal($"Destroy({BackpackSlot},0)", $"Destroy({OtherBackpackSlot},0)");
         this.Question.IsOpen.Should().BeFalse();
@@ -585,7 +585,7 @@ public sealed class BagInputTests : IAsyncDisposable
         _session[BackpackSlot] = new ItemSlot(_commonStackable, 5);
         _ = _hud.State.Marks.ToggleFavorite(_commonStackable);
 
-        this.Requests.Clear(_session);
+        this.Requests.Clear(_session, _session.Bag);
 
         this.Question.Kind.Should().Be(InventoryDialogKind.ConfirmClearBag);
         _session.Commands.Should().BeEmpty();
@@ -600,7 +600,7 @@ public sealed class BagInputTests : IAsyncDisposable
     {
         _session[BackpackSlot] = new ItemSlot(_commonStackable, 5);
 
-        this.Requests.Clear(_session);
+        this.Requests.Clear(_session, _session.Bag);
 
         _session.Commands.Should().Equal("Creative(ClearBackpack)");
         this.Question.IsOpen.Should().BeFalse();
@@ -637,5 +637,5 @@ public sealed class BagInputTests : IAsyncDisposable
 
     private BagRequests Requests => new(this.Question, _hud.State.Marks, this.Feed);
 
-    private bool RequestDrop(int slot, int quantity) => this.Requests.Drop(_session, slot, quantity);
+    private bool RequestDrop(int slot, int quantity) => this.Requests.Drop(_session, _session.Bag, slot, quantity);
 }

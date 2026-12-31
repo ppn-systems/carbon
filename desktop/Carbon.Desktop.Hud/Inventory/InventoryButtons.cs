@@ -61,7 +61,7 @@ internal sealed class InventoryButtons
     }
 
     public static void DrawSkin(
-        SpriteBatch spriteBatch, NineSliceUiSkin skin, BagSigns signs, IWorldReadModel world, in InventoryPage page, Vector2? mouse, bool pointerDown)
+        SpriteBatch spriteBatch, NineSliceUiSkin skin, BagSigns signs, IWorldCombatView world, in InventoryPage page, Vector2? mouse, bool pointerDown)
     {
         ArgumentNullException.ThrowIfNull(signs);
         for (InventoryButton button = InventoryButton.Potentials; button < InventoryButton.Close; button++)

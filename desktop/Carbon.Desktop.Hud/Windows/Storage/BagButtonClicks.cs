@@ -45,7 +45,7 @@ internal sealed class BagButtonClicks(InventoryTab tab, BagDrag bag, BagRequests
         else if (this.IsOn(InventoryButton.QuickStack, in input))
         {
             bag.PutDown();
-            requests.QuickStack(session);
+            requests.QuickStack(session, session.Storage);
         }
         else
         {

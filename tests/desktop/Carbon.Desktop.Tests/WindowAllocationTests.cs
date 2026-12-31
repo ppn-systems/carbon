@@ -752,13 +752,13 @@ public sealed class WindowAllocationTests : IDisposable
         this.Allocated(() =>
         {
             _sprites.Begin(DepthSortMode.Immediate);
-            widget.DrawSkin(_sprites, _skin, _world, Width, Height, mouse);
+            widget.DrawSkin(_sprites, _skin, _world, _world, _world, Width, Height, mouse);
             _sprites.End();
             _geometry.Begin(Matrix4x4.Identity);
-            int hovered = widget.DrawGeometry(_geometry, _world, null, Width, Height, mouse, 1f, GraphicsQuality.High);
+            int hovered = widget.DrawGeometry(_geometry, _world, _world, null, Width, Height, mouse, 1f, GraphicsQuality.High);
             _geometry.End();
             _sprites.Begin(DepthSortMode.Immediate);
-            widget.DrawText(_sprites, _skin, _fonts!, _world, Width, Height, mouse);
+            widget.DrawText(_sprites, _skin, _fonts!, _world, _world, _world, _world, Width, Height, mouse);
             _sprites.End();
             widget.DrawCard(in frame, hovered);
         }).Should().Be(0L);

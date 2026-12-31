@@ -76,7 +76,7 @@ internal sealed class BagInput
             return;
         }
 
-        _ = _requests.Drop(session, _tab.CarriedSlot, 1);
+        _ = _requests.Drop(session, session.Bag, _tab.CarriedSlot, 1);
         Span<ItemSlot> after = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         session.CopyInventorySlots(after);
         if (_tab.CarriedSlot >= after.Length || after[_tab.CarriedSlot].Quantity <= 1)

@@ -96,7 +96,7 @@ internal sealed class CatalogGestures(InventoryTab tab, BagDrag bag, BagRequests
         }
         else if (input.Shift)
         {
-            requests.Clear(session);
+            requests.Clear(session, session.Bag);
         }
 
         return true;
@@ -106,7 +106,7 @@ internal sealed class CatalogGestures(InventoryTab tab, BagDrag bag, BagRequests
     {
         ushort slot = (ushort)tab.CarriedSlot;
         bag.PutDown();
-        requests.Destroy(session, slot);
+        requests.Destroy(session, session.Bag, slot);
     }
 
     private bool TrySearch(Vector2 mouse, int width, int height)

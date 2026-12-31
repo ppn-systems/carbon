@@ -52,7 +52,7 @@ internal sealed class CatalogGrid(CreativeCatalogState catalog)
         return false;
     }
 
-    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldReadModel world, in PlayerModalLayout layout, Vector2? mouse)
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldInventoryView world, in PlayerModalLayout layout, Vector2? mouse)
     {
         for (int cell = 0; cell < CreativeCatalogState.VisibleSlots; cell++)
         {
@@ -69,7 +69,7 @@ internal sealed class CatalogGrid(CreativeCatalogState catalog)
     }
 
     public void DrawIcons(
-        GeometryBatch batch, IWorldReadModel world, IVectorArtLibrary? art, in PlayerModalLayout layout, float animTime, GraphicsQuality quality)
+        GeometryBatch batch, IWorldInventoryView world, IVectorArtLibrary? art, in PlayerModalLayout layout, float animTime, GraphicsQuality quality)
     {
         for (int cell = 0; cell < CreativeCatalogState.VisibleSlots; cell++)
         {

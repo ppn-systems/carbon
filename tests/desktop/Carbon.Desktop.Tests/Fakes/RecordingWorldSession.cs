@@ -83,9 +83,9 @@ internal sealed class RecordingWorldSession : IWorldSession, IBagRequests, Carbo
 
     public void CopyInventorySlots(Span<ItemSlot> destination) => _slots.AsSpan(0, Math.Min(_slots.Length, destination.Length)).CopyTo(destination);
 
-    IBagRequests IGameplayController.Bag => this;
+    public IBagRequests Bag => this;
 
-    Carbon.Desktop.Abstractions.World.Ports.IBuildingRequests IGameplayController.Building => this;
+    public Carbon.Desktop.Abstractions.World.Ports.IBuildingRequests Building => this;
 
     public bool TryMoveInventorySlot(ushort fromSlot, ushort toSlot) => this.Record($"Move({fromSlot},{toSlot})");
 

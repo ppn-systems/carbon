@@ -55,17 +55,6 @@ desktop/Carbon.Desktop.Hud/Elements/Trackers/RiftRunElement.cs
 desktop/Carbon.Desktop.Hud/Elements/Trackers/TowerRunElement.cs
 desktop/Carbon.Desktop.Hud/Elements/Trackers/TreasureTrackerElement.cs
 desktop/Carbon.Desktop.Hud/Elements/Trackers/WayArrowsElement.cs
-desktop/Carbon.Desktop.Hud/Inventory/Bags/BagRequests.cs
-desktop/Carbon.Desktop.Hud/Inventory/Bags/BagSigns.cs
-desktop/Carbon.Desktop.Hud/Inventory/Bags/CarriedStack.cs
-desktop/Carbon.Desktop.Hud/Inventory/Bags/HeroFigure.cs
-desktop/Carbon.Desktop.Hud/Inventory/Catalog/CatalogGrid.cs
-desktop/Carbon.Desktop.Hud/Inventory/Catalog/CatalogTabs.cs
-desktop/Carbon.Desktop.Hud/Inventory/Catalog/CreativeCatalogPanel.cs
-desktop/Carbon.Desktop.Hud/Inventory/InventoryButtons.cs
-desktop/Carbon.Desktop.Hud/Inventory/InventoryCells.cs
-desktop/Carbon.Desktop.Hud/Inventory/InventoryHeroCard.cs
-desktop/Carbon.Desktop.Hud/Inventory/InventoryModalWidget.cs
 desktop/Carbon.Desktop.Hud/ItemCells/Cards/ItemCard.cs
 desktop/Carbon.Desktop.Hud/ItemCells/Cards/ItemCardPopup.cs
 desktop/Carbon.Desktop.Hud/Minimap/Exploration/WorldExplorationTracker.cs

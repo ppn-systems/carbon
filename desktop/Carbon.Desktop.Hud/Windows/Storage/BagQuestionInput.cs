@@ -66,7 +66,7 @@ internal sealed class BagQuestionInput(InventoryQuestion question, BagRequests r
                     InventoryDialogKind.Split => session.Bag.TrySplitInventorySlot(slot, dialog.Quantity),
                     InventoryDialogKind.ConfirmDrop => session.Bag.TryDropInventoryItem(slot, dialog.Quantity),
                     InventoryDialogKind.ConfirmDestroy => session.Bag.TryDestroyInventoryItem(slot, 0),
-                    InventoryDialogKind.ConfirmClearBag => requests.SendClear(session),
+                    InventoryDialogKind.ConfirmClearBag => requests.SendClear(session.Bag),
                     InventoryDialogKind.None or _ => false,
                 };
                 dialog.Close();

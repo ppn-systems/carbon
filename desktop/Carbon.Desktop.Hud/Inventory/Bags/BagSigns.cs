@@ -14,7 +14,7 @@ internal sealed class BagSigns
 {
     private readonly List<SkillDefinition> _scratch = new(8);
 
-    public BagSignState Of(IWorldReadModel world, InventoryButton button)
+    public BagSignState Of(IWorldCombatView world, InventoryButton button)
     {
         ArgumentNullException.ThrowIfNull(world);
         switch (button)

@@ -174,7 +174,7 @@ internal sealed class BagDrag(InventoryTab tab, BagRequests requests, ToastFeedW
     {
         int slot = tab.CarriedSlot;
         this.PutDown();
-        _ = requests.Drop(session, slot, -1);
+        _ = requests.Drop(session, session.Bag, slot, -1);
     }
 
     // The rest of the stack stays on the pointer; the last one and a question let it go.
@@ -183,7 +183,7 @@ internal sealed class BagDrag(InventoryTab tab, BagRequests requests, ToastFeedW
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
         session.CopyInventorySlots(slots);
         int quantity = tab.CarriedSlot < slots.Length ? slots[tab.CarriedSlot].Quantity : 0;
-        if (requests.Drop(session, tab.CarriedSlot, 1) || quantity <= 1)
+        if (requests.Drop(session, session.Bag, tab.CarriedSlot, 1) || quantity <= 1)
         {
             this.PutDown();
         }

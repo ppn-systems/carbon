@@ -96,15 +96,15 @@ public sealed class InventoryTab : HudPlayerTab, IInventoryHand
     internal override void Render(in HudWindowFrame f)
     {
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        _widget.DrawSkin(f.SpriteBatch, f.Skin, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse);
+        _widget.DrawSkin(f.SpriteBatch, f.Skin, f.World, f.World, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse);
         f.SpriteBatch.End();
 
         f.Geometry.Begin(f.ScreenProj);
-        int hoveredSlot = _widget.DrawGeometry(f.Geometry, f.World, f.Art, f.ViewportWidth, f.ViewportHeight, f.Mouse, f.AnimTime, ForgeSheen.QualityFor(_surface.Settings.Display, _surface.QualityInUse));
+        int hoveredSlot = _widget.DrawGeometry(f.Geometry, f.World, f.World, f.Art, f.ViewportWidth, f.ViewportHeight, f.Mouse, f.AnimTime, ForgeSheen.QualityFor(_surface.Settings.Display, _surface.QualityInUse));
         f.Geometry.End();
 
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
-        _widget.DrawText(f.SpriteBatch, f.Skin, f.Fonts, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse);
+        _widget.DrawText(f.SpriteBatch, f.Skin, f.Fonts, f.World, f.World, f.World, f.World, f.ViewportWidth, f.ViewportHeight, f.Mouse);
         f.SpriteBatch.End();
 
         f.Geometry.Begin(f.ScreenProj);
