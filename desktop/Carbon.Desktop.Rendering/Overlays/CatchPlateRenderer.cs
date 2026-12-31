@@ -54,7 +54,7 @@ internal sealed class CatchPlateRenderer
     /// under it when there is a catch, else nothing.
     /// </summary>
     public RectangleF Layout(
-        CatchCard? card, IWorldReadModel world, CameraRig2D cameraRig, BitmapFont font, OverlayScale scale, bool reduceMotion)
+        CatchCard? card, IWorldInventoryView inventory, CameraRig2D cameraRig, BitmapFont font, OverlayScale scale, bool reduceMotion)
     {
         if (card is not { } shown)
         {
@@ -66,7 +66,7 @@ internal sealed class CatchPlateRenderer
 
         if ((shown.ItemId, shown.IsPerfect, shown.Grams, shown.Size, shown.IsRecord) != _said)
         {
-            this.Name(in shown, world);
+            this.Name(in shown, inventory);
         }
 
         Vector2 name = Size(font, _name, NameScale);
@@ -159,12 +159,12 @@ internal sealed class CatchPlateRenderer
     }
 
     // Looked up once for a catch, not once a frame.
-    private void Name(in CatchCard card, IWorldReadModel world)
+    private void Name(in CatchCard card, IWorldInventoryView inventory)
     {
         _said = (card.ItemId, card.IsPerfect, card.Grams, card.Size, card.IsRecord);
-        _name = world.Items.GetDisplayName(card.ItemId);
+        _name = inventory.Items.GetDisplayName(card.ItemId);
         _weight = card.Grams > 0U ? FishWords.Weight(card.Grams) : string.Empty;
-        ItemRarity rarity = ItemRarities.Of(world.Items.Rules, card.ItemId);
+        ItemRarity rarity = ItemRarities.Of(inventory.Items.Rules, card.ItemId);
         string kind = card.Size == FishSize.None ? ItemRarities.NameOf(rarity) : FishWords.Size(card.Size);
         _gold = (card.IsPerfect, card.IsRecord) switch
         {

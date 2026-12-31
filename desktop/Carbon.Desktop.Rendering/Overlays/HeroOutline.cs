@@ -74,7 +74,7 @@ internal static class HeroOutline
         }
 
         float height = Height(art, rig, WornLoadout.Of(world, 0, 0, 0).HeadId);
-        if (MountRiding.ArtUnder(art, world, HeldItemId(world), WorldActorRenderer.ResolveLocalStatusVisuals(world).VisualEffects, world.LocalPlayerInterpolatedPosition) is { } mount)
+        if (MountRiding.ArtUnder(art, world, world, HeldItemId(world), WorldActorRenderer.ResolveLocalStatusVisuals(world).VisualEffects, world.LocalPlayerInterpolatedPosition) is { } mount)
         {
             height += RiderSeat.Lift(mount);
         }

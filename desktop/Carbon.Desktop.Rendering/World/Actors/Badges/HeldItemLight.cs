@@ -16,9 +16,9 @@ namespace Carbon.Desktop.Rendering.World.Actors.Badges;
 internal static class HeldItemLight
 {
     /// <summary>Adds the light of what <paramref name="remote"/> holds, if it gives one.</summary>
-    public static void Add(List<PointLight> lights, IWorldReadModel world, in RemoteEntityView remote, ImpactFeelOptions feel, float animTime)
+    public static void Add(List<PointLight> lights, IWorldInventoryView inventory, in RemoteEntityView remote, ImpactFeelOptions feel, float animTime)
     {
-        if (PlayerLightResolver.TryGetItemLightSpec(world, remote.EquippedWeaponId, out float radius, out ColorRgba color, out float intensity, out bool flickers))
+        if (PlayerLightResolver.TryGetItemLightSpec(inventory, remote.EquippedWeaponId, out float radius, out ColorRgba color, out float intensity, out bool flickers))
         {
             float flicker = flickers && !feel.ReduceFlashes
                 ? 0.94f + (0.06f * MathF.Sin((animTime * 11.5f) + (remote.NetworkId % 17))) + (0.03f * MathF.Cos((animTime * 17.3f) + (remote.NetworkId % 13)))

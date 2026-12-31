@@ -76,7 +76,7 @@ internal sealed class GroundPass(LootDropTracker loot, LoadedArt art)
                 this.DrawLocal(batch, world, in footing, in sun, mounts, feel, animTime);
                 if (entities[i] == world.LocalPlayer)
                 {
-                    journeys.DrawOwn(batch, world, footing.Foot, animTime, feel.ReduceMotion, feel.ReduceFlashes);
+                    journeys.DrawOwn(batch, world, world.Travel, footing.Foot, animTime, feel.ReduceMotion, feel.ReduceFlashes);
                 }
             }
         }

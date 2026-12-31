@@ -345,7 +345,7 @@ internal sealed class RemoteActorPresenter(IVectorArtLibrary? art, FigureAnimato
             BlowAway = own ? remote.Position - world.LocalPlayerInterpolatedPosition : default,
             BlowShare = share,
             Shoves = remote.Kind == EntityKind.Monster && !remote.Attack.IsActive,
-            Seen = Sighting.Of(world, in remote),
+            Seen = Sighting.Of(world, world, in remote),
             Posture = remote.Posture,
             HurtAmplitude = remote.Attack.IsActive ? hurtAmplitude * MonsterHurtPose.MidSwingAmplitude : hurtAmplitude,
         });

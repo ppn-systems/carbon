@@ -319,7 +319,7 @@ public sealed class FireLightTests
         List<PointLight> lights = [];
 
         IReadOnlyList<VertexColor> ground = capture.Draw(
-            b => atmosphere.Ground.Draw(b, session, world, lights, atmosphere.Frame(rich: true), new ViewBounds(0f, 0f, 320f, 200f)));
+            b => atmosphere.Ground.Draw(b, session, world, lights, atmosphere.Frame(rich: true), new ViewBounds(0f, 0f, 320f, 200f), new GroundUnder(session.Tower)));
         IReadOnlyList<VertexColor> overlay = capture.Draw(b => atmosphere.Overhead.Draw(b, atmosphere.Frame(rich: true), new ViewBounds(0f, 0f, 320f, 200f)));
 
         ground.Should().Contain(v => IsFlame(v), "the ground of the sky draws the flames");
@@ -446,7 +446,7 @@ public sealed class FireLightTests
         List<PointLight> lights = [];
         SkyFrame frame = sky.Frame(rich: true);
 
-        _ = capture.Draw(b => sky.Ground.Draw(b, world, world.ChunkWorld, lights, in frame, new ViewBounds(0f, 0f, 640f, 360f)));
+        _ = capture.Draw(b => sky.Ground.Draw(b, world, world.ChunkWorld, lights, in frame, new ViewBounds(0f, 0f, 640f, 360f), new GroundUnder(world.Tower)));
 
         sky.Ground.LanternGlass.Shining.Length.Should().Be(0);
     }

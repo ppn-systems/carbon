@@ -154,7 +154,7 @@ public sealed class HudFramePainter
 
         if (_flight.Remaining > 0f)
         {
-            FlightRequest flight = new(resources.Device, _surface.Art, world, spriteBatch, resources.UiSkin, hudFont, screenProj, (windowWidth, windowHeight), (viewportWidth, viewportHeight))
+            FlightRequest flight = new(resources.Device, _surface.Art, world, world, world, spriteBatch, resources.UiSkin, hudFont, screenProj, (windowWidth, windowHeight), (viewportWidth, viewportHeight))
             {
                 Time = _stepper.AnimTime,
                 Hour = world.Sky.TimeHour ?? behind.TimeOfDayHour,

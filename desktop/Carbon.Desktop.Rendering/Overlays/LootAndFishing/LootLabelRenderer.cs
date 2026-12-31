@@ -25,7 +25,7 @@ internal static class LootLabelRenderer
 {
     private const byte LockedAlpha = 160;
 
-    public static void DrawGeometry(GeometryBatch batch, LootLabelLayout names, GameFontSet fonts, IWorldReadModel world)
+    public static void DrawGeometry(GeometryBatch batch, LootLabelLayout names, GameFontSet fonts, IWorldInventoryView inventory)
     {
         Span<char> buffer = stackalloc char[128];
         foreach (ref readonly LootLine line in names.Lines)
@@ -35,13 +35,13 @@ internal static class LootLabelRenderer
                 continue;
             }
 
-            ReadOnlySpan<char> label = TextOf(in line, names, world, fonts, buffer, out BitmapFont labelFont, out _);
+            ReadOnlySpan<char> label = TextOf(in line, names, inventory, fonts, buffer, out BitmapFont labelFont, out _);
             RectangleF quad = QuadOf(new Vector2(line.CentreX, line.Bottom), label, labelFont, names.Scale);
             NameplateStyle.DrawSoftQuad(batch, in quad, 1f, names.Scale);
         }
     }
 
-    public static void DrawText(SpriteBatch spriteBatch, LootLabelLayout names, GameFontSet fonts, IWorldReadModel world)
+    public static void DrawText(SpriteBatch spriteBatch, LootLabelLayout names, GameFontSet fonts, IWorldInventoryView inventory)
     {
         Span<char> buffer = stackalloc char[128];
         foreach (ref readonly LootLine line in names.Lines)
@@ -51,7 +51,7 @@ internal static class LootLabelRenderer
                 continue;
             }
 
-            ReadOnlySpan<char> label = TextOf(in line, names, world, fonts, buffer, out BitmapFont labelFont, out ColorRgba color);
+            ReadOnlySpan<char> label = TextOf(in line, names, inventory, fonts, buffer, out BitmapFont labelFont, out ColorRgba color);
             TextMeasureOutcome size = labelFont.MeasureString(label, TextLayoutOptions.Default, 1f);
             Vector2 pos = names.Scale.Units(line.CentreX - (size.Width * names.Scale.Pixels * 0.5f), line.Bottom - names.Scale.Span(size.Height));
             spriteBatch.DrawOutlinedString(labelFont, label, pos, color, UiPalette.TextOutline, 1f);
@@ -75,7 +75,7 @@ internal static class LootLabelRenderer
     private static ReadOnlySpan<char> TextOf(
         in LootLine line,
         LootLabelLayout names,
-        IWorldReadModel world,
+        IWorldInventoryView inventory,
         GameFontSet fonts,
         Span<char> buffer,
         out BitmapFont labelFont,
@@ -90,7 +90,7 @@ internal static class LootLabelRenderer
 
         ref readonly RemoteEntityView r = ref names.DropOf(in line);
         labelFont = LootLabelText.FontOf(in r, fonts);
-        color = ColorOf(LootDropRenderer.RarityOf(world.Items.Rules, in r));
+        color = ColorOf(LootDropRenderer.RarityOf(inventory.Items.Rules, in r));
         if (r.IsLootLocked)
         {
             color = color.WithAlpha(LockedAlpha);

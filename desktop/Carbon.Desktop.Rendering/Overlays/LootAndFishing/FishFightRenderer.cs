@@ -87,7 +87,7 @@ internal sealed class FishFightRenderer
 
     /// <summary>Places this frame's instrument.</summary>
     public void Layout(
-        IWorldReadModel world,
+        IWorldTerrainView terrain,
         CameraRig2D cameraRig,
         BitmapFont font,
         OverlayScale scale,
@@ -95,14 +95,14 @@ internal sealed class FishFightRenderer
         int height,
         FightMoment moment = default)
     {
-        FishFightView fight = world.Fishing.Fight;
+        FishFightView fight = terrain.Fishing.Fight;
         _time = moment.Plain ? 0f : moment.Time;
         _feel = moment.Feel;
         _plain = moment.Plain;
         _running = fight.IsRunning;
         if (!_running)
         {
-            this.Leave(world, moment.Dt);
+            this.Leave(terrain, moment.Dt);
             return;
         }
 
@@ -123,9 +123,9 @@ internal sealed class FishFightRenderer
         float wide = FightInstrument.Width * _cell;
         float high = (_water + around) * _cell;
 
-        Vector2 hero = cameraRig.Camera.WorldToScreen(world.LocalPlayerInterpolatedPosition);
-        float tileSize = world.ChunkWorld.TileSize;
-        float water = cameraRig.Camera.WorldToScreen(new Vector2((world.Fishing.View.TileX + 0.5f) * tileSize, 0f)).X;
+        Vector2 hero = cameraRig.Camera.WorldToScreen(terrain.LocalPlayerInterpolatedPosition);
+        float tileSize = terrain.ChunkWorld.TileSize;
+        float water = cameraRig.Camera.WorldToScreen(new Vector2((terrain.Fishing.View.TileX + 0.5f) * tileSize, 0f)).X;
         float aside = scale.Round(Aside);
         _away = water >= hero.X ? -1 : 1;
         float x = _away < 0 ? hero.X - aside - wide : hero.X + aside;
@@ -202,7 +202,7 @@ internal sealed class FishFightRenderer
     }
 
     // The end of a contest, played out from what the server said of it: landed, lost, or simply broken off.
-    private void Leave(IWorldReadModel world, float dt)
+    private void Leave(IWorldTerrainView terrain, float dt)
     {
         _hinted = false;
         if (_alpha <= 0f || _fight.Setup is null)
@@ -212,7 +212,7 @@ internal sealed class FishFightRenderer
             return;
         }
 
-        FishingPhase phase = world.Fishing.View.Phase;
+        FishingPhase phase = terrain.Fishing.View.Phase;
         _won = phase == FishingPhase.Caught;
         _lost = phase == FishingPhase.Lost;
         _ended += dt;

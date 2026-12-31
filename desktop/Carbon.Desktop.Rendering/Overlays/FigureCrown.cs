@@ -34,7 +34,7 @@ internal static class FigureCrown
     /// Gets the height the figure is drawn with: its rig's, at its rank and pet scale, and the hat of a festival on it.
     /// </summary>
     public static float Height(in RemoteEntityView remote, IVectorArtLibrary? art, IWorldReadModel world) =>
-        FestivalHat.Top(RigHeight(in remote, art, world), FestivalHat.WornBy(world, in remote));
+        FestivalHat.Top(RigHeight(in remote, art, world), FestivalHat.WornBy(world.Season, in remote));
 
     private static float RigHeight(in RemoteEntityView remote, IVectorArtLibrary? art, IWorldReadModel world)
     {
@@ -71,7 +71,7 @@ internal static class FigureCrown
     {
         // A dead player lies on the ground, not in the saddle.
         float lift = remote.Kind == EntityKind.Player && (remote.MaxHealth <= 0f || remote.CurrentHealth > 0f) &&
-            MountRiding.ArtUnder(art, world, remote.EquippedWeaponId, remote.VisualEffects, remote.Position) is { } mount
+            MountRiding.ArtUnder(art, world, world, remote.EquippedWeaponId, remote.VisualEffects, remote.Position) is { } mount
                 ? RiderSeat.Lift(mount)
                 : 0f;
         Vector2 sailing = BoatAboard.Is(world, in remote) && BoatAboard.ArtOf(art, remote.EquippedWeaponId) is { } boat

@@ -67,7 +67,7 @@ public sealed class WorldSkyClockTests : IDisposable
             atmosphere.Advance(new ServerSky(23f), 1f / 60f, 1f);
             batch.Begin();
             atmosphere.Ground.Draw(
-                batch, world, chunks, [], atmosphere.Frame(rich: true), new ViewBounds(forest.X - 600f, forest.Y - 340f, forest.X + 600f, forest.Y + 340f));
+                batch, world, chunks, [], atmosphere.Frame(rich: true), new ViewBounds(forest.X - 600f, forest.Y - 340f, forest.X + 600f, forest.Y + 340f), new GroundUnder(world.Tower));
             batch.End();
             lit.Clear();
             atmosphere.Wilds.CollectLights(lit, atmosphere.Frame(rich: true));

@@ -95,7 +95,7 @@ internal readonly record struct ActorFooting(
             : WadingRenderer.Resolve(world.ChunkWorld, position, height, radius);
         CompiledRideArt? mount = flying || fallen
             ? null
-            : MountRiding.ArtUnder(art, world, held, WorldActorRenderer.ResolveLocalStatusVisuals(world).VisualEffects, position);
+            : MountRiding.ArtUnder(art, world, world, held, WorldActorRenderer.ResolveLocalStatusVisuals(world).VisualEffects, position);
 
         wade = InSpring(world, new Vector2(position.X, position.Y + radius), height, radius, flying || aboard || mount is not null) ?? wade;
 
@@ -128,7 +128,7 @@ internal readonly record struct ActorFooting(
         bool aboard = BoatAboard.Is(world, in remote);
         WadingRenderer.Wade wade = aboard ? default : WadingRenderer.Resolve(world.ChunkWorld, remote.Position, height, radius);
         CompiledRideArt? mount = alivePlayer
-            ? MountRiding.ArtUnder(art, world, remote.EquippedWeaponId, remote.VisualEffects, remote.Position)
+            ? MountRiding.ArtUnder(art, world, world, remote.EquippedWeaponId, remote.VisualEffects, remote.Position)
             : null;
         Vector2 foot = new(remote.Position.X, remote.Position.Y + radius);
         wade = InSpring(world, foot, height, radius, aboard || mount is not null) ?? wade;

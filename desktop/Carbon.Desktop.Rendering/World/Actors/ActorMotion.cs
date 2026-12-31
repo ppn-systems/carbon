@@ -31,14 +31,14 @@ internal static class ActorMotion
     internal static RigPoseLayers WithHit(in RigPoseLayers layers, float hitFlashRemaining, bool down) =>
         layers with { HitRemaining = down ? 0f : hitFlashRemaining };
 
-    internal static ItemArchetype? HeldDefinition(IWorldReadModel world, uint itemId) =>
-        itemId != 0U && world.Items.Rules.Items.TryGet(itemId, out ItemArchetype? def) ? def : null;
+    internal static ItemArchetype? HeldDefinition(IWorldInventoryView inventory, uint itemId) =>
+        itemId != 0U && inventory.Items.Rules.Items.TryGet(itemId, out ItemArchetype? def) ? def : null;
 
     /// <summary>Gets the best build tool the player's bag holds, 0 for none (<see cref="ItemRules.GetBestBuildTool"/>).</summary>
-    public static uint BagBuildTool(IWorldReadModel world)
+    public static uint BagBuildTool(IWorldInventoryView inventory)
     {
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
-        return world.Items.Rules.GetBestBuildTool(slots);
+        inventory.CopyInventorySlots(slots);
+        return inventory.Items.Rules.GetBestBuildTool(slots);
     }
 }

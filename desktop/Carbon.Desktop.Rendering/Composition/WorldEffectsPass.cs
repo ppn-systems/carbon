@@ -72,7 +72,7 @@ internal sealed class WorldEffectsPass(CombatFeedbackTracker feedback, TownSky t
         if (EffectLights.Allowed(frame.Plain, frame.Feel.ReduceFlashes))
         {
             CastLights.Collect(lights, frame.World, frame.World);
-            FireworkLights.Collect(lights, frame.World);
+            FireworkLights.Collect(lights, frame.World.Season);
         }
     }
 

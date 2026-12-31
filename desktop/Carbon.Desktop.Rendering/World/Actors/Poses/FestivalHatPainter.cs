@@ -31,7 +31,7 @@ internal sealed class FestivalHatPainter(IArtInUse art)
     /// </summary>
     public void DrawCostume(GeometryBatch batch, IWorldReadModel world, in RemoteEntityView remote, Vector2? seat)
     {
-        SeasonKind season = FestivalHat.WornBy(world, in remote);
+        SeasonKind season = FestivalHat.WornBy(world.Season, in remote);
         IVectorArtLibrary? library = art.Library;
         if (season == SeasonKind.None || seat is not { } brim ||
             ArrivalBeats.IsArriving(remote.Rank, remote.ArrivalSeconds) ||

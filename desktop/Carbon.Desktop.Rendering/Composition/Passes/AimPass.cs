@@ -30,7 +30,7 @@ internal sealed class AimPass(LoadedArt art)
     {
         _ghost.BeginFrame();
         _sites.BeginFrame(frame.World);
-        if (aim.HasTile && !_ghost.TryDraw(batch, frame.World, art.Library, frame.TileSize, aim.TileX, aim.TileY, palette))
+        if (aim.HasTile && !_ghost.TryDraw(batch, frame.World, frame.World, frame.Chunks, art.Library, (aim.TileX, aim.TileY), palette))
         {
             Highlight(batch, frame.World, frame.Chunks, aim.TileX, aim.TileY);
         }

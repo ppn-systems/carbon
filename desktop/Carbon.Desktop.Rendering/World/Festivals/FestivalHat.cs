@@ -3,7 +3,7 @@
 using System;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Abstractions.World.Views;
 
 namespace Carbon.Desktop.Rendering.World.Festivals;
@@ -18,12 +18,12 @@ internal static class FestivalHat
     private const float PlainHeight = 34f;
 
     /// <summary>Gets the season whose hat <paramref name="remote"/> wears; none for anyone else.</summary>
-    public static SeasonKind WornBy(IWorldReadModel world, in RemoteEntityView remote)
+    public static SeasonKind WornBy(ISeasonSession season, in RemoteEntityView remote)
     {
-        SeasonKind season = world.Season.View.Season;
-        return season != SeasonKind.None && remote.Kind == EntityKind.Monster &&
-            remote.ArchetypeId == world.Season.Festivals.Get(season)?.CostumeMonster
-                ? season
+        SeasonKind worn = season.View.Season;
+        return worn != SeasonKind.None && remote.Kind == EntityKind.Monster &&
+            remote.ArchetypeId == season.Festivals.Get(worn)?.CostumeMonster
+                ? worn
                 : SeasonKind.None;
     }
 

@@ -345,7 +345,7 @@ public sealed class WorldSceneRenderer : IDisposable
         _marks.Advance(in frame, _art.Library);
         TerrainMeshPass.Draw(in frame, _terrainRenderer);
 
-        PlacementPreview preview = PlacementPreview.Resolve(world, aim.Position, aim.Palette, frame.Hero, frame.TileSize);
+        PlacementPreview preview = PlacementPreview.Resolve(world, world, aim.Position, aim.Palette, frame.Hero, frame.TileSize);
         _props.Collect(in frame, in preview, WildPixels.Of(_geometryBatch));
         _figures.Collect(in frame);
         _order.Gather(_props, _figures);
