@@ -1,7 +1,7 @@
 # ADR-217: The areas of the engine stop naming each other
 
 - **Date**: 2026-12-30
-- **Status**: Proposed
+- **Status**: Accepted (the owner accepted it on 2026-12-31)
 - **Builds on**: [ADR-215](ADR-215-shared-types-below-the-features.md), [ADR-216](ADR-216-the-same-levels-in-the-client.md)
 - **Scope**: `engine/`, `tests/architecture`
 
@@ -39,5 +39,5 @@ An area is a namespace directly under the project's root namespace, as in ADR-21
 
 ## Consequences
 
-- A new dependency between two areas of the engine that already depends the other way does not build green.
+- A new dependency between two areas of the engine that already depends the other way does not pass the architecture suite.
 - The lists are the work that is left. `Carbon.Maps` gets a change of its own.
