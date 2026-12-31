@@ -8,7 +8,6 @@ using Carbon.Contracts.Social.Notices;
 using Carbon.Desktop.Abstractions.Audio;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud.Composition;
@@ -21,11 +20,11 @@ namespace Carbon.Desktop.Gameplay.PlayerTrade;
 /// The trade requests, one's own and the others': their cards, the chat lines that lose their buttons, the sounds, and what
 /// is said when a trade or a request ends.
 /// </summary>
-/// <param name="session">World session.</param>
+/// <param name="trade">Trade between players.</param>
 /// <param name="hud">HUD that draws the cards.</param>
 /// <param name="clock">Client clock.</param>
 /// <param name="voice">Plays a moment of the trade.</param>
-internal sealed class TradeRequests(IWorldSession session, HudOverlayRenderer hud, TimeProvider clock, Action<PlayerTradeSfxCue> voice)
+internal sealed class TradeRequests(IPlayerTradeSession trade, HudOverlayRenderer hud, TimeProvider clock, Action<PlayerTradeSfxCue> voice)
 {
     private IReadOnlyList<PlayerTradeInviteView> _invites = [];
     private PlayerTradeView? _ownRequest;
@@ -74,7 +73,6 @@ internal sealed class TradeRequests(IWorldSession session, HudOverlayRenderer hu
     /// <param name="active">The trade or request the server holds.</param>
     public void Sync(PlayerTradeView? active)
     {
-        IPlayerTradeSession trade = session.PlayerTrade;
         DateTimeOffset now = clock.GetUtcNow();
         this.CloseSettledOffers(trade.Invites);
         hud.State.TradeInvites = trade.Invites;
@@ -105,7 +103,6 @@ internal sealed class TradeRequests(IWorldSession session, HudOverlayRenderer hu
             return false;
         }
 
-        IPlayerTradeSession trade = session.PlayerTrade;
         if (invitation.IsOwn)
         {
             // One's own card only takes back the request it was made from. It never answers for the partner: a request

@@ -20,7 +20,7 @@ internal sealed class PlayerTradeDriver
     {
         _session = session;
         _hud = hud;
-        this.Requests = new TradeRequests(session, hud, clock, cue => this.SfxCue?.Invoke(cue));
+        this.Requests = new TradeRequests(session.PlayerTrade, hud, clock, cue => this.SfxCue?.Invoke(cue));
         hud.PlayerTradeWindow.SfxCue += cue => this.SfxCue?.Invoke(cue);
     }
 
