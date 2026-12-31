@@ -3,7 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Adventures.Fishing;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Boats;

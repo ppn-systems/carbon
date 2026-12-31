@@ -3,7 +3,7 @@
 using System;
 using System.Globalization;
 using Carbon.Contracts.Common.Seasons;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Economy.Seasons;

@@ -3,7 +3,7 @@
 using System;
 using Carbon.Contracts.Maps.Building.S2C;
 using Carbon.Contracts.Maps.Harvesting.S2C;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Networking.Core;
 using Carbon.Desktop.Networking.Player;
 using Carbon.Desktop.Networking.Player.Inventory;

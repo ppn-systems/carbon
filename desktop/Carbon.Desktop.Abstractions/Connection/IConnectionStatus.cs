@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Desktop.Abstractions.Session;
+
+namespace Carbon.Desktop.Abstractions.Connection;
 
 /// <summary>
 /// Shared read-only transport and connection status contract inherited by both

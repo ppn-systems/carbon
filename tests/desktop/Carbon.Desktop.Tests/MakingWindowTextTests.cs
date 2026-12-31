@@ -2,7 +2,7 @@
 
 using System;
 using System.Linq;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Codex.Compendium;

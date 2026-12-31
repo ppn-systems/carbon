@@ -3,9 +3,9 @@
 using System;
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.Auction;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Servers;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Mail;
 using Carbon.Desktop.Abstractions.Session;

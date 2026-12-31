@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Status.Targeting;
 using Carbon.Desktop.Ui.Fonts;

@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Configuration.Catalog;
 using Carbon.Configuration.Modding.Assets;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Networking.Configuration;
 

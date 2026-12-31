@@ -18,6 +18,7 @@ using Carbon.Contracts.Identity.Characters;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Configuration;
 using Carbon.Desktop.Abstractions.Configuration.Launch;
+using Carbon.Desktop.Abstractions.Connection;
 using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Combat;

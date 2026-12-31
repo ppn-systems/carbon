@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Adventures.WorldBosses;
 using Carbon.Contracts.Items.Inventory;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Configuration.Synced;

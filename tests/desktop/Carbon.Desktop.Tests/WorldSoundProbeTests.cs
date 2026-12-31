@@ -3,8 +3,8 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.Catalogs;
+using Carbon.Desktop.Abstractions.Connection;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Audio.Environment;
 using Carbon.Desktop.Gameplay.Audio;

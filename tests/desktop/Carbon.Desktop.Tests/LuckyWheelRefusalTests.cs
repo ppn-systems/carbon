@@ -5,7 +5,7 @@ using System.Numerics;
 using System.Threading.Tasks;
 using Carbon.Contracts.Adventures.LuckyWheel;
 using Carbon.Contracts.Common;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Common.Frames;

@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.ItemCells.Cards;
 using Carbon.Desktop.Ui.Controls.Text;

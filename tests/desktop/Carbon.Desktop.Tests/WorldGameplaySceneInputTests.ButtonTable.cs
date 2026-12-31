@@ -128,8 +128,8 @@ public sealed partial class WorldGameplaySceneInputTests
     {
         this.Bind(holds, button);
         _scene.Settings.Display.ShowMinimap = true;
-        _session.Items.Returns(new Abstractions.Configuration.Synced.SyncedItemCatalog());
-        _session.Foods.Returns(new Abstractions.Configuration.Synced.SyncedFoodCatalog());
+        _session.Items.Returns(new Abstractions.Catalogs.SyncedItemCatalog());
+        _session.Foods.Returns(new Abstractions.Catalogs.SyncedFoodCatalog());
         _session.Skills.Returns(new Abstractions.Configuration.Synced.SyncedSkillCatalog());
         _session.LocalStatusEffects.Returns(new List<LocalStatusEffect>());
         _fake.EquippedSkills[0] = SkillCatalog.WhirlwindId;

@@ -5,7 +5,7 @@ using System.Numerics;
 using Carbon.Contracts.Entities.Vitals.S2C;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Contracts.Items.Forge.S2C;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;

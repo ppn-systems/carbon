@@ -3,7 +3,7 @@
 using System;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Data.Registry;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Rendering.World.Actors.Badges;

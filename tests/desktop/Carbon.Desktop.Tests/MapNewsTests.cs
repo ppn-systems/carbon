@@ -6,7 +6,7 @@ using System.Linq;
 using System.Numerics;
 using Carbon.Contracts.Items.Inventory;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.Events;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;

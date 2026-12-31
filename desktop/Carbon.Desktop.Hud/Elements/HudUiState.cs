@@ -4,7 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Configuration.Modding.Assets;
 using Carbon.Desktop.Abstractions.Configuration.Profiles;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.Connection;
 using Carbon.Desktop.Abstractions.Singleplayer.Lan;
 using Carbon.Desktop.Abstractions.World.Construction;
 using Carbon.Desktop.Abstractions.World.Economy;

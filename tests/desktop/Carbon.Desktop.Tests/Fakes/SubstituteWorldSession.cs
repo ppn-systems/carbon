@@ -135,9 +135,9 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
 
     global::System.Threading.Tasks.Task global::Carbon.Desktop.Abstractions.Identity.IAuthenticationGateway.InitializeAsync(global::System.Threading.CancellationToken ct) => this.Inner.InitializeAsync(ct);
 
-    global::System.Boolean global::Carbon.Desktop.Abstractions.Session.IConnectionStatus.IsConnected => this.Inner.IsConnected;
+    global::System.Boolean global::Carbon.Desktop.Abstractions.Connection.IConnectionStatus.IsConnected => this.Inner.IsConnected;
 
-    global::Carbon.Desktop.Abstractions.Session.SessionLinkState global::Carbon.Desktop.Abstractions.Session.IConnectionStatus.LinkState => this.Inner.LinkState;
+    global::Carbon.Desktop.Abstractions.Connection.SessionLinkState global::Carbon.Desktop.Abstractions.Connection.IConnectionStatus.LinkState => this.Inner.LinkState;
 
     global::Carbon.Desktop.Abstractions.Session.PingReading global::Carbon.Desktop.Abstractions.Session.ILinkPing.Ping => this.Inner.Ping;
 
@@ -156,9 +156,9 @@ internal sealed class SubstituteWorldSession : IWorldSession, global::Carbon.Des
     global::Carbon.Contracts.Identity.Characters.CharacterLook global::Carbon.Desktop.Abstractions.Identity.ICharacterProfile.LocalPlayerLook => this.Inner.LocalPlayerLook;
     global::Carbon.Desktop.Abstractions.Configuration.Synced.SyncedRaceCatalog global::Carbon.Desktop.Abstractions.Identity.ICharacterProfile.Races => this.Inner.Races;
 
-    global::Carbon.Desktop.Abstractions.Configuration.Synced.SyncedItemCatalog global::Carbon.Desktop.Abstractions.World.Ports.IWorldInventoryView.Items => this.Inner.Items;
+    global::Carbon.Desktop.Abstractions.Catalogs.SyncedItemCatalog global::Carbon.Desktop.Abstractions.World.Ports.IWorldInventoryView.Items => this.Inner.Items;
 
-    global::Carbon.Desktop.Abstractions.Configuration.Synced.SyncedFoodCatalog global::Carbon.Desktop.Abstractions.World.Ports.IWorldInventoryView.Foods => this.Inner.Foods;
+    global::Carbon.Desktop.Abstractions.Catalogs.SyncedFoodCatalog global::Carbon.Desktop.Abstractions.World.Ports.IWorldInventoryView.Foods => this.Inner.Foods;
 
     global::Carbon.Desktop.Abstractions.Configuration.Synced.SyncedProgressionConfig global::Carbon.Desktop.Abstractions.World.Ports.IWorldCombatView.Progression => this.Inner.Progression;
 

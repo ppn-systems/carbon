@@ -13,7 +13,7 @@ using Carbon.Items.Catalog;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 
-namespace Carbon.Desktop.Abstractions.Configuration.Synced;
+namespace Carbon.Desktop.Abstractions.Catalogs;
 
 /// <summary>
 /// One session's view of the server's <c>items.json</c>, <c>recipes.json</c> and <c>enhancement.json</c> (ADR-014, ADR-024): item names, stats, stack sizes,

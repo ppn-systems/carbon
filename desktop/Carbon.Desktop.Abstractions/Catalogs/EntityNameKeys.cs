@@ -7,10 +7,9 @@ using System.Text.Json;
 using System.Threading;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Items.Definitions;
 
-namespace Carbon.Desktop.Abstractions.Localization;
+namespace Carbon.Desktop.Abstractions.Catalogs;
 
 /// <summary>
 /// Maps a replicated entity's stable ids to its name key (ADR-023 D4). The server sends English names only as a

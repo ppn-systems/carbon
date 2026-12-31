@@ -7,6 +7,7 @@ using System.Text.Json.Nodes;
 using Carbon.Configuration;
 using Carbon.Configuration.Catalog;
 using Carbon.Contracts.Entities.Growth;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Hud.Character;
 using Carbon.Desktop.Hud.Character.Attributes;

@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.Configuration.Modding.Assets;
+using Carbon.Desktop.Abstractions.Connection;
 using Carbon.Desktop.Abstractions.Identity;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Abstractions.World.Activities.Runs;
 

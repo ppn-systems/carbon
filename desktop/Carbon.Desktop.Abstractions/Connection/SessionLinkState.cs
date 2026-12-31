@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Desktop.Abstractions.Session;
+
+namespace Carbon.Desktop.Abstractions.Connection;
 
 /// <summary>The player-facing state of the link to the game server.</summary>
 public enum SessionLinkState : byte

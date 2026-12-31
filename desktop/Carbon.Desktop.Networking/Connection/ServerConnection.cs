@@ -3,8 +3,8 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Desktop.Abstractions.Connection;
 using Carbon.Desktop.Abstractions.Hud;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Networking.Connection.Auth;
 using Carbon.Desktop.Networking.Connection.Transport;
 using Carbon.Desktop.Networking.Core;

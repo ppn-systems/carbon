@@ -12,7 +12,7 @@ using Carbon.Items.Definitions;
 using Carbon.Survival.Config;
 using Carbon.Survival.Food;
 
-namespace Carbon.Desktop.Abstractions.Configuration.Synced;
+namespace Carbon.Desktop.Abstractions.Catalogs;
 
 /// <summary>
 /// The client's view of the server's <c>food.json</c> (ADR-014, ADR-016), used for HUD tooltips (nutrition and spoil
