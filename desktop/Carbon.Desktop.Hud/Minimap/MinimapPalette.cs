@@ -19,7 +19,7 @@ internal static class MinimapPalette
     {
         if (art is not null && art.TryGetBiome((byte)biome, out CompiledBiomeArt? biomeArt))
         {
-            return biomeArt.MinimapColor;
+            return biomeArt.Ground.MinimapColor;
         }
 
         return biome switch

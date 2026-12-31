@@ -148,7 +148,7 @@ internal static class TerrainSurface
     /// <param name="nearWater">Whether a water tile touches this tile.</param>
     public static void BakeDecals(ChunkMeshBuilder b, CompiledBiomeArt art, int wtx, int wty, float x, float y, float s, bool nearWater)
     {
-        BiomeDecalLayer[] layers = art.DecalLayers;
+        BiomeDecalLayer[] layers = art.Ground.DecalLayers;
         float unit = s / 32f;
 
         // Several layers cluster by one field, so each field is evaluated once a tile; -1 until it has been.

@@ -81,8 +81,8 @@ public class ShapeDrawingBenchmarks : IDisposable
             _trees[i] = tree with { GrowthStage = TreeGrowthStage.Mature };
         }
 
-        _details = _art.TryGetBiome((byte)BiomeKind.LushPlains, out CompiledBiomeArt? biome) && biome.DetailVariants.Length > 0
-            ? biome.DetailVariants
+        _details = _art.TryGetBiome((byte)BiomeKind.LushPlains, out CompiledBiomeArt? biome) && biome.Details.Variants.Length > 0
+            ? biome.Details.Variants
             : throw new InvalidOperationException("The plains have no details.");
     }
 

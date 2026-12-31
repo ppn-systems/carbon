@@ -354,9 +354,9 @@ internal sealed class ChunkGeometryBaker : CliffBaker.ISurroundings
     private static void BakeTileMicroDetails(
         ChunkMeshBuilder builder, CompiledBiomeArt biomeArt, int wtx, int wty, float x, float y, float tileSize)
     {
-        if (GroundMarks.TryGet(wtx, wty, biomeArt.DetailVariants.Length, biomeArt.DetailChancePercent, out GroundMark mark))
+        if (GroundMarks.TryGet(wtx, wty, biomeArt.Details.Variants.Length, biomeArt.Details.ChancePercent, out GroundMark mark))
         {
-            CompiledVectorShape[] shapes = biomeArt.DetailVariants[mark.Variant];
+            CompiledVectorShape[] shapes = biomeArt.Details.Variants[mark.Variant];
             Vector2 drift = GroundMarks.Drift(shapes, in mark) * (tileSize / 32f);
             VectorMeshBaker.StampTileShapes(builder, shapes, x + drift.X, y + drift.Y, tileSize, mark.Mirrored);
         }

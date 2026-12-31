@@ -20,7 +20,7 @@ internal readonly record struct CliffRock(ColorRgba Base, ColorRgba Lit, ColorRg
 
     public static CliffRock For(BiomeKind biome, IVectorArtLibrary? art) =>
         art is not null && art.TryGetBiome((byte)biome, out CompiledBiomeArt? biomeArt)
-            ? From(ColorRgba.MixKeepingAlpha(biomeArt.CliffBase, s_stone.Base, StoneInTheRock), biomeArt.CliffShadow)
+            ? From(ColorRgba.MixKeepingAlpha(biomeArt.Cliff.Base, s_stone.Base, StoneInTheRock), biomeArt.Cliff.Shadow)
             : s_stone;
 
     public static ColorRgba Scale(ColorRgba c, float by) => new(
