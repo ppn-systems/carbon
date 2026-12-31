@@ -26,6 +26,7 @@ namespace Carbon.Desktop.Hud.Inventory;
 internal sealed class InventoryQuestion
 {
     private readonly CharacterMarks _marks;
+    private readonly IWorldInventoryView _inventory;
     private readonly UiConfirmDialog _dialog = new();
     private readonly CachedText _amount = new();
     private (InventoryDialogKind Kind, ItemSlot Item, int Quantity, bool Favorite, int Version) _key = (InventoryDialogKind.None, ItemSlot.Empty, -1, false, -1);
@@ -33,7 +34,11 @@ internal sealed class InventoryQuestion
     private ItemSlot _item;
     private int _quantity;
 
-    public InventoryQuestion(CharacterMarks marks) => _marks = marks;
+    internal InventoryQuestion(CharacterMarks marks, IWorldInventoryView inventory)
+    {
+        _marks = marks;
+        _inventory = inventory;
+    }
 
     /// <summary>Gets the dialog state (kind, item, quantity).</summary>
     public InventoryDialogState State { get; } = new();
@@ -75,7 +80,7 @@ internal sealed class InventoryQuestion
     {
         if (this.State.IsOpen)
         {
-            this.Describe(frame.World);
+            this.Describe(_inventory);
         }
 
         _dialog.Update(this.State.IsOpen, in _content, frame.AnimTime, frame.ReduceMotion);
@@ -89,7 +94,7 @@ internal sealed class InventoryQuestion
         UiDialogLayout layout = _dialog.Layout(width, height);
         RectangleF cell = layout.Cell;
         RectangleF stepper = layout.Stepper;
-        ItemCellState state = ItemCellState.Of(frame.World.Items.Rules, in _item);
+        ItemCellState state = ItemCellState.Of(_inventory.Items.Rules, in _item);
 
         frame.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: frame.ScreenProj);
         _dialog.Draw(frame.SpriteBatch, frame.Skin, width, height, frame.Mouse, pointerDown);
@@ -121,7 +126,7 @@ internal sealed class InventoryQuestion
     private UiDialogLayout LayoutFor(int viewportWidth, int viewportHeight) =>
         UiDialogLayout.For(viewportWidth, viewportHeight, hasCell: true, hasStepper: this.State.Kind == InventoryDialogKind.Split);
 
-    private void Describe(IWorldInventoryView world)
+    private void Describe(IWorldInventoryView inventory)
     {
         InventoryDialogState d = this.State;
         _item = d.Item;
@@ -135,9 +140,9 @@ internal sealed class InventoryQuestion
 
         ItemSlot item = d.Item;
         byte upg = item.UpgradeLevel;
-        string name = world.Items.Rules.ItemCatalog.TryGet(item.ItemId, out ItemCatalogEntry? entry)
-            ? GameText.ItemName(entry.Code, world.Items.GetDisplayName(item.ItemId))
-            : world.Items.GetDisplayName(item.ItemId);
+        string name = inventory.Items.Rules.ItemCatalog.TryGet(item.ItemId, out ItemCatalogEntry? entry)
+            ? GameText.ItemName(entry.Code, inventory.Items.GetDisplayName(item.ItemId))
+            : inventory.Items.GetDisplayName(item.ItemId);
         if (upg > 0)
         {
             name = GameText.Format("inventory.enhanced_name", new TextArg("name", name), new TextArg("level", upg));
@@ -163,7 +168,7 @@ internal sealed class InventoryQuestion
                 GameText.Plural(favorite ? "inventory.drop.favorite_body" : "inventory.drop.body", qty, new TextArg("count", qty)),
                 GameText.Get("inventory.drop.confirm")),
         };
-        ItemRarity rarity = ItemRarities.Of(world.Items.Rules, item.ItemId);
+        ItemRarity rarity = ItemRarities.Of(inventory.Items.Rules, item.ItemId);
         _content = new UiDialogContent(
             title, name, ItemRarityColors.GetTitle(rarity), text, confirm, GameText.Get("inventory.cancel"), ConfirmKind(d.Kind),
             HasCell: true, HasStepper: d.Kind == InventoryDialogKind.Split);

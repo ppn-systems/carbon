@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Graphics.Batching.Sprites;
 
@@ -28,11 +27,11 @@ internal static class HudElementPasses
     }
 
     /// <summary>Returns the plate of the first of <paramref name="elements"/> that <paramref name="mouse"/> is on.</summary>
-    public static PlateKind HitPlate(ReadOnlySpan<HudElementView> elements, IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
+    public static PlateKind HitPlate(ReadOnlySpan<HudElementView> elements, Vector2 mouse, int windowWidth, int windowHeight)
     {
         for (int i = 0; i < elements.Length; i++)
         {
-            PlateKind hit = elements[i].HitPlate(world, mouse, windowWidth, windowHeight);
+            PlateKind hit = elements[i].HitPlate(mouse, windowWidth, windowHeight);
             if (hit != PlateKind.None)
             {
                 return hit;

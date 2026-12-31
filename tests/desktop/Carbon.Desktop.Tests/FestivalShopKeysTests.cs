@@ -2,10 +2,13 @@
 
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Desktop.Hud.Activities.Festivals;
 using FluentAssertions;
 using Xunit;
+using Carbon.Desktop.Hud.ItemCells.Cards;
+using Carbon.Desktop.Tests.Fakes;
 
 namespace Carbon.Desktop.Tests;
 
@@ -23,7 +26,8 @@ public sealed class FestivalShopKeysTests
     [Fact]
     public void Answer_FromAnEarlierVisit_IsNotShownAgain()
     {
-        FestivalShopWidget shop = new();
+        IWorldSession quiet = QuietWorld.Session();
+        FestivalShopWidget shop = new(quiet.Season, quiet, new ItemCardFactory(quiet, quiet));
         SeasonView before = new(SeasonKind.Christmas, 0L, null);
         SeasonView answered = before with { MessageKey = "season.shop.done", Answer = 1 };
 

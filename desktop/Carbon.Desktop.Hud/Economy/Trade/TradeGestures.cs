@@ -75,16 +75,16 @@ internal sealed class TradeGestures(TradeBasket basket, TimeProvider? time = nul
     /// <param name="bag">The local bag (server state; the basket never changes it).</param>
     /// <param name="trader">The open trader's stock.</param>
     /// <param name="gold">The wallet.</param>
-    /// <param name="session">Sends a committed basket or cart.</param>
-    public string? Handle(TradeWindowHit hit, bool pressed, bool down, bool shift, Vector2 mouse, ReadOnlySpan<ItemSlot> bag, TraderView trader, long gold, ITraderSession session)
+    /// <param name="trading">Sends a committed basket or cart.</param>
+    public string? Handle(TradeWindowHit hit, bool pressed, bool down, bool shift, Vector2 mouse, ReadOnlySpan<ItemSlot> bag, TraderView trader, long gold, ITraderSession trading)
     {
         ArgumentNullException.ThrowIfNull(trader);
-        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(trading);
         bool released = _wasDown && !down;
         _wasDown = down;
         if (pressed)
         {
-            return this.OnPress(hit, shift, mouse, trader, gold, session, bag);
+            return this.OnPress(hit, shift, mouse, trader, gold, trading, bag);
         }
 
         if (_pressedSlot < 0)
@@ -114,7 +114,7 @@ internal sealed class TradeGestures(TradeBasket basket, TimeProvider? time = nul
         return null;
     }
 
-    private string? OnPress(TradeWindowHit hit, bool shift, Vector2 mouse, TraderView trader, long gold, ITraderSession session, ReadOnlySpan<ItemSlot> bag)
+    private string? OnPress(TradeWindowHit hit, bool shift, Vector2 mouse, TraderView trader, long gold, ITraderSession trading, ReadOnlySpan<ItemSlot> bag)
     {
         int step = shift ? BulkStep : 1;
         switch (hit.Target)
@@ -144,9 +144,9 @@ internal sealed class TradeGestures(TradeBasket basket, TimeProvider? time = nul
                 _basket.Cart.Clear();
                 return null;
             case TradeWindowTarget.SellButton:
-                return Describe(_basket.Sale.Press(session, trader.TraderNetworkId, _time.GetElapsedTime(0).TotalSeconds), trader);
+                return Describe(_basket.Sale.Press(trading, trader.TraderNetworkId, _time.GetElapsedTime(0).TotalSeconds), trader);
             case TradeWindowTarget.BuyButton:
-                return Describe(_basket.Cart.Press(session, trader, gold, _time.GetElapsedTime(0).TotalSeconds), trader);
+                return Describe(_basket.Cart.Press(trading, trader, gold, _time.GetElapsedTime(0).TotalSeconds), trader);
             case TradeWindowTarget.None or TradeWindowTarget.SellArea or TradeWindowTarget.BuyArea or TradeWindowTarget.SellMinus or
                 TradeWindowTarget.SellPlus or TradeWindowTarget.Repair or TradeWindowTarget.Enhance or
                 TradeWindowTarget.SellMaterials:

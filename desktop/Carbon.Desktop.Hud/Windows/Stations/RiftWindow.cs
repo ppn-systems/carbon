@@ -20,7 +20,7 @@ namespace Carbon.Desktop.Hud.Windows.Stations;
 public sealed class RiftWindow : HudWindow
 {
     private readonly HudSurface _surface;
-    private readonly RiftModalWidget _widget = new();
+    private readonly RiftModalWidget _widget;
 
     private uint? _prompt;
 
@@ -29,8 +29,9 @@ public sealed class RiftWindow : HudWindow
     private readonly IWorldTerrainView _terrain;
 
     internal RiftWindow(HudSurface surface,
-        IRiftSession rift, ICharacterProfile profile, IWorldTerrainView terrain)
+        IRiftSession rift, ICharacterProfile profile, IWorldTerrainView terrain, IWorldInventoryView inventory)
     {
+        _widget = new RiftModalWidget(rift, inventory, surface.Cards);
         _surface = surface;
         _rift = rift;
         _profile = profile;

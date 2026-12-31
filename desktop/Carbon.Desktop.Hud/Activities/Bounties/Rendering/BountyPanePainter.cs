@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Ports;
 using System;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Localization.Text;
@@ -14,6 +15,10 @@ namespace Carbon.Desktop.Hud.Activities.Bounties.Rendering;
 /// <summary>The words under the stage: what is hunted, how far it is, the button and what is said beside it.</summary>
 internal sealed class BountyPanePainter
 {
+    private readonly IWorldCombatView _combat;
+
+    internal BountyPanePainter(IWorldCombatView combat) => _combat = combat;
+
     private readonly CachedText _count = new();
     private readonly CachedText _label = new();
 
@@ -42,7 +47,7 @@ internal sealed class BountyPanePainter
         }
 
         ColorRgba accent = BountyTierPalette.For(c.Tier).Accent;
-        string name = page.Revealed ? BountyTextFormatter.ResolveTargetName(f.World, c.TargetId) : GameText.Get("bounty.sealed_title");
+        string name = page.Revealed ? BountyTextFormatter.ResolveTargetName(_combat, c.TargetId) : GameText.Get("bounty.sealed_title");
         Centered(in f, name, BountyBoardLayout.Name(in panel), UiPalette.TextPrimary, UiMetrics.TitleScale);
         Centered(in f, BountyTextFormatter.GetTierName(c.Tier), BountyBoardLayout.Rank(in panel), accent, UiMetrics.CaptionScale);
         if (page.Revealed)

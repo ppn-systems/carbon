@@ -98,7 +98,7 @@ internal sealed class WindowRecordStage : IDisposable
     public void Draw(HudWindow window, int width, int height, float? at = null)
     {
         HudWindowFrame frame = new(
-            this.World, this.Art, _sprites, _geometry, _skin, _fontSet, Matrix4x4.Identity, Matrix4x4.Identity, width, height, null,
+            this.Art, _sprites, _geometry, _skin, _fontSet, Matrix4x4.Identity, Matrix4x4.Identity, width, height, null,
             AnimTime: at ?? _time, TransitionAlpha: 1f);
         window.Render(in frame);
     }
@@ -132,7 +132,7 @@ internal sealed class WindowRecordStage : IDisposable
     private void Draw(HudPlayerTab tab, int width, int height, Vector2? mouse, float time)
     {
         HudWindowFrame frame = new(
-            this.World, this.Art, _sprites, _geometry, _skin, _fontSet, Matrix4x4.Identity, Matrix4x4.Identity, width, height, mouse,
+            this.Art, _sprites, _geometry, _skin, _fontSet, Matrix4x4.Identity, Matrix4x4.Identity, width, height, mouse,
             AnimTime: time, TransitionAlpha: 1f);
         tab.Render(in frame);
     }

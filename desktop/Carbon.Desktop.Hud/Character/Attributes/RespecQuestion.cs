@@ -17,6 +17,15 @@ namespace Carbon.Desktop.Hud.Character.Attributes;
 /// </summary>
 internal sealed class RespecQuestion
 {
+    private readonly IWorldCombatView _combat;
+    private readonly IWorldInventoryView _inventory;
+
+    internal RespecQuestion(IWorldCombatView combat, IWorldInventoryView inventory)
+    {
+        _combat = combat;
+        _inventory = inventory;
+    }
+
     private readonly SpendDialog _dialog = new();
     private readonly CachedLabel<(ulong RefundTn, int Version)> _refund = new();
     private readonly CachedLabel<(bool Creative, int Count, int Version)> _body = new();
@@ -50,7 +59,7 @@ internal sealed class RespecQuestion
 
     public void Draw(in HudWindowFrame f, bool pointerDown)
     {
-        if (_dialog.IsOpen && !AttributeRespec.HasAllocatedSteps(f.World))
+        if (_dialog.IsOpen && !AttributeRespec.HasAllocatedSteps(_combat))
         {
             _dialog.Close();
         }
@@ -60,7 +69,7 @@ internal sealed class RespecQuestion
             return;
         }
 
-        UiDialogContent content = _dialog.IsOpen ? this.Ask(f.World, f.World) : default;
+        UiDialogContent content = _dialog.IsOpen ? this.Ask(_combat, _inventory) : default;
         _dialog.Draw(in f, in content, default, pointerDown);
     }
 

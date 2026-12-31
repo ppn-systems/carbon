@@ -19,11 +19,11 @@ public sealed class SkillsTab : HudPlayerTab
     private readonly IWorldCombatView _combat;
 
     internal SkillsTab(HudSurface surface,
-        IWorldCombatView combat)
+        IWorldCombatView combat, IWorldEconomyView economy)
     {
         _combat = combat;
         _surface = surface;
-        _widget = new ClassSkillsModalWidget();
+        _widget = new ClassSkillsModalWidget(combat, economy);
     }
 
     internal override PlayerModalTab Tab => PlayerModalTab.Skills;

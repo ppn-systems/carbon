@@ -14,19 +14,19 @@ namespace Carbon.Desktop.Hud.Economy.Repair;
 internal static class RepairPlaces
 {
     /// <summary>Gets the venue a window opens at: a station in reach, else a blacksmith, else the station it lacks.</summary>
-    public static RepairVenue Best(IWorldEconomyView world)
+    public static RepairVenue Best(IWorldEconomyView economy)
     {
-        ArgumentNullException.ThrowIfNull(world);
-        return world.GetRepairStationTier(RepairVenue.Station) <= 0 && world.GetRepairStationTier(RepairVenue.Blacksmith) > 0
+        ArgumentNullException.ThrowIfNull(economy);
+        return economy.GetRepairStationTier(RepairVenue.Station) <= 0 && economy.GetRepairStationTier(RepairVenue.Blacksmith) > 0
             ? RepairVenue.Blacksmith
             : RepairVenue.Station;
     }
 
     /// <summary>Gets whether a station and a blacksmith are both in reach, so that the player chooses between them.</summary>
-    public static bool HasBoth(IWorldEconomyView world)
+    public static bool HasBoth(IWorldEconomyView economy)
     {
-        ArgumentNullException.ThrowIfNull(world);
-        return world.GetRepairStationTier(RepairVenue.Station) > 0 && world.GetRepairStationTier(RepairVenue.Blacksmith) > 0;
+        ArgumentNullException.ThrowIfNull(economy);
+        return economy.GetRepairStationTier(RepairVenue.Station) > 0 && economy.GetRepairStationTier(RepairVenue.Blacksmith) > 0;
     }
 
     /// <summary>Gets whether a station of <paramref name="tier"/> is an anvil, not a workbench.</summary>

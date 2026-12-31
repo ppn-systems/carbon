@@ -24,8 +24,8 @@ namespace Carbon.Desktop.Hud.Windows.Menus;
 public sealed class MailWindow : HudServerWindow<MailContents>
 {
     private readonly HudSurface _surface;
-    private readonly MailTooltip _tooltip = new();
-    private readonly MailModalWidget _widget = new();
+    private readonly MailTooltip _tooltip;
+    private readonly MailModalWidget _widget;
 
     private const float PollSeconds = 60f;
 
@@ -43,6 +43,8 @@ public sealed class MailWindow : HudServerWindow<MailContents>
     internal MailWindow(HudSurface surface, ToastFeedWidget toasts, TimeProvider time,
         IMailSession mail, IWorldInventoryView inventory, IWorldTerrainView terrain)
     {
+        _widget = new MailModalWidget(inventory);
+        _tooltip = new MailTooltip(inventory, surface.Cards);
         _mail = mail;
         _inventory = inventory;
         _terrain = terrain;
@@ -202,12 +204,12 @@ public sealed class MailWindow : HudServerWindow<MailContents>
     }
 
     // No empty place of the bag or the parcel, and no Send without a recipient.
-    private void CollectLetter(HudFocusTargets targets, IWorldInventoryView world, in MailLayout layout)
+    private void CollectLetter(HudFocusTargets targets, IWorldInventoryView inventory, in MailLayout layout)
     {
         targets.Add(layout.Recipient);
         targets.Add(layout.Message);
         Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(bag);
+        inventory.CopyInventorySlots(bag);
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
             if (!bag[i].IsEmpty && !bag[i].IsPerishable)

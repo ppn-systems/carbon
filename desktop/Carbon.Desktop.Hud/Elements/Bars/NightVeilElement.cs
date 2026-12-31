@@ -2,6 +2,7 @@
 
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Status.Sleep;
 using Carbon.Desktop.Ui.Skin;
@@ -11,7 +12,7 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.Desktop.Hud.Elements.Bars;
 
 /// <summary>The screen while a night is slept (ADR-200 D7): over the HUD and every window.</summary>
-internal sealed class NightVeilElement(HudSurface surface) : HudElementView
+internal sealed class NightVeilElement(HudSurface surface, IWorldCombatView combat) : HudElementView
 {
     private readonly NightFade _fade = new();
 
@@ -19,7 +20,7 @@ internal sealed class NightVeilElement(HudSurface surface) : HudElementView
 
     internal override void Step(in HudStep step)
     {
-        NightSleepView night = step.World.Pose.Sleep.Night;
+        NightSleepView night = combat.Pose.Sleep.Night;
         _fade.Step(in night, step.FrameDt, surface.Settings.Display.ReduceMotion);
     }
 

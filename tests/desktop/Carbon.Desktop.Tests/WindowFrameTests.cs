@@ -14,6 +14,7 @@ using Carbon.Desktop.Hud.Economy.Repair;
 using Carbon.Desktop.Hud.Economy.Trade;
 using Carbon.Desktop.Hud.Elements;
 using Carbon.Desktop.Hud.Inventory;
+using Carbon.Desktop.Hud.ItemCells.Cards;
 using Carbon.Desktop.Hud.Social;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Skin;
@@ -161,19 +162,19 @@ public sealed class WindowFrameTests : IAsyncDisposable
         switch (window)
         {
             case "crafting":
-                new CraftingModalWidget(world, world, world, world).DrawGeometry(batch, null, Width, Height);
+                new CraftingModalWidget(world, world, world, world, new ItemCardFactory(world, world)).DrawGeometry(batch, null, Width, Height);
                 PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(Width, Height);
                 return UiWindowFrame.CloseRect(PlayerModalTabs.WindowRect(in layout));
             case "forge":
-                ForgeAnvilModalWidget forge = new(world, world);
-                HudWindowFrame window0 = new(world, null, null!, batch, null!, null!, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, null, 0f, 1f);
+                ForgeAnvilModalWidget forge = new(world, world, new ItemCardFactory(world, world));
+                HudWindowFrame window0 = new(null, null!, batch, null!, null!, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, null, 0f, 1f);
                 ForgeFrame drawn = forge.Frame(in window0, pointerDown: false, reduceFlashes: false, GraphicsQuality.Medium);
                 forge.DrawGeometry(in drawn);
                 (float fx, float fy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
                 return ForgeAnvilLayout.GetCloseButtonRect(fx, fy);
             default:
-                HudWindowFrame frame = new(world, null, null!, batch, null!, null!, default, default, Width, Height, null, 0f, 1f);
-                new RepairModalWidget().DrawGeometry(in frame, new RepairWindowState(), default, []);
+                HudWindowFrame frame = new(null, null!, batch, null!, null!, default, default, Width, Height, null, 0f, 1f);
+                new RepairModalWidget(world, new ItemCardFactory(world, world)).DrawGeometry(in frame, new RepairWindowState(), default, []);
                 (float rx, float ry) = RepairLayout.Origin(Width, Height);
                 return RepairLayout.CloseRect(rx, ry);
         }

@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Contracts.Entities.Duels;
 using Carbon.Contracts.Entities.Presence;
 using Carbon.Desktop.Abstractions.World.Ports;
@@ -16,7 +17,7 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.Desktop.Hud.Elements.Notices;
 
 /// <summary>A duel from the countdown on: the banner at the top centre, the calls and the ending (ADR-084).</summary>
-internal sealed class DuelBannerElement(HudSurface surface) : HudElementView, ITopBanner
+internal sealed class DuelBannerElement(HudSurface surface, ICharacterProfile profile, IWorldCombatView combat, IWorldTerrainView terrain) : HudElementView, ITopBanner
 {
     private const float EnterSlide = 24f;
 
@@ -29,13 +30,13 @@ internal sealed class DuelBannerElement(HudSurface surface) : HudElementView, IT
         ? new TopCard(DuelBannerLayout.Width, DuelBannerLayout.Height + (this.Board.Ending != DuelResult.None ? DuelBannerLayout.EndingHeight : 0f))
         : default;
 
-    public float GetVisibleBottom(IWorldReadModel world)
+    public float GetVisibleBottom()
     {
         TopCard card = this.CardOf();
         return card.Height > 0f ? surface.TopStack.Duel + card.Height : 0f;
     }
 
-    internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
+    internal override PlateKind HitPlate(Vector2 mouse, int windowWidth, int windowHeight)
     {
         (Vector2 point, int width) = surface.ToCanvas(mouse, windowWidth);
         return !surface.State.IsAlone && DuelBannerLayout.Covers(this.Board, width, surface.TopStack.Duel, point)
@@ -54,13 +55,12 @@ internal sealed class DuelBannerElement(HudSurface surface) : HudElementView, IT
             return;
         }
 
-        IWorldReadModel world = step.World;
         board.Step(
             state.Duel,
             state.DuelEnding,
-            world.ActiveCharacterName,
-            world.LocalPlayerMaxHealth > 0f ? world.LocalPlayerHealth / world.LocalPlayerMaxHealth : 1f,
-            state.Duel is { } duel ? ShareOf(world.RemoteEntities, duel.OpponentNetworkId) : null,
+            profile.ActiveCharacterName,
+            combat.LocalPlayerMaxHealth > 0f ? combat.LocalPlayerHealth / combat.LocalPlayerMaxHealth : 1f,
+            state.Duel is { } duel ? ShareOf(terrain.RemoteEntities, duel.OpponentNetworkId) : null,
             step.FrameDt,
             state.FrameTime);
     }

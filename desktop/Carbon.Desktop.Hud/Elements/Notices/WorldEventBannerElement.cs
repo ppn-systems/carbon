@@ -10,7 +10,7 @@ using Carbon.Graphics.Fonts.Rendering;
 namespace Carbon.Desktop.Hud.Elements.Notices;
 
 /// <summary>Top-centre banner announcing nocturnal world events such as Blood Moon (ADR-068).</summary>
-internal sealed class WorldEventBannerElement(HudSurface surface) : HudElementView, ITopBanner
+internal sealed class WorldEventBannerElement(HudSurface surface, IWorldTerrainView terrain) : HudElementView, ITopBanner
 {
     private readonly WorldEventBannerWidget _widget = new();
 
@@ -18,7 +18,7 @@ internal sealed class WorldEventBannerElement(HudSurface surface) : HudElementVi
 
     public TopCard CardOf(BitmapFont font, int viewportWidth) => _widget.CardOf(font, viewportWidth);
 
-    public float GetVisibleBottom(IWorldReadModel world)
+    public float GetVisibleBottom()
     {
         _widget.Top = surface.TopStack.WorldEvent;
         return this.IsWaiting ? 0f : _widget.VisibleBottom;
@@ -29,7 +29,7 @@ internal sealed class WorldEventBannerElement(HudSurface surface) : HudElementVi
 
     internal override void Step(in HudStep step)
     {
-        _widget.Update(step.World.Sky.NightEvent, step.World.Sky.NightEventPhase, step.FrameDt, step.Covered || this.IsWaiting);
+        _widget.Update(terrain.Sky.NightEvent, terrain.Sky.NightEventPhase, step.FrameDt, step.Covered || this.IsWaiting);
         if (surface.TopStack.IsEvicted(TopBanner.WorldEvent))
         {
             _widget.Dismiss();

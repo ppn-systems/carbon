@@ -195,6 +195,13 @@ public sealed class WindowWorldChangeTests : IDisposable
     }
 
     [Fact]
+    public void TheCraftingTab_DrawsWhatTheNewCharacterCanMake()
+    {
+        using WindowRecordStage stage = new();
+        Change(stage, static s => s.Hud.PlayerWindow, static s => _ = s.Hud.PlayerWindow.OpenOrToggle(PlayerModalTab.Crafting));
+    }
+
+    [Fact]
     public void TheWorldMap_DrawsAndPingsFromTheNewWorld()
     {
         using WindowRecordStage stage = new();
@@ -276,6 +283,9 @@ public sealed class WindowWorldChangeTests : IDisposable
         Array.Clear(world.Inventory);
         world.Inventory[0] = new ItemSlot(first ? StarterGameCatalog.IronSword : 3U, 1, Durability: 40f, UpgradeLevel: first ? (byte)4 : (byte)1);
         world.Inventory[BagSlotOf(side)] = new ItemSlot(first ? 1U : 2U, first ? 5 : 9);
+
+        // What the first recipe is made of, so the crafting tab counts another stock on each side.
+        world.Inventory[PlayerInventoryLayout.BackpackStart + 5] = new ItemSlot(StarterGameCatalog.WoodLog, first ? 1 : 30);
 
         ItemSlot[] held = new ItemSlot[27];
         held[1] = new ItemSlot(first ? 1U : 2U, first ? 3 : 7);

@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Activities.Runs;
+using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Hud.Activities.Bosses;
@@ -22,7 +23,8 @@ using Carbon.Graphics.Batching.Common;
 namespace Carbon.Desktop.Hud.Minimap.WorldMap.Marks;
 
 /// <summary>Gathers the marks of the World Map, each with its rank, its box and its name.</summary>
-internal sealed class WorldMapMarkCollector
+internal sealed class WorldMapMarkCollector(
+    IWorldTerrainView terrain, INpcCapabilityLookup npcs, IQuestSession quests, IHeroPose pose, ITravelSession travel)
 {
     // Village and shrine names show from this zoom on (about 400 tiles across a 480-pixel map), a cave's from the pins'.
     private const float PlaceNameMinPixelsPerTile = 0.6f;
@@ -49,13 +51,13 @@ internal sealed class WorldMapMarkCollector
     {
         ArgumentNullException.ThrowIfNull(list);
         list.Clear();
-        AddHero(list, from.World, from.World.Pose, in view, in plot);
+        AddHero(list, terrain, pose, in view, in plot);
         AddPins(list, in from, in view, in plot);
         this.AddGoals(list, in from, in view, in plot);
-        AddBoss(list, from.World, in view, in plot);
-        AddParty(list, in from, in view, in plot);
+        AddBoss(list, terrain, in view, in plot);
+        this.AddParty(list, in from, in view, in plot);
         this.AddPlaces(list, in from, in view, in plot);
-        WorldMapActorMarks.Add(list, in from, in view, in plot);
+        WorldMapActorMarks.Add(list, in from, terrain, npcs, in view, in plot);
         list.Order();
     }
 
@@ -156,14 +158,14 @@ internal sealed class WorldMapMarkCollector
             }
         }
 
-        if (from.World.Quests.TryGetMarker(out QuestMarker quest))
+        if (quests.TryGetMarker(out QuestMarker quest))
         {
             Vector2 at = view.Project(quest.TileX + 0.5f, quest.TileY + 0.5f);
             if (plot.Contains(at, MarkMargin))
             {
                 list.Add(new MapMark(MapMarkKind.Quest, MapMarkRank.Goal, at, new Vector2(9f))
                 {
-                    Name = _questText.Describe(in quest, KnownVillages.NameNear(from.Chunks.Landmarks, from.World.WorldSeed, quest.TileX, quest.TileY)),
+                    Name = _questText.Describe(in quest, KnownVillages.NameNear(from.Chunks.Landmarks, terrain.WorldSeed, quest.TileX, quest.TileY)),
                     NameColor = QuestGoalGlyph.Color,
                     NameScale = UiMetrics.CaptionScale,
                 });
@@ -174,7 +176,7 @@ internal sealed class WorldMapMarkCollector
             }
         }
 
-        if (from.World.Treasure.View is { IsHunting: true } hunt)
+        if (terrain.Treasure.View is { IsHunting: true } hunt)
         {
             Vector2 top = view.Project(hunt.CentreX + 0.5f, hunt.CentreY + 0.5f - hunt.RadiusTiles);
             if (plot.Contains(top, 4f))
@@ -189,11 +191,11 @@ internal sealed class WorldMapMarkCollector
         }
     }
 
-    private static void AddBoss(MapMarkList list, IWorldTerrainView world, in WorldMapView view, in WorldMapPlot plot)
+    private static void AddBoss(MapMarkList list, IWorldTerrainView terrain, in WorldMapView view, in WorldMapPlot plot)
     {
-        if (world.WorldBoss.View is { IsOnMap: true } boss)
+        if (terrain.WorldBoss.View is { IsOnMap: true } boss)
         {
-            Vector2 at = view.ProjectWorld(boss.Position, MathF.Max(1f, world.ChunkWorld.TileSize));
+            Vector2 at = view.ProjectWorld(boss.Position, MathF.Max(1f, terrain.ChunkWorld.TileSize));
             if (plot.Contains(at, MarkMargin))
             {
                 list.Add(new MapMark(MapMarkKind.Boss, MapMarkRank.Boss, at, new Vector2(12f))
@@ -206,7 +208,7 @@ internal sealed class WorldMapMarkCollector
         }
     }
 
-    private static void AddParty(MapMarkList list, in MapSources from, in WorldMapView view, in WorldMapPlot plot)
+    private void AddParty(MapMarkList list, in MapSources from, in WorldMapView view, in WorldMapPlot plot)
     {
         for (int i = 0; from.Party is { } group && i < group.Members.Count; i++)
         {
@@ -216,7 +218,7 @@ internal sealed class WorldMapMarkCollector
             }
 
             PartyMemberView member = group.Members[i];
-            Vector2 at = view.ProjectWorld(new Vector2(member.X, member.Y), MathF.Max(1f, from.World.ChunkWorld.TileSize));
+            Vector2 at = view.ProjectWorld(new Vector2(member.X, member.Y), MathF.Max(1f, terrain.ChunkWorld.TileSize));
             if (plot.Contains(at, MarkMargin))
             {
                 list.Add(new MapMark(MapMarkKind.Party, MapMarkRank.Party, at, PartyMapMarkers.HalfSize(PartyMapMarkers.Cell))
@@ -240,15 +242,15 @@ internal sealed class WorldMapMarkCollector
             return;
         }
 
-        OwnPlaceMarks.Add(list, from.World, from.World.Travel, view.PixelsPerTile, PlaceNameMinPixelsPerTile, in view, in plot);
+        OwnPlaceMarks.Add(list, terrain, travel, view.PixelsPerTile, PlaceNameMinPixelsPerTile, in view, in plot);
 
         // A list serves the last added of a rank first: caves go in first, villages last.
         for (int served = CaveServed; served <= VillageServed; served++)
         {
-            AddPlacesServed(list, from.Chunks.Landmarks, from.World.WorldSeed, served, in view, in plot);
+            AddPlacesServed(list, from.Chunks.Landmarks, terrain.WorldSeed, served, in view, in plot);
         }
 
-        if (_balloon.Find(from.World.ChunkWorld) is (int x, int y))
+        if (_balloon.Find(terrain.ChunkWorld) is (int x, int y))
         {
             Vector2 at = view.Project(x + 0.5f, y + 0.5f);
             if (plot.Contains(at, PlaceMargin))

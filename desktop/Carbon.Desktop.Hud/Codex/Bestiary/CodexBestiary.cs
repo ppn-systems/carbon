@@ -15,10 +15,10 @@ internal sealed class CodexBestiary
 
     public IReadOnlyList<MonsterDefinition> Species => _species;
 
-    public void Filter(IWorldCombatView world, CodexBestiaryFilter filter)
+    public void Filter(IWorldCombatView combat, CodexBestiaryFilter filter)
     {
         _species.Clear();
-        ReadOnlySpan<MonsterDefinition> all = world.Monsters.Current.Definitions;
+        ReadOnlySpan<MonsterDefinition> all = combat.Monsters.Current.Definitions;
         for (int i = 0; i < all.Length; i++)
         {
             if (Matches(all[i], filter))

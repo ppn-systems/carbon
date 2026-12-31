@@ -160,8 +160,8 @@ public sealed class UnderwaterViewTests
         using GeometryCapture capture = new();
         IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.LocalWater.Returns(Diving(0.12f));
-        UnderwaterVeilElement veil = new(new HudSurface(new HudUiState(), SettingsFiles.With(files => files.Settings.Settings.Display.ReduceMotion = reduce), null!));
-        HudFrame frame = new(world, null!, capture.Batch, null!, null, 0f, 1280, 720, null, null);
+        UnderwaterVeilElement veil = new(new HudSurface(new HudUiState(), SettingsFiles.With(files => files.Settings.Settings.Display.ReduceMotion = reduce), null!), world);
+        HudFrame frame = new(null!, capture.Batch, null!, null, 0f, 1280, 720, null, null);
 
         // The shafts start on the top edge, where no bubble reaches.
         System.Numerics.Vector2[] Shafts(float time) =>
@@ -183,8 +183,8 @@ public sealed class UnderwaterViewTests
         IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         world.LocalWater.Returns(Diving(0.15f));
         world.Sky.TimeHour.Returns(12f);
-        UnderwaterVeilElement veil = new(new HudSurface(new HudUiState(), PlayerFiles.InMemory(), null!));
-        HudFrame frame = new(world, null!, capture.Batch, null!, null, 0f, 1280, 720, null, null);
+        UnderwaterVeilElement veil = new(new HudSurface(new HudUiState(), PlayerFiles.InMemory(), null!), world);
+        HudFrame frame = new(null!, capture.Batch, null!, null, 0f, 1280, 720, null, null);
 
         uint[] day = [.. capture.Draw(_ => veil.DrawGeometry(frame)).Select(v => v.Color)];
         uint[] night = [.. capture.Draw(_ => veil.DrawGeometry(frame with { NightDepth = 1f })).Select(v => v.Color)];

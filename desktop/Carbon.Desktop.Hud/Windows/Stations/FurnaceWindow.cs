@@ -20,8 +20,8 @@ public sealed class FurnaceWindow : HudServerWindow<FurnaceView>
 {
     private readonly HudSurface _surface;
     private DateTimeOffset _now;
-    private readonly FurnaceModalWidget _widget = new();
-    private readonly ItemCardPopup _card = new();
+    private readonly FurnaceModalWidget _widget;
+    private readonly ItemCardPopup _card;
 
     private readonly FurnaceGestures _gestures;
 
@@ -32,6 +32,8 @@ public sealed class FurnaceWindow : HudServerWindow<FurnaceView>
     internal FurnaceWindow(HudSurface surface, ToastFeedWidget toasts,
         IFurnaceSession smelting, IWorldInventoryView inventory, IWorldTerrainView terrain)
     {
+        _card = surface.Cards.Card();
+        _widget = new FurnaceModalWidget(inventory);
         _smelting = smelting;
         _inventory = inventory;
         _terrain = terrain;
@@ -77,7 +79,7 @@ public sealed class FurnaceWindow : HudServerWindow<FurnaceView>
         {
             _widget.Render(in f, furnace, this.DragSlot, _now, state.PointerDown);
             if (this.DragSlot < 0 && f.Mouse is { } mouse &&
-                _widget.TryGetHovered(mouse, furnace, f.World, f.ViewportWidth, f.ViewportHeight, out ItemSlot item, out RectangleF anchor, out int bagSlot))
+                _widget.TryGetHovered(mouse, furnace, _inventory, f.ViewportWidth, f.ViewportHeight, out ItemSlot item, out RectangleF anchor, out int bagSlot))
             {
                 _card.Render(f.CardSurface, in item, in anchor, bagSlot);
             }

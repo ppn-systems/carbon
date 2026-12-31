@@ -12,6 +12,7 @@ using Carbon.Desktop.Hud.Crafting;
 using Carbon.Desktop.Hud.Crafting.Forge;
 using Carbon.Desktop.Hud.Economy.Repair;
 using Carbon.Desktop.Hud.Elements;
+using Carbon.Desktop.Hud.ItemCells.Cards;
 using Carbon.Desktop.Input;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Controls;
@@ -46,7 +47,7 @@ public sealed class MakingWindowScrollTests : IDisposable
     [Fact]
     public void Crafting_PressAfterAThumbDrag_DoesNotMoveTheList()
     {
-        CraftingModalWidget widget = new(_world, _world, _world, _world);
+        CraftingModalWidget widget = new(_world, _world, _world, _world, new ItemCardFactory(_world, _world));
         PlayerModalLayout layout = PlayerModalTabs.ComputeCraftingLayout(Width, Height);
         widget.CollectFocus(new HudFocusTargets(), Width, Height);
         RectangleF thumb = UiScrollBar.ThumbRect(CraftingModalLayout.GetScrollTrackRect(in layout), widget.Browser.List.Range);
@@ -66,7 +67,7 @@ public sealed class MakingWindowScrollTests : IDisposable
     public void Forge_PressOutsideTheBarAfterAThumbDrag_DoesNotMoveTheList()
     {
         this.Damage(PlayerInventoryLayout.BagLimit, first: 0);
-        ForgeAnvilModalWidget widget = new(_world, _world);
+        ForgeAnvilModalWidget widget = new(_world, _world, new ItemCardFactory(_world, _world));
         _ = widget.ResolveTargetSlot();
         (float ox, float oy) = ForgeAnvilLayout.ComputeOrigin(Width, Height);
         RectangleF track = ForgeAnvilLayout.GetScrollTrackRect(ox, oy);

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Ports;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
@@ -18,6 +19,10 @@ namespace Carbon.Desktop.Hud.Economy.Trade;
 /// <summary>The trader's goods: a row each with its price and what is left, and the cart's total under them.</summary>
 internal sealed class TradeGoodsCard
 {
+    private readonly IWorldInventoryView _inventory;
+
+    internal TradeGoodsCard(IWorldInventoryView inventory) => _inventory = inventory;
+
     private const float SecondLineY = 24f;
 
     private readonly CachedLabel<(int Seconds, int Version, bool Departs)> _restock = new();
@@ -31,7 +36,7 @@ internal sealed class TradeGoodsCard
         {
             int stock = layout.FirstStock + i;
             RectangleF row = layout.StockRow(i);
-            ItemCellState item = Item(in f, in view, stock);
+            ItemCellState item = this.Item(in view, stock);
             bool soldOut = TradeWindowRules.IsSoldOut(view.Trader, view.Basket, stock);
             ItemRow.Draw(f.SpriteBatch, f.Skin, in row, in item, !soldOut && view.Over(in row), chosen: false);
             int inCart = view.Basket.Cart.InCartAt(stock);
@@ -65,7 +70,7 @@ internal sealed class TradeGoodsCard
         {
             int stock = view.Layout.FirstStock + i;
             RectangleF row = view.Layout.StockRow(i);
-            ItemCellState item = Item(in f, in view, stock);
+            ItemCellState item = this.Item(in view, stock);
             ItemRow.DrawIcon(f.Geometry, f.Art, row, in item, f.AnimTime, f.Quality);
         }
     }
@@ -79,12 +84,12 @@ internal sealed class TradeGoodsCard
         {
             int stock = layout.FirstStock + i;
             RectangleF row = layout.StockRow(i);
-            ItemCellState item = Item(in f, in view, stock);
+            ItemCellState item = this.Item(in view, stock);
 
             // A second line of one blank keeps the name on the top line; price and stock are written below it.
             // A long name is cut before the stepper, which reaches up into its line.
             float stepper = ShowsStepper(in view, in row, stock) ? row.Right - TradeModalLayout.StockStepper(in row).X : 0f;
-            ItemRow.DrawText(f.SpriteBatch, f.Skin, f.Fonts, in row, in item, f.World.Items.GetDisplayName(view.Trader.Offers[stock].ItemId), " ", stepper);
+            ItemRow.DrawText(f.SpriteBatch, f.Skin, f.Fonts, in row, in item, _inventory.Items.GetDisplayName(view.Trader.Offers[stock].ItemId), " ", stepper);
 
             int price = view.Trader.Offers[stock].UnitPrice;
             bool affordable = Affords(in view, stock);
@@ -115,8 +120,8 @@ internal sealed class TradeGoodsCard
     // The stepper of a row shows where the player is, and stays on what is already in the cart.
     private static bool ShowsStepper(in TradeView view, in RectangleF row, int stock) => view.Basket.Cart.InCartAt(stock) > 0 || view.Over(in row);
 
-    private static ItemCellState Item(in HudWindowFrame f, in TradeView view, int stock) =>
-        ItemCellState.OfStack(f.World.Items.Rules, view.Trader.Offers[stock].ItemId) with
+    private ItemCellState Item(in TradeView view, int stock) =>
+        ItemCellState.OfStack(_inventory.Items.Rules, view.Trader.Offers[stock].ItemId) with
         {
             Refused = TradeWindowRules.IsSoldOut(view.Trader, view.Basket, stock),
         };

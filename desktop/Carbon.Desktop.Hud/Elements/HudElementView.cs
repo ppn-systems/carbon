@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Graphics.Batching.Sprites;
 
 namespace Carbon.Desktop.Hud.Elements;
@@ -19,7 +18,7 @@ public abstract class HudElementView
     /// Says whether <paramref name="mouse"/>, in window pixels, is on a plate of this element that takes a press, going by
     /// the rectangles it draws. An element with nothing to press takes nothing.
     /// </summary>
-    internal virtual PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight) => PlateKind.None;
+    internal virtual PlateKind HitPlate(Vector2 mouse, int windowWidth, int windowHeight) => PlateKind.None;
 
     /// <summary>Advances the element's clocks, before the GPU resources are ensured.</summary>
     internal virtual void Step(in HudStep step)

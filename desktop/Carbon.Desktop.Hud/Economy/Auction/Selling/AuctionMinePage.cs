@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Ports;
 using System;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Localization;
@@ -16,6 +17,10 @@ namespace Carbon.Desktop.Hud.Economy.Auction.Selling;
 /// <summary>"My listings": the listings in two columns, a press choosing one into the pane, and the bag to sell from.</summary>
 internal sealed class AuctionMinePage
 {
+    private readonly IWorldInventoryView _inventory;
+
+    internal AuctionMinePage(IWorldInventoryView inventory) => _inventory = inventory;
+
     private readonly ItemCellState[] _bag = new ItemCellState[PlayerInventoryLayout.BagLimit];
 
     public void Read(in HudWindowFrame f, in AuctionLayout layout, AuctionViewState view, ReadOnlySpan<ItemSlot> bag)
@@ -24,7 +29,7 @@ internal sealed class AuctionMinePage
         for (int i = 0; i < _bag.Length; i++)
         {
             bool hover = !bag[i].IsEmpty && f.Mouse is { } at && pane.SlotRect(i).Contains(at);
-            _bag[i] = ItemCellState.Of(f.World.Items.Rules, in bag[i]) with
+            _bag[i] = ItemCellState.Of(_inventory.Items.Rules, in bag[i]) with
             {
                 Chosen = i == view.SellSlot && view.ChosenOwn == 0UL,
                 Refused = bag[i].IsPerishable,
@@ -41,7 +46,7 @@ internal sealed class AuctionMinePage
             AuctionEntry entry = contents.Mine[i];
             RectangleF line = layout.Mine(i);
             ItemRow.Draw(
-                f.SpriteBatch, f.Skin, in line, ItemCellState.Of(f.World.Items.Rules, entry.Item),
+                f.SpriteBatch, f.Skin, in line, ItemCellState.Of(_inventory.Items.Rules, entry.Item),
                 f.Mouse is { } at && line.Contains(at), entry.Id == view.ChosenOwn);
             MoneyText.DrawSign(f.SpriteBatch, f.Skin, AuctionPrices.RightOf(in f, in line, rows[i].Gold), diamond: false);
         }
@@ -54,7 +59,7 @@ internal sealed class AuctionMinePage
         for (int i = 0; i < contents.Mine.Count && i < AuctionLayout.MineRows; i++)
         {
             ItemRow.DrawIcon(
-                f.Geometry, f.Art, layout.Mine(i), ItemCellState.Of(f.World.Items.Rules, contents.Mine[i].Item), f.AnimTime, f.Quality);
+                f.Geometry, f.Art, layout.Mine(i), ItemCellState.Of(_inventory.Items.Rules, contents.Mine[i].Item), f.AnimTime, f.Quality);
         }
 
         layout.Bag.DrawIcons(f.Geometry, f.Art, _bag, f.AnimTime, f.Quality);
@@ -76,7 +81,7 @@ internal sealed class AuctionMinePage
             AuctionRow row = rows[i];
             RectangleF line = layout.Mine(i);
             ItemRow.DrawText(
-                f.SpriteBatch, f.Skin, f.Fonts, in line, ItemCellState.Of(f.World.Items.Rules, contents.Mine[i].Item), row.Title,
+                f.SpriteBatch, f.Skin, f.Fonts, in line, ItemCellState.Of(_inventory.Items.Rules, contents.Mine[i].Item), row.Title,
                 row.Second, AuctionPrices.Room(in f, row.Gold));
             MoneyText.DrawText(f.SpriteBatch, f.Skin, f.Font, row.Gold, AuctionPrices.RightOf(in f, in line, row.Gold), diamond: false);
         }

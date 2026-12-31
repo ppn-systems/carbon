@@ -10,10 +10,10 @@ namespace Carbon.Desktop.Hud.Inventory.Bags;
 internal static class BagSlots
 {
     /// <summary>Gets the stack in bag slot <paramref name="slot"/>, or an empty one outside the bag.</summary>
-    internal static ItemSlot Read(IWorldInventoryView session, int slot)
+    internal static ItemSlot Read(IWorldInventoryView inventory, int slot)
     {
         Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        session.CopyInventorySlots(bag);
+        inventory.CopyInventorySlots(bag);
         return (uint)slot < PlayerInventoryLayout.BagLimit ? bag[slot] : ItemSlot.Empty;
     }
 }

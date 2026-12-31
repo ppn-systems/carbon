@@ -13,10 +13,12 @@ namespace Carbon.Desktop.Hud.Elements.Bars;
 public sealed class StatusEffectsElement : HudElementView
 {
     private readonly HudSurface _surface;
+    private readonly IWorldCombatView _combat;
     private readonly StatusEffectStripWidget _strip;
 
-    internal StatusEffectsElement(HudSurface surface, StatusEffectStripWidget strip)
+    internal StatusEffectsElement(HudSurface surface, StatusEffectStripWidget strip, IWorldCombatView combat)
     {
+        _combat = combat;
         _surface = surface;
         _strip = strip;
     }
@@ -24,19 +26,19 @@ public sealed class StatusEffectsElement : HudElementView
     internal override void Prepare(in HudStep step)
     {
         // The death screen goes on top (ADR-031): while dead the _strip draws nothing and takes no clicks.
-        _strip.IsSuppressed = (_surface.State.DeathPreview ?? step.World.Death.View) is not null;
+        _strip.IsSuppressed = (_surface.State.DeathPreview ?? _combat.Death.View) is not null;
         _strip.ShowMinimap = _surface.Settings.Display.ShowMinimap;
-        _strip.Prepare(step.World, step.Fonts!.Ui, step.BackgroundMouse, step.ViewportWidth);
+        _strip.Prepare(_combat, step.Fonts!.Ui, step.BackgroundMouse, step.ViewportWidth);
     }
 
-    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) => _strip.DrawSkin(spriteBatch, f.Skin, f.World, f.ViewportWidth);
+    internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) => _strip.DrawSkin(spriteBatch, f.Skin, _combat, f.ViewportWidth);
 
-    internal override void DrawGeometry(in HudFrame f) => _strip.DrawGeometry(f.Geometry, f.World, f.Art, f.ViewportWidth);
+    internal override void DrawGeometry(in HudFrame f) => _strip.DrawGeometry(f.Geometry, _combat, f.Art, f.ViewportWidth);
 
-    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) => _strip.DrawText(spriteBatch, f.Fonts, f.World, f.ViewportWidth);
+    internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) => _strip.DrawText(spriteBatch, f.Fonts, _combat, f.ViewportWidth);
 
-    internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight) =>
-        this.IsOverStatusStrip(world, mouse, windowWidth) ? PlateKind.Plate : PlateKind.None;
+    internal override PlateKind HitPlate(Vector2 mouse, int windowWidth, int windowHeight) =>
+        this.IsOverStatusStrip(_combat, mouse, windowWidth) ? PlateKind.Plate : PlateKind.None;
 
     /// <summary>Gets a value indicating whether the status effect details panel is open (ADR-029).</summary>
     public bool IsStatusEffectDetailsOpen => _strip.IsPanelOpen;
@@ -45,21 +47,21 @@ public sealed class StatusEffectsElement : HudElementView
     /// Routes a left click to the top-right status strip: an icon opens its details, and any click closes an open panel.
     /// </summary>
     /// <returns>Whether the _strip consumed the click.</returns>
-    public bool TryHandleStatusStripClick(IWorldCombatView world, Vector2 mouseScreenPos, int viewportWidth)
+    public bool TryHandleStatusStripClick(IWorldCombatView combat, Vector2 mouseScreenPos, int viewportWidth)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(combat);
         (mouseScreenPos, viewportWidth) = _surface.ToCanvas(mouseScreenPos, viewportWidth);
         _strip.ShowMinimap = _surface.Settings.Display.ShowMinimap;
-        return _strip.HandleClick(mouseScreenPos, world.LocalStatusEffects, viewportWidth);
+        return _strip.HandleClick(mouseScreenPos, combat.LocalStatusEffects, viewportWidth);
     }
 
     /// <summary>Gets whether <paramref name="mouseScreenPos"/> is over a status icon or the open details panel.</summary>
-    public bool IsOverStatusStrip(IWorldCombatView world, Vector2 mouseScreenPos, int viewportWidth)
+    public bool IsOverStatusStrip(IWorldCombatView combat, Vector2 mouseScreenPos, int viewportWidth)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(combat);
         (mouseScreenPos, viewportWidth) = _surface.ToCanvas(mouseScreenPos, viewportWidth);
         _strip.ShowMinimap = _surface.Settings.Display.ShowMinimap;
-        return _strip.IsOver(mouseScreenPos, world.LocalStatusEffects, viewportWidth);
+        return _strip.IsOver(mouseScreenPos, combat.LocalStatusEffects, viewportWidth);
     }
 
     /// <summary>Gets the window-pixel centre of status icon <paramref name="index"/> (screenshot previews).</summary>

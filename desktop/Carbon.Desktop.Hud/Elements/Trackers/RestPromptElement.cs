@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Status.Targeting;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
@@ -8,7 +9,7 @@ using Carbon.Graphics.Fonts.Rendering;
 namespace Carbon.Desktop.Hud.Elements.Trackers;
 
 /// <summary>The hint at a bed (ADR-206 D1), kept clear of the interact prompt.</summary>
-internal sealed class RestPromptElement(HudSurface surface, InteractPromptElement interact) : HudElementView
+internal sealed class RestPromptElement(HudSurface surface, InteractPromptElement interact, IWorldCombatView combat) : HudElementView
 {
     private readonly RestPromptWidget _widget = new();
 
@@ -38,7 +39,7 @@ internal sealed class RestPromptElement(HudSurface surface, InteractPromptElemen
 
         BitmapFont font = f.Fonts.Ui;
         RestPrompt onCanvas = prompt with { Stand = prompt.Stand.OnCanvas(surface.Resources.UiScale) };
-        box = _widget.Layout(font, in onCanvas, interact.Bounds(f.World.Pose, font));
+        box = _widget.Layout(font, in onCanvas, interact.Bounds(combat.Pose, font));
         return true;
     }
 }

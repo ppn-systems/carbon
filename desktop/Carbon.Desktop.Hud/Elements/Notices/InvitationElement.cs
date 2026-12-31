@@ -1,7 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System.Numerics;
-using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Social.Invitations;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
@@ -19,7 +18,7 @@ internal sealed class InvitationElement(HudSurface surface) : HudElementView
         state.Invitations.Arrange(frameDt);
     }
 
-    internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
+    internal override PlateKind HitPlate(Vector2 mouse, int windowWidth, int windowHeight)
     {
         (Vector2 point, int width) = surface.ToCanvas(mouse, windowWidth);
         return surface.State.Invitations.HitTest(point, width, out _) != InvitationHit.None ? PlateKind.Plate : PlateKind.None;

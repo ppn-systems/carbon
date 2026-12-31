@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.ItemCells.Cards;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
@@ -36,16 +37,16 @@ internal sealed class InventoryModalWidget
     private readonly HeroFigure _figure = new();
     private readonly CarriedStack _carried;
 
-    public InventoryModalWidget(IInventoryHud state, IInventoryHand tab)
+    internal InventoryModalWidget(IInventoryHud state, IInventoryHand tab, IWorldInventoryView inventory, ItemCardFactory cards)
     {
         ArgumentNullException.ThrowIfNull(state);
         _state = state;
         _tab = tab;
         _cells = new InventoryCells(state.Marks);
         _carried = new CarriedStack(tab.Creative);
-        this.Question = new InventoryQuestion(state.Marks);
+        this.Question = new InventoryQuestion(state.Marks, inventory);
         this.CreativePanel = new CreativeCatalogPanel(tab.Creative);
-        this.PointerCards = new InventoryPointerCards(state.Marks, this.CreativePanel);
+        this.PointerCards = new InventoryPointerCards(state.Marks, this.CreativePanel, inventory, cards);
     }
 
     /// <summary>Gets the question drawn over the bag.</summary>
@@ -185,13 +186,13 @@ internal sealed class InventoryModalWidget
 
     // What the sign or the row under the pointer says, over everything of the window.
     private void DrawTip(
-        SpriteBatch spriteBatch, NineSliceUiSkin skin, GameFontSet fonts, IWorldCombatView world, in InventoryPage page, Vector2? mouse, int width,
+        SpriteBatch spriteBatch, NineSliceUiSkin skin, GameFontSet fonts, IWorldCombatView combat, in InventoryPage page, Vector2? mouse, int width,
             int height)
     {
         if (BagSignTips.At(in page, mouse) is { } sign)
         {
             RectangleF anchor = InventoryButtons.Rect(in page, sign);
-            TextTip.Draw(spriteBatch, skin, fonts.Ui, _signTips.Text(sign, _signs.Of(world, sign)), in anchor, width, height);
+            TextTip.Draw(spriteBatch, skin, fonts.Ui, _signTips.Text(sign, _signs.Of(combat, sign)), in anchor, width, height);
             return;
         }
 
@@ -208,7 +209,7 @@ internal sealed class InventoryModalWidget
 
     public void DrawTopOverlayGeometry(
         GeometryBatch batch,
-        IWorldInventoryView world,
+        IWorldInventoryView inventory,
         IVectorArtLibrary? art,
         int viewportWidth,
         int viewportHeight,
@@ -219,14 +220,14 @@ internal sealed class InventoryModalWidget
         if (!this.Question.State.IsOpen && mouseScreenPos is { } pointer)
         {
             InventoryPage page = this.PageAt(viewportWidth, viewportHeight);
-            _carried.DrawIcon(batch, art, world, in page, _tab.CarriedSlot, pointer, time, quality);
+            _carried.DrawIcon(batch, art, inventory, in page, _tab.CarriedSlot, pointer, time, quality);
         }
     }
 
     public void DrawTopOverlayText(
         SpriteBatch spriteBatch,
         GameFontSet fonts,
-        IWorldInventoryView world,
+        IWorldInventoryView inventory,
         int viewportWidth,
         int viewportHeight,
         Vector2? mouseScreenPos)
@@ -234,7 +235,7 @@ internal sealed class InventoryModalWidget
         if (!this.Question.State.IsOpen && mouseScreenPos is { } pointer)
         {
             InventoryPage page = this.PageAt(viewportWidth, viewportHeight);
-            _carried.DrawText(spriteBatch, fonts, world, in page, _tab.CarriedSlot, pointer);
+            _carried.DrawText(spriteBatch, fonts, inventory, in page, _tab.CarriedSlot, pointer);
         }
     }
 

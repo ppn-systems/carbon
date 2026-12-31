@@ -12,11 +12,11 @@ namespace Carbon.Desktop.Hud.Economy.Trade;
 /// <summary>Finds what the pointer is over in the trader window.</summary>
 internal static class TradeHitTest
 {
-    public static TradeWindowHit At(Vector2 mouse, in TradeModalLayout layout, TraderView trader, TradeBasket basket, IWorldInventoryView world)
+    public static TradeWindowHit At(Vector2 mouse, in TradeModalLayout layout, TraderView trader, TradeBasket basket, IWorldInventoryView inventory)
     {
         ArgumentNullException.ThrowIfNull(trader);
         ArgumentNullException.ThrowIfNull(basket);
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(inventory);
         bool sells = TradeWindowRules.BuysFromPlayers(trader);
         if (TradeWindowRules.ShowsRepair(trader) && layout.Repair(trader.CanRepair).Contains(mouse))
         {
@@ -58,7 +58,7 @@ internal static class TradeHitTest
         }
 
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
+        inventory.CopyInventorySlots(slots);
         if (layout.Bag.TryHit(mouse, out int bagSlot) && !slots[bagSlot].IsEmpty)
         {
             return new TradeWindowHit(TradeWindowTarget.Bag, bagSlot);

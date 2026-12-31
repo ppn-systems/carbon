@@ -19,22 +19,22 @@ internal static class StationNpcReach
     public const float TraderSlackPx = 15f;
 
     /// <summary>Gets whether the NPC is still in the world within <see cref="InteractionReach.TalkPx"/> and <paramref name="slackPx"/>, hand to hand.</summary>
-    public static bool IsWithin(IWorldTerrainView session, ulong npcNetworkId, float slackPx = SlackPx)
+    public static bool IsWithin(IWorldTerrainView terrain, ulong npcNetworkId, float slackPx = SlackPx)
     {
         if (npcNetworkId == 0UL)
         {
             return false;
         }
 
-        Vector2 me = session.LocalPlayerInterpolatedPosition;
+        Vector2 me = terrain.LocalPlayerInterpolatedPosition;
         float reach = InteractionReach.TalkPx + slackPx;
-        IReadOnlyList<RemoteEntityView> remotes = session.RemoteEntities;
+        IReadOnlyList<RemoteEntityView> remotes = terrain.RemoteEntities;
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView remote = remotes[i];
             if (remote.NetworkId == npcNetworkId && remote.Kind == EntityKind.Npc)
             {
-                return session.ChunkWorld.Hand.ReachesPoint(me, remote.Position, reach);
+                return terrain.ChunkWorld.Hand.ReachesPoint(me, remote.Position, reach);
             }
         }
 

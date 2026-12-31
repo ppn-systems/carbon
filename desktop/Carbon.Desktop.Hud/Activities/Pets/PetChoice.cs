@@ -44,11 +44,11 @@ internal sealed class PetChoice(TimeProvider time)
         }
     }
 
-    public static ItemSlot Held(IWorldInventoryView world)
+    public static ItemSlot Held(IWorldInventoryView inventory)
     {
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
-        return slots[world.SelectedHotbarSlot];
+        inventory.CopyInventorySlots(slots);
+        return slots[inventory.SelectedHotbarSlot];
     }
 
     /// <summary>Takes a press at a place of the window.</summary>

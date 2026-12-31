@@ -43,7 +43,7 @@ internal sealed class RepairDetail
     public static void DrawSkin(
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
-        IWorldInventoryView world,
+        IWorldInventoryView inventory,
         RepairWindowState state,
         in RepairPlan plan,
         int requirements,
@@ -52,7 +52,7 @@ internal sealed class RepairDetail
         bool reduceFlashes)
     {
         ArgumentNullException.ThrowIfNull(skin);
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(state);
         UiSurface.DrawCard(spriteBatch, skin, RepairLayout.DetailCard(ox, oy));
         UiSurface.DrawCard(spriteBatch, skin, RepairLayout.StageRect(ox, oy));
@@ -62,7 +62,7 @@ internal sealed class RepairDetail
         }
 
         // The wear now, the planned gain behind it, and the bar climbing while the hammer works.
-        RepairTable table = world.Items.Rules.Repair;
+        RepairTable table = inventory.Items.Rules.Repair;
         RepairQuote quote = plan.Quote;
         RectangleF bar = RepairLayout.DurabilityBar(ox, oy);
         float shown = state.Vfx.GetBarFraction(quote.Durability / quote.MaxDurability);
@@ -136,7 +136,7 @@ internal sealed class RepairDetail
         UiGlyphQueue signs,
         NineSliceUiSkin skin,
         GameFontSet fonts,
-        IWorldInventoryView world,
+        IWorldInventoryView inventory,
         RepairWindowState state,
         in RepairPlan plan,
         ReadOnlySpan<RepairRequirement> rows,
@@ -144,7 +144,7 @@ internal sealed class RepairDetail
         float oy)
     {
         ArgumentNullException.ThrowIfNull(fonts);
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(state);
         BitmapFont font = fonts.Ui;
         if (!plan.HasItem)
@@ -154,7 +154,7 @@ internal sealed class RepairDetail
         }
 
         RepairQuote quote = plan.Quote;
-        _ = TwoLineText.Draw(spriteBatch, font, world.Items.GetDisplayName(plan.ItemId), RepairLayout.NameRect(ox, oy), UiPalette.TextPrimary, scale: UiMetrics.BodyScale);
+        _ = TwoLineText.Draw(spriteBatch, font, inventory.Items.GetDisplayName(plan.ItemId), RepairLayout.NameRect(ox, oy), UiPalette.TextPrimary, scale: UiMetrics.BodyScale);
         RectangleF now = RepairLayout.DurabilityText(ox, oy);
         UiText.DrawTruncatedOutlinedString(
             spriteBatch,
@@ -179,7 +179,7 @@ internal sealed class RepairDetail
             spriteBatch, font, GameText.Get("repair.requirements"), new Vector2(title.X, title.Y), title.Width, UiPalette.TextMuted, UiPalette.TextOutline, UiMetrics.CaptionScale);
         for (int i = 0; i < rows.Length; i++)
         {
-            this.DrawRequirement(spriteBatch, signs, skin, font, world, i, in rows[i], RepairLayout.Requirement(ox, oy, i));
+            this.DrawRequirement(spriteBatch, signs, skin, font, inventory, i, in rows[i], RepairLayout.Requirement(ox, oy, i));
         }
     }
 
@@ -188,7 +188,7 @@ internal sealed class RepairDetail
         UiGlyphQueue signs,
         NineSliceUiSkin skin,
         BitmapFont font,
-        IWorldInventoryView world,
+        IWorldInventoryView inventory,
         int index,
         in RepairRequirement requirement,
         in RectangleF row)
@@ -202,7 +202,7 @@ internal sealed class RepairDetail
                     skin,
                     font,
                     in row,
-                    world.Items.GetDisplayName(requirement.ItemId),
+                    inventory.Items.GetDisplayName(requirement.ItemId),
                     _counts[index].Format("repair.have_need", new TextArg("have", requirement.Have), new TextArg("need", requirement.Need)),
                     requirement.IsMet);
                 break;
@@ -221,7 +221,7 @@ internal sealed class RepairDetail
                 break;
             case RepairRequirementKind.Station:
             default:
-                RepairTable table = world.Items.Rules.Repair;
+                RepairTable table = inventory.Items.Rules.Repair;
                 string needed = GameText.Get(StationKey(table, (int)requirement.Need));
                 string name = requirement.IsMet
                     ? GameText.Get("repair.station_label")

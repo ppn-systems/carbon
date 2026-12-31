@@ -10,14 +10,14 @@ namespace Carbon.Desktop.Hud.Chat.Input;
 /// <param name="autocomplete">The command completion.</param>
 internal sealed class ChatTypingKeys(ChatPanelState state, ChatAutocompleteController autocomplete)
 {
-    public void Handle(IChatSession session, bool upPressed, bool downPressed, bool tabPressed, bool shiftHeld)
+    public void Handle(IChatSession chat, bool upPressed, bool downPressed, bool tabPressed, bool shiftHeld)
     {
         if (!state.InputLine.IsTyping || (!upPressed && !downPressed && !tabPressed))
         {
             return;
         }
 
-        autocomplete.SyncSessionCommands(session.AvailableCommands);
+        autocomplete.SyncSessionCommands(chat.AvailableCommands);
         if (autocomplete.TryHandleTypingKeys(state, upPressed, downPressed, tabPressed, shiftHeld))
         {
             return;

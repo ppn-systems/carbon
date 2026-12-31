@@ -17,10 +17,10 @@ internal static class LetterDraft
     public static long Gold(MailViewState view) => long.TryParse(view.Gold.Text, NumberStyles.None, CultureInfo.InvariantCulture, out long typed) ? typed : 0L;
 
     /// <summary>Gets the letter to send: the recipient, the words, the gold and what the attached bag places hold now.</summary>
-    public static MailDraft Of(MailViewState view, IWorldInventoryView session)
+    public static MailDraft Of(MailViewState view, IWorldInventoryView inventory)
     {
         ArgumentNullException.ThrowIfNull(view);
-        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(inventory);
         Span<ushort> slots = stackalloc ushort[MailLimits.MaxItems];
         Span<ushort> ids = stackalloc ushort[MailLimits.MaxItems];
         Span<int> quantities = stackalloc int[MailLimits.MaxItems];
@@ -28,7 +28,7 @@ internal static class LetterDraft
         for (int i = 0; i < view.Attached.Length; i++)
         {
             int slot = view.Attached[i];
-            ItemSlot item = slot < 0 ? ItemSlot.Empty : BagSlots.Read(session, slot);
+            ItemSlot item = slot < 0 ? ItemSlot.Empty : BagSlots.Read(inventory, slot);
             if (!item.IsEmpty)
             {
                 (slots[count], ids[count], quantities[count]) = ((ushort)slot, (ushort)item.ItemId, item.Quantity);

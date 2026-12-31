@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Ports;
 using System;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Localization.Text;
@@ -24,12 +25,22 @@ namespace Carbon.Desktop.Hud.Activities.Bounties;
 /// </summary>
 internal sealed class BountyBoardModalWidget
 {
+    private readonly IWorldTerrainView _terrain;
+    private readonly IBountySession _bounties;
+
+    internal BountyBoardModalWidget(IWorldCombatView combat, IWorldTerrainView terrain, IBountySession bounties)
+    {
+        _terrain = terrain;
+        _bounties = bounties;
+        _pane = new BountyPanePainter(combat);
+    }
+
     private readonly CachedText _title = new();
     private readonly CachedText _turns = new();
     private readonly BountyDayText _day = new();
     private readonly BountyPosterPainter[] _posters = CreatePosters();
     private readonly BountyStagePainter _stage = new();
-    private readonly BountyPanePainter _pane = new();
+    private readonly BountyPanePainter _pane;
     private readonly BountyRewardRow _reward = new();
 
     /// <summary>Draws the board without its scrim, which the window draws.</summary>
@@ -124,7 +135,7 @@ internal sealed class BountyBoardModalWidget
         string title = _title.Format("bounty.title", TextArg.Ungrouped("day", board.DayNumber));
         float left = panel.X + UiMetrics.WindowInset;
         UiWindowFrame.DrawTitle(f.SpriteBatch, f.Font, title, left, panel.Y, BountyBoardLayout.Close(in panel).X - left - UiMetrics.Space2);
-        if (tile is { } at && VillageLookup.NameAt(f.World, at.TileX, at.TileY) is { } village)
+        if (tile is { } at && VillageLookup.NameAt(_terrain, at.TileX, at.TileY) is { } village)
         {
             RectangleF line = BountyBoardLayout.Village(in panel);
             f.SpriteBatch.DrawOutlinedString(f.Font, village, new System.Numerics.Vector2(line.X, line.Y + UiMetrics.Space1), UiPalette.TextWarm, outline, UiMetrics.CaptionScale);
@@ -143,7 +154,7 @@ internal sealed class BountyBoardModalWidget
         // A refusal takes the footer until the next answer, as the tower's window does.
         string? said = board.Refusal != BountyRefusal.None
             ? BountyTextFormatter.RefusalText(board.Refusal)
-            : _day.For(board.HasActiveContract, f.World.Bounties.ClockHour);
+            : _day.For(board.HasActiveContract, _bounties.ClockHour);
         if (said is not null)
         {
             RectangleF footer = BountyBoardLayout.Footer(in panel);

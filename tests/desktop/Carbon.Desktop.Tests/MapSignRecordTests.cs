@@ -21,6 +21,7 @@ using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks.Places;
 using Carbon.Maps.Streaming;
 using Carbon.Progression.Actors;
+using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;
 
@@ -285,7 +286,7 @@ public sealed class MapSignRecordTests : IDisposable
         WorldMapView view = new(Tile, Tile, 26f, s_viewport);
         WorldMapPlot plot = new(s_viewport, default, default);
         MapMarkList list = new();
-        new WorldMapMarkCollector().Collect(list, new MapSources(session, archive.Chunks, archive.Pins, archive.Way, new WorldMapUiState(), [], null), in view, in plot);
+        WorldMaps.Collector(session).Collect(list, new MapSources(archive.Chunks, archive.Pins, archive.Way, new WorldMapUiState(), [], null), in view, in plot);
         foreach (MapMark mark in list.Marks)
         {
             if (mark.Rank == MapMarkRank.Village)

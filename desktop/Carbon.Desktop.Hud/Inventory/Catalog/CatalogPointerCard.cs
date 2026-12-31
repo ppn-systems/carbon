@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Ports;
 using System.Collections.Generic;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Common.Frames;
@@ -14,9 +15,19 @@ using Carbon.Items.Definitions;
 namespace Carbon.Desktop.Hud.Inventory.Catalog;
 
 /// <summary>The tip of the hovered tab or destroy slot, or the card of the hovered catalog item.</summary>
-internal sealed class CatalogPointerCard(CreativeCatalogPanel panel)
+internal sealed class CatalogPointerCard
 {
-    private readonly ItemCardPopup _card = new(comparesHeld: false);
+    private readonly CreativeCatalogPanel _panel;
+    private readonly IWorldInventoryView _inventory;
+
+    internal CatalogPointerCard(CreativeCatalogPanel panel, IWorldInventoryView inventory, ItemCardFactory cards)
+    {
+        _panel = panel;
+        _inventory = inventory;
+        _card = cards.Card(comparesHeld: false);
+    }
+
+    private readonly ItemCardPopup _card;
     private readonly List<UiTextLine> _tipLines = new(2);
 
     /// <summary>Gets what the card of the catalog item under the pointer says.</summary>
@@ -32,7 +43,7 @@ internal sealed class CatalogPointerCard(CreativeCatalogPanel panel)
             return;
         }
 
-        if (panel.Tabs.TryHit(mouse, in layout, out CreativeCatalogCategory tab, out RectangleF anchor))
+        if (_panel.Tabs.TryHit(mouse, in layout, out CreativeCatalogCategory tab, out RectangleF anchor))
         {
             this.DrawTip(in frame, GameText.Get(CatalogTabs.CategoryKey(tab)), hint: null, UiPalette.BorderActive, in anchor);
         }
@@ -41,7 +52,7 @@ internal sealed class CatalogPointerCard(CreativeCatalogPanel panel)
             this.DrawTip(
                 in frame, GameText.Get("creative.destroy_item"), GameText.Get("creative.destroy_item_hint"), CatalogDestroySlot.Edge, in anchor);
         }
-        else if (panel.Grid.TryHit(mouse, in layout, frame.World.Items.Rules.ItemCatalog, out ItemCatalogEntry? entry, out anchor))
+        else if (_panel.Grid.TryHit(mouse, in layout, _inventory.Items.Rules.ItemCatalog, out ItemCatalogEntry? entry, out anchor))
         {
             _card.RenderUnowned(in frame, entry!.Id, 1, in anchor);
         }

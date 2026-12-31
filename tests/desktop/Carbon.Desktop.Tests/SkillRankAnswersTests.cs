@@ -107,7 +107,7 @@ public sealed class SkillRankAnswersTests
         int rank, ulong power, ulong potential, bool creative, bool lacks, bool lacksPower, string click)
     {
         this.Hero(rank, power, potential, creative, race: 1, training: 0);
-        SkillMasterModalWidget master = new();
+        SkillMasterModalWidget master = new(_world, _world);
         RectangleF button = SkillWindowLayout.For(Width, Height, strip: false).TrainButton;
 
         SkillMasterModalWidget.ActionKind action = master.TryHandleClick(

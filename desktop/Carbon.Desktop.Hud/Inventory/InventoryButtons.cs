@@ -61,7 +61,7 @@ internal sealed class InventoryButtons
     }
 
     public static void DrawSkin(
-        SpriteBatch spriteBatch, NineSliceUiSkin skin, BagSigns signs, IWorldCombatView world, in InventoryPage page, Vector2? mouse,
+        SpriteBatch spriteBatch, NineSliceUiSkin skin, BagSigns signs, IWorldCombatView combat, in InventoryPage page, Vector2? mouse,
             bool pointerDown)
     {
         ArgumentNullException.ThrowIfNull(signs);
@@ -73,7 +73,7 @@ internal sealed class InventoryButtons
             }
 
             RectangleF rect = Rect(in page, button);
-            BagSignState state = signs.Of(world, button);
+            BagSignState state = signs.Of(combat, button);
             UiButtonState pressed = UiButton.Resolve(in rect, mouse, pointerDown, state.Enabled);
             UiButton.Draw(spriteBatch, skin, in rect, UiButtonKind.Secondary, pressed);
             RectangleF face = UiButton.LabelRect(in rect, pressed);

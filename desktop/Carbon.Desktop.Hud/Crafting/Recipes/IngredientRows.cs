@@ -35,15 +35,15 @@ internal sealed class IngredientRows
     public int Count { get; private set; }
 
     /// <summary>Reads which rows are short and where their material comes from, for <paramref name="quantity"/> crafts.</summary>
-    public void Plan(IWorldInventoryView world, ReadOnlySpan<ItemSlot> slots, CraftingRecipe recipe, int quantity)
+    public void Plan(IWorldInventoryView inventory, ReadOnlySpan<ItemSlot> slots, CraftingRecipe recipe, int quantity)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(recipe);
         this.Count = Math.Min(recipe.Ingredients.Count, MaxIngredientRows);
         for (int i = 0; i < this.Count; i++)
         {
             RecipeIngredient ingredient = recipe.Ingredients[i];
-            _lines[i] = HeldStock.Of(world, slots, ingredient.ItemId).Total >= ingredient.Quantity * quantity ? string.Empty : _sources.Of(world.Items, i, ingredient.ItemId);
+            _lines[i] = HeldStock.Of(inventory, slots, ingredient.ItemId).Total >= ingredient.Quantity * quantity ? string.Empty : _sources.Of(inventory.Items, i, ingredient.ItemId);
         }
     }
 

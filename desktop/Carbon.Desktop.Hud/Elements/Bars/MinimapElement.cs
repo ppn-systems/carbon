@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Minimap;
 using Carbon.Desktop.Hud.Minimap.Exploration;
@@ -18,14 +18,22 @@ public sealed class MinimapElement : HudElementView
     private readonly MinimapRadarWidget _minimap;
     private readonly WorldExplorationTracker _exploration;
     private readonly IWorldMapOpener _worldMap;
+    private readonly IWorldTerrainView _terrain;
+    private readonly IWorldCombatView _combat;
+    private readonly INpcCapabilityLookup _npcs;
+    private readonly IQuestSession _quests;
     private readonly MinimapNavigationBanner _banner = new();
 
-    internal MinimapElement(HudSurface surface, MinimapRadarWidget minimap, WorldExplorationTracker exploration, IWorldMapOpener worldMap)
+    internal MinimapElement(HudSurface surface, in MinimapParts parts, IWorldTerrainView terrain, IWorldCombatView combat, INpcCapabilityLookup npcs, IQuestSession quests)
     {
         _surface = surface;
-        _minimap = minimap;
-        _exploration = exploration;
-        _worldMap = worldMap;
+        _minimap = parts.Widget;
+        _exploration = parts.Exploration;
+        _worldMap = parts.Opener;
+        _terrain = terrain;
+        _combat = combat;
+        _npcs = npcs;
+        _quests = quests;
     }
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
@@ -33,7 +41,7 @@ public sealed class MinimapElement : HudElementView
         MinimapNavigationBanner.DrawSkin(spriteBatch, f.Skin, f.ViewportWidth, _surface.Settings.Display.ShowMinimap, _exploration.Map.Way, _surface.TopStack.SideTop);
         if (_surface.Settings.Display.ShowMinimap)
         {
-            _minimap.DrawSkin(spriteBatch, f.Skin, f.World, f.Art, f.ViewportWidth);
+            _minimap.DrawSkin(spriteBatch, f.Skin, _terrain, f.Art, f.ViewportWidth);
         }
     }
 
@@ -41,12 +49,12 @@ public sealed class MinimapElement : HudElementView
     {
         if (_surface.Settings.Display.ShowMinimap)
         {
-            _minimap.DrawGeometry(f.Geometry, f.World, f.World, f.World.Pose, f.World.Quests, f.World.LockedTargetNetworkId, f.Art,
+            _minimap.DrawGeometry(f.Geometry, _npcs, _terrain, _combat.Pose, _quests, _combat.LockedTargetNetworkId, f.Art,
                 f.ViewportWidth, _exploration.Map.Pins, _exploration.Map.Way,
                     new MapLook(f.AnimTime, MapLook.IsStill(_surface.Settings.Display, _surface.QualityInUse)));
         }
 
-        MinimapNavigationBanner.DrawGeometry(f.Geometry, f.World, _exploration.Map.Way, f.ViewportWidth, _surface.Settings.Display.ShowMinimap, f.AnimTime, f.PlayerCanvasPos, _surface.TopStack.SideTop);
+        MinimapNavigationBanner.DrawGeometry(f.Geometry, _terrain, _exploration.Map.Way, f.ViewportWidth, _surface.Settings.Display.ShowMinimap, f.AnimTime, f.PlayerCanvasPos, _surface.TopStack.SideTop);
     }
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
@@ -56,10 +64,10 @@ public sealed class MinimapElement : HudElementView
             _minimap.DrawText(spriteBatch, f.Fonts, f.ViewportWidth);
         }
 
-        _banner.DrawText(spriteBatch, f.Fonts, f.World, _exploration.Map.Way, f.ViewportWidth, _surface.Settings.Display.ShowMinimap, _surface.TopStack.SideTop);
+        _banner.DrawText(spriteBatch, f.Fonts, _terrain, _exploration.Map.Way, f.ViewportWidth, _surface.Settings.Display.ShowMinimap, _surface.TopStack.SideTop);
     }
 
-    internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
+    internal override PlateKind HitPlate(Vector2 mouse, int windowWidth, int windowHeight)
     {
         if (this.TryHitTestMinimap(mouse, windowWidth))
         {
@@ -76,9 +84,8 @@ public sealed class MinimapElement : HudElementView
     }
 
     /// <summary>Handles clicking the active HUD navigation banner: <c>[X]</c> stops navigation; the banner body centers the World Map on the target.</summary>
-    public bool TryHandleMinimapNavigationBannerClick(IWorldReadModel world, Vector2 mousePos, int viewportWidth)
+    public bool TryHandleMinimapNavigationBannerClick(Vector2 mousePos, int viewportWidth)
     {
-        ArgumentNullException.ThrowIfNull(world);
         (mousePos, viewportWidth) = _surface.ToCanvas(mousePos, viewportWidth);
         if (!_surface.State.IsVisible || _surface.State.Windows.HasOpen || !_exploration.Map.Way.TryGetTarget(out MapNavigationTarget target))
         {

@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.ItemCells.Cards;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
@@ -27,6 +28,15 @@ namespace Carbon.Desktop.Hud.Activities.Rift;
 /// </summary>
 internal sealed class RiftOpenPage
 {
+    private readonly IWorldInventoryView _inventory;
+
+    internal RiftOpenPage(IWorldInventoryView inventory, ItemCardFactory cards)
+    {
+        _inventory = inventory;
+        _paid = new RewardCells(inventory, cards);
+        _first = new RewardCells(inventory, cards);
+    }
+
     private const int SignGrow = 3;
     private const float FirstGroupX = 108f;
     private const float CellsY = 28f;
@@ -35,14 +45,14 @@ internal sealed class RiftOpenPage
     private readonly CachedLabel<(int Tier, int Level, int Version)> _tier = new();
     private readonly CachedLabel<(int Count, int Version)> _rooms = new();
     private readonly CachedLabel<(int Minutes, int Version)> _clock = new();
-    private readonly RewardCells _paid = new();
-    private readonly RewardCells _first = new();
+    private readonly RewardCells _paid;
+    private readonly RewardCells _first;
 
     /// <summary>Gets who would go.</summary>
     public RiftCompany Company { get; } = new();
 
     /// <summary>Lays out the cells of what is won; call before the passes.</summary>
-    public void Prepare(in HudWindowFrame f, in RiftView view, in RectangleF panel, int tier)
+    public void Prepare(in RiftView view, in RectangleF panel, int tier)
     {
         RectangleF card = RiftWindowLayout.Prize(in panel);
         float y = card.Y + CellsY;
@@ -53,11 +63,11 @@ internal sealed class RiftOpenPage
             return;
         }
 
-        Add(_paid, f.World, RiftRules.ShardItem, RiftRules.ShardsFor(tier));
+        Add(_paid, _inventory, RiftRules.ShardItem, RiftRules.ShardsFor(tier));
         if (tier > view.BestTier)
         {
-            Add(_first, f.World, RiftRules.ShardItem, RiftRules.FirstClearShards);
-            Add(_first, f.World, RiftRules.ScrollItem, RiftRules.FirstClearScrolls(tier));
+            Add(_first, _inventory, RiftRules.ShardItem, RiftRules.FirstClearShards);
+            Add(_first, _inventory, RiftRules.ScrollItem, RiftRules.FirstClearScrolls(tier));
         }
     }
 
@@ -231,10 +241,10 @@ internal sealed class RiftOpenPage
         }
     }
 
-    private static void Add(RewardCells cells, IWorldInventoryView world, string code, int count)
+    private static void Add(RewardCells cells, IWorldInventoryView inventory, string code, int count)
     {
         // The names and art come from the world's catalog, which arrives with the config.
-        if (world.Items.Rules.ItemCatalog.TryGetByCode(code, out ItemCatalogEntry? entry))
+        if (inventory.Items.Rules.ItemCatalog.TryGetByCode(code, out ItemCatalogEntry? entry))
         {
             cells.Add(entry.Id, count);
         }

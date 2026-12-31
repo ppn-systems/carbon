@@ -21,8 +21,8 @@ namespace Carbon.Desktop.Hud.Windows.Storage;
 public sealed class ChestWindow : HudServerWindow<ChestView>
 {
     private readonly HudSurface _surface;
-    private readonly ItemCardPopup _card = new();
-    private readonly ChestModalWidget _widget = new();
+    private readonly ItemCardPopup _card;
+    private readonly ChestModalWidget _widget;
 
     private readonly ToastFeedWidget _toasts;
     private readonly ChestBulkTransfer _bulk;
@@ -35,6 +35,8 @@ public sealed class ChestWindow : HudServerWindow<ChestView>
     internal ChestWindow(HudSurface surface, ToastFeedWidget toasts, TimeProvider time,
         IChestSession storage, IWorldInventoryView inventory, IWorldTerrainView terrain)
     {
+        _card = surface.Cards.Card();
+        _widget = new ChestModalWidget(inventory);
         _surface = surface;
         _storage = storage;
         _inventory = inventory;
@@ -98,7 +100,7 @@ public sealed class ChestWindow : HudServerWindow<ChestView>
         {
             _widget.Render(in f, chest, this.DragBagSlot, this.DragChestSlot, state.PointerDown);
             if (this.DragBagSlot < 0 && this.DragChestSlot < 0 && f.Mouse is { } mouse &&
-                _widget.TryGetHovered(mouse, chest, f.World, f.ViewportWidth, f.ViewportHeight, out ItemSlot item, out RectangleF anchor, out int bagSlot))
+                _widget.TryGetHovered(mouse, chest, _inventory, f.ViewportWidth, f.ViewportHeight, out ItemSlot item, out RectangleF anchor, out int bagSlot))
             {
                 _card.Render(f.CardSurface, in item, in anchor, bagSlot);
             }

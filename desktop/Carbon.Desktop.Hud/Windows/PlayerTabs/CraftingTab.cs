@@ -46,7 +46,7 @@ public sealed class CraftingTab : HudPlayerTab
         _bag = bag;
         _switch = stations;
         _surface = surface;
-        _widget = new CraftingModalWidget(inventory, economy, terrain, npcs, this.Search, surface.State.Marks);
+        _widget = new CraftingModalWidget(inventory, economy, terrain, npcs, surface.Cards, this.Search, surface.State.Marks);
     }
 
     /// <summary>Raised with the recipe the tab has asked the server to craft; no answer says when it is done.</summary>

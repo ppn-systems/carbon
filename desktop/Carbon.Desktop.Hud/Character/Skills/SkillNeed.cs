@@ -31,10 +31,10 @@ internal readonly record struct SkillNeed(SkillRankCheck Next, ulong Power, ulon
         new TextArg("time", DurationTextFormatter.Format(this.Next.DurationSeconds)),
         new TextArg("scrolls", this.Next.ScrollCount));
 
-    public static SkillNeed Of(IWorldCombatView world, SkillDefinition skill, byte rank) => new(
+    public static SkillNeed Of(IWorldCombatView combat, SkillDefinition skill, byte rank) => new(
         SkillRankRequirement.Check(
-            world.Progression?.Current?.SkillTraining, skill, rank, world.LocalPlayerPower, world.IsLocalPlayerCreative),
-        world.LocalPlayerPower,
-        world.LocalPlayerPotential,
-        world.IsLocalPlayerCreative);
+            combat.Progression?.Current?.SkillTraining, skill, rank, combat.LocalPlayerPower, combat.IsLocalPlayerCreative),
+        combat.LocalPlayerPower,
+        combat.LocalPlayerPotential,
+        combat.IsLocalPlayerCreative);
 }

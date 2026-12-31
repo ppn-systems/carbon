@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Items.Catalog;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
@@ -53,13 +54,13 @@ internal static class LuckyWheelDisc
         return new RectangleF(at.X - (IconCell * 0.5f), at.Y - (IconCell * ItemCell.IconCenterShare), IconCell, IconCell);
     }
 
-    public static void DrawGeometry(in HudWindowFrame f, in LuckyWheelLayout layout, LuckyWheelTable table, LuckyWheelSpin spin, int hovered)
+    public static void DrawGeometry(in HudWindowFrame f, in LuckyWheelLayout layout, ItemRules rules, LuckyWheelTable table, LuckyWheelSpin spin, int hovered)
     {
         Vector2 center = layout.WheelCenter;
         f.Geometry.FillCircle(center, LuckyWheelLayout.BezelRadius + 3f, s_bezelRim, 48);
         f.Geometry.FillCircle(center, LuckyWheelLayout.BezelRadius, s_bezelDark, 48);
-        DrawWedges(in f, center, table, spin, hovered);
-        DrawPrizes(in f, in layout, table, spin);
+        DrawWedges(in f, center, rules, table, spin, hovered);
+        DrawPrizes(in f, in layout, rules, table, spin);
         DrawBulbs(in f, center, spin);
 
         f.Geometry.FillCircle(center, LuckyWheelLayout.HubRadius + 3f, s_bezelRim, 28);
@@ -101,7 +102,7 @@ internal static class LuckyWheelDisc
     private static Vector2 Polar(Vector2 center, float angle, float radius) =>
         center + new Vector2(MathF.Cos(angle) * radius, MathF.Sin(angle) * radius);
 
-    private static void DrawWedges(in HudWindowFrame f, Vector2 center, LuckyWheelTable table, LuckyWheelSpin spin, int hovered)
+    private static void DrawWedges(in HudWindowFrame f, Vector2 center, ItemRules rules, LuckyWheelTable table, LuckyWheelSpin spin, int hovered)
     {
         int count = table.Wedges.Length;
         Span<Vector2> triangle = stackalloc Vector2[3];
@@ -111,7 +112,7 @@ internal static class LuckyWheelDisc
             float start = CenterAngle(i, count, spin.WheelAngle) - (MathF.PI / count);
             float step = MathF.Tau / count / SubArcSegments;
             bool winner = !spin.IsSpinning && spin.HighlightWedgeIndex == i && spin.Wedges.Length > 0;
-            ColorRgba rarity = ItemRarityColors.GetBorder(LuckyWheelPrize.Rarity(f.World.Items.Rules, table.Wedges[i]));
+            ColorRgba rarity = ItemRarityColors.GetBorder(LuckyWheelPrize.Rarity(rules, table.Wedges[i]));
             ColorRgba fill = Fill(rarity, (i & 1) != 0, winner, hovered == i);
             ColorRgba edge = new(rarity.R, rarity.G, rarity.B, winner ? (byte)245 : (byte)175);
             for (int s = 0; s < SubArcSegments; s++)
@@ -131,7 +132,7 @@ internal static class LuckyWheelDisc
         }
     }
 
-    private static void DrawPrizes(in HudWindowFrame f, in LuckyWheelLayout layout, LuckyWheelTable table, LuckyWheelSpin spin)
+    private static void DrawPrizes(in HudWindowFrame f, in LuckyWheelLayout layout, ItemRules rules, LuckyWheelTable table, LuckyWheelSpin spin)
     {
         Vector2 center = layout.WheelCenter;
         int count = table.Wedges.Length;
@@ -144,10 +145,10 @@ internal static class LuckyWheelDisc
             f.Geometry.FillCircle(Polar(center, boundary, LuckyWheelLayout.WheelRadius - 4f), 3f, UiPalette.GoldText, 10);
 
             Vector2 at = Polar(center, CenterAngle(i, count, spin.WheelAngle), LuckyWheelLayout.IconRadius);
-            ColorRgba rarity = ItemRarityColors.GetBorder(LuckyWheelPrize.Rarity(f.World.Items.Rules, wedge));
+            ColorRgba rarity = ItemRarityColors.GetBorder(LuckyWheelPrize.Rarity(rules, wedge));
             f.Geometry.FillCircle(at, 15.5f, new ColorRgba(12, 14, 24, 210), 16);
             f.Geometry.FillCircle(at, 13.5f, new ColorRgba(rarity.R, rarity.G, rarity.B, 52), 16);
-            ItemCellState state = LuckyWheelPrize.Cell(f.World.Items.Rules, wedge) with { Rarity = default };
+            ItemCellState state = LuckyWheelPrize.Cell(rules, wedge) with { Rarity = default };
             LuckyWheelPrize.DrawIcon(f.Geometry, f.Art, IconRect(in layout, i, count, spin.WheelAngle), in state, wedge, f.AnimTime, f.Quality);
         }
     }

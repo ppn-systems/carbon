@@ -12,7 +12,7 @@ using Carbon.Maps.Data;
 namespace Carbon.Desktop.Hud.Elements.Notices;
 
 /// <summary>The banner of a village the hero walks into (ADR-152 D5).</summary>
-internal sealed class VillageBannerElement(HudSurface surface, TimeProvider? clock = null) : HudElementView, ITopBanner
+internal sealed class VillageBannerElement(HudSurface surface, IWorldTerrainView terrain, TimeProvider? clock = null) : HudElementView, ITopBanner
 {
     private readonly VillageBannerWidget _widget = new();
     private readonly HeroVillage _hero = new();
@@ -25,7 +25,7 @@ internal sealed class VillageBannerElement(HudSurface surface, TimeProvider? clo
 
     public TopCard CardOf(BitmapFont font) => this.Waits ? default : _widget.CardOf(font);
 
-    public float GetVisibleBottom(IWorldReadModel world)
+    public float GetVisibleBottom()
     {
         _widget.Top = surface.TopStack.Village;
         return this.Waits || this.IsHeld ? 0f : _widget.VisibleBottom;
@@ -43,12 +43,12 @@ internal sealed class VillageBannerElement(HudSurface surface, TimeProvider? clo
             }
         }
 
-        if (step.World.IsReady)
+        if (terrain.IsReady)
         {
-            PointOfInterest? standing = _hero.Look(step.World);
-            if (_arrival.TryArrive(step.World.WorldSeed, _hero.Tile.X, _hero.Tile.Y, standing, out PointOfInterest village))
+            PointOfInterest? standing = _hero.Look(terrain);
+            if (_arrival.TryArrive(terrain.WorldSeed, _hero.Tile.X, _hero.Tile.Y, standing, out PointOfInterest village))
             {
-                _widget.Show(step.World.WorldSeed, village);
+                _widget.Show(terrain.WorldSeed, village);
             }
         }
     }

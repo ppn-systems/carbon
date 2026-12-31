@@ -45,7 +45,7 @@ internal sealed class CraftFootView
         UiGlyphQueue signs,
         NineSliceUiSkin skin,
         BitmapFont font,
-        IWorldEconomyView world,
+        IWorldEconomyView economy,
         in PlayerModalLayout layout,
         CraftRecipePane pane,
         CraftingRecipe recipe,
@@ -58,7 +58,7 @@ internal sealed class CraftFootView
         UiButton.DrawLabel(spriteBatch, font, GameText.Get(pane.Marks.IsPinned(recipe.Id) ? "craft.unpin" : "craft.pin"), in pin, UiButton.Resolve(in pin, mouse, pointerDown, pane.CanPin(recipe.Id)));
         if (ShowsFee(pane))
         {
-            bool affordable = world.LocalPlayerGold >= pane.BatchFee;
+            bool affordable = economy.LocalPlayerGold >= pane.BatchFee;
             Vector2 at = FeeAt(skin, font, in layout, pane);
             if (!affordable)
             {

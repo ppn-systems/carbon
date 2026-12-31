@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.ItemCells.Cards;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Profiles;
@@ -46,11 +47,12 @@ internal sealed class CraftingModalWidget
     private readonly CachedText _stationTitle = new();
 
     /// <summary>Creates the window over the search box and the marks it keeps; a test passes neither.</summary>
-    public CraftingModalWidget(
+    internal CraftingModalWidget(
         IWorldInventoryView inventory,
         IWorldEconomyView economy,
         IWorldTerrainView terrain,
         INpcCapabilityLookup npcs,
+        ItemCardFactory cards,
         TextFieldBuffer? searchInput = null,
         CharacterMarks? marks = null)
     {
@@ -61,7 +63,7 @@ internal sealed class CraftingModalWidget
         this.Browser = new RecipeBrowser(this.Pane, _planner, searchInput ?? new TextFieldBuffer(maxLength: 32), inventory);
         _filters = new RecipeFilterBar(this.Browser);
         _rows = new RecipeRows(this.Browser, this.Pane, _planner, inventory);
-        _card = new CraftingPointerCard(_rows, this.Browser, this.Pane);
+        _card = new CraftingPointerCard(_rows, this.Browser, this.Pane, inventory, cards);
     }
 
     /// <summary>Gets what the list holds and which recipe shows.</summary>

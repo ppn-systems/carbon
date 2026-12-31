@@ -30,26 +30,26 @@ internal sealed class TownFlight : IDisposable
     public bool CoversWorld => this.Remaining > FlightTimeline.Duration - FlightTimeline.SweepStart;
 
     /// <summary>Notices a change of world, once a frame. One seen while the HUD is hidden passes without a film.</summary>
-    /// <param name="world">The world the hero is in.</param>
+    /// <param name="terrain">The land the hero is in.</param>
     /// <param name="shown">Whether the HUD is drawn; hiding it ends a running flight.</param>
-    public void Watch(IWorldReadModel world, bool shown)
+    public void Watch(IWorldTerrainView terrain, bool shown)
     {
-        if (!world.IsReady)
+        if (!terrain.IsReady)
         {
             return;
         }
 
         if (_lastWorldId is not null &&
-            !string.Equals(_lastWorldId, world.WorldId, StringComparison.Ordinal) &&
-            (_lastWorldKind == WorldKind.TownHub || world.WorldKind == WorldKind.TownHub) &&
-            !ArenaWorlds.Contains(_lastWorldId) && !ArenaWorlds.Contains(world.WorldId))
+            !string.Equals(_lastWorldId, terrain.WorldId, StringComparison.Ordinal) &&
+            (_lastWorldKind == WorldKind.TownHub || terrain.WorldKind == WorldKind.TownHub) &&
+            !ArenaWorlds.Contains(_lastWorldId) && !ArenaWorlds.Contains(terrain.WorldId))
         {
             this.Remaining = FlightTimeline.Duration;
-            this.Ascending = world.WorldKind == WorldKind.TownHub;
+            this.Ascending = terrain.WorldKind == WorldKind.TownHub;
         }
 
-        _lastWorldId = world.WorldId;
-        _lastWorldKind = world.WorldKind;
+        _lastWorldId = terrain.WorldId;
+        _lastWorldKind = terrain.WorldKind;
         if (!shown && this.Remaining > 0f)
         {
             this.End();

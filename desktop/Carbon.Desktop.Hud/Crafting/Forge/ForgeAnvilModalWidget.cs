@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.ItemCells.Cards;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
@@ -27,7 +28,7 @@ internal sealed class ForgeAnvilModalWidget
     private readonly ForgeGearList _gear = new();
     private readonly ForgeSelection _selection;
     private readonly ForgeWork _work = new();
-    private readonly ForgeWindowPainter _painter = new();
+    private readonly ForgeWindowPainter _painter;
     private readonly IForgeTab[] _tabs;
     private readonly ItemSlot[] _slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
     private readonly IWorldInventoryView _inventory;
@@ -35,8 +36,9 @@ internal sealed class ForgeAnvilModalWidget
     private ForgeTab _tab;
     private double _time;
 
-    public ForgeAnvilModalWidget(IWorldInventoryView inventory, IWorldEconomyView economy)
+    internal ForgeAnvilModalWidget(IWorldInventoryView inventory, IWorldEconomyView economy, ItemCardFactory cards)
     {
+        _painter = new ForgeWindowPainter(cards);
         ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(economy);
         _inventory = inventory;

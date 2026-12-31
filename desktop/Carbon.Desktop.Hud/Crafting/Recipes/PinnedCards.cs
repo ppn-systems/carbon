@@ -140,14 +140,14 @@ internal sealed class PinnedCards(CharacterMarks marks)
     }
 
     // Every ingredient has a cell; past the last one the rest share it, so that none is left out unsaid.
-    private static void FillCells(PinnedCard card, IWorldInventoryView world, ReadOnlySpan<ItemSlot> slots, CraftingRecipe recipe)
+    private static void FillCells(PinnedCard card, IWorldInventoryView inventory, ReadOnlySpan<ItemSlot> slots, CraftingRecipe recipe)
     {
         int total = recipe.Ingredients.Count;
         card.IngredientCount = Math.Min(total, MaxCells);
         int own = total > MaxCells ? MaxCells - 1 : total;
         for (int k = 0; k < own; k++)
         {
-            card.Ingredients[k] = CellOf(world, slots, recipe.Ingredients[k]);
+            card.Ingredients[k] = CellOf(inventory, slots, recipe.Ingredients[k]);
         }
 
         if (own == total)
@@ -159,7 +159,7 @@ internal sealed class PinnedCards(CharacterMarks marks)
         bool met = true;
         for (int k = own; k < total; k++)
         {
-            PinnedIngredient rest = CellOf(world, slots, recipe.Ingredients[k]);
+            PinnedIngredient rest = CellOf(inventory, slots, recipe.Ingredients[k]);
             _ = names.Append(k == own ? string.Empty : "\n").Append(rest.Name).Append(' ').Append(rest.Count).Append(rest.Under);
             met &= rest.Met;
         }
@@ -167,7 +167,7 @@ internal sealed class PinnedCards(CharacterMarks marks)
         card.Ingredients[own] = new PinnedIngredient(0, "+" + GameText.Numbers.Quantity(total - own), string.Empty, names.ToString(), met);
     }
 
-    private static PinnedIngredient CellOf(IWorldInventoryView world, ReadOnlySpan<ItemSlot> slots, RecipeIngredient ingredient)
+    private static PinnedIngredient CellOf(IWorldInventoryView inventory, ReadOnlySpan<ItemSlot> slots, RecipeIngredient ingredient)
     {
         int have = PlayerInventoryLayout.CountItem(slots, ingredient.ItemId);
         string count = GameText.Format("craft.ingredient_count", new TextArg("have", have), new TextArg("need", ingredient.Quantity));
@@ -176,7 +176,7 @@ internal sealed class PinnedCards(CharacterMarks marks)
             ingredient.ItemId,
             stacked ? GameText.Numbers.Quantity(have) : count,
             stacked ? "/" + GameText.Numbers.Quantity(ingredient.Quantity) : string.Empty,
-            world.Items.GetDisplayName(ingredient.ItemId),
+            inventory.Items.GetDisplayName(ingredient.ItemId),
             have >= ingredient.Quantity);
     }
 

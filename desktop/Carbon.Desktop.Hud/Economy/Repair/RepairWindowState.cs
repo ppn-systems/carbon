@@ -46,11 +46,11 @@ public sealed class RepairWindowState
     internal void ChangeVenue(RepairVenue venue) => this.Venue = venue;
 
     /// <summary>Chooses the first damaged item with <paramref name="itemId"/>, if any.</summary>
-    internal void Choose(IWorldInventoryView world, uint itemId)
+    internal void Choose(IWorldInventoryView inventory, uint itemId)
     {
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
-        this.Collect(world.Items.Rules.Repair, slots);
+        inventory.CopyInventorySlots(slots);
+        this.Collect(inventory.Items.Rules.Repair, slots);
         foreach (ushort slot in _damaged)
         {
             if (slots[slot].ItemId == itemId)
@@ -86,9 +86,9 @@ public sealed class RepairWindowState
     }
 
     /// <summary>Handles a click: closes, selects an item, scrolls, or reports a repair button.</summary>
-    public RepairTarget HandleClick(Vector2 mouse, IWorldInventoryView world, int viewportWidth, int viewportHeight)
+    public RepairTarget HandleClick(Vector2 mouse, IWorldInventoryView inventory, int viewportWidth, int viewportHeight)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(inventory);
         _scrollBar.Release();
         (float ox, float oy) = RepairLayout.Origin(viewportWidth, viewportHeight);
         if (RepairLayout.CloseRect(ox, oy).Contains(mouse))
@@ -107,8 +107,8 @@ public sealed class RepairWindowState
         }
 
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
-        this.Collect(world.Items.Rules.Repair, slots);
+        inventory.CopyInventorySlots(slots);
+        this.Collect(inventory.Items.Rules.Repair, slots);
         if (_scrollBar.HandlePointer(RepairLayout.ScrollTrack(ox, oy), this.Range, mouse, pressed: true, down: true))
         {
             return RepairTarget.Consumed;
@@ -146,8 +146,8 @@ public sealed class RepairWindowState
     /// <summary>
     /// Sends the repair of the selected item when the window shows every requirement met, and starts the animation.
     /// </summary>
-    /// <param name="inventory">Inventory read model.</param>
-    /// <param name="economy">Economy read model.</param>
+    /// <param name="inventory">The bag.</param>
+    /// <param name="economy">The purse.</param>
     /// <param name="repair">The repair session.</param>
     /// <param name="partial">Whether to repair only as far as the bag and wallet pay.</param>
     /// <returns><see langword="true"/> when a request was sent.</returns>

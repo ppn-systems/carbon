@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Crafting.Enchanting;
 using Carbon.Desktop.Hud.Crafting.Enhancing;
 using Carbon.Desktop.Hud.Crafting.Forge;
+using Carbon.Desktop.Hud.ItemCells.Cards;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Economy.Enchanting;
 using Carbon.Graphics.Batching.Common;
@@ -35,7 +36,7 @@ public sealed class ForgeScrollAndLineTests : IDisposable
 
     public ForgeScrollAndLineTests()
     {
-        _forge = new ForgeAnvilModalWidget(_world, _world);
+        _forge = new ForgeAnvilModalWidget(_world, _world, new ItemCardFactory(_world, _world));
         _world.Inner.Items.Returns(_items);
         _world.Inner.IsNearForgeStation().Returns(true);
     }

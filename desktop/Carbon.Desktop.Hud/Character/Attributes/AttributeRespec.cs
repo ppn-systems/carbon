@@ -13,12 +13,12 @@ namespace Carbon.Desktop.Hud.Character.Attributes;
 /// <summary>What a reset of the attributes gives back and asks for, read from the synced config and the bag.</summary>
 internal static class AttributeRespec
 {
-    public static bool HasAllocatedSteps(IWorldCombatView world)
+    public static bool HasAllocatedSteps(IWorldCombatView combat)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(combat);
         for (int i = 0; i < CharacterStatsPreview.Attributes.Length; i++)
         {
-            if (world.Growth.GetAttributePoints(CharacterStatsPreview.Attributes[i]) > 0U)
+            if (combat.Growth.GetAttributePoints(CharacterStatsPreview.Attributes[i]) > 0U)
             {
                 return true;
             }
@@ -27,9 +27,9 @@ internal static class AttributeRespec
         return false;
     }
 
-    public static ulong ComputeRefundPotential(IWorldCombatView world, ProgressionConfig? cfg)
+    public static ulong ComputeRefundPotential(IWorldCombatView combat, ProgressionConfig? cfg)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(combat);
         if (cfg is null)
         {
             return 0UL;
@@ -39,23 +39,23 @@ internal static class AttributeRespec
         for (int i = 0; i < CharacterStatsPreview.Attributes.Length; i++)
         {
             PrimaryAttributeId attribute = CharacterStatsPreview.Attributes[i];
-            steps[(int)attribute] = world.Growth.GetAttributePoints(attribute);
+            steps[(int)attribute] = combat.Growth.GetAttributePoints(attribute);
         }
 
         return cfg.AttributeSteps.ComputeTotalSpentPotential(steps);
     }
 
-    public static int CountBackpackElixirs(IWorldInventoryView world)
+    public static int CountBackpackElixirs(IWorldInventoryView inventory)
     {
-        ArgumentNullException.ThrowIfNull(world);
-        ItemCatalog? catalog = world.Items?.Current;
+        ArgumentNullException.ThrowIfNull(inventory);
+        ItemCatalog? catalog = inventory.Items?.Current;
         if (catalog is null)
         {
             return 0;
         }
 
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
+        inventory.CopyInventorySlots(slots);
         int total = 0;
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {

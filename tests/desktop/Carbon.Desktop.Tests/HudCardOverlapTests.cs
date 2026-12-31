@@ -6,7 +6,6 @@ using System.Linq;
 using Carbon.Contracts.Maps.Environment;
 using Carbon.Contracts.Social;
 using Carbon.Contracts.Social.GuildWars;
-using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Hud.Activities.Pets;
 using Carbon.Desktop.Hud.Banners;
@@ -130,10 +129,9 @@ public sealed class HudCardOverlapTests
     public void Toasts_StartUnderTheFootOfTheTopStack()
     {
         using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), new HudUiState());
-        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
         hud.Surface.TopStack.Arrange(new TopCards(new TopCard(440f, 116f), new TopCard(420f, 30f), default, s_targetCard, default, default, default, default, default), 248f, 720, 0f);
 
-        float top = hud.Elements.Toasts.Anchor(world, 1280, 720).Top;
+        float top = hud.Elements.Toasts.Anchor(1280, 720).Top;
 
         top.Should().Be(hud.Surface.TopStack.Target + s_targetCard.Height + HudColumnLayout.Gap);
     }

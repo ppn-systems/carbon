@@ -37,7 +37,7 @@ internal static class MinimapPinPainter
     }
 
     /// <summary>Draws the pin being walked to, or the arrow on the rim while it is off the map.</summary>
-    public static void DrawGuide(GeometryBatch batch, in MinimapView view, IWorldTerrainView world, MapPins pins, WayMarker way, in RectangleF map, float animTime)
+    public static void DrawGuide(GeometryBatch batch, in MinimapView view, IWorldTerrainView terrain, MapPins pins, WayMarker way, in RectangleF map, float animTime)
     {
         ReadOnlyCollection<MapPinEntry> all = pins.All;
         for (int i = 0; i < all.Count; i++)
@@ -52,7 +52,7 @@ internal static class MinimapPinPainter
         if (way.TryGetTarget(out MapNavigationTarget target) && target.OtherWorldId is null &&
             !MinimapIconCollector.IsInsideCircle(in view, view.Project(target.TileX, target.TileY), 7f))
         {
-            Vector2 playerTile = world.LocalPlayerInterpolatedPosition / MathF.Max(1f, world.ChunkWorld.TileSize);
+            Vector2 playerTile = terrain.LocalPlayerInterpolatedPosition / MathF.Max(1f, terrain.ChunkWorld.TileSize);
             Vector2 delta = new(target.TileX - playerTile.X, target.TileY - playerTile.Y);
             Vector2 dir = delta.LengthSquared() > 1e-4f ? Vector2.Normalize(delta) : new Vector2(0f, -1f);
             float pulse = 7.2f + (0.8f * MathF.Sin(animTime * 5f));

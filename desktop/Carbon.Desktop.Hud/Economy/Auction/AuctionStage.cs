@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Ports;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Hud.Common;
@@ -17,7 +18,7 @@ namespace Carbon.Desktop.Hud.Economy.Auction;
 /// The stage at the head of the pane, with the one thing that is chosen, bought or for sale on it, its name below in the
 /// colour of its rarity. It swells when something was just bought or listed.
 /// </summary>
-internal sealed class AuctionStage(IHudDisplay surface)
+internal sealed class AuctionStage(IHudDisplay surface, IWorldInventoryView inventory)
 {
     private const float ThingSize = 72f;
 
@@ -30,7 +31,7 @@ internal sealed class AuctionStage(IHudDisplay surface)
     public void Read(in HudWindowFrame f, in ItemSlot item, string name, AuctionDone done)
     {
         ArgumentNullException.ThrowIfNull(done);
-        _thing = ItemCellState.Of(f.World.Items.Rules, in item);
+        _thing = ItemCellState.Of(inventory.Items.Rules, in item);
         _name = name;
         if (done.Shown && done.Serial != _shown)
         {

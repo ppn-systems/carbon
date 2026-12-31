@@ -19,6 +19,10 @@ namespace Carbon.Desktop.Hud.Economy.Storage;
 /// <summary>Draws the storage chest window (ADR-072) from the server's latest <see cref="ChestView"/> and the local bag.</summary>
 internal sealed class ChestModalWidget
 {
+    private readonly IWorldInventoryView _inventory;
+
+    internal ChestModalWidget(IWorldInventoryView inventory) => _inventory = inventory;
+
     private readonly ItemSlot[] _bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
     private readonly ItemCellState[] _rooms = new ItemCellState[ChestLayout.DoubleChestSlots];
     private readonly ItemCellState[] _bagCells = new ItemCellState[PlayerInventoryLayout.BagLimit];
@@ -28,7 +32,7 @@ internal sealed class ChestModalWidget
     {
         ArgumentNullException.ThrowIfNull(chest);
         ChestLayout layout = ChestLayout.For(f.ViewportWidth, f.ViewportHeight, chest.Capacity);
-        this.Read(f.World, layout, chest, dragBagSlot, dragChestSlot, f.Mouse);
+        this.Read(_inventory, layout, chest, dragBagSlot, dragChestSlot, f.Mouse);
         Span<ItemCellState> rooms = _rooms.AsSpan(0, layout.Rooms);
         RectangleF close = layout.Close;
         RectangleF takeAll = layout.TakeAll;

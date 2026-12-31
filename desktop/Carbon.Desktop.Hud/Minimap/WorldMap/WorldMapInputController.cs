@@ -59,7 +59,7 @@ internal sealed class WorldMapInputController
         WorldMapUiState state,
         MapPins pins,
         WayMarker way,
-        IWorldTerrainView world,
+        IWorldTerrainView terrain,
         int viewportWidth,
         int viewportHeight,
         double now)
@@ -67,11 +67,11 @@ internal sealed class WorldMapInputController
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(pins);
         ArgumentNullException.ThrowIfNull(way);
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(terrain);
 
         WorldMapLayout layout = WorldMapLayout.Compute(viewportWidth, viewportHeight);
-        float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
-        Vector2 playerTile = world.LocalPlayerInterpolatedPosition / tileSize;
+        float tileSize = MathF.Max(1f, terrain.ChunkWorld.TileSize);
+        Vector2 playerTile = terrain.LocalPlayerInterpolatedPosition / tileSize;
 
         if (!state.Camera.IsPlaced)
         {

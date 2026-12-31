@@ -5,8 +5,8 @@ using System.Linq;
 using Carbon.Contracts.Adventures.Fishing;
 using Carbon.Contracts.Adventures.WorldBosses;
 using Carbon.Contracts.Maps.Environment;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Localization;
-using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Activities.Bosses;
 using Carbon.Desktop.Hud.Activities.Bounties;
@@ -47,7 +47,7 @@ public sealed class ToastPlacementTests
     {
         using HudOverlayRenderer hud = Hud(new HudUiState(), showMinimap);
 
-        (float right, float top) = hud.Elements.Toasts.Anchor(QuietWorld.For<IWorldReadModel>(), width, height);
+        (float right, float top) = hud.Elements.Toasts.Anchor(width, height);
         using BitmapFont font = Bake();
         ToastFeedWidget feed = TallestFeed(font);
 
@@ -94,15 +94,14 @@ public sealed class ToastPlacementTests
         {
             using BitmapFont font = Bake();
             using HudOverlayRenderer hud = Hud(new HudUiState(), showMinimap: true);
-            IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
 
             RectangleF eventBox = LongestWorldEventBox(font, width);
             hud.Elements.WorldEvent.Show(NightEventKind.BloodMoon, NightEventPhase.Active);
-            AssertToastsClear(hud, world, width, height, eventBox);
+            AssertToastsClear(hud, width, height, eventBox);
 
             (RectangleF achievementBox, string id) = LongestAchievementBox(font, width);
             hud.Elements.Achievement.Show(id, hold: true);
-            AssertToastsClear(hud, world, width, height, eventBox, achievementBox);
+            AssertToastsClear(hud, width, height, eventBox, achievementBox);
         }
         finally
         {
@@ -115,7 +114,7 @@ public sealed class ToastPlacementTests
     {
         using HudOverlayRenderer hud = Hud(new HudUiState(), showMinimap: true);
 
-        hud.Elements.Toasts.Anchor(QuietWorld.For<IWorldReadModel>(), 1280, 720).Top.Should().Be(HudColumnLayout.ToastBesideCardsTop);
+        hud.Elements.Toasts.Anchor(1280, 720).Top.Should().Be(HudColumnLayout.ToastBesideCardsTop);
     }
 
     [Fact]
@@ -124,7 +123,7 @@ public sealed class ToastPlacementTests
         using HudOverlayRenderer hud = Hud(new HudUiState(), showMinimap: true);
         hud.State.Windows.Open(hud.SkillMasterWindow);
 
-        (float right, float top) = hud.Elements.Toasts.Anchor(QuietWorld.For<IWorldReadModel>(), 1280, 720);
+        (float right, float top) = hud.Elements.Toasts.Anchor(1280, 720);
 
         right.Should().Be(1280f - HudColumnLayout.EdgeMargin);
         top.Should().Be(HudColumnLayout.GetToastTop(1280, showMinimap: true, statusRows: 0));
@@ -140,24 +139,24 @@ public sealed class ToastPlacementTests
     [InlineData(960, 540, false)]
     public void WhileACatchIsHeldUp_TheToastsStartInTheLowerHalf_AndGoBackAfter(int width, int height, bool showMinimap)
     {
-        using HudOverlayRenderer hud = Hud(new HudUiState(), showMinimap);
-        IWorldReadModel world = QuietWorld.For<IWorldReadModel>();
+        IWorldSession world = QuietWorld.Session();
+        using HudOverlayRenderer hud = Hud(new HudUiState(), showMinimap, world);
         world.IsReady.Returns(true);
         world.Fishing.View.Returns(new FishingView(FishingPhase.Caught, 0, 0, 534));
-        (float Right, float Top) resting = hud.Elements.Toasts.Anchor(world, width, height);
+        (float Right, float Top) resting = hud.Elements.Toasts.Anchor(width, height);
 
         hud.Elements.Toasts.Age(world, world, world, world.Pets, 1f / 60f);
-        (float right, float top) = hud.Elements.Toasts.Anchor(world, width, height);
+        (float right, float top) = hud.Elements.Toasts.Anchor(width, height);
         hud.Elements.Toasts.Age(world, world, world, world.Pets, 5f);
 
         top.Should().BeGreaterThanOrEqualTo(height * 0.5f);
         right.Should().Be(width - HudColumnLayout.EdgeMargin);
-        hud.Elements.Toasts.Anchor(world, width, height).Should().Be(resting, "the plate is gone");
+        hud.Elements.Toasts.Anchor(width, height).Should().Be(resting, "the plate is gone");
     }
 
-    private static void AssertToastsClear(HudOverlayRenderer hud, IWorldReadModel world, int width, int height, params RectangleF[] banners)
+    private static void AssertToastsClear(HudOverlayRenderer hud, int width, int height, params RectangleF[] banners)
     {
-        (float right, float top) = hud.Elements.Toasts.Anchor(world, width, height);
+        (float right, float top) = hud.Elements.Toasts.Anchor(width, height);
         using BitmapFont font = Bake();
         ToastFeedWidget feed = TallestFeed(font);
         for (int i = 0; i < ToastFeedWidget.MaxToasts; i++)
@@ -213,8 +212,8 @@ public sealed class ToastPlacementTests
         return TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(vi));
     }
 
-    private static HudOverlayRenderer Hud(HudUiState state, bool showMinimap) =>
-        new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(),
+    private static HudOverlayRenderer Hud(HudUiState state, bool showMinimap, IWorldSession? world = null) =>
+        new(world ?? QuietWorld.Session(), Substitute.For<IGraphicsDevice>(),
             new HudStores(string.Empty, SettingsFiles.With(files => files.Settings.Settings.Display.ShowMinimap = showMinimap)),
             Substitute.For<IVectorArtLibrary>(), state);
 }

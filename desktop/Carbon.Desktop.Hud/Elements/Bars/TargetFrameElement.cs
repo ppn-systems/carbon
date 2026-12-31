@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.Identity;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common.Toasts;
 using Carbon.Desktop.Hud.Status.Targeting;
 using Carbon.Graphics.Batching.Sprites;
@@ -7,14 +9,14 @@ using Carbon.Graphics.Batching.Sprites;
 namespace Carbon.Desktop.Hud.Elements.Bars;
 
 /// <summary>Locked or aimed monster target frame (top centre).</summary>
-internal sealed class TargetFrameElement(HudSurface surface) : HudElementView
+internal sealed class TargetFrameElement(HudSurface surface, ICharacterProfile profile, IWorldCombatView combat, IWorldTerrainView terrain) : HudElementView
 {
     private readonly MonsterTargetWidget _widget = new();
 
     public TopCard Card => _widget.Card;
 
     internal override void Prepare(in HudStep step) =>
-        _widget.UpdateTarget(step.World, step.World, step.World, step.Feedback, step.AimedWorldPos, step.FrameDt,
+        _widget.UpdateTarget(profile, combat, terrain, step.Feedback, step.AimedWorldPos, step.FrameDt,
             surface.Settings.Display.ReduceMotion, surface.Settings.Display.ReduceFlashes, surface.Art);
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)

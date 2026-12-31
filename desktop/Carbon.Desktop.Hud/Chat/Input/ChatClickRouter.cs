@@ -26,13 +26,13 @@ internal sealed class ChatClickRouter(
     }
 
     /// <returns><see langword="true"/> when the click hit the panel or its menu.</returns>
-    public bool Click(IChatSession session, IChatActions actions, Vector2 mouse, int viewportWidth, int viewportHeight)
+    public bool Click(IChatSession chat, IChatActions actions, Vector2 mouse, int viewportWidth, int viewportHeight)
     {
         RectangleF panel = box.RestingRect(viewportWidth, viewportHeight);
         if (state.Menu.IsOpen)
         {
             ChatMenuEntry? entry = menu.Hit(mouse, viewportWidth, viewportHeight);
-            ChatMenuPick pick = new(state, session, actions, state.Menu.Name, state.Menu.SenderId);
+            ChatMenuPick pick = new(state, chat, actions, state.Menu.Name, state.Menu.SenderId);
             state.Menu.Close();
             if (entry is { } chosen)
             {
@@ -43,7 +43,7 @@ internal sealed class ChatClickRouter(
             return state.HasBox && panel.Contains(mouse);
         }
 
-        autocomplete.SyncSessionCommands(session.AvailableCommands);
+        autocomplete.SyncSessionCommands(chat.AvailableCommands);
         if (autocomplete.TryHandleClick(state, in panel, mouse) != AutocompleteHitKind.Miss)
         {
             return true;
@@ -64,12 +64,12 @@ internal sealed class ChatClickRouter(
             }
         }
 
-        this.ClickRow(session, mouse, in panel);
+        this.ClickRow(chat, mouse, in panel);
         return true;
     }
 
     // An offer's button answers it; a sender's name opens the menu.
-    private void ClickRow(IChatSession session, Vector2 mouse, in RectangleF panel)
+    private void ClickRow(IChatSession chat, Vector2 mouse, in RectangleF panel)
     {
         RectangleF rows = ChatPanelLayout.GetLogRect(in panel);
         if (!log.TryHitRow(in rows, mouse, out int rowIndex, out float rowY))
@@ -82,11 +82,11 @@ internal sealed class ChatClickRouter(
         {
             if (ChatLogPainter.GetOfferButtonRect(in rows, rowY, accept: true, log.RowHeight).Contains(mouse))
             {
-                ChatOfferAnswer.Send(state, session, row.Line, accept: true);
+                ChatOfferAnswer.Send(state, chat, row.Line, accept: true);
             }
             else if (ChatLogPainter.GetOfferButtonRect(in rows, rowY, accept: false, log.RowHeight).Contains(mouse))
             {
-                ChatOfferAnswer.Send(state, session, row.Line, accept: false);
+                ChatOfferAnswer.Send(state, chat, row.Line, accept: false);
             }
         }
         else if (row.HasName && log.Font is not null && log.HitName(in row, in rows, mouse.X))

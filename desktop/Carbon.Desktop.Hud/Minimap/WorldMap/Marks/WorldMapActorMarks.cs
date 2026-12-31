@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Hud.Minimap.Markers;
 using Carbon.Desktop.Hud.Minimap.Pins;
@@ -18,10 +19,11 @@ internal static class WorldMapActorMarks
     private const float FolkMinPixelsPerTile = 6f;
     private const float FolkSignTiles = 24f;
 
-    public static void Add(MapMarkList list, in MapSources from, in WorldMapView view, in WorldMapPlot plot)
+    public static void Add(
+        MapMarkList list, in MapSources from, IWorldTerrainView terrain, INpcCapabilityLookup npcs, in WorldMapView view, in WorldMapPlot plot)
     {
-        float tileSize = MathF.Max(1f, from.World.ChunkWorld.TileSize);
-        IReadOnlyList<RemoteEntityView> remotes = from.World.RemoteEntities;
+        float tileSize = MathF.Max(1f, terrain.ChunkWorld.TileSize);
+        IReadOnlyList<RemoteEntityView> remotes = terrain.RemoteEntities;
         for (int i = 0; i < remotes.Count; i++)
         {
             RemoteEntityView remote = remotes[i];
@@ -30,7 +32,7 @@ internal static class WorldMapActorMarks
                 continue;
             }
 
-            MinimapIconKind kind = MinimapIconCollector.Classify(in remote, from.World);
+            MinimapIconKind kind = MinimapIconCollector.Classify(in remote, npcs);
             bool isFolk = kind is MinimapIconKind.Trader or MinimapIconKind.Blacksmith or MinimapIconKind.Npc;
             if (isFolk ? !from.State.ShowLandmarks : !from.State.ShowMonsters)
             {

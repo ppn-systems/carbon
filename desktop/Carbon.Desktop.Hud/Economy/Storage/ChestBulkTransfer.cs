@@ -51,10 +51,10 @@ internal sealed class ChestBulkTransfer(TimeProvider time)
     /// Once a frame: sends the next stack when it is due. Returns the locale key of the reason when the run ends early,
     /// else <see langword="null"/>.
     /// </summary>
-    public string? Step(ChestView chest, ReadOnlySpan<ItemSlot> bag, IChestSession session, ItemRules rules, IReadOnlySet<uint>? favorites = null)
+    public string? Step(ChestView chest, ReadOnlySpan<ItemSlot> bag, IChestSession storage, ItemRules rules, IReadOnlySet<uint>? favorites = null)
     {
         ArgumentNullException.ThrowIfNull(chest);
-        ArgumentNullException.ThrowIfNull(session);
+        ArgumentNullException.ThrowIfNull(storage);
         ArgumentNullException.ThrowIfNull(rules);
         if (this.Kind == ChestBulkKind.None)
         {
@@ -108,8 +108,8 @@ internal sealed class ChestBulkTransfer(TimeProvider time)
         }
 
         bool sent = take
-            ? session.TryTake((byte)slot, ushort.MaxValue, 0, (ushort)item.ItemId)
-            : session.TryPut(byte.MaxValue, (ushort)slot, 0, (ushort)item.ItemId);
+            ? storage.TryTake((byte)slot, ushort.MaxValue, 0, (ushort)item.ItemId)
+            : storage.TryPut(byte.MaxValue, (ushort)slot, 0, (ushort)item.ItemId);
         if (!sent)
         {
             this.Stop();

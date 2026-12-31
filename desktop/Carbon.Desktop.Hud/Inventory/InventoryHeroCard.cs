@@ -96,12 +96,12 @@ internal sealed class InventoryHeroCard
     /// Draws the name and the rows' words in a text pass. Words and numbers are two calls because each font is its own
     /// texture, and going back and forth would cost a draw per line.
     /// </summary>
-    public void DrawWords(SpriteBatch spriteBatch, GameFontSet fonts, ICharacterProfile world, in RectangleF card)
+    public void DrawWords(SpriteBatch spriteBatch, GameFontSet fonts, ICharacterProfile profile, in RectangleF card)
     {
         ArgumentNullException.ThrowIfNull(fonts);
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(profile);
         float left = card.X + UiMetrics.CardInset;
-        string hero = string.IsNullOrWhiteSpace(world.ActiveCharacterName) ? GameText.Get("character.hero") : world.ActiveCharacterName;
+        string hero = string.IsNullOrWhiteSpace(profile.ActiveCharacterName) ? GameText.Get("character.hero") : profile.ActiveCharacterName;
         float room = card.Width - (UiMetrics.CardInset * 2f);
         Text(spriteBatch, fonts.Ui, UiText.TruncateToWidth(fonts.Ui, hero, room, 1f), left, card.Y + InventoryModalLayout.CardName, UiPalette.TextWarm, 1f);
 

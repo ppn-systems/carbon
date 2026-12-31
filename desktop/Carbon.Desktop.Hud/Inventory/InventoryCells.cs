@@ -42,7 +42,7 @@ internal sealed class InventoryCells(CharacterMarks marks)
         return false;
     }
 
-    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldInventoryView world, in InventoryPage page, int carried, Vector2? mouse)
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldInventoryView inventory, in InventoryPage page, int carried, Vector2? mouse)
     {
         PlayerModalLayout layout = page.Layout;
         if (page.ShowsBag)
@@ -51,11 +51,11 @@ internal sealed class InventoryCells(CharacterMarks marks)
         }
 
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
+        inventory.CopyInventorySlots(slots);
         for (int i = 0; i < page.SlotCount; i++)
         {
             RectangleF rect = InventoryModalLayout.GetSlotRect(in layout, i);
-            ItemCell.Draw(spriteBatch, skin, in rect, this.State(world.Items.Rules, in slots[i], i, carried, in rect, mouse));
+            ItemCell.Draw(spriteBatch, skin, in rect, this.State(inventory.Items.Rules, in slots[i], i, carried, in rect, mouse));
         }
     }
 
@@ -63,7 +63,7 @@ internal sealed class InventoryCells(CharacterMarks marks)
     public int DrawIcons(
         GeometryBatch batch,
         IVectorArtLibrary? art,
-        IWorldInventoryView world,
+        IWorldInventoryView inventory,
         in InventoryPage page,
         int carried,
         Vector2? mouse,
@@ -72,7 +72,7 @@ internal sealed class InventoryCells(CharacterMarks marks)
     {
         PlayerModalLayout layout = page.Layout;
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
+        inventory.CopyInventorySlots(slots);
         int hovered = -1;
         for (int i = 0; i < page.SlotCount; i++)
         {
@@ -87,17 +87,17 @@ internal sealed class InventoryCells(CharacterMarks marks)
                 WornSlotOutline.Draw(batch, in rect, i - PlayerInventoryLayout.BagLimit);
             }
 
-            ItemCellState cell = this.State(world.Items.Rules, in slots[i], i, carried, in rect, mouse);
+            ItemCellState cell = this.State(inventory.Items.Rules, in slots[i], i, carried, in rect, mouse);
             ItemCell.DrawIcon(batch, art, in rect, in cell, animTime, quality);
         }
 
         return hovered;
     }
 
-    public static void DrawCaption(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView world, in InventoryPage page)
+    public static void DrawCaption(SpriteBatch spriteBatch, BitmapFont font, IWorldInventoryView inventory, in InventoryPage page)
     {
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
+        inventory.CopyInventorySlots(slots);
         int used = 0;
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
@@ -112,18 +112,18 @@ internal sealed class InventoryCells(CharacterMarks marks)
         SpriteBatch spriteBatch,
         NineSliceUiSkin skin,
         GameFontSet fonts,
-        IWorldInventoryView world,
+        IWorldInventoryView inventory,
         in InventoryPage page,
         int carried,
         Vector2? mouse)
     {
         PlayerModalLayout layout = page.Layout;
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
+        inventory.CopyInventorySlots(slots);
         for (int i = 0; i < page.SlotCount; i++)
         {
             RectangleF rect = InventoryModalLayout.GetSlotRect(in layout, i);
-            ItemCellState cell = this.State(world.Items.Rules, in slots[i], i, carried, in rect, mouse);
+            ItemCellState cell = this.State(inventory.Items.Rules, in slots[i], i, carried, in rect, mouse);
             ItemCell.DrawText(spriteBatch, skin, fonts, in rect, in cell);
         }
     }

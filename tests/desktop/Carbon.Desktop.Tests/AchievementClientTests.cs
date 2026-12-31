@@ -13,7 +13,6 @@ using Carbon.Desktop.Abstractions.Configuration.Synced;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Activities;
-using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Banners;
 using Carbon.Desktop.Hud.Codex;
 using Carbon.Desktop.Hud.Elements.Notices;
@@ -89,8 +88,8 @@ public sealed class AchievementClientTests
         CodexModalLayout layout = CodexModalLayout.Compute(1280, 720);
         CodexAchievementsLayout tab = new(layout);
 
-        page.Prepare(Frame(world, state, layout, 1f));
-        page.Prepare(Frame(world, state, layout, 1.02f));
+        page.Prepare(Frame(state, layout, 1f));
+        page.Prepare(Frame(state, layout, 1.02f));
         achievements.Received(1).RefreshAchievements();
 
         int angler = RowOf(AchievementGroup.Life, "fish_250");
@@ -146,8 +145,8 @@ public sealed class AchievementClientTests
         tab.GroupRect(CodexAchievementsPage.Groups - 1).Bottom.Should().BeLessThan(tab.ClearTitleRect.Y - 26f);
     }
 
-    private static CodexFrame Frame(IWorldReadModel world, CodexModalState state, CodexModalLayout layout, float time) =>
-        new(new HudWindowFrame(world, null, null!, null!, null!, null!, default, Matrix4x4.Identity, 1280, 720, null, time, 1f), state, layout, PointerDown: false);
+    private static CodexFrame Frame(CodexModalState state, CodexModalLayout layout, float time) =>
+        new(new HudWindowFrame(null, null!, null!, null!, null!, default, Matrix4x4.Identity, 1280, 720, null, time, 1f), state, layout, PointerDown: false);
 
     private static int RowOf(AchievementGroup group, string id) =>
         AchievementCatalog.Embedded.Achievements.Where(a => a.Group == group).Select(a => a.Id).ToList().IndexOf(id);

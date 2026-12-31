@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Input;
@@ -24,6 +26,15 @@ namespace Carbon.Desktop.Hud.Activities.Quests;
 /// </summary>
 internal sealed class QuestLetter
 {
+    private readonly IQuestSession _quests;
+    private readonly IWorldInventoryView _inventory;
+
+    internal QuestLetter(IQuestSession quests, IWorldInventoryView inventory)
+    {
+        _quests = quests;
+        _inventory = inventory;
+    }
+
     private readonly CachedLabel<(string Id, bool Horn, int Version)> _text = new();
     private readonly CachedLabel<(string Id, long Progress, int Count, int Version)> _count = new();
     private readonly CachedLabel<string> _titleKey = new();
@@ -42,7 +53,7 @@ internal sealed class QuestLetter
 
     public void DrawSkin(in HudWindowFrame f, in QuestPage page, in RectangleF panel)
     {
-        long progress = page.Progress(f.World.Quests);
+        long progress = page.Progress(_quests);
         RectangleF gauge = QuestWindowLayout.Gauge(in panel);
         UiGauge.Draw(
             f.SpriteBatch, f.Skin, in gauge, (float)progress / QuestGoalRules.Needed(page.Quest),
@@ -74,7 +85,7 @@ internal sealed class QuestLetter
         RectangleF words = QuestWindowLayout.Words(in panel, page.Speaker != 0);
         string title = GameText.Get(_titleKey.Get(quest.Id, static id => "quest." + id + ".title"));
         UiText.DrawTruncatedOutlinedString(f.SpriteBatch, font, title, new Vector2(words.X, words.Y), words.Width, UiPalette.TextWarm, outline, UiMetrics.TitleScale);
-        bool horn = QuestWords.NamesHorn(quest, f.World.Items.Rules);
+        bool horn = QuestWords.NamesHorn(quest, _inventory.Items.Rules);
         string text = _text.Get((quest.Id, horn, version), static k => BodyText(k.Id, k.Horn));
         float top = words.Y + MathF.Round(font.LineHeight * UiMetrics.TitleScale) + UiMetrics.Space1;
         f.SpriteBatch.DrawOutlinedString(
@@ -85,7 +96,7 @@ internal sealed class QuestLetter
     private void DrawGoal(in HudWindowFrame f, in QuestPage page, in RectangleF panel)
     {
         QuestDefinition quest = page.Quest;
-        long progress = page.Progress(f.World.Quests);
+        long progress = page.Progress(_quests);
         string count = _count.Get(
             (quest.Id, progress, QuestGoalRules.Needed(quest), GameText.Current.Version),
             static k => GameText.Format("quest.progress", new TextArg("progress", k.Progress), new TextArg("count", k.Count)));
@@ -95,7 +106,7 @@ internal sealed class QuestLetter
         f.SpriteBatch.DrawOutlinedString(f.Font, count, new Vector2(goal.Right - width, goal.Y), color, UiPalette.TextOutline, UiMetrics.BodyScale);
         UiText.DrawTruncatedOutlinedString(
             f.SpriteBatch, f.Font, GameText.Get(_goalKey.Get(
-                (quest.Id, QuestWords.NamesHorn(quest, f.World.Items.Rules)), static k => QuestWords.GoalKey(k.Id, k.Horn))), new Vector2(goal.X, goal.Y), goal.Width - width - UiMetrics.Space2,
+                (quest.Id, QuestWords.NamesHorn(quest, _inventory.Items.Rules)), static k => QuestWords.GoalKey(k.Id, k.Horn))), new Vector2(goal.X, goal.Y), goal.Width - width - UiMetrics.Space2,
             color, UiPalette.TextOutline, UiMetrics.BodyScale);
     }
 }

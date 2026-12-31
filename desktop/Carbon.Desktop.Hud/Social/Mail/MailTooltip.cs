@@ -14,13 +14,21 @@ namespace Carbon.Desktop.Hud.Social.Mail;
 /// <summary>The item card of a stack under the cursor, so both ends of a letter see its enchantments and gems.</summary>
 internal sealed class MailTooltip
 {
-    private readonly ItemCardPopup _card = new();
+    private readonly IWorldInventoryView _inventory;
+
+    internal MailTooltip(IWorldInventoryView inventory, ItemCardFactory cards)
+    {
+        _inventory = inventory;
+        _card = cards.Card();
+    }
+
+    private readonly ItemCardPopup _card;
 
     /// <summary>Draws the card of the hovered stack.</summary>
     public void Render(in HudWindowFrame frame, MailContents contents, MailViewState view)
     {
         if (frame.Mouse is not Vector2 at ||
-            !TryGetHovered(contents, view, frame.World, frame.ViewportWidth, frame.ViewportHeight, at, out ItemSlot item, out int slot, out RectangleF rect))
+            !TryGetHovered(contents, view, _inventory, frame.ViewportWidth, frame.ViewportHeight, at, out ItemSlot item, out int slot, out RectangleF rect))
         {
             _card.Hide();
             return;

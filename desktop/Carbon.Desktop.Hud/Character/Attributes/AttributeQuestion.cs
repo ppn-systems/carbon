@@ -21,6 +21,10 @@ namespace Carbon.Desktop.Hud.Character.Attributes;
 /// </summary>
 internal sealed class AttributeQuestion
 {
+    private readonly IWorldCombatView _combat;
+
+    internal AttributeQuestion(IWorldCombatView combat) => _combat = combat;
+
     private const int MaxPerQuestion = 1000;
 
     private readonly SpendDialog _dialog = new(hasStepper: true);
@@ -45,16 +49,16 @@ internal sealed class AttributeQuestion
     public void Close() => _dialog.Close();
 
     /// <returns>The steps of <see cref="Attribute"/> the player confirmed, or 0.</returns>
-    public ushort Click(IWorldCombatView world, Vector2 mouse, int viewportWidth, int viewportHeight, bool shift, double now)
+    public ushort Click(IWorldCombatView combat, Vector2 mouse, int viewportWidth, int viewportHeight, bool shift, double now)
     {
-        if (!_dialog.IsOpen || !this.TryBounds(world, out ProgressionConfig? cfg, out int limit))
+        if (!_dialog.IsOpen || !this.TryBounds(combat, out ProgressionConfig? cfg, out int limit))
         {
             _dialog.Close();
             return 0;
         }
 
         AttributeCostConfig curve = cfg.AttributeSteps.GetAttributeCost(_attribute);
-        uint taken = world.Growth.GetAttributePoints(_attribute);
+        uint taken = combat.Growth.GetAttributePoints(_attribute);
         int by = shift ? UiStepper.ShiftStep : 1;
         switch (_dialog.Click(mouse, viewportWidth, viewportHeight, now))
         {
@@ -65,9 +69,9 @@ internal sealed class AttributeQuestion
                 _steps = Math.Min(limit, _steps + by);
                 break;
             case UiDialogPart.Max:
-                _steps = Math.Max(1, Affordable(curve, taken, limit, world.LocalPlayerPotential));
+                _steps = Math.Max(1, Affordable(curve, taken, limit, combat.LocalPlayerPotential));
                 break;
-            case UiDialogPart.Confirm when world.LocalPlayerPotential >= curve.ComputeBatchCost(taken, (uint)_steps):
+            case UiDialogPart.Confirm when combat.LocalPlayerPotential >= curve.ComputeBatchCost(taken, (uint)_steps):
                 _dialog.Close();
                 return (ushort)_steps;
             case UiDialogPart.Outside:
@@ -95,9 +99,9 @@ internal sealed class AttributeQuestion
         SpendAmount amount = default;
         if (_dialog.IsOpen)
         {
-            if (this.TryBounds(f.World, out ProgressionConfig? cfg, out int limit))
+            if (this.TryBounds(_combat, out ProgressionConfig? cfg, out int limit))
             {
-                (content, amount) = this.Ask(f.World, cfg, limit);
+                (content, amount) = this.Ask(_combat, cfg, limit);
             }
             else
             {
@@ -136,14 +140,14 @@ internal sealed class AttributeQuestion
         return block is null ? "+" + GameText.Numbers.Quantity(steps) : StatText.Gain(block, (uint)steps);
     }
 
-    internal (UiDialogContent Content, SpendAmount Amount) Ask(IWorldCombatView world, ProgressionConfig cfg, int limit)
+    internal (UiDialogContent Content, SpendAmount Amount) Ask(IWorldCombatView combat, ProgressionConfig cfg, int limit)
     {
         _steps = Math.Clamp(_steps, 1, limit);
-        ulong cost = cfg.AttributeSteps.GetAttributeCost(_attribute).ComputeBatchCost(world.Growth.GetAttributePoints(_attribute), (uint)_steps);
-        bool affordable = world.LocalPlayerPotential >= cost;
+        ulong cost = cfg.AttributeSteps.GetAttributeCost(_attribute).ComputeBatchCost(combat.Growth.GetAttributePoints(_attribute), (uint)_steps);
+        bool affordable = combat.LocalPlayerPotential >= cost;
         // A price that cannot be paid says so in words: a dialog has no cross, and muting alone is colour.
         string price = _price.Get(
-            (cost, !affordable, affordable ? 0UL : world.LocalPlayerPotential, GameText.Current.Version),
+            (cost, !affordable, affordable ? 0UL : combat.LocalPlayerPotential, GameText.Current.Version),
             static k => k.Short
                 ? GameText.Format("character.tn_short", new TextArg("tn", k.Cost), new TextArg("have", k.Have))
                 : GameText.Format("character.tn_cost", new TextArg("tn", k.Cost)));
@@ -165,12 +169,12 @@ internal sealed class AttributeQuestion
         return (content, amount);
     }
 
-    private bool TryBounds(IWorldCombatView world, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out ProgressionConfig? cfg, out int limit)
+    private bool TryBounds(IWorldCombatView combat, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out ProgressionConfig? cfg, out int limit)
     {
-        cfg = world.Progression?.Current;
+        cfg = combat.Progression?.Current;
         limit = cfg is null
             ? 0
-            : (int)Math.Min(MaxPerQuestion, cfg.AttributeSteps.GetRemainingSteps(_attribute, world.Growth.GetAttributePoints(_attribute), world.LocalPlayerPower));
+            : (int)Math.Min(MaxPerQuestion, cfg.AttributeSteps.GetRemainingSteps(_attribute, combat.Growth.GetAttributePoints(_attribute), combat.LocalPlayerPower));
         return limit > 0;
     }
 }

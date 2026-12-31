@@ -2,7 +2,6 @@
 
 using System;
 using System.Numerics;
-using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Carbon.Contracts.Common;
@@ -35,9 +34,18 @@ public sealed class DeathScreenTests : IDisposable
     private const int Width = 1280;
     private const int Height = 720;
 
-    private readonly HudOverlayRenderer _hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>());
+    // The screen reads the death from the port it was built with, so the HUD stands on the session the test sends through.
+    private readonly RecordingWorldSession _session = new();
+    private readonly HudOverlayRenderer _hud;
 
-    public void Dispose() => _hud.Dispose();
+    public DeathScreenTests() =>
+        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>());
+
+    public void Dispose()
+    {
+        _hud.Dispose();
+        _session.DisposeAsync().AsTask().GetAwaiter().GetResult();
+    }
 
     [Fact]
     public void OnPlayerDeath_MonsterKill_OpensTheDeathScreenWithTheKiller()
@@ -211,7 +219,7 @@ public sealed class DeathScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task Handle_EnterOnThreeFrames_SendsExactlyOneRespawnRequest()
+    public void Handle_EnterOnThreeFrames_SendsExactlyOneRespawnRequest()
     {
         int sent = 0;
         DeathSession death = Dead(_ =>
@@ -219,9 +227,10 @@ public sealed class DeathScreenTests : IDisposable
             sent++;
             return new TaskCompletionSource<OpStatus>().Task;
         });
-        RecordingWorldSession session = new() { LocalDeath = death.View, RespawnHandler = death.TryRequestRespawn };
-        await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
-        this.Wake(session);
+        _session.LocalDeath = death.View;
+        _session.RespawnHandler = death.TryRequestRespawn;
+        RecordingWorldSession session = _session;
+        this.Wake();
 
         for (int frame = 0; frame < 3; frame++)
         {
@@ -233,11 +242,11 @@ public sealed class DeathScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task Handle_ClickOnRespawnButton_RequestsRespawn_ClickElsewhere_DoesNot()
+    public void Handle_ClickOnRespawnButton_RequestsRespawn_ClickElsewhere_DoesNot()
     {
-        RecordingWorldSession session = new() { LocalDeath = new DeathView(DeathCause.Starvation, 0) };
-        await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
-        this.Wake(session);
+        _session.LocalDeath = new DeathView(DeathCause.Starvation, 0);
+        RecordingWorldSession session = _session;
+        this.Wake();
         RectangleF button = _hud.Elements.DeathScreen.GetRespawnButtonRect(Width, Height);
 
         DeathScreenInput.Handle(session, session, _hud, confirmPressed: false, leftClickPressed: true, new Vector2(10f, 10f), Width, Height).Should().BeTrue();
@@ -249,11 +258,12 @@ public sealed class DeathScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task Handle_ClickOnReviveInPlaceButton_RequiresThePriceOfTheDeath()
+    public void Handle_ClickOnReviveInPlaceButton_RequiresThePriceOfTheDeath()
     {
-        RecordingWorldSession session = new() { LocalDeath = new DeathView(DeathCause.Monster, 40, ReviveDiamonds: 3), LocalPlayerDiamonds = 2 };
-        await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
-        this.Wake(session);
+        _session.LocalDeath = new DeathView(DeathCause.Monster, 40, ReviveDiamonds: 3);
+        _session.LocalPlayerDiamonds = 2;
+        RecordingWorldSession session = _session;
+        this.Wake();
         RectangleF reviveBtn = _hud.Elements.DeathScreen.GetReviveInPlaceButtonRect(Width, Height);
         Vector2 center = new(reviveBtn.X + (reviveBtn.Width * 0.5f), reviveBtn.Y + (reviveBtn.Height * 0.5f));
 
@@ -266,10 +276,9 @@ public sealed class DeathScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task Handle_Alive_LeavesInputToTheGameAndSendsNothing()
+    public void Handle_Alive_LeavesInputToTheGameAndSendsNothing()
     {
-        RecordingWorldSession session = new();
-        await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
+        RecordingWorldSession session = _session;
 
         DeathScreenInput.Handle(session, session, _hud, confirmPressed: true, leftClickPressed: true, Vector2.Zero, Width, Height).Should().BeFalse();
 
@@ -277,26 +286,26 @@ public sealed class DeathScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task MoveFocus_DuringTheFall_FindsNoButtonUntilTheWindowStands()
+    public void MoveFocus_DuringTheFall_FindsNoButtonUntilTheWindowStands()
     {
-        RecordingWorldSession session = new() { LocalDeath = new DeathView(DeathCause.Monster, 40) };
-        await using ConfiguredAsyncDisposable scope = session.ConfigureAwait(true);
-        _hud.Elements.DeathScreen.Step(new HudStep(session, 1f / 60f, Width, BackgroundMouse: null, Feedback: null, AimedWorldPos: null));
+        _session.LocalDeath = new DeathView(DeathCause.Monster, 40);
+        RecordingWorldSession session = _session;
+        _hud.Elements.DeathScreen.Step(new HudStep(1f / 60f, Width, BackgroundMouse: null, Feedback: null, AimedWorldPos: null));
 
         _hud.Input.MoveFocus(session, backwards: false, Width, Height);
         _hud.Input.TryGetFocusPoint(session, Width, Height, out _).Should().BeFalse("no button is shown yet");
 
-        this.Wake(session);
+        this.Wake();
         _hud.Input.MoveFocus(session, backwards: false, Width, Height);
         _hud.Input.TryGetFocusPoint(session, Width, Height, out _).Should().BeTrue();
     }
 
     // The screen takes a press once the hero has fallen and the window stands.
-    private void Wake(RecordingWorldSession session)
+    private void Wake()
     {
         foreach (float frameDt in (float[])[1f / 60f, DeathMotion.FallSeconds + DeathMotion.RiseSeconds])
         {
-            _hud.Elements.DeathScreen.Step(new HudStep(session, frameDt, Width, BackgroundMouse: null, Feedback: null, AimedWorldPos: null));
+            _hud.Elements.DeathScreen.Step(new HudStep(frameDt, Width, BackgroundMouse: null, Feedback: null, AimedWorldPos: null));
         }
 
         _hud.Elements.DeathScreen.TakesConfirm.Should().BeTrue();

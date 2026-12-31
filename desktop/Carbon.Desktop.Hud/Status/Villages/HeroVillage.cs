@@ -19,15 +19,15 @@ internal sealed class HeroVillage
     public (int X, int Y) Tile => _tile;
 
     /// <summary>Gets the village on the hero's tile, or <see langword="null"/>.</summary>
-    public PointOfInterest? Look(IWorldTerrainView world)
+    public PointOfInterest? Look(IWorldTerrainView terrain)
     {
-        Vector2 at = world.LocalPlayerInterpolatedPosition / world.ChunkWorld.TileSize;
+        Vector2 at = terrain.LocalPlayerInterpolatedPosition / terrain.ChunkWorld.TileSize;
         (int X, int Y) tile = ((int)MathF.Floor(at.X), (int)MathF.Floor(at.Y));
-        if (!ReferenceEquals(_generator, world.ChunkWorld.Generator) || tile != _tile)
+        if (!ReferenceEquals(_generator, terrain.ChunkWorld.Generator) || tile != _tile)
         {
-            _generator = world.ChunkWorld.Generator;
+            _generator = terrain.ChunkWorld.Generator;
             _tile = tile;
-            _standing = VillageLookup.TryGetAt(world, tile.X, tile.Y, out PointOfInterest village) ? village : null;
+            _standing = VillageLookup.TryGetAt(terrain, tile.X, tile.Y, out PointOfInterest village) ? village : null;
         }
 
         return _standing;

@@ -14,10 +14,10 @@ internal sealed class ChatLineIntake(ChatPanelState state, ChatAutocompleteContr
     private readonly List<ChatLine> _incoming = new(32);
 
     /// <summary>Drains the session's lines.</summary>
-    public void Drain(IChatSession session)
+    public void Drain(IChatSession chat)
     {
         _incoming.Clear();
-        session.DrainIncoming(_incoming);
+        chat.DrainIncoming(_incoming);
         for (int i = 0; i < _incoming.Count; i++)
         {
             ChatLine incoming = _incoming[i];

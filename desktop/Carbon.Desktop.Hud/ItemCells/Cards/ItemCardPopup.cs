@@ -18,7 +18,7 @@ namespace Carbon.Desktop.Hud.ItemCells.Cards;
 /// The card of the hovered or keyboard-focused item, in every window that shows one: collected, measured, placed beside its
 /// cell and drawn on top of the window. It takes no clicks.
 /// </summary>
-internal sealed class ItemCardPopup(bool showValue = true, bool comparesHeld = true)
+internal sealed class ItemCardPopup(IWorldCombatView combat, IWorldInventoryView inventory, bool showValue = true, bool comparesHeld = true)
 {
     private readonly ItemCard _card = new(showValue, comparesHeld);
     private readonly ItemCardLayout _layout = new();
@@ -38,7 +38,6 @@ internal sealed class ItemCardPopup(bool showValue = true, bool comparesHeld = t
 
     /// <summary>Gets where the card of <paramref name="item"/> goes, without drawing it.</summary>
     public RectangleF Place(
-        IWorldCombatView combat, IWorldInventoryView inventory,
         GameFontSet fonts,
         in ItemSlot item,
         in RectangleF anchor,
@@ -62,7 +61,7 @@ internal sealed class ItemCardPopup(bool showValue = true, bool comparesHeld = t
     /// <summary>Draws the card of an item that sits in no slot: whole, at full durability.</summary>
     public void RenderUnowned(in HudWindowFrame frame, uint itemId, int quantity, in RectangleF anchor)
     {
-        float durability = frame.World.Items.Rules.Items.TryGet(itemId, out ItemArchetype? definition) ? definition.MaxDurability : 0f;
+        float durability = inventory.Items.Rules.Items.TryGet(itemId, out ItemArchetype? definition) ? definition.MaxDurability : 0f;
         ItemSlot item = new(itemId, quantity, Durability: durability);
         this.Render(frame.CardSurface, in item, in anchor);
     }
@@ -81,7 +80,7 @@ internal sealed class ItemCardPopup(bool showValue = true, bool comparesHeld = t
         ArgumentNullException.ThrowIfNull(canvas.SpriteBatch);
         ArgumentNullException.ThrowIfNull(canvas.Geometry);
         RectangleF box = this.Place(
-            surface.World, surface.World, canvas.Fonts, in item, in anchor, surface.ViewportWidth, surface.ViewportHeight, slot, in keepClear,
+            canvas.Fonts, in item, in anchor, surface.ViewportWidth, surface.ViewportHeight, slot, in keepClear,
                 actions, favorite);
         if (box.Width <= 0f)
         {

@@ -44,7 +44,7 @@ public sealed class ForgeWindow : HudWindow
         _switch = stations;
         _surface = surface;
         _toasts = toasts;
-        _widget = new ForgeAnvilModalWidget(inventory, economy);
+        _widget = new ForgeAnvilModalWidget(inventory, economy, surface.Cards);
     }
 
     /// <summary>Gets or sets whether a screenshot preview holds the window open away from any forge.</summary>

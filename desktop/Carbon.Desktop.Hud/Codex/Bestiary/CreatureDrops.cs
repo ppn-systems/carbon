@@ -25,13 +25,14 @@ internal sealed class CreatureDrops
     private const int UnknownCells = 3;
 
     private readonly UiScrollBar _bar = new();
-    private readonly ItemCardPopup _card = new(comparesHeld: false);
+    private readonly ItemCardPopup _card;
     private int _shown = -1;
     private readonly IWorldInventoryView _inventory;
     private readonly ICodexSession _codex;
 
-    public CreatureDrops(IWorldInventoryView inventory, ICodexSession codex)
+    public CreatureDrops(IWorldCombatView combat, IWorldInventoryView inventory, ICodexSession codex)
     {
+        _card = new ItemCardPopup(combat, inventory, comparesHeld: false);
         _inventory = inventory;
         _codex = codex;
     }

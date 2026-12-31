@@ -21,8 +21,8 @@ namespace Carbon.Desktop.Hud.Windows.Storage;
 public sealed class GuildVaultWindow : HudServerWindow<GuildVaultContents>
 {
     private readonly HudSurface _surface;
-    private readonly ItemCardPopup _card = new();
-    private readonly GuildVaultModalWidget _widget = new();
+    private readonly ItemCardPopup _card;
+    private readonly GuildVaultModalWidget _widget;
 
     private readonly ToastFeedWidget _toasts;
     private readonly GuildVaultGestures _gestures;
@@ -34,6 +34,8 @@ public sealed class GuildVaultWindow : HudServerWindow<GuildVaultContents>
     internal GuildVaultWindow(HudSurface surface, ToastFeedWidget toasts, TimeProvider time,
         ISocialSession social, IWorldInventoryView inventory, IWorldTerrainView terrain)
     {
+        _card = surface.Cards.Card();
+        _widget = new GuildVaultModalWidget(inventory);
         _surface = surface;
         _social = social;
         _inventory = inventory;
@@ -92,7 +94,7 @@ public sealed class GuildVaultWindow : HudServerWindow<GuildVaultContents>
             _widget.Render(in f, vault, this.View, state.PointerDown);
             GuildVaultViewState view = this.View;
             if (!view.ShowLog && view.DragBagSlot < 0 && view.DragVaultSlot < 0 && f.Mouse is { } mouse &&
-                GuildVaultModalWidget.TryGetHovered(mouse, vault, f.World, f.ViewportWidth, f.ViewportHeight, out ItemSlot item, out RectangleF anchor, out int bagSlot))
+                GuildVaultModalWidget.TryGetHovered(mouse, vault, _inventory, f.ViewportWidth, f.ViewportHeight, out ItemSlot item, out RectangleF anchor, out int bagSlot))
             {
                 _card.Render(f.CardSurface, in item, in anchor, bagSlot);
             }

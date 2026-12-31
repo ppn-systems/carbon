@@ -29,9 +29,9 @@ internal sealed class CodexItemDetail
     public ItemCardContent Content => _card.Content;
 
     /// <summary>A new, whole piece of <paramref name="itemId"/>, as the codex tells of it.</summary>
-    public static ItemSlot Sample(IWorldInventoryView world, uint itemId)
+    public static ItemSlot Sample(IWorldInventoryView inventory, uint itemId)
     {
-        float durability = world.Items.Rules.Items.TryGet(itemId, out ItemArchetype? def) && def is not null ? def.MaxDurability : 0f;
+        float durability = inventory.Items.Rules.Items.TryGet(itemId, out ItemArchetype? def) && def is not null ? def.MaxDurability : 0f;
         return new ItemSlot(itemId, 1, Durability: durability);
     }
 

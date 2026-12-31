@@ -108,9 +108,9 @@ public sealed class WrittenSurfaceTests : IDisposable
     {
         RecordingLocalizer written = Speak(language);
         _world.LocalPlayerDiamonds.Returns((long)Large);
-        SkillMasterModalWidget window = new();
+        SkillMasterModalWidget window = new(_world, _world);
         HudWindowFrame frame = new(
-            _world, null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, default, 0f, 1f);
+            null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, default, 0f, 1f);
 
         SkillMomentStyle style = default;
         window.Render(in frame, pointerDown: false, in style);
@@ -127,10 +127,10 @@ public sealed class WrittenSurfaceTests : IDisposable
         RecordingLocalizer written = Speak(language);
         BountyContractView contract = new(6, BountyObjectiveKind.KillBossOrElite, BountySlotState.Available, 0, 1, 0, 1_999, 0, 0, 0, 0);
         _world.Bounties.Board.Returns(new BountyBoardView(1, [contract]));
-        BountyBoardModalWidget board = new();
+        BountyBoardModalWidget board = new(_world, _world, _world.Bounties);
 
         HudWindowFrame frame = new(
-            _world, null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, default, 0f, 1f);
+            null, _sprites, _geometry, _skin, _fonts, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, default, 0f, 1f);
         BountyBoardView view = _world.Bounties.Board;
         BountyPage page = BountyPage.Of(in view, new BountyChoice(), new BountyHandIn());
 

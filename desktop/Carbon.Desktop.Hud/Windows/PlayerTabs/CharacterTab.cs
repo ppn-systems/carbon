@@ -2,6 +2,8 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Identity;
+using Carbon.Desktop.Abstractions.World.Activities;
 using Carbon.Contracts.Entities.Growth;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Character;
@@ -18,19 +20,21 @@ public sealed class CharacterTab : HudPlayerTab
 {
     private readonly HudSurface _surface;
     private readonly CharacterSheetModalWidget _widget;
-    private readonly RespecQuestion _respec = new();
-    private readonly AttributeQuestion _attribute = new();
+    private readonly RespecQuestion _respec;
+    private readonly AttributeQuestion _attribute;
 
     private readonly IWorldCombatView _combat;
     private readonly IWorldInventoryView _inventory;
 
     internal CharacterTab(HudSurface surface,
-        IWorldCombatView combat, IWorldInventoryView inventory)
+        IWorldCombatView combat, IWorldInventoryView inventory, ICharacterProfile profile, IAchievementSession achievements)
     {
+        _respec = new RespecQuestion(combat, inventory);
+        _attribute = new AttributeQuestion(combat);
         _combat = combat;
         _inventory = inventory;
         _surface = surface;
-        _widget = new CharacterSheetModalWidget();
+        _widget = new CharacterSheetModalWidget(profile, combat, inventory, achievements);
     }
 
     /// <summary>The clock of the double-click guard.</summary>

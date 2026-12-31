@@ -32,9 +32,17 @@ namespace Carbon.Desktop.Hud.Economy.Repair;
 /// </summary>
 internal sealed class RepairModalWidget
 {
+    private readonly IWorldInventoryView _inventory;
+
+    internal RepairModalWidget(IWorldInventoryView inventory, ItemCardFactory cards)
+    {
+        _inventory = inventory;
+        _card = cards.Card();
+    }
+
     private readonly RepairList _list = new();
     private readonly RepairDetail _detail = new();
-    private readonly ItemCardPopup _card = new();
+    private readonly ItemCardPopup _card;
     private readonly UiGlyphQueue _signs = new();
     private readonly CachedText _partial = new();
     private readonly ItemSlot[] _slots = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
@@ -52,7 +60,7 @@ internal sealed class RepairModalWidget
     {
         (float ox, float oy) = RepairLayout.Origin(frame.ViewportWidth, frame.ViewportHeight);
         UiWindowFrame.DrawCloseGlyph(frame.Geometry, RepairLayout.Window(ox, oy));
-        RepairList.DrawGeometry(frame.Geometry, frame.World, frame.Art, state, _slots, ox, oy, frame.AnimTime, frame.Quality);
+        RepairList.DrawGeometry(frame.Geometry, _inventory, frame.Art, state, _slots, ox, oy, frame.AnimTime, frame.Quality);
         RepairDetail.DrawGeometry(
             frame.Geometry, frame.Art, state, in full, requirements, ox, oy, frame.AnimTime, new StageStyle(frame.Quality, frame.ReduceMotion, reduceFlashes));
     }
@@ -64,14 +72,14 @@ internal sealed class RepairModalWidget
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(economy);
         Span<RepairRequirement> rows = stackalloc RepairRequirement[RepairPlan.MaxRequirements];
-        RepairPlan full = state.BuildPlan(frame.World, economy, _slots, rows, partial: false);
+        RepairPlan full = state.BuildPlan(_inventory, economy, _slots, rows, partial: false);
         if (state.TryGetHeldPlan(rows, out RepairPlan held))
         {
             full = held;
         }
 
         Span<RepairRequirement> partialRows = stackalloc RepairRequirement[RepairPlan.MaxRequirements];
-        RepairPlan partial = state.BuildPlan(frame.World, economy, _slots, partialRows, partial: true);
+        RepairPlan partial = state.BuildPlan(_inventory, economy, _slots, partialRows, partial: true);
         ReadOnlySpan<RepairRequirement> requirements = rows[..full.RequirementCount];
         (float ox, float oy) = RepairLayout.Origin(frame.ViewportWidth, frame.ViewportHeight);
         SpriteBatch sprites = frame.SpriteBatch;
@@ -89,8 +97,8 @@ internal sealed class RepairModalWidget
 
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: frame.ScreenProj);
         UiWindowFrame.Draw(sprites, skin, RepairLayout.Window(ox, oy), UiButton.Resolve(in close, frame.Mouse, pointerDown));
-        _list.DrawSkin(sprites, skin, frame.World, state, _slots, full.HasItem ? full.SlotIndex : -1, ox, oy, frame.Mouse, pointerDown);
-        RepairDetail.DrawSkin(sprites, skin, frame.World, state, in full, requirements.Length, ox, oy, reduceFlashes);
+        _list.DrawSkin(sprites, skin, _inventory, state, _slots, full.HasItem ? full.SlotIndex : -1, ox, oy, frame.Mouse, pointerDown);
+        RepairDetail.DrawSkin(sprites, skin, _inventory, state, in full, requirements.Length, ox, oy, reduceFlashes);
         UiButton.Draw(sprites, skin, in fullButton, UiButtonKind.Primary, fullState);
         if (partial.IsPartial)
         {
@@ -114,18 +122,18 @@ internal sealed class RepairModalWidget
 
         sprites.Begin(DepthSortMode.Immediate, transformMatrix: frame.ScreenProj);
         BitmapFont font = frame.Font;
-        RepairList.DrawCellText(sprites, skin, frame.Fonts, frame.World, state, _slots, ox, oy);
+        RepairList.DrawCellText(sprites, skin, frame.Fonts, _inventory, state, _slots, ox, oy);
         UiWindowFrame.DrawTitle(sprites, font, GameText.Get("repair.title"), ox + UiMetrics.WindowInset, oy, StationSwitchLayout.Left(in panel, in offer) - ox - (UiMetrics.WindowInset * 2f));
-        _list.DrawText(sprites, skin, frame.Fonts, frame.World, state, _slots, ox, oy);
-        _detail.DrawText(sprites, _signs, skin, frame.Fonts, frame.World, state, in full, requirements, ox, oy);
+        _list.DrawText(sprites, skin, frame.Fonts, _inventory, state, _slots, ox, oy);
+        _detail.DrawText(sprites, _signs, skin, frame.Fonts, _inventory, state, in full, requirements, ox, oy);
         if (both)
         {
-            RepairVenueTabs.DrawText(sprites, font, frame.World.Items.Rules.Repair, economy.GetRepairStationTier(RepairVenue.Station), state.Venue, ox, oy);
+            RepairVenueTabs.DrawText(sprites, font, _inventory.Items.Rules.Repair, economy.GetRepairStationTier(RepairVenue.Station), state.Venue, ox, oy);
         }
         else
         {
             DrawVenue(
-                sprites, font, frame.World.Items.Rules.Repair, state.Venue, economy.GetRepairStationTier(state.Venue),
+                sprites, font, _inventory.Items.Rules.Repair, state.Venue, economy.GetRepairStationTier(state.Venue),
                 economy.GetRepairStationTier(RepairVenue.Station) > 0, ox, oy);
         }
         if (full.HasItem && !full.CanRepair && !state.Vfx.IsActive && RepairReason.KeyOf(requirements) is { } reason)

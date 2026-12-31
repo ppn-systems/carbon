@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Ports;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
@@ -24,7 +25,15 @@ namespace Carbon.Desktop.Hud.Economy.PlayerTrade;
 /// </summary>
 internal sealed class PlayerTradeModalWidget
 {
-    private readonly ItemCardPopup _card = new();
+    private readonly IWorldInventoryView _inventory;
+
+    internal PlayerTradeModalWidget(IWorldInventoryView inventory, ItemCardFactory cards)
+    {
+        _inventory = inventory;
+        _card = cards.Card();
+    }
+
+    private readonly ItemCardPopup _card;
     private readonly PlayerTradeOfferCard _mine = new(mine: true);
     private readonly PlayerTradeOfferCard _theirs = new(mine: false);
     private readonly PlayerTradeActions _actions = new();
@@ -36,10 +45,10 @@ internal sealed class PlayerTradeModalWidget
     {
         ArgumentNullException.ThrowIfNull(trade);
         PlayerTradeLayout layout = PlayerTradeLayout.For(f.ViewportWidth, f.ViewportHeight);
-        f.World.CopyInventorySlots(_slots);
-        _mine.Read(f.World.Items.Rules, trade, in layout, f.Mouse);
-        _theirs.Read(f.World.Items.Rules, trade, in layout, f.Mouse);
-        this.ReadBag(f.World.Items.Rules, trade, in layout, f.Mouse);
+        _inventory.CopyInventorySlots(_slots);
+        _mine.Read(_inventory.Items.Rules, trade, in layout, f.Mouse);
+        _theirs.Read(_inventory.Items.Rules, trade, in layout, f.Mouse);
+        this.ReadBag(_inventory.Items.Rules, trade, in layout, f.Mouse);
 
         f.DrawScrim(UiPalette.Scrim.A);
 

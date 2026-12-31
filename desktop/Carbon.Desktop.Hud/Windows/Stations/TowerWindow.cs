@@ -19,14 +19,15 @@ namespace Carbon.Desktop.Hud.Windows.Stations;
 public sealed class TowerWindow : HudWindow
 {
     private readonly HudSurface _surface;
-    private readonly TowerModalWidget _widget = new();
+    private readonly TowerModalWidget _widget;
 
     private readonly ITowerSession _tower;
     private readonly IWorldTerrainView _terrain;
 
     internal TowerWindow(HudSurface surface,
-        ITowerSession tower, IWorldTerrainView terrain)
+        ITowerSession tower, IWorldTerrainView terrain, IWorldInventoryView inventory)
     {
+        _widget = new TowerModalWidget(tower, inventory, surface.Cards);
         _surface = surface;
         _tower = tower;
         _terrain = terrain;

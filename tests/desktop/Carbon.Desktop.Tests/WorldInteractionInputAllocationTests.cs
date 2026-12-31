@@ -30,9 +30,10 @@ public sealed class WorldInteractionInputAllocationTests : IDisposable
 
     private static readonly Vector2 s_cursor = new(700f, 400f);
 
-    private readonly HudOverlayRenderer _hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), new HudUiState());
+    // Built by Create over the session the presses go to: the HUD answers what lies under the pointer from its ports.
+    private HudOverlayRenderer? _hud;
 
-    public void Dispose() => _hud.Dispose();
+    public void Dispose() => _hud?.Dispose();
 
     [Fact]
     public void Frames_WithNoInput_AllocateNothing()
@@ -64,7 +65,7 @@ public sealed class WorldInteractionInputAllocationTests : IDisposable
     public void Frames_DecidingWhosePressItIs_AllocateNothing(float x, float y)
     {
         (RecordingWorldSession session, _) = this.Create();
-        PointerOverHud pointer = new(session, _hud);
+        PointerOverHud pointer = new(session, _hud!);
         PressOwners owners = new();
         KeyBindings keys = new();
         Vector2 at = new(x, y);
@@ -81,6 +82,7 @@ public sealed class WorldInteractionInputAllocationTests : IDisposable
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 2);
         RecordingWorldSession session = new() { World = world };
+        _hud = new HudOverlayRenderer(session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), new HudUiState());
         WorldInteractionInput input = new(session, _hud, Interactions.Controller(session),
             new TraderSearch(session, session, session.Trading),
             Interactions.Opener(session, _hud));

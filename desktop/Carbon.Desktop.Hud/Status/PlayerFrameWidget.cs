@@ -77,23 +77,23 @@ internal sealed class PlayerFrameWidget
     internal byte WashAlpha(bool reduceFlashes) => _hurtLeft > 0f ? (reduceFlashes ? HurtAlphaReduced : HurtAlpha) : (byte)0;
 
     /// <summary>Takes this frame's health and power.</summary>
-    public void Step(IWorldCombatView world, float frameDt)
+    public void Step(IWorldCombatView combat, float frameDt)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(combat);
         _hurtLeft = MathF.Max(0f, _hurtLeft - frameDt);
-        float health = world.LocalPlayerHealth;
+        float health = combat.LocalPlayerHealth;
         if (health < _lastHealth - 0.5f && _lastHealth != float.MaxValue)
         {
             _hurtLeft = HurtSeconds;
         }
 
         _lastHealth = health;
-        ProgressionConfig? progression = world.Progression?.Current;
-        (ulong, int, ProgressionConfig?) key = (world.LocalPlayerPower, GameText.Current.Version, progression);
+        ProgressionConfig? progression = combat.Progression?.Current;
+        (ulong, int, ProgressionConfig?) key = (combat.LocalPlayerPower, GameText.Current.Version, progression);
         if (key != _textKey || _realmText.Length == 0)
         {
             _textKey = key;
-            this.Refresh(world.LocalPlayerPower, progression);
+            this.Refresh(combat.LocalPlayerPower, progression);
         }
     }
 
@@ -112,12 +112,12 @@ internal sealed class PlayerFrameWidget
         }
     }
 
-    public void DrawGeometry(GeometryBatch batch, ICharacterProfile world, IVectorArtLibrary? art, float animTime, bool reduceFlashes)
+    public void DrawGeometry(GeometryBatch batch, ICharacterProfile profile, IVectorArtLibrary? art, float animTime, bool reduceFlashes)
     {
         ArgumentNullException.ThrowIfNull(batch);
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(profile);
         RectangleF well = Well();
-        if (art is not null && CharacterLookResolver.TryResolve(art, world.Races.Current, world.LocalPlayerLook, out CompiledVectorRig? rig, out CharacterPalette palette) && rig is not null)
+        if (art is not null && CharacterLookResolver.TryResolve(art, profile.Races.Current, profile.LocalPlayerLook, out CompiledVectorRig? rig, out CharacterPalette palette) && rig is not null)
         {
             InterfaceArt.Portrait(batch, _bust.Of(rig), well.Center + new Vector2(0f, 2f), PortraitSide, art, animTime, palette: palette);
         }

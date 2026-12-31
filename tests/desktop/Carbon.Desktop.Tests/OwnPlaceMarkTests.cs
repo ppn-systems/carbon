@@ -17,6 +17,7 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
+using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;
 
@@ -101,8 +102,8 @@ public sealed class OwnPlaceMarkTests : IDisposable
     {
         MapMarkList list = new();
         WorldMapView view = new(0f, 0f, radiusTiles, s_viewport);
-        MapSources from = new(_world, _archive.Chunks, _archive.Pins, _archive.Way, new WorldMapUiState(), [], null);
-        new WorldMapMarkCollector().Collect(list, in from, in view, in s_plot);
+        MapSources from = new(_archive.Chunks, _archive.Pins, _archive.Way, new WorldMapUiState(), [], null);
+        WorldMaps.Collector(_world).Collect(list, in from, in view, in s_plot);
         int found = 0;
         foreach (MapMark mark in list.Marks)
         {

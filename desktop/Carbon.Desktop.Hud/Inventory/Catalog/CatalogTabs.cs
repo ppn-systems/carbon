@@ -79,7 +79,7 @@ internal sealed class CatalogTabs(CreativeCatalogState catalog)
     }
 
     public void DrawIcons(
-        GeometryBatch batch, IWorldInventoryView world, IVectorArtLibrary? art, in PlayerModalLayout layout, float animTime, GraphicsQuality quality)
+        GeometryBatch batch, IWorldInventoryView inventory, IVectorArtLibrary? art, in PlayerModalLayout layout, float animTime, GraphicsQuality quality)
     {
         float size = MathF.Round(24f * layout.Scale);
         for (int i = 0; i < CreativeCatalogLayout.TabCount; i++)
@@ -96,7 +96,7 @@ internal sealed class CatalogTabs(CreativeCatalogState catalog)
             if (category == CreativeCatalogCategory.SurvivalInventory)
             {
                 if (art is not null &&
-                    world.Items.Rules.ItemCatalog.TryGetByCode("wooden_chest", out ItemCatalogEntry? chest) &&
+                    inventory.Items.Rules.ItemCatalog.TryGetByCode("wooden_chest", out ItemCatalogEntry? chest) &&
                     chest is not null &&
                     art.TryGetItem(chest.Id, out CompiledItemVectorArt? chestArt) &&
                     chestArt is not null)
@@ -113,7 +113,7 @@ internal sealed class CatalogTabs(CreativeCatalogState catalog)
 
             if (art is not null)
             {
-                uint itemId = CatalogTabIcons.RepresentativeItemId(world.Items.Rules.ItemCatalog, category);
+                uint itemId = CatalogTabIcons.RepresentativeItemId(inventory.Items.Rules.ItemCatalog, category);
                 if (itemId != 0U && art.TryGetItem(itemId, out CompiledItemVectorArt? tabArt) && tabArt is not null)
                 {
                     InterfaceArt.Gear(batch, tabArt, center, size, 0, EnchantGlow.None, animTime, quality);

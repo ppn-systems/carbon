@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Hud.Inventory;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Common.Toasts;
 using Carbon.Desktop.Hud.Economy.Stations;
@@ -21,20 +22,20 @@ internal sealed class HudWindows : IDisposable
     internal HudWindows(HudSurface surface, HudElements elements, HudMap map, ToastFeedWidget feed, TimeProvider time, IWorldSession session)
     {
         // Every window is registered here, once, in the order they are drawn in.
-        this.InventoryTab = new InventoryTab(surface, feed, session, session, session.Bag, session.Storage);
-        this.CharacterTab = new CharacterTab(surface, session, session);
+        this.InventoryTab = new InventoryTab(surface, feed, new InventoryViews(session, session, session, session), session.Bag, session.Storage);
+        this.CharacterTab = new CharacterTab(surface, session, session, session, session.Achievements);
         StationSwitch stations = new();
         this.CraftingTab = new CraftingTab(surface, stations, session, session, session, session, session.Bag);
-        this.SkillsTab = new SkillsTab(surface, session);
+        this.SkillsTab = new SkillsTab(surface, session, session);
         HudWindowRegistry windows = surface.State.Windows;
         this.SettingsWindow = windows.Register(new SettingsWindow(surface, this.Icons, session.Rift, session.Tower, session));
         this.PlayerWindow = windows.Register(new PlayerWindow(this.InventoryTab, this.CharacterTab, this.CraftingTab, this.SkillsTab, session));
         this.SkillMasterWindow = windows.Register(new SkillMasterWindow(surface, session, session, session.Trading, session));
-        this.LuckyWheelWindow = windows.Register(new LuckyWheelWindow(surface, session.LuckyWheel, session, session, session));
-        this.TowerWindow = windows.Register(new TowerWindow(surface, session.Tower, session));
-        this.FestivalWindow = windows.Register(new FestivalWindow(surface, session.Season, session));
-        this.QuestWindow = windows.Register(new QuestWindow(surface, session.Quests, session));
-        this.RiftWindow = windows.Register(new RiftWindow(surface, session.Rift, session, session));
+        this.LuckyWheelWindow = windows.Register(new LuckyWheelWindow(surface, session.LuckyWheel, session, session, session, session));
+        this.TowerWindow = windows.Register(new TowerWindow(surface, session.Tower, session, session));
+        this.FestivalWindow = windows.Register(new FestivalWindow(surface, session.Season, session, session));
+        this.QuestWindow = windows.Register(new QuestWindow(surface, session.Quests, session, session, session));
+        this.RiftWindow = windows.Register(new RiftWindow(surface, session.Rift, session, session, session));
         this.WaystoneWindow = windows.Register(new WaystoneWindow(surface, map.Villages, session.Travel, session, session));
         RepairWindow repair = new(surface, stations, session.Repair, session, session);
         ForgeWindow forge = new(surface, feed, stations, session, session, session.Forge);
@@ -48,10 +49,10 @@ internal sealed class HudWindows : IDisposable
         this.PlayerTradeWindow = windows.Register(new PlayerTradeWindow(surface, time, session.PlayerTrade, session, session));
         this.ForgeWindow = windows.Register(forge);
         this.SocialWindow = windows.Register(new SocialWindow(surface, elements.PlayerTarget, session.Social, session.Chat, session));
-        this.BountyBoardWindow = windows.Register(new BountyBoardWindow(surface, session.Bounties, session));
+        this.BountyBoardWindow = windows.Register(new BountyBoardWindow(surface, session.Bounties, session, session));
         this.InnBoardWindow = windows.Register(new InnBoardWindow(surface, map.Villages, session));
         this.CodexWindow = windows.Register(new CodexWindow(surface, session, session, session.Codex, session.Achievements));
-        this.PetsWindow = windows.Register(new PetsWindow(surface, time, session, session.Pets));
+        this.PetsWindow = windows.Register(new PetsWindow(surface, time, session, session.Pets, session));
         this.WorldMapWindow = windows.Register(map.Window);
         _ = new StationScreenSwitcher(stations, this.PlayerWindow, this.CraftingTab, forge, repair, session);
     }

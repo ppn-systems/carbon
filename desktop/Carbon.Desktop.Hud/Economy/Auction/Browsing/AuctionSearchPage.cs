@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Ports;
 using System;
 using System.Numerics;
 using Carbon.Contracts.Items.Auctions;
@@ -21,6 +22,15 @@ namespace Carbon.Desktop.Hud.Economy.Auction.Browsing;
 /// </summary>
 internal sealed class AuctionSearchPage
 {
+    private readonly IWorldInventoryView _inventory;
+    private readonly IWorldEconomyView _economy;
+
+    internal AuctionSearchPage(IWorldInventoryView inventory, IWorldEconomyView economy)
+    {
+        _inventory = inventory;
+        _economy = economy;
+    }
+
     public void DrawSkin(in HudWindowFrame f, in AuctionLayout layout, AuctionContents contents, AuctionViewState view, bool pointerDown)
     {
         UiTextField.Draw(f.SpriteBatch, f.Skin, layout.Name, view.Name, Hovered(layout.Name, f.Mouse), magnifier: true);
@@ -34,10 +44,10 @@ internal sealed class AuctionSearchPage
             AuctionEntry entry = contents.Found[i];
             RectangleF line = layout.Found(i);
             ItemRow.Draw(
-                f.SpriteBatch, f.Skin, in line, ItemCellState.Of(f.World.Items.Rules, entry.Item), Hovered(line, f.Mouse),
+                f.SpriteBatch, f.Skin, in line, ItemCellState.Of(_inventory.Items.Rules, entry.Item), Hovered(line, f.Mouse),
                 entry.Id == chosen);
             Vector2 price = AuctionPrices.RightOf(in f, in line, rows[i].Gold);
-            bool affordable = entry.Gold <= f.World.LocalPlayerGold;
+            bool affordable = entry.Gold <= _economy.LocalPlayerGold;
             MoneyText.DrawSign(f.SpriteBatch, f.Skin, price, diamond: false, affordable);
             if (!affordable)
             {
@@ -53,7 +63,7 @@ internal sealed class AuctionSearchPage
         for (int i = 0; i < contents.Found.Count && i < AuctionLimits.PageSize; i++)
         {
             ItemRow.DrawIcon(
-                f.Geometry, f.Art, layout.Found(i), ItemCellState.Of(f.World.Items.Rules, contents.Found[i].Item), f.AnimTime, f.Quality);
+                f.Geometry, f.Art, layout.Found(i), ItemCellState.Of(_inventory.Items.Rules, contents.Found[i].Item), f.AnimTime, f.Quality);
         }
     }
 
@@ -75,11 +85,11 @@ internal sealed class AuctionSearchPage
             AuctionRow row = labels.Found[i];
             RectangleF line = layout.Found(i);
             ItemRow.DrawText(
-                f.SpriteBatch, f.Skin, f.Fonts, in line, ItemCellState.Of(f.World.Items.Rules, entry.Item), row.Title, row.Second,
-                AuctionPrices.Room(in f, row.Gold, entry.Gold <= f.World.LocalPlayerGold));
+                f.SpriteBatch, f.Skin, f.Fonts, in line, ItemCellState.Of(_inventory.Items.Rules, entry.Item), row.Title, row.Second,
+                AuctionPrices.Room(in f, row.Gold, entry.Gold <= _economy.LocalPlayerGold));
             MoneyText.DrawText(
                 f.SpriteBatch, f.Skin, f.Font, row.Gold, AuctionPrices.RightOf(in f, in line, row.Gold), diamond: false,
-                entry.Gold <= f.World.LocalPlayerGold);
+                entry.Gold <= _economy.LocalPlayerGold);
         }
 
         UiPager.DrawText(f.SpriteBatch, f.Font, layout.Pager, contents.Page, Pages(contents));

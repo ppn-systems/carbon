@@ -2,8 +2,9 @@
 
 using System;
 using System.Numerics;
-using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Activities;
+using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.ItemCells.Stage;
@@ -18,24 +19,27 @@ namespace Carbon.Desktop.Hud.Activities.Pets;
 /// <summary>Draws the pet window (ADR-104) in three passes: skin, figures, words.</summary>
 /// <param name="surface">The settings the stage and the moments follow.</param>
 /// <param name="time">The clock a knocked out pet's wait is counted down by.</param>
-internal sealed class PetModalWidget(IHudDisplay surface, TimeProvider time)
+/// <param name="petsFeature">The hero's pets.</param>
+/// <param name="combat">Names the monsters a pet was.</param>
+/// <param name="inventory">Holds the food in the bag.</param>
+internal sealed class PetModalWidget(IHudDisplay surface, TimeProvider time, IPetSession petsFeature, IWorldCombatView combat, IWorldInventoryView inventory)
 {
     private readonly PetStagePainter _stage = new(time);
-    private readonly PetDetail _detail = new();
+    private readonly PetDetail _detail = new(inventory);
     private readonly PetWords _words = new();
 
     public PetMoments Moments { get; } = new();
 
     public void Render(in HudWindowFrame f, PetChoice choice, bool pointerDown)
     {
-        PetView pets = f.World.Pets.View;
+        PetView pets = petsFeature.View;
         choice.Follow(pets);
         this.Moments.Follow(pets, f.AnimTime);
         int selected = choice.Selected;
         bool any = pets.Slots.Count > 0;
         bool armed = choice.IsReleaseArmed;
-        _words.Read(f.World, pets, selected);
-        _detail.Read(in f, PetChoice.Held(f.World));
+        _words.Read(combat, pets, selected);
+        _detail.Read(in f, PetChoice.Held(inventory));
         ThingStageStyle style = ThingStageStyle.Of(in f, surface.Settings.Display, surface.QualityInUse);
         PetWindowLayout layout = PetWindowLayout.For(f.ViewportWidth, f.ViewportHeight);
         RectangleF window = layout.Window;

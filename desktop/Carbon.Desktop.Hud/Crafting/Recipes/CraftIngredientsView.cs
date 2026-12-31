@@ -40,7 +40,7 @@ internal sealed class CraftIngredientsView
 
     public static void DrawGeometry(
         GeometryBatch batch,
-        IWorldInventoryView world,
+        IWorldInventoryView inventory,
         IVectorArtLibrary? art,
         in PlayerModalLayout layout,
         CraftingRecipe recipe,
@@ -51,7 +51,7 @@ internal sealed class CraftIngredientsView
         for (int i = 0; i < rows.Count; i++)
         {
             RectangleF line = IngredientRows.NameLine(rows.Rect(in layout, i));
-            ItemRow.DrawIcon(batch, art, in line, ItemCellState.OfStack(world.Items.Rules, recipe.Ingredients[i].ItemId), time, quality);
+            ItemRow.DrawIcon(batch, art, in line, ItemCellState.OfStack(inventory.Items.Rules, recipe.Ingredients[i].ItemId), time, quality);
         }
     }
 
@@ -60,7 +60,7 @@ internal sealed class CraftIngredientsView
         UiGlyphQueue signs,
         NineSliceUiSkin skin,
         GameFontSet fonts,
-        IWorldInventoryView world,
+        IWorldInventoryView inventory,
         ReadOnlySpan<ItemSlot> slots,
         in PlayerModalLayout layout,
         CraftRecipePane pane,
@@ -72,7 +72,7 @@ internal sealed class CraftIngredientsView
             RectangleF line = IngredientRows.NameLine(in row);
             bool tall = pane.Rows.IsTall(in layout, i);
             // A compact row says as much of the source as fits beside the name; a tall one has lines of its own for it.
-            this.DrawIngredient(spriteBatch, signs, skin, fonts, world, slots, pane, in line, recipe.Ingredients[i], i, tall ? string.Empty : pane.Rows.Source(i));
+            this.DrawIngredient(spriteBatch, signs, skin, fonts, inventory, slots, pane, in line, recipe.Ingredients[i], i, tall ? string.Empty : pane.Rows.Source(i));
             if (tall)
             {
                 _ = TwoLineText.Draw(spriteBatch, fonts.Ui, pane.Rows.Source(i), IngredientRows.SourceLines(in row), UiPalette.TextMuted);
@@ -85,7 +85,7 @@ internal sealed class CraftIngredientsView
         UiGlyphQueue signs,
         NineSliceUiSkin skin,
         GameFontSet fonts,
-        IWorldInventoryView world,
+        IWorldInventoryView inventory,
         ReadOnlySpan<ItemSlot> slots,
         CraftRecipePane pane,
         in RectangleF row,
@@ -93,7 +93,7 @@ internal sealed class CraftIngredientsView
         int index,
         string note)
     {
-        HeldStock held = HeldStock.Of(world, slots, ingredient.ItemId);
+        HeldStock held = HeldStock.Of(inventory, slots, ingredient.ItemId);
         int need = pane.BatchNeed(in ingredient);
         bool enough = held.Total >= need;
         MaterialRow.DrawText(
@@ -102,7 +102,7 @@ internal sealed class CraftIngredientsView
             skin,
             fonts.Ui,
             in row,
-            world.Items.GetDisplayName(ingredient.ItemId),
+            inventory.Items.GetDisplayName(ingredient.ItemId),
             _text.IngredientCount(index, held.Bag, held.Stored, need),
             enough,
             note,

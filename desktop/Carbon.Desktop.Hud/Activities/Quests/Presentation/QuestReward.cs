@@ -1,5 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Hud.ItemCells.Cards;
+using Carbon.Desktop.Abstractions.World.Ports;
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Localization;
@@ -18,18 +20,26 @@ namespace Carbon.Desktop.Hud.Activities.Quests.Presentation;
 /// <summary>The reward of the letter: the items as cells with their card, then the money and the experience in words.</summary>
 internal sealed class QuestReward
 {
+    private readonly IWorldInventoryView _inventory;
+
+    internal QuestReward(IWorldInventoryView inventory, ItemCardFactory cards)
+    {
+        _inventory = inventory;
+        this.Cells = new RewardCells(inventory, cards);
+    }
+
     private readonly CachedLabel<(long Xp, int Version)> _xp = new();
 
-    public RewardCells Cells { get; } = new();
+    public RewardCells Cells { get; }
 
     /// <summary>Puts the quest's items into the cells; call before any drawing.</summary>
-    public void Fill(in HudWindowFrame f, QuestDefinition quest, in RectangleF line)
+    public void Fill(QuestDefinition quest, in RectangleF line)
     {
         this.Cells.Begin(in line, ItemCellSize.Large);
         for (int i = 0; i < quest.Items.Count; i++)
         {
             // The item names and art come from the world's catalog, which arrives with the config.
-            if (f.World.Items.Rules.ItemCatalog.TryGetByCode(quest.Items[i].Item, out ItemCatalogEntry? entry))
+            if (_inventory.Items.Rules.ItemCatalog.TryGetByCode(quest.Items[i].Item, out ItemCatalogEntry? entry))
             {
                 this.Cells.Add(entry.Id, quest.Items[i].Count);
             }

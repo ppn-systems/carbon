@@ -61,13 +61,17 @@ internal sealed class HotbarWidget
 
     private readonly VitalsClusterWidget _vitals = new();
     private readonly SlotReactions _reactions;
-    private readonly ItemCardPopup _card = new();
+    private readonly ItemCardPopup _card;
     private float _selectionX = float.NaN;
     private float _lastAnimTime;
     private bool _reduceMotion;
     private bool _extras = true;
 
-    public HotbarWidget(SlotReactions? reactions = null) => _reactions = reactions ?? new SlotReactions();
+    internal HotbarWidget(ItemCardFactory cards, SlotReactions? reactions = null)
+    {
+        _card = cards.Card();
+        _reactions = reactions ?? new SlotReactions();
+    }
 
     /// <summary>Gets where slot <paramref name="index"/> is drawn; the selected one stands higher.</summary>
     internal static RectangleF SlotRect(int index, int selected, int viewportWidth, int viewportHeight)
@@ -89,7 +93,7 @@ internal sealed class HotbarWidget
         NineSliceUiSkin skin,
         BitmapFont captionFont,
         IWorldCombatView combat,
-        IWorldInventoryView world,
+        IWorldInventoryView inventory,
         int viewportWidth,
         int viewportHeight,
         float animTime = 0f,
@@ -98,7 +102,7 @@ internal sealed class HotbarWidget
     {
         float startX = MathF.Floor((viewportWidth - TotalWidth) * 0.5f);
         _vitals.DrawSkin(spriteBatch, skin, captionFont, combat, startX, BarsTop(viewportHeight, hideHotbarSlots));
-        this.Observe(world, animTime);
+        this.Observe(inventory, animTime);
         if (hideHotbarSlots)
         {
             return;
@@ -108,8 +112,8 @@ internal sealed class HotbarWidget
         HudPlate.Draw(spriteBatch, skin, in plate);
         for (int i = 0; i < SlotCount; i++)
         {
-            RectangleF slot = SlotRect(i, world.SelectedHotbarSlot, viewportWidth, viewportHeight);
-            ItemSlot item = world.GetInventorySlot(i);
+            RectangleF slot = SlotRect(i, inventory.SelectedHotbarSlot, viewportWidth, viewportHeight);
+            ItemSlot item = inventory.GetInventorySlot(i);
             if (item.IsEmpty)
             {
                 skin.DrawFill(spriteBatch, in slot, s_emptyFill);
@@ -120,7 +124,7 @@ internal sealed class HotbarWidget
                 skin.DrawFill(spriteBatch, in slot, s_filledFill);
             }
 
-            ItemCellState state = ItemCellState.Of(world.Items.Rules, in item);
+            ItemCellState state = ItemCellState.Of(inventory.Items.Rules, in item);
             ItemCell.DrawMarks(spriteBatch, skin, in slot, state with { Hover = mouseScreenPos is { } mouse && slot.Contains(mouse) });
         }
     }
@@ -262,16 +266,16 @@ internal sealed class HotbarWidget
     }
 
     /// <summary>Draws the card of the hovered slot's item, clear of the hotbar and the skill bar.</summary>
-    internal void DrawCard(in HudWindowFrame frame, int hoveredSlot)
+    internal void DrawCard(in HudWindowFrame frame, IWorldInventoryView inventory, int hoveredSlot)
     {
-        ItemSlot item = hoveredSlot >= 0 ? frame.World.GetInventorySlot(hoveredSlot) : ItemSlot.Empty;
+        ItemSlot item = hoveredSlot >= 0 ? inventory.GetInventorySlot(hoveredSlot) : ItemSlot.Empty;
         if (item.IsEmpty)
         {
             _card.Hide();
             return;
         }
 
-        RectangleF anchor = SlotRect(hoveredSlot, frame.World.SelectedHotbarSlot, frame.ViewportWidth, frame.ViewportHeight);
+        RectangleF anchor = SlotRect(hoveredSlot, inventory.SelectedHotbarSlot, frame.ViewportWidth, frame.ViewportHeight);
         // The card stands clear of the plate and of the skill bar above it.
         RectangleF plate = PlateRect(frame.ViewportWidth, frame.ViewportHeight);
         RectangleF skills = HudBarLayout.GetSkillBarFrameRect(frame.ViewportWidth, frame.ViewportHeight);
@@ -289,19 +293,19 @@ internal sealed class HotbarWidget
         return xpY - VitalsClusterWidget.RowHeight;
     }
 
-    private void Observe(IWorldInventoryView world, float animTime)
+    private void Observe(IWorldInventoryView inventory, float animTime)
     {
         _reactions.Step(animTime);
         Span<uint> ids = stackalloc uint[SlotCount];
         Span<int> counts = stackalloc int[SlotCount];
         for (int i = 0; i < SlotCount; i++)
         {
-            ItemSlot item = world.GetInventorySlot(i);
+            ItemSlot item = inventory.GetInventorySlot(i);
             ids[i] = item.IsEmpty ? 0U : item.ItemId;
             counts[i] = item.IsEmpty ? 0 : item.Quantity;
         }
 
-        _reactions.ObserveHotbar(ids, counts, world.SelectedHotbarSlot, world.IsInventoryLoaded);
+        _reactions.ObserveHotbar(ids, counts, inventory.SelectedHotbarSlot, inventory.IsInventoryLoaded);
     }
 
     /// <summary>The 2-unit ember selection ring, sliding from the previous slot to the selected one.</summary>

@@ -22,7 +22,7 @@ internal static class PressOrder
         BuildPaletteState palette = hud.State.BuildPalette;
         return new PressList(
             new FishFightPress(session.Fishing),               // ADR-208 D9: a press in a contest is only the zone's
-            new NavigationBannerPress(session, hud),
+            new NavigationBannerPress(hud),
             new MinimapPress(hud),
             new BuildPalettePress(session, hud),       // the palette is drawn over the hotbar's corner
             new StatusStripPress(session, hud),        // open details take a click anywhere, to close

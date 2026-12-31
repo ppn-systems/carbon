@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Localization.Text;
@@ -17,6 +18,10 @@ namespace Carbon.Desktop.Hud.Economy.Auction.Browsing;
 /// </summary>
 internal sealed class AuctionBuyPane
 {
+    private readonly IWorldEconomyView _economy;
+
+    internal AuctionBuyPane(IWorldEconomyView economy) => _economy = economy;
+
     private AuctionEntry? _entry;
     private long _gold = -1;
     private long _shortfall;
@@ -27,10 +32,10 @@ internal sealed class AuctionBuyPane
     private string _time = string.Empty;
     private string _short = string.Empty;
 
-    public void Read(in HudWindowFrame f, AuctionEntry? entry)
+    public void Read(AuctionEntry? entry)
     {
         _entry = entry;
-        long gold = f.World.LocalPlayerGold;
+        long gold = _economy.LocalPlayerGold;
         int version = GameText.Current.Version;
         if (entry is not { } listing || (listing.Id == _shownId && listing.SecondsLeft == _seconds && gold == _gold && version == _version))
         {
@@ -64,13 +69,13 @@ internal sealed class AuctionBuyPane
 
         RectangleF own = OwnGold(in layout, entry);
         f.Skin.DrawFill(f.SpriteBatch, new RectangleF(own.X, own.Y - 5f, own.Width, 1f), UiPalette.Hairline);
-        MoneyText.DrawSign(f.SpriteBatch, f.Skin, AuctionPrices.RightOf(in f, in own, f.World.LocalPlayerGold), diamond: false);
+        MoneyText.DrawSign(f.SpriteBatch, f.Skin, AuctionPrices.RightOf(in f, in own, _economy.LocalPlayerGold), diamond: false);
         if (!entry.Own)
         {
             RectangleF buy = layout.PaneButton;
             UiButton.Draw(
                 f.SpriteBatch, f.Skin, in buy, view.ConfirmBuy == entry.Id ? UiButtonKind.Primary : UiButtonKind.Secondary,
-                State(in f, in buy, entry, pointerDown));
+                this.State(in f, in buy, entry, pointerDown));
         }
     }
 
@@ -89,7 +94,7 @@ internal sealed class AuctionBuyPane
             Amount(in f, layout.PaneLine(3), "auction.price_each", Each(entry), UiPalette.TextMuted);
         }
 
-        Amount(in f, OwnGold(in layout, entry), "auction.your_gold", f.World.LocalPlayerGold, UiPalette.TextMuted);
+        Amount(in f, OwnGold(in layout, entry), "auction.your_gold", _economy.LocalPlayerGold, UiPalette.TextMuted);
         if (entry.Own)
         {
             AuctionWords.Center(in f, GameText.Get("auction.own"), layout.PaneButton, UiPalette.TextMuted);
@@ -104,11 +109,11 @@ internal sealed class AuctionBuyPane
         RectangleF buy = layout.PaneButton;
         UiButton.DrawLabel(
             f.SpriteBatch, f.Font, GameText.Get(view.ConfirmBuy == entry.Id ? "auction.confirm" : "auction.buy"), in buy,
-            State(in f, in buy, entry, pointerDown));
+            this.State(in f, in buy, entry, pointerDown));
     }
 
-    private static UiButtonState State(in HudWindowFrame f, in RectangleF buy, AuctionEntry entry, bool pointerDown) =>
-        UiButton.Resolve(in buy, f.Mouse, pointerDown, entry.Gold <= f.World.LocalPlayerGold);
+    private UiButtonState State(in HudWindowFrame f, in RectangleF buy, AuctionEntry entry, bool pointerDown) =>
+        UiButton.Resolve(in buy, f.Mouse, pointerDown, entry.Gold <= _economy.LocalPlayerGold);
 
     // What one of a stack costs, rounded up so that it never reads cheaper than it is.
     private static long Each(AuctionEntry entry) =>

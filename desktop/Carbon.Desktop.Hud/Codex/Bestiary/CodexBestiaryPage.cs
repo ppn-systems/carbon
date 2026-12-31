@@ -33,7 +33,7 @@ internal sealed class CodexBestiaryPage : ICodexPage
         _combat = combat;
         _codex = codex;
         _page = new CreaturePage(combat, codex);
-        _drops = new CreatureDrops(inventory, codex);
+        _drops = new CreatureDrops(combat, inventory, codex);
     }
 
     public void Prepare(in CodexFrame frame)

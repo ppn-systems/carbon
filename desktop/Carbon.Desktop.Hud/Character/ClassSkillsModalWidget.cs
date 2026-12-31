@@ -19,10 +19,22 @@ namespace Carbon.Desktop.Hud.Character;
 /// </summary>
 internal sealed class ClassSkillsModalWidget
 {
+    private readonly IWorldCombatView _combat;
+    private readonly IWorldEconomyView _economy;
+
+    public ClassSkillsModalWidget(IWorldCombatView combat, IWorldEconomyView economy)
+    {
+        _combat = combat;
+        _economy = economy;
+        _wall = new SkillWallView(combat);
+        _page = new SkillPageView(combat);
+        _strip = new SkillStripView(combat);
+    }
+
     private readonly SkillBook _book = new();
-    private readonly SkillWallView _wall = new();
-    private readonly SkillPageView _page = new();
-    private readonly SkillStripView _strip = new();
+    private readonly SkillWallView _wall;
+    private readonly SkillPageView _page;
+    private readonly SkillStripView _strip;
     private readonly RankMoments _moments = new();
     private readonly ushort[] _equipped = new ushort[HudBarLayout.SkillBarSlotCount];
 
@@ -58,12 +70,12 @@ internal sealed class ClassSkillsModalWidget
     /// </summary>
     /// <returns>Whether <paramref name="slot"/> is to hold <paramref name="skillId"/>.</returns>
     public bool TryHandleClick(
-        IWorldCombatView world, Vector2 mouse, int viewportWidth, int viewportHeight, bool isRightClick, out byte slot, out ushort skillId)
+        IWorldCombatView combat, Vector2 mouse, int viewportWidth, int viewportHeight, bool isRightClick, out byte slot, out ushort skillId)
     {
         slot = 0;
         skillId = 0;
-        _book.Populate(world);
-        world.Growth.CopyEquippedSkillSlots(_equipped);
+        _book.Populate(combat);
+        combat.Growth.CopyEquippedSkillSlots(_equipped);
         SkillWindowLayout layout = SkillWindowLayout.For(viewportWidth, viewportHeight, strip: true);
         if (!isRightClick && SkillWallView.TryFind(in layout, _book, mouse, out SkillDefinition? clicked))
         {
@@ -84,7 +96,7 @@ internal sealed class ClassSkillsModalWidget
                 return _equipped[i] != 0;
             }
 
-            if (!this.CanAssign(world.Growth))
+            if (!this.CanAssign(combat.Growth))
             {
                 return false;
             }
@@ -98,14 +110,14 @@ internal sealed class ClassSkillsModalWidget
     }
 
     /// <summary>Lists everything of the window that the keyboard reaches and can press, in reading order.</summary>
-    public void CollectFocus(HudFocusTargets targets, IWorldCombatView world, int viewportWidth, int viewportHeight)
+    public void CollectFocus(HudFocusTargets targets, IWorldCombatView combat, int viewportWidth, int viewportHeight)
     {
-        _book.Populate(world);
+        _book.Populate(combat);
         SkillWindowLayout layout = SkillWindowLayout.For(viewportWidth, viewportHeight, strip: true);
         PlayerModalLayout window = layout.Window;
         targets.AddFixed(PlayerModalTabs.GetBackToInventoryButtonRect(in window));
         SkillWallView.CollectFocus(targets, in layout, _book);
-        for (int slot = 0; this.CanAssign(world.Growth) && slot < HudBarLayout.SkillBarSlotCount; slot++)
+        for (int slot = 0; this.CanAssign(combat.Growth) && slot < HudBarLayout.SkillBarSlotCount; slot++)
         {
             targets.AddFixed(layout.BarSlot(slot));
         }
@@ -117,11 +129,11 @@ internal sealed class ClassSkillsModalWidget
     {
         SkillWindowLayout layout = SkillWindowLayout.For(f.ViewportWidth, f.ViewportHeight, strip: true);
         PlayerModalLayout window = layout.Window;
-        _book.Populate(f.World);
-        f.World.Growth.CopyEquippedSkillSlots(_equipped);
-        _moments.Observe(f.World.Growth, _book.All, f.AnimTime);
-        SkillDrill drill = SkillDrill.Of(f.World, f.World);
-        bool open = this.CanAssign(f.World.Growth);
+        _book.Populate(_combat);
+        _combat.Growth.CopyEquippedSkillSlots(_equipped);
+        _moments.Observe(_combat.Growth, _book.All, f.AnimTime);
+        SkillDrill drill = SkillDrill.Of(_combat, _economy);
+        bool open = this.CanAssign(_combat.Growth);
         RectangleF frame = PlayerModalTabs.WindowRect(in window);
         RectangleF close = UiWindowFrame.CloseRect(in frame, window.Scale);
 

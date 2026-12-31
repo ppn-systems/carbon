@@ -6,7 +6,7 @@ using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
-using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Hud.ItemCells.Cards;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Toasts;
 using Carbon.Desktop.Hud.Elements;
@@ -63,11 +63,11 @@ public sealed class HudOverlayRenderer : IDisposable
         ui.Choice = this.Settings.Display.UiScaleChoice;
         _resources = new HudResourceSet(device, ui, ownsUi);
         this.State = state ?? new HudUiState();
-        _surface = new HudSurface(this.State, files, _resources) { Art = artRepository ?? VectorArtLibrary.LoadOrDefault() };
+        _surface = new HudSurface(this.State, files, _resources) { Art = artRepository ?? VectorArtLibrary.LoadOrDefault(), Cards = new ItemCardFactory(session, session) };
 
         ToastFeedWidget toasts = new();
         this.Map = new HudMap(_surface, stores.MapsDirectory, toasts, session);
-        this.Elements = new HudElements(_surface, this.Map, toasts);
+        this.Elements = new HudElements(_surface, this.Map, toasts, session);
         _windows = new HudWindows(_surface, this.Elements, this.Map, toasts, time ?? TimeProvider.System, session);
         this.Input = new HudInput(_surface, this.State.Windows, this.WorldMapWindow, this.CodexWindow, this.PetsWindow, this.Elements.StatusStrip);
         this.Typing = new HudTyping(_surface, this.State.Windows, this.Input);
@@ -229,9 +229,9 @@ public sealed class HudOverlayRenderer : IDisposable
     /// Returns the plate over the world that <paramref name="mouse"/>, in window pixels, is on. There is none while the HUD
     /// is hidden or a window stands in its place.
     /// </summary>
-    internal PlateKind PlateAt(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight) =>
+    internal PlateKind PlateAt(Vector2 mouse, int windowWidth, int windowHeight) =>
         this.State.IsVisible && !this.State.Windows.HasOpen && windowWidth > 0 && windowHeight > 0
-            ? HudElementPasses.HitPlate(this.Elements.Composition.MainHud, world, mouse, windowWidth, windowHeight)
+            ? HudElementPasses.HitPlate(this.Elements.Composition.MainHud, mouse, windowWidth, windowHeight)
             : PlateKind.None;
 
     /// <summary>Closes what a press beside it closes: the open effect details and the chat's name menu.</summary>

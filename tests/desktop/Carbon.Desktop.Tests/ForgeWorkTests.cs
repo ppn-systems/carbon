@@ -40,7 +40,7 @@ public sealed class ForgeWorkTests : IDisposable
 
     public ForgeWorkTests()
     {
-        _forge = new ForgeAnvilModalWidget(_world, _world);
+        _forge = new ForgeAnvilModalWidget(_world, _world, new ItemCardFactory(_world, _world));
         _world.Inner.Items.Returns(_items);
         _world.Inner.IsNearForgeStation().Returns(true);
         _world.Inner.IsNearForgeStation(Arg.Any<float>()).Returns(true);
@@ -333,7 +333,7 @@ public sealed class ForgeWorkTests : IDisposable
 
     private ForgeContext Look()
     {
-        HudWindowFrame window = new(_world, null, null!, null!, null!, null!, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, null, 0f, 1f);
+        HudWindowFrame window = new(null, null!, null!, null!, null!, Matrix4x4.Identity, Matrix4x4.Identity, Width, Height, null, 0f, 1f);
         return _forge.Frame(in window, pointerDown: false, reduceFlashes: false, GraphicsQuality.Medium).Forge;
     }
 

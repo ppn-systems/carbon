@@ -77,13 +77,13 @@ internal static class PlayerModalTabs
     public static PlayerModalLayout ComputeCompactLayout(int viewportWidth, int viewportHeight) =>
         ComputeFixedPanelLayout(viewportWidth, viewportHeight, CharacterPanelW, CharacterPanelH, UiMetrics.WindowInset, UiMetrics.WindowContentTop, UiMetrics.WindowInset);
 
-    public static bool HasClassSkills(IWorldCombatView world, List<SkillDefinition> scratch)
+    public static bool HasClassSkills(IWorldCombatView combat, List<SkillDefinition> scratch)
     {
         SkillCatalog.CollectCharacterSkills(
-            world.Growth.UnlockedSkillMask,
+            combat.Growth.UnlockedSkillMask,
             scratch,
-            world.Growth.RaceId,
-            world.Skills?.Current);
+            combat.Growth.RaceId,
+            combat.Skills?.Current);
         return scratch.Count > 0;
     }
 

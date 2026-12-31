@@ -20,7 +20,7 @@ internal sealed class CarriedStack(CreativeCatalogState catalog)
     public void DrawIcon(
         GeometryBatch batch,
         IVectorArtLibrary? art,
-        IWorldInventoryView world,
+        IWorldInventoryView inventory,
         in InventoryPage page,
         int carriedSlot,
         Vector2 pointer,
@@ -30,27 +30,27 @@ internal sealed class CarriedStack(CreativeCatalogState catalog)
         if (carriedSlot >= 0)
         {
             Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-            world.CopyInventorySlots(slots);
+            inventory.CopyInventorySlots(slots);
             if (carriedSlot < slots.Length)
             {
-                ItemCellState carried = ItemCellState.Of(world.Items.Rules, in slots[carriedSlot]);
+                ItemCellState carried = ItemCellState.Of(inventory.Items.Rules, in slots[carriedSlot]);
                 DragGhost.DrawIcon(batch, art, in carried, pointer, time, quality);
             }
         }
         else if (page.Creative && catalog.CarriedItemId != 0)
         {
-            ItemCellState carried = ItemCellState.OfStack(world.Items.Rules, catalog.CarriedItemId);
+            ItemCellState carried = ItemCellState.OfStack(inventory.Items.Rules, catalog.CarriedItemId);
             DragGhost.DrawIcon(batch, art, in carried, pointer, time, quality);
         }
     }
 
     public void DrawText(
-        SpriteBatch spriteBatch, GameFontSet fonts, IWorldInventoryView world, in InventoryPage page, int carriedSlot, Vector2 pointer)
+        SpriteBatch spriteBatch, GameFontSet fonts, IWorldInventoryView inventory, in InventoryPage page, int carriedSlot, Vector2 pointer)
     {
         if (carriedSlot >= 0)
         {
             Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-            world.CopyInventorySlots(slots);
+            inventory.CopyInventorySlots(slots);
             if (carriedSlot < slots.Length)
             {
                 DragGhost.DrawText(spriteBatch, fonts.Numeric, slots[carriedSlot].Quantity, pointer);

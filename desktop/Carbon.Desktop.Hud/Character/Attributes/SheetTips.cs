@@ -31,14 +31,14 @@ internal sealed class SheetTips
     }
 
     /// <summary>Gets what <paramref name="mouse"/> rests on.</summary>
-    public SheetTipTarget At(BitmapFont font, IWorldCombatView world, in CharacterSheetLayout layout, Vector2? mouse)
+    public SheetTipTarget At(BitmapFont font, IWorldCombatView combat, in CharacterSheetLayout layout, Vector2? mouse)
     {
-        if (mouse is not { } at || world.Progression?.Current is null)
+        if (mouse is not { } at || combat.Progression?.Current is null)
         {
             return default;
         }
 
-        SheetTipTarget target = this.Find(font, world, in layout, at);
+        SheetTipTarget target = this.Find(font, combat, in layout, at);
         return target.Kind == SheetTipKind.None ? default : target with { Anchor = Beside(in layout, target.Anchor) };
     }
 
@@ -46,7 +46,7 @@ internal sealed class SheetTips
     private static RectangleF Beside(in CharacterSheetLayout layout, in RectangleF part) =>
         new(layout.Window.Ox, part.Y, layout.Window.PanelW, part.Height);
 
-    private SheetTipTarget Find(BitmapFont font, IWorldCombatView world, in CharacterSheetLayout layout, Vector2 at)
+    private SheetTipTarget Find(BitmapFont font, IWorldCombatView combat, in CharacterSheetLayout layout, Vector2 at)
     {
         for (int i = 0; i < SheetValues.All.Length; i++)
         {
@@ -66,7 +66,7 @@ internal sealed class SheetTips
             }
         }
 
-        RectangleF number = _potential.Number(font, world, in layout);
+        RectangleF number = _potential.Number(font, combat, in layout);
         if (number.Contains(at))
         {
             return new SheetTipTarget(SheetTipKind.Potential, 0, number);
@@ -78,7 +78,7 @@ internal sealed class SheetTips
     }
 
     /// <summary>Gets the tip of <paramref name="target"/>; empty when there is none.</summary>
-    public string Text(IWorldCombatView world, CharacterStatsPreview preview, in SheetTipTarget target)
+    public string Text(IWorldCombatView combat, CharacterStatsPreview preview, in SheetTipTarget target)
     {
         ArgumentNullException.ThrowIfNull(preview);
         if (target.Kind == SheetTipKind.None || preview.Config is not { } config)
@@ -86,9 +86,9 @@ internal sealed class SheetTips
             return string.Empty;
         }
 
-        uint points = target.Kind == SheetTipKind.Attribute ? world.Growth.GetAttributePoints(CharacterStatsPreview.Attributes[target.Index]) : 0U;
+        uint points = target.Kind == SheetTipKind.Attribute ? combat.Growth.GetAttributePoints(CharacterStatsPreview.Attributes[target.Index]) : 0U;
         Key key = new(
-            target.Kind, target.Index, preview.Current, preview.Level, config, points, world.LocalPlayerPotential, world.LocalPlayerPower, GameText.Current.Version);
+            target.Kind, target.Index, preview.Current, preview.Level, config, points, combat.LocalPlayerPotential, combat.LocalPlayerPower, GameText.Current.Version);
         return _text.Get(key, _write);
     }
 

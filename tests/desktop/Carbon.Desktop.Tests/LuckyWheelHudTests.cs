@@ -10,6 +10,7 @@ using Carbon.Desktop.Abstractions.World.Exploration;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Gameplay.Interaction;
 using Carbon.Desktop.Hud.Economy.LuckyWheel;
+using Carbon.Desktop.Hud.ItemCells.Cards;
 using Carbon.Desktop.Hud.Status.Targeting;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
@@ -79,7 +80,7 @@ public sealed class LuckyWheelHudTests
             world.Inner.Items.Returns(items);
             world.Inner.LuckyWheel.ResultSerial.Returns(0U);
 
-            LuckyWheelModalWidget widget = new();
+            LuckyWheelModalWidget widget = new(world, world, world, world.LuckyWheel, new ItemCardFactory(world, world));
             widget.OnOpened(world.LuckyWheel);
 
             LuckyWheelLayout layout = LuckyWheelLayout.For(ViewportW, ViewportH);

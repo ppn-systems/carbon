@@ -25,8 +25,8 @@ namespace Carbon.Desktop.Hud.Windows.Stations;
 public sealed class TradeWindow : HudServerWindow<TraderView>
 {
     private readonly HudSurface _surface;
-    private readonly ItemCardPopup _card = new(showValue: false);
-    private readonly TradeModalWidget _widget = new();
+    private readonly ItemCardPopup _card;
+    private readonly TradeModalWidget _widget;
 
     private readonly ToastFeedWidget _toasts;
     private readonly RepairWindow _repair;
@@ -43,6 +43,8 @@ public sealed class TradeWindow : HudServerWindow<TraderView>
     internal TradeWindow(HudSurface surface, TradeDoors doors, TimeProvider time,
         ITraderSession trading, IWorldInventoryView inventory, IWorldEconomyView economy, IWorldTerrainView terrain)
     {
+        _card = surface.Cards.Card(showValue: false);
+        _widget = new TradeModalWidget(inventory, economy);
         _trading = trading;
         _inventory = inventory;
         _economy = economy;
@@ -169,7 +171,7 @@ public sealed class TradeWindow : HudServerWindow<TraderView>
         {
             _widget.Render(in f, trader, this.Basket, this.DragSlot, this.StockScrollOffset, state.PointerDown);
             if (this.DragSlot < 0 && f.Mouse is { } mouse &&
-                TradeModalWidget.TryGetHovered(mouse, trader, f.World, f.ViewportWidth, f.ViewportHeight, this.StockScrollOffset, out ItemSlot item, out RectangleF anchor, out int bagSlot))
+                TradeModalWidget.TryGetHovered(mouse, trader, _inventory, f.ViewportWidth, f.ViewportHeight, this.StockScrollOffset, out ItemSlot item, out RectangleF anchor, out int bagSlot))
             {
                 _card.Render(f.CardSurface, in item, in anchor, bagSlot);
             }

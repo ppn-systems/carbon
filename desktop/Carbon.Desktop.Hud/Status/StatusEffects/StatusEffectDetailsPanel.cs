@@ -50,7 +50,7 @@ internal sealed class StatusEffectDetailsPanel(DerivedTextCache names, StatusLev
     public void Clear() => _lines.Clear();
 
     /// <summary>Formats the panel of <paramref name="effect"/> and places it beside the strip.</summary>
-    public void Prepare(IWorldCombatView world, BitmapFont font, StatusEffectDefinition def, in LocalStatusEffect effect, int viewportWidth, bool showMinimap, float columnInset)
+    public void Prepare(IWorldCombatView combat, BitmapFont font, StatusEffectDefinition def, in LocalStatusEffect effect, int viewportWidth, bool showMinimap, float columnInset)
     {
         _lines.Add(effect.IsTimed
             ? _remaining.Format("status_effects.remaining", new TextArg("time", DurationTextFormatter.Format(_remainingTime, effect.RemainingSeconds)))
@@ -65,7 +65,7 @@ internal sealed class StatusEffectDetailsPanel(DerivedTextCache names, StatusLev
             _lines.Add(_stacks.Format("status_effects.stacks", new TextArg("count", effect.Stacks)));
         }
 
-        _lines.Add(_source.Format("status_effects.source", new TextArg("source", ResolveSource(world, effect))));
+        _lines.Add(_source.Format("status_effects.source", new TextArg("source", ResolveSource(combat, effect))));
         if (this.FormatMagnitude(def, effect) is { } magnitude)
         {
             _lines.Add(magnitude);
@@ -104,10 +104,10 @@ internal sealed class StatusEffectDetailsPanel(DerivedTextCache names, StatusLev
         }
     }
 
-    private static string ResolveSource(IWorldCombatView world, in LocalStatusEffect effect) =>
+    private static string ResolveSource(IWorldCombatView combat, in LocalStatusEffect effect) =>
         (StatusSource)effect.SourceKind switch
         {
-            StatusSource.Monster or StatusSource.HeavyHit when world.ResolveMonsterNameKey(effect.SourceId) is { } key => GameText.Get(key),
+            StatusSource.Monster or StatusSource.HeavyHit when combat.ResolveMonsterNameKey(effect.SourceId) is { } key => GameText.Get(key),
             StatusSource.Monster => GameText.Get("status_effects.source.monster"),
             StatusSource.HeavyHit => GameText.Get("status_effects.source.heavy_hit"),
             StatusSource.Food => GameText.Get("status_effects.source.food"),

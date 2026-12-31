@@ -21,10 +21,14 @@ namespace Carbon.Desktop.Hud.Elements.Bars;
 public sealed class HotbarElement : HudElementView
 {
     private readonly HudSurface _surface;
+    private readonly IWorldInventoryView _inventory;
+    private readonly IWorldCombatView _combat;
     private readonly HotbarWidget _hotbar;
 
-    internal HotbarElement(HudSurface surface, HotbarWidget hotbar)
+    internal HotbarElement(HudSurface surface, HotbarWidget hotbar, IWorldInventoryView inventory, IWorldCombatView combat)
     {
+        _inventory = inventory;
+        _combat = combat;
         _surface = surface;
         _hotbar = hotbar;
     }
@@ -32,22 +36,22 @@ public sealed class HotbarElement : HudElementView
     private int _hoveredSlot = -1; // found by the geometry pass, labelled by the text pass
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f) =>
-        _hotbar.DrawSkin(spriteBatch, f.Skin, f.Fonts.NumericCaption, f.World, f.World, f.ViewportWidth, f.ViewportHeight, f.AnimTime, hideHotbarSlots: _surface.State.IsBuildPaletteShown, mouseScreenPos: f.BackgroundMouse);
+        _hotbar.DrawSkin(spriteBatch, f.Skin, f.Fonts.NumericCaption, _combat, _inventory, f.ViewportWidth, f.ViewportHeight, f.AnimTime, hideHotbarSlots: _surface.State.IsBuildPaletteShown, mouseScreenPos: f.BackgroundMouse);
 
     internal override void DrawGeometry(in HudFrame f)
     {
         UiSettings settings = _surface.Settings;
-        _hoveredSlot = _hotbar.DrawGeometry(f.Geometry, f.World, f.World, f.Art, f.Feedback, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, f.AnimTime, hideHotbarSlots: _surface.State.IsBuildPaletteShown, quality: ForgeSheen.QualityFor(settings.Display, _surface.QualityInUse), extras: _surface.QualityInUse != GraphicsQuality.Low, reduceMotion: settings.Display.ReduceMotion, reduceFlashes: settings.Display.ReduceFlashes, lowHealth: _surface.LowHealth.Alpha);
+        _hoveredSlot = _hotbar.DrawGeometry(f.Geometry, _combat, _inventory, f.Art, f.Feedback, f.ViewportWidth, f.ViewportHeight, f.BackgroundMouse, f.AnimTime, hideHotbarSlots: _surface.State.IsBuildPaletteShown, quality: ForgeSheen.QualityFor(settings.Display, _surface.QualityInUse), extras: _surface.QualityInUse != GraphicsQuality.Low, reduceMotion: settings.Display.ReduceMotion, reduceFlashes: settings.Display.ReduceFlashes, lowHealth: _surface.LowHealth.Alpha);
         if (!_surface.State.IsBuildPaletteShown)
         {
-            DrawPotionCooldown(in f);
+            this.DrawPotionCooldown(in f);
         }
     }
 
     // The same veil as a skill's cooldown, over every slot the wait holds back.
-    private static void DrawPotionCooldown(in HudFrame f)
+    private void DrawPotionCooldown(in HudFrame f)
     {
-        float remaining = f.World.Waits.Cooldown(ItemUseRules.PotionWaitId);
+        float remaining = _combat.Waits.Cooldown(ItemUseRules.PotionWaitId);
         if (remaining <= 0f)
         {
             return;
@@ -56,12 +60,12 @@ public sealed class HotbarElement : HudElementView
         float share = Math.Clamp(remaining / ConsumableCooldown.PotionSeconds, 0f, 1f);
         for (int i = 0; i < PlayerInventoryLayout.HotbarCount; i++)
         {
-            if (!ItemUseRules.WaitsForPotionCooldown(f.World, f.World.GetInventorySlot(i).ItemId))
+            if (!ItemUseRules.WaitsForPotionCooldown(_inventory, _inventory.GetInventorySlot(i).ItemId))
             {
                 continue;
             }
 
-            RectangleF slot = SlotRect(i, f.World.SelectedHotbarSlot, f.ViewportWidth, f.ViewportHeight);
+            RectangleF slot = SlotRect(i, _inventory.SelectedHotbarSlot, f.ViewportWidth, f.ViewportHeight);
             CooldownSweep.Draw(f.Geometry, new RectangleF(slot.X + 1f, slot.Y + 1f, slot.Width - 2f, slot.Height - 2f), share, UiPalette.CooldownVeil, UiPalette.CooldownHand);
         }
     }
@@ -71,13 +75,13 @@ public sealed class HotbarElement : HudElementView
         HotbarWidget.SlotRect(index, selected, viewportWidth, viewportHeight);
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f) =>
-        _hotbar.DrawText(spriteBatch, f.Skin, f.Fonts, f.World, f.World, f.ViewportWidth, f.ViewportHeight, hideHotbarSlots: _surface.State.IsBuildPaletteShown);
+        _hotbar.DrawText(spriteBatch, f.Skin, f.Fonts, _combat, _inventory, f.ViewportWidth, f.ViewportHeight, hideHotbarSlots: _surface.State.IsBuildPaletteShown);
 
     /// <summary>Draws the hovered slot's item card over the whole HUD.</summary>
     internal void DrawCard(in HudWindowFrame frame) =>
-        _hotbar.DrawCard(in frame, _surface.State.IsBuildPaletteShown ? -1 : _hoveredSlot);
+        _hotbar.DrawCard(in frame, _inventory, _surface.State.IsBuildPaletteShown ? -1 : _hoveredSlot);
 
-    internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight) =>
+    internal override PlateKind HitPlate(Vector2 mouse, int windowWidth, int windowHeight) =>
         this.IsOverHotbar(mouse, windowWidth, windowHeight) ? PlateKind.Slots : PlateKind.None;
 
     /// <summary>Gets whether <paramref name="mousePos"/> is on the drawn plate, on a slot or between slots.</summary>

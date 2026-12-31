@@ -23,7 +23,7 @@ public sealed class FestivalWindow : HudWindow
     private const ushort BulkBuy = 5;
 
     private readonly HudSurface _surface;
-    private readonly FestivalShopWidget _widget = new();
+    private readonly FestivalShopWidget _widget;
 
     // How many goods the running festival sells, which the window is as tall as.
     private int _rows;
@@ -32,8 +32,9 @@ public sealed class FestivalWindow : HudWindow
     private readonly IWorldTerrainView _terrain;
 
     internal FestivalWindow(HudSurface surface,
-        ISeasonSession season, IWorldTerrainView terrain)
+        ISeasonSession season, IWorldTerrainView terrain, IWorldInventoryView inventory)
     {
+        _widget = new FestivalShopWidget(season, inventory, surface.Cards);
         _surface = surface;
         _season = season;
         _terrain = terrain;

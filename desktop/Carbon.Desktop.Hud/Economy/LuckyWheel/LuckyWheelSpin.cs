@@ -107,12 +107,12 @@ internal sealed class LuckyWheelSpin
     }
 
     /// <summary>Skips an active spin animation (or dismisses the reward showcase) on Escape; returns <see langword="true"/> when consumed.</summary>
-    public bool HandleEscape(IWorldInventoryView world)
+    public bool HandleEscape(IWorldInventoryView inventory)
     {
-        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(inventory);
         if (_isSpinning)
         {
-            this.Finish(world.Items.Rules.LuckyWheel);
+            this.Finish(inventory.Items.Rules.LuckyWheel);
             return true;
         }
 

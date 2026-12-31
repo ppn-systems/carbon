@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using Carbon.Combat.Statuses.Config;
 using Carbon.Contracts.Entities.Presence;
+using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Items.Definitions;
@@ -15,7 +16,11 @@ namespace Carbon.Desktop.Hud.Chat.Autocomplete;
 /// What the session knows that a command can name: visible players and the codes of the synced catalogs, gathered
 /// without allocating per frame (ADR-065).
 /// </summary>
-internal sealed class ChatCompletionSources
+internal sealed class ChatCompletionSources(
+    ICharacterProfile? profile = null,
+    IWorldTerrainView? terrain = null,
+    IWorldInventoryView? inventory = null,
+    IWorldCombatView? combat = null)
 {
     private const int MaxChatPlayers = 64;
 
@@ -43,11 +48,11 @@ internal sealed class ChatCompletionSources
     /// Reads the catalogs and the players: the local character, those in view, online friends and guild members, and
     /// chat senders.
     /// </summary>
-    public void Sync(IWorldReadModel? world, ISocialSession? social)
+    public void Sync(ISocialSession? social)
     {
         bool dirty = false;
 
-        ItemCatalog? itemCatalog = world?.Items?.Rules?.ItemCatalog;
+        ItemCatalog? itemCatalog = inventory?.Items?.Rules?.ItemCatalog;
         if (!ReferenceEquals(itemCatalog, _itemCatalog))
         {
             _itemCatalog = itemCatalog;
@@ -60,7 +65,7 @@ internal sealed class ChatCompletionSources
             dirty = true;
         }
 
-        EnchantmentCatalog? enchantments = world?.Items?.Rules?.Enchantments;
+        EnchantmentCatalog? enchantments = inventory?.Items?.Rules?.Enchantments;
         if (!ReferenceEquals(enchantments, _enchantmentCatalog))
         {
             _enchantmentCatalog = enchantments;
@@ -73,7 +78,7 @@ internal sealed class ChatCompletionSources
             dirty = true;
         }
 
-        StatusEffectCatalog? statusEffects = world?.StatusEffectDefinitions;
+        StatusEffectCatalog? statusEffects = combat?.StatusEffectDefinitions;
         if (!ReferenceEquals(statusEffects, _statusEffectCatalog))
         {
             _statusEffectCatalog = statusEffects;
@@ -86,21 +91,21 @@ internal sealed class ChatCompletionSources
             dirty = true;
         }
 
-        IReadOnlyList<string> monsterIds = world?.MonsterIds ?? [];
+        IReadOnlyList<string> monsterIds = combat?.MonsterIds ?? [];
         if (!ReferenceEquals(monsterIds, _monsterIds))
         {
             _monsterIds = monsterIds;
             dirty = true;
         }
 
-        IReadOnlyList<string> worldIds = world?.KnownWorldIds ?? [];
+        IReadOnlyList<string> worldIds = terrain?.KnownWorldIds ?? [];
         if (!ReferenceEquals(worldIds, _worldIds))
         {
             _worldIds = worldIds;
             dirty = true;
         }
 
-        if (this.SyncPlayers(world, social) || dirty)
+        if (this.SyncPlayers(social) || dirty)
         {
             this.Version++;
         }
@@ -125,20 +130,17 @@ internal sealed class ChatCompletionSources
         }
     }
 
-    private bool SyncPlayers(IWorldReadModel? world, ISocialSession? social)
+    private bool SyncPlayers(ISocialSession? social)
     {
         _scratchPlayers.Clear();
-        if (world is not null)
+        _ = AddUnique(_scratchPlayers, profile?.ActiveCharacterName);
+        if (terrain?.RemoteEntities is { } remote)
         {
-            _ = AddUnique(_scratchPlayers, world.ActiveCharacterName);
-            if (world.RemoteEntities is { } remote)
+            for (int i = 0; i < remote.Count; i++)
             {
-                for (int i = 0; i < remote.Count; i++)
+                if (remote[i].Kind == EntityKind.Player)
                 {
-                    if (remote[i].Kind == EntityKind.Player)
-                    {
-                        _ = AddUnique(_scratchPlayers, remote[i].Name);
-                    }
+                    _ = AddUnique(_scratchPlayers, remote[i].Name);
                 }
             }
         }

@@ -46,12 +46,12 @@ internal sealed class SheetHeroCard
     public static float NameScale(BitmapFont font, string name, float width) =>
         font.MeasureString(name, scale: UiMetrics.TitleScale).Width <= width ? UiMetrics.TitleScale : UiMetrics.BodyScale;
 
-    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldCombatView world, in CharacterSheetLayout layout)
+    public static void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldCombatView combat, in CharacterSheetLayout layout)
     {
         RectangleF well = layout.Well;
         skin.DrawFill(spriteBatch, in well, HudCardColors.HeroWell);
         RectangleF gauge = layout.Gauge;
-        UiGauge.Draw(spriteBatch, skin, in gauge, world.Progression?.Current?.PowerRealms.ProgressOf(world.LocalPlayerPower).Share ?? 0f, UiPalette.XpFill);
+        UiGauge.Draw(spriteBatch, skin, in gauge, combat.Progression?.Current?.PowerRealms.ProgressOf(combat.LocalPlayerPower).Share ?? 0f, UiPalette.XpFill);
     }
 
     public void DrawGeometry(GeometryBatch batch, ICharacterProfile profile, IWorldCombatView combat, IVectorArtLibrary? art, float animTime,

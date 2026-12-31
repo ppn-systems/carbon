@@ -3,7 +3,6 @@
 using System;
 using System.Numerics;
 using Carbon.Contracts.Entities.Duels;
-using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Abstractions.World.Social;
@@ -37,11 +36,12 @@ public sealed class DuelHudTests : IDisposable
     [Fact]
     public void Update_AHiddenHud_StillStampsTheFrameTheGroundCountsBy()
     {
-        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>());
+        StillWorld world = new();
+        using HudOverlayRenderer hud = new(ShownWorldSession.Over(world), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>());
         hud.State.IsVisible = false;
         hud.State.FrameTime = default;
 
-        hud.Stepper.Update(new StillWorld(), Width, Height, Step);
+        hud.Stepper.Update(world, Width, Height, Step);
 
         hud.State.FrameTime.Should().NotBe(default);
     }
@@ -53,7 +53,7 @@ public sealed class DuelHudTests : IDisposable
         StillWorld world = new();
         using GL gl = HeadlessGl.Create();
         using GraphicsDevice device = new(gl);
-        using HudOverlayRenderer hud = new(QuietWorld.Session(), device, new HudStores(string.Empty), VectorArtLibrary.LoadOrDefault());
+        using HudOverlayRenderer hud = new(ShownWorldSession.Over(world), device, new HudStores(string.Empty), VectorArtLibrary.LoadOrDefault());
         DateTimeOffset later = new(2100, 1, 1, 0, 0, 0, TimeSpan.Zero);
         hud.State.Duel = new DuelView(DuelPhase.Fighting, true, 7UL, "Ann", Vector2.Zero, 384f, default, later, null);
         hud.Stepper.Update(world, Width, Height, Step);
@@ -61,7 +61,7 @@ public sealed class DuelHudTests : IDisposable
         hud.Stepper.Update(world, Width, Height, Step);
 
         hud.Surface.TopStack.Duel.Should().BeGreaterThan(0f);
-        hud.Elements.Achievement.GetVisibleBottom(world).Should().Be(0f, "the banner and its ending have the top of the screen");
+        hud.Elements.Achievement.GetVisibleBottom().Should().Be(0f, "the banner and its ending have the top of the screen");
 
         hud.State.Duel = null;
         for (int frame = 0; frame < 30; frame++)
@@ -70,7 +70,7 @@ public sealed class DuelHudTests : IDisposable
         }
 
         hud.State.DuelBoard.IsShown.Should().BeFalse();
-        hud.Elements.Achievement.GetVisibleBottom(world).Should().BeGreaterThan(0f);
+        hud.Elements.Achievement.GetVisibleBottom().Should().BeGreaterThan(0f);
     }
 
     [Fact]
@@ -81,10 +81,7 @@ public sealed class DuelHudTests : IDisposable
         using GL gl = HeadlessGl.Create();
         using GraphicsDevice device = new(gl);
         using SpriteBatch sprites = new(device);
-        // The HUD asks the anvil of the session it was built over every frame, and a substitute allocates when asked.
-        IWorldSession session = QuietWorld.Session();
-        session.Forge.Returns(QuietFeatures.Instance);
-        using HudOverlayRenderer hud = new(session, device, new HudStores(string.Empty), VectorArtLibrary.LoadOrDefault());
+        using HudOverlayRenderer hud = new(ShownWorldSession.Over(world), device, new HudStores(string.Empty), VectorArtLibrary.LoadOrDefault());
         // The renderer stamps its frames with the real clock, so what must not run out ends far ahead of any run.
         DateTimeOffset now = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
         DateTimeOffset later = new(2100, 1, 1, 0, 0, 0, TimeSpan.Zero);

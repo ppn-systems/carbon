@@ -22,7 +22,7 @@ namespace Carbon.Desktop.Hud.Windows.Stations;
 public sealed class AuctionWindow : HudServerWindow<AuctionContents>
 {
     private readonly HudSurface _surface;
-    private readonly AuctionTooltip _tooltip = new();
+    private readonly AuctionTooltip _tooltip;
     private readonly AuctionModalWidget _widget;
 
     private readonly ToastFeedWidget _toasts;
@@ -41,7 +41,8 @@ public sealed class AuctionWindow : HudServerWindow<AuctionContents>
         _inventory = inventory;
         _economy = economy;
         _reach = reach;
-        _widget = new AuctionModalWidget(surface);
+        _widget = new AuctionModalWidget(surface, inventory, economy);
+        _tooltip = new AuctionTooltip(inventory, surface.Cards);
         _toasts = toasts;
         _clicks = new AuctionClicks(this, toasts, time, auction, inventory, economy);
         _clicks.Listen();

@@ -17,8 +17,15 @@ namespace Carbon.Desktop.Hud.Elements.Trackers;
 public sealed class RiftRunElement : HudElementView
 {
     private readonly HudSurface _surface;
+    private readonly IWorldTerrainView _terrain;
+    private readonly IWorldEconomyView _economy;
 
-    internal RiftRunElement(HudSurface surface) => _surface = surface;
+    internal RiftRunElement(HudSurface surface, IWorldTerrainView terrain, IWorldEconomyView economy)
+    {
+        _surface = surface;
+        _terrain = terrain;
+        _economy = economy;
+    }
 
     private readonly RiftRunWidget _widget = new();
     private readonly LeaveConfirm _leave = new();
@@ -30,25 +37,25 @@ public sealed class RiftRunElement : HudElementView
 
     internal override void Prepare(in HudStep step)
     {
-        RiftView run = Shown(step.World, step.World.Rift);
+        RiftView run = Shown(_terrain, _economy.Rift);
         _open = RiftRunCardLayout.IsOpen(step.ViewportWidth, in run, _open, this.IsAsking, step.BackgroundMouse, _surface.TopStack.Instance);
     }
 
     internal override void DrawSkin(SpriteBatch spriteBatch, in HudFrame f)
     {
-        RiftView run = Shown(f.World, f.World.Rift);
+        RiftView run = Shown(_terrain, _economy.Rift);
         RiftRunWidget.DrawSkin(spriteBatch, f.Skin, in run, f.ViewportWidth, f.BackgroundMouse, _surface.State.PointerDown, _open, _surface.TopStack.Instance);
     }
 
     internal override void DrawText(SpriteBatch spriteBatch, in HudFrame f)
     {
-        RiftView run = Shown(f.World, f.World.Rift);
+        RiftView run = Shown(_terrain, _economy.Rift);
         _widget.DrawText(spriteBatch, f.Fonts.Ui, in run, f.ViewportWidth, _open, this.IsAsking, _surface.TopStack.Instance);
     }
 
-    internal override PlateKind HitPlate(IWorldReadModel world, Vector2 mouse, int windowWidth, int windowHeight)
+    internal override PlateKind HitPlate(Vector2 mouse, int windowWidth, int windowHeight)
     {
-        RiftView run = Shown(world, world.Rift);
+        RiftView run = Shown(_terrain, _economy.Rift);
         (Vector2 point, int width) = _surface.ToCanvas(mouse, windowWidth);
         return run.IsRunning && RiftRunCardLayout.Panel(width, in run, _open, _surface.TopStack.Instance).Contains(point)
             ? PlateKind.Plate

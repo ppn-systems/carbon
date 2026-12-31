@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Crafting;
+using Carbon.Desktop.Hud.ItemCells.Cards;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Controls;
 using Carbon.Graphics.Batching.Common;
@@ -134,7 +135,7 @@ public sealed class CraftingInputRecordTests : CraftingRecordTestBase
             {
                 CharacterMarks marks = new();
                 SubstituteWorldSession held = this.Stage.World;
-                CraftingModalWidget widget = new(held, held, held, held, marks: marks);
+                CraftingModalWidget widget = new(held, held, held, held, new ItemCardFactory(held, held), marks: marks);
                 widget.Browser.Select((ushort)chosen.Id);
                 bool taken = widget.TryHandleClick(new Vector2(x, y), width, height, out ushort recipe, out ushort quantity);
                 _ = answers.Append(taken ? 'T' : '-').Append(recipe).Append('x').Append(quantity)

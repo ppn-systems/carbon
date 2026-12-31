@@ -73,7 +73,7 @@ public sealed partial class CharacterSheetWordsTests : IDisposable
         _ = progression.Apply(new ConfigCatalog(1, [new ConfigCatalogEntry("progression", ConfigContentHash.Compute(bytes), 1, bytes)]));
         _world.Inner.Progression.Returns(progression);
         _world.Inner.LocalPlayerPotential.Returns(1UL);
-        AttributeQuestion question = new();
+        AttributeQuestion question = new(_world);
         question.Open(PrimaryAttributeId.Attack, 0d);
 
         UiDialogContent content = question.Ask(_world, progression.Current!, 10).Content;

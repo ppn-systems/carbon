@@ -18,22 +18,22 @@ internal readonly record struct AttributeOffer(uint Points, uint Max, ulong Cost
     public bool CanBuy => this.Open && this.Affordable;
 
     /// <summary>Gets the offer of <paramref name="attribute"/>; nothing is open before the rules are synced.</summary>
-    public static AttributeOffer For(IWorldCombatView world, PrimaryAttributeId attribute)
+    public static AttributeOffer For(IWorldCombatView combat, PrimaryAttributeId attribute)
     {
-        ArgumentNullException.ThrowIfNull(world);
-        uint points = world.Growth.GetAttributePoints(attribute);
-        if (world.Progression?.Current is not { } config)
+        ArgumentNullException.ThrowIfNull(combat);
+        uint points = combat.Growth.GetAttributePoints(attribute);
+        if (combat.Progression?.Current is not { } config)
         {
             return new AttributeOffer(points, 0U, 0UL, Open: false, Affordable: false);
         }
 
-        ulong power = world.LocalPlayerPower;
+        ulong power = combat.LocalPlayerPower;
         ulong cost = config.AttributeSteps.GetAttributeCost(attribute).ComputeBatchCost(points, 1);
         return new AttributeOffer(
             points,
             config.AttributeSteps.GetEffectiveMaxSteps(attribute, power),
             cost,
             config.AttributeSteps.GetRemainingSteps(attribute, points, power) > 0U,
-            world.LocalPlayerPotential >= cost);
+            combat.LocalPlayerPotential >= cost);
     }
 }

@@ -19,7 +19,7 @@ namespace Carbon.Desktop.Hud.Windows.Stations;
 public sealed class RepairWindow : HudWindow
 {
     private readonly HudSurface _surface;
-    private readonly RepairModalWidget _widget = new();
+    private readonly RepairModalWidget _widget;
 
     // What the window showed when it closed, drawn while it leaves.
     private readonly RepairWindowState _closing = new();
@@ -33,6 +33,7 @@ public sealed class RepairWindow : HudWindow
     internal RepairWindow(HudSurface surface, StationSwitch stations,
         IRepairSession repair, IWorldInventoryView inventory, IWorldEconomyView economy)
     {
+        _widget = new RepairModalWidget(inventory, surface.Cards);
         _repair = repair;
         _inventory = inventory;
         _economy = economy;
@@ -128,8 +129,8 @@ public sealed class RepairWindow : HudWindow
         {
             (float ox, float oy) = RepairLayout.Origin(f.ViewportWidth, f.ViewportHeight);
             RectangleF window = RepairLayout.Window(ox, oy);
-            StationOffer offer = StationScreens.Read(f.World, StationScreen.Repair);
-            _widget.Render(in f, repair, f.World, state.PointerDown, offer, _surface.Settings.Display.ReduceFlashes);
+            StationOffer offer = StationScreens.Read(_economy, StationScreen.Repair);
+            _widget.Render(in f, repair, _economy, state.PointerDown, offer, _surface.Settings.Display.ReduceFlashes);
             _switch.DrawTip(in f, in window, in offer);
         }
     }

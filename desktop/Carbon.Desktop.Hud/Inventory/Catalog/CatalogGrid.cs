@@ -52,13 +52,13 @@ internal sealed class CatalogGrid(CreativeCatalogState catalog)
         return false;
     }
 
-    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldInventoryView world, in PlayerModalLayout layout, Vector2? mouse)
+    public void DrawSkin(SpriteBatch spriteBatch, NineSliceUiSkin skin, IWorldInventoryView inventory, in PlayerModalLayout layout, Vector2? mouse)
     {
         for (int cell = 0; cell < CreativeCatalogState.VisibleSlots; cell++)
         {
             RectangleF rect = CreativeCatalogLayout.GetGridSlotRect(in layout, cell);
-            bool has = this.TryGetEntry(world.Items.Rules.ItemCatalog, cell, out ItemCatalogEntry? entry);
-            ItemCellState state = has ? ItemCellState.OfStack(world.Items.Rules, entry!.Id) : new ItemCellState { Empty = true };
+            bool has = this.TryGetEntry(inventory.Items.Rules.ItemCatalog, cell, out ItemCatalogEntry? entry);
+            ItemCellState state = has ? ItemCellState.OfStack(inventory.Items.Rules, entry!.Id) : new ItemCellState { Empty = true };
             ItemCell.Draw(spriteBatch, skin, in rect, state with { Hover = has && mouse is { } point && rect.Contains(point) });
         }
 
@@ -69,17 +69,17 @@ internal sealed class CatalogGrid(CreativeCatalogState catalog)
     }
 
     public void DrawIcons(
-        GeometryBatch batch, IWorldInventoryView world, IVectorArtLibrary? art, in PlayerModalLayout layout, float animTime, GraphicsQuality quality)
+        GeometryBatch batch, IWorldInventoryView inventory, IVectorArtLibrary? art, in PlayerModalLayout layout, float animTime, GraphicsQuality quality)
     {
         for (int cell = 0; cell < CreativeCatalogState.VisibleSlots; cell++)
         {
-            if (!this.TryGetEntry(world.Items.Rules.ItemCatalog, cell, out ItemCatalogEntry? entry))
+            if (!this.TryGetEntry(inventory.Items.Rules.ItemCatalog, cell, out ItemCatalogEntry? entry))
             {
                 break;
             }
 
             RectangleF rect = CreativeCatalogLayout.GetGridSlotRect(in layout, cell);
-            ItemCellState state = ItemCellState.OfStack(world.Items.Rules, entry!.Id);
+            ItemCellState state = ItemCellState.OfStack(inventory.Items.Rules, entry!.Id);
             ItemCell.DrawIcon(batch, art, in rect, in state, animTime, quality);
         }
     }

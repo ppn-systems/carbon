@@ -24,6 +24,7 @@ using Carbon.Graphics.OpenGL.Textures;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Streaming;
 using Carbon.Testing;
+using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;
 
@@ -97,11 +98,11 @@ public sealed class MapAllocationTests : IDisposable
         WorldMapLayout layout = WorldMapLayout.Compute(Width, Height);
         state.Camera.Place(Vector2.Zero);
         state.Camera.SetRadius(radiusTiles);
-        using WorldMapModalWidget map = new(_device);
+        using WorldMapModalWidget map = WorldMaps.Widget(_device, _world);
         MapLook look = new(2f, Still: false);
 
         AllocationResult result = AllocationProbe.Measure(iterations: 20, warmupIterations: 60, _ => map.Render(
-            _sprites, _geometry, s_projection, _skin, _fonts, _world, _archive.Chunks, _archive.Pins, _archive.Way, state, Width, Height,
+            _sprites, _geometry, s_projection, _skin, _fonts, _archive.Chunks, _archive.Pins, _archive.Way, state, Width, Height,
             layout.MapViewport.Center, look: look));
 
         result.Bytes.Should().Be(0L, result.ToString());
@@ -113,7 +114,7 @@ public sealed class MapAllocationTests : IDisposable
         ManualClock clock = new();
         WorldMapUiState state = new();
         state.Camera.Place(Vector2.Zero);
-        using WorldMapModalWidget map = new(_device) { Time = clock };
+        using WorldMapModalWidget map = WorldMaps.Widget(_device, _world, clock);
         Vector2 cursor = WorldMapLayout.Compute(Width, Height).MapViewport.Center + new Vector2(90f, 40f);
         int frame = 0;
 
@@ -129,7 +130,7 @@ public sealed class MapAllocationTests : IDisposable
 
             clock.Advance(TimeSpan.FromMilliseconds(16));
             map.Render(
-                _sprites, _geometry, s_projection, _skin, _fonts, _world, _archive.Chunks, _archive.Pins, _archive.Way, state, Width, Height,
+                _sprites, _geometry, s_projection, _skin, _fonts, _archive.Chunks, _archive.Pins, _archive.Way, state, Width, Height,
                 cursor, look: new MapLook(frame * 0.016f, Still: false));
         });
 
@@ -147,10 +148,10 @@ public sealed class MapAllocationTests : IDisposable
         ManualClock clock = new();
         WorldMapUiState state = new();
         state.Camera.Place(Vector2.Zero);
-        using WorldMapModalWidget map = new(_device) { Time = clock };
+        using WorldMapModalWidget map = WorldMaps.Widget(_device, _world, clock);
         Vector2 cursor = WorldMapLayout.Compute(Width, Height).MapViewport.Center;
         map.Render(
-            _sprites, _geometry, s_projection, _skin, _fonts, _world, _archive.Chunks, _archive.Pins, _archive.Way, state, Width, Height,
+            _sprites, _geometry, s_projection, _skin, _fonts, _archive.Chunks, _archive.Pins, _archive.Way, state, Width, Height,
             cursor, look: look);
 
         _ = map.HandleWheel(1, cursor, state, _archive.Pins, _archive.Way, Width, Height);

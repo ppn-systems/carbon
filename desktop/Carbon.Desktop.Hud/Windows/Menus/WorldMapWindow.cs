@@ -52,7 +52,7 @@ public sealed class WorldMapWindow : HudWindow, IWorldMapOpener
     internal override void Render(in HudWindowFrame f)
     {
         _widget.Render(
-            f.SpriteBatch, f.Geometry, f.ScreenProj, f.Skin, f.Fonts, f.World, _exploration.Map.Chunks, _exploration.Map.Pins, _exploration.Map.Way, this.Map,
+            f.SpriteBatch, f.Geometry, f.ScreenProj, f.Skin, f.Fonts, _exploration.Map.Chunks, _exploration.Map.Pins, _exploration.Map.Way, this.Map,
             f.ViewportWidth, f.ViewportHeight, f.Mouse ?? new Vector2(-1f, -1f), _surface.State.PointerDown,
             new MapLook(f.AnimTime, MapLook.IsStill(_surface.Settings.Display, _surface.QualityInUse), f.TransitionAlpha));
     }
