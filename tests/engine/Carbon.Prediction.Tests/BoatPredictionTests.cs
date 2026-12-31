@@ -39,7 +39,7 @@ public sealed class BoatPredictionTests
         Vector2 position = new(99f, 0f);
         Vector2 velocity = new(288f, 0f);
 
-        _ = MovementSystem.StepSingle(ref position, ref velocity, 5f, default, hasCollider: false, 1f / 30f, coast, afloat: true);
+        _ = MovementSystem.StepSingle(ref position, ref velocity, 5f, default, 1f / 30f, coast, afloat: true);
 
         coast.FloatsHull(position).Should().BeFalse();
         velocity.Should().Be(Vector2.Zero);

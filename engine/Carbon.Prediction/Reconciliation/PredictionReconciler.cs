@@ -145,12 +145,12 @@ public sealed class PredictionReconciler
             MoveIntent intent = new(future.MoveDirection, future.Speed, future.Jump, future.HullSpeed);
             jumped |= MoveInputRule.Apply(in intent, pos, drag, physics, ref mover).Jumped;
 
+            MoverBody body = new(mover.Collider, hasCol);
             _ = MovementSystem.StepSingle(
                 ref pos,
                 ref mover.Velocity,
                 drag,
-                in mover.Collider,
-                hasCol,
+                in body,
                 dt,
                 physics,
                 mover.Afloat);

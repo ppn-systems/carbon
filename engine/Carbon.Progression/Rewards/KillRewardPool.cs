@@ -50,8 +50,7 @@ public readonly record struct KillRewardPool(
             monsterMaxHealth,
             monsterLevel,
             attackerStage,
-            effectiveDamage,
-            isKilled,
+            new LandedHit(effectiveDamage, isKilled),
             ref granted,
             ref pending);
         return new KillRewardPool(this.TotalReward, granted, pending);

@@ -115,15 +115,8 @@ public sealed class AttackSystem : ISimulationSystem
         }
 
         Vector2 origin = entities.GetTransform(attacker).Position;
-        if (!AttackAim.TryAim(
-                entities,
-                this.RuleOf(profile.Kind),
-                in profile,
-                order.Target,
-                origin,
-                profile.WindupTicks * tick.DeltaTime,
-                order.Accuracy,
-                out Vector2 aim))
+        Aimer aimer = new(origin, SecondsLeft: profile.WindupTicks * tick.DeltaTime, Accuracy: order.Accuracy);
+        if (!AttackAim.TryAim(entities, this.RuleOf(profile.Kind), in profile, order.Target, in aimer, out Vector2 aim))
         {
             aim = order.Point;
         }
@@ -296,8 +289,8 @@ public sealed class AttackSystem : ISimulationSystem
 
                 Vector2 from = world.Entities.GetTransform(attacker).Position;
                 float secondsLeft = MathF.Max(0f, (profile.WindupTicks - state.PhaseElapsedTicks) * deltaTime);
-                return follows &&
-                    AttackAim.TryAim(world.Entities, rule, in profile, state.Target, from, secondsLeft, state.Accuracy, out Vector2 aim)
+                Aimer aimer = new(from, SecondsLeft: secondsLeft, Accuracy: state.Accuracy);
+                return follows && AttackAim.TryAim(world.Entities, rule, in profile, state.Target, in aimer, out Vector2 aim)
                         ? state with { TargetPosition = aim, Direction = DirectionTo(from, aim, state.Direction) }
                         : state;
 

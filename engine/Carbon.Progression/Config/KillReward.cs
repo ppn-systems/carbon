@@ -45,11 +45,11 @@ public sealed class KillReward
         float monsterMaxHealth,
         int monsterLevel,
         int playerStage,
-        float effectiveDamage,
-        bool isKilled,
+        in LandedHit hit,
         ref ulong grantedBaseReward,
         ref float pendingBaseFraction)
     {
+        (float effectiveDamage, bool isKilled) = hit;
         if (totalBaseReward == 0UL || grantedBaseReward >= totalBaseReward)
         {
             return 0UL;

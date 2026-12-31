@@ -1,6 +1,0 @@
-# Methods of engine/ over seven parameters (MethodSizeTests), as Type.Method(count). Remove a line when its method is brought under.
-# This list only shrinks.
-Carbon.Combat.Attacks.AttackAim.TryAim(8)
-Carbon.Combat.Hitboxes.HitboxQuery.QueryArc(9)
-Carbon.Progression.Config.KillReward.ComputeHitReward(8)
-Carbon.Simulation.ECS.Systems.MovementSystem.StepSingle(8)

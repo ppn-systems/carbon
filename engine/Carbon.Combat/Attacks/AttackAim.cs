@@ -16,20 +16,17 @@ internal static class AttackAim
     /// <param name="rule">The kind of the attack, which knows how long its blow takes to arrive.</param>
     /// <param name="profile">The attack.</param>
     /// <param name="target">Whom the attack is aimed at.</param>
-    /// <param name="from">Where the attacker stands.</param>
-    /// <param name="secondsLeft">Time left until the wind-up ends.</param>
-    /// <param name="accuracy">Share of the lead the attacker takes.</param>
+    /// <param name="aimer">The attacker: where it stands, how long it has and how well it leads.</param>
     /// <param name="aim">The point aimed at.</param>
     public static bool TryAim(
         EntityRegistry entities,
         AttackKindRule rule,
         in AttackProfile profile,
         Entity target,
-        Vector2 from,
-        float secondsLeft,
-        float accuracy,
+        in Aimer aimer,
         out Vector2 aim)
     {
+        (Vector2 from, float secondsLeft, float accuracy) = aimer;
         if (!target.IsValid || !entities.IsAlive(target) || !entities.HasTransform(target))
         {
             aim = default;

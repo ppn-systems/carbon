@@ -92,7 +92,12 @@ public sealed class CombatModuleTests
         _ = world.SpawnEntity(new Vector2(-20f, 0f), radius: 5f); // Behind
 
         Span<Entity> hits = stackalloc Entity[8];
-        HitboxQuery.QueryArc(world, Vector2.Zero, Vector2.UnitX, radius: 35f, halfAngleRadians: 0.785f, hits, out int hitCount, ignoreEntity: attacker);
+        HitboxQuery.QueryArc(
+            world,
+            new HitArc(Vector2.Zero, Forward: Vector2.UnitX, Radius: 35f, HalfAngleRadians: 0.785f),
+            hits,
+            out int hitCount,
+            ignoreEntity: attacker);
 
         hitCount.Should().Be(1);
         hits[0].Should().Be(inFront);
