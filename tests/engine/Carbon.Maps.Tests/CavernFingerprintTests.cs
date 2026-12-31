@@ -6,6 +6,7 @@ using Carbon.Maps.Caverns;
 using Carbon.Maps.Caverns.Kinds;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
+using Carbon.Maps.Landmarks;
 using Carbon.Primitives.Hashing;
 using FluentAssertions;
 using Xunit;

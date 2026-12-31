@@ -2,6 +2,7 @@
 
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
+using Carbon.Maps.Landmarks;
 
 namespace Carbon.Maps.Caverns;
 

@@ -11,6 +11,7 @@ using Carbon.Maps.Biomes;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
+using Carbon.Maps.Landmarks;
 using Carbon.Maps.Landmarks.Balloons;
 using Carbon.Maps.Landmarks.Outposts;
 using Carbon.Maps.Landmarks.Places;

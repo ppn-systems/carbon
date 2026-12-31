@@ -2,8 +2,8 @@
 
 using System;
 using Carbon.Contracts.Common.Worlds;
-using Carbon.Maps.Caverns;
 using Carbon.Maps.Generators;
+using Carbon.Maps.Landmarks;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Worlds;
 

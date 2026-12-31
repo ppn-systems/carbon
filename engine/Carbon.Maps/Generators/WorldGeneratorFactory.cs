@@ -25,7 +25,7 @@ public static class WorldGeneratorFactory
     }.ToFrozenDictionary(StringComparer.OrdinalIgnoreCase);
 
     private delegate IWorldGenerator Builder(
-        ulong seed, float frequency, float tileSize, StructureCatalog structures, Caverns.CaveEntranceResolver? caves);
+        ulong seed, float frequency, float tileSize, StructureCatalog structures, Landmarks.CaveEntranceResolver? caves);
 
     /// <summary>
     /// Gets whether <paramref name="generatorKind"/> is built from the noise of a seed: every kind that has no generator of
@@ -39,7 +39,7 @@ public static class WorldGeneratorFactory
     /// <param name="frequency">Macro spatial noise frequency.</param>
     /// <param name="tileSize">World units per tile.</param>
     /// <param name="structures">Synced structure catalog.</param>
-    /// <param name="caves">Optional shared Overworld <see cref="Caverns.CaveEntranceResolver"/> for cavern worlds.</param>
+    /// <param name="caves">Optional shared Overworld <see cref="Landmarks.CaveEntranceResolver"/> for cavern worlds.</param>
     /// <returns>An <see cref="IWorldGenerator"/> instance.</returns>
     public static IWorldGenerator Create(
         string generatorKind,
@@ -47,7 +47,7 @@ public static class WorldGeneratorFactory
         float frequency,
         float tileSize,
         StructureCatalog structures,
-        Caverns.CaveEntranceResolver? caves = null)
+        Landmarks.CaveEntranceResolver? caves = null)
     {
         ArgumentNullException.ThrowIfNull(structures);
 

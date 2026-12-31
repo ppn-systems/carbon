@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Maps.Noise;
+using Carbon.Maps.Topography;
 using Carbon.Primitives.Math;
 
 namespace Carbon.Maps.Generators.Stages;
@@ -37,7 +38,7 @@ public sealed class ClimateStage : ITileStage
     /// <inheritdoc/>
     public bool Apply(ref TileSample sample)
     {
-        float starter = WorldProgression.GetStarterWeight(_seed, sample.WorldX, sample.WorldY);
+        float starter = ZoneProgression.GetStarterWeight(_seed, sample.WorldX, sample.WorldY);
 
         // A weak latitude band along Y (~14,000-tile wavelength at default frequency) under large warped climate
         // regions, so warm and cold lands alternate in patches instead of repeating horizontal stripes.

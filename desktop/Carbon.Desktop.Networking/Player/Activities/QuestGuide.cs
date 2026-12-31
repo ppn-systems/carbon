@@ -26,7 +26,7 @@ internal sealed class QuestGuide
     public const float SearchAgainTiles = 200f;
 
     // How many cells of cave entrances around the player cover the search radius.
-    private const int CaveCells = (BiomeAreaSearch.MaxRadius / Carbon.Maps.Caverns.CaveEntranceResolver.CellSize) + 1;
+    private const int CaveCells = (BiomeAreaSearch.MaxRadius / Carbon.Maps.Landmarks.CaveEntranceResolver.CellSize) + 1;
 
     private IWorldGenerator? _generator;
     private QuestDefinition? _quest;

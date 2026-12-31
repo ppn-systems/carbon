@@ -399,7 +399,7 @@ public sealed partial class MultiplayerSession : IWorldSession, IFigureForgettin
     public NpcCapabilities GetNpcCapabilities(ushort archetypeId) => _parts.Core.GameData.Npcs.Current.GetSpec(archetypeId).Capabilities;
 
     /// <inheritdoc/>
-    public byte GetZoneTier(int tileX, int tileY) => Carbon.Maps.Generators.WorldProgression.GetZoneTier(this.WorldSeed, tileX, tileY);
+    public byte GetZoneTier(int tileX, int tileY) => Carbon.Maps.Topography.ZoneProgression.GetZoneTier(this.WorldSeed, tileX, tileY);
 
     /// <inheritdoc/>
     public float BuildReachTiles => _parts.Core.GameData.Structures.Current?.Rules.PlacementReachTiles ?? 0f;

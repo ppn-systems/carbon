@@ -15,6 +15,7 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Travel;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Generators;
+using Carbon.Maps.Landmarks;
 using Carbon.Maps.Worlds;
 using Carbon.Testing;
 using FluentAssertions;
