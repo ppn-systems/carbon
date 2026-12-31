@@ -39,7 +39,7 @@ public sealed class AreaDependencyTests
             Nest: "World",
             Shared: "World.Core",
             Composition: "World.Hosting",
-            PairList: Lists + "AreaPairAllowlist.txt",
+            PairList: null,
             // ADR-215 D3: the files outside World/Hosting that may name a type in it. An entry says why.
             NameTheComposition: new Dictionary<string, string>(StringComparer.Ordinal)
             {
@@ -56,7 +56,7 @@ public sealed class AreaDependencyTests
             Nest: null,
             Shared: "Core",
             Composition: "Session",
-            PairList: Lists + "AreaPairAllowlist.Desktop.Networking.txt",
+            PairList: null,
             NameTheComposition: new Dictionary<string, string>(StringComparer.Ordinal)),
         [Hud] = new(
             "desktop/Carbon.Desktop.Hud",
@@ -64,7 +64,7 @@ public sealed class AreaDependencyTests
             Nest: null,
             Shared: "Common",
             Composition: "Composition",
-            PairList: Lists + "AreaPairAllowlist.Desktop.Hud.txt",
+            PairList: null,
             NameTheComposition: new Dictionary<string, string>(StringComparer.Ordinal)),
         [Rendering] = new(
             "desktop/Carbon.Desktop.Rendering",
@@ -72,7 +72,7 @@ public sealed class AreaDependencyTests
             Nest: "World",
             Shared: "Common",
             Composition: "Composition",
-            PairList: Lists + "AreaPairAllowlist.Desktop.Rendering.txt",
+            PairList: null,
             NameTheComposition: new Dictionary<string, string>(StringComparer.Ordinal)),
         // ADR-220 D4: the second level of the application, with everything under World as one area.
         [BesideWorld] = Plain("server", Server),

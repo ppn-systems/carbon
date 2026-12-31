@@ -55,7 +55,6 @@
     </ItemGroup>
 
     <ItemGroup>
-        <None Include="AreaPairAllowlist.txt" />
         <None Include="ConstructorSizeAllowlist.txt" />
         <None Include="LiveOpcodeAllowlist.txt" />
         <None Include="LocalizationLiteralAllowlist.txt" />
