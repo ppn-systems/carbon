@@ -75,7 +75,7 @@ public sealed class AreaDependencyTests
             PairList: Lists + "AreaPairAllowlist.Desktop.Rendering.txt",
             NameTheComposition: new Dictionary<string, string>(StringComparer.Ordinal)),
         // ADR-220 D4: the second level of the application, with everything under World as one area.
-        [BesideWorld] = Plain("server", Server, list: "Server.BesideWorld"),
+        [BesideWorld] = Plain("server", Server),
         ["Carbon.AI"] = Plain("engine", "Carbon.AI"),
         ["Carbon.Combat"] = Plain("engine", "Carbon.Combat"),
         ["Carbon.Configuration"] = Plain("engine", "Carbon.Configuration"),

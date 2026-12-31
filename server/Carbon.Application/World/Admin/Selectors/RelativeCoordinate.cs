@@ -3,7 +3,7 @@
 using System;
 using System.Globalization;
 
-namespace Carbon.Application.Commands.Selectors;
+namespace Carbon.Application.World.Admin.Selectors;
 
 /// <summary>
 /// Absolute or tilde-relative coordinate component (<c>~</c>, <c>~10</c>, <c>~-5</c>, or <c>120</c>).

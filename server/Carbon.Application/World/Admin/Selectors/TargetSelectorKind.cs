@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Application.Commands.Selectors;
+
+namespace Carbon.Application.World.Admin.Selectors;
 
 /// <summary>Target selector categories compatible with Minecraft command syntax.</summary>
 public enum TargetSelectorKind : byte

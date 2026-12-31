@@ -2,7 +2,7 @@
 
 using System;
 
-namespace Carbon.Application.Commands.Selectors;
+namespace Carbon.Application.World.Admin.Selectors;
 
 /// <summary>
 /// Parsed Minecraft-style entity/player selector (<c>@s</c>, <c>@p</c>, <c>@a</c>, <c>@r</c>, <c>@e</c>) with optional

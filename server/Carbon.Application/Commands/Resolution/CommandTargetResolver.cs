@@ -9,7 +9,7 @@ using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.World.Admin;
 using Carbon.Application.Commands.Binding;
-using Carbon.Application.Commands.Selectors;
+using Carbon.Application.World.Admin.Selectors;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Social.Commands;
 

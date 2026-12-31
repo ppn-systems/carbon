@@ -3,7 +3,7 @@
 using System;
 using System.Globalization;
 
-namespace Carbon.Application.Commands.Selectors;
+namespace Carbon.Application.World.Admin.Selectors;
 
 /// <summary>
 /// Parses Minecraft-style <see cref="TargetSelector"/> syntax and bracketed filter predicates (SRP).
