@@ -8,7 +8,6 @@ Carbon.Application.Identity.Passwords.PasswordChangeService
 Carbon.Application.Social.SocialParts
 Carbon.Handlers.Identity.SignInHandlers
 Carbon.Items.Catalog.ItemRules
-Carbon.Items.Enchanting.EnchantmentCatalog
 Carbon.Maps.Caverns.CavernPocketPlan
 Carbon.Maps.Settlements.Buildings.VillageBuildingTemplate
 Carbon.Maps.Worlds.HandCraftedMapTemplate

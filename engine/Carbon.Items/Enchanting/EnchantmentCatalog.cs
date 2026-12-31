@@ -10,8 +10,8 @@ using Carbon.Items.Enchanting.Config;
 namespace Carbon.Items.Enchanting;
 
 /// <summary>
-/// The enchantments of the game, as <see cref="EnchantmentCompiler"/> read them (ADR-052): line caps, category budgets,
-/// scroll grades and rank odds, and what each enchantment does and fits. <see cref="EnchantPool"/> draws from it and
+/// The enchantments of the game, as <see cref="EnchantmentCompiler"/> read them (ADR-052): line caps, category budgets
+/// and what each enchantment does and fits; <see cref="Scrolls"/> knows the scrolls. <see cref="EnchantPool"/> draws from it and
 /// <see cref="Cost"/> prices it. Every query is allocation-free so combat and stat hooks can call it on the hot path.
 /// </summary>
 public sealed class EnchantmentCatalog
@@ -24,17 +24,12 @@ public sealed class EnchantmentCatalog
 
     private readonly EnchantDefinition?[] _byId = new EnchantDefinition?[256];
     private readonly EnchantDefinition[] _all;
-    private readonly Dictionary<uint, ScrollEntry> _scrolls;
-    private readonly int[] _rerollWeights;
     private readonly Dictionary<string, string[]> _families;
 
     internal EnchantmentCatalog(
         EnchantLimitsDefinition limits,
         EnchantDefinition[] all,
-        Dictionary<uint, ScrollEntry> scrolls,
-        uint cleansingScrollId,
-        uint rerollScrollId,
-        int[] rerollWeights,
+        EnchantScrolls scrolls,
         EnchantCost cost,
         Dictionary<string, string[]> families)
     {
@@ -50,10 +45,7 @@ public sealed class EnchantmentCatalog
             _byId[def.Id] = def;
         }
 
-        _scrolls = scrolls;
-        this.CleansingScrollId = cleansingScrollId;
-        this.RerollScrollId = rerollScrollId;
-        _rerollWeights = rerollWeights;
+        this.Scrolls = scrolls;
         this.Cost = cost;
         _families = families;
     }
@@ -76,11 +68,8 @@ public sealed class EnchantmentCatalog
     /// <summary>Gets the per-item utility budget (percent points).</summary>
     public float UtilityBudget { get; }
 
-    /// <summary>Gets the Cleansing Scroll item id (<c>0</c> when none).</summary>
-    public uint CleansingScrollId { get; }
-
-    /// <summary>Gets the Reroll Scroll item id (<c>0</c> when none).</summary>
-    public uint RerollScrollId { get; }
+    /// <summary>Gets the scrolls that enchant, cleanse and reroll.</summary>
+    public EnchantScrolls Scrolls { get; }
 
     /// <summary>Gets what enchanting, cleansing and rerolling cost in gold.</summary>
     public EnchantCost Cost { get; }
@@ -103,49 +92,6 @@ public sealed class EnchantmentCatalog
     /// <returns>The <c>monsters.json</c> ids.</returns>
     public IReadOnlyList<string> GetFamilyMonsters(string family) =>
         _families.TryGetValue(family, out string[]? monsters) ? monsters : [];
-
-    /// <summary>Gets the grade of Enchanting Scroll <paramref name="itemId"/>.</summary>
-    /// <param name="itemId">Item id.</param>
-    /// <returns>The grade, or <see cref="ScrollGrade.None"/> when it is not an Enchanting Scroll.</returns>
-    public ScrollGrade GetScrollGrade(uint itemId) =>
-        _scrolls.TryGetValue(itemId, out ScrollEntry entry) ? entry.Grade : ScrollGrade.None;
-
-    /// <summary>Gets the Enchanting Scroll item of <paramref name="grade"/>.</summary>
-    /// <param name="grade">Scroll grade.</param>
-    /// <returns>The item id, or <c>0</c> when no scroll has that grade.</returns>
-    public uint GetScrollItemId(ScrollGrade grade)
-    {
-        foreach (KeyValuePair<uint, ScrollEntry> scroll in _scrolls)
-        {
-            if (scroll.Value.Grade == grade)
-            {
-                return scroll.Key;
-            }
-        }
-
-        return 0U;
-    }
-
-    /// <summary>Gets whether Enchanting Scroll <paramref name="scrollItemId"/> works on an item of <paramref name="itemTier"/>.</summary>
-    /// <param name="scrollItemId">Scroll item id.</param>
-    /// <param name="itemTier">Item tier.</param>
-    /// <returns><see langword="true"/> when the scroll reaches the tier.</returns>
-    public bool ScrollReachesTier(uint scrollItemId, int itemTier) =>
-        _scrolls.TryGetValue(scrollItemId, out ScrollEntry entry) && (entry.MaxItemTier == 0 || itemTier <= entry.MaxItemTier);
-
-    /// <summary>Gets the highest item tier Enchanting Scroll <paramref name="scrollItemId"/> works on.</summary>
-    /// <param name="scrollItemId">Scroll item id.</param>
-    /// <returns>The tier, or <c>0</c> when the scroll reaches every tier or is not an Enchanting Scroll.</returns>
-    public int GetMaxItemTier(uint scrollItemId) => _scrolls.TryGetValue(scrollItemId, out ScrollEntry entry) ? entry.MaxItemTier : 0;
-
-    /// <summary>Gets the rank weights (I..V) of Enchanting Scroll <paramref name="scrollItemId"/>.</summary>
-    /// <param name="scrollItemId">Scroll item id.</param>
-    /// <returns>The weights, or empty for an unknown scroll.</returns>
-    public ReadOnlySpan<int> GetRankWeights(uint scrollItemId) =>
-        _scrolls.TryGetValue(scrollItemId, out ScrollEntry entry) ? entry.Weights : [];
-
-    /// <summary>Gets the rank weights (I..V) of a Reroll Scroll.</summary>
-    public ReadOnlySpan<int> RerollWeights => _rerollWeights;
 
     /// <summary>Gets the line cap of an item of <paramref name="itemTier"/>.</summary>
     /// <param name="itemTier">Item tier.</param>

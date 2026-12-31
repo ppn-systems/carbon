@@ -31,7 +31,7 @@ public sealed class PickRecordTests
             ItemArchetype item = items[(int)(seed % 3)];
             ItemEnchantments lines = ItemEnchantments.None;
             string result = string.Empty;
-            for (int i = 0; i < 3 && EnchantPool.TryRollLine(s_catalog, item, 3, in lines, s_catalog.RerollWeights, ref random, out EnchantLine line); i++)
+            for (int i = 0; i < 3 && EnchantPool.TryRollLine(s_catalog, item, 3, in lines, s_catalog.Scrolls.RerollWeights, ref random, out EnchantLine line); i++)
             {
                 lines.TryAppend(line, out lines).Should().BeTrue();
                 result += $"{line.EnchantId}.{line.Rank};";

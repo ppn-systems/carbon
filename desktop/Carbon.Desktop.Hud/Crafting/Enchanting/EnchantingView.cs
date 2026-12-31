@@ -151,7 +151,7 @@ internal sealed class EnchantingView
         int carried = EnchantPlanner.Carried(forge.Slots, scroll);
         return ItemCellState.OfStack(forge.Rules, scroll, carried) with
         {
-            Refused = carried == 0 || (choice <= 2 && !target.IsEmpty && !forge.Rules.Enchantments.ScrollReachesTier(scroll, forge.Rules.GetItemTier(target.ItemId))),
+            Refused = carried == 0 || (choice <= 2 && !target.IsEmpty && !forge.Rules.Enchantments.Scrolls.ScrollReachesTier(scroll, forge.Rules.GetItemTier(target.ItemId))),
         };
     }
 
