@@ -15,13 +15,13 @@ using Carbon.Maps.Streaming;
 namespace Carbon.Desktop.Gameplay.Audio;
 
 /// <summary>Reads the others near the camera from the session. Fixed size and allocation-free after construction.</summary>
-internal sealed class PasserLook
+internal sealed class PasserLook(IWorldTerrainView terrain, IWorldInventoryView inventory)
 {
     private readonly NearestPassers _nearest = new();
     private readonly Passer[] _passers = new Passer[NearestPassers.Capacity];
 
     /// <summary>Gets the passers of this frame, nearest first, valid until the next look.</summary>
-    public ReadOnlyMemory<Passer> Look(IWorldTerrainView terrain, IWorldInventoryView inventory, Vector2 listener)
+    public ReadOnlyMemory<Passer> Look(Vector2 listener)
     {
         IReadOnlyList<RemoteEntityView> remotes = terrain.RemoteEntities;
         _nearest.Clear(listener);
@@ -35,13 +35,13 @@ internal sealed class PasserLook
 
         for (int rank = 0; rank < _nearest.Count; rank++)
         {
-            _passers[rank] = Of(terrain, inventory, remotes[_nearest[rank]]);
+            _passers[rank] = this.Of(remotes[_nearest[rank]]);
         }
 
         return _passers.AsMemory(0, _nearest.Count);
     }
 
-    private static Passer Of(IWorldTerrainView terrain, IWorldInventoryView inventory, in RemoteEntityView remote)
+    private Passer Of(in RemoteEntityView remote)
     {
         ChunkWorld2D world = terrain.ChunkWorld;
         int tileX = (int)MathF.Floor(remote.Position.X / world.TileSize);
@@ -53,7 +53,7 @@ internal sealed class PasserLook
             remote.Position,
             player ? (ushort)0 : remote.ArchetypeId,
             remote.Rank == MonsterRank.Boss,
-            player ? RiddenBy(terrain, inventory, in remote) : (ushort)0,
+            player ? this.RiddenBy(in remote) : (ushort)0,
             aboard,
             (remote.MaxHealth > 0f && remote.CurrentHealth <= 0f) || remote.JumpHeight > 0.01f,
             aboard ? default : world.Water.GetSwimStateAt(remote.Position),
@@ -61,7 +61,7 @@ internal sealed class PasserLook
             HeroLook.FloorAt(world.Buildings, tileX, tileY));
     }
 
-    private static ushort RiddenBy(IWorldTerrainView terrain, IWorldInventoryView inventory, in RemoteEntityView rider) =>
+    private ushort RiddenBy(in RemoteEntityView rider) =>
         (ushort)MountRiding.Resolve(
             terrain.ChunkWorld,
             terrain.WorldKind,

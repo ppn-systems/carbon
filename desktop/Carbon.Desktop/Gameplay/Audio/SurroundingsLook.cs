@@ -16,15 +16,14 @@ using Carbon.Maps.Building;
 namespace Carbon.Desktop.Gameplay.Audio;
 
 /// <summary>Reads what sounds about the hero: the world they stand in, their line in the water and the sky.</summary>
-internal sealed class SurroundingsLook
+internal sealed class SurroundingsLook(IWorldTerrainView terrain, IConnectionStatus connection, ISeasonSession season)
 {
     private readonly FireworkView[] _sky = new FireworkView[FireworkLights.Shots];
     private readonly DoorSounds _doors = new();
 
     /// <summary>The world about the tile the hero stands on.</summary>
     public Surroundings Around(
-        IWorldTerrainView terrain, IConnectionStatus connection, BuildingGrid buildings, (int X, int Y) tile, bool night, float rain, BiomeKind ground,
-        (uint Count, Vector2 Where) lightning)
+        BuildingGrid buildings, (int X, int Y) tile, bool night, float rain, BiomeKind ground, (uint Count, Vector2 Where) lightning)
     {
         float tileSize = terrain.ChunkWorld.TileSize;
         return new Surroundings(
@@ -41,15 +40,15 @@ internal sealed class SurroundingsLook
     }
 
     /// <summary>The line in the water. The cast's own story says when its float lands and its fish breaks out.</summary>
-    public static WaterLine Line(IFishingSession fishing, FishingView line, float tileSize, bool still) => new(
+    public WaterLine Line(FishingView line, float tileSize, bool still) => new(
         line,
         new Vector2((line.TileX + 0.5f) * tileSize, (line.TileY + 0.5f) * tileSize),
         CastStory.LandsAfter(still),
         CastStory.BreaksAfter(still),
-        fishing.Fight is { IsRunning: true, IsCovering: false });
+        terrain.Fishing.Fight is { IsRunning: true, IsCovering: false });
 
     /// <summary>Takes this frame's fireworks and returns how many there are.</summary>
-    public int CopySky(ISeasonSession season) => season.CopyFireworks(_sky);
+    public int CopySky() => season.CopyFireworks(_sky);
 
     /// <summary>The fireworks of the last copy.</summary>
     public ReadOnlyMemory<FireworkView> Sky(int shots) => _sky.AsMemory(0, shots);

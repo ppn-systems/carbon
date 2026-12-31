@@ -3,6 +3,7 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Audio.Tracking;
@@ -17,25 +18,39 @@ using Carbon.Maps.Streaming;
 namespace Carbon.Desktop.Gameplay.Audio;
 
 /// <summary>
-/// Reads the world state the audio director needs from the session once per frame (ADR-057), one look per question, and hands each
-/// the ports it reads. Read only and allocation-free after construction.
+/// Reads the world state the audio director needs once per frame (ADR-057), one look per question, and hands each the ports it
+/// reads when it is built. Read only and allocation-free after construction.
 /// </summary>
 internal sealed class WorldSoundProbe
 {
-    private readonly GoodsLook _goods = new();
-    private readonly ResultsLook _results = new();
-    private readonly SurroundingsLook _surroundings = new();
-    private readonly PasserLook _passers = new();
+    private readonly IWorldTerrainView _terrain;
+    private readonly IWorldCombatView _combat;
+    private readonly IWorldEconomyView _economy;
+    private readonly FigureViews _figure;
+    private readonly HeroViews _own;
+    private readonly GoodsLook _goods;
+    private readonly ResultsLook _results;
+    private readonly SurroundingsLook _surroundings;
+    private readonly PasserLook _passers;
 
-    /// <summary>Takes note that the hero asked for this recipe, so that the arrival of its goods is heard.</summary>
-    public void CraftAsked(IWorldSession session, ushort recipeId)
+    public WorldSoundProbe(IWorldSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        _goods.CraftAsked(session, recipeId);
+        _terrain = session;
+        _combat = session;
+        _economy = session;
+        _figure = new FigureViews(session, session, session, session.Season);
+        _own = new HeroViews(session, session.Rift);
+        _goods = new GoodsLook(session, session.Smelting);
+        _results = new ResultsLook(session.Parties, session.Forge, session.Repair);
+        _surroundings = new SurroundingsLook(session, session, session.Season);
+        _passers = new PasserLook(session, session);
     }
 
+    /// <summary>Takes note that the hero asked for this recipe, so that the arrival of its goods is heard.</summary>
+    public void CraftAsked(ushort recipeId) => _goods.CraftAsked(recipeId);
+
     /// <summary>Builds this frame's snapshot.</summary>
-    /// <param name="session">The world session.</param>
     /// <param name="hud">HUD window state.</param>
     /// <param name="listener">Camera centre.</param>
     /// <param name="night">Whether it is night.</param>
@@ -43,35 +58,33 @@ internal sealed class WorldSoundProbe
     /// <param name="still">Whether motion is reduced, so that a cast has no flight to wait for.</param>
     /// <param name="dt">Seconds since the last frame.</param>
     /// <returns>The snapshot.</returns>
-    public WorldSoundFrame Read(IWorldSession session, HudUiState hud, Vector2 listener, bool night, float rain, bool still = false, float dt = 0f)
+    public WorldSoundFrame Read(HudUiState hud, Vector2 listener, bool night, float rain, bool still = false, float dt = 0f)
     {
-        ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(hud);
-        Vector2 player = session.LocalPlayerInterpolatedPosition;
-        ChunkWorld2D world = session.ChunkWorld;
+        Vector2 player = _terrain.LocalPlayerInterpolatedPosition;
+        ChunkWorld2D world = _terrain.ChunkWorld;
         float tileSize = world.TileSize;
         int ptx = (int)MathF.Floor(player.X / tileSize);
         int pty = (int)MathF.Floor(player.Y / tileSize);
         BuildingGrid buildings = world.Buildings;
-        ReadOnlySpan<ItemSlot> bag = _goods.Look(session, dt);
+        ReadOnlySpan<ItemSlot> bag = _goods.Look(dt);
         HudWindow? window = hud.Windows.Current;
-        FishingView line = session.Fishing.View;
-        (uint Count, Vector2 Where) lightning = session.Lightning.Landed();
-        int shots = _surroundings.CopySky(session.Season);
+        FishingView line = _terrain.Fishing.View;
+        (uint Count, Vector2 Where) lightning = _terrain.Lightning.Landed();
+        int shots = _surroundings.CopySky();
         BiomeKind ground = world.Ground.PeekTile(ptx, pty).Biome;
         return new WorldSoundFrame
         {
             Listener = listener,
-            Stance = HeroLook.Stance(
-                new FigureViews(session, session, session, session.Season), new HeroViews(session, session.Rift), session, player, buildings, (ptx, pty), ground),
-            Health = new HeroHealth(session.LocalPlayerHealth, session.LocalPlayerMaxHealth, session.Death.View is not null),
-            Purse = PurseLook.Of(session, session, session, bag),
-            Results = _results.Of(window, session.Parties, session.Forge, session.Repair),
-            Around = _surroundings.Around(session, session, buildings, (ptx, pty), night, rain, ground, lightning),
-            Line = SurroundingsLook.Line(session.Fishing, line, tileSize, still),
+            Stance = HeroLook.Stance(in _figure, in _own, _economy, player, buildings, (ptx, pty), ground),
+            Health = new HeroHealth(_combat.LocalPlayerHealth, _combat.LocalPlayerMaxHealth, _combat.Death.View is not null),
+            Purse = PurseLook.Of(_terrain, _combat, _economy, bag),
+            Results = _results.Of(window),
+            Around = _surroundings.Around(buildings, (ptx, pty), night, rain, ground, lightning),
+            Line = _surroundings.Line(line, tileSize, still),
             Fireworks = _surroundings.Sky(shots),
-            Passers = _passers.Look(session, session, listener),
-            Made = _goods.Made(session.Smelting),
+            Passers = _passers.Look(listener),
+            Made = _goods.Made(),
         };
     }
 }

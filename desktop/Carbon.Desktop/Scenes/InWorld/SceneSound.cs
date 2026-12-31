@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Audio;
 using Carbon.Desktop.Audio.Playback;
 using Carbon.Desktop.Gameplay.Audio;
@@ -15,17 +15,18 @@ namespace Carbon.Desktop.Scenes.InWorld;
 /// <summary>How the world scene sounds: what is wired to the sound director, and what each frame tells it.</summary>
 internal sealed class SceneSound
 {
-    private readonly IWorldSession _session;
+    private readonly IWorldTerrainView _terrain;
     private readonly Camera2D _camera;
     private readonly WorldSceneRenderer _world;
-    private readonly WorldSoundProbe _probe = new();
+    private readonly WorldSoundProbe _probe;
     private readonly GameAudio _audio;
     private bool _held;
 
-    public SceneSound(GameAudio audio, IWorldSession session, Camera2D camera, WorldSceneRenderer world)
+    public SceneSound(GameAudio audio, WorldSoundProbe probe, IWorldTerrainView terrain, Camera2D camera, WorldSceneRenderer world)
     {
         _audio = audio;
-        _session = session;
+        _probe = probe;
+        _terrain = terrain;
         _camera = camera;
         _world = world;
         this.Director = new WorldSoundDirector(audio);
@@ -41,7 +42,7 @@ internal sealed class SceneSound
         hud.ForgeWindow.DrillCue += this.Director.OnForgeCue;
         hud.PlayerTradeWindow.SfxCue += this.Director.OnPlayerTradeCue;
         duels.FightStarted += this.Director.OnNotification;
-        hud.CraftingTab.Asked += recipe => _probe.CraftAsked(_session, recipe);
+        hud.CraftingTab.Asked += _probe.CraftAsked;
     }
 
     /// <summary>Stills the world's sounds while it stands, or lets them be heard again (ADR-199).</summary>
@@ -59,7 +60,7 @@ internal sealed class SceneSound
             return;
         }
 
-        WorldSoundFrame frame = _probe.Read(_session, state, _camera.Position, _world.NightFactor > 0.5f, _world.RainIntensity, _world.Feel.ReduceMotion, dt);
-        this.Director.Update(in frame, _session.RemoteEntities, dt);
+        WorldSoundFrame frame = _probe.Read(state, _camera.Position, _world.NightFactor > 0.5f, _world.RainIntensity, _world.Feel.ReduceMotion, dt);
+        this.Director.Update(in frame, _terrain.RemoteEntities, dt);
     }
 }

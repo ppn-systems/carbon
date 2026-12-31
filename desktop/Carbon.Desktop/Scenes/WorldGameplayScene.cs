@@ -9,6 +9,7 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.CaptureHooks;
 using Carbon.Desktop.Diagnostics;
 using Carbon.Desktop.Gameplay;
+using Carbon.Desktop.Gameplay.Audio;
 using Carbon.Desktop.Gameplay.Duels;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Gameplay.Input.HudPresses;
@@ -168,7 +169,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _hudRenderer.Surface.CopyText = text => context.Window.TrySetClipboard(text);
         if (_flow.Stage.Audio is not null)
         {
-            _sound = new SceneSound(_flow.Stage.Audio, _session, _camera, _worldRenderer);
+            _sound = new SceneSound(_flow.Stage.Audio, new WorldSoundProbe(_session), _session, _camera, _worldRenderer);
             _hudRenderer.SettingsWindow.Widget.Audio.Devices = _flow.Stage.Audio.OutputDevices;
         }
 

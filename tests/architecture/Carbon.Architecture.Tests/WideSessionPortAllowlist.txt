@@ -6,5 +6,4 @@ desktop/Carbon.Desktop/Gameplay/Input/HudPresses/ChatInput.cs
 desktop/Carbon.Desktop/Gameplay/Input/WindowKeyboard.cs
 desktop/Carbon.Desktop/Menu/MenuFlow.cs
 desktop/Carbon.Desktop/Scenes/InWorld/HeroFollow.cs
-desktop/Carbon.Desktop/Scenes/InWorld/SceneSound.cs
 desktop/Carbon.Desktop/Scenes/InWorld/WorldPicture.cs

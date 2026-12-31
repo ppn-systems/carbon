@@ -10,13 +10,13 @@ using Carbon.Items.Crafting;
 namespace Carbon.Desktop.Gameplay.Audio;
 
 /// <summary>Watches the bag and the furnace for goods the hero asked to have made.</summary>
-internal sealed class GoodsLook
+internal sealed class GoodsLook(IWorldInventoryView inventory, IFurnaceSession smelting)
 {
     private readonly ItemSlot[] _bag = new ItemSlot[128];
     private readonly CraftWatch _crafts = new();
 
     /// <summary>Takes note that the hero asked for this recipe, so that the arrival of its goods is heard.</summary>
-    public void CraftAsked(IWorldInventoryView inventory, ushort recipeId)
+    public void CraftAsked(ushort recipeId)
     {
         if (inventory.Items.Rules.Recipes.TryGet(recipeId, out CraftingRecipe? recipe))
         {
@@ -26,7 +26,7 @@ internal sealed class GoodsLook
     }
 
     /// <summary>Looks into the bag for this frame and returns it, valid until the next look.</summary>
-    public ReadOnlySpan<ItemSlot> Look(IWorldInventoryView inventory, float dt)
+    public ReadOnlySpan<ItemSlot> Look(float dt)
     {
         inventory.CopyInventorySlots(_bag);
         _crafts.Look(_bag, dt);
@@ -34,7 +34,7 @@ internal sealed class GoodsLook
     }
 
     /// <summary>What has been made, by hand and at the furnace.</summary>
-    public MadeGoods Made(IFurnaceSession smelting) => new(
+    public MadeGoods Made() => new(
         _crafts.Done,
         smelting.Active is { } furnace ? new FurnaceOutput(furnace.TileX, furnace.TileY, furnace.OutputCount) : null);
 }

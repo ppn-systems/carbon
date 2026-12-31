@@ -9,12 +9,12 @@ using Carbon.Desktop.Hud.Windows.Stations;
 namespace Carbon.Desktop.Gameplay.Audio;
 
 /// <summary>Reads what a window or the party answered, so that an answer is heard once.</summary>
-internal sealed class ResultsLook
+internal sealed class ResultsLook(IPartySession parties, IForgeSession forge, IRepairSession repair)
 {
     private readonly WindowNumbering _windows = new();
 
     /// <summary>The results as they stand, with the window on top.</summary>
-    public WindowResults Of(HudWindow? window, IPartySession parties, IForgeSession forge, IRepairSession repair) => new(
+    public WindowResults Of(HudWindow? window) => new(
         window is not null,
         window is TradeWindow,
         _windows.Look(window),
