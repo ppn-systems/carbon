@@ -86,7 +86,7 @@ internal sealed class BossHealthBarWidget
     /// <param name="reduceMotion">The ReduceMotion setting: the bar stays in place.</param>
     /// <param name="reduceFlashes">The ReduceFlashes setting: the phase flash is weak.</param>
     /// <param name="art">The art the portrait comes from, if any.</param>
-    public void Update(IWorldReadModel world, in RemoteEntityView? target, float frameDt, bool reduceMotion, bool reduceFlashes, IVectorArtLibrary? art = null)
+    public void Update(IWorldTerrainView world, in RemoteEntityView? target, float frameDt, bool reduceMotion, bool reduceFlashes, IVectorArtLibrary? art = null)
     {
         _visible = false;
         if (target is { Kind: EntityKind.Monster, Rank: MonsterRank.Boss } t && t.CurrentHealth > 0f && HasEntered(in t))
