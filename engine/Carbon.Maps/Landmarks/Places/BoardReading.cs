@@ -2,6 +2,7 @@
 
 using System;
 using Carbon.Maps.Caverns;
+using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 
 namespace Carbon.Maps.Landmarks.Places;

@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Numerics;
 using Carbon.Economy.Settlements;
 using Carbon.Maps.Data;
-using Carbon.Maps.Landmarks;
 using Carbon.Maps.Settlements;
 using Carbon.Maps.Streaming;
 

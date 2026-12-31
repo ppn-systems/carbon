@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Maps.Landmarks;
+namespace Carbon.Maps.Data;
 
 /// <summary>Kinds of generated points of interest. Only functional POIs exist in the world.</summary>
 public enum PointOfInterestKind : byte

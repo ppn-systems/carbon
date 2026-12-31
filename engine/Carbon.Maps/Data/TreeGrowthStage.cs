@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-
 namespace Carbon.Maps.Data;
 
 /// <summary>

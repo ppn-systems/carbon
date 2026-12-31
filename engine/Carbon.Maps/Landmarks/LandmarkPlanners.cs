@@ -2,6 +2,7 @@
 
 using System.Collections.Frozen;
 using System.Collections.Generic;
+using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks.Planners;
 using Carbon.Maps.Settlements;
 

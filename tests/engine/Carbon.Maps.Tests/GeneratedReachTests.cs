@@ -6,7 +6,6 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Landmarks;
 using Carbon.Maps.Landmarks.Balloons;
 using Carbon.Maps.Settlements;
 using Carbon.Maps.Streaming;

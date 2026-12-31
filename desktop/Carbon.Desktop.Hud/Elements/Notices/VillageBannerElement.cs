@@ -7,7 +7,7 @@ using Carbon.Desktop.Hud.Common.Toasts;
 using Carbon.Desktop.Hud.Status.Villages;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Maps.Landmarks;
+using Carbon.Maps.Data;
 
 namespace Carbon.Desktop.Hud.Elements.Notices;
 

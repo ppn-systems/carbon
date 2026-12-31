@@ -2,7 +2,7 @@
 
 using System;
 using System.Collections.Generic;
-using Carbon.Maps.Landmarks;
+using Carbon.Maps.Data;
 
 namespace Carbon.Desktop.Hud.Status.Villages;
 

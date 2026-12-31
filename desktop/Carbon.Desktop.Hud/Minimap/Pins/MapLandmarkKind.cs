@@ -4,7 +4,7 @@ namespace Carbon.Desktop.Hud.Minimap.Pins;
 
 /// <summary>
 /// Kinds of permanently discovered landmarks kept in <see cref="Exploration.ExploredMap"/>.
-/// Numeric values <c>0..7</c> match <see cref="Carbon.Maps.Landmarks.PointOfInterestKind"/> so a landmark has one number in
+/// Numeric values <c>0..7</c> match <see cref="Carbon.Maps.Data.PointOfInterestKind"/> so a landmark has one number in
 /// the game and in the <c>.cmap</c> file.
 /// </summary>
 public enum MapLandmarkKind : byte

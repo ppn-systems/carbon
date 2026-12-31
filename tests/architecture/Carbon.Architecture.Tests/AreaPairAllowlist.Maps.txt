@@ -4,7 +4,6 @@ Building <> Landmarks
 Building <> Streaming
 Caverns <> Generators
 Caverns <> Landmarks
-Data <> Landmarks
 Generators <> Landmarks
 Generators <> Streaming
 Generators <> Worlds

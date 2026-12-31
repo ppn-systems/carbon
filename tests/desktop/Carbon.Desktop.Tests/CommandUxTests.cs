@@ -26,7 +26,7 @@ using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Maps.Biomes;
-using Carbon.Maps.Landmarks;
+using Carbon.Maps.Data;
 using FluentAssertions;
 using NSubstitute;
 using Xunit;

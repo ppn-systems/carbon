@@ -3,6 +3,7 @@
 using System;
 using Carbon.Economy.Auction;
 using Carbon.Economy.Trading;
+using Carbon.Maps.Data;
 using Carbon.Maps.Landmarks;
 using Carbon.Maps.Settlements.Buildings;
 using Carbon.Maps.Worlds;

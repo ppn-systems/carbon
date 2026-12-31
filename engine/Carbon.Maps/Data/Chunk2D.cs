@@ -3,7 +3,6 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using Carbon.Maps.Landmarks;
 
 namespace Carbon.Maps.Data;
 

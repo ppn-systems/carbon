@@ -3,7 +3,7 @@
 using System.Collections.Generic;
 using Carbon.Application.World.Actors;
 using Carbon.Economy.Settlements;
-using Carbon.Maps.Landmarks;
+using Carbon.Maps.Data;
 using Carbon.Maps.Settlements;
 
 namespace Carbon.Application.World.Commerce;
