@@ -2,8 +2,10 @@
 
 using System;
 using System.Numerics;
+using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Ports;
+using Carbon.Desktop.Abstractions.World.Social;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Elements;
@@ -22,8 +24,16 @@ public sealed class WorldMapWindow : HudWindow, IWorldMapOpener
     private readonly WorldMapModalWidget _widget;
     private readonly WorldExplorationTracker _exploration;
 
-    internal WorldMapWindow(HudSurface surface, WorldMapModalWidget widget, WorldExplorationTracker exploration)
+    private readonly IWorldTerrainView _terrain;
+    private readonly ICharacterProfile _profile;
+    private readonly IPartySession _parties;
+
+    internal WorldMapWindow(HudSurface surface, WorldMapModalWidget widget, WorldExplorationTracker exploration,
+        IWorldTerrainView terrain, ICharacterProfile profile, IPartySession parties)
     {
+        _terrain = terrain;
+        _profile = profile;
+        _parties = parties;
         _surface = surface;
         _widget = widget;
         _exploration = exploration;
@@ -68,11 +78,11 @@ public sealed class WorldMapWindow : HudWindow, IWorldMapOpener
         if (input.PingPressed &&
             _widget.TryGetTile(input.Mouse, _exploration.Map.Pins, _exploration.Map.Way, this.Map, input.ViewportWidth, input.ViewportHeight, out int tileX, out int tileY))
         {
-            _ = session.Parties.TryPing(tileX, tileY, input.PingKind);
+            _ = _parties.TryPing(tileX, tileY, input.PingKind);
         }
 
         if (!_widget.HandleInput(
-            input.Mouse, input.LeftPressed, input.LeftHeld, input.RightPressed, this.Map, _exploration.Map.Pins, _exploration.Map.Way, session, input.ViewportWidth,
+            input.Mouse, input.LeftPressed, input.LeftHeld, input.RightPressed, this.Map, _exploration.Map.Pins, _exploration.Map.Way, _terrain, input.ViewportWidth,
             input.ViewportHeight))
         {
             this.Registry.Close(this);
@@ -82,18 +92,17 @@ public sealed class WorldMapWindow : HudWindow, IWorldMapOpener
     void IWorldMapOpener.CentreOn(Vector2 tile) => this.Map.Camera.Place(tile);
 
     /// <summary>Opens the expanded World Map modal centered on the local player.</summary>
-    public void OpenWorldMapModal(IWorldReadModel world)
+    public void OpenWorldMapModal()
     {
-        ArgumentNullException.ThrowIfNull(world);
         this.Registry.CloseAll();
         this.Map.ShowLegend = false;
         this.Map.OpenedAt = null;
-        _exploration.Map.BindWorld(world.WorldSeed, world.ActiveCharacterName, world.WorldId);
-        if (world.IsReady)
+        _exploration.Map.BindWorld(_terrain.WorldSeed, _profile.ActiveCharacterName, _terrain.WorldId);
+        if (_terrain.IsReady)
         {
-            _exploration.Map.RecordAroundPlayer(world.ChunkWorld, _surface.Art, world.LocalPlayerInterpolatedPosition, 0f);
-            float tileSize = MathF.Max(1f, world.ChunkWorld.TileSize);
-            Vector2 pt = world.LocalPlayerInterpolatedPosition / tileSize;
+            _exploration.Map.RecordAroundPlayer(_terrain.ChunkWorld, _surface.Art, _terrain.LocalPlayerInterpolatedPosition, 0f);
+            float tileSize = MathF.Max(1f, _terrain.ChunkWorld.TileSize);
+            Vector2 pt = _terrain.LocalPlayerInterpolatedPosition / tileSize;
             this.Map.Camera.Place(pt);
         }
 

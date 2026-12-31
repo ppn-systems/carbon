@@ -41,7 +41,7 @@ internal sealed class BagInput
     {
         if (!_question.Handle(inventory, bag, in input) &&
             !(combat.IsLocalPlayerCreative && _catalog.TryHandle(inventory, bag, in input)) &&
-            !_buttons.TryHandle(combat, inventory, bag, storage, in input))
+            !_buttons.TryHandle(inventory, bag, storage, in input))
         {
             this.Drag.Handle(inventory, bag, in input);
         }
@@ -62,7 +62,7 @@ internal sealed class BagInput
         }
 
         if (combat.IsLocalPlayerCreative && !_tab.Creative.IsSurvivalTab &&
-            _catalog.TryBindToHotbar(inventory, bag, hotbarIndex, shift, mouse, width, height))
+            _catalog.TryBindToHotbar(bag, hotbarIndex, shift, mouse, width, height))
         {
             return true;
         }

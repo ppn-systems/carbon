@@ -20,10 +20,13 @@ internal sealed class StationScreenSwitcher
     private readonly CraftingTab _crafting;
     private readonly ForgeWindow _forge;
     private readonly RepairWindow _repair;
+    private readonly IWorldSession _session;
     private readonly ItemSlot[] _bag = new ItemSlot[PlayerInventoryLayout.TotalCapacity];
 
-    public StationScreenSwitcher(StationSwitch buttons, PlayerWindow player, CraftingTab crafting, ForgeWindow forge, RepairWindow repair)
+    public StationScreenSwitcher(StationSwitch buttons, PlayerWindow player, CraftingTab crafting, ForgeWindow forge, RepairWindow repair,
+        IWorldSession session)
     {
+        _session = session;
         ArgumentNullException.ThrowIfNull(buttons);
         _player = player;
         _crafting = crafting;
@@ -32,13 +35,14 @@ internal sealed class StationScreenSwitcher
         buttons.Chosen += this.Switch;
     }
 
-    private void Switch(StationScreen from, StationScreen to, IWorldSession session)
+    private void Switch(StationScreen from, StationScreen to)
     {
+        IWorldSession session = _session;
         uint item = this.ChosenItem(from, session);
         switch (to)
         {
             case StationScreen.Craft:
-                _player.OpenCraftingAt(session, station: null);
+                _player.OpenCraftingAt(station: null);
                 if (item != 0U)
                 {
                     _crafting.ShowRecipeOf(session, item);
@@ -54,7 +58,7 @@ internal sealed class StationScreenSwitcher
                 break;
             case StationScreen.Repair:
             default:
-                _repair.OpenBest(session);
+                _repair.OpenBest();
                 if (item != 0U)
                 {
                     _repair.State.Choose(session, item);

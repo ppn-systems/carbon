@@ -8,6 +8,7 @@ using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Economy.Trading;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Common.Labels;
@@ -35,13 +36,23 @@ public sealed class TradeWindow : HudServerWindow<TraderView>
     private readonly TradeRestock _restock;
     private readonly TradeGestures _gestures;
 
-    internal TradeWindow(HudSurface surface, ToastFeedWidget toasts, RepairWindow repair, SkillMasterWindow skillMaster, ForgeWindow forge, TimeProvider time)
+    private readonly ITraderSession _trading;
+    private readonly IWorldInventoryView _inventory;
+    private readonly IWorldEconomyView _economy;
+    private readonly IWorldTerrainView _terrain;
+
+    internal TradeWindow(HudSurface surface, TradeDoors doors, TimeProvider time,
+        ITraderSession trading, IWorldInventoryView inventory, IWorldEconomyView economy, IWorldTerrainView terrain)
     {
+        _trading = trading;
+        _inventory = inventory;
+        _economy = economy;
+        _terrain = terrain;
         _surface = surface;
-        _toasts = toasts;
-        _repair = repair;
-        _skillMaster = skillMaster;
-        _forge = forge;
+        _toasts = doors.Toasts;
+        _repair = doors.Repair;
+        _skillMaster = doors.SkillMaster;
+        _forge = doors.Forge;
         _restock = new TradeRestock(time);
         this.Basket = new TradeBasket(surface.State.Marks.IsFavorite);
         _gestures = new TradeGestures(this.Basket, time);
@@ -60,12 +71,12 @@ public sealed class TradeWindow : HudServerWindow<TraderView>
 
     internal override void OnClosed() => this.DragSlot = -1;
 
-    internal override TraderView? Active(IWorldSession session) => session.Trading.ActiveTrader;
+    internal override TraderView? Active(IWorldSession session) => _trading.ActiveTrader;
 
-    internal override void Dismiss(IWorldSession session) => session.Trading.Close();
+    internal override void Dismiss(IWorldSession session) => _trading.Close();
 
     internal override bool IsInReach(IWorldSession session, TraderView view) =>
-        StationNpcReach.IsWithin(session, view.TraderNetworkId, StationNpcReach.TraderSlackPx);
+        StationNpcReach.IsWithin(_terrain, view.TraderNetworkId, StationNpcReach.TraderSlackPx);
 
     // What is staged follows the open trader and the bag; with no trader open everything staged goes back.
     internal override void Followed(IWorldSession session, TraderView? active)
@@ -77,12 +88,12 @@ public sealed class TradeWindow : HudServerWindow<TraderView>
         else
         {
             this.StockScrollOffset = Math.Clamp(this.StockScrollOffset, 0, Math.Max(0, active.Offers.Length - TradeModalLayout.MaxStockRows));
-            _restock.Ask(session, session.Trading, active);
+            _restock.Ask(_terrain, _trading, active);
         }
 
         Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        session.CopyInventorySlots(bag);
-        _gestures.Sync(active, bag, session.Trading);
+        _inventory.CopyInventorySlots(bag);
+        _gestures.Sync(active, bag, _trading);
         this.DragSlot = _gestures.DraggedSlot;
     }
 
@@ -109,7 +120,7 @@ public sealed class TradeWindow : HudServerWindow<TraderView>
             return;
         }
 
-        TradeWindowHit hit = TradeModalWidget.HitTest(mouse, trader, this.Basket, session, width, height, this.StockScrollOffset);
+        TradeWindowHit hit = TradeModalWidget.HitTest(mouse, trader, this.Basket, _inventory, width, height, this.StockScrollOffset);
         if (input.LeftPressed && hit.Target == TradeWindowTarget.Repair)
         {
             if (trader.Kind == TraderKind.ScrollMerchant)
@@ -127,15 +138,15 @@ public sealed class TradeWindow : HudServerWindow<TraderView>
 
         if (input.LeftPressed && hit.Target == TradeWindowTarget.Enhance)
         {
-            _ = _forge.TryOpen(session);
+            _ = _forge.TryOpen(_economy);
             return;
         }
 
         Span<ItemSlot> bag = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        session.CopyInventorySlots(bag);
+        _inventory.CopyInventorySlots(bag);
         if (input.LeftPressed && hit.Target == TradeWindowTarget.SellMaterials)
         {
-            if (this.Basket.Sale.AddRawMaterials(bag, trader, session.Items.Rules) == 0 && !this.Basket.Sale.IsPending)
+            if (this.Basket.Sale.AddRawMaterials(bag, trader, _inventory.Items.Rules) == 0 && !this.Basket.Sale.IsPending)
             {
                 _toasts.Push(GameText.Get("trade_basket.no_materials"), NoticeTone.Info);
             }
@@ -143,8 +154,8 @@ public sealed class TradeWindow : HudServerWindow<TraderView>
             return;
         }
 
-        long balance = trader.UsesDiamonds ? session.LocalPlayerDiamonds : session.LocalPlayerGold;
-        string? said = _gestures.Handle(hit, input.LeftPressed, input.LeftHeld, input.Shift, mouse, bag, trader, balance, session.Trading);
+        long balance = trader.UsesDiamonds ? _economy.LocalPlayerDiamonds : _economy.LocalPlayerGold;
+        string? said = _gestures.Handle(hit, input.LeftPressed, input.LeftHeld, input.Shift, mouse, bag, trader, balance, _trading);
         this.DragSlot = _gestures.DraggedSlot;
         if (said is not null)
         {
@@ -228,11 +239,11 @@ public sealed class TradeWindow : HudServerWindow<TraderView>
 
         TradeBasket basket = this.Basket;
         TradeModalLayout layout = TradeModalWidget.Layout(width, height, trader, basket, this.StockScrollOffset);
-        long balance = trader.UsesDiamonds ? world.LocalPlayerDiamonds : world.LocalPlayerGold;
+        long balance = trader.UsesDiamonds ? _economy.LocalPlayerDiamonds : _economy.LocalPlayerGold;
         CollectGoodsFocus(targets, in layout, trader, basket, balance);
 
         Span<ItemSlot> slots = stackalloc ItemSlot[PlayerInventoryLayout.TotalCapacity];
-        world.CopyInventorySlots(slots);
+        _inventory.CopyInventorySlots(slots);
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
             if (TradeWindowRules.IsBagSlotActive(trader, basket, in slots[i], i))

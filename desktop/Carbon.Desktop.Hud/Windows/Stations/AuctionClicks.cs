@@ -2,7 +2,7 @@
 
 using System;
 using Carbon.Desktop.Abstractions.Auction;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Common.Toasts;
 using Carbon.Desktop.Hud.Economy.Auction;
@@ -15,29 +15,25 @@ namespace Carbon.Desktop.Hud.Windows.Stations;
 /// <param name="window">The auction window.</param>
 /// <param name="toasts">Where a refusal is said.</param>
 /// <param name="time">The clock the questions are asked by.</param>
-internal sealed class AuctionClicks(AuctionWindow window, ToastFeedWidget toasts, TimeProvider time)
+/// <param name="auction">The auction house the requests go to.</param>
+/// <param name="inventory">The bag a sale comes from.</param>
+/// <param name="economy">The gold a buy is paid with.</param>
+internal sealed class AuctionClicks(
+    AuctionWindow window, ToastFeedWidget toasts, TimeProvider time,
+    IAuctionSession auction, IWorldInventoryView inventory, IWorldEconomyView economy)
 {
     private readonly AuctionDeals _deals = new(window.View, toasts, time);
     private readonly AuctionBrowsing _browsing = new(window.View);
-    private IWorldSession? _session;
 
     private AuctionViewState View => window.View;
 
-    private IWorldSession Session => _session ?? throw new InvalidOperationException("The auction window has not followed a session.");
-
     /// <summary>
-    /// Takes the session the requests go to, and listens to the typed boxes once: typing in the name box searches again,
-    /// typing a price prices the letter again.
+    /// Listens to the typed boxes, once: typing in the name box searches again, typing a price prices the letter again.
     /// </summary>
-    public void Follow(IWorldSession session)
+    public void Listen()
     {
-        if (_session is null)
-        {
-            this.View.Name.Typed += () => _browsing.SearchFromFirstPage(this.Session, this.Session.Auction);
-            this.View.Price.Typed += () => _deals.Reprice(window.Content);
-        }
-
-        _session = session;
+        this.View.Name.Typed += () => _browsing.SearchFromFirstPage(inventory, auction);
+        this.View.Price.Typed += () => _deals.Reprice(window.Content);
     }
 
     /// <summary>Handles the pointer and the wheel over the open window, once a frame.</summary>
@@ -45,7 +41,7 @@ internal sealed class AuctionClicks(AuctionWindow window, ToastFeedWidget toasts
     {
         if (input.Confirm && this.View.Open != AuctionFilter.None)
         {
-            _browsing.Take(this.Session, this.Session.Auction, this.View.Highlight);
+            _browsing.Take(inventory, auction, this.View.Highlight);
             return;
         }
 
@@ -56,7 +52,7 @@ internal sealed class AuctionClicks(AuctionWindow window, ToastFeedWidget toasts
 
         if (input.Wheel != 0 && this.View.Open == AuctionFilter.None)
         {
-            _browsing.Wheel(this.Session, this.Session.Auction, contents, Math.Sign(input.Wheel));
+            _browsing.Wheel(inventory, auction, contents, Math.Sign(input.Wheel));
         }
 
         if (!input.LeftPressed)
@@ -125,34 +121,34 @@ internal sealed class AuctionClicks(AuctionWindow window, ToastFeedWidget toasts
                 this.View.Highlight = AuctionFilterChoices.Current(this.View.Open, this.View);
                 break;
             case AuctionTarget.Option:
-                _browsing.Take(this.Session, this.Session.Auction, index);
+                _browsing.Take(inventory, auction, index);
                 break;
             case AuctionTarget.Previous:
-                _browsing.Turn(this.Session, this.Session.Auction, contents, -1);
+                _browsing.Turn(inventory, auction, contents, -1);
                 break;
             case AuctionTarget.Next:
-                _browsing.Turn(this.Session, this.Session.Auction, contents, 1);
+                _browsing.Turn(inventory, auction, contents, 1);
                 break;
             case AuctionTarget.Row:
                 this.Choose(contents, index);
                 break;
             case AuctionTarget.Buy:
-                _deals.Buy(this.Session, this.Session.Auction, contents, confirmingBuy);
+                _deals.Buy(economy, auction, contents, confirmingBuy);
                 break;
-            case AuctionTarget.BagSlot when !BagSlots.Read(this.Session, index).IsEmpty:
+            case AuctionTarget.BagSlot when !BagSlots.Read(inventory, index).IsEmpty:
                 this.View.SellSlot = index;
                 this.View.ChosenOwn = 0UL;
                 this.View.Done.Clear();
                 break;
             // The chosen listing may have sold or been taken back: the pane then shows the sale again.
             case AuctionTarget.PaneButton when AuctionPick.Own(contents, this.View) is not null:
-                _deals.Cancel(this.Session.Auction, contents);
+                _deals.Cancel(auction, contents);
                 break;
             case AuctionTarget.PaneButton:
-                _deals.Sell(this.Session, this.Session.Auction, contents);
+                _deals.Sell(inventory, auction, contents);
                 break;
             case AuctionTarget.Claim when index < contents.Claims.Count:
-                _ = this.Session.Auction.TryClaim(contents.Claims[index].Id);
+                _ = auction.TryClaim(contents.Claims[index].Id);
                 break;
             case AuctionTarget.None:
             case AuctionTarget.Close:

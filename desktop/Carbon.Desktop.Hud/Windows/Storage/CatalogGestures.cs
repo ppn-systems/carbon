@@ -16,10 +16,10 @@ internal sealed class CatalogGestures(InventoryTab tab, BagDrag bag, BagRequests
     private CreativeCatalogState Catalog => tab.Creative;
 
     /// <summary>Puts the catalog item under the point into a hotbar slot, the point in canvas units; returns whether one was there.</summary>
-    public bool TryBindToHotbar(IWorldInventoryView inventory, IBagRequests bagFeature, byte hotbarIndex, bool shift, Vector2 mouse, int width,
+    public bool TryBindToHotbar(IBagRequests bagFeature, byte hotbarIndex, bool shift, Vector2 mouse, int width,
         int height)
     {
-        if (!tab.TryHitTestCreativeCatalogItem(inventory, mouse, width, height, out ushort itemId, out int maxStack))
+        if (!tab.TryHitTestCreativeCatalogItem(mouse, width, height, out ushort itemId, out int maxStack))
         {
             return false;
         }
@@ -131,7 +131,7 @@ internal sealed class CatalogGestures(InventoryTab tab, BagDrag bag, BagRequests
     private bool TryPressItem(IWorldInventoryView inventory, IBagRequests bagFeature, in HudWindowInput input)
     {
         if (!(input.LeftPressed || input.RightPressed) ||
-            !tab.TryHitTestCreativeCatalogItem(inventory, input.Mouse, input.ViewportWidth, input.ViewportHeight, out ushort itemId,
+            !tab.TryHitTestCreativeCatalogItem(input.Mouse, input.ViewportWidth, input.ViewportHeight, out ushort itemId,
                 out int maxStack))
         {
             return false;

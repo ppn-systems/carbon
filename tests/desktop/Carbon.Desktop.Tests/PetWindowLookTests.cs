@@ -43,9 +43,7 @@ public sealed class PetWindowLookTests : IDisposable
         _pets.View.Returns(View(1U, PetResult.None, s_pet, s_pet));
         _session.Inner.Items.Returns(new SyncedItemCatalog());
         _session.Inner.Pets.Returns(_pets);
-        _hud = new HudOverlayRenderer(
-            Substitute.For<IGraphicsDevice>(), string.Empty, Substitute.For<IVectorArtLibrary>(), new HudUiState(),
-            time: _clock);
+        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), new HudUiState(), time: _clock);
         this.Window.Open(_session.Pets);
     }
 

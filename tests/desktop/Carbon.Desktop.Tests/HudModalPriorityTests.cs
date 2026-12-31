@@ -13,7 +13,6 @@ using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
 using Carbon.Desktop.Abstractions.World.Economy;
 using Carbon.Desktop.Abstractions.World.Economy.Trading;
-using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Gameplay.Input;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Composition;
@@ -61,9 +60,15 @@ public sealed class HudModalPriorityTests : IDisposable
         nameof(TradeWindow), nameof(FurnaceWindow), nameof(ChestWindow), nameof(GuildVaultWindow), nameof(AuctionWindow), nameof(MailWindow),
     ];
 
-    private readonly HudOverlayRenderer _hud = Renderer();
     private readonly SubstituteWorldSession _session = new();
-    private readonly IWorldReadModel _world = QuietWorld.For<IWorldReadModel>();
+    private readonly HudOverlayRenderer _hud;
+
+    public HudModalPriorityTests()
+    {
+        // The world map reads the terrain under it when it is given a click.
+        _session.Inner.ChunkWorld.Returns(new ChunkWorld2D(new ProceduralWorldGenerator(9001UL), 32));
+        _hud = Renderer(_session);
+    }
 
     private HudWindowRegistry Windows => _hud.State.Windows;
 
@@ -126,10 +131,10 @@ public sealed class HudModalPriorityTests : IDisposable
     {
         Open(_hud, first);
         Open(_hud, second);
-        using HudOverlayRenderer alone = Renderer();
+        using HudOverlayRenderer alone = Renderer(_session);
         Open(alone, Winner(first, second));
         HudWindowInput pointer = Press();
-        IWorldSession session = Session();
+        IWorldSession session = _session;
 
         _hud.Input.DeliverWheel(session, in pointer, 1).Should().Be(alone.Input.DeliverWheel(session, in pointer, 1));
         _hud.Input.DeliverInput(session, in pointer);
@@ -145,7 +150,7 @@ public sealed class HudModalPriorityTests : IDisposable
         Open(_hud, name);
         this.Windows.Open(probe);
         HudWindowInput pointer = Press();
-        IWorldSession session = Session();
+        IWorldSession session = _session;
 
         _hud.Input.DeliverInput(session, in pointer);
         _ = _hud.Input.DeliverWheel(session, in pointer, 1);
@@ -191,7 +196,7 @@ public sealed class HudModalPriorityTests : IDisposable
         Open(_hud, first);
         Open(_hud, second);
         string winner = Winner(first, second);
-        using HudOverlayRenderer alone = Renderer();
+        using HudOverlayRenderer alone = Renderer(_session);
         Open(alone, winner);
 
         foreach (Vector2 point in Grid())
@@ -214,7 +219,6 @@ public sealed class HudModalPriorityTests : IDisposable
         }
 
         Open(_hud, name);
-        _session.Inner.ChunkWorld.Returns(new ChunkWorld2D(new ProceduralWorldGenerator(9001UL), 32));
         HudWindowInput frame = new(Vector2.Zero, Width, Height);
 
         _hud.Input.DeliverInput(_session, in frame).Should().BeTrue();
@@ -238,7 +242,7 @@ public sealed class HudModalPriorityTests : IDisposable
     {
         foreach (string name in new[] { Settings, nameof(PlayerWindow) })
         {
-            using HudOverlayRenderer hud = Renderer();
+            using HudOverlayRenderer hud = Renderer(_session);
             Open(hud, name);
             bool anyClose = false;
             bool anyInside = false;
@@ -271,7 +275,7 @@ public sealed class HudModalPriorityTests : IDisposable
         _hud.FurnaceWindow.DragSlot = 4;
         Open(_hud, Settings);
 
-        _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Crafting).Should().BeTrue();
+        _hud.PlayerWindow.OpenOrToggle(PlayerModalTab.Crafting).Should().BeTrue();
 
         s_windows.Where(name => Window(_hud, name).IsOpen).Should().Equal(nameof(PlayerWindow));
         _hud.FurnaceWindow.DragSlot.Should().Be(-1);
@@ -280,10 +284,10 @@ public sealed class HudModalPriorityTests : IDisposable
     [Fact]
     public void OpenOrToggle_ToggleOff_LeavesSettingsAboveOpen()
     {
-        _ = _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Inventory);
+        _ = _hud.PlayerWindow.OpenOrToggle(PlayerModalTab.Inventory);
         Open(_hud, Settings);
 
-        _hud.PlayerWindow.OpenOrToggle(_world, PlayerModalTab.Inventory).Should().BeTrue();
+        _hud.PlayerWindow.OpenOrToggle(PlayerModalTab.Inventory).Should().BeTrue();
 
         this.Windows.Current.Should().BeSameAs(_hud.SettingsWindow);
         _hud.PlayerWindow.IsOpen.Should().BeFalse();
@@ -335,14 +339,6 @@ public sealed class HudModalPriorityTests : IDisposable
 
     private static string Winner(string first, string second) => first == Settings || IsRefused(first, second) ? first : second;
 
-    // The world map reads the terrain under it when it is given a click.
-    private static IWorldSession Session()
-    {
-        IWorldSession session = QuietWorld.For<IWorldSession>();
-        session.ChunkWorld.Returns(new ChunkWorld2D(new ProceduralWorldGenerator(9001UL), 32));
-        return session;
-    }
-
     private static HudWindowInput Press() => new(new Vector2(1f, 1f), Width, Height, LeftPressed: true);
 
     private void Escape()
@@ -352,8 +348,8 @@ public sealed class HudModalPriorityTests : IDisposable
         router.RouteEscape(in frame);
     }
 
-    private static HudOverlayRenderer Renderer() =>
-        new(Substitute.For<IGraphicsDevice>(), string.Empty, Substitute.For<IVectorArtLibrary>(), new HudUiState());
+    private static HudOverlayRenderer Renderer(IWorldSession session) =>
+        new(session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), new HudUiState());
 
     private static HudWindow Window(HudOverlayRenderer hud, string name) =>
         hud.State.Windows.All.Single(window => window.GetType().Name == name);

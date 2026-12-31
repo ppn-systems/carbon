@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common.Toasts;
 using Carbon.Desktop.Hud.Elements;
@@ -22,7 +23,7 @@ internal sealed class HudMap : IDisposable
     private readonly WorldExplorationTracker _exploration;
     private readonly ToastFeedWidget _toasts;
 
-    internal HudMap(HudSurface surface, string mapsDirectory, ToastFeedWidget toasts)
+    internal HudMap(HudSurface surface, string mapsDirectory, ToastFeedWidget toasts, IWorldSession session)
     {
         _surface = surface;
         _toasts = toasts;
@@ -30,7 +31,7 @@ internal sealed class HudMap : IDisposable
         this.Villages = new KnownVillages(_exploration.Map);
         this.Minimap = new MinimapRadarWidget(surface.Resources.Device) { Explored = _exploration.Map.Chunks };
         this.WorldMap = new WorldMapModalWidget(surface.Resources.Device);
-        this.Window = new WorldMapWindow(surface, this.WorldMap, _exploration);
+        this.Window = new WorldMapWindow(surface, this.WorldMap, _exploration, session, session, session.Parties);
     }
 
     /// <summary>Gets the villages the player has found.</summary>

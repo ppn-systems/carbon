@@ -6,6 +6,7 @@ using Carbon.Contracts.Social.GuildVault;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.Social;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Common.Toasts;
@@ -27,9 +28,17 @@ public sealed class GuildVaultWindow : HudServerWindow<GuildVaultContents>
     private readonly ToastFeedWidget _toasts;
     private readonly GuildVaultGestures _gestures;
 
-    internal GuildVaultWindow(HudSurface surface, ToastFeedWidget toasts, TimeProvider time)
+    private readonly ISocialSession _social;
+    private readonly IWorldInventoryView _inventory;
+    private readonly IWorldTerrainView _terrain;
+
+    internal GuildVaultWindow(HudSurface surface, ToastFeedWidget toasts, TimeProvider time,
+        ISocialSession social, IWorldInventoryView inventory, IWorldTerrainView terrain)
     {
         _surface = surface;
+        _social = social;
+        _inventory = inventory;
+        _terrain = terrain;
         _toasts = toasts;
         _gestures = new GuildVaultGestures(this, time);
     }
@@ -45,19 +54,19 @@ public sealed class GuildVaultWindow : HudServerWindow<GuildVaultContents>
 
     internal override void Follow(IWorldSession session, float dt)
     {
-        GuildVaultResult refusal = session.Social.Vault.TryTakeRefusal();
+        GuildVaultResult refusal = _social.Vault.TryTakeRefusal();
         if (refusal != GuildVaultResult.Ok)
         {
             _toasts.Push(GuildVaultText.Refusal(refusal), NoticeTone.Warning);
         }
     }
 
-    internal override GuildVaultContents? Active(IWorldSession session) => session.Social.Vault.Active;
+    internal override GuildVaultContents? Active(IWorldSession session) => _social.Vault.Active;
 
-    internal override void Dismiss(IWorldSession session) => session.Social.Vault.Close();
+    internal override void Dismiss(IWorldSession session) => _social.Vault.Close();
 
     internal override bool IsInReach(IWorldSession session, GuildVaultContents view) =>
-        GuildVaultChest.TryGet(session.WorldId, out int tileX, out int tileY) && StationWindowReach.CanStillReach(session, tileX, tileY);
+        GuildVaultChest.TryGet(_terrain.WorldId, out int tileX, out int tileY) && StationWindowReach.CanStillReach(_terrain, tileX, tileY);
 
     internal override void Followed(IWorldSession session, GuildVaultContents? active)
     {
@@ -72,7 +81,7 @@ public sealed class GuildVaultWindow : HudServerWindow<GuildVaultContents>
     {
         if (this.Content is GuildVaultContents vault)
         {
-            _gestures.Handle(session, session.Social, vault, in input);
+            _gestures.Handle(_inventory, _social, vault, in input);
         }
     }
 

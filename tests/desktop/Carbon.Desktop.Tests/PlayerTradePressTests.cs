@@ -39,8 +39,7 @@ public sealed class PlayerTradePressTests : IDisposable
 
     public PlayerTradePressTests()
     {
-        _stage = new WindowRecordStage(_clock);
-        _stage.World.Inner.PlayerTrade.Returns(_trade);
+        _stage = new WindowRecordStage(_clock, arrange: world => world.Inner.PlayerTrade.Returns(_trade));
         _stage.World.Inner.RemoteEntities.Returns([]);
         _interaction = new PlayerTradeDriver(_stage.World, _stage.Hud, _clock);
     }

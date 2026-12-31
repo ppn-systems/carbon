@@ -5,6 +5,7 @@ using System.Numerics;
 using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Abstractions.Configuration.Settings;
 using Carbon.Desktop.Abstractions.Localization;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Toasts;
@@ -35,24 +36,26 @@ public sealed class HudOverlayRenderer : IDisposable
     /// Initializes a new instance of the <see cref="HudOverlayRenderer"/> class. GPU resources (geometry batch, fonts, UI
     /// skin) are created on first use, from the thread that renders, so construction needs no GL context.
     /// </summary>
+    /// <param name="session">The session whose ports the windows and elements are built with.</param>
     /// <param name="device">OpenGL graphics device the HUD renders with.</param>
-    /// <param name="mapsDirectory">The folder of the player's maps; <see cref="string.Empty"/> stores nothing.</param>
+    /// <param name="stores">Where the player's maps, settings and heroes are kept.</param>
     /// <param name="artRepository">Optional injected declarative vector-art repository (DIP).</param>
     /// <param name="state">Window state the scene owns and drives; a new one when <see langword="null"/>.</param>
     /// <param name="uiScale">The UI scale shared with the menus; a private one (from <see cref="Settings"/>) when <see langword="null"/>.</param>
-    /// <param name="files">The player's settings and heroes; kept in memory only when <see langword="null"/>.</param>
     /// <param name="time">The clock the windows pace requests and questions by; the system clock when <see langword="null"/>.</param>
     public HudOverlayRenderer(
+        IWorldSession session,
         IGraphicsDevice device,
-        string mapsDirectory,
+        HudStores stores,
         IVectorArtLibrary? artRepository = null,
         HudUiState? state = null,
         UiScaleState? uiScale = null,
-        PlayerFiles? files = null,
         TimeProvider? time = null)
     {
+        ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(device);
-        files ??= PlayerFiles.InMemory();
+        ArgumentNullException.ThrowIfNull(stores);
+        PlayerFiles files = stores.Files ?? PlayerFiles.InMemory();
         this.Settings = files.Settings.Settings;
         GameText.UseKeys(this.Settings.Keys.Bindings);
         bool ownsUi = uiScale is null;
@@ -63,9 +66,9 @@ public sealed class HudOverlayRenderer : IDisposable
         _surface = new HudSurface(this.State, files, _resources) { Art = artRepository ?? VectorArtLibrary.LoadOrDefault() };
 
         ToastFeedWidget toasts = new();
-        this.Map = new HudMap(_surface, mapsDirectory, toasts);
+        this.Map = new HudMap(_surface, stores.MapsDirectory, toasts, session);
         this.Elements = new HudElements(_surface, this.Map, toasts);
-        _windows = new HudWindows(_surface, this.Elements, this.Map, toasts, time ?? TimeProvider.System);
+        _windows = new HudWindows(_surface, this.Elements, this.Map, toasts, time ?? TimeProvider.System, session);
         this.Input = new HudInput(_surface, this.State.Windows, this.WorldMapWindow, this.CodexWindow, this.PetsWindow, this.Elements.StatusStrip);
         this.Typing = new HudTyping(_surface, this.State.Windows, this.Input);
         this.Flight = new TownFlight();

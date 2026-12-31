@@ -27,8 +27,8 @@ public sealed class PlayerTradeFrameAllocationTests : IDisposable
 
     public PlayerTradeFrameAllocationTests()
     {
-        _stage = new WindowRecordStage(_clock);
         _world.Trade = _trade;
+        _stage = new WindowRecordStage(_clock, _world);
         _interaction = new PlayerTradeDriver(_world, _stage.Hud, _clock);
         _targetFrame = new PlayerTargetFrame(_world, _stage.Hud);
     }

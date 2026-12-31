@@ -33,9 +33,8 @@ public sealed class TraderRestockTests : IDisposable
 
     public TraderRestockTests()
     {
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state, time: _time);
         _session.Inner.Trading.Returns(_trading);
+        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _state, time: _time);
         _session.Inner.ChunkWorld.Returns(FlatGround.Plain(reach: 16));
         _session.Inner.RemoteEntities.Returns(new List<RemoteEntityView> { new(Trader, EntityKind.Npc, "trader", Vector2.Zero, Vector2.Zero, 20f, 100f, 100f) });
         _trading.TryOpen(Trader).Returns(true);

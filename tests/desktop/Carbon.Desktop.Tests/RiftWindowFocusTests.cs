@@ -29,7 +29,7 @@ public sealed class RiftWindowFocusTests : IDisposable
     private readonly RectangleF _panel = RiftWindowLayout.Panel(1280, 720);
 
     public RiftWindowFocusTests() =>
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty, Substitute.For<IVectorArtLibrary>(), _state);
+        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _state);
 
     public void Dispose()
     {

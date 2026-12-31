@@ -98,8 +98,7 @@ public sealed class QuestChapterUiTests
         world.Quests.Catalog.Returns(QuestCatalog.Embedded);
         world.Quests.View.Returns(new QuestView(true, QuestCatalog.Embedded.IndexOf("together_rift_one"), true, 0, true));
         ManualClock clock = new();
-        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), new HudUiState());
+        using HudOverlayRenderer hud = new(world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), new HudUiState());
         QuestWindow window = hud.QuestWindow;
         window.Time = clock;
         RectangleF panel = QuestWindowLayout.Panel(1280, 720);

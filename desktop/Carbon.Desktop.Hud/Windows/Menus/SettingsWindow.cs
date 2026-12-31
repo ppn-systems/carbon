@@ -3,6 +3,8 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Activities.Runs;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Elements;
@@ -24,8 +26,16 @@ public sealed class SettingsWindow : HudWindow
     private readonly SettingsModalWidget _widget;
     private readonly ModPackIconCache _modIcons;
 
-    internal SettingsWindow(HudSurface surface, ModPackIconCache modIcons)
+    private readonly IRiftSession _rift;
+    private readonly ITowerSession _tower;
+    private readonly IWorldCombatView _combat;
+
+    internal SettingsWindow(HudSurface surface, ModPackIconCache modIcons,
+        IRiftSession rift, ITowerSession tower, IWorldCombatView combat)
     {
+        _rift = rift;
+        _tower = tower;
+        _combat = combat;
         _surface = surface;
         _widget = new SettingsModalWidget(surface.Store);
         _widget.Account.Form = this.AccountForm;
@@ -72,8 +82,8 @@ public sealed class SettingsWindow : HudWindow
     {
         IGraphicsDevice device = _surface.Resources.Device;
         f.DrawScrim(160);
-        _widget.Menu.CanLeaveRun = f.World.Rift.View.IsRunning || f.World.Tower.View.IsRunning;
-        SettingsModalContext context = this.Context(f.World.IsLocalPlayerCreative);
+        _widget.Menu.CanLeaveRun = _rift.View.IsRunning || _tower.View.IsRunning;
+        SettingsModalContext context = this.Context(_combat.IsLocalPlayerCreative);
         f.SpriteBatch.Begin(DepthSortMode.Immediate, transformMatrix: f.ScreenProj);
         _widget.DrawSkin(f.SpriteBatch, f.Skin, f.ViewportWidth, f.ViewportHeight, f.Mouse, context, _modIcons, device);
         f.SpriteBatch.End();
@@ -215,7 +225,7 @@ public sealed class SettingsWindow : HudWindow
             return;
         }
 
-        _widget.Menu.CanLeaveRun = world.Rift.View.IsRunning || world.Tower.View.IsRunning;
-        _widget.CollectStops(targets, width, height, this.Context(world.IsLocalPlayerCreative));
+        _widget.Menu.CanLeaveRun = _rift.View.IsRunning || _tower.View.IsRunning;
+        _widget.CollectStops(targets, width, height, this.Context(_combat.IsLocalPlayerCreative));
     }
 }

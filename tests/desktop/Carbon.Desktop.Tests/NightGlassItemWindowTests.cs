@@ -39,8 +39,7 @@ public sealed class NightGlassItemWindowTests : IAsyncDisposable
     private readonly HudOverlayRenderer _hud;
 
     public NightGlassItemWindowTests() =>
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state);
+        _hud = new HudOverlayRenderer(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _state);
 
     public ValueTask DisposeAsync()
     {

@@ -1,7 +1,7 @@
 # ADR-220: Every project stands in the guard of its areas
 
 - **Date**: 2026-12-31
-- **Status**: Proposed
+- **Status**: Accepted (the owner accepted it on 2026-12-31)
 - **Builds on**: [ADR-215](ADR-215-shared-types-below-the-features.md), [ADR-216](ADR-216-the-same-levels-in-the-client.md), [ADR-217](ADR-217-the-same-rule-in-the-engine.md)
 - **Scope**: `server/`, `desktop/`, `graphics/`, `engine/`, `tests/architecture`
 

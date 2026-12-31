@@ -40,11 +40,10 @@ public sealed class WorldMapWindowTests : IDisposable
 
     public WorldMapWindowTests()
     {
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state, _ui, PlayerFiles.InMemory());
+        _hud = new HudOverlayRenderer(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
         _widget = new WorldMapModalWidget(Substitute.For<IGraphicsDevice>()) { Time = _clock };
         _world.ReplicatedWorld.ChunkWorld = new ChunkWorld2D(new ProceduralWorldGenerator(9001UL), 32);
-        _hud.Input.OpenWorldMapModal(_world);
+        _hud.Input.OpenWorldMapModal();
     }
 
     private ExploredMap Explored => _hud.Map.Exploration.Map;
@@ -98,7 +97,7 @@ public sealed class WorldMapWindowTests : IDisposable
     public void TheMap_OpensWithoutItsLegendAndWithoutASidePanelForNothing()
     {
         this.Map.ShowLegend = true;
-        _hud.Input.OpenWorldMapModal(_world);
+        _hud.Input.OpenWorldMapModal();
 
         this.Map.ShowLegend.Should().BeFalse();
         this.Panel().Bounds.Height.Should().Be(0f, "there is no pin, no death and nothing chosen");

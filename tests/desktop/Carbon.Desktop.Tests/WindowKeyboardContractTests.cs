@@ -87,6 +87,8 @@ public sealed class WindowKeyboardContractTests : IDisposable
     };
 
     private readonly SubstituteWorldSession _fake = new();
+    private readonly IAuctionSession _auction = Substitute.For<IAuctionSession>();
+    private readonly OfferRecorder _playerTrade = new();
     private readonly HudUiState _state = new();
     private readonly WindowKeyboard _keyboard = new();
     private readonly UiScaleState _uiScale = new(() => null);
@@ -99,8 +101,10 @@ public sealed class WindowKeyboardContractTests : IDisposable
         _fake.Inner.Items.Returns(new SyncedItemCatalog());
         _fake.Inner.Monsters.Returns(new SyncedMonsterCatalog());
         _fake.Inner.IsNearForgeStation(Arg.Any<float>()).Returns(true);
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
+        _fake.Social = Substitute.For<ISocialSession>();
+        _fake.Inner.Auction.Returns(_auction);
+        _fake.Inner.PlayerTrade.Returns(_playerTrade);
+        _hud = new HudOverlayRenderer(_fake, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
         _router = new GameplayHotkeyRouter(_fake, _hud, _state);
     }
 
@@ -243,8 +247,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
     [InlineData(true, 5)]
     public void RightClick_InTheGuildVault_DepositsOneOrHalfOfTheBagStack(bool shift, int quantity)
     {
-        ISocialSession social = Substitute.For<ISocialSession>();
-        _fake.Social = social;
+        ISocialSession social = _fake.Social;
         _fake.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 9);
         _hud.GuildVaultWindow.Show(new GuildVaultContents(1, 54, 0L, 0L, 100L, 1, new ItemSlot[54], []));
         RectangleF cell = GuildVaultLayout.For(Width, Height).Bag.SlotRect(0);
@@ -259,8 +262,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
     [Fact]
     public void ALockedVaultRoom_TakesNoItem()
     {
-        ISocialSession social = Substitute.For<ISocialSession>();
-        _fake.Social = social;
+        ISocialSession social = _fake.Social;
         _fake.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
         _hud.GuildVaultWindow.Show(new GuildVaultContents(1, 18, 0L, 0L, 100L, 1, new ItemSlot[54], []));
         GuildVaultLayout layout = GuildVaultLayout.For(Width, Height);
@@ -342,8 +344,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
     [Fact]
     public void Enter_InPlayerTrade_OffersTheFocusedStackOnceAndConfirmsNothing()
     {
-        OfferRecorder trade = new();
-        _fake.Inner.PlayerTrade.Returns(trade);
+        OfferRecorder trade = _playerTrade;
         PlayerTradeDriver interaction = new(_fake, _hud, _clock);
         _fake.Inventory[0] = new ItemSlot(StarterGameCatalog.IronSword, 1);
         _hud.PlayerTradeWindow.Show(new PlayerTradeView(1u, PlayerTradePhase.Open, 2UL, "Partner", 0u, DateTimeOffset.UnixEpoch, false, false, false, false, 0L, 0L, [], []));
@@ -413,8 +414,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
     [Fact]
     public void Enter_InTheAuction_BuysOnlyAfterTheConfirmStep()
     {
-        IAuctionSession auction = Substitute.For<IAuctionSession>();
-        _fake.Inner.Auction.Returns(auction);
+        IAuctionSession auction = _auction;
         _fake.Inner.LocalPlayerGold.Returns(50L);
         _hud.AuctionWindow.Show(new AuctionContents(
             new AuctionTerms(5, 2, 1L, 1L, 100_000_000L, 10), 0, 1,

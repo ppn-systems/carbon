@@ -4,7 +4,7 @@ using System;
 using Carbon.Contracts.Items.Mail;
 using Carbon.Desktop.Abstractions.Hud;
 using Carbon.Desktop.Abstractions.Mail;
-using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Inventory.Bags;
 using Carbon.Desktop.Hud.Social.Mail;
@@ -15,29 +15,21 @@ namespace Carbon.Desktop.Hud.Windows.Menus;
 /// <summary>The mouse and the typing in the mail window (ADR-110): clicks and typed words become requests.</summary>
 /// <param name="window">The mail window.</param>
 /// <param name="time">The clock the "Send?" question is asked by.</param>
-internal sealed class MailClicks(MailWindow window, TimeProvider time)
+/// <param name="mail">The mail the requests go to.</param>
+/// <param name="inventory">The bag a letter takes from.</param>
+internal sealed class MailClicks(MailWindow window, TimeProvider time, IMailSession mail, IWorldInventoryView inventory)
 {
     private readonly AskFirst<(string To, string Text, long Gold, int Attachments)> _ask = new();
-    private IWorldSession? _session;
 
     private MailViewState View => window.View;
 
-    private IWorldSession Session => _session ?? throw new InvalidOperationException("The mail window has not followed a session.");
 
-    /// <summary>
-    /// Takes the session the requests go to, and listens to the typed boxes once: any edit of the letter takes back the armed
-    /// "Send?" question.
-    /// </summary>
-    public void Follow(IWorldSession session)
+    /// <summary>Listens to the typed boxes, once.</summary>
+    public void Listen()
     {
-        if (_session is null)
-        {
-            this.View.Recipient.Typed += this.Edited;
-            this.View.Message.Typed += this.Edited;
-            this.View.Gold.Typed += this.Edited;
-        }
-
-        _session = session;
+        this.View.Recipient.Typed += this.Edited;
+        this.View.Message.Typed += this.Edited;
+        this.View.Gold.Typed += this.Edited;
     }
 
     /// <summary>Handles the pointer and the wheel over the open window, once a frame.</summary>
@@ -87,21 +79,21 @@ internal sealed class MailClicks(MailWindow window, TimeProvider time)
                 break;
             case MailTarget.Letter when index < contents.Letters.Count:
                 this.View.Selected = contents.Letters[index].Id;
-                if (!contents.Letters[index].Read && this.Session.Mail.TryRead(this.View.Selected))
+                if (!contents.Letters[index].Read && mail.TryRead(this.View.Selected))
                 {
                     this.View.Moments.Open(this.View.Selected);
                 }
 
                 break;
             case MailTarget.Claim when opened is { HasContents: true }:
-                if (this.Session.Mail.TryClaim(opened.Id))
+                if (mail.TryClaim(opened.Id))
                 {
                     this.View.Moments.Claim(opened);
                 }
 
                 break;
             case MailTarget.Delete when opened is { HasContents: false } && !this.View.Moments.IsTaking(opened.Id):
-                _ = this.Session.Mail.TryDelete(opened.Id);
+                _ = mail.TryDelete(opened.Id);
                 break;
             case MailTarget.Reply when opened is { Sender.Length: > 0 }:
                 this.View.Tab = MailTab.Write;
@@ -121,8 +113,8 @@ internal sealed class MailClicks(MailWindow window, TimeProvider time)
             case MailTarget.Next:
                 this.Turn(contents, 1);
                 break;
-            case MailTarget.BagSlot when !BagSlots.Read(this.Session, index).IsEmpty:
-                this.View.Toggle(index, BagSlots.Read(this.Session, index));
+            case MailTarget.BagSlot when !BagSlots.Read(inventory, index).IsEmpty:
+                this.View.Toggle(index, BagSlots.Read(inventory, index));
                 break;
             case MailTarget.Attached:
                 this.View.Detach(index);
@@ -167,7 +159,7 @@ internal sealed class MailClicks(MailWindow window, TimeProvider time)
             return;
         }
 
-        _ = this.Session.Mail.TrySend(LetterDraft.Of(this.View, this.Session));
+        _ = mail.TrySend(LetterDraft.Of(this.View, inventory));
     }
 
     private (string To, string Text, long Gold, int Attachments) Asked()
@@ -175,7 +167,7 @@ internal sealed class MailClicks(MailWindow window, TimeProvider time)
         HashCode attachments = default;
         foreach (int slot in this.View.Attached)
         {
-            ItemSlot item = slot < 0 ? ItemSlot.Empty : BagSlots.Read(this.Session, slot);
+            ItemSlot item = slot < 0 ? ItemSlot.Empty : BagSlots.Read(inventory, slot);
             attachments.Add((slot, item.ItemId, item.Quantity));
         }
 
@@ -194,7 +186,7 @@ internal sealed class MailClicks(MailWindow window, TimeProvider time)
         int page = Math.Clamp(contents.Page + step, 0, last);
         if (page != contents.Page)
         {
-            _ = this.Session.Mail.TryPage(page);
+            _ = mail.TryPage(page);
         }
     }
 }

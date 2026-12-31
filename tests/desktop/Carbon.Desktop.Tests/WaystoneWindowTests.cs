@@ -34,8 +34,7 @@ public sealed class WaystoneWindowTests : IDisposable
     private readonly HudOverlayRenderer _hud;
 
     public WaystoneWindowTests() =>
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state, _ui, PlayerFiles.InMemory());
+        _hud = new HudOverlayRenderer(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
 
     public void Dispose()
     {

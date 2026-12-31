@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Economy;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Common.Toasts;
@@ -25,8 +26,16 @@ public sealed class FurnaceWindow : HudServerWindow<FurnaceView>
 
     private readonly FurnaceGestures _gestures;
 
-    internal FurnaceWindow(HudSurface surface, ToastFeedWidget toasts)
+    private readonly IFurnaceSession _smelting;
+    private readonly IWorldInventoryView _inventory;
+    private readonly IWorldTerrainView _terrain;
+
+    internal FurnaceWindow(HudSurface surface, ToastFeedWidget toasts,
+        IFurnaceSession smelting, IWorldInventoryView inventory, IWorldTerrainView terrain)
     {
+        _smelting = smelting;
+        _inventory = inventory;
+        _terrain = terrain;
         _surface = surface;
         _gestures = new FurnaceGestures(this, toasts);
     }
@@ -38,16 +47,16 @@ public sealed class FurnaceWindow : HudServerWindow<FurnaceView>
 
     internal override void OnClosed() => this.DragSlot = -1;
 
-    internal override FurnaceView? Active(IWorldSession session) => session.Smelting.Active;
+    internal override FurnaceView? Active(IWorldSession session) => _smelting.Active;
 
-    internal override void Dismiss(IWorldSession session) => session.Smelting.Close();
+    internal override void Dismiss(IWorldSession session) => _smelting.Close();
 
     internal override bool IsInReach(IWorldSession session, FurnaceView view) =>
-        StationWindowReach.CanStillReach(session, view.TileX, view.TileY);
+        StationWindowReach.CanStillReach(_terrain, view.TileX, view.TileY);
 
     internal override void Followed(IWorldSession session, FurnaceView? active)
     {
-        _now = session.Smelting.Now;
+        _now = _smelting.Now;
         if (active is null)
         {
             _gestures.Reset();
@@ -58,7 +67,7 @@ public sealed class FurnaceWindow : HudServerWindow<FurnaceView>
     {
         if (this.Content is FurnaceView furnace)
         {
-            _gestures.Handle(session, session.Smelting, furnace, in input);
+            _gestures.Handle(_inventory, _smelting, furnace, in input);
         }
     }
 

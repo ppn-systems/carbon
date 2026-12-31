@@ -137,8 +137,7 @@ public sealed class QuestBookTests : System.IDisposable
     {
         IWorldSession world = BesideTalkers();
         HudUiState state = new();
-        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), state);
+        using HudOverlayRenderer hud = new(world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), state);
         hud.QuestWindow.Open(npc);
         HudWindowInput pointer = Pointer(QuestWindowLayout.Primary(QuestWindowLayout.Panel(Width, Height)).Center);
 
@@ -214,9 +213,9 @@ public sealed class QuestBookTests : System.IDisposable
 
     private static (QuestWindow Window, HudOverlayRenderer Hud, IWorldSession World) Open(int completed, bool accepted = false, long progress = 0L)
     {
-        HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), new HudUiState());
-        return (hud.QuestWindow, hud, World(completed, accepted, progress));
+        IWorldSession world = World(completed, accepted, progress);
+        HudOverlayRenderer hud = new(world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), new HudUiState());
+        return (hud.QuestWindow, hud, world);
     }
 
     private static HudWindowInput Pointer(System.Numerics.Vector2 mouse) => new(mouse, Width, Height);

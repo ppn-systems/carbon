@@ -34,10 +34,10 @@ public sealed class SocialGuildRecordTests : IDisposable
 
     private static readonly string[] s_others = ["Bao", "Cid", "Linh", "Mai", "Tuan", "Dax", "Eve", "Long"];
 
-    private readonly WindowRecordStage _stage = new();
     private readonly ISocialSession _social = Substitute.For<ISocialSession>();
+    private readonly WindowRecordStage _stage;
 
-    public SocialGuildRecordTests() => _stage.World.Social = _social;
+    public SocialGuildRecordTests() => _stage = new WindowRecordStage(arrange: world => world.Social = _social);
 
     public void Dispose() => _stage.Dispose();
 

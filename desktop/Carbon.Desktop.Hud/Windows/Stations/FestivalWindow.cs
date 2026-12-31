@@ -4,6 +4,8 @@ using System;
 using System.Numerics;
 using Carbon.Contracts.Common.Seasons;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Activities;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Activities.Festivals;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
@@ -27,7 +29,16 @@ public sealed class FestivalWindow : HudWindow
     // How many goods the running festival sells, which the window is as tall as.
     private int _rows;
 
-    internal FestivalWindow(HudSurface surface) => _surface = surface;
+    private readonly ISeasonSession _season;
+    private readonly IWorldTerrainView _terrain;
+
+    internal FestivalWindow(HudSurface surface,
+        ISeasonSession season, IWorldTerrainView terrain)
+    {
+        _surface = surface;
+        _season = season;
+        _terrain = terrain;
+    }
 
     internal override bool TakesPointerOnly => true;
 
@@ -49,11 +60,11 @@ public sealed class FestivalWindow : HudWindow
     internal override void Render(in HudWindowFrame f)
     {
         f.DrawScrim(UiPalette.Scrim.A);
-        _rows = Offers(f.World.Season.Festivals, f.World.Season.View.Season);
+        _rows = Offers(_season.Festivals, _season.View.Season);
         _widget.Render(in f, _surface.State.PointerDown, this.Visit);
     }
 
-    internal override bool StaysOpen(IWorldSession session) => StationNpcReach.IsWithin(session, this.KeeperNetworkId);
+    internal override bool StaysOpen(IWorldSession session) => StationNpcReach.IsWithin(_terrain, this.KeeperNetworkId);
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height)
     {
@@ -65,7 +76,7 @@ public sealed class FestivalWindow : HudWindow
 
     internal override bool HandlePointer(IWorldSession session, in HudWindowInput p)
     {
-        _rows = Offers(session.Season.Festivals, session.Season.View.Season);
+        _rows = Offers(_season.Festivals, _season.View.Season);
         RectangleF panel = FestivalWindowLayout.Panel(p.ViewportWidth, p.ViewportHeight, _rows);
         if (!panel.Contains(p.Mouse) || FestivalWindowLayout.Close(in panel).Contains(p.Mouse))
         {
@@ -73,10 +84,10 @@ public sealed class FestivalWindow : HudWindow
             return true;
         }
 
-        uint item = FestivalShopWidget.HitTest(session.Season.Festivals.Get(session.Season.View.Season), in panel, p.Mouse);
+        uint item = FestivalShopWidget.HitTest(_season.Festivals.Get(_season.View.Season), in panel, p.Mouse);
         if (item != 0U)
         {
-            _ = session.Season.TryExchange(this.KeeperNetworkId, (ushort)item, p.Shift ? BulkBuy : (ushort)1);
+            _ = _season.TryExchange(this.KeeperNetworkId, (ushort)item, p.Shift ? BulkBuy : (ushort)1);
         }
 
         return true;
@@ -84,7 +95,7 @@ public sealed class FestivalWindow : HudWindow
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height)
     {
-        _rows = Offers(world.Season.Festivals, world.Season.View.Season);
+        _rows = Offers(_season.Festivals, _season.View.Season);
         RectangleF panel = FestivalWindowLayout.Panel(width, height, _rows);
         for (int i = 0; i < _rows; i++)
         {

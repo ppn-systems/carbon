@@ -3,6 +3,8 @@
 using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
+using Carbon.Desktop.Abstractions.World.Economy.Trading;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Character.Attributes;
 using Carbon.Desktop.Hud.Character.Skills;
 using Carbon.Desktop.Hud.Common;
@@ -26,7 +28,20 @@ public sealed class SkillMasterWindow : HudWindow
     private double Now => this.Time.GetElapsedTime(0).TotalSeconds;
     private float _lastAlpha;
 
-    internal SkillMasterWindow(HudSurface surface) => _surface = surface;
+    private readonly IWorldCombatView _combat;
+    private readonly IWorldEconomyView _economy;
+    private readonly ITraderSession _trading;
+    private readonly IWorldTerrainView _terrain;
+
+    internal SkillMasterWindow(HudSurface surface,
+        IWorldCombatView combat, IWorldEconomyView economy, ITraderSession trading, IWorldTerrainView terrain)
+    {
+        _surface = surface;
+        _combat = combat;
+        _economy = economy;
+        _trading = trading;
+        _terrain = terrain;
+    }
 
     /// <summary>Gets the network id of the Skill Master the window was opened at (ADR-080).</summary>
     public ulong NpcNetworkId { get; private set; }
@@ -72,7 +87,7 @@ public sealed class SkillMasterWindow : HudWindow
 
     internal override int FocusPage => _confirm.IsOpen ? 1 : 0;
 
-    internal override bool StaysOpen(IWorldSession session) => StationNpcReach.IsWithin(session, this.NpcNetworkId);
+    internal override bool StaysOpen(IWorldSession session) => StationNpcReach.IsWithin(_terrain, this.NpcNetworkId);
 
     internal override bool HitCloseButton(Vector2 mouse, int width, int height) => SkillMasterModalWidget.TryHitTestCloseButton(mouse, width, height);
 
@@ -82,11 +97,11 @@ public sealed class SkillMasterWindow : HudWindow
     {
         if (_confirm.IsOpen)
         {
-            if (_confirm.Click(session, session, p.Mouse, p.ViewportWidth, p.ViewportHeight, this.Now))
+            if (_confirm.Click(_combat, _economy, p.Mouse, p.ViewportWidth, p.ViewportHeight, this.Now))
             {
                 _ = _confirm.Operation == SkillTrainingOp.SkipWithDiamonds
-                    ? session.Growth.TrySkipSkillTraining(this.NpcNetworkId)
-                    : session.Growth.TryCancelSkillTraining(this.NpcNetworkId);
+                    ? _combat.Growth.TrySkipSkillTraining(this.NpcNetworkId)
+                    : _combat.Growth.TryCancelSkillTraining(this.NpcNetworkId);
             }
 
             return true;
@@ -99,12 +114,12 @@ public sealed class SkillMasterWindow : HudWindow
             return true;
         }
 
-        SkillMasterModalWidget.ActionKind action = _widget.TryHandleClick(session, session, p.Mouse, p.ViewportWidth, p.ViewportHeight,
+        SkillMasterModalWidget.ActionKind action = _widget.TryHandleClick(_combat, _economy, p.Mouse, p.ViewportWidth, p.ViewportHeight,
             out ushort skillId);
         switch (action)
         {
             case SkillMasterModalWidget.ActionKind.StartTraining:
-                _ = session.Growth.TryStartSkillTraining(this.NpcNetworkId, skillId);
+                _ = _combat.Growth.TryStartSkillTraining(this.NpcNetworkId, skillId);
                 return true;
             case SkillMasterModalWidget.ActionKind.SkipWithDiamonds:
                 _confirm.Open(SkillTrainingOp.SkipWithDiamonds, skillId, this.Now);
@@ -115,7 +130,7 @@ public sealed class SkillMasterWindow : HudWindow
             case SkillMasterModalWidget.ActionKind.OpenTomeShop:
                 ulong npcId = this.NpcNetworkId;
                 this.Registry.Close(this);
-                _ = session.Trading.TryOpen(npcId);
+                _ = _trading.TryOpen(npcId);
                 return true;
             case SkillMasterModalWidget.ActionKind.None:
             default:
@@ -131,6 +146,6 @@ public sealed class SkillMasterWindow : HudWindow
             return;
         }
 
-        _widget.CollectFocus(targets, world, world, width, height);
+        _widget.CollectFocus(targets, _combat, _economy, width, height);
     }
 }

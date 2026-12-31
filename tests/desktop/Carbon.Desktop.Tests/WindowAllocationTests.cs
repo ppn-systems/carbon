@@ -210,8 +210,7 @@ public sealed class WindowAllocationTests : IDisposable
     public void Waystone_AHoveredRow_AllocatesNothing()
     {
         HudUiState state = new();
-        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), state);
+        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), state);
         hud.WaystoneWindow.Show("overworld", 12, 12);
         using (ListWaystonesReply list = WaystoneSample.List(WaystoneWindowLayout.Rows + 1))
         {
@@ -742,8 +741,7 @@ public sealed class WindowAllocationTests : IDisposable
     {
         this.PutInBag(9, StarterGameCatalog.IronSword, upgradeLevel: 3);
         HudUiState state = new();
-        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), state);
+        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), state);
         InventoryModalWidget widget = hud.InventoryTab.Widget;
         PlayerModalLayout layout = InventoryModalLayout.Compute(Width, Height, showCreativeCatalog: false);
         RectangleF slot = InventoryModalLayout.GetSlotRect(in layout, 9);

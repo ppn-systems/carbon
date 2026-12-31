@@ -22,8 +22,14 @@ public sealed class CharacterTab : HudPlayerTab
     private readonly RespecQuestion _respec = new();
     private readonly AttributeQuestion _attribute = new();
 
-    internal CharacterTab(HudSurface surface)
+    private readonly IWorldCombatView _combat;
+    private readonly IWorldInventoryView _inventory;
+
+    internal CharacterTab(HudSurface surface,
+        IWorldCombatView combat, IWorldInventoryView inventory)
     {
+        _combat = combat;
+        _inventory = inventory;
         _surface = surface;
         _widget = new CharacterSheetModalWidget();
     }
@@ -79,17 +85,17 @@ public sealed class CharacterTab : HudPlayerTab
 
         if (_respec.IsOpen)
         {
-            if (_respec.Click(session, session, p.Mouse, p.ViewportWidth, p.ViewportHeight, this.Now))
+            if (_respec.Click(_combat, _inventory, p.Mouse, p.ViewportWidth, p.ViewportHeight, this.Now))
             {
-                _ = session.Growth.TryRespecAttributes();
+                _ = _combat.Growth.TryRespecAttributes();
             }
         }
         else if (_attribute.Attribute is { } asked)
         {
-            ushort steps = _attribute.Click(session, p.Mouse, p.ViewportWidth, p.ViewportHeight, p.Shift, this.Now);
+            ushort steps = _attribute.Click(_combat, p.Mouse, p.ViewportWidth, p.ViewportHeight, p.Shift, this.Now);
             if (steps > 0)
             {
-                _ = session.Growth.TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)asked, steps);
+                _ = _combat.Growth.TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)asked, steps);
             }
         }
         else if (!this.Contains(p.Mouse, p.ViewportWidth, p.ViewportHeight))
@@ -108,7 +114,7 @@ public sealed class CharacterTab : HudPlayerTab
         }
         else if (CharacterSheetModalWidget.TryHitTestRespecButton(p.Mouse, p.ViewportWidth, p.ViewportHeight))
         {
-            if (AttributeRespec.HasAllocatedSteps(session))
+            if (AttributeRespec.HasAllocatedSteps(_combat))
             {
                 _attribute.Close();
                 _respec.Open(this.Now);
@@ -116,30 +122,30 @@ public sealed class CharacterTab : HudPlayerTab
         }
         else if (CharacterSheetModalWidget.TryHitTestStatPlusButton(p.Mouse, p.ViewportWidth, p.ViewportHeight, out PrimaryAttributeId attribute))
         {
-            this.RaiseAttribute(session, attribute);
+            this.RaiseAttribute(attribute);
         }
 
         return true;
     }
 
     // More than one affordable step asks how many; exactly one is bought at once.
-    private void RaiseAttribute(IWorldCombatView session, PrimaryAttributeId attribute)
+    private void RaiseAttribute(PrimaryAttributeId attribute)
     {
-        if (session.Progression.Current is not { } progression)
+        if (_combat.Progression.Current is not { } progression)
         {
             return;
         }
 
         AttributeCostConfig cost = progression.AttributeSteps.GetAttributeCost(attribute);
-        uint steps = session.Growth.GetAttributePoints(attribute);
-        uint remaining = progression.AttributeSteps.GetRemainingSteps(attribute, steps, session.LocalPlayerPower);
-        if (remaining >= 2U && session.LocalPlayerPotential >= cost.ComputeBatchCost(steps, 2))
+        uint steps = _combat.Growth.GetAttributePoints(attribute);
+        uint remaining = progression.AttributeSteps.GetRemainingSteps(attribute, steps, _combat.LocalPlayerPower);
+        if (remaining >= 2U && _combat.LocalPlayerPotential >= cost.ComputeBatchCost(steps, 2))
         {
             this.OpenCharacterUpgradePopup(attribute);
         }
-        else if (remaining >= 1U && session.LocalPlayerPotential >= cost.ComputeStepCost(steps))
+        else if (remaining >= 1U && _combat.LocalPlayerPotential >= cost.ComputeStepCost(steps))
         {
-            _ = session.Growth.TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)attribute, 1);
+            _ = _combat.Growth.TryAllocateCharacterPoint(PointAllocationKind.Attribute, (ushort)attribute, 1);
         }
     }
 

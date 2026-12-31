@@ -9,6 +9,7 @@ using System.Text;
 using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Abstractions.Configuration.Synced;
+using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
@@ -49,7 +50,7 @@ internal sealed class WindowRecordStage : IDisposable
     private readonly UiScaleState _ui = new(() => null);
     private float _time;
 
-    public WindowRecordStage(TimeProvider? time = null)
+    public WindowRecordStage(TimeProvider? time = null, IWorldSession? session = null, Action<SubstituteWorldSession>? arrange = null)
     {
         _device = new GraphicsDevice(FrameRecorder.Create());
         _sprites = new SpriteBatch(_device);
@@ -66,8 +67,8 @@ internal sealed class WindowRecordStage : IDisposable
         this.Art = StandInArt();
         PlayerFiles files = PlayerFiles.InMemory();
         this.State.Marks.Bind(files.Heroes, new Guid("11111111-1111-1111-1111-111111111111"));
-        this.Hud = new HudOverlayRenderer(
-            Substitute.For<IGraphicsDevice>(), string.Empty, this.Art, this.State, _ui, files, time);
+        arrange?.Invoke(this.World);
+        this.Hud = new HudOverlayRenderer(session ?? this.World, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, files), this.Art, this.State, _ui, time: time);
         this.State.IsVisible = true;
         this.State.Windows.Open(this.Hud.PlayerWindow);
     }

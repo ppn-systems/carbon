@@ -4,6 +4,7 @@ using System;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.Session;
 using Carbon.Desktop.Abstractions.World.Activities;
+using Carbon.Desktop.Abstractions.World.Ports;
 using Carbon.Desktop.Hud.Activities.Pets;
 using Carbon.Desktop.Hud.Common;
 using Carbon.Desktop.Hud.Common.Frames;
@@ -19,8 +20,14 @@ public sealed class PetsWindow : HudWindow
     private readonly PetChoice _choice;
     private readonly PetModalWidget _widget;
 
-    internal PetsWindow(HudSurface surface, TimeProvider time)
+    private readonly IWorldInventoryView _inventory;
+    private readonly IPetSession _pets;
+
+    internal PetsWindow(HudSurface surface, TimeProvider time,
+        IWorldInventoryView inventory, IPetSession pets)
     {
+        _inventory = inventory;
+        _pets = pets;
         _surface = surface;
         _choice = new PetChoice(time);
         _widget = new PetModalWidget(surface, time);
@@ -53,7 +60,7 @@ public sealed class PetsWindow : HudWindow
         }
 
         PetTarget target = PetChoice.Hit(in layout, p.Mouse, out int index);
-        _choice.Press(target, index, session, session.Pets);
+        _choice.Press(target, index, _inventory, _pets);
         return true;
     }
 
@@ -68,5 +75,5 @@ public sealed class PetsWindow : HudWindow
     }
 
     internal override void CollectFocus(HudFocusTargets targets, IWorldSession world, int width, int height) =>
-        PetChoice.Collect(targets, world, world.Pets, PetWindowLayout.For(width, height));
+        PetChoice.Collect(targets, _inventory, _pets, PetWindowLayout.For(width, height));
 }

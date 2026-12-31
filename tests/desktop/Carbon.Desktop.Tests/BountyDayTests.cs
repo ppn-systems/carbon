@@ -43,7 +43,7 @@ public sealed class BountyDayTests
         RecordingWorldSession session = NewSession();
         session.BountyBoard = new BountyBoardView(1, holdsContract ? [s_accepted] : []);
         session.BountyClockDay = 1;
-        BountyDayWatch watch = new(session, static () => 5.0);
+        BountyDayWatch watch = new(session.Bounties, static () => 5.0);
         watch.Update(boardOpen, 100.0);
         session.BountyClockDay = 2;
         watch.Update(boardOpen, 101.0);

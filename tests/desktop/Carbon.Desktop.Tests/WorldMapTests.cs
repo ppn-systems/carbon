@@ -15,6 +15,7 @@ using Carbon.Desktop.Hud.Minimap.Pins;
 using Carbon.Desktop.Hud.Minimap.WorldMap;
 using Carbon.Desktop.Hud.Minimap.WorldMap.Marks;
 using Carbon.Desktop.Hud.Minimap.WorldMap.Painters;
+using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.VectorArt;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Abstractions;
@@ -257,8 +258,7 @@ public sealed class WorldMapTests
     public void HudUiState_WorldMapModal_TracksActiveModalAndTextCapture()
     {
         HudUiState state = new();
-        using HudOverlayRenderer hud = new(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), state);
+        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), state);
         state.Windows.HasOpen.Should().BeFalse();
 
         state.Windows.Open(hud.WorldMapWindow);

@@ -36,7 +36,7 @@ internal static class CaptureModalOpener
         ArgumentNullException.ThrowIfNull(world);
         if (string.Equals(modal, "map", StringComparison.Ordinal))
         {
-            hud.Input.OpenWorldMapModal(world);
+            hud.Input.OpenWorldMapModal();
             return;
         }
 
@@ -66,14 +66,14 @@ internal static class CaptureModalOpener
 
         if (modal == "repair")
         {
-            hud.RepairWindow.OpenBest(world);
+            hud.RepairWindow.OpenBest();
             return;
         }
 
         if (modal is "craft_bench" or "craft_cook" or "craft_brew")
         {
             hud.PlayerWindow.OpenCraftingAt(
-                world, modal == "craft_bench" ? CraftingStation.Workbench : modal == "craft_cook" ? CraftingStation.Stove : CraftingStation.Alchemy);
+                modal == "craft_bench" ? CraftingStation.Workbench : modal == "craft_cook" ? CraftingStation.Stove : CraftingStation.Alchemy);
             return;
         }
 
@@ -112,7 +112,7 @@ internal static class CaptureModalOpener
 
         if (tab is { } playerTab)
         {
-            _ = hud.PlayerWindow.OpenOrToggle(world, playerTab);
+            _ = hud.PlayerWindow.OpenOrToggle(playerTab);
 
             // A capture cannot type, so the recipe search is filled here; the widget then selects the first match.
             if (playerTab == PlayerModalTab.Crafting && words.CraftingSearch is { Length: > 0 } search)

@@ -53,7 +53,7 @@ public sealed class CaptureSceneTests
     [MemberData(nameof(Modals))]
     public void Scenario_Window_IsOneTheCheckOrADriverAnswersFor(string scenario, string modal)
     {
-        CaptureSetup setup = new(QuietWorld.For<IWorldSession>(), Hud: null!, new AutomationOptions { CaptureModal = modal }, new PathOptions(),
+        CaptureSetup setup = new(QuietWorld.Session(), Hud: null!, new AutomationOptions { CaptureModal = modal }, new PathOptions(),
             ToolWords.Read(static _ => null));
         CaptureDrivers drivers = new(DriverList.Create(setup, PreviewList.Create(Seed(""))));
 
@@ -170,7 +170,7 @@ public sealed class CaptureSceneTests
 
     // A sample preview's failure needs no HUD.
     private static PreviewSeed Seed(string name) =>
-        new(QuietWorld.For<IWorldSession>(), Hud: null!, ToolWords.Read(static _ => null), name, Argument: string.Empty);
+        new(QuietWorld.Session(), Hud: null!, ToolWords.Read(static _ => null), name, Argument: string.Empty);
 
     private static string? Missing(AutomationOptions options, ToolWords? words = null) =>
         SceneCheck.Missing(words ?? new ToolWords(), options, new HudUiState(), QuietWorld.For<IWorldSession>(), chatOffer: false, windowReported: false);

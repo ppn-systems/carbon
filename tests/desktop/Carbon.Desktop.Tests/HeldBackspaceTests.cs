@@ -4,6 +4,7 @@ using System;
 using Carbon.Desktop.Abstractions.Auction;
 using Carbon.Desktop.Abstractions.Configuration.Profiles;
 using Carbon.Desktop.Abstractions.Mail;
+using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Hud.Common.Frames;
 using Carbon.Desktop.Hud.Composition;
 using Carbon.Desktop.Hud.Elements;
@@ -28,9 +29,11 @@ public sealed class HeldBackspaceTests : IDisposable
     private readonly UiScaleState _ui = new(() => null);
     private readonly HudOverlayRenderer _hud;
 
-    public HeldBackspaceTests() =>
-        _hud = new HudOverlayRenderer(Substitute.For<IGraphicsDevice>(), string.Empty,
-            Substitute.For<IVectorArtLibrary>(), _state, _ui, PlayerFiles.InMemory());
+    public HeldBackspaceTests()
+    {
+        _world.Inner.Items.Returns(new SyncedItemCatalog());
+        _hud = new HudOverlayRenderer(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
+    }
 
     public void Dispose()
     {

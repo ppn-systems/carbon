@@ -78,15 +78,15 @@ internal static class CaptureWindowSamples
                 ShowMapWithPins(hud, world);
                 return true;
             case "map_far":
-                hud.Input.OpenWorldMapModal(world);
+                hud.Input.OpenWorldMapModal();
                 hud.WorldMapWindow.Map.Camera.SetRadius(WorldMapCamera.MaxRadiusTiles);
                 return true;
             case "map_legend":
-                hud.Input.OpenWorldMapModal(world);
+                hud.Input.OpenWorldMapModal();
                 hud.WorldMapWindow.Map.ShowLegend = true;
                 return true;
             case "map_own":
-                hud.Input.OpenWorldMapModal(world);
+                hud.Input.OpenWorldMapModal();
                 _ = TellOwnPlaces(world);
                 return true;
             case "waystone_near":
@@ -94,7 +94,7 @@ internal static class CaptureWindowSamples
                 hud.WaystoneWindow.Show(world.WorldId, stoneX, stoneY);
                 return true;
             case "map_panned":
-                ShowPannedMap(hud, world);
+                ShowPannedMap(hud);
                 return true;
             case "forge":
                 hud.State.Windows.CloseAll();
@@ -165,7 +165,7 @@ internal static class CaptureWindowSamples
             {
                 if (session.ChunkWorld.Buildings.TryGetStructure(x + dx, y + dy, out StructureTile piece) && piece.Type == StructureKind.InnBoard)
                 {
-                    hud.InnBoardWindow.Open(world, x + dx, y + dy);
+                    hud.InnBoardWindow.Open(x + dx, y + dy);
                     return;
                 }
             }
@@ -283,9 +283,9 @@ internal static class CaptureWindowSamples
     }
 
     // The map dragged away from the player, so that they stand outside the plot.
-    private static void ShowPannedMap(HudOverlayRenderer hud, IWorldReadModel world)
+    private static void ShowPannedMap(HudOverlayRenderer hud)
     {
-        hud.Input.OpenWorldMapModal(world);
+        hud.Input.OpenWorldMapModal();
         WorldMapUiState map = hud.WorldMapWindow.Map;
         map.Camera.Place(map.Camera.Centre + new Vector2(150f, 60f));
     }
@@ -293,7 +293,7 @@ internal static class CaptureWindowSamples
     // The map with a few pins, one of them chosen, so the side panel shows.
     private static void ShowMapWithPins(HudOverlayRenderer hud, IWorldReadModel world)
     {
-        hud.Input.OpenWorldMapModal(world);
+        hud.Input.OpenWorldMapModal();
         float tile = MathF.Max(1f, world.ChunkWorld.TileSize);
         Vector2 at = world.LocalPlayerInterpolatedPosition / tile;
         ExploredMap map = hud.Map.Exploration.Map;
