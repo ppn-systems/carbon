@@ -217,7 +217,7 @@ internal abstract class MenuScene : GameScene
 
         // The contents rise out of the panel body.
         MenuShapePainter.DrawRise(geometry, in panel, in shape, in card, _transition.Veil);
-        if (this.Flow.Session.ModAssetSyncProgress is { IsSyncing: true } syncProgress)
+        if (this.Flow.ModAssetSyncProgress is { IsSyncing: true } syncProgress)
         {
             _download.Draw(spriteBatch, skin, geometry, font, in proj, canvasWidth, in syncProgress);
         }

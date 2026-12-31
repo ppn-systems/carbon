@@ -31,6 +31,10 @@ internal sealed class DesktopCaptureSession(PathOptions paths, AutomationOptions
     private readonly Stopwatch _menuClock = Stopwatch.StartNew();
     private bool _captured;
     private bool _gaveUp;
+    private IWorldSession? _session;
+
+    /// <summary>Takes the session of the run, which the world capture is composed from.</summary>
+    public void Attach(IWorldSession session) => _session = session ?? throw new ArgumentNullException(nameof(session));
 
     public bool SkipSplash => !string.IsNullOrWhiteSpace(_words.CaptureScene);
 
@@ -66,12 +70,12 @@ internal sealed class DesktopCaptureSession(PathOptions paths, AutomationOptions
         context.Window.Close();
     }
 
-    public IWorldSceneCapture CreateWorldCapture(IWorldSession session, HudOverlayRenderer hud)
+    public IWorldSceneCapture CreateWorldCapture(HudOverlayRenderer hud)
     {
         ArgumentNullException.ThrowIfNull(hud);
         // The picture shows the scenario's ping, not the machine's.
         hud.Surface.PinnedPing = _words.Ping;
-        return new WorldCaptureAdapter(new CaptureSetup(session, hud, _automation, _paths, _words));
+        return new WorldCaptureAdapter(new CaptureSetup(_session ?? throw new InvalidOperationException("No session was attached to the capture."), hud, _automation, _paths, _words));
     }
 
     private sealed class MenuCaptureAdapter(MenuSceneCapture inner, DesktopCaptureSession owner) : IMenuSceneCapture

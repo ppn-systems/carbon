@@ -26,7 +26,7 @@ public static class Program
 
         DesktopOptions options = DesktopOptions.FromEnvironment();
         ToolWords words = ToolWords.Read(Environment.GetEnvironmentVariable);
-        return DesktopApplication.RunAsync(
-            options, new DesktopCaptureSession(options.Paths, options.Automation, words), words.Debug ? CaptureDebugSample.Diagnostics() : null);
+        DesktopCaptureSession capture = new(options.Paths, options.Automation, words);
+        return DesktopApplication.RunAsync(options, capture, words.Debug ? CaptureDebugSample.Diagnostics() : null, capture.Attach);
     }
 }

@@ -1,5 +1,2 @@
 # Files of desktop/ that name IWorldSession, IWorldReadModel or IGameplayController (WideSessionPortTests).
 # Remove a line when the file takes narrower ports. This list only shrinks.
-desktop/Carbon.Desktop/Menu/ICaptureSession.cs
-desktop/Carbon.Desktop/Menu/MenuFlow.cs
-desktop/Carbon.Desktop/Scenes/InWorld/WorldPicture.cs

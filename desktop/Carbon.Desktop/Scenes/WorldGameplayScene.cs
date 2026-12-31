@@ -177,7 +177,7 @@ public sealed class WorldGameplayScene : GameScene, IKeyCaptureHost
         _arenaGround = new ArenaGroundFeed(_session, _hudState);
         _sound?.Hear(_hudRenderer, _players.Duels);
 
-        _worldCapture = _flow.Stage.Capture?.CreateWorldCapture(_session, _hudRenderer);
+        _worldCapture = _flow.Stage.Capture?.CreateWorldCapture(_hudRenderer);
         _hotkeys = new GameplayHotkeyRouter(_session, _session.Pets, _session, _hudRenderer, _hudState);
         TraderSearch traders = new(_session, _session, _session.Trading);
         _sync = new WindowSync(_session, _hudRenderer, _players, _treasure, traders, _options.Automation);

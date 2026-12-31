@@ -56,7 +56,7 @@ internal sealed class WorldLoadingScene : MenuScene
         _start = new LocalWorldStart(
             flow.Worlds.Host,
             new LastPlayedMark(flow.Worlds.Store, flow.Entrance.Notice),
-            flow.Session,
+            flow.Authentication,
             flow.Entrance.Hero,
             flow.Files.Heroes,
             () => flow.Entrance.Leaving,
