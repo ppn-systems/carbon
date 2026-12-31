@@ -1,6 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-namespace Carbon.Graphics.Audio;
+namespace Carbon.Graphics.Audio.Mixing;
 
 /// <summary>Mixer buses every cue routes through (ADR-057). Each bus gain is multiplied by <see cref="Master"/>.</summary>
 public enum AudioBus : byte

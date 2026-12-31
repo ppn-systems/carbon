@@ -30,7 +30,6 @@ using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Sprites;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.Scenes.Abstractions;
-using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Maps.Generators;

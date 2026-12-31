@@ -3,11 +3,11 @@
 using System;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.OpenGL.Abstractions;
-using Carbon.Graphics.Scenes.Abstractions;
 using Carbon.Graphics.Scenes.Transitions;
 using Carbon.Graphics.Windowing.Abstractions;
+using Carbon.Graphics.Windowing.Input;
 
-namespace Carbon.Graphics.Scenes.Director;
+namespace Carbon.Graphics.Scenes.Abstractions;
 
 /// <summary>
 /// Provides ambient context, hardware devices, input managers, camera matrices, and state machine controls to scenes.

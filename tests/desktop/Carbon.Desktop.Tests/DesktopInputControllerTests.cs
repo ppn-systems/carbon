@@ -8,7 +8,6 @@ using Carbon.Desktop.Abstractions.Configuration.Input;
 using Carbon.Desktop.Hud.Settings;
 using Carbon.Desktop.Input;
 using Carbon.Graphics.Batching.Common;
-using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Testing;
 using FluentAssertions;

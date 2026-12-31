@@ -2,10 +2,9 @@
 
 using System;
 using System.Numerics;
-using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Batching.Vertices;
 
-namespace Carbon.Graphics.Batching.Geometry;
+namespace Carbon.Graphics.Batching.Common;
 
 /// <summary>
 /// The vertices and triangle indices of the shapes queued for one draw call, and whether another shape still fits.

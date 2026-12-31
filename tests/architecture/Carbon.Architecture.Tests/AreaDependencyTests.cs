@@ -101,13 +101,13 @@ public sealed class AreaDependencyTests
         ["Carbon.Desktop.VectorArt"] = Plain("desktop", "Carbon.Desktop.VectorArt", list: "Desktop.VectorArt"),
         ["Carbon.Graphics.Animation"] = Plain("graphics", "Carbon.Graphics.Animation"),
         ["Carbon.Graphics.Assets"] = Plain("graphics", "Carbon.Graphics.Assets"),
-        ["Carbon.Graphics.Audio"] = Plain("graphics", "Carbon.Graphics.Audio", list: "Graphics.Audio"),
-        ["Carbon.Graphics.Batching"] = Plain("graphics", "Carbon.Graphics.Batching", list: "Graphics.Batching"),
-        ["Carbon.Graphics.Fonts"] = Plain("graphics", "Carbon.Graphics.Fonts", list: "Graphics.Fonts"),
-        ["Carbon.Graphics.OpenGL"] = Plain("graphics", "Carbon.Graphics.OpenGL", list: "Graphics.OpenGL"),
-        ["Carbon.Graphics.Scenes"] = Plain("graphics", "Carbon.Graphics.Scenes", list: "Graphics.Scenes"),
+        ["Carbon.Graphics.Audio"] = Plain("graphics", "Carbon.Graphics.Audio"),
+        ["Carbon.Graphics.Batching"] = Plain("graphics", "Carbon.Graphics.Batching"),
+        ["Carbon.Graphics.Fonts"] = Plain("graphics", "Carbon.Graphics.Fonts"),
+        ["Carbon.Graphics.OpenGL"] = Plain("graphics", "Carbon.Graphics.OpenGL"),
+        ["Carbon.Graphics.Scenes"] = Plain("graphics", "Carbon.Graphics.Scenes"),
         ["Carbon.Graphics.Ui"] = Plain("graphics", "Carbon.Graphics.Ui"),
-        ["Carbon.Graphics.Windowing"] = Plain("graphics", "Carbon.Graphics.Windowing", list: "Graphics.Windowing"),
+        ["Carbon.Graphics.Windowing"] = Plain("graphics", "Carbon.Graphics.Windowing"),
     };
 
     private static readonly ConcurrentDictionary<string, IReadOnlySet<Use>> s_uses = new(StringComparer.Ordinal);

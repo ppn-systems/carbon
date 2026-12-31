@@ -10,7 +10,6 @@ using Carbon.Desktop.VectorArt.Items;
 using Carbon.Desktop.VectorArt.Rendering;
 using Carbon.Desktop.VectorArt.Rendering.Shapes;
 using Carbon.Graphics.Animation.Directions;
-using Carbon.Graphics.Batching.ArtPixels;
 using Carbon.Graphics.Batching.Geometry;
 using Carbon.Items.Enchanting;
 

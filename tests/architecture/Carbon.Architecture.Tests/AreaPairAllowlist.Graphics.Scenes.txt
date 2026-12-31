@@ -1,2 +1,0 @@
-# ADR-220: the pairs of areas of Carbon.Graphics.Scenes that still name each other. The list only shrinks.
-Abstractions <> Director

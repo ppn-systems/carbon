@@ -1,5 +1,0 @@
-# ADR-220: the pairs of areas of Carbon.Graphics.Audio that still name each other. The list only shrinks.
-(root) <> Catalog
-(root) <> Decoding
-(root) <> Mixing
-(root) <> Voices

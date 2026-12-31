@@ -3,13 +3,13 @@
 using System;
 using System.Buffers;
 using Carbon.Graphics.Batching.Common;
+using Carbon.Graphics.Fonts.Atlases;
 using Carbon.Graphics.Fonts.Model;
 using Carbon.Graphics.Fonts.Rendering;
-using Carbon.Graphics.Fonts.TrueType;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Graphics.OpenGL.Textures;
 
-namespace Carbon.Graphics.Fonts.Atlases;
+namespace Carbon.Graphics.Fonts.TrueType;
 
 /// <summary>
 /// Turns glyph bitmaps into a font: the one way into an atlas (ADR-146). Each glyph gets two cells, its face and its edge,

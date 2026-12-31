@@ -35,7 +35,6 @@ using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.OpenGL.Device;
 using Carbon.Graphics.Scenes.Abstractions;
-using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Items.Catalog;

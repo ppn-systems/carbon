@@ -1,9 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
-using Carbon.Graphics.Windowing.Input;
 
-namespace Carbon.Graphics.Windowing.Abstractions;
+namespace Carbon.Graphics.Windowing.Input;
 
 /// <summary>
 /// Defines the contract for polling and querying keyboard, mouse, and text character input states.

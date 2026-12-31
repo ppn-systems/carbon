@@ -1,8 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.Graphics.Batching.Geometry;
 
-namespace Carbon.Graphics.Batching.ArtPixels;
+namespace Carbon.Graphics.Batching.Geometry;
 
 /// <summary>What is drawn while this lives goes onto the art-pixel grid; see <see cref="GeometryBatch.ArtPixels"/>.</summary>
 public readonly ref struct ArtPixelScope

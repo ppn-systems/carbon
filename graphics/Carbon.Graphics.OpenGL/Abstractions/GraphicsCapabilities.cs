@@ -3,7 +3,7 @@
 using System;
 using Silk.NET.OpenGL;
 
-namespace Carbon.Graphics.OpenGL.Device;
+namespace Carbon.Graphics.OpenGL.Abstractions;
 
 /// <summary>
 /// Encapsulates queried hardware capabilities and driver properties of the active OpenGL device.

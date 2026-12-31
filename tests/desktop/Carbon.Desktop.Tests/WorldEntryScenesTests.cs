@@ -20,7 +20,6 @@ using Carbon.Desktop.Tests.Fakes;
 using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Graphics.Batching.Camera;
 using Carbon.Graphics.Scenes.Abstractions;
-using Carbon.Graphics.Scenes.Director;
 using Carbon.Graphics.Scenes.Transitions;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
