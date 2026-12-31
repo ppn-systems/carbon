@@ -3,6 +3,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Carbon.Abstractions.Permissions;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.Session;
 using Carbon.Abstractions.World;
@@ -107,8 +108,8 @@ public sealed class LanDoorSignInTests
             Seen owner = await world.SignInAsync("local", Secret, "127.0.0.1").ConfigureAwait(true);
 
             guest.Connection.Level.Should().Be(PermissionLevel.USER);
-            world.Roles.ResolveConnectionRole(guest.ConnectionId).Id.Should().Be("player");
-            world.Roles.ResolveConnectionRole(owner.ConnectionId).Id.Should().Be("owner");
+            world.Roles.ResolveConnectionRole(guest.ConnectionId).Slug.Should().Be("player");
+            world.Roles.ResolveConnectionRole(owner.ConnectionId).Slug.Should().Be("owner");
             world.Roles.IsOwner(guest.ConnectionId).Should().BeFalse();
             ((int)owner.Connection.Level).Should().BeGreaterThan((int)PermissionLevel.USER);
         });
@@ -187,7 +188,7 @@ public sealed class LanDoorSignInTests
             WorldDoor door = new(localWorld: true);
             this.Seats = new GuestSeats(door);
             this.Roles = new ConnectionRoleTracker(
-                new RoleCommandAuthorization(RoleCatalog.CreateDefault()), singleplayerAllowCheats: true, door: door);
+                CarbonRoles.CreateDefault(), singleplayerAllowCheats: true, door: door);
             this.Hasher = new LineClosingHasher(() => _transports.IsStreamClosed(Arg.Any<ulong>()).Returns(true));
             _accounts = new TestAccounts(hasher: this.Hasher, door: door, secret: Secret);
             _handlers = new TestIdentityHandlers(

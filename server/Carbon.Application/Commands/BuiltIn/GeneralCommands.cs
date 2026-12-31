@@ -25,7 +25,6 @@ public sealed class GeneralCommands
 {
     private const int PageSize = 7;
     private readonly Func<IReadOnlyList<ISlashCommand>> _getCommands;
-    private readonly ICommandAuthorization _authorization;
     private readonly IOnlinePlayerRoster _roster;
     private readonly IChatModerationService _chatModeration;
     private readonly IWorldAdminService _world;
@@ -34,14 +33,12 @@ public sealed class GeneralCommands
     /// <summary>Initializes a new instance of the <see cref="GeneralCommands"/> class.</summary>
     public GeneralCommands(
         Func<IReadOnlyList<ISlashCommand>> getCommands,
-        ICommandAuthorization authorization,
         IOnlinePlayerRoster roster,
         IChatModerationService chatModeration,
         IWorldAdminService world,
         ushort tickRate)
     {
         _getCommands = getCommands ?? throw new ArgumentNullException(nameof(getCommands));
-        _authorization = authorization ?? throw new ArgumentNullException(nameof(authorization));
         _roster = roster ?? throw new ArgumentNullException(nameof(roster));
         _chatModeration = chatModeration ?? throw new ArgumentNullException(nameof(chatModeration));
         _world = world ?? throw new ArgumentNullException(nameof(world));
@@ -79,7 +76,7 @@ public sealed class GeneralCommands
         for (int i = 0; i < all.Count; i++)
         {
             CommandDescriptor desc = all[i].Descriptor;
-            if (desc.IsOpenTo(caller, _authorization))
+            if (desc.IsOpenTo(caller))
             {
                 allowed.Add(desc);
             }

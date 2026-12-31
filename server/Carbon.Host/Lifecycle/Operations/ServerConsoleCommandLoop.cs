@@ -8,6 +8,7 @@ using Carbon.Abstractions.Commands;
 using Carbon.Abstractions.Permissions;
 using Carbon.Contracts.Social.Commands;
 using Microsoft.Extensions.Logging;
+using Nalix.Rbac.Roles;
 
 namespace Carbon.Host.Lifecycle.Operations;
 
@@ -18,20 +19,20 @@ namespace Carbon.Host.Lifecycle.Operations;
 internal sealed class ServerConsoleCommandLoop
 {
     private readonly ICommandDispatcher _dispatcher;
-    private readonly ICommandAuthorization _authorization;
+    private readonly IConnectionRoleTracker _roles;
     private readonly ILogger _logger;
     private readonly TextReader _input;
     private readonly TextWriter _output;
 
     public ServerConsoleCommandLoop(
         ICommandDispatcher dispatcher,
-        ICommandAuthorization authorization,
+        IConnectionRoleTracker roles,
         ILogger logger,
         TextReader? input = null,
         TextWriter? output = null)
     {
         _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
-        _authorization = authorization ?? throw new ArgumentNullException(nameof(authorization));
+        _roles = roles ?? throw new ArgumentNullException(nameof(roles));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _input = input ?? Console.In;
         _output = output ?? Console.Out;
@@ -86,7 +87,7 @@ internal sealed class ServerConsoleCommandLoop
                     continue;
                 }
 
-                CompiledRole ownerRole = _authorization.ResolveRole("owner");
+                CompiledRole ownerRole = _roles.ResolveRole(CarbonRoles.Owner);
                 CommandCaller caller = CommandCaller.CreateConsole(ownerRole);
                 CommandOutcome outcome = await _dispatcher.ExecuteAsync(caller, trimmed, cancellationToken).ConfigureAwait(false);
                 await this.WriteOutcomeAsync(outcome).ConfigureAwait(false);

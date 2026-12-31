@@ -18,6 +18,7 @@ using Carbon.Application.Commands.Resolution;
 using Carbon.Application.Data.Stores.Identity;
 using Carbon.Application.Identity.Security;
 using Carbon.Contracts.Social.Commands;
+using Nalix.Rbac.Roles;
 
 namespace Carbon.Application.Commands.BuiltIn;
 
@@ -247,7 +248,7 @@ public sealed class ModerationCommands
     }
 
     private bool Outranks(CommandCaller caller, AccountRecord account) =>
-        caller.Outranks(_roleTracker.ResolveEffectiveRole(account.Username, account.RoleId));
+        caller.CanManage(_roleTracker.CurrentCatalog, _roleTracker.ResolveEffectiveRole(account.Username, account.RoleId));
 
     private bool TryFilterTargetsByHierarchy(
         CommandCaller caller,
@@ -256,13 +257,14 @@ public sealed class ModerationCommands
         out List<OnlinePlayerEntry> allowed,
         out CommandOutcome denied)
     {
+        RbacCatalog catalog = _roleTracker.CurrentCatalog;
         allowed = new List<OnlinePlayerEntry>(targets.Length);
         string? skippedProtected = null;
         for (int i = 0; i < targets.Length; i++)
         {
             OnlinePlayerEntry entry = targets[i];
             CompiledRole targetRole = _roleTracker.ResolveConnectionRole(entry.ConnectionId);
-            if (!caller.Outranks(targetRole))
+            if (!caller.CanManage(catalog, targetRole))
             {
                 skippedProtected ??= entry.Name;
                 continue;

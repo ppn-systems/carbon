@@ -102,7 +102,7 @@ public sealed class ModScriptCommandExecutor
             in data,
             capture,
             ref rng,
-            required => invocation.Caller.HasPermission(ModScriptSlashCommand.PermissionNodeOf(required)));
+            required => invocation.Caller.HasGrant(ModScriptSlashCommand.PermissionNodeOf(required)));
         if (status == ScriptCommandStatus.Unknown)
         {
             return CommandOutcome.Fail(CommandFeedbackCode.UnknownCommand, commandName);

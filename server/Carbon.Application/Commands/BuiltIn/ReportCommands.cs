@@ -152,7 +152,7 @@ public sealed class ReportCommands
         for (int i = 0; i < online.Count; i++)
         {
             ulong connectionId = online[i].ConnectionId;
-            if (connectionId != target.ConnectionId && _roles.ResolveConnectionRole(connectionId).HasPermission(CommandPermissions.Mute))
+            if (connectionId != target.ConnectionId && _roles.ResolveConnectionRole(connectionId).HasGrant(CommandPermissions.Mute))
             {
                 _notices.Notify(connectionId, SystemNoticeKind.PlayerReported, reporter, target.Name, reason);
             }

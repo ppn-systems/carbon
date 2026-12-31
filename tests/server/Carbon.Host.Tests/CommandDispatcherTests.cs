@@ -22,6 +22,7 @@ using Carbon.Host.Tests.Fakes;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
+using Nalix.Rbac.Roles;
 using NSubstitute;
 using Nalix.Abstractions.Primitives;
 using Xunit;
@@ -124,7 +125,7 @@ public sealed class CommandDispatcherTests
         roleRes.Code.Should().Be(CommandFeedbackCode.RoleUpdated);
         AccountRecord? updatedAcct = await h.Accounts.FindByIdAsync(h.PlayerCaller.AccountId).ConfigureAwait(true);
         updatedAcct!.RoleId.Should().Be("gm");
-        h.RoleTracker.ResolveConnectionRole(h.PlayerCaller.ConnectionId).Id.Should().Be("gm");
+        h.RoleTracker.ResolveConnectionRole(h.PlayerCaller.ConnectionId).Slug.Should().Be("gm");
         h.OutboundSink.SentTrees.Should().Contain(t => t.ConnectionId == h.PlayerCaller.ConnectionId);
 
         // Owner bans NormalGuy: persists ban, revokes remember tokens, disconnects live session.
@@ -152,7 +153,7 @@ public sealed class CommandDispatcherTests
         using DispatcherHarness h = DispatcherHarness.Create();
         using StringReader input = new("/seed\n\n/stop\n");
         using StringWriter output = new();
-        ServerConsoleCommandLoop loop = new(h.Dispatcher, h.Authorization, NullLogger.Instance, input, output);
+        ServerConsoleCommandLoop loop = new(h.Dispatcher, h.RoleTracker, NullLogger.Instance, input, output);
 
         await loop.RunAsync(default).ConfigureAwait(true);
 
@@ -166,7 +167,6 @@ public sealed class CommandDispatcherTests
         private DispatcherHarness(
             CarbonDatabase database,
             CommandDispatcher dispatcher,
-            RoleCommandAuthorization authorization,
             ConnectionRoleTracker roleTracker,
             AccountStore accounts,
             RememberTokenStore rememberTokens,
@@ -178,7 +178,6 @@ public sealed class CommandDispatcherTests
         {
             this.Database = database;
             this.Dispatcher = dispatcher;
-            this.Authorization = authorization;
             this.RoleTracker = roleTracker;
             this.Accounts = accounts;
             this.RememberTokens = rememberTokens;
@@ -190,7 +189,6 @@ public sealed class CommandDispatcherTests
         }
 
         public CommandDispatcher Dispatcher { get; }
-        public RoleCommandAuthorization Authorization { get; }
         public ConnectionRoleTracker RoleTracker { get; }
         public AccountStore Accounts { get; }
         public ICommandWorld World { get; private init; } = null!;
@@ -211,9 +209,7 @@ public sealed class CommandDispatcherTests
         public static DispatcherHarness Create()
         {
             CarbonDatabase database = CarbonDatabase.CreateInMemory();
-            RoleCatalog catalog = RoleCatalog.CreateDefault();
-            RoleCommandAuthorization auth = new(catalog);
-            ConnectionRoleTracker tracker = new(auth);
+            ConnectionRoleTracker tracker = new(CarbonRoles.CreateDefault());
             AccountStore accounts = database.Accounts;
             RememberTokenStore tokens = database.RememberTokens;
             RecordingCommandSink sink = new();
@@ -251,7 +247,6 @@ public sealed class CommandDispatcherTests
                 Roster = chat.Roster,
                 ChatModeration = chat.Moderator,
                 OutboundSink = sink,
-                Authorization = auth,
                 RoleTracker = tracker,
                 Accounts = accounts,
                 RememberTokens = tokens,
@@ -262,7 +257,6 @@ public sealed class CommandDispatcherTests
             holder = new DispatcherHarness(
                 database,
                 dispatcher,
-                auth,
                 tracker,
                 accounts,
                 tokens,

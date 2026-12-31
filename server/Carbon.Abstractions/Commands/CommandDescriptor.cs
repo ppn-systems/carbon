@@ -28,17 +28,17 @@ public sealed record CommandDescriptor(
     public ImmutableArray<string> OtherPermissionNodes { get; init; } = [];
 
     /// <summary>Returns whether <paramref name="caller"/> holds one of the nodes that open the command.</summary>
-    public bool IsOpenTo(CommandCaller caller, ICommandAuthorization authorization)
+    public bool IsOpenTo(CommandCaller caller)
     {
-        ArgumentNullException.ThrowIfNull(authorization);
-        if (authorization.CanExecute(caller, this.PermissionNode))
+        ArgumentNullException.ThrowIfNull(caller);
+        if (caller.HasGrant(this.PermissionNode))
         {
             return true;
         }
 
         foreach (string node in this.OtherPermissionNodes)
         {
-            if (authorization.CanExecute(caller, node))
+            if (caller.HasGrant(node))
             {
                 return true;
             }

@@ -24,31 +24,27 @@ namespace Carbon.Application.Commands.BuiltIn;
 /// </summary>
 public sealed class EnvironmentCommands
 {
-    private readonly ICommandAuthorization _authorization;
     private readonly IWorldAdminService _world;
 
     private const string Overworld = "overworld";
     private const string Query = "query";
 
     /// <summary>Initializes a new instance of the <see cref="EnvironmentCommands"/> class.</summary>
-    public EnvironmentCommands(ICommandAuthorization authorization, IWorldAdminService world)
-    {
-        _authorization = authorization ?? throw new ArgumentNullException(nameof(authorization));
+    public EnvironmentCommands(IWorldAdminService world) =>
         _world = world ?? throw new ArgumentNullException(nameof(world));
-    }
 
     /// <summary>Creates the environment commands.</summary>
     internal IReadOnlyList<ISlashCommand> CreateCommands(CommandBinder binder) =>
     [
         new BuiltInSlashCommand(binder, "time", CommandPermissions.TimeQuery, TimeGrammar(), this.ExecuteTimeAsync,
-            subcommands: new SubcommandPermission(_authorization, TimePermissionOf)),
+            subcommands: new SubcommandPermission(TimePermissionOf)),
         new BuiltInSlashCommand(binder, "weather", CommandPermissions.Weather, new CommandGrammar(
             [CommandParameter.Required("weather", CommandArgumentKind.None, ArgumentReaders.Weather) with { Words = WorldEnvironmentParser.WeatherWords }]),
             this.ExecuteWeatherAsync),
         new BuiltInSlashCommand(binder, "moon", CommandPermissions.TimeQuery, new CommandGrammar(
             [CommandParameter.Optional("phase", CommandArgumentKind.None, ArgumentReaders.Moon) with { Words = MoonPhaseWords.Offered }]),
             this.ExecuteMoonAsync,
-            subcommands: new SubcommandPermission(_authorization, MoonPermissionOf)),
+            subcommands: new SubcommandPermission(MoonPermissionOf)),
         new BuiltInSlashCommand(binder, "season", CommandPermissions.Weather, new CommandGrammar(
             [CommandParameter.Required("season", CommandArgumentKind.None, ArgumentReaders.Season) with { Words = SeasonWords.Offered }]),
             this.ExecuteSeasonAsync),

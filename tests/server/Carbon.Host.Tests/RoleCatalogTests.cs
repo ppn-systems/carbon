@@ -2,6 +2,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -12,146 +13,147 @@ using Carbon.Host.Lifecycle.Shutdown;
 using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Security;
+using Nalix.Rbac.Roles;
 using Xunit;
 
 namespace Carbon.Host.Tests;
 
-/// <summary>RBAC role compilation, wildcard matching, hierarchy, and runtime override tests (ADR-065).</summary>
+/// <summary>RBAC role compilation, wildcard/deny matching, hierarchy, and runtime override tests (ADR-065, ADR-219).</summary>
 public sealed class RoleCatalogTests
 {
-    [Theory]
-    [InlineData(32, true)]
-    [InlineData(33, false)]
-    public void CompileFromJson_RoleIdLength_IsLimitedToWhatEveryDatabaseStores(int length, bool accepted)
-    {
-        string id = new('r', length);
-        string json = $$"""
-            {"schemaVersion":1,"defaultRole":"{{id}}","singleplayerCheatsRole":"{{id}}","roles":{"{{id}}":{"priority":0,"permissions":[]} } }
-            """;
-
-        Func<RoleCatalog> compile = () => RoleCatalogCompiler.CompileFromJson(json);
-
-        if (accepted)
-        {
-            compile.Should().NotThrow();
-        }
-        else
-        {
-            compile.Should().Throw<InvalidDataException>().WithMessage($"*'{id}'*32*");
-        }
-    }
-
     [Fact]
     public void CreateDefault_FlattensInheritanceAndWildcardsAccurately()
     {
-        RoleCatalog catalog = RoleCatalog.CreateDefault();
+        RbacCatalog catalog = CarbonRoles.CreateDefault();
 
-        catalog.DefaultRoleId.Should().Be("player");
-        catalog.SingleplayerCheatsRoleId.Should().Be("owner");
+        catalog.DefaultRoleSlug().Should().Be("player");
 
-        CompiledRole player = catalog.ResolveRoleOrDefault("player");
+        CompiledRole player = catalog.ResolveOrDefault("player");
         player.Priority.Should().Be(0);
-        player.TransportLevel.Should().Be(PermissionLevel.USER);
-        player.HasPermission("command.help").Should().BeTrue();
-        player.HasPermission("command.time.query").Should().BeTrue();
-        player.HasPermission("command.tp").Should().BeFalse();
-        player.HasPermission("command.ban").Should().BeFalse();
+        player.Level.Should().Be(PermissionLevel.USER);
+        player.HasGrant("command.help").Should().BeTrue();
+        player.HasGrant("command.time.query").Should().BeTrue();
+        player.HasGrant("command.tp").Should().BeFalse();
+        player.HasGrant("command.ban").Should().BeFalse();
 
-        CompiledRole eventHost = catalog.ResolveRoleOrDefault("event_host");
+        CompiledRole eventHost = catalog.ResolveOrDefault("event_host");
         eventHost.Priority.Should().Be(20);
-        eventHost.HasPermission("command.help").Should().BeTrue("inherited from player");
-        eventHost.HasPermission("command.time.set").Should().BeTrue("matched by command.time.*");
-        eventHost.HasPermission("command.time.freeze").Should().BeTrue("matched by command.time.*");
-        eventHost.HasPermission("command.weather").Should().BeTrue();
-        eventHost.HasPermission("command.ban").Should().BeFalse();
+        eventHost.HasGrant("command.help").Should().BeTrue("inherited from player");
+        eventHost.HasGrant("command.time.set").Should().BeTrue("matched by command.time.*");
+        eventHost.HasGrant("command.time.freeze").Should().BeTrue("matched by command.time.*");
+        eventHost.HasGrant("command.weather").Should().BeTrue();
+        eventHost.HasGrant("command.ban").Should().BeFalse();
 
-        CompiledRole gm = catalog.ResolveRoleOrDefault("gm");
+        CompiledRole gm = catalog.ResolveOrDefault("gm");
         gm.Priority.Should().Be(30);
-        gm.TransportLevel.Should().Be(PermissionLevel.TENANT_ADMINISTRATOR);
-        gm.HasPermission("command.mute").Should().BeTrue("inherited from moderator");
-        gm.HasPermission("command.weather").Should().BeTrue("inherited from event_host");
-        gm.HasPermission("command.tp").Should().BeTrue();
-        gm.HasPermission("command.god").Should().BeTrue();
-        gm.HasPermission("command.role").Should().BeFalse();
+        gm.Level.Should().Be(PermissionLevel.TENANT_ADMINISTRATOR);
+        gm.HasGrant("command.mute").Should().BeTrue("inherited from moderator");
+        gm.HasGrant("command.weather").Should().BeTrue("inherited from event_host");
+        gm.HasGrant("command.tp").Should().BeTrue();
+        gm.HasGrant("command.god").Should().BeTrue();
+        gm.HasGrant("command.role").Should().BeFalse();
 
-        CompiledRole owner = catalog.ResolveRoleOrDefault("owner");
+        CompiledRole owner = catalog.ResolveOrDefault("owner");
         owner.Priority.Should().Be(100);
-        owner.TransportLevel.Should().Be(PermissionLevel.OWNER);
-        owner.HasPermission("command.stop").Should().BeTrue("wildcard * grants everything");
-        owner.HasPermission("future.custom.node").Should().BeTrue();
+        owner.Level.Should().Be(PermissionLevel.OWNER);
+        owner.HasGrant("command.stop").Should().BeTrue("wildcard * grants everything");
+        owner.HasGrant("future.custom.node").Should().BeTrue();
     }
 
     [Fact]
-    public void Parse_CyclicInheritanceOrMissingParent_ThrowsInvalidDataException()
+    public void CompileFromJson_CyclicInheritanceOrMissingParent_Throws()
     {
         const string cyclic = """
             {
-              "schemaVersion": 1,
               "defaultRole": "a",
-              "singleplayerCheatsRole": "a",
               "roles": {
-                "a": { "priority": 1, "inherits": ["b"], "permissions": [] },
-                "b": { "priority": 2, "inherits": ["a"], "permissions": [] }
+                "a": { "level": "USER", "priority": 1, "inherits": ["b"], "permissions": [] },
+                "b": { "level": "USER", "priority": 2, "inherits": ["a"], "permissions": [] }
               }
             }
             """;
 
-        Action actCycle = static () => RoleCatalog.Parse(cyclic);
-        actCycle.Should().Throw<InvalidDataException>();
+        Action actCycle = static () => RbacCatalog.CompileFromJson(cyclic);
+        actCycle.Should().Throw<ValidationException>();
 
         const string missingParent = """
             {
-              "schemaVersion": 1,
               "defaultRole": "a",
-              "singleplayerCheatsRole": "a",
               "roles": {
-                "a": { "priority": 1, "inherits": ["ghost"], "permissions": [] }
+                "a": { "level": "USER", "priority": 1, "inherits": ["ghost"], "permissions": [] }
               }
             }
             """;
 
-        Action actMissing = static () => RoleCatalog.Parse(missingParent);
-        actMissing.Should().Throw<InvalidDataException>();
+        Action actMissing = static () => RbacCatalog.CompileFromJson(missingParent);
+        actMissing.Should().Throw<ValidationException>();
+    }
 
-        const string badSchema = """
+    [Fact]
+    public void CompileFromJson_ExplicitDenyOverridesWildcard()
+    {
+        const string json = """
             {
-              "schemaVersion": 2,
-              "defaultRole": "a",
-              "singleplayerCheatsRole": "a",
+              "defaultRole": "event_host",
               "roles": {
-                "a": { "priority": 1, "inherits": [], "permissions": [] }
+                "event_host": { "level": "SUPERVISOR", "priority": 20, "permissions": ["command.time.*", "!command.time.freeze"] }
               }
             }
             """;
 
-        Action actSchema = static () => RoleCatalog.Parse(badSchema);
-        actSchema.Should().Throw<InvalidDataException>();
+        RbacCatalog catalog = RbacCatalog.CompileFromJson(json);
+        CompiledRole role = catalog.ResolveOrDefault("event_host");
+
+        role.HasGrant("command.time.set").Should().BeTrue();
+        role.HasGrant("command.time.freeze").Should().BeFalse("explicit deny overrides wildcard");
+    }
+
+    [Fact]
+    public void CommandCaller_CanAssign_BlocksLateralPrivilegeEscalation()
+    {
+        const string json = """
+            {
+              "defaultRole": "player",
+              "roles": {
+                "player": { "level": "USER", "priority": 0, "permissions": [] },
+                "builder": { "level": "SUPERVISOR", "priority": 10, "permissions": ["command.tp"] },
+                "moderator": { "level": "SUPERVISOR", "priority": 20, "permissions": ["command.mute"] }
+              }
+            }
+            """;
+
+        RbacCatalog catalog = RbacCatalog.CompileFromJson(json);
+        CompiledRole moderator = catalog.ResolveOrDefault("moderator");
+        CompiledRole builder = catalog.ResolveOrDefault("builder");
+
+        CommandCaller modCaller = new(1UL, Guid.NewGuid(), "Mod", moderator, isConsole: false);
+        modCaller.CanManage(catalog, builder).Should().BeTrue("strictly higher priority");
+        modCaller.CanAssign(catalog, builder).Should().BeFalse("moderator lacks command.tp held by builder");
     }
 
     [Fact]
     public void ConnectionRoleTracker_SingleplayerCheatsAndOwnerAccounts_RespectSecurityBoundaries()
     {
-        RoleCatalog catalog = RoleCatalog.CreateDefault();
-        RoleCommandAuthorization auth = new(catalog);
+        RbacCatalog catalog = CarbonRoles.CreateDefault();
         Guid accountId = Guid.NewGuid();
 
         ConnectionRoleTracker dedicatedTracker = new(
-            auth,
+            catalog,
             singleplayerAllowCheats: false,
             ownerAccountsCsv: "founder, coowner");
 
         CompiledRole founder = dedicatedTracker.RegisterSession(10UL, accountId, "Founder", "player");
-        founder.Id.Should().Be("owner");
+        founder.Slug.Should().Be("owner");
         CompiledRole normal = dedicatedTracker.RegisterSession(11UL, Guid.NewGuid(), "Alice", "player");
-        normal.Id.Should().Be("player");
+        normal.Slug.Should().Be("player");
 
         List<ulong> affected = [];
         dedicatedTracker.UpdateRoleForAccount(normal.Priority == 0 ? Guid.Empty : accountId, "gm", affected);
         affected.Should().BeEmpty("mismatched account id updates zero sessions");
 
-        ConnectionRoleTracker cheatsTracker = new(auth, singleplayerAllowCheats: true, door: new WorldDoor(localWorld: true));
+        ConnectionRoleTracker cheatsTracker = new(catalog, singleplayerAllowCheats: true, door: new WorldDoor(localWorld: true));
         CompiledRole localRole = cheatsTracker.RegisterSession(1UL, Guid.NewGuid(), "local", "player");
-        localRole.Id.Should().Be("owner");
+        localRole.Slug.Should().Be("owner");
     }
 
     [Fact]
@@ -185,27 +187,26 @@ public sealed class RoleCatalogTests
     [Fact]
     public void ConnectionRoleTracker_SetSingleplayerAllowCheats_TogglesLiveSessionRole()
     {
-        RoleCatalog catalog = RoleCatalog.CreateDefault();
-        RoleCommandAuthorization auth = new(catalog);
-        ConnectionRoleTracker tracker = new(auth, singleplayerAllowCheats: false, door: new WorldDoor(localWorld: true));
+        RbacCatalog catalog = CarbonRoles.CreateDefault();
+        ConnectionRoleTracker tracker = new(catalog, singleplayerAllowCheats: false, door: new WorldDoor(localWorld: true));
 
         CompiledRole initial = tracker.RegisterSession(1UL, Guid.NewGuid(), "local", "player");
-        initial.Id.Should().Be("player");
+        initial.Slug.Should().Be("player");
 
         List<ulong> affected = [];
         int updated = tracker.SetSingleplayerAllowCheats(true, affected);
         updated.Should().Be(1);
         affected.Should().Equal(1UL);
-        tracker.ResolveConnectionRole(1UL).Id.Should().Be("owner");
+        tracker.ResolveConnectionRole(1UL).Slug.Should().Be("owner");
         tracker.TryGetCaller(1UL, "local", out CommandCaller? boostedCaller).Should().BeTrue();
-        boostedCaller!.Role.Id.Should().Be("owner");
+        boostedCaller!.Role.Slug.Should().Be("owner");
 
         affected.Clear();
         _ = tracker.SetSingleplayerAllowCheats(false, affected);
         affected.Should().Equal(1UL);
-        tracker.ResolveConnectionRole(1UL).Id.Should().Be("player");
+        tracker.ResolveConnectionRole(1UL).Slug.Should().Be("player");
         tracker.TryGetCaller(1UL, "local", out CommandCaller? normalCaller).Should().BeTrue();
-        normalCaller!.Role.Id.Should().Be("player");
+        normalCaller!.Role.Slug.Should().Be("player");
     }
 
     [Fact]
@@ -231,11 +232,11 @@ public sealed class RoleCatalogTests
     [Fact]
     public void CommandCaller_Outranks_IsStrictAndTheConsoleOutranksAll()
     {
-        RoleCatalog catalog = RoleCatalog.CreateDefault();
-        CompiledRole player = catalog.ResolveRoleOrDefault("player");
-        CompiledRole mod = catalog.ResolveRoleOrDefault("moderator");
-        CompiledRole gm = catalog.ResolveRoleOrDefault("gm");
-        CompiledRole owner = catalog.ResolveRoleOrDefault("owner");
+        RbacCatalog catalog = CarbonRoles.CreateDefault();
+        CompiledRole player = catalog.ResolveOrDefault("player");
+        CompiledRole mod = catalog.ResolveOrDefault("moderator");
+        CompiledRole gm = catalog.ResolveOrDefault("gm");
+        CompiledRole owner = catalog.ResolveOrDefault("owner");
 
         CommandCaller modCaller = new(1UL, Guid.NewGuid(), "Mod", mod, isConsole: false);
         CommandCaller consoleCaller = new(0UL, Guid.Empty, "CONSOLE", player, isConsole: true);

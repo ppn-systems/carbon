@@ -37,6 +37,7 @@ public sealed class LayerDependencyTests
         ("Nalix.Database", ["server"]),
         ("Nalix.Hosting", ["server"]),
         ("Nalix.Network", ["server"]),
+        ("Nalix.Rbac", ["server"]),
         ("Nalix.Runtime", ["server"]),
         ("Nalix.SDK", ["desktop"]),
         ("Microsoft.Extensions.", ["server"]),

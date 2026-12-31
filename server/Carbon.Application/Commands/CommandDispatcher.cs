@@ -24,21 +24,18 @@ public sealed class CommandDispatcher : ICommandDispatcher, ICommandTreeSynchron
     private readonly CommandRateLimiter _rateLimiter;
     private readonly CommandAuditLogger _auditLogger;
     private readonly ICommandTreeSynchronizer _treeSynchronizer;
-    private readonly ICommandAuthorization _authorization;
 
     /// <summary>Initializes a new instance of the <see cref="CommandDispatcher"/> class.</summary>
     public CommandDispatcher(
         CommandRegistry registry,
         CommandRateLimiter rateLimiter,
         CommandAuditLogger auditLogger,
-        ICommandTreeSynchronizer treeSynchronizer,
-        ICommandAuthorization authorization)
+        ICommandTreeSynchronizer treeSynchronizer)
     {
         _registry = registry ?? throw new ArgumentNullException(nameof(registry));
         _rateLimiter = rateLimiter ?? throw new ArgumentNullException(nameof(rateLimiter));
         _auditLogger = auditLogger ?? throw new ArgumentNullException(nameof(auditLogger));
         _treeSynchronizer = treeSynchronizer ?? throw new ArgumentNullException(nameof(treeSynchronizer));
-        _authorization = authorization ?? throw new ArgumentNullException(nameof(authorization));
     }
 
     /// <inheritdoc/>
@@ -107,7 +104,7 @@ public sealed class CommandDispatcher : ICommandDispatcher, ICommandTreeSynchron
             return CommandOutcome.Fail(CommandFeedbackCode.ConsoleRequiresPlayer, command.Descriptor.Usage);
         }
 
-        if (!command.Descriptor.IsOpenTo(caller, _authorization))
+        if (!command.Descriptor.IsOpenTo(caller))
         {
             _auditLogger.LogResult(caller, rawCommand, CommandFeedbackCode.PermissionDenied);
             return CommandOutcome.Fail(CommandFeedbackCode.PermissionDenied, command.Descriptor.Name);

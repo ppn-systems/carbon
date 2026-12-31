@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using System.Text.Json.Nodes;
 using System.Threading;
+using Carbon.Abstractions.Permissions;
 using Carbon.Application.Permissions;
 using Carbon.Application.World;
 using Carbon.Configuration.Modding.Scripting;
@@ -53,7 +54,7 @@ internal sealed class ReloadFixture : IDisposable
             Entropy = TestGameplayEntropy.Create(1337UL),
         });
         ServerGameConfig.BindHotReload(this.Config, this.World);
-        RoleCatalogLoader.BindHotReload(this.Config, this.Authorization, new ConnectionRoleTracker(this.Authorization));
+        RoleCatalogLoader.BindHotReload(this.Config, this.Roles);
         this.Config.AddModReloadStep(static mods =>
         {
             _ = ScriptRuntime.LoadFromMods(mods);
@@ -63,7 +64,7 @@ internal sealed class ReloadFixture : IDisposable
 
     public GameConfigStore Config { get; }
 
-    public RoleCommandAuthorization Authorization { get; } = new(RoleCatalog.CreateDefault());
+    public ConnectionRoleTracker Roles { get; } = new(CarbonRoles.CreateDefault());
 
     public AuthoritativeWorld World { get; }
 

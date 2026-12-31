@@ -16,6 +16,7 @@ using Nalix.Abstractions.Networking.Packets;
 using Nalix.Abstractions.Security;
 using Nalix.Codec.Extensions;
 using Nalix.Codec.Pooling;
+using Nalix.Rbac.Roles;
 
 namespace Carbon.Handlers.Identity;
 
@@ -90,7 +91,7 @@ public sealed class SignInCompletion
                     outcome.AccountId,
                     outcome.Username,
                     outcome.RoleId);
-                connection.Level = effectiveRole.TransportLevel;
+                connection.Level = effectiveRole.Level;
             }
             else
             {

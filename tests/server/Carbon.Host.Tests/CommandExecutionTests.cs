@@ -20,6 +20,7 @@ using Carbon.Survival.Components;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
+using Nalix.Rbac.Roles;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -125,9 +126,7 @@ public sealed class CommandExecutionTests
         CharacterRecord hero = new(Guid.NewGuid(), Guid.NewGuid(), "Traveler", 1, default, 0f, 0f, 100f, 100f, 0, [], ManualClock.DefaultStart);
         directory.TryEnterWorld(77UL, hero).Status.Should().Be(OpStatus.Ok);
 
-        RoleCatalog roles = RoleCatalog.CreateDefault();
-        RoleCommandAuthorization auth = new(roles);
-        ConnectionRoleTracker tracker = new(auth);
+        ConnectionRoleTracker tracker = new(CarbonRoles.CreateDefault());
         CompiledRole gm = tracker.RegisterSession(77UL, hero.AccountId, "traveler", "gm");
         ChatParts chat = new(new ChatRules(), sink, null);
         chat.Presence.OnPlayerEntered(77UL, hero.Id, hero.Name, 1001UL);
@@ -141,7 +140,6 @@ public sealed class CommandExecutionTests
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
             OutboundSink = sink,
-            Authorization = auth,
             RoleTracker = tracker,
             Accounts = accounts,
             RememberTokens = tokens,
@@ -187,9 +185,7 @@ public sealed class CommandExecutionTests
         out ChatParts chat)
     {
         AuthoritativeWorld world = directory.DefaultWorld;
-        RoleCatalog roles = RoleCatalog.CreateDefault();
-        RoleCommandAuthorization auth = new(roles);
-        ConnectionRoleTracker tracker = new(auth);
+        ConnectionRoleTracker tracker = new(CarbonRoles.CreateDefault());
         chat = new ChatParts(new ChatRules(), world.Sinks.Chat, null);
         Guid accountId = Guid.NewGuid();
         CompiledRole ownerRole = tracker.RegisterSession(connId, accountId, "owner", "owner");
@@ -203,7 +199,6 @@ public sealed class CommandExecutionTests
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
             OutboundSink = world.Sinks.Commands,
-            Authorization = auth,
             RoleTracker = tracker,
             Accounts = TestWorld.EphemeralDatabase.Accounts,
             RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,

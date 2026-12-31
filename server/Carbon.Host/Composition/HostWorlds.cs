@@ -30,8 +30,6 @@ internal sealed record HostWorlds
 
     public required ChatProfanityMask NameMask { get; init; }
 
-    public required RoleCommandAuthorization Authorization { get; init; }
-
     public required ConnectionRoleTracker Roles { get; init; }
 
     public required HostWire Wire { get; init; }

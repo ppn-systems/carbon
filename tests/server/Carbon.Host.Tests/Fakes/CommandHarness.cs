@@ -37,9 +37,7 @@ internal sealed class CommandHarness : IDisposable
 
     public CommandHarness()
     {
-        RoleCatalog catalog = RoleCatalog.CreateDefault();
-        RoleCommandAuthorization authorization = new(catalog);
-        ConnectionRoleTracker tracker = new(authorization);
+        ConnectionRoleTracker tracker = new(CarbonRoles.CreateDefault());
 
         ICommandWorld world = Substitute.For<ICommandWorld>();
         IWorldZoneTransferService transfer = Substitute.For<IWorldZoneTransferService>();
@@ -103,7 +101,6 @@ internal sealed class CommandHarness : IDisposable
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
             OutboundSink = Substitute.For<ICommandOutboundSink>(),
-            Authorization = authorization,
             RoleTracker = tracker,
             Accounts = accounts,
             RememberTokens = _db.RememberTokens,

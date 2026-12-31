@@ -46,8 +46,8 @@ public sealed class KickedReconnectTests
     [Fact]
     public Task AKickedClient_IsRefusedItsAutomaticSignIn_AndStopsTrying() => WithEnteredClientAsync(async live =>
     {
-        (MultiplayerSession client, Func<int, float, Task> RunAsync, Func<float, Func<bool>, Task> RunUntilAsync, List<HudNotice> notices, CommandDispatcher commands, RoleCommandAuthorization authorization, _, _, _, _) = live;
-        Task<CommandOutcome> kick = commands.ExecuteAsync(CommandCaller.CreateConsole(authorization.ResolveRole("owner")), "/kick hero");
+        (MultiplayerSession client, Func<int, float, Task> RunAsync, Func<float, Func<bool>, Task> RunUntilAsync, List<HudNotice> notices, CommandDispatcher commands, ConnectionRoleTracker roles, _, _, _, _) = live;
+        Task<CommandOutcome> kick = commands.ExecuteAsync(CommandCaller.CreateConsole(roles.ResolveRole(CarbonRoles.Owner)), "/kick hero");
         await RunUntilAsync(1f / 30f, () => kick.IsCompleted).ConfigureAwait(true);
         (await kick.ConfigureAwait(true)).Code.Should().Be(CommandFeedbackCode.PlayerKicked);
 
@@ -107,8 +107,7 @@ public sealed class KickedReconnectTests
         AuthoritativeWorld world = worlds.DefaultWorld;
         await world.InitializeFromStoreAsync().ConfigureAwait(true);
 
-        RoleCommandAuthorization authorization = new(RoleCatalog.CreateDefault());
-        ConnectionRoleTracker roles = new(authorization);
+        ConnectionRoleTracker roles = new(CarbonRoles.CreateDefault());
         ChatParts chat = new(new ChatRules(), Substitute.For<IChatOutboundSink>(), null);
         CommandDispatcher commands = BuiltInCommandCatalog.CreateDispatcher(new BuiltInCommandDependencies
         {
@@ -118,7 +117,6 @@ public sealed class KickedReconnectTests
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
             OutboundSink = Substitute.For<ICommandOutboundSink>(),
-            Authorization = authorization,
             RoleTracker = roles,
             Accounts = database.Accounts,
             RememberTokens = database.RememberTokens,
@@ -166,7 +164,7 @@ public sealed class KickedReconnectTests
             PlayerState state = world.Players.Values.Single();
             chat.Presence.OnPlayerEntered(state.Session.ConnectionId, id, "hero", state.Session.PlayerNetworkId);
 
-            await scenario(new LiveClient(client, RunAsync, RunUntilAsync, notices, commands, authorization, auth, transports, world, state.Session.ConnectionId)).ConfigureAwait(true);
+            await scenario(new LiveClient(client, RunAsync, RunUntilAsync, notices, commands, roles, auth, transports, world, state.Session.ConnectionId)).ConfigureAwait(true);
         }
         finally
         {
@@ -182,7 +180,7 @@ public sealed class KickedReconnectTests
         Func<float, Func<bool>, Task> RunUntilAsync,
         List<HudNotice> Notices,
         CommandDispatcher Commands,
-        RoleCommandAuthorization Authorization,
+        ConnectionRoleTracker Roles,
         TestAccounts Auth,
         SessionTransportRegistry Transports,
         AuthoritativeWorld World,

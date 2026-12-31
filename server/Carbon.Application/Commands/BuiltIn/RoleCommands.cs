@@ -12,6 +12,7 @@ using Carbon.Application.Commands.Moderation;
 using Carbon.Application.Commands.Resolution;
 using Carbon.Application.Data.Stores.Identity;
 using Carbon.Contracts.Social.Commands;
+using Nalix.Rbac.Roles;
 
 namespace Carbon.Application.Commands.BuiltIn;
 
@@ -20,7 +21,6 @@ namespace Carbon.Application.Commands.BuiltIn;
 /// </summary>
 public sealed class RoleCommands
 {
-    private readonly ICommandAuthorization _authorization;
     private readonly IConnectionRoleTracker _roleTracker;
     private readonly IOnlinePlayerRoster _roster;
     private readonly IWorldAdminService _world;
@@ -30,14 +30,12 @@ public sealed class RoleCommands
 
     /// <summary>Initializes a new instance of the <see cref="RoleCommands"/> class.</summary>
     public RoleCommands(
-        ICommandAuthorization authorization,
         IConnectionRoleTracker roleTracker,
         IOnlinePlayerRoster roster,
         IWorldAdminService world,
         AccountStore accounts,
         ICommandTreeSynchronizer? treeSynchronizer)
     {
-        _authorization = authorization ?? throw new ArgumentNullException(nameof(authorization));
         _roleTracker = roleTracker ?? throw new ArgumentNullException(nameof(roleTracker));
         _roster = roster ?? throw new ArgumentNullException(nameof(roster));
         _world = world ?? throw new ArgumentNullException(nameof(world));
@@ -52,7 +50,7 @@ public sealed class RoleCommands
         CommandParameter target = CommandParameter.Required("accountOrPlayer", CommandArgumentKind.Player);
         CommandParameter role = CommandParameter.Required("roleId", CommandArgumentKind.None) with
         {
-            LiveWords = () => _authorization.CurrentCatalog.RoleIds,
+            LiveWords = () => _roleTracker.CurrentCatalog.OrderedRoleSlugs(),
         };
 
         return
@@ -67,10 +65,10 @@ public sealed class RoleCommands
         this.ChangeAccountRoleAsync(invocation.Caller, arguments, arguments.Word("roleId")!, ct);
 
     private Task<CommandOutcome> ExecuteOpAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct) =>
-        this.ChangeAccountRoleAsync(invocation.Caller, arguments, _authorization.CurrentCatalog.OperatorRoleId, ct);
+        this.ChangeAccountRoleAsync(invocation.Caller, arguments, CarbonRoles.Operator, ct);
 
     private Task<CommandOutcome> ExecuteDeopAsync(CommandInvocation invocation, CommandArguments arguments, CancellationToken ct) =>
-        this.ChangeAccountRoleAsync(invocation.Caller, arguments, _authorization.CurrentCatalog.DefaultRoleId, ct);
+        this.ChangeAccountRoleAsync(invocation.Caller, arguments, _roleTracker.CurrentCatalog.DefaultRoleSlug(), ct);
 
     private async Task<CommandOutcome> ChangeAccountRoleAsync(
         CommandCaller caller,
@@ -79,15 +77,15 @@ public sealed class RoleCommands
         CancellationToken ct)
     {
         string targetQuery = arguments.Word("accountOrPlayer")!;
-        IRoleCatalog catalog = _authorization.CurrentCatalog;
+        RbacCatalog catalog = _roleTracker.CurrentCatalog;
         if (!catalog.TryGetRole(rawRoleId, out CompiledRole? newRole) || newRole is null)
         {
             return CommandOutcome.Fail(CommandFeedbackCode.RoleNotFound, rawRoleId);
         }
 
-        if (!caller.Outranks(newRole))
+        if (!caller.CanAssign(catalog, newRole))
         {
-            return CommandOutcome.Fail(CommandFeedbackCode.TargetHigherPriority, newRole.Id);
+            return CommandOutcome.Fail(CommandFeedbackCode.TargetHigherPriority, newRole.Slug);
         }
 
         AccountTargetResolver.Outcome target = await AccountTargetResolver.ResolveAsync(
@@ -104,14 +102,15 @@ public sealed class RoleCommands
             return target.Refusal;
         }
 
-        if (!caller.Outranks(_roleTracker.ResolveEffectiveRole(account.Username, account.RoleId)))
+        CompiledRole targetRole = _roleTracker.ResolveEffectiveRole(account.Username, account.RoleId);
+        if (!caller.CanManage(catalog, targetRole))
         {
             return CommandOutcome.Fail(CommandFeedbackCode.TargetHigherPriority, account.Username);
         }
 
-        _ = await _accounts.SetRoleAsync(account.Id, newRole.Id, ct).ConfigureAwait(false);
+        _ = await _accounts.SetRoleAsync(account.Id, newRole.Slug, ct).ConfigureAwait(false);
         List<ulong> updatedConnections = [];
-        _ = _roleTracker.UpdateRoleForAccount(account.Id, newRole.Id, updatedConnections);
+        _ = _roleTracker.UpdateRoleForAccount(account.Id, newRole.Slug, updatedConnections);
         for (int i = 0; i < updatedConnections.Count; i++)
         {
             ulong connId = updatedConnections[i];
@@ -120,6 +119,6 @@ public sealed class RoleCommands
             await _lostPrivileges.EndAsync(caller.ConnectionId, connId, ct).ConfigureAwait(false);
         }
 
-        return CommandOutcome.Ok(CommandFeedbackCode.RoleUpdated, account.Username, newRole.Id);
+        return CommandOutcome.Ok(CommandFeedbackCode.RoleUpdated, account.Username, newRole.Slug);
     }
 }

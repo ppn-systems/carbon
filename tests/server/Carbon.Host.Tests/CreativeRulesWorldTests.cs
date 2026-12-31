@@ -292,7 +292,7 @@ public sealed class CreativeRulesWorldTests
     private sealed class Fixture
     {
         private readonly bool _roleAllows;
-        private readonly ConnectionRoleTracker _roles = new(new RoleCommandAuthorization(RoleCatalog.CreateDefault()));
+        private readonly ConnectionRoleTracker _roles = new(CarbonRoles.CreateDefault());
 
         public Fixture(bool singleplayer, bool cheats, GameMode mode, bool roleAllows = true)
         {

@@ -22,6 +22,7 @@ using Carbon.Primitives.Random;
 using Carbon.Testing;
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
+using Nalix.Rbac.Roles;
 using Xunit;
 
 namespace Carbon.Host.Tests;
@@ -139,9 +140,7 @@ public sealed class LunarAndBloodMoonTests
             (RecordingOutboundSink)world.Sinks.Commands;
 
         ManualClock clock = new(new DateTimeOffset(2026, 12, 8, 12, 0, 0, TimeSpan.Zero));
-        RoleCatalog roles = RoleCatalog.CreateDefault();
-        RoleCommandAuthorization auth = new(roles);
-        ConnectionRoleTracker tracker = new(auth);
+        ConnectionRoleTracker tracker = new(CarbonRoles.CreateDefault());
         ChatParts chat = new(new ChatRules(), world.Sinks.Chat, null);
         Guid accountId = Guid.NewGuid();
         CompiledRole ownerRole = tracker.RegisterSession(connId, accountId, "owner", "owner");
@@ -155,7 +154,6 @@ public sealed class LunarAndBloodMoonTests
             Roster = chat.Roster,
             ChatModeration = chat.Moderator,
             OutboundSink = world.Sinks.Commands,
-            Authorization = auth,
             RoleTracker = tracker,
             Accounts = TestWorld.EphemeralDatabase.Accounts,
             RememberTokens = TestWorld.EphemeralDatabase.RememberTokens,

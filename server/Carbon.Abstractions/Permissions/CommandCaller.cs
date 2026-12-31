@@ -1,11 +1,13 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Nalix.Rbac.Policies;
+using Nalix.Rbac.Roles;
 
 namespace Carbon.Abstractions.Permissions;
 
 /// <summary>
-/// Security context describing the issuer of a slash command (in-game player or dedicated server console, ADR-065).
+/// Security context describing the issuer of a slash command (in-game player or dedicated server console, ADR-065, ADR-219).
 /// </summary>
 public sealed class CommandCaller
 {
@@ -45,8 +47,8 @@ public sealed class CommandCaller
         new(0UL, Guid.Empty, "CONSOLE", ownerRole, isConsole: true);
 
     /// <summary>Returns whether this caller holds <paramref name="permissionNode"/>.</summary>
-    public bool HasPermission(string permissionNode) =>
-        this.IsConsole || this.Role.HasPermission(permissionNode);
+    public bool HasGrant(string permissionNode) =>
+        this.IsConsole || this.Role.HasGrant(permissionNode);
 
     /// <summary>
     /// The one rule of rank (ADR-137): whoever changes somebody's standing outranks the target's role, and the role
@@ -57,4 +59,45 @@ public sealed class CommandCaller
         ArgumentNullException.ThrowIfNull(role);
         return this.IsConsole || this.Role.Priority > role.Priority;
     }
+
+    /// <summary>
+    /// Returns whether this caller may assign or revoke <paramref name="targetRole"/> via <see cref="RbacHierarchyPolicy.CanAssignRole"/>,
+    /// blocking both vertical and lateral privilege escalation (ADR-219).
+    /// </summary>
+    public bool CanAssign(RbacCatalog catalog, CompiledRole targetRole)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        ArgumentNullException.ThrowIfNull(targetRole);
+        if (this.IsConsole)
+        {
+            return true;
+        }
+
+        RbacPrincipal? principal = this.CompilePrincipal(catalog);
+        return principal is not null && RbacHierarchyPolicy.CanAssignRole(principal, targetRole);
+    }
+
+    /// <summary>
+    /// Returns whether this caller may moderate a target holding <paramref name="targetRole"/> via
+    /// <see cref="RbacHierarchyPolicy.HasStrictPriorityAuthority"/> (ADR-137, ADR-219).
+    /// </summary>
+    public bool CanManage(RbacCatalog catalog, CompiledRole targetRole)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        ArgumentNullException.ThrowIfNull(targetRole);
+        if (this.IsConsole)
+        {
+            return true;
+        }
+
+        RbacPrincipal? principal = this.CompilePrincipal(catalog);
+        return principal is not null && RbacHierarchyPolicy.HasStrictPriorityAuthority(principal, targetRole.Priority);
+    }
+
+    private RbacPrincipal? CompilePrincipal(RbacCatalog catalog) =>
+        catalog.CompilePrincipal(
+            this.AccountId.ToString("N"),
+            [new RoleAssignment(this.Role.Slug)],
+            DateTimeOffset.UtcNow,
+            epoch: 1UL);
 }

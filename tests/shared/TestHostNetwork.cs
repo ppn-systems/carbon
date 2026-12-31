@@ -104,7 +104,7 @@ internal sealed record TestHostNetwork(
     // Signs everyone in as a plain player and knows no caller, so no command tree is sent.
     private static IConnectionRoleTracker NoRoles()
     {
-        ConnectionRoleTracker players = new(new RoleCommandAuthorization(RoleCatalog.CreateDefault()));
+        ConnectionRoleTracker players = new(CarbonRoles.CreateDefault());
         IConnectionRoleTracker roles = Substitute.For<IConnectionRoleTracker>();
         _ = roles.RegisterSession(default, default, default!, default!)
             .ReturnsForAnyArgs(players.RegisterSession(1UL, System.Guid.NewGuid(), "player", string.Empty));

@@ -1,9 +1,8 @@
 {
-  "schemaVersion": 1,
   "defaultRole": "player",
-  "singleplayerCheatsRole": "owner",
   "roles": {
     "player": {
+      "level": "USER",
       "priority": 0,
       "inherits": [],
       "permissions": [
@@ -18,6 +17,7 @@
       ]
     },
     "moderator": {
+      "level": "SUPERVISOR",
       "priority": 10,
       "inherits": ["player"],
       "permissions": [
@@ -28,6 +28,7 @@
       ]
     },
     "event_host": {
+      "level": "SUPERVISOR",
       "priority": 20,
       "inherits": ["player"],
       "permissions": [
@@ -39,6 +40,7 @@
       ]
     },
     "gm": {
+      "level": "TENANT_ADMINISTRATOR",
       "priority": 30,
       "inherits": ["moderator", "event_host"],
       "permissions": [
@@ -62,6 +64,7 @@
       ]
     },
     "admin": {
+      "level": "SYSTEM_ADMINISTRATOR",
       "priority": 80,
       "inherits": ["gm"],
       "permissions": [
@@ -75,6 +78,7 @@
       ]
     },
     "owner": {
+      "level": "OWNER",
       "priority": 100,
       "inherits": ["admin"],
       "permissions": [
