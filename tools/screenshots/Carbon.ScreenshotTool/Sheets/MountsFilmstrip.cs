@@ -9,7 +9,6 @@ using Carbon.Desktop.Rendering.Common;
 using Carbon.Desktop.Rendering.World.Actors.Motion;
 using Carbon.Desktop.Rendering.World.Actors.Mounts;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Desktop.VectorArt.Rendering;

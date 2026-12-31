@@ -11,7 +11,6 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Ui.Skin.Panels;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Biomes;
-using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;

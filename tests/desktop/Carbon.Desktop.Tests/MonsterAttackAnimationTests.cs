@@ -9,7 +9,6 @@ using Carbon.Contracts.Entities.Attacks;
 using Carbon.Desktop.Abstractions.World.Combat;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation.Poses;
-using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Progression.Actors;
 using Carbon.Testing;

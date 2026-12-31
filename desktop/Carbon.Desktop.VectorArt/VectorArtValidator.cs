@@ -4,7 +4,7 @@ using System;
 using System.IO;
 using Carbon.Desktop.Abstractions.Configuration;
 
-namespace Carbon.Desktop.VectorArt.Compilation;
+namespace Carbon.Desktop.VectorArt;
 
 /// <summary>
 /// Locates and validates external declarative vector blueprints under <c>resources/art/</c> without needing OpenGL.

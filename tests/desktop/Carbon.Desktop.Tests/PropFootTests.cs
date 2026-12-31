@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Desktop.VectorArt.Painting;
 using Carbon.Desktop.VectorArt.Rendering;

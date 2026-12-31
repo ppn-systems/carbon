@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Desktop.VectorArt.Compilation.Rigs;
 using Carbon.Desktop.VectorArt.Compilation.World;
 using Carbon.Desktop.VectorArt.Compiled;
@@ -11,7 +12,7 @@ using Carbon.Desktop.VectorArt.Dtos;
 using Carbon.Desktop.VectorArt.Dtos.Biomes;
 using Carbon.Desktop.VectorArt.Dtos.Catalogs;
 
-namespace Carbon.Desktop.VectorArt.Compilation;
+namespace Carbon.Desktop.VectorArt;
 
 /// <summary>
 /// Loads and compiles base and community-mod <c>catalog.cvg.json</c>, <c>mounts/catalog.cvg.json</c> and

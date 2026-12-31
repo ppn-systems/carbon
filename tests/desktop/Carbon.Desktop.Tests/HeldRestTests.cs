@@ -4,7 +4,7 @@ using System;
 using System.IO;
 using System.Numerics;
 using Carbon.Desktop.Abstractions.World.Combat;
-using Carbon.Desktop.VectorArt.Compilation;
+using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Compilation.World;
 using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Desktop.VectorArt.Compiled.Rigs;

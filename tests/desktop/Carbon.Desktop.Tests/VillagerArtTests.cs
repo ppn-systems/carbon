@@ -11,7 +11,6 @@ using Carbon.Desktop.Abstractions.World.Views;
 using Carbon.Desktop.Rendering.Common.LightingAndWeather;
 using Carbon.Desktop.Rendering.World.Actors.Badges;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Desktop.VectorArt.Compilation.Rigs;
 using Carbon.Desktop.VectorArt.Compiled;
 using Carbon.Desktop.VectorArt.Compiled.Rigs;

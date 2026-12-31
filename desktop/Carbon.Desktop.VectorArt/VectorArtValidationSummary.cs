@@ -1,7 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 
-namespace Carbon.Desktop.VectorArt.Compilation;
+
+namespace Carbon.Desktop.VectorArt;
 
 /// <summary>
 /// Summary returned after validating external <c>.cvg.json</c> vector assets.

@@ -10,7 +10,6 @@ using Carbon.Creatures.Definitions;
 using Carbon.Desktop.Rendering.World.Actors.Motion;
 using Carbon.Desktop.Rendering.World.Actors.Poses;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Simulation.ECS.Systems;
 using Carbon.Testing;

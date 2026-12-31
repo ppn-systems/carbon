@@ -13,7 +13,6 @@ using Carbon.Desktop.Networking.Session;
 using Carbon.Desktop.Rendering.Composition;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Graphics.Fonts.TrueType;
 using Carbon.Prediction.Reconciliation;
 using Carbon.Progression.Skills;

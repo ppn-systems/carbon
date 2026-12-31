@@ -2,7 +2,6 @@
 
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Desktop.VectorArt.Compiled;
 using FluentAssertions;
 using Xunit;

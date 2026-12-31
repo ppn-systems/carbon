@@ -4,7 +4,6 @@ using System;
 using System.IO;
 using System.Text.Json;
 using Carbon.Desktop.VectorArt;
-using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Progression.Races;
 using FluentAssertions;

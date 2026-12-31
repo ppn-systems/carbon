@@ -9,7 +9,6 @@ using Carbon.Desktop.Networking.Player.Combat;
 using Carbon.Desktop.Rendering.World.Actors;
 using Carbon.Desktop.VectorArt;
 using Carbon.Desktop.VectorArt.Animation.Poses;
-using Carbon.Desktop.VectorArt.Compilation;
 using Carbon.Desktop.VectorArt.Compiled.Rigs;
 using Carbon.Items.Catalog;
 using Carbon.Items.Definitions;
