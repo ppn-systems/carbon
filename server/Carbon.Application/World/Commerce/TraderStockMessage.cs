@@ -47,13 +47,12 @@ internal sealed class TraderStockMessage
     public OpStatus Queue(in TraderAtCounter counter)
     {
         TraderIdentity trader = counter.Trader;
+        TraderVisit visit = new(trader, _time.GetUtcNow().ToUnixTimeSeconds(), counter.PriceStage);
         Span<TraderOffer> offers = stackalloc TraderOffer[TraderCatalog.MaxSlots];
         int count = _book.GetOffers(
             counter.Traders,
             counter.Prices,
-            trader,
-            _time.GetUtcNow().ToUnixTimeSeconds(),
-            counter.PriceStage,
+            in visit,
             offers,
             out long epoch,
             out int secondsToRestock);

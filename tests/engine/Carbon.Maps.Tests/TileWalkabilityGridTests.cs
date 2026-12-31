@@ -65,21 +65,21 @@ public sealed class TileWalkabilityGridTests
         chunk.SetTile(5, 5, new MapTile(BiomeKind.LushPlains, 0.5f, 0.5f, 0.5f, false, 0));
 
         // Place an active oak tree at (5, 5)
-        MapProp oakTree = MapProp.Create(
-            type: MapPropKind.OakTree,
-            category: PropCategory.Flora,
-            destructibility: PropDestructibility.Create(100f, 1),
-            localX: 5,
-            localY: 5,
-            worldX: 5 * 32f,
-            worldY: 5 * 32f,
-            radius: 42f,
-            collisionRadius: 8f,
-            canopyRadius: 42f,
-            canopyOffsetY: -22f,
-            isSolid: true,
-            colorPrimary: 0x166534FF,
-            colorSecondary: 0x78350FFF);
+        MapProp oakTree = new(
+            Type: MapPropKind.OakTree,
+            Category: PropCategory.Flora,
+            Destructibility: PropDestructibility.Create(100f, 1),
+            LocalTileX: 5,
+            LocalTileY: 5,
+            WorldPositionX: 5 * 32f,
+            WorldPositionY: 5 * 32f,
+            Radius: 42f,
+            CollisionRadius: 8f,
+            CanopyRadius: 42f,
+            CanopyOffsetY: -22f,
+            IsSolid: true,
+            ColorPrimary: 0x166534FF,
+            ColorSecondary: 0x78350FFF, Scale: 1f);
         chunk.Props.Add(oakTree);
 
         // Tree is alive -> Impassable!

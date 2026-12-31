@@ -24,14 +24,11 @@ public static class GemWorkshop
     public static DeterministicRandom CreateRandom(in GameplayKey key, ulong tick, ulong ownerId, ulong attemptNonce) =>
         key.CreateRandom(GameplayDomain.GemCut, tick, ownerId, attemptNonce);
 
-    /// <summary>Runs <paramref name="action"/>.</summary>
+    /// <summary>Runs the action <paramref name="order"/> asks for.</summary>
     /// <param name="rules">Item rules.</param>
     /// <param name="wallet">Wallet charged the fee.</param>
     /// <param name="inventory">Inventory holding the items.</param>
-    /// <param name="action">What to do.</param>
-    /// <param name="slotIndex">The item to socket or unsocket (bag or equipped), or the bag slot of the rough gem or gem.</param>
-    /// <param name="socketIndex">Socket of an insert or removal.</param>
-    /// <param name="gemSlotIndex">Bag slot of the gem an insert takes.</param>
+    /// <param name="order">What is asked.</param>
     /// <param name="random">Server roll stream; only a cut draws from it.</param>
     /// <param name="tick">Tick recorded on the wallet ledger.</param>
     /// <returns>What happened.</returns>
@@ -39,16 +36,14 @@ public static class GemWorkshop
         ItemRules rules,
         Wallet wallet,
         InventoryContainer inventory,
-        SocketAction action,
-        int slotIndex,
-        int socketIndex,
-        int gemSlotIndex,
+        in SocketOrder order,
         ref DeterministicRandom random,
         ulong tick = 0)
     {
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(wallet);
         ArgumentNullException.ThrowIfNull(inventory);
+        (SocketAction action, int slotIndex, int socketIndex, int gemSlotIndex) = order;
         if ((uint)slotIndex >= (uint)inventory.Capacity || inventory.GetSlot(slotIndex).IsEmpty)
         {
             return new SocketAttempt(SocketError.InvalidRequest);

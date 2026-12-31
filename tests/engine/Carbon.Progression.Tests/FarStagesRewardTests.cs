@@ -76,14 +76,14 @@ public sealed class FarStagesRewardTests
     {
         ulong granted = 0UL;
         float pending = 0f;
-        return config.KillReward.ComputeHitReward(Base, 1000f, monster, payee, 500f, isKilled: false, ref granted, ref pending);
+        return config.KillReward.ComputeHitReward(Base, 1000f, monster, payee, new LandedHit(500f, IsKilled: false), ref granted, ref pending);
     }
 
     private static double LastBlow(ProgressionConfig config, int monster, int payee)
     {
         ulong granted = 0UL;
         float pending = 0f;
-        return config.KillReward.ComputeHitReward(Base, 1000f, monster, payee, 1000f, isKilled: true, ref granted, ref pending);
+        return config.KillReward.ComputeHitReward(Base, 1000f, monster, payee, new LandedHit(1000f, IsKilled: true), ref granted, ref pending);
     }
 
     private static double PartyShare(ProgressionConfig config, int monster, int payee)

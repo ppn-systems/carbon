@@ -375,7 +375,8 @@ public sealed class PropFallTests
 
         public void Fell(TreeGrowthStage stage, bool low = false, int dx = 0)
         {
-            MapProp tree = MapProp.Create(MapPropKind.OakTree, 3, 4, this.Foot.X + (dx * 32f), this.Foot.Y, 14f, true, 0u, 0u) with { GrowthStage = stage };
+            PropSite site = new((3, 4), new Vector2(this.Foot.X + (dx * 32f), this.Foot.Y));
+            MapProp tree = MapProp.Create(MapPropKind.OakTree, in site, 14f, isSolid: true, default) with { GrowthStage = stage };
             _pending.Add(new PropImpactEvent(
                 3 + dx, 4, tree.WorldPosition, MapPropKind.OakTree, PropCategory.Flora, 40f, 0f, 620f, 1,
                 IsDestroyed: true, WasTierBlocked: false, Previous: tree));
@@ -384,7 +385,7 @@ public sealed class PropFallTests
 
         public void BreakRock()
         {
-            MapProp rock = MapProp.Create(MapPropKind.IronVein, 3, 4, this.Foot.X, this.Foot.Y, 10f, true, 0u, 0u);
+            MapProp rock = MapProp.Create(MapPropKind.IronVein, new PropSite((3, 4), this.Foot), 10f, isSolid: true, default);
             _pending.Add(new PropImpactEvent(
                 3, 4, rock.WorldPosition, MapPropKind.IronVein, PropCategory.Mineral, 40f, 0f, 1250f, 2,
                 IsDestroyed: true, WasTierBlocked: false, Previous: rock));
@@ -412,7 +413,7 @@ public sealed class PropFallTests
     public void LeavingProp_KeepsItsNotchOrCracks_ItsFlashAndAFlatShadow(MapPropKind kind)
     {
         VectorArtLibrary art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory()!);
-        MapProp whole = MapProp.Create(kind, 0, 0, 64f, 64f, 14f, true, 0u, 0u);
+        MapProp whole = MapProp.Create(kind, new PropSite((0, 0), new Vector2(64f, 64f)), 14f, isSolid: true, default);
         MapProp worn = whole with { Destructibility = whole.Destructibility with { CurrentDurability = 1f } };
 
         VertexColor[] Draw(MapProp prop, float radians, float flash)
@@ -545,5 +546,5 @@ public sealed class PropFallTests
         loot.IsHeld(2UL).Should().BeFalse("nothing later at the same spot is held by it");
     }
 
-    private static MapProp Tree() => MapProp.Create(MapPropKind.OakTree, 0, 0, 0f, 0f, 14f, true, 0u, 0u);
+    private static MapProp Tree() => MapProp.Create(MapPropKind.OakTree, new PropSite((0, 0), new Vector2(0f, 0f)), 14f, isSolid: true, default);
 }

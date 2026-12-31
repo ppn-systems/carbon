@@ -24,7 +24,8 @@ internal sealed class AttackStrikes(IAttackEffects effects)
         float halfAngle)
     {
         Span<Entity> candidates = stackalloc Entity[HitboxQuery.MaxResults];
-        HitboxQuery.QueryArc(world, origin, state.Direction, radius, halfAngle, candidates, out int count, state.TargetLayerMask, attacker);
+        HitArc arc = new(origin, Forward: state.Direction, Radius: radius, HalfAngleRadians: halfAngle);
+        HitboxQuery.QueryArc(world, in arc, candidates, out int count, state.TargetLayerMask, attacker);
         return this.Hit(world, attacker, in state, origin, candidates[..count]);
     }
 

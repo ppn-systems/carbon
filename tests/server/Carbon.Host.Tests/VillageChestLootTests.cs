@@ -174,7 +174,14 @@ public sealed class VillageChestLootTests
             ];
             for (int c = 0; c < siteChests.Length; c++)
             {
-                if (VillageChestLootRoller.TryRollForSite(s_table, siteChests[c], (site * 10) + c, site, site, site * 3, seeded, rules, in key, out ChestState rolled))
+                if (VillageChestLootRoller.TryRollForSite(
+                    s_table,
+                    siteChests[c],
+                    ((site * 10) + c, site),
+                    new VillageSiteStock((site, site * 3), SeededChests: seeded),
+                    rules,
+                    in key,
+                    out ChestState rolled))
                 {
                     rolled.IsEmpty.Should().BeFalse();
                     seeded++;
@@ -195,7 +202,14 @@ public sealed class VillageChestLootTests
         emptyVillages.Should().BeGreaterThan(5, "some villages have no treasure chests at all");
         stockedVillages.Should().BeGreaterThan(20, "most villages still spawn 2..4 looted chests");
 
-        VillageChestLootRoller.TryRollForSite(s_table, VillageBuildingRole.Shrine, 10, 20, 0, 0, s_table.MaxStockedChests + 5, rules, in key, out ChestState shrineChest)
+        VillageChestLootRoller.TryRollForSite(
+            s_table,
+            VillageBuildingRole.Shrine,
+            (10, 20),
+            new VillageSiteStock((0, 0), SeededChests: s_table.MaxStockedChests + 5),
+            rules,
+            in key,
+            out ChestState shrineChest)
             .Should().BeTrue("shrines always carry loot even beyond village caps");
         shrineChest.IsEmpty.Should().BeFalse();
     }

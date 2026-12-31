@@ -116,10 +116,10 @@ public static class RoomDetector
                 return false;
             }
 
-            if (!TryEnqueueNeighborZeroAlloc(cx, cy - 1, isWallOrDoor, keys, stamps, tableMask, stamp, queueX, queueY, ref tail, maxRoomTiles) ||
-                !TryEnqueueNeighborZeroAlloc(cx + 1, cy, isWallOrDoor, keys, stamps, tableMask, stamp, queueX, queueY, ref tail, maxRoomTiles) ||
-                !TryEnqueueNeighborZeroAlloc(cx, cy + 1, isWallOrDoor, keys, stamps, tableMask, stamp, queueX, queueY, ref tail, maxRoomTiles) ||
-                !TryEnqueueNeighborZeroAlloc(cx - 1, cy, isWallOrDoor, keys, stamps, tableMask, stamp, queueX, queueY, ref tail, maxRoomTiles))
+            if (!scratch.TryEnqueueNeighborZeroAlloc(cx, cy - 1, isWallOrDoor, ref tail, maxRoomTiles) ||
+                !scratch.TryEnqueueNeighborZeroAlloc(cx + 1, cy, isWallOrDoor, ref tail, maxRoomTiles) ||
+                !scratch.TryEnqueueNeighborZeroAlloc(cx, cy + 1, isWallOrDoor, ref tail, maxRoomTiles) ||
+                !scratch.TryEnqueueNeighborZeroAlloc(cx - 1, cy, isWallOrDoor, ref tail, maxRoomTiles))
             {
                 return false;
             }
@@ -220,40 +220,6 @@ public static class RoomDetector
         return true;
     }
 
-    private static bool TryEnqueueNeighborZeroAlloc(
-        int nx,
-        int ny,
-        Func<int, int, bool> isWallOrDoor,
-        long[] keys,
-        int[] stamps,
-        int tableMask,
-        int stamp,
-        int[] queueX,
-        int[] queueY,
-        ref int tail,
-        int maxRoomTiles)
-    {
-        if (!TryMarkVisited(nx, ny, keys, stamps, tableMask, stamp))
-        {
-            return true;
-        }
-
-        if (isWallOrDoor(nx, ny))
-        {
-            return true;
-        }
-
-        if (tail > maxRoomTiles)
-        {
-            return false;
-        }
-
-        queueX[tail] = nx;
-        queueY[tail] = ny;
-        tail++;
-        return true;
-    }
-
     private static bool TryMarkVisited(int x, int y, long[] keys, int[] stamps, int mask, int stamp)
     {
         long packed = TileKey.Pack(x, y);
@@ -285,6 +251,30 @@ public static class RoomDetector
         public int[] TableStamps = [];
         public int Stamp;
         public int Count;
+
+        // One neighbour of the fill of IsTileEnclosed: queued when it is new and no boundary.
+        public bool TryEnqueueNeighborZeroAlloc(int nx, int ny, Func<int, int, bool> isWallOrDoor, ref int tail, int maxRoomTiles)
+        {
+            if (!TryMarkVisited(nx, ny, TableKeys, TableStamps, TableKeys.Length - 1, Stamp))
+            {
+                return true;
+            }
+
+            if (isWallOrDoor(nx, ny))
+            {
+                return true;
+            }
+
+            if (tail > maxRoomTiles)
+            {
+                return false;
+            }
+
+            QueueX[tail] = nx;
+            QueueY[tail] = ny;
+            tail++;
+            return true;
+        }
 
         public void Prepare(int maxRoomTiles)
         {

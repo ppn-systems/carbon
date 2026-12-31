@@ -17,30 +17,25 @@ public static class HitboxQuery
     public const int MaxResults = 256;
 
     /// <summary>
-    /// Queries entities within a circular sector (arc/cone) oriented along <paramref name="forwardDir"/>.
+    /// Queries entities within a circular sector (arc/cone) inside <paramref name="arc"/>.
     /// </summary>
     /// <param name="world">Target world simulation.</param>
-    /// <param name="origin">Sector apex in world coordinates.</param>
-    /// <param name="forwardDir">Forward facing vector (normalized internally).</param>
-    /// <param name="radius">Maximum reach radius.</param>
-    /// <param name="halfAngleRadians">Half-angle of the cone in radians (e.g. <c>Pi / 4</c> for a 90° cleave).</param>
+    /// <param name="arc">The sector.</param>
     /// <param name="results">Caller-supplied span receiving matching entity handles.</param>
     /// <param name="count">Output number of entities written.</param>
     /// <param name="layerMask">Collider layer bitmask filter.</param>
     /// <param name="ignoreEntity">Optional entity handle to exclude (typically the attacker).</param>
     public static void QueryArc(
         WorldSimulation world,
-        Vector2 origin,
-        Vector2 forwardDir,
-        float radius,
-        float halfAngleRadians,
+        in HitArc arc,
         Span<Entity> results,
         out int count,
         uint layerMask = uint.MaxValue,
         Entity ignoreEntity = default)
     {
         ArgumentNullException.ThrowIfNull(world);
-        ArgumentOutOfRangeException.ThrowIfNegative(radius);
+        (Vector2 origin, Vector2 forwardDir, float radius, float halfAngleRadians) = arc;
+        ArgumentOutOfRangeException.ThrowIfNegative(radius, nameof(arc));
 
         count = 0;
         if (results.IsEmpty)

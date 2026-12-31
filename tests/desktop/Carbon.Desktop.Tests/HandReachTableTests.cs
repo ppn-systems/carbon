@@ -370,7 +370,13 @@ public sealed class HandReachTableTests
                 case Row.Shrine:
                     Vector2 at = this.Centre(this.Thing);
                     _world.Chunks.Chunks.GetOrCreate(Chunk2D.ToChunkCoord(this.Thing), Chunk2D.ToChunkCoord(_y)).Props.Add(
-                        MapProp.Create(MapPropKind.AncientShrine, Chunk2D.ToLocalCoord(this.Thing), Chunk2D.ToLocalCoord(_y), at.X, at.Y, 24f, isSolid: false, 0x818CF8FFu, 0x4338CAFFu, 1f));
+                        MapProp.Create(
+                            MapPropKind.AncientShrine,
+                            new PropSite((Chunk2D.ToLocalCoord(this.Thing), Chunk2D.ToLocalCoord(_y)), at),
+                            24f,
+                            isSolid: false,
+                            new PropColors(Primary: 0x818CF8FFu, Secondary: 0x4338CAFFu),
+                            1f));
                     answers.Add(("key", this.Hint() == InteractionKind.Shrine));
                     answers.Add(("server", _world.Features.ShrineRequests.TryPray(Conn, this.Thing, _y) != OpStatus.OutOfRange));
                     break;

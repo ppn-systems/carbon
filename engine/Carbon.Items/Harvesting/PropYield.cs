@@ -42,8 +42,7 @@ public static class PropYield
     /// Writes to <paramref name="drops"/>, in the order they are dropped, the stacks <paramref name="prop"/> leaves.
     /// </summary>
     /// <param name="rules">Item tables the drop codes resolve against.</param>
-    /// <param name="harvest">The harvest table.</param>
-    /// <param name="trees">The growth stages of trees.</param>
+    /// <param name="tables">The harvest table and the growth stages of trees.</param>
     /// <param name="prop">The prop that broke.</param>
     /// <param name="harvester">Who broke it.</param>
     /// <param name="key">The secret key of <paramref name="tick"/>.</param>
@@ -51,8 +50,7 @@ public static class PropYield
     /// <param name="drops">At least <see cref="MaxDrops"/> entries.</param>
     public static HarvestYield Resolve(
         ItemRules rules,
-        PropHarvestTable harvest,
-        TreeGrowthRules trees,
+        in HarvestTables tables,
         in BrokenProp prop,
         in Harvester harvester,
         GameplayKey key,
@@ -60,8 +58,9 @@ public static class PropYield
         Span<HarvestDrop> drops)
     {
         ArgumentNullException.ThrowIfNull(rules);
-        ArgumentNullException.ThrowIfNull(harvest);
-        ArgumentNullException.ThrowIfNull(trees);
+        (PropHarvestTable harvest, TreeGrowthRules trees) = tables;
+        ArgumentNullException.ThrowIfNull(harvest, nameof(tables));
+        ArgumentNullException.ThrowIfNull(trees, nameof(tables));
         Roll roll = new(key, tick, (ulong)TileKey.Pack(prop.TileX, prop.TileY));
         return MapProp.IsTree(prop.Type)
             ? FromTree(rules, harvest, trees, in prop, in harvester, in roll, drops)

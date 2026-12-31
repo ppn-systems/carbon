@@ -73,7 +73,7 @@ internal sealed class EnchantWork(BagWorkRunner runner, CraftingVenueQuery venue
 
         ulong tick = clock.CurrentTick;
         DeterministicRandom random = Enchanter.CreateRandom(entropy.KeyAt(tick), tick, state.Session.PlayerNetworkId, ++_attempts);
-        return Enchanter.TryApply(
-            tables.ItemRules, state.Wallet, state.Inventory, slotIndex, expectedItemId, action, scrollItemId, lineIndex, ref random, tick);
+        EnchantOrder order = new(slotIndex, ExpectedItemId: expectedItemId, action, ScrollItemId: scrollItemId, LineIndex: lineIndex);
+        return Enchanter.TryApply(tables.ItemRules, state.Wallet, state.Inventory, in order, ref random, tick);
     }
 }

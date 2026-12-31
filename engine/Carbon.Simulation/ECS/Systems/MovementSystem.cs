@@ -73,12 +73,12 @@ public static class MovementSystem
 
             Vector2 pos = transform.Position;
             Vector2 linear = velocity.Linear;
+            MoverBody body = new(collider, hasCollider);
             bool moved = StepSingle(
                 ref pos,
                 ref linear,
                 velocity.Drag,
-                in collider,
-                hasCollider,
+                in body,
                 dt,
                 worldPhysics,
                 velocity.Afloat);
@@ -147,8 +147,7 @@ public static class MovementSystem
     /// <param name="position">Entity world position updated in-place.</param>
     /// <param name="linearVelocity">Entity linear velocity updated in-place for drag and wall sliding.</param>
     /// <param name="drag">Linear damping coefficient.</param>
-    /// <param name="collider">Entity collider definition.</param>
-    /// <param name="hasCollider">Whether <paramref name="collider"/> is active on the entity.</param>
+    /// <param name="body">What the entity collides as.</param>
     /// <param name="dt">Fixed timestep duration in seconds.</param>
     /// <param name="worldPhysics">Optional static world collision provider.</param>
     /// <param name="afloat">Whether the velocity is a boat's: it is dropped when the step ends where no hull floats.</param>
@@ -157,13 +156,12 @@ public static class MovementSystem
         ref Vector2 position,
         ref Vector2 linearVelocity,
         float drag,
-        in Collider2D collider,
-        bool hasCollider,
+        in MoverBody body,
         float dt,
         IWorldPhysics2D? worldPhysics,
         bool afloat = false)
     {
-        bool moved = Integrate(ref position, ref linearVelocity, drag, in collider, hasCollider, dt, worldPhysics);
+        bool moved = Integrate(ref position, ref linearVelocity, drag, body.Collider, body.HasCollider, dt, worldPhysics);
         if (afloat && worldPhysics is not null && !worldPhysics.FloatsHull(position))
         {
             linearVelocity = Vector2.Zero; // beached: a coasting boat carries no speed onto the shore

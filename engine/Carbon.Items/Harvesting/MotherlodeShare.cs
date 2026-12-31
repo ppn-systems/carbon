@@ -25,33 +25,30 @@ public static class MotherlodeShare
     /// <summary>Writes to <paramref name="drops"/> the stacks of one share: the ore, the vein's bonus, a rare find.</summary>
     /// <param name="rules">Item tables the drop codes resolve against.</param>
     /// <param name="harvest">The harvest table.</param>
-    /// <param name="ore">The vein the lode is made of.</param>
-    /// <param name="veins">How many veins' worth the share is.</param>
+    /// <param name="lode">The stage that broke and what a share of it is worth.</param>
     /// <param name="harvester">Who gets it.</param>
     /// <param name="key">The secret key of <paramref name="tick"/>.</param>
     /// <param name="tick">The tick of the strike.</param>
-    /// <param name="lode">A number of the lode and of the stage that broke.</param>
     /// <param name="drops">At least <see cref="MaxDrops"/> entries.</param>
     public static HarvestYield Resolve(
         ItemRules rules,
         PropHarvestTable harvest,
-        MapPropKind ore,
-        int veins,
+        in LodeBreak lode,
         in Harvester harvester,
         GameplayKey key,
         ulong tick,
-        ulong lode,
         Span<HarvestDrop> drops)
     {
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(harvest);
+        (MapPropKind ore, int veins, ulong number) = lode;
         ItemSlot drop = PropHarvestDropResolver.ResolveDrop(rules, harvest, ore, out uint experience);
         if (drop.IsEmpty)
         {
             return default;
         }
 
-        DeterministicRandom random = key.CreateRandom(GameplayDomain.Motherlode, tick, harvester.NetworkId, lode);
+        DeterministicRandom random = key.CreateRandom(GameplayDomain.Motherlode, tick, harvester.NetworkId, number);
         int quantity = 0;
         int bonusQuantity = 0;
         uint bonusItem = 0U;

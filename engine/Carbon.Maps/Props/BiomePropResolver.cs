@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Numerics;
 using Carbon.Maps.Biomes;
 using Carbon.Maps.Data;
 using Carbon.Primitives.Hashing;
@@ -35,124 +36,55 @@ public static class BiomePropResolver
         ((long)worldTileX * worldTileX) + ((long)worldTileY * worldTileY) >= (long)StarfallBandTiles * StarfallBandTiles;
 
     /// <summary>
-    /// Evaluates whether a prop spawns at the given world tile coordinate and resolves its attributes.
-    /// Incorporates macro foliage density (producing vast open meadows vs dense ancient copses)
-    /// and continuous geological mineral veins (producing clean exploration land punctuated by clustered mining veins).
+    /// Evaluates whether a prop spawns on a tile and resolves its attributes, honoring road and cliff clearance and
+    /// zone-tier mineral density scaling. Macro foliage density makes open meadows and dense copses; continuous mineral
+    /// veins leave clean exploration land punctuated by clustered mining veins.
     /// </summary>
-    /// <param name="worldTileX">Tile X coordinate in world space.</param>
-    /// <param name="worldTileY">Tile Y coordinate in world space.</param>
-    /// <param name="localX">Local X coordinate within the chunk [0..31].</param>
-    /// <param name="localY">Local Y coordinate within the chunk [0..31].</param>
-    /// <param name="biome">Biome classification of the underlying terrain.</param>
-    /// <param name="elevation">Continuous terrain elevation [0..1].</param>
-    /// <param name="foliageDensity">Continuous macro foliage density noise [0..1].</param>
-    /// <param name="mineralNoise">Continuous geological mineral vein noise [0..1].</param>
-    /// <param name="isNearWater">Whether the tile is water or immediately adjacent to a river/ocean shore.</param>
+    /// <param name="tile">The tile.</param>
+    /// <param name="ground">What its ground offers.</param>
     /// <param name="tileSize">Physical dimension of a tile in world units.</param>
     /// <param name="seed">Deterministic generation seed.</param>
     /// <param name="prop">The populated prop if successfully placed.</param>
     /// <returns>True if a prop is present on this tile; otherwise false.</returns>
-    internal static bool TryResolveProp(
-        int worldTileX,
-        int worldTileY,
-        int localX,
-        int localY,
-        BiomeKind biome,
-        float elevation,
-        float foliageDensity,
-        float mineralNoise,
-        bool isNearWater,
-        float tileSize,
-        ulong seed,
-        out MapProp prop) =>
-        TryResolveProp(
-            worldTileX,
-            worldTileY,
-            localX,
-            localY,
-            biome,
-            elevation,
-            foliageDensity,
-            mineralNoise,
-            isNearWater,
-            tileSize,
-            seed,
-            keepClear: false,
-            zoneTier: 1,
-            out prop);
-
-    /// <summary>
-    /// Evaluates whether a prop spawns at the given world tile coordinate, honoring road/cliff clearance
-    /// and zone-tier mineral density scaling.
-    /// </summary>
-    /// <param name="worldTileX">Tile X coordinate in world space.</param>
-    /// <param name="worldTileY">Tile Y coordinate in world space.</param>
-    /// <param name="localX">Local X coordinate within the chunk [0..31].</param>
-    /// <param name="localY">Local Y coordinate within the chunk [0..31].</param>
-    /// <param name="biome">Biome classification of the underlying terrain.</param>
-    /// <param name="elevation">Continuous terrain elevation [0..1].</param>
-    /// <param name="foliageDensity">Continuous macro foliage density noise [0..1].</param>
-    /// <param name="mineralNoise">Continuous geological mineral vein noise [0..1].</param>
-    /// <param name="isNearWater">Whether the tile is water or immediately adjacent to a river/ocean shore.</param>
-    /// <param name="tileSize">Physical dimension of a tile in world units.</param>
-    /// <param name="seed">Deterministic generation seed.</param>
-    /// <param name="keepClear">True when adjacent to a road, bridge, or cliff edge and props must stay clear.</param>
-    /// <param name="zoneTier">MMORPG zone danger tier (1..3) scaling ore richness.</param>
-    /// <param name="prop">The populated prop if successfully placed.</param>
-    /// <returns>True if a prop is present on this tile; otherwise false.</returns>
-    public static bool TryResolveProp(
-        int worldTileX,
-        int worldTileY,
-        int localX,
-        int localY,
-        BiomeKind biome,
-        float elevation,
-        float foliageDensity,
-        float mineralNoise,
-        bool isNearWater,
-        float tileSize,
-        ulong seed,
-        bool keepClear,
-        byte zoneTier,
-        out MapProp prop)
+    public static bool TryResolveProp(in PropTile tile, in PropGround ground, float tileSize, ulong seed, out MapProp prop)
     {
         prop = default;
-        if (keepClear || biome is BiomeKind.DeepOcean or BiomeKind.ShallowWater)
+        if (ground.KeepClear || ground.Biome is BiomeKind.DeepOcean or BiomeKind.ShallowWater)
         {
             return false;
         }
 
         // The first draw of the tile picks the rule; the draws that place it are only spent on a tile that has a prop.
-        DeterministicRandom rng = new(SpatialHash.Hash(seed, worldTileX, worldTileY));
+        DeterministicRandom rng = new(SpatialHash.Hash(seed, tile.World.X, tile.World.Y));
         float roll = rng.NextFloat(0f, 1f);
-        BiomePropTable table = BiomePropTables.Get(biome);
+        BiomePropTable table = BiomePropTables.Get(ground.Biome);
 
-        bool found = isNearWater
+        bool found = ground.IsNearWater
             // Shrines, veins, boulders and trees all need dry land.
-            ? TryPickVegetation(table.Layers, isTreeSlot: false, isNearWater: true, foliageDensity, roll, out PropRule rule)
-            : TryPickOnDryLand(table, worldTileX, worldTileY, elevation, foliageDensity, mineralNoise, zoneTier, seed, roll, out rule);
+            ? TryPickVegetation(table.Layers, isTreeSlot: false, isNearWater: true, ground.FoliageDensity, roll, out PropRule rule)
+            : TryPickOnDryLand(table, in tile, in ground, seed, roll, out rule);
         if (!found)
         {
             return false;
         }
 
-        prop = Place(in rule, ref rng, worldTileX, worldTileY, localX, localY, tileSize);
+        prop = Place(in rule, ref rng, in tile, tileSize);
         return true;
     }
 
     // Shrine, then vein node, then field boulder, then vegetation: the first that takes the tile wins.
     private static bool TryPickOnDryLand(
         BiomePropTable table,
-        int worldTileX,
-        int worldTileY,
-        float elevation,
-        float foliageDensity,
-        float mineralNoise,
-        byte zoneTier,
+        in PropTile tile,
+        in PropGround ground,
         ulong seed,
         float roll,
         out PropRule rule)
     {
+        (int worldTileX, int worldTileY) = tile.World;
+        float foliageDensity = ground.FoliageDensity;
+        float mineralNoise = ground.MineralNoise;
+
         // Rare ancient shrines in secluded high-density groves (~1 in 200 tiles).
         if (mineralNoise >= 0.86f && foliageDensity >= 0.76f && (SpatialHash.Hash32(seed, worldTileX, worldTileY, 0x5A41UL) % 67) == 0)
         {
@@ -162,7 +94,7 @@ public static class BiomePropResolver
 
         // Anti-clump checkerboard keeps mineral outcrops spaced at >= 2 tiles and sparse inside each vein.
         bool isOreSlot = ((worldTileX & 1) == 0) && ((worldTileY & 1) == 0);
-        if (isOreSlot && mineralNoise >= VeinThreshold(table, elevation, zoneTier) &&
+        if (isOreSlot && mineralNoise >= VeinThreshold(table, ground.Elevation, ground.ZoneTier) &&
             (SpatialHash.Hash32(seed, worldTileX, worldTileY, 0x5E1AUL) % 9) == 0)
         {
             if (TryPickOre(table, worldTileX, worldTileY, foliageDensity, seed, roll, out rule))
@@ -270,23 +202,18 @@ public static class BiomePropResolver
         return false;
     }
 
-    private static MapProp Place(
-        in PropRule rule,
-        ref DeterministicRandom rng,
-        int worldTileX,
-        int worldTileY,
-        int localX,
-        int localY,
-        float tileSize)
+    private static MapProp Place(in PropRule rule, ref DeterministicRandom rng, in PropTile tile, float tileSize)
     {
         float offsetX = rng.NextFloat(tileSize * 0.3f, tileSize * 0.7f);
         float offsetY = rng.NextFloat(tileSize * 0.3f, tileSize * 0.7f);
-        float worldX = (worldTileX * tileSize) + offsetX;
-        float worldY = (worldTileY * tileSize) + offsetY;
+        float worldX = (tile.World.X * tileSize) + offsetX;
+        float worldY = (tile.World.Y * tileSize) + offsetY;
         float variation = rng.NextFloat(0.92f, 1.18f);
 
         // A shrine is drawn at one scale; only its radius varies.
         float scale = rule.Type == MapPropKind.AncientShrine ? ShrineScale : variation;
-        return MapProp.Create(rule.Type, localX, localY, worldX, worldY, radius: rule.Radius * variation, rule.IsSolid, rule.Primary, rule.Secondary, scale);
+        PropSite site = new(tile.Local, new Vector2(worldX, worldY));
+        PropColors colors = new(Primary: rule.Primary, Secondary: rule.Secondary);
+        return MapProp.Create(rule.Type, in site, radius: rule.Radius * variation, rule.IsSolid, colors, scale);
     }
 }

@@ -87,10 +87,12 @@ public sealed class ConstructionSites
     public BuildMutationOutcome DeliverMaterials(in BuildActor actor, IMaterialSource source, int worldTileX, int worldTileY)
     {
         ArgumentNullException.ThrowIfNull(source);
-        if (!_rights.TryResolveSite(actor, worldTileX, worldTileY, _catalog.Rules.BuilderReachTiles, out int ax, out int ay, out ConstructionSite site, out StructureDefinition definition, out BuildMutationOutcome failure))
+        if (!_rights.TryResolveSite(actor, worldTileX, worldTileY, _catalog.Rules.BuilderReachTiles, out ResolvedSite resolved, out BuildMutationOutcome failure))
         {
             return failure;
         }
+
+        (int ax, int ay, ConstructionSite site, StructureDefinition definition) = resolved;
 
         if (site.Stage != ConstructionStage.Blueprint)
         {
@@ -136,9 +138,9 @@ public sealed class ConstructionSites
     /// <param name="type">The piece the actor asks for.</param>
     /// <returns>The site's outcome, or <see cref="BuildOutcomeCode.NotFound"/> when there is none to take up.</returns>
     public BuildMutationOutcome FindFrame(in BuildActor actor, int worldTileX, int worldTileY, StructureKind type) =>
-        _rights.TryResolveSite(actor, worldTileX, worldTileY, _catalog.Rules.PlacementReachTiles, out _, out _, out ConstructionSite site, out StructureDefinition definition, out _) &&
-        site.Type == type
-            ? SiteOutcome(site, definition)
+        _rights.TryResolveSite(actor, worldTileX, worldTileY, _catalog.Rules.PlacementReachTiles, out ResolvedSite resolved, out _) &&
+        resolved.Site.Type == type
+            ? SiteOutcome(resolved.Site, resolved.Definition)
             : BuildMutationOutcome.Fail(BuildOutcomeCode.NotFound);
 
     /// <summary>Takes a site away without a refund: the placement that made it is refused after all.</summary>
@@ -158,10 +160,12 @@ public sealed class ConstructionSites
     public bool SettleSite(in BuildActor actor, int anchorX, int anchorY, IMaterialSink beside)
     {
         ArgumentNullException.ThrowIfNull(beside);
-        if (!_rights.TryResolveSite(actor, anchorX, anchorY, _catalog.Rules.BuilderReachTiles, out int ax, out int ay, out ConstructionSite site, out StructureDefinition definition, out _))
+        if (!_rights.TryResolveSite(actor, anchorX, anchorY, _catalog.Rules.BuilderReachTiles, out ResolvedSite resolved, out _))
         {
             return false;
         }
+
+        (int ax, int ay, ConstructionSite site, StructureDefinition definition) = resolved;
 
         bool changed = false;
         for (int i = site.DeliveryCount - 1; i >= 0; i--)
@@ -216,10 +220,12 @@ public sealed class ConstructionSites
             return BuildMutationOutcome.Fail(BuildOutcomeCode.InvalidArgument);
         }
 
-        if (!_rights.TryResolveSite(actor, worldTileX, worldTileY, _catalog.Rules.BuilderReachTiles, out int ax, out int ay, out ConstructionSite site, out StructureDefinition definition, out BuildMutationOutcome failure))
+        if (!_rights.TryResolveSite(actor, worldTileX, worldTileY, _catalog.Rules.BuilderReachTiles, out ResolvedSite resolved, out BuildMutationOutcome failure))
         {
             return failure;
         }
+
+        (int ax, int ay, ConstructionSite site, StructureDefinition definition) = resolved;
 
         if (site.Stage != ConstructionStage.Frame)
         {
@@ -265,10 +271,12 @@ public sealed class ConstructionSites
     public BuildMutationOutcome CancelBlueprint(in BuildActor actor, int worldTileX, int worldTileY, IMaterialSink refundSink)
     {
         ArgumentNullException.ThrowIfNull(refundSink);
-        if (!_rights.TryResolveSite(actor, worldTileX, worldTileY, _catalog.Rules.PlacementReachTiles, out int ax, out int ay, out ConstructionSite site, out _, out BuildMutationOutcome failure))
+        if (!_rights.TryResolveSite(actor, worldTileX, worldTileY, _catalog.Rules.PlacementReachTiles, out ResolvedSite resolved, out BuildMutationOutcome failure))
         {
             return failure;
         }
+
+        (int ax, int ay, ConstructionSite site, _) = resolved;
 
         for (int i = 0; i < site.DeliveryCount; i++)
         {

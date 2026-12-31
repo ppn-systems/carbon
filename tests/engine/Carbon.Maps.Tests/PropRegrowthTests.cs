@@ -8,6 +8,7 @@ using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Generators.Stages;
 using Carbon.Maps.Streaming;
+using Carbon.Maps.Streaming.PropEditing;
 using Carbon.Testing;
 using Xunit;
 using Carbon.Maps.Props.Growth;
@@ -301,7 +302,7 @@ public sealed class PropRegrowthTests
         List<(int ChunkX, int ChunkY)> waited = [];
 
         // From tick 500, 3000 ticks: the first is due, the second is not.
-        world.PropEdits.Regrowth.Pass(3_000UL, 500UL, s_regrowth, 30, null, null, changed, waited);
+        world.PropEdits.Regrowth.Pass(3_000UL, currentTick: 500UL, new RegrowthConditions(s_regrowth, 30, null, null), changed, waited);
 
         Assert.Contains(changed, c => (c.TileX, c.TileY) == (x, y));
         Assert.DoesNotContain(changed, c => (c.TileX, c.TileY) == (lateX, lateY));
@@ -321,7 +322,7 @@ public sealed class PropRegrowthTests
         List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)> changed = [];
 
         // A stage of the test rules is 30, 20 and 10 s: at 10 ticks a second the tree stands after 100 + 200 + 100 ticks.
-        world.PropEdits.Regrowth.Pass(2_750UL, 0UL, rules, 10, null, null, changed, []);
+        world.PropEdits.Regrowth.Pass(2_750UL, currentTick: 0UL, new RegrowthConditions(rules, 10, null, null), changed, []);
 
         Assert.True(world.Props.TryGetPropAt(x, y, out MapProp grown));
         Assert.False(grown.Destructibility.IsDestroyed);
@@ -337,7 +338,7 @@ public sealed class PropRegrowthTests
         Assert.True(world.PropEdits.Strikes.TryDamagePropAt(x, y, float.MaxValue, byte.MaxValue, respawnAtTick: 100UL, out _));
         List<(int TileX, int TileY, uint Revision, float Durability, TreeGrowthStage Stage)> changed = [];
 
-        world.PropEdits.Regrowth.Pass(5_000UL, 0UL, s_regrowth, 30, null, static (_, _, _) => true, changed, []);
+        world.PropEdits.Regrowth.Pass(5_000UL, currentTick: 0UL, new RegrowthConditions(s_regrowth, 30, null, static (_, _, _) => true), changed, []);
 
         Assert.Empty(changed);
         Assert.True(world.Props.TryGetPropAt(x, y, out MapProp stump));

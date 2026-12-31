@@ -16,14 +16,11 @@ namespace Carbon.Economy.Repair;
 /// </summary>
 public static class RepairWorkshop
 {
-    /// <summary>Repairs <paramref name="steps"/> steps of the item in <paramref name="slotIndex"/>.</summary>
+    /// <summary>Repairs the steps <paramref name="order"/> asks for.</summary>
     /// <param name="table">Repair table.</param>
     /// <param name="wallet">Wallet charged the blacksmith fee.</param>
     /// <param name="inventory">Inventory holding the item and the materials.</param>
-    /// <param name="slotIndex">Slot of the item.</param>
-    /// <param name="expectedItemId">Item the client saw in the slot (<c>0</c>: any).</param>
-    /// <param name="steps">Steps to buy.</param>
-    /// <param name="venue">Venue asked for.</param>
+    /// <param name="order">What is asked.</param>
     /// <param name="stationTier">Tier of the venue in reach (<c>0</c>: none in reach).</param>
     /// <param name="tick">Tick recorded on the wallet ledger.</param>
     /// <returns>What happened.</returns>
@@ -31,16 +28,14 @@ public static class RepairWorkshop
         RepairTable table,
         Wallet wallet,
         InventoryContainer inventory,
-        int slotIndex,
-        uint expectedItemId,
-        int steps,
-        RepairVenue venue,
+        in RepairOrder order,
         int stationTier,
         ulong tick = 0)
     {
         ArgumentNullException.ThrowIfNull(table);
         ArgumentNullException.ThrowIfNull(wallet);
         ArgumentNullException.ThrowIfNull(inventory);
+        (int slotIndex, uint expectedItemId, int steps, RepairVenue venue) = order;
         if ((uint)slotIndex >= (uint)inventory.Capacity)
         {
             return RepairAttempt.Refused(RepairError.InvalidRequest);

@@ -104,7 +104,7 @@ public sealed class WorldFrameRuleTests
     public void StruckPropLook_ByKindAndOptions(
         MapPropKind kind, bool reduceMotion, bool plain, bool reduceFlashes, bool pushed, bool squashed, bool shines)
     {
-        MapProp prop = MapProp.Create(kind, 0, 0, 0f, 0f, 8f, false, 0U, 0U);
+        MapProp prop = MapProp.Create(kind, new PropSite((0, 0), new Vector2(0f, 0f)), 8f, isSolid: false, default);
         PropHitState hit = new(PropImpactPresenter.ShakeSeconds - 0.04f, 1f, 1);
         ImpactFeelOptions feel = new(ReduceMotion: reduceMotion, ReduceFlashes: reduceFlashes);
 
@@ -119,7 +119,7 @@ public sealed class WorldFrameRuleTests
     [Fact]
     public void StruckPropLook_WithNoBlow_StandsStill()
     {
-        MapProp bush = MapProp.Create(MapPropKind.Bush, 0, 0, 0f, 0f, 8f, false, 0U, 0U);
+        MapProp bush = MapProp.Create(MapPropKind.Bush, new PropSite((0, 0), new Vector2(0f, 0f)), 8f, isSolid: false, default);
         PropHitState none = default;
 
         StruckPropLook.Of(in bush, struck: false, in none, default, plain: false, 1f)

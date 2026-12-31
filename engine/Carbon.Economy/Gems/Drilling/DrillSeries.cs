@@ -20,29 +20,26 @@ public static class DrillSeries
 {
     /// <summary>Runs the series <paramref name="order"/> asks for and writes what it did to <paramref name="report"/>.</summary>
     /// <param name="rules">Item rules holding the drill numbers.</param>
-    /// <param name="wallet">Wallet charged the gold fees.</param>
-    /// <param name="inventory">Inventory holding the item and the drill bits.</param>
+    /// <param name="holdings">What the attempts spend from.</param>
     /// <param name="order">What is asked.</param>
     /// <param name="key">Secret roll key of the tick's epoch (server-only, never the world seed).</param>
-    /// <param name="tick">Current server tick.</param>
-    /// <param name="ownerId">Character or wallet owner id.</param>
+    /// <param name="actor">Who makes the attempts, and when.</param>
     /// <param name="nonce">The last attempt number taken; advanced by one for every attempt made.</param>
     /// <param name="report">Takes what the series did.</param>
     /// <returns><see cref="OpStatus.Ok"/> once an attempt ran; otherwise why nothing was spent.</returns>
     public static OpStatus Run(
         ItemRules rules,
-        Wallet wallet,
-        InventoryContainer inventory,
+        in Holdings holdings,
         in DrillSeriesOrder order,
         in GameplayKey key,
-        ulong tick,
-        ulong ownerId,
+        in SeriesActor actor,
         ref ulong nonce,
         DrillSeriesReport report)
     {
         ArgumentNullException.ThrowIfNull(rules);
-        ArgumentNullException.ThrowIfNull(wallet);
-        ArgumentNullException.ThrowIfNull(inventory);
+        (Wallet wallet, InventoryContainer inventory) = holdings;
+        ArgumentNullException.ThrowIfNull(wallet, nameof(holdings));
+        ArgumentNullException.ThrowIfNull(inventory, nameof(holdings));
         ArgumentNullException.ThrowIfNull(report);
         if (order.MaxAttempts < 1 || (uint)order.SlotIndex >= (uint)inventory.Capacity)
         {
@@ -58,7 +55,7 @@ public static class DrillSeries
             return first == DrillReadiness.NotDrillable ? OpStatus.Invalid : OpStatus.Conflict;
         }
 
-        DrillSeriesStep step = new(rules, wallet, inventory, order, key, tick, ownerId, nonce, report);
+        DrillSeriesStep step = new(rules, wallet, inventory, order, key, actor.Tick, actor.OwnerId, nonce, report);
         SeriesStop stop = AttemptSeries.Run(order.MaxAttempts, ref step, out _);
         nonce = step.Nonce;
         report.End(stop);

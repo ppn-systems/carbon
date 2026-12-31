@@ -50,7 +50,8 @@ public sealed class EnchanterTests
             DeterministicRandom random = new((ulong)use * 31UL);
             int scrollsBefore = bag.CountItem(Minor);
 
-            EnchantAttempt attempt = Enchanter.TryApply(Rules, wallet, bag, TargetSlot, 0U, EnchantAction.Enchant, Minor, 0, ref random);
+            EnchantAttempt attempt = Enchanter.TryApply(
+                Rules, wallet, bag, new EnchantOrder(TargetSlot, ExpectedItemId: 0U, EnchantAction.Enchant, ScrollItemId: Minor), ref random);
 
             attempt.IsOk.Should().BeTrue();
             ItemEnchantments lines = bag.GetSlot(TargetSlot).Enchantments;
@@ -142,7 +143,8 @@ public sealed class EnchanterTests
         {
             long gold = wallet.Gold;
             DeterministicRandom random = new(99UL + (ulong)n);
-            EnchantAttempt attempt = Enchanter.TryApply(Rules, wallet, bag, TargetSlot, 0U, EnchantAction.Enchant, Minor, 0, ref random);
+            EnchantAttempt attempt = Enchanter.TryApply(
+                Rules, wallet, bag, new EnchantOrder(TargetSlot, ExpectedItemId: 0U, EnchantAction.Enchant, ScrollItemId: Minor), ref random);
 
             attempt.IsOk.Should().BeTrue();
             (gold - wallet.Gold).Should().Be(attempt.GoldSpent);
@@ -230,7 +232,12 @@ public sealed class EnchanterTests
                 {
                     DeterministicRandom random = new((seed * 131UL) + (ulong)r);
                     int lineCount = bag.GetSlot(TargetSlot).Enchantments.Count;
-                    _ = Enchanter.TryApply(Rules, wallet, bag, TargetSlot, 0U, EnchantAction.Reroll, reroll, lineCount == 0 ? 0 : r % lineCount, ref random);
+                    _ = Enchanter.TryApply(
+                        Rules,
+                        wallet,
+                        bag,
+                        new EnchantOrder(TargetSlot, ExpectedItemId: 0U, EnchantAction.Reroll, ScrollItemId: reroll, LineIndex: lineCount == 0 ? 0 : r % lineCount),
+                        ref random);
                 }
 
                 ItemEnchantments lines = bag.GetSlot(TargetSlot).Enchantments;
@@ -294,7 +301,8 @@ public sealed class EnchanterTests
             ulong stream = random.NextULong();
             random = new DeterministicRandom(5UL);
 
-            EnchantAttempt attempt = Enchanter.TryApply(Rules, wallet, bag, TargetSlot, 0U, action, scroll, line, ref random);
+            EnchantAttempt attempt = Enchanter.TryApply(
+                Rules, wallet, bag, new EnchantOrder(TargetSlot, ExpectedItemId: 0U, action, ScrollItemId: scroll, LineIndex: line), ref random);
 
             attempt.Error.Should().Be(expected, name);
             bag.Slots.ToArray().Should().Equal(before, $"{name}: nothing is taken or changed");
@@ -464,7 +472,8 @@ public sealed class EnchanterTests
         for (int i = 0; i < 8; i++)
         {
             DeterministicRandom random = new((seed * 1_000_003UL) + (ulong)i);
-            EnchantAttempt attempt = Enchanter.TryApply(Rules, wallet, bag, TargetSlot, 0U, EnchantAction.Enchant, scroll, 0, ref random);
+            EnchantAttempt attempt = Enchanter.TryApply(
+                Rules, wallet, bag, new EnchantOrder(TargetSlot, ExpectedItemId: 0U, EnchantAction.Enchant, ScrollItemId: scroll), ref random);
             if (!attempt.IsOk)
             {
                 return attempt.Error;

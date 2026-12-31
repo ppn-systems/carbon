@@ -115,7 +115,12 @@ public sealed class TradeBatchTests
         InventoryContainer bag = new(PlayerInventoryLayout.TotalCapacity);
         long total = offers[0].UnitPrice + (2 * offers[1].UnitPrice);
 
-        TradeBatchOutcome outcome = book.TryBuyBatch(s_catalog.Value, s_prices, trader, Now, wallet, bag, [new(0, offers[0].ItemId, 1), new(1, offers[1].ItemId, 2)], epoch, total, 10, Bag);
+        TradeBatchOutcome outcome = book.TryBuyBatch(
+            s_catalog.Value,
+            s_prices,
+            new TraderVisit(trader, Now, BuyerLevel: 10),
+            new ConfirmedCart([new(0, offers[0].ItemId, 1), new(1, offers[1].ItemId, 2)], epoch: epoch, gold: total),
+            new TradeBuyer(wallet, bag, SlotLimit: Bag));
 
         outcome.IsOk.Should().BeTrue();
         wallet.Gold.Should().Be(1_000_000L - total);
@@ -137,7 +142,12 @@ public sealed class TradeBatchTests
         int tooMany = offers[1].Remaining + 1;
         long total = offers[0].UnitPrice + (tooMany * offers[1].UnitPrice);
 
-        TradeBatchOutcome outcome = book.TryBuyBatch(s_catalog.Value, s_prices, trader, Now, wallet, bag, [new(0, offers[0].ItemId, 1), new(1, offers[1].ItemId, tooMany)], epoch, total, 10, Bag);
+        TradeBatchOutcome outcome = book.TryBuyBatch(
+            s_catalog.Value,
+            s_prices,
+            new TraderVisit(trader, Now, BuyerLevel: 10),
+            new ConfirmedCart([new(0, offers[0].ItemId, 1), new(1, offers[1].ItemId, tooMany)], epoch: epoch, gold: total),
+            new TradeBuyer(wallet, bag, SlotLimit: Bag));
 
         outcome.Error.Should().Be(TradeBatchError.SoldOut);
         outcome.Line.Should().Be(1);
@@ -158,11 +168,26 @@ public sealed class TradeBatchTests
         CatalogProfile("general", out TraderProfile profile);
         long later = Now + TraderClock.SecondsUntilRestock(trader.Key, profile, Now);
 
-        book.TryBuyBatch(s_catalog.Value, s_prices, trader, later, wallet, bag, cart, epoch, offers[0].UnitPrice, 10, Bag)
+        book.TryBuyBatch(
+            s_catalog.Value,
+            s_prices,
+            new TraderVisit(trader, later, BuyerLevel: 10),
+            new ConfirmedCart(cart, epoch: epoch, gold: offers[0].UnitPrice),
+            new TradeBuyer(wallet, bag, SlotLimit: Bag))
             .Error.Should().Be(TradeBatchError.PricesChanged, "a restock while the cart was open needs a re-confirm");
-        book.TryBuyBatch(s_catalog.Value, s_prices, trader, Now, wallet, bag, cart, epoch - 1, offers[0].UnitPrice, 10, Bag)
+        book.TryBuyBatch(
+            s_catalog.Value,
+            s_prices,
+            new TraderVisit(trader, Now, BuyerLevel: 10),
+            new ConfirmedCart(cart, epoch: epoch - 1, gold: offers[0].UnitPrice),
+            new TradeBuyer(wallet, bag, SlotLimit: Bag))
             .Error.Should().Be(TradeBatchError.PricesChanged, "a cart priced in another restock is refused even when its lines still match");
-        book.TryBuyBatch(s_catalog.Value, s_prices, trader, Now, wallet, bag, cart, epoch, offers[0].UnitPrice - 1, 10, Bag)
+        book.TryBuyBatch(
+            s_catalog.Value,
+            s_prices,
+            new TraderVisit(trader, Now, BuyerLevel: 10),
+            new ConfirmedCart(cart, epoch: epoch, gold: offers[0].UnitPrice - 1),
+            new TradeBuyer(wallet, bag, SlotLimit: Bag))
             .Error.Should().Be(TradeBatchError.PricesChanged, "the server recomputes the total");
         wallet.Gold.Should().Be(1_000_000L);
         bag.CountItem(offers[0].ItemId).Should().Be(0);
@@ -180,7 +205,12 @@ public sealed class TradeBatchTests
         Wallet poor = new(1);
         poor.TryCredit(CurrencyKind.Gold, total - 1, CurrencyReason.Admin).IsOk.Should().BeTrue();
         InventoryContainer poorBag = new(PlayerInventoryLayout.TotalCapacity);
-        book.TryBuyBatch(s_catalog.Value, s_prices, trader, Now, poor, poorBag, cart, epoch, total, 10, Bag)
+        book.TryBuyBatch(
+            s_catalog.Value,
+            s_prices,
+            new TraderVisit(trader, Now, BuyerLevel: 10),
+            new ConfirmedCart(cart, epoch: epoch, gold: total),
+            new TradeBuyer(poor, poorBag, SlotLimit: Bag))
             .Error.Should().Be(TradeBatchError.NotEnoughGold);
         poor.Gold.Should().Be(total - 1);
         poorBag.CountItem(offers[0].ItemId).Should().Be(0, "an unpaid cart adds nothing to the bag");
@@ -192,7 +222,12 @@ public sealed class TradeBatchTests
             full.SetSlot(i, new ItemSlot(Pelt, 1, (ulong)(i + 1)));
         }
 
-        book.TryBuyBatch(s_catalog.Value, s_prices, trader, Now, rich, full, cart, epoch, total, 10, Bag)
+        book.TryBuyBatch(
+            s_catalog.Value,
+            s_prices,
+            new TraderVisit(trader, Now, BuyerLevel: 10),
+            new ConfirmedCart(cart, epoch: epoch, gold: total),
+            new TradeBuyer(rich, full, SlotLimit: Bag))
             .Error.Should().Be(TradeBatchError.BagFull, "one free slot holds only the first line");
         rich.Gold.Should().Be(1_000_000L);
         full.GetSlot(Bag - 1).IsEmpty.Should().BeTrue("the first line was not added either");
@@ -220,7 +255,7 @@ public sealed class TradeBatchTests
     private static (TraderOffer[] Offers, long Epoch) Offers(TraderBook book, in TraderIdentity trader)
     {
         Span<TraderOffer> offers = stackalloc TraderOffer[TraderCatalog.MaxSlots];
-        int n = book.GetOffers(s_catalog.Value, s_prices, trader, Now, 10, offers, out long epoch, out _);
+        int n = book.GetOffers(s_catalog.Value, s_prices, new TraderVisit(trader, Now, BuyerLevel: 10), offers, out long epoch, out _);
         n.Should().BeGreaterThan(1);
         return (offers[..n].ToArray(), epoch);
     }

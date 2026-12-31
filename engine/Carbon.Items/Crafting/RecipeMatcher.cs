@@ -45,7 +45,7 @@ public static class RecipeMatcher
     /// <param name="context">Crafter state.</param>
     /// <returns>The result the real craft would produce.</returns>
     internal static CraftOutcome Validate(InventoryContainer inventory, CraftingRecipe recipe, IStackSizeProvider stacks, in CraftContext context) =>
-        Run(inventory, recipe, stacks, context, consume: true, produce: true, commit: false);
+        Run(inventory, recipe, stacks, context, commit: false);
 
     /// <summary>
     /// Atomically consumes every ingredient and adds every output. Nothing changes unless all of it succeeds.
@@ -56,7 +56,7 @@ public static class RecipeMatcher
     /// <param name="context">Crafter state.</param>
     /// <returns><see cref="CraftOutcome.Ok"/> or the rejection reason.</returns>
     public static CraftOutcome TryCraft(InventoryContainer inventory, CraftingRecipe recipe, IStackSizeProvider stacks, in CraftContext context) =>
-        Run(inventory, recipe, stacks, context, consume: true, produce: true, commit: true);
+        Run(inventory, recipe, stacks, context, commit: true);
 
     /// <summary>
     /// Atomically crafts using only the first <paramref name="slotLimit"/> slots (e.g. the bag, excluding equipped armor).
@@ -68,15 +68,13 @@ public static class RecipeMatcher
     /// <param name="slotLimit">Number of leading slots ingredients are taken from and outputs are placed into.</param>
     /// <returns><see cref="CraftOutcome.Ok"/> or the rejection reason.</returns>
     public static CraftOutcome TryCraft(InventoryContainer inventory, CraftingRecipe recipe, IStackSizeProvider stacks, in CraftContext context, int slotLimit) =>
-        Run(inventory, recipe, stacks, context, consume: true, produce: true, commit: true, slotLimit);
+        Run(inventory, recipe, stacks, context, commit: true, slotLimit);
 
     private static CraftOutcome Run(
         InventoryContainer inventory,
         CraftingRecipe recipe,
         IStackSizeProvider stacks,
         in CraftContext context,
-        bool consume,
-        bool produce,
         bool commit,
         int slotLimit = int.MaxValue)
     {
@@ -95,24 +93,18 @@ public static class RecipeMatcher
             : new ItemSlot[inventory.Capacity];
         InventoryDraft draft = InventoryDraft.Begin(inventory, buffer, slotLimit);
 
-        if (consume)
+        CraftError failure = ConsumeIngredients(draft, recipe);
+        if (failure != CraftError.None)
         {
-            CraftError failure = ConsumeIngredients(draft, recipe);
-            if (failure != CraftError.None)
-            {
-                return CraftOutcome.Fail(failure);
-            }
+            return CraftOutcome.Fail(failure);
         }
 
-        if (produce)
+        for (int i = 0; i < recipe.OutputCount; i++)
         {
-            for (int i = 0; i < recipe.OutputCount; i++)
+            ItemSlot output = recipe.GetOutput(i);
+            if (draft.Add(output, Math.Max(1, stacks.GetMaxStack(output.ItemId))) != 0)
             {
-                ItemSlot output = recipe.GetOutput(i);
-                if (draft.Add(output, Math.Max(1, stacks.GetMaxStack(output.ItemId))) != 0)
-                {
-                    return CraftOutcome.Fail(CraftError.InventoryFull);
-                }
+                return CraftOutcome.Fail(CraftError.InventoryFull);
             }
         }
 

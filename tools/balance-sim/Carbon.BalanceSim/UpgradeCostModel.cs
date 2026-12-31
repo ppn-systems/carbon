@@ -184,7 +184,8 @@ internal sealed class UpgradeCostModel(BalanceContent content, BalanceProfile pr
             {
                 work.SetSlot(1, new ItemSlot(scroll, 1));
                 DeterministicRandom random = Enchanter.CreateRandom(key, (ulong)n, (ulong)trial, (ulong)n);
-                EnchantAttempt attempt = Enchanter.TryApply(rules, wallet, work, 0, 0U, EnchantAction.Enchant, scroll, 0, ref random);
+                EnchantAttempt attempt = Enchanter.TryApply(
+                    rules, wallet, work, new EnchantOrder(0, ExpectedItemId: 0U, EnchantAction.Enchant, ScrollItemId: scroll), ref random);
                 if (!attempt.IsOk)
                 {
                     break;

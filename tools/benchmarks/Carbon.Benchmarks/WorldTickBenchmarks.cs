@@ -54,14 +54,12 @@ public class WorldTickBenchmarks
             _world,
             content.Catalog,
             content.Spawning,
-            new ChunkWorldSpawnSurface(
+            new SpawnGround(new ChunkWorldSpawnSurface(
                 chunks,
                 content.Spawning.VillageSafeMarginTiles,
-                content.Spawning.Dungeon?.ExitSafeMarginTiles ?? 8),
-            chunks.SpawnWorldPosition,
+                content.Spawning.Dungeon?.ExitSafeMarginTiles ?? 8), chunks.SpawnWorldPosition),
             new FixedEntropy(),
-            new NoEffects(),
-            body => new AiBehaviorSystem(body, chunks.NavGrid, TileSize, content.Spawning.MonsterLayer));
+            new CreatureHooks(new NoEffects(), Ai: body => new AiBehaviorSystem(body, chunks.NavGrid, TileSize, content.Spawning.MonsterLayer)));
 
         int columns = this.Spread ? 15 : 10;
         float spacing = this.Spread ? 3072f : 32f;

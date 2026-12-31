@@ -154,7 +154,7 @@ internal sealed class VillagePlanner(VillageStyle style) : ILandmarkPlanner
         candidates.Sort(static (a, b) => a.Score != b.Score ? a.Score.CompareTo(b.Score) : a.Index.CompareTo(b.Index));
         foreach (VillageCandidate k in candidates)
         {
-            if (!VillagePlotJudge.IsValid(c, terrain, k.Plot, clearance, k.FrontX, k.FrontY, k.StreetX, k.StreetY))
+            if (!VillagePlotJudge.IsValid(c, terrain, k, clearance))
             {
                 continue;
             }

@@ -47,12 +47,21 @@ public static class RoomRoleClassifier
         {
             occupied.AsSpan(0, tableSize).Clear();
 
+            RoomFlood flood = new()
+            {
+                Grid = grid,
+                Keys = keys,
+                Occupied = occupied,
+                TableMask = tableMask,
+                QueueX = queueX,
+                QueueY = queueY,
+                MaxRoomTiles = maxRoomTiles,
+            };
             int head = 0;
-            int tail = 0;
             _ = TryMarkVisited(tileX, tileY, keys, occupied, tableMask);
-            queueX[tail] = tileX;
-            queueY[tail] = tileY;
-            tail++;
+            queueX[flood.Tail] = tileX;
+            queueY[flood.Tail] = tileY;
+            flood.Tail++;
 
             int area = 0;
             int bedCount = 0;
@@ -61,7 +70,7 @@ public static class RoomRoleClassifier
             int storageCount = 0;
             int floorCount = 0;
 
-            while (head < tail)
+            while (head < flood.Tail)
             {
                 int cx = queueX[head];
                 int cy = queueY[head];
@@ -98,10 +107,10 @@ public static class RoomRoleClassifier
                     }
                 }
 
-                if (!TryEnqueue(cx, cy - 1, grid, keys, occupied, tableMask, queueX, queueY, ref tail, maxRoomTiles) ||
-                    !TryEnqueue(cx + 1, cy, grid, keys, occupied, tableMask, queueX, queueY, ref tail, maxRoomTiles) ||
-                    !TryEnqueue(cx, cy + 1, grid, keys, occupied, tableMask, queueX, queueY, ref tail, maxRoomTiles) ||
-                    !TryEnqueue(cx - 1, cy, grid, keys, occupied, tableMask, queueX, queueY, ref tail, maxRoomTiles))
+                if (!flood.TryEnqueue(cx, cy - 1) ||
+                    !flood.TryEnqueue(cx + 1, cy) ||
+                    !flood.TryEnqueue(cx, cy + 1) ||
+                    !flood.TryEnqueue(cx - 1, cy))
                 {
                     return default;
                 }
@@ -146,39 +155,6 @@ public static class RoomRoleClassifier
         }
     }
 
-    private static bool TryEnqueue(
-        int nx,
-        int ny,
-        BuildingGrid grid,
-        long[] keys,
-        byte[] occupied,
-        int tableMask,
-        int[] queueX,
-        int[] queueY,
-        ref int tail,
-        int maxRoomTiles)
-    {
-        if (!TryMarkVisited(nx, ny, keys, occupied, tableMask))
-        {
-            return true;
-        }
-
-        if (grid.IsRoomBoundaryAt(nx, ny))
-        {
-            return true;
-        }
-
-        if (tail > maxRoomTiles)
-        {
-            return false;
-        }
-
-        queueX[tail] = nx;
-        queueY[tail] = ny;
-        tail++;
-        return true;
-    }
-
     private static bool TryMarkVisited(int x, int y, long[] keys, byte[] occupied, int mask)
     {
         long packed = TileKey.Pack(x, y);
@@ -199,6 +175,42 @@ public static class RoomRoleClassifier
             }
 
             slot = (slot + 1) & mask;
+        }
+    }
+
+    // The fill of one classification: its grid, its rented buffers and how many tiles it has queued.
+    private struct RoomFlood
+    {
+        public BuildingGrid Grid;
+        public long[] Keys;
+        public byte[] Occupied;
+        public int TableMask;
+        public int[] QueueX;
+        public int[] QueueY;
+        public int MaxRoomTiles;
+        public int Tail;
+
+        public bool TryEnqueue(int nx, int ny)
+        {
+            if (!TryMarkVisited(nx, ny, Keys, Occupied, TableMask))
+            {
+                return true;
+            }
+
+            if (Grid.IsRoomBoundaryAt(nx, ny))
+            {
+                return true;
+            }
+
+            if (Tail > MaxRoomTiles)
+            {
+                return false;
+            }
+
+            QueueX[Tail] = nx;
+            QueueY[Tail] = ny;
+            Tail++;
+            return true;
         }
     }
 }

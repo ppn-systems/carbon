@@ -85,7 +85,8 @@ internal sealed class StrikeTargets(WorldSimulation simulation, IWorldPhysics2D 
     /// <summary>Gets how many monsters stand in the arc; they are left in <see cref="Found"/>.</summary>
     public int FindMonsters(PlayerState state, Vector2 origin, Vector2 aimDir, float radius, float halfAngle)
     {
-        HitboxQuery.QueryArc(_simulation, origin, aimDir, radius, halfAngle, _found, out int count, WorldLayers.Monster, state.Entity);
+        HitArc arc = new(origin, Forward: aimDir, Radius: radius, HalfAngleRadians: halfAngle);
+        HitboxQuery.QueryArc(_simulation, in arc, _found, out int count, WorldLayers.Monster, state.Entity);
         return count;
     }
 
@@ -106,7 +107,8 @@ internal sealed class StrikeTargets(WorldSimulation simulation, IWorldPhysics2D 
     /// <summary>Gets the players in the arc, to ask <see cref="IsReached"/> with.</summary>
     public ReadOnlySpan<Entity> PlayersInArc(PlayerState state, Vector2 origin, Vector2 aimDir, float radius, float halfAngle)
     {
-        HitboxQuery.QueryArc(_simulation, origin, aimDir, radius, halfAngle, _inArc, out int count, WorldLayers.Player, state.Entity);
+        HitArc arc = new(origin, Forward: aimDir, Radius: radius, HalfAngleRadians: halfAngle);
+        HitboxQuery.QueryArc(_simulation, in arc, _inArc, out int count, WorldLayers.Player, state.Entity);
         return _inArc.AsSpan(0, count);
     }
 

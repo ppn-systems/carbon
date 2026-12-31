@@ -10,6 +10,7 @@ using Carbon.Application.World.Inventory.Forge;
 using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Economy.Gems.Drilling;
+using Carbon.Economy.Series;
 using Carbon.Primitives.Random;
 
 namespace Carbon.Application.World.Sockets;
@@ -46,9 +47,9 @@ internal sealed class DrillWork(
 
         ulong tick = clock.CurrentTick;
         DrillSeriesOrder order = new(command.Arg0, command.Arg1);
-        OpStatus status = DrillSeries.Run(
-            tables.ItemRules, state.Wallet, state.Inventory, in order, entropy.KeyAt(tick), tick, state.Session.PlayerNetworkId,
-            ref _attempts, report);
+        Holdings holdings = new(state.Wallet, state.Inventory);
+        SeriesActor actor = new(OwnerId: state.Session.PlayerNetworkId, Tick: tick);
+        OpStatus status = DrillSeries.Run(tables.ItemRules, in holdings, in order, entropy.KeyAt(tick), in actor, ref _attempts, report);
         return status != OpStatus.Ok
             ? WorkDone<bool>.Refuse(status)
             : new WorkDone<bool>(

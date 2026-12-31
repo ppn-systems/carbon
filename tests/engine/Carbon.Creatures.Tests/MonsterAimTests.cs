@@ -46,10 +46,9 @@ public sealed class MonsterAimTests
             world,
             catalog,
             config,
-            new FixedBiomeSampler(BiomeKind.LushPlains),
-            new Vector2(-1_000_000f, 0f),
-            entropy: TestGameplayKeys.Entropy(5UL),
-            effects: new TestCreatureAttackEffects());
+            new SpawnGround(new FixedBiomeSampler(BiomeKind.LushPlains), new Vector2(-1_000_000f, 0f)),
+            TestGameplayKeys.Entropy(5UL),
+            new CreatureHooks(new TestCreatureAttackEffects()));
         Entity runner = world.SpawnEntity(new Vector2(200f, 320f), radius: 6f);
         world.Entities.SetCollider(runner, Collider2D.CreateCircle(6f) with { Layer = config.TargetLayerMask });
         world.Entities.SetHealth(runner, new HealthComponent(1_000_000f, 1_000_000f));

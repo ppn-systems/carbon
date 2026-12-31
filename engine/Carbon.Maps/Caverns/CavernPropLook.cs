@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Numerics;
 using Carbon.Maps.Data;
 
 namespace Carbon.Maps.Caverns;
@@ -51,6 +52,10 @@ internal readonly record struct CavernPropLook(uint Primary, uint Secondary, flo
             Chunk2D.ToChunkCoord(worldX),
             Chunk2D.ToChunkCoord(worldY),
             MapProp.Create(
-                kind, Chunk2D.ToLocalCoord(worldX), Chunk2D.ToLocalCoord(worldY), x, y, this.Radius * scale, isSolid,
-                this.Primary, this.Secondary, scale));
+                kind,
+                new PropSite((Chunk2D.ToLocalCoord(worldX), Chunk2D.ToLocalCoord(worldY)), new Vector2(x, y)),
+                this.Radius * scale,
+                isSolid,
+                new PropColors(Primary: this.Primary, Secondary: this.Secondary),
+                scale));
 }

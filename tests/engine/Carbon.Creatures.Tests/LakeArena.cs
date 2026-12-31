@@ -45,11 +45,9 @@ internal sealed class LakeArena
             this.World,
             this.Catalog,
             _config,
-            new FixedBiomeSampler(BiomeKind.LushPlains),
-            new Vector2(-1_000_000f, 0f),
-            entropy: TestGameplayKeys.Entropy(5UL),
-            effects: new TestCreatureAttackEffects(),
-            ai: body => new AiBehaviorSystem(body, this.Map.NavGrid, Tile));
+            new SpawnGround(new FixedBiomeSampler(BiomeKind.LushPlains), new Vector2(-1_000_000f, 0f)),
+            TestGameplayKeys.Entropy(5UL),
+            new CreatureHooks(new TestCreatureAttackEffects(), Ai: body => new AiBehaviorSystem(body, this.Map.NavGrid, Tile)));
     }
 
     public MonsterCatalog Catalog { get; } = CreatureTestData.LoadCatalog();

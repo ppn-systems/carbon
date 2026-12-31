@@ -41,9 +41,7 @@ public static class ChestSlotRules
 
     /// <summary>Moves a bag stack into a chest. An item that does not stack moves one unit.</summary>
     /// <param name="bag">The bag.</param>
-    /// <param name="primary">The first half.</param>
-    /// <param name="secondary">The second half of a double chest.</param>
-    /// <param name="capacity">Slots of the chest, both halves together.</param>
+    /// <param name="chest">The chest.</param>
     /// <param name="chestSlot">The slot to fill, or <see cref="byte.MaxValue"/> for wherever it fits.</param>
     /// <param name="bagSlot">The bag slot to move from.</param>
     /// <param name="quantity">Units to move; 0 moves the whole stack.</param>
@@ -55,9 +53,7 @@ public static class ChestSlotRules
     /// </returns>
     public static OpStatus PutFrom(
         InventoryContainer bag,
-        ChestState primary,
-        ChestState? secondary,
-        int capacity,
+        in ChestRow chest,
         byte chestSlot,
         ushort bagSlot,
         ushort quantity,
@@ -65,7 +61,8 @@ public static class ChestSlotRules
         ItemRules rules)
     {
         ArgumentNullException.ThrowIfNull(bag);
-        ArgumentNullException.ThrowIfNull(primary);
+        (ChestState primary, _, int capacity) = chest;
+        ArgumentNullException.ThrowIfNull(primary, nameof(chest));
         ArgumentNullException.ThrowIfNull(rules);
         if (bagSlot >= Math.Min(PlayerInventoryLayout.BagLimit, bag.Capacity))
         {
@@ -83,11 +80,11 @@ public static class ChestSlotRules
         int moved;
         if (chestSlot == byte.MaxValue)
         {
-            moved = PutAnywhere(primary, secondary, capacity, in source, wanted, maxStack);
+            moved = PutAnywhere(in chest, in source, wanted, maxStack);
         }
         else if (chestSlot < capacity)
         {
-            moved = Place(primary, secondary, chestSlot, in source, wanted, maxStack);
+            moved = Place(in chest, chestSlot, in source, wanted, maxStack);
         }
         else
         {
@@ -106,9 +103,7 @@ public static class ChestSlotRules
 
     /// <summary>Moves a chest stack into the bag.</summary>
     /// <param name="bag">The bag.</param>
-    /// <param name="primary">The first half.</param>
-    /// <param name="secondary">The second half of a double chest.</param>
-    /// <param name="capacity">Slots of the chest, both halves together.</param>
+    /// <param name="chest">The chest.</param>
     /// <param name="chestSlot">The slot to take from.</param>
     /// <param name="bagSlot">The bag slot to fill, or <see cref="ushort.MaxValue"/> for wherever it fits.</param>
     /// <param name="quantity">Units to move; 0 moves the whole stack.</param>
@@ -120,9 +115,7 @@ public static class ChestSlotRules
     /// </returns>
     public static OpStatus TakeInto(
         InventoryContainer bag,
-        ChestState primary,
-        ChestState? secondary,
-        int capacity,
+        in ChestRow chest,
         byte chestSlot,
         ushort bagSlot,
         ushort quantity,
@@ -130,14 +123,15 @@ public static class ChestSlotRules
         ItemRules rules)
     {
         ArgumentNullException.ThrowIfNull(bag);
-        ArgumentNullException.ThrowIfNull(primary);
+        (ChestState primary, _, int capacity) = chest;
+        ArgumentNullException.ThrowIfNull(primary, nameof(chest));
         ArgumentNullException.ThrowIfNull(rules);
         if (chestSlot >= capacity)
         {
             return OpStatus.Invalid;
         }
 
-        StoredItemSlot source = Get(primary, secondary, chestSlot);
+        StoredItemSlot source = Get(in chest, chestSlot);
         if (source.IsEmpty || (expectedItemId != 0 && source.ItemId != expectedItemId))
         {
             return OpStatus.Conflict;
@@ -173,58 +167,58 @@ public static class ChestSlotRules
         }
 
         int left = source.Quantity - moved;
-        Set(primary, secondary, chestSlot, left > 0 ? source with { Quantity = left } : StoredItemSlot.Empty);
+        Set(in chest, chestSlot, left > 0 ? source with { Quantity = left } : StoredItemSlot.Empty);
         return OpStatus.Ok;
     }
 
     // Stacks of the item first, then empty slots.
-    private static int PutAnywhere(ChestState primary, ChestState? secondary, int capacity, in ItemSlot source, int wanted, int maxStack)
+    private static int PutAnywhere(in ChestRow chest, in ItemSlot source, int wanted, int maxStack)
     {
         int remaining = wanted;
-        for (int i = 0; i < capacity && remaining > 0; i++)
+        for (int i = 0; i < chest.Capacity && remaining > 0; i++)
         {
-            if (!Get(primary, secondary, i).IsEmpty)
+            if (!Get(in chest, i).IsEmpty)
             {
-                remaining -= Place(primary, secondary, i, in source, remaining, maxStack);
+                remaining -= Place(in chest, i, in source, remaining, maxStack);
             }
         }
 
-        for (int i = 0; i < capacity && remaining > 0; i++)
+        for (int i = 0; i < chest.Capacity && remaining > 0; i++)
         {
-            if (Get(primary, secondary, i).IsEmpty)
+            if (Get(in chest, i).IsEmpty)
             {
-                remaining -= Place(primary, secondary, i, in source, remaining, maxStack);
+                remaining -= Place(in chest, i, in source, remaining, maxStack);
             }
         }
 
         return wanted - remaining;
     }
 
-    private static int Place(ChestState primary, ChestState? secondary, int index, in ItemSlot source, int wanted, int maxStack)
+    private static int Place(in ChestRow chest, int index, in ItemSlot source, int wanted, int maxStack)
     {
-        StoredItemSlot stored = Get(primary, secondary, index);
+        StoredItemSlot stored = Get(in chest, index);
         ItemSlot target = ToItemSlot(in stored);
         int moved = StackTransfer.Place(ref target, in source, wanted, maxStack);
         if (moved > 0)
         {
-            Set(primary, secondary, index, ToStored(in target));
+            Set(in chest, index, ToStored(in target));
         }
 
         return moved;
     }
 
-    private static StoredItemSlot Get(ChestState primary, ChestState? secondary, int index) =>
-        index < ChestState.SlotCount ? primary.GetSlot(index) : Second(secondary).GetSlot(index - ChestState.SlotCount);
+    private static StoredItemSlot Get(in ChestRow chest, int index) =>
+        index < ChestState.SlotCount ? chest.Primary.GetSlot(index) : Second(chest.Secondary).GetSlot(index - ChestState.SlotCount);
 
-    private static void Set(ChestState primary, ChestState? secondary, int index, in StoredItemSlot slot)
+    private static void Set(in ChestRow chest, int index, in StoredItemSlot slot)
     {
         if (index < ChestState.SlotCount)
         {
-            primary.SetSlot(index, in slot);
+            chest.Primary.SetSlot(index, in slot);
         }
         else
         {
-            Second(secondary).SetSlot(index - ChestState.SlotCount, in slot);
+            Second(chest.Secondary).SetSlot(index - ChestState.SlotCount, in slot);
         }
     }
 

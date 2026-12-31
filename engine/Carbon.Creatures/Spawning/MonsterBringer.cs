@@ -72,19 +72,16 @@ internal sealed class MonsterBringer
     }
 
     /// <summary>
-    /// Creates the monster at <paramref name="position"/>, charges the areas around it and counts it as a wandering one.
+    /// Creates the <paramref name="picked"/> monster, charges the areas around it and counts it as a wandering one.
     /// </summary>
     public Entity Create(
         WorldSimulation world,
         Span<ScanAnchor> anchors,
-        Vector2 position,
-        ushort monsterIndex,
-        float originDistance,
-        bool nightOnly,
-        bool isSeen,
+        in PickedMonster picked,
         in SpawnConditions now,
         ref DeterministicRandom rng)
     {
+        (Vector2 position, ushort monsterIndex, float originDistance, bool nightOnly, bool isSeen) = picked;
         MonsterDefinition pickedDef = _catalog.GetDefinition(monsterIndex);
         MonsterRanksConfig ranks = _config.Ranks;
         MonsterRank rolledRank = MonsterRankPolicy.RollRank(ranks, pickedDef.IsBoss, pickedDef.IsElite, originDistance, now.IsNight, rng.NextFloat());
@@ -105,7 +102,7 @@ internal sealed class MonsterBringer
         Entity monster = MonsterFactory.Spawn(world, _catalog, in birth);
 
         _budgets.Pay(anchors, position);
-        _monsters.Add(world, anchors, monster, pickedDef, position, world.Entities.GetHealth(monster).Max, nightOnly, now.Sight);
+        _monsters.Add(world, anchors, monster, pickedDef, position, nightOnly, now.Sight);
         return monster;
     }
 }

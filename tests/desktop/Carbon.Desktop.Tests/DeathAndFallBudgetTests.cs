@@ -58,7 +58,8 @@ public sealed class DeathAndFallBudgetTests(ITestOutputHelper output)
         MapProp[] trees = new MapProp[Falls];
         for (int i = 0; i < Falls; i++)
         {
-            trees[i] = MapProp.Create(MapPropKind.OakTree, i, 0, 32f * i, 64f, 14f, true, 0u, 0u) with { GrowthStage = TreeGrowthStage.Mature };
+            PropSite site = new((i, 0), new Vector2(32f * i, 64f));
+            trees[i] = MapProp.Create(MapPropKind.OakTree, in site, 14f, isSolid: true, default) with { GrowthStage = TreeGrowthStage.Mature };
         }
 
         // The same trees standing, each with the shade its crown casts: a falling one has none.

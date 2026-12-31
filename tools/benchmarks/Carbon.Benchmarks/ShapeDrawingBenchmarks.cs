@@ -77,7 +77,12 @@ public class ShapeDrawingBenchmarks : IDisposable
         MapPropKind[] kinds = [MapPropKind.OakTree, MapPropKind.PineTree, MapPropKind.BirchTree, MapPropKind.WillowTree];
         for (int i = 0; i < Trees; i++)
         {
-            MapProp tree = MapProp.Create(kinds[i % kinds.Length], i, 0, 37f * (i % 8), 41f * (i / 8), 14f, true, 0u, 0u);
+            MapProp tree = MapProp.Create(
+                kinds[i % kinds.Length],
+                new PropSite((i, 0), new Vector2(37f * (i % 8), 41f * (i / 8))),
+                14f,
+                isSolid: true,
+                default);
             _trees[i] = tree with { GrowthStage = TreeGrowthStage.Mature };
         }
 

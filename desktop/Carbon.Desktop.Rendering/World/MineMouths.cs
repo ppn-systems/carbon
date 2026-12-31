@@ -42,7 +42,12 @@ internal static class MineMouths
             foreach (MineDressing thing in LookAt(world, tx, ty).Dressing)
             {
                 MapProp prop = MapProp.Create(
-                    thing.Prop, tx, ty, corner.X + thing.X, corner.Y + thing.Y, 14f, false, 0u, 0u, thing.Scale);
+                    thing.Prop,
+                    new PropSite((tx, ty), new Vector2(corner.X + thing.X, corner.Y + thing.Y)),
+                    14f,
+                    isSolid: false,
+                    default,
+                    thing.Scale);
                 VectorPropRenderer.DrawGround(batch, in prop, library);
             }
         }

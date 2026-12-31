@@ -23,10 +23,7 @@ public static class CavernChestLootRoller
         ChestLootPool table,
         ulong domain,
         (int Min, int Max) stacks,
-        int tileX,
-        int tileY,
-        ulong tick,
-        long filledAtUnixMs,
+        in ChestFill fill,
         Span<StoredItemSlot> destination)
     {
         ArgumentNullException.ThrowIfNull(entropy);
@@ -37,6 +34,7 @@ public static class CavernChestLootRoller
             return 0;
         }
 
+        (int tileX, int tileY, ulong tick, long filledAtUnixMs) = fill;
         GameplayKey key = entropy.KeyAt(tick);
         DeterministicRandom rng = key.CreateRandom(domain, (ulong)TileKey.Pack(tileX, tileY), (ulong)filledAtUnixMs);
 

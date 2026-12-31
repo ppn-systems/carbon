@@ -67,7 +67,7 @@ public sealed class PropFootTests
             }
 
             shadowed++;
-            MapProp prop = MapProp.Create(kind, 0, 0, 64f, 64f, art.DesignRadius, true, 0u, 0u);
+            MapProp prop = MapProp.Create(kind, new PropSite((0, 0), new Vector2(64f, 64f)), art.DesignRadius, isSolid: true, default);
             PropStance.Of(in prop, art).Body.HasContactShadow.Should().BeTrue($"{kind} starts with its shadow");
             VertexColor[] upright = Falling(in prop, 0f);
             VertexColor[] turned = Falling(in prop, 1f);

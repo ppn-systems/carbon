@@ -66,7 +66,7 @@ internal sealed class CliffLipCollision
                     continue;
                 }
 
-                collided |= this.PushFromTile(ref position, radius, tx, ty, currentHeight, terrainMask, cliffH, ref pushNormal);
+                collided |= this.PushFromTile(ref position, radius, (tx, ty), currentHeight, terrainMask, cliffH, ref pushNormal);
             }
         }
 
@@ -77,13 +77,13 @@ internal sealed class CliffLipCollision
     private bool PushFromTile(
         ref Vector2 position,
         float radius,
-        int tx,
-        int ty,
+        (int X, int Y) tile,
         byte height,
         uint terrainMask,
         float cliffH,
         ref Vector2 pushNormal)
     {
+        (int tx, int ty) = tile;
         byte northHeight = _ground.PeekTile(tx, ty - 1).HeightLevel;
         byte eastHeight = _ground.PeekTile(tx + 1, ty).HeightLevel;
         byte westHeight = _ground.PeekTile(tx - 1, ty).HeightLevel;

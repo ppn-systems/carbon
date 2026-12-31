@@ -43,17 +43,13 @@ public static class Enchanter
     }
 
     /// <summary>
-    /// Runs <paramref name="action"/> on the item in <paramref name="slotIndex"/> with the scroll
-    /// <paramref name="scrollItemId"/>: add one random line, remove line <paramref name="lineIndex"/>, or re-roll its rank.
+    /// Runs the action <paramref name="order"/> asks for on its item with its scroll: add one random line, remove a line,
+    /// or re-roll its rank.
     /// </summary>
     /// <param name="rules">Item rules (enchant pool, item tiers).</param>
     /// <param name="wallet">Wallet charged the gold.</param>
     /// <param name="inventory">Inventory holding the item and the scroll.</param>
-    /// <param name="slotIndex">Slot of the item.</param>
-    /// <param name="expectedItemId">The item the client saw in the slot (0 = any).</param>
-    /// <param name="action">What to do.</param>
-    /// <param name="scrollItemId">Scroll to spend.</param>
-    /// <param name="lineIndex">Line a cleanse or reroll targets.</param>
+    /// <param name="order">What is asked.</param>
     /// <param name="random">Server roll stream.</param>
     /// <param name="tick">Tick recorded on the wallet ledger.</param>
     /// <returns>What happened.</returns>
@@ -61,17 +57,14 @@ public static class Enchanter
         ItemRules rules,
         Wallet wallet,
         InventoryContainer inventory,
-        int slotIndex,
-        uint expectedItemId,
-        EnchantAction action,
-        uint scrollItemId,
-        int lineIndex,
+        in EnchantOrder order,
         ref DeterministicRandom random,
         ulong tick = 0)
     {
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(wallet);
         ArgumentNullException.ThrowIfNull(inventory);
+        (int slotIndex, uint expectedItemId, EnchantAction action, uint scrollItemId, _) = order;
         if ((uint)slotIndex >= (uint)inventory.Capacity || scrollItemId == 0U)
         {
             return EnchantAttempt.Refused(EnchantError.InvalidRequest, action);
@@ -95,33 +88,31 @@ public static class Enchanter
             return EnchantAttempt.Refused(EnchantError.NotEnchantable, action);
         }
 
-        EnchantmentCatalog catalog = rules.Enchantments;
-        int tier = rules.GetItemTier(target.ItemId);
-        ItemEnchantments lines = target.Enchantments;
+        EnchantPiece piece = new(target, item, rules.GetItemTier(target.ItemId));
         return action switch
         {
-            EnchantAction.Enchant => Enchant(rules, catalog, wallet, inventory, slotIndex, in target, item, tier, in lines, scrollItemId, ref random, tick),
-            EnchantAction.Cleanse => EditLine(catalog, wallet, inventory, slotIndex, in target, tier, in lines, action, scrollItemId, lineIndex, ref random, tick),
-            EnchantAction.Reroll => EditLine(catalog, wallet, inventory, slotIndex, in target, tier, in lines, action, scrollItemId, lineIndex, ref random, tick),
+            EnchantAction.Enchant => Enchant(rules, wallet, inventory, in order, in piece, ref random, tick),
+            EnchantAction.Cleanse => EditLine(rules.Enchantments, wallet, inventory, in order, in piece, ref random, tick),
+            EnchantAction.Reroll => EditLine(rules.Enchantments, wallet, inventory, in order, in piece, ref random, tick),
             _ => EnchantAttempt.Refused(EnchantError.InvalidRequest, action),
         };
     }
 
     private static EnchantAttempt Enchant(
         ItemRules rules,
-        EnchantmentCatalog catalog,
         Wallet wallet,
         InventoryContainer inventory,
-        int slotIndex,
-        in ItemSlot target,
-        ItemArchetype item,
-        int tier,
-        in ItemEnchantments lines,
-        uint scrollItemId,
+        in EnchantOrder order,
+        in EnchantPiece piece,
         ref DeterministicRandom random,
         ulong tick)
     {
         const EnchantAction action = EnchantAction.Enchant;
+        EnchantmentCatalog catalog = rules.Enchantments;
+        (ItemSlot target, ItemArchetype item, int tier) = piece;
+        ItemEnchantments lines = target.Enchantments;
+        uint scrollItemId = order.ScrollItemId;
+        int slotIndex = order.SlotIndex;
         if (catalog.Scrolls.GetScrollGrade(scrollItemId) == ScrollGrade.None)
         {
             return EnchantAttempt.Refused(EnchantError.InvalidRequest, action);
@@ -168,16 +159,14 @@ public static class Enchanter
         EnchantmentCatalog catalog,
         Wallet wallet,
         InventoryContainer inventory,
-        int slotIndex,
-        in ItemSlot target,
-        int tier,
-        in ItemEnchantments lines,
-        EnchantAction action,
-        uint scrollItemId,
-        int lineIndex,
+        in EnchantOrder order,
+        in EnchantPiece piece,
         ref DeterministicRandom random,
         ulong tick)
     {
+        (int slotIndex, _, EnchantAction action, uint scrollItemId, int lineIndex) = order;
+        (ItemSlot target, _, int tier) = piece;
+        ItemEnchantments lines = target.Enchantments;
         uint expectedScroll = action == EnchantAction.Cleanse ? catalog.Scrolls.CleansingScrollId : catalog.Scrolls.RerollScrollId;
         if (expectedScroll == 0U || scrollItemId != expectedScroll)
         {
@@ -230,4 +219,7 @@ public static class Enchanter
 
         return EnchantError.None;
     }
+
+    // The item an action works on, as it stood when the action began.
+    private readonly record struct EnchantPiece(ItemSlot Slot, ItemArchetype Item, int Tier);
 }

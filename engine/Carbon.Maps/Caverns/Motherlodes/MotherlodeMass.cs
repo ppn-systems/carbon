@@ -1,5 +1,6 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System.Numerics;
 using Carbon.Maps.Data;
 
 namespace Carbon.Maps.Caverns.Motherlodes;
@@ -20,9 +21,11 @@ internal static class MotherlodeMass
     {
         PropDestructibility vein = MapProp.BaselineDestructibility(ore);
         CavernPropLook look = CavernPropLook.Of(ore);
-        MapProp mass = MapProp.Create(
-            MapPropKind.Motherlode, Chunk2D.ToLocalCoord(worldX), Chunk2D.ToLocalCoord(worldY),
-            TileSpace.Middle(worldX, tileSize), TileSpace.Middle(worldY, tileSize), Radius, true, look.Primary, look.Secondary, 1f) with
+        PropSite site = new(
+            (Chunk2D.ToLocalCoord(worldX), Chunk2D.ToLocalCoord(worldY)),
+            new Vector2(TileSpace.Middle(worldX, tileSize), TileSpace.Middle(worldY, tileSize)));
+        PropColors colors = new(Primary: look.Primary, Secondary: look.Secondary);
+        MapProp mass = MapProp.Create(MapPropKind.Motherlode, in site, Radius, isSolid: true, colors) with
         {
             Destructibility = PropDestructibility.Create(
                 vein.MaxDurability * VeinsPerStage * MotherlodeStages.Count, vein.HarvestTier),

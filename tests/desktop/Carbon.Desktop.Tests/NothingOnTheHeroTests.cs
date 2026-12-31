@@ -685,7 +685,12 @@ public sealed class NothingOnTheHeroTests
     [Fact]
     public void The_crown_of_an_oak_is_boxed_as_it_is_drawn()
     {
-        MapProp oak = MapProp.Create(MapPropKind.OakTree, 0, 0, 100f, 100f, 24f, true, 0x166534FF, 0x78350FFF);
+        MapProp oak = MapProp.Create(
+            MapPropKind.OakTree,
+            new PropSite((0, 0), new Vector2(100f, 100f)),
+            24f,
+            isSolid: true,
+            new PropColors(Primary: 0x166534FF, Secondary: 0x78350FFF));
 
         RectangleF crown = Carbon.Desktop.VectorArt.Rendering.Props.PropStance.CrownBox(in oak, HeroArt.Library);
 

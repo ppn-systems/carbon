@@ -81,20 +81,17 @@ public sealed class StructureRights
         int worldTileX,
         int worldTileY,
         int reach,
-        out int anchorX,
-        out int anchorY,
-        out ConstructionSite site,
-        out StructureDefinition definition,
+        out ResolvedSite resolved,
         out BuildMutationOutcome failure)
     {
-        definition = null!;
-        if (!_sites.TryGetSiteAt(worldTileX, worldTileY, out anchorX, out anchorY, out site))
+        resolved = default;
+        if (!_sites.TryGetSiteAt(worldTileX, worldTileY, out int anchorX, out int anchorY, out ConstructionSite site))
         {
             failure = BuildMutationOutcome.Fail(BuildOutcomeCode.NotFound);
             return false;
         }
 
-        if (!_catalog.TryGet(site.Type, out definition))
+        if (!_catalog.TryGet(site.Type, out StructureDefinition definition))
         {
             failure = BuildMutationOutcome.Fail(BuildOutcomeCode.UnknownStructure);
             return false;
@@ -113,6 +110,7 @@ public sealed class StructureRights
             return false;
         }
 
+        resolved = new ResolvedSite(AnchorX: anchorX, AnchorY: anchorY, site, definition);
         failure = default;
         return true;
     }

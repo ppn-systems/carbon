@@ -71,15 +71,13 @@ public sealed class FarmPlot
         this.Crop == CropKind.None || this.IsBroken
             ? this.GrownSeconds
             : CropGrowth.GrownAt(
-                this.GrownSeconds,
-                this.SettledAt,
+                grown: this.GrownSeconds,
+                settled: this.SettledAt,
                 // A sprinkler keeps the soil wet for as long as it stands (ADR-125 D3).
-                this.Sprinkled ? long.MaxValue : this.WateredUntil,
-                conditions.Now,
-                conditions.Rules.GrowSeconds(this.Crop),
+                wateredUntil: this.Sprinkled ? long.MaxValue : this.WateredUntil,
+                growSeconds: conditions.Rules.GrowSeconds(this.Crop),
                 this.Roofed,
-                conditions.RainPeriodSeconds,
-                conditions.RainsIn);
+                in conditions);
 
     /// <summary>Gets whether a seed can go in: the plot is empty and stands.</summary>
     public bool TakesSeed => this.Crop == CropKind.None && !this.IsBroken;

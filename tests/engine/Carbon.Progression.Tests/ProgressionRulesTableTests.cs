@@ -76,7 +76,7 @@ public sealed class ProgressionRulesTableTests
             table.Append(CultureInfo.InvariantCulture, $"hits level {monster} stage {stage}:");
             foreach ((float damage, bool killed) in s_hits)
             {
-                ulong paid = s_config.KillReward.ComputeHitReward(200UL, 500f, monster, stage, damage, killed, ref granted, ref pending);
+                ulong paid = s_config.KillReward.ComputeHitReward(200UL, 500f, monster, stage, new LandedHit(damage, killed), ref granted, ref pending);
                 table.Append(CultureInfo.InvariantCulture, $" {paid}/{granted}/{pending:0.####}");
             }
 

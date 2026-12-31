@@ -85,7 +85,8 @@ internal sealed class MonsterPlacer
                 table.TryPick(rng.NextFloat(), now.IsNight, now.IsBloodMoon, level, out ushort baseIndex, out bool nightOnly))
             {
                 ushort monsterIndex = _bringer.ResolveEliteVariant(baseIndex, level, in now, ref rng);
-                called[count++] = _bringer.Create(world, anchors, position, monsterIndex, originDistance, nightOnly, isSeen: true, in now, ref rng);
+                PickedMonster picked = new(position, monsterIndex, originDistance, NightOnly: nightOnly, IsSeen: true);
+                called[count++] = _bringer.Create(world, anchors, in picked, in now, ref rng);
             }
         }
 
@@ -122,7 +123,8 @@ internal sealed class MonsterPlacer
         }
 
         ushort monsterIndex = _bringer.ResolveEliteVariant(baseIndex, level, in now, ref rng);
-        _ = _bringer.Create(world, anchors, position, monsterIndex, originDistance, nightOnly, isSeen: false, in now, ref rng);
+        PickedMonster picked = new(position, monsterIndex, originDistance, NightOnly: nightOnly, IsSeen: false);
+        _ = _bringer.Create(world, anchors, in picked, in now, ref rng);
 
         MonsterDefinition baseDef = _catalog.GetDefinition(baseIndex);
         if (baseDef.IsBoss ||
@@ -153,7 +155,8 @@ internal sealed class MonsterPlacer
             }
 
             ushort mateIndex = _bringer.ResolveEliteVariant(baseIndex, mateLevel, in now, ref rng);
-            _ = _bringer.Create(world, anchors, mate, mateIndex, mateOrigin, nightOnly, isSeen: false, in now, ref rng);
+            PickedMonster follower = new(mate, mateIndex, mateOrigin, NightOnly: nightOnly, IsSeen: false);
+            _ = _bringer.Create(world, anchors, in follower, in now, ref rng);
             spawned++;
         }
 

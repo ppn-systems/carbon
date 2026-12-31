@@ -2,6 +2,7 @@
 
 using System;
 using System.Globalization;
+using System.Numerics;
 using System.Text;
 using Carbon.Maps.Data;
 using Carbon.Primitives.Hashing;
@@ -65,7 +66,13 @@ public sealed class ChunkPropIndexFingerprintTests
         int y = rng.NextInt(0, 12) == 0 ? rng.NextInt(-2, 35) : rng.NextInt(4, 12);
         float radius = rng.NextFloat(8f, 24f);
         bool solid = rng.NextInt(0, 3) != 0;
-        return MapProp.Create(kind, x, y, x * 16f, y * 16f, radius, solid, 0x11223344U, 0x55667788U, rng.NextFloat(0.9f, 1.1f));
+        return MapProp.Create(
+            kind,
+            new PropSite((x, y), new Vector2(x * 16f, y * 16f)),
+            radius,
+            solid,
+            new PropColors(Primary: 0x11223344U, Secondary: 0x55667788U),
+            rng.NextFloat(0.9f, 1.1f));
     }
 
     private static MapProp Change(in MapProp prop, ref DeterministicRandom rng) => rng.NextInt(0, 4) switch

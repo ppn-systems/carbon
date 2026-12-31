@@ -57,7 +57,8 @@ internal static class VillageStreetLayout
             (int dx, int dy) = allDirs[i];
             float sx = cx + 0.5f + (dx * ArmStartTileOffset);
             float sy = cy + 0.5f + (dy * ArmStartTileOffset);
-            armLengths[i] = AddCardinalArm(c, terrain, streets, sx, sy, dx, dy, maxReach, MainStreetWidth);
+            StreetArm arm = new((sx, sy), Heading: (dx, dy), maxReach, MainStreetWidth);
+            armLengths[i] = AddCardinalArm(c, terrain, streets, in arm);
         }
 
         for (int i = 0; i < 4; i++)
@@ -94,7 +95,8 @@ internal static class VillageStreetLayout
             }
 
             int maxLane = 14 + (int)(c.Hash(730 + i) % 5);
-            _ = AddCardinalArm(c, terrain, streets, sx, sy, ldx, ldy, maxLane, LaneWidth);
+            StreetArm lane = new((sx, sy), Heading: (ldx, ldy), maxLane, LaneWidth);
+            _ = AddCardinalArm(c, terrain, streets, in lane);
         }
 
         return streets;
@@ -162,8 +164,9 @@ internal static class VillageStreetLayout
     }
 
     // Adds a strictly cardinal street arm stopping cleanly before unbuildable terrain or village perimeter. Returns its tile length.
-    private static int AddCardinalArm(VillageDraft c, VillageSiteTerrain terrain, List<LandmarkPath> streets, float sx, float sy, int dx, int dy, int maxLength, float width)
+    private static int AddCardinalArm(VillageDraft c, VillageSiteTerrain terrain, List<LandmarkPath> streets, in StreetArm arm)
     {
+        ((float sx, float sy), (int dx, int dy), int maxLength, float width) = arm;
         if (!IsCrossSectionBuildable(c, terrain, sx, sy, dx, width))
         {
             return 0;
@@ -221,4 +224,7 @@ internal static class VillageStreetLayout
 
         return true;
     }
+
+    // An arm still to be laid: where it starts, the cardinal step it takes, how many tiles it may reach and its width.
+    private readonly record struct StreetArm((float X, float Y) Start, (int Dx, int Dy) Heading, int MaxLength, float Width);
 }

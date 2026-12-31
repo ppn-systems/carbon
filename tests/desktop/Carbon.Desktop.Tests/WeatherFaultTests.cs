@@ -163,8 +163,11 @@ public sealed class WeatherFaultTests
 
     private static int Floor(int tile) => (int)System.MathF.Floor(tile / (float)Chunk2D.Size);
 
-    private static MapProp Tree(int x, int y) =>
-        MapProp.Create(MapPropKind.OakTree, x, y, x * Tile, y * Tile, 14f, true, 0u, 0u) with { GrowthStage = TreeGrowthStage.Mature };
+    private static MapProp Tree(int x, int y)
+    {
+        PropSite site = new((x, y), new Vector2(x * Tile, y * Tile));
+        return MapProp.Create(MapPropKind.OakTree, in site, 14f, isSolid: true, default) with { GrowthStage = TreeGrowthStage.Mature };
+    }
 
     private static (ChunkWorld2D World, int X, int Y) Land() => Find(water: false);
 

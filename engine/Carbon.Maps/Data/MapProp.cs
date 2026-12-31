@@ -212,40 +212,15 @@ public readonly record struct MapProp(
     public static PropCategory CategoryOf(MapPropKind type) => SpecFor(type).Category;
 
     /// <summary>
-    /// Creates a complete domain prop instance with explicit category, destructibility, collision radius, and canopy geometry.
+    /// Creates a prop, inferring its category, destructibility, collision radius and canopy from its type.
     /// </summary>
-    public static MapProp Create(
-        MapPropKind type,
-        PropCategory category,
-        PropDestructibility destructibility,
-        int localX,
-        int localY,
-        float worldX,
-        float worldY,
-        float radius,
-        float collisionRadius,
-        float canopyRadius,
-        float canopyOffsetY,
-        bool isSolid,
-        uint colorPrimary,
-        uint colorSecondary,
-        float scale = 1.0f) =>
-        new(type, category, destructibility, localX, localY, worldX, worldY, radius, collisionRadius, canopyRadius, canopyOffsetY, isSolid, colorPrimary, colorSecondary, scale);
-
-    /// <summary>
-    /// Convenience factory overload providing automatic default inference for category, destructibility, and collision bounds.
-    /// </summary>
-    public static MapProp Create(
-        MapPropKind type,
-        int localX,
-        int localY,
-        float worldX,
-        float worldY,
-        float radius,
-        bool isSolid,
-        uint colorPrimary,
-        uint colorSecondary,
-        float scale = 1.0f)
+    /// <param name="type">The prop type.</param>
+    /// <param name="site">Where it stands.</param>
+    /// <param name="radius">Its radius; of a tree, the canopy's.</param>
+    /// <param name="isSolid">Whether it blocks the way; a tree collides at its trunk whatever this says.</param>
+    /// <param name="colors">The colors it is drawn with.</param>
+    /// <param name="scale">How large it is drawn.</param>
+    public static MapProp Create(MapPropKind type, in PropSite site, float radius, bool isSolid, PropColors colors, float scale = 1.0f)
     {
         bool isTree = IsTree(type);
         PropCategory category = CategoryOf(type);
@@ -259,17 +234,17 @@ public readonly record struct MapProp(
             type,
             category,
             destruct,
-            localX,
-            localY,
-            worldX,
-            worldY,
+            LocalTileX: site.LocalTile.X,
+            LocalTileY: site.LocalTile.Y,
+            WorldPositionX: site.Position.X,
+            WorldPositionY: site.Position.Y,
             radius,
             collisionRadius,
             canopyRadius,
             canopyOffsetY,
             isSolid,
-            colorPrimary,
-            colorSecondary,
+            ColorPrimary: colors.Primary,
+            ColorSecondary: colors.Secondary,
             scale);
     }
 }

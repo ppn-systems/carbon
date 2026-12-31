@@ -65,9 +65,10 @@ internal sealed class ChestHand(
         Span<ItemSlot> before = stackalloc ItemSlot[live.Length];
         live.CopyTo(before);
 
+        ChestRow row = new(primary, secondary, capacity);
         status = take
-            ? ChestSlotRules.TakeInto(bag, primary, secondary, capacity, chestSlot, bagSlot, quantity, expectedItemId, rules)
-            : ChestSlotRules.PutFrom(bag, primary, secondary, capacity, chestSlot, bagSlot, quantity, expectedItemId, rules);
+            ? ChestSlotRules.TakeInto(bag, in row, chestSlot, bagSlot, quantity, expectedItemId, rules)
+            : ChestSlotRules.PutFrom(bag, in row, chestSlot, bagSlot, quantity, expectedItemId, rules);
         if (status != OpStatus.Ok)
         {
             return status;

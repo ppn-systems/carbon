@@ -9,6 +9,7 @@ using Carbon.Application.World.Players;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Forge;
 using Carbon.Economy.Enhancement;
+using Carbon.Economy.Series;
 using Carbon.Items.Catalog;
 using Carbon.Primitives.Random;
 
@@ -46,9 +47,9 @@ internal sealed class EnhanceWork(
         }
 
         ulong tick = clock.CurrentTick;
-        return ForgeSeries.Run(
-            tables.ItemRules, state.Wallet, state.Inventory, in order, entropy.KeyAt(tick), tick, state.Session.PlayerNetworkId,
-            ref _attempts, report);
+        Holdings holdings = new(state.Wallet, state.Inventory);
+        SeriesActor actor = new(OwnerId: state.Session.PlayerNetworkId, Tick: tick);
+        return ForgeSeries.Run(tables.ItemRules, in holdings, in order, entropy.KeyAt(tick), in actor, ref _attempts, report);
     }
 
     /// <inheritdoc/>

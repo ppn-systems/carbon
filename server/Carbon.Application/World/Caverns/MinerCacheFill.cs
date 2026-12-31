@@ -23,8 +23,8 @@ internal sealed class MinerCacheFill(
         (int tier, double tiles) = strength.At(tileX, tileY);
         long filledAt = time.GetUtcNow().ToUnixTimeMilliseconds();
         Span<StoredItemSlot> loot = stackalloc StoredItemSlot[3];
-        int count = CavernChestLootRoller.Roll(
-            entropy, bands.For(tier, tiles).Cache, GameplayDomain.CacheLoot, (1, 3), tileX, tileY, clock.CurrentTick, filledAt, loot);
+        ChestFill fill = new(TileX: tileX, TileY: tileY, clock.CurrentTick, filledAt);
+        int count = CavernChestLootRoller.Roll(entropy, bands.For(tier, tiles).Cache, GameplayDomain.CacheLoot, (1, 3), in fill, loot);
         if (count > 0)
         {
             chests.SeedLootIfEmptyLocked(tileX, tileY, loot[..count], filledAt);

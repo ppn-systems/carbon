@@ -67,8 +67,8 @@ public sealed class ReceivedPropStateTests
         for (int i = 0; i < s_destructible.Length; i++)
         {
             MapPropKind kind = s_destructible[i];
-            chunk.Props.Add(MapProp.Create(
-                kind, MapProp.CategoryOf(kind), MapProp.BaselineDestructibility(kind), i % Chunk2D.Size, i / Chunk2D.Size, i * TileSize, 0f, 8f, 8f, 0f, 0f, true, 0U, 0U));
+            chunk.Props.Add(new MapProp(
+                kind, MapProp.CategoryOf(kind), MapProp.BaselineDestructibility(kind), i % Chunk2D.Size, i / Chunk2D.Size, i * TileSize, 0f, 8f, 8f, 0f, 0f, true, 0U, 0U, Scale: 1f));
         }
 
         return chunk;

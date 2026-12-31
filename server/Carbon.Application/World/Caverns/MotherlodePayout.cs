@@ -55,9 +55,9 @@ internal sealed class MotherlodePayout(
             state.Enchants.Fraction(EnchantEffect.RareFindChancePercent),
             _blessing?.Invoke(state) ?? 1f);
         Span<HarvestDrop> drops = stackalloc HarvestDrop[MotherlodeShare.MaxDrops];
+        LodeBreak broke = new(ore, rules.ShareVeins, lode);
         HarvestYield share = MotherlodeShare.Resolve(
-            tables.ItemRules, tables.PropHarvest, ore, rules.ShareVeins,
-            in harvester, entropy.KeyAt(tick), tick, lode, drops);
+            tables.ItemRules, tables.PropHarvest, in broke, in harvester, entropy.KeyAt(tick), tick, drops);
 
         BrokenProp broken = new(MapPropKind.Motherlode, TreeGrowthStage.Mature, tileX, tileY);
         reward.Broke(state, in broken);

@@ -306,7 +306,7 @@ public sealed class WorldCollisionRecordedRunTests
                                 velocity = this.Direction() * (60f + (_random.NextSingle() * 240f));
                             }
 
-                            _ = MovementSystem.StepSingle(ref position, ref velocity, drag: 0f, in collider, hasCollider: true, Dt, world.Physics);
+                            _ = MovementSystem.StepSingle(ref position, ref velocity, 0f, new MoverBody(collider, HasCollider: true), Dt, world.Physics);
                             _walks = Add(Add(_walks, position), velocity);
                         }
                     }
