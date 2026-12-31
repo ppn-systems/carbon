@@ -7,12 +7,12 @@ using Carbon.Contracts.Maps.Building;
 using Carbon.Maps.Building;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Data;
-using Carbon.Maps.Landmarks;
+using Carbon.Maps.Settlements;
 using Carbon.Maps.Settlements.Buildings;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Math;
 
-namespace Carbon.Maps.Settlements;
+namespace Carbon.Maps.Landmarks.Villages;
 
 /// <summary>
 /// Puts the buildings and paved streets of a village's plan on the world's building grid as real structures owned by

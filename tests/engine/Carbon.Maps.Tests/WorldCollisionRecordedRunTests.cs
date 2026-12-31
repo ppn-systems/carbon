@@ -10,7 +10,7 @@ using Carbon.Maps.Caverns;
 using Carbon.Maps.Data;
 using Carbon.Maps.Generators;
 using Carbon.Maps.Landmarks;
-using Carbon.Maps.Settlements;
+using Carbon.Maps.Landmarks.Villages;
 using Carbon.Maps.Streaming;
 using Carbon.Maps.Worlds;
 using Carbon.Physics.Obstacles;

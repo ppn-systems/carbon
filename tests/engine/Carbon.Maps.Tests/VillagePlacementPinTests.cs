@@ -5,7 +5,7 @@ using System.Linq;
 using System.Text;
 using Carbon.Maps.Building.Structures;
 using Carbon.Maps.Generators;
-using Carbon.Maps.Settlements;
+using Carbon.Maps.Landmarks.Villages;
 using Carbon.Maps.Streaming;
 using Carbon.Primitives.Hashing;
 using Carbon.Testing;
