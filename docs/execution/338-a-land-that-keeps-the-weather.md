@@ -6,7 +6,7 @@
 > **ADR:** none (no wire, pass, layer or store changes; ADR-026, ADR-043, ADR-051, ADR-091 and ADR-111 keep their rules)
 > **Declared paths:**
 > - `desktop/Carbon.Desktop.Rendering/World/Weathering/**`
-> - `desktop/Carbon.Desktop.Rendering/Atmospherics/{WindField,FallingLeaves,RainField,BiomeParticles,BiomeParticleField,OverheadSky,SkyFrame,WorldSky}.cs`, new files for the wind beside them
+> - `desktop/Carbon.Desktop.Rendering/Atmospherics/{WindField,FallingLeaves,RainField,BiomeParticles,OverheadSky,SkyFrame,WorldSky}.cs`, new files for the wind beside them
 > - `desktop/Carbon.Desktop.Rendering/World/Passes/{FrameClocks,FrameComposer,WorldFrame,CanopyPass,TerrainMeshPass,GroundEffectsPass}.cs`
 > - `desktop/Carbon.Desktop.Rendering/World/Terrain/{TerrainShader,TerrainPass,ChunkTerrainRenderer,ChunkGeometryBaker}.cs`, `World/Terrain/Roofs/{ChimneyPainter,RectRoofPainter,RoofRenderer}.cs`
 > - `desktop/Carbon.Desktop.Rendering/World/Structures/{StationFires,PixelFlame,FireScene,StructureTileBaker}.cs`

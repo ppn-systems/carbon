@@ -1,2 +1,0 @@
-# Files of desktop/ that name IWorldSession, IWorldReadModel or IGameplayController (WideSessionPortTests).
-# Remove a line when the file takes narrower ports. This list only shrinks.
