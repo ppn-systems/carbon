@@ -70,7 +70,7 @@ public sealed class SkillRankAnswersTests
         _world.Foods.Returns(foods);
         _world.LocalStatusEffects.Returns([]);
 
-        HudNotice? notice = ItemUseRules.Refusal(_world, in scroll);
+        HudNotice? notice = ItemUseRules.Refusal(_world, _world, _world, in scroll);
 
         string key = says switch
         {

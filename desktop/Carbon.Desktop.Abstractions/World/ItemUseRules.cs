@@ -54,10 +54,12 @@ public static class ItemUseRules
             : 0f;
 
     /// <summary>Gets the notice that says why <paramref name="held"/> cannot be used now, or <see langword="null"/> to send it.</summary>
-    public static HudNotice? Refusal(IWorldReadModel world, in ItemSlot held)
+    public static HudNotice? Refusal(IWorldInventoryView inventory, IWorldTerrainView terrain, IWorldCombatView combat, in ItemSlot held)
     {
-        ArgumentNullException.ThrowIfNull(world);
-        if (held.IsEmpty || !world.Items.Rules.Items.TryGet(held.ItemId, out ItemArchetype? item) || item.Category != ItemCategory.Consumable)
+        ArgumentNullException.ThrowIfNull(inventory);
+        ArgumentNullException.ThrowIfNull(terrain);
+        ArgumentNullException.ThrowIfNull(combat);
+        if (held.IsEmpty || !inventory.Items.Rules.Items.TryGet(held.ItemId, out ItemArchetype? item) || item.Category != ItemCategory.Consumable)
         {
             return null;
         }
@@ -68,46 +70,46 @@ public static class ItemUseRules
         }
 
         // The server keeps the map and starts no wait in another world, and has no words for it.
-        if (world.WorldKind != WorldKind.Overworld && IsTreasureMap(world, held.ItemId))
+        if (terrain.WorldKind != WorldKind.Overworld && IsTreasureMap(inventory, held.ItemId))
         {
             return Warning("treasure.overworld_only");
         }
 
-        if (IsInTown(world) && !ConsumableRules.IsUsableInTown(item))
+        if (IsInTown(terrain) && !ConsumableRules.IsUsableInTown(item))
         {
             return Warning("hud.town.no_use");
         }
 
-        if (world.Foods.TryGet(world.Items, held.ItemId, out _))
+        if (inventory.Foods.TryGet(inventory.Items, held.ItemId, out _))
         {
-            return Meal(world);
+            return Meal(inventory, combat);
         }
 
-        return item.UnlocksSkillId > 0 ? Scroll(world, item) : Potion(world, item);
+        return item.UnlocksSkillId > 0 ? Scroll(inventory, combat, item) : Potion(combat, item);
     }
 
     // The war is fought in a world ruled as a town, and is open to its own blows (ADR-097).
-    private static bool IsInTown(IWorldReadModel world) =>
-        world.WorldKind == WorldKind.TownHub && !string.Equals(world.WorldId, WorldGeneratorKinds.Warfield, StringComparison.Ordinal);
+    private static bool IsInTown(IWorldTerrainView terrain) =>
+        terrain.WorldKind == WorldKind.TownHub && !string.Equals(terrain.WorldId, WorldGeneratorKinds.Warfield, StringComparison.Ordinal);
 
-    private static bool IsTreasureMap(IWorldReadModel world, uint itemId) =>
-        world.Items.Rules.ItemCatalog.TryGet(itemId, out ItemCatalogEntry? entry) && ConsumableRules.HasTag(entry, ConsumableRules.TreasureMapTag);
+    private static bool IsTreasureMap(IWorldInventoryView inventory, uint itemId) =>
+        inventory.Items.Rules.ItemCatalog.TryGet(itemId, out ItemCatalogEntry? entry) && ConsumableRules.HasTag(entry, ConsumableRules.TreasureMapTag);
 
-    private static HudNotice? Meal(IWorldReadModel world)
+    private static HudNotice? Meal(IWorldInventoryView inventory, IWorldCombatView combat)
     {
-        if (world.Needs.EatProgress >= 0f)
+        if (combat.Needs.EatProgress >= 0f)
         {
             return Warning("hud.food.still_eating");
         }
 
-        return world.Needs.MaxFood > 0f && world.Needs.Food / world.Needs.MaxFood >= world.Foods.FullThreshold
+        return combat.Needs.MaxFood > 0f && combat.Needs.Food / combat.Needs.MaxFood >= inventory.Foods.FullThreshold
             ? Warning("hud.food.too_full")
             : null;
     }
 
     // Refused only when the server would spend it for nothing: a granted status always counts, a cleanse only against an
     // effect the player has. An item with none of these does something else, which only the server can judge.
-    private static HudNotice? Potion(IWorldReadModel world, ItemArchetype potion)
+    private static HudNotice? Potion(IWorldCombatView combat, ItemArchetype potion)
     {
         bool heals = potion.HealHealth > 0f;
         bool mana = potion.RestoreMana > 0f;
@@ -118,20 +120,20 @@ public static class ItemUseRules
             return null;
         }
 
-        return (heals && world.LocalPlayerHealth < world.LocalPlayerMaxHealth) ||
-               (mana && world.LocalPlayerMana < world.LocalPlayerMaxMana) ||
-               (stamina && world.LocalPlayerStamina < world.LocalPlayerMaxStamina) ||
-               (cleanses && HasAny(world, potion.CleansesStatusEffects))
+        return (heals && combat.LocalPlayerHealth < combat.LocalPlayerMaxHealth) ||
+               (mana && combat.LocalPlayerMana < combat.LocalPlayerMaxMana) ||
+               (stamina && combat.LocalPlayerStamina < combat.LocalPlayerMaxStamina) ||
+               (cleanses && HasAny(combat, potion.CleansesStatusEffects))
             ? null
             : HudNotice.Info(GameText.Get("hud.vitals_full"));
     }
 
-    private static bool HasAny(IWorldReadModel world, IReadOnlyList<string> keys)
+    private static bool HasAny(IWorldCombatView combat, IReadOnlyList<string> keys)
     {
-        IReadOnlyList<LocalStatusEffect> effects = world.LocalStatusEffects;
+        IReadOnlyList<LocalStatusEffect> effects = combat.LocalStatusEffects;
         for (int i = 0; i < keys.Count; i++)
         {
-            if (!world.StatusEffectDefinitions.TryGetByKey(keys[i], out StatusEffectDefinition definition))
+            if (!combat.StatusEffectDefinitions.TryGetByKey(keys[i], out StatusEffectDefinition definition))
             {
                 continue;
             }
@@ -148,31 +150,31 @@ public static class ItemUseRules
         return false;
     }
 
-    private static HudNotice? Scroll(IWorldReadModel world, ItemArchetype scroll)
+    private static HudNotice? Scroll(IWorldInventoryView inventory, IWorldCombatView combat, ItemArchetype scroll)
     {
-        if (!world.Skills.Current.TryGet(scroll.UnlocksSkillId, out SkillDefinition? skill))
+        if (!combat.Skills.Current.TryGet(scroll.UnlocksSkillId, out SkillDefinition? skill))
         {
             return null;
         }
 
-        if (world.Growth.TrainingSkillId == skill.Id)
+        if (combat.Growth.TrainingSkillId == skill.Id)
         {
             return Warning("hud.skills.scroll_in_training");
         }
 
-        if (!skill.IsAllowedForRace(world.Growth.RaceId))
+        if (!skill.IsAllowedForRace(combat.Growth.RaceId))
         {
             return Warning("hud.skills.scroll_wrong_race");
         }
 
         SkillRankCheck next = SkillRankRequirement.Check(
-            world.Progression?.Current?.SkillTraining, skill, world.Growth.GetSkillRank(skill.Id), world.LocalPlayerPower, world.IsLocalPlayerCreative);
+            combat.Progression?.Current?.SkillTraining, skill, combat.Growth.GetSkillRank(skill.Id), combat.LocalPlayerPower, combat.IsLocalPlayerCreative);
         if (next.Verdict == SkillRankVerdict.HighestRank)
         {
             return Warning("hud.skills.scroll_max_rank");
         }
 
-        if (world.IsLocalPlayerCreative || next.Verdict == SkillRankVerdict.NotListed)
+        if (combat.IsLocalPlayerCreative || next.Verdict == SkillRankVerdict.NotListed)
         {
             return null;
         }
@@ -185,7 +187,7 @@ public static class ItemUseRules
         int held = 0;
         for (int i = 0; i < PlayerInventoryLayout.BagLimit; i++)
         {
-            ItemSlot slot = world.GetInventorySlot(i);
+            ItemSlot slot = inventory.GetInventorySlot(i);
             if (!slot.IsEmpty && slot.ItemId == scroll.Id)
             {
                 held += slot.Quantity;
