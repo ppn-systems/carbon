@@ -8,7 +8,6 @@ using Carbon.Desktop.Hud.Chat.Input;
 using Carbon.Desktop.Hud.Chat.Messages;
 using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
-using Silk.NET.Input;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;

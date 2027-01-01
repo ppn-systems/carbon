@@ -17,7 +17,6 @@ using Carbon.Graphics.Scenes.Abstractions;
 using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using NSubstitute;
-using Silk.NET.Input;
 
 namespace Carbon.Desktop.Tests;
 

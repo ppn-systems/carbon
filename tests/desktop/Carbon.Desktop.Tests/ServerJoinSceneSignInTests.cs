@@ -8,11 +8,11 @@ using Carbon.Desktop.Abstractions.Identity;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Scenes;
 using Carbon.Desktop.Ui.Menu.Forms;
+using Carbon.Graphics.Windowing.Input;
 using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Primitives;
 using NSubstitute;
-using Silk.NET.Input;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;

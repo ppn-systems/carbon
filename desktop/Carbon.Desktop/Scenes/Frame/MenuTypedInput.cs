@@ -4,7 +4,6 @@ using System;
 using Carbon.Desktop.Ui.Controls.Text;
 using Carbon.Desktop.Ui.Menu.Forms;
 using Carbon.Graphics.Windowing.Input;
-using Silk.NET.Input;
 
 namespace Carbon.Desktop.Scenes.Frame;
 

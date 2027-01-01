@@ -5,7 +5,6 @@ using Carbon.Desktop.Abstractions.Configuration.Input;
 using Carbon.Desktop.Input;
 using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
-using Silk.NET.Input;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;

@@ -7,9 +7,9 @@ using System.Linq;
 using System.Text;
 using Carbon.Desktop.Abstractions.Localization;
 using Carbon.Desktop.Hud.Settings;
+using Carbon.Graphics.Windowing.Input;
 using Carbon.Testing;
 using FluentAssertions;
-using Silk.NET.Input;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;

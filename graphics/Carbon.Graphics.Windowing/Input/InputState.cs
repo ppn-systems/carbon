@@ -3,65 +3,55 @@
 using System;
 using System.Numerics;
 using Silk.NET.Input;
+using SilkKey = Silk.NET.Input.Key;
+using SilkMouseButton = Silk.NET.Input.MouseButton;
 
 namespace Carbon.Graphics.Windowing.Input;
 
 /// <summary>
-/// Manages and listens to hardware input devices from Silk.NET, buffering states for zero-allocation tick querying.
+/// Listens to the input devices of Silk.NET and tells an <see cref="InputBuffer"/> what they say, in the types of this repository.
 /// </summary>
 public sealed class InputState : IInputState, IDisposable
 {
-    private const int MaxKeys = 512;
-    private const int MaxMouseButtons = 16;
-
     private readonly Silk.NET.Input.IInputContext _silkInput;
     private readonly IKeyboard? _keyboard;
     private readonly IMouse? _mouse;
-
-    private readonly bool[] _liveKeys = new bool[MaxKeys];
-    private readonly bool[] _pressedKeyLatch = new bool[MaxKeys];
-    private readonly bool[] _currentKeys = new bool[MaxKeys];
-    private readonly bool[] _previousKeys = new bool[MaxKeys];
-    private readonly bool[] _swallowedKeys = new bool[MaxKeys];
-
-    private readonly bool[] _liveButtons = new bool[MaxMouseButtons];
-    private readonly bool[] _pressedButtonLatch = new bool[MaxMouseButtons];
-    private readonly bool[] _currentButtons = new bool[MaxMouseButtons];
-    private readonly bool[] _previousButtons = new bool[MaxMouseButtons];
-
-    private Vector2 _liveMousePos;
-    private Vector2 _currentMousePos;
-    private Vector2 _previousMousePos;
-    private Vector2 _accumulatedScroll;
-
-    private KeyboardSnapshot _keyboardSnapshot;
-    private MouseSnapshot _mouseSnapshot;
+    private readonly InputBuffer _buffer;
     private bool _disposed;
 
     /// <inheritdoc/>
-    public KeyboardSnapshot Keyboard => _keyboardSnapshot;
+    public KeyboardSnapshot Keyboard => _buffer.Keyboard;
 
     /// <inheritdoc/>
-    public MouseSnapshot Mouse => _mouseSnapshot;
+    public MouseSnapshot Mouse => _buffer.Mouse;
 
     /// <inheritdoc/>
-    public event Action<char>? CharacterReceived;
+    public event Action<char>? CharacterReceived
+    {
+        add => _buffer.CharacterReceived += value;
+        remove => _buffer.CharacterReceived -= value;
+    }
 
     /// <inheritdoc/>
-    public event Action<EditingKeyPress>? EditingKeyTyped;
+    public event Action<EditingKeyPress>? EditingKeyTyped
+    {
+        add => _buffer.EditingKeyTyped += value;
+        remove => _buffer.EditingKeyTyped -= value;
+    }
 
-    /// <summary>
-    /// Occurs once per Alt+Enter press; any other full screen key is the game's to read. The Enter of Alt+Enter never reaches <see cref="Keyboard"/>, so it does
-    /// not also open the chat or confirm a dialog.
-    /// </summary>
-    public event Action? FullscreenShortcutPressed;
+    /// <inheritdoc cref="InputBuffer.FullscreenShortcutPressed"/>
+    public event Action? FullscreenShortcutPressed
+    {
+        add => _buffer.FullscreenShortcutPressed += value;
+        remove => _buffer.FullscreenShortcutPressed -= value;
+    }
 
     /// <summary>Reads the cursor position again: a display mode change moves the window under a still mouse.</summary>
     public void RefreshMousePosition()
     {
         if (!_disposed && _mouse is not null)
         {
-            _liveMousePos = new Vector2(_mouse.Position.X, _mouse.Position.Y);
+            _buffer.MoveCursor(new Vector2(_mouse.Position.X, _mouse.Position.Y));
         }
     }
 
@@ -88,13 +78,9 @@ public sealed class InputState : IInputState, IDisposable
             _mouse.MouseUp += this.OnMouseUp;
             _mouse.MouseMove += this.OnMouseMove;
             _mouse.Scroll += this.OnMouseScroll;
-            _liveMousePos = new Vector2(_mouse.Position.X, _mouse.Position.Y);
-            _currentMousePos = _liveMousePos;
-            _previousMousePos = _currentMousePos;
         }
 
-        _keyboardSnapshot = new KeyboardSnapshot(_currentKeys, _previousKeys);
-        _mouseSnapshot = new MouseSnapshot(_currentMousePos, _previousMousePos, Vector2.Zero, _currentButtons, _previousButtons);
+        _buffer = new InputBuffer(_mouse is null ? Vector2.Zero : new Vector2(_mouse.Position.X, _mouse.Position.Y));
     }
 
     /// <summary>Puts <paramref name="text"/> on the clipboard the keyboard reaches; <see langword="false"/> when it did not take it.</summary>
@@ -124,87 +110,22 @@ public sealed class InputState : IInputState, IDisposable
     public void Update()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-
-        // Shift the previous frame's snapshot state before latching incoming events
-        Array.Copy(_currentKeys, _previousKeys, MaxKeys);
-        Array.Copy(_currentButtons, _previousButtons, MaxMouseButtons);
-        _previousMousePos = _currentMousePos;
-
-        for (int i = 0; i < MaxKeys; i++)
-        {
-            _currentKeys[i] = _liveKeys[i] || _pressedKeyLatch[i];
-            _pressedKeyLatch[i] = false;
-        }
-
-        for (int i = 0; i < MaxMouseButtons; i++)
-        {
-            _currentButtons[i] = _liveButtons[i] || _pressedButtonLatch[i];
-            _pressedButtonLatch[i] = false;
-        }
-
-        _currentMousePos = _liveMousePos;
-
-        Vector2 scrollDelta = _accumulatedScroll;
-        _accumulatedScroll = Vector2.Zero;
-
-        _keyboardSnapshot = new KeyboardSnapshot(_currentKeys, _previousKeys);
-        _mouseSnapshot = new MouseSnapshot(_currentMousePos, _previousMousePos, scrollDelta, _currentButtons, _previousButtons);
+        _buffer.Advance();
     }
 
-    private void OnKeyDown(IKeyboard keyboard, Key key, int keyCode)
+    private void OnKeyDown(IKeyboard keyboard, SilkKey key, int keyCode)
     {
-        if (_disposed)
+        if (!_disposed)
         {
-            return;
-        }
-
-        int idx = (int)key;
-        if (idx >= 0 && idx < MaxKeys)
-        {
-            // Only the change from up to down is a press; an auto-repeated key-down is not.
-            if (_swallowedKeys[idx])
-            {
-                return;
-            }
-
-            bool pressed = !_liveKeys[idx];
-            bool altEnter = (key == Key.Enter || key == Key.KeypadEnter) &&
-                (_liveKeys[(int)Key.AltLeft] || _liveKeys[(int)Key.AltRight]);
-            if (altEnter)
-            {
-                if (pressed)
-                {
-                    this.FullscreenShortcutPressed?.Invoke();
-                }
-
-                // Neither held nor latched, so no frame sees it, and its repeats are ignored until it is released.
-                _swallowedKeys[idx] = true;
-                return;
-            }
-
-            _liveKeys[idx] = true;
-            _pressedKeyLatch[idx] = true;
-            EditingKey editing = (EditingKey)key;
-            if (pressed && Enum.IsDefined(editing))
-            {
-                bool control = _liveKeys[(int)Key.ControlLeft] || _liveKeys[(int)Key.ControlRight];
-                this.EditingKeyTyped?.Invoke(new EditingKeyPress(editing, control));
-            }
+            _buffer.PressKey((Key)key);
         }
     }
 
-    private void OnKeyUp(IKeyboard keyboard, Key key, int keyCode)
+    private void OnKeyUp(IKeyboard keyboard, SilkKey key, int keyCode)
     {
-        if (_disposed)
+        if (!_disposed)
         {
-            return;
-        }
-
-        int idx = (int)key;
-        if (idx >= 0 && idx < MaxKeys)
-        {
-            _liveKeys[idx] = false;
-            _swallowedKeys[idx] = false;
+            _buffer.ReleaseKey((Key)key);
         }
     }
 
@@ -212,36 +133,23 @@ public sealed class InputState : IInputState, IDisposable
     {
         if (!_disposed)
         {
-            this.CharacterReceived?.Invoke(character);
+            _buffer.TypeCharacter(character);
         }
     }
 
-    private void OnMouseDown(IMouse mouse, MouseButton button)
+    private void OnMouseDown(IMouse mouse, SilkMouseButton button)
     {
-        if (_disposed)
+        if (!_disposed)
         {
-            return;
-        }
-
-        int idx = (int)button;
-        if (idx >= 0 && idx < MaxMouseButtons)
-        {
-            _liveButtons[idx] = true;
-            _pressedButtonLatch[idx] = true;
+            _buffer.PressButton((MouseButton)button);
         }
     }
 
-    private void OnMouseUp(IMouse mouse, MouseButton button)
+    private void OnMouseUp(IMouse mouse, SilkMouseButton button)
     {
-        if (_disposed)
+        if (!_disposed)
         {
-            return;
-        }
-
-        int idx = (int)button;
-        if (idx >= 0 && idx < MaxMouseButtons)
-        {
-            _liveButtons[idx] = false;
+            _buffer.ReleaseButton((MouseButton)button);
         }
     }
 
@@ -249,7 +157,7 @@ public sealed class InputState : IInputState, IDisposable
     {
         if (!_disposed)
         {
-            _liveMousePos = position;
+            _buffer.MoveCursor(position);
         }
     }
 
@@ -257,7 +165,7 @@ public sealed class InputState : IInputState, IDisposable
     {
         if (!_disposed)
         {
-            _accumulatedScroll += new Vector2(wheel.X, wheel.Y);
+            _buffer.Scroll(new Vector2(wheel.X, wheel.Y));
         }
     }
 

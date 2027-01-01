@@ -14,7 +14,6 @@ using Carbon.Testing;
 using FluentAssertions;
 using Nalix.Abstractions.Primitives;
 using NSubstitute;
-using Silk.NET.Input;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;

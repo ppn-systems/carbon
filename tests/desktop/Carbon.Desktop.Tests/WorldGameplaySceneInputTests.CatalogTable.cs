@@ -13,7 +13,6 @@ using Carbon.Graphics.Windowing.Input;
 using Carbon.Items.Containers;
 using FluentAssertions;
 using NSubstitute;
-using Silk.NET.Input;
 
 namespace Carbon.Desktop.Tests;
 

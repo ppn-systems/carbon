@@ -34,7 +34,6 @@ using Carbon.Graphics.Windowing.Abstractions;
 using Carbon.Graphics.Windowing.Input;
 using Carbon.Testing;
 using NSubstitute;
-using Silk.NET.Input;
 
 namespace Carbon.Desktop.Tests;
 

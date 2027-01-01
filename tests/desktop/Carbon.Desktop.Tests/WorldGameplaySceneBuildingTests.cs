@@ -9,6 +9,7 @@ using Carbon.Contracts.Common;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Desktop.Abstractions.Catalogs;
 using Carbon.Desktop.Abstractions.Configuration.Input;
+using Carbon.Graphics.Windowing.Input;
 using Carbon.Host.Tests;
 using Carbon.Items.Containers;
 using Carbon.Items.Definitions;
@@ -21,7 +22,6 @@ using Carbon.Maps.Landmarks;
 using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;
-using Silk.NET.Input;
 using Xunit;
 
 namespace Carbon.Desktop.Tests;
