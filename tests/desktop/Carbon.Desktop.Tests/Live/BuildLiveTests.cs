@@ -1,16 +1,20 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
+using System;
 using System.Numerics;
+using System.Threading;
 using System.Threading.Tasks;
 using Carbon.App.Abstractions.Hud;
 using Carbon.App.Abstractions.Localization;
 using Carbon.Contracts.Entities.Attacks.C2S;
 using Carbon.Contracts.Maps.Building;
 using Carbon.Contracts.Maps.Building.C2S;
+using Carbon.Contracts.Maps.Building.S2C;
 using Carbon.Contracts.Maps.Chunks.C2S;
 using Carbon.Items.Containers;
 using Carbon.Maps.Building.Structures;
 using FluentAssertions;
+using Nalix.SDK.Transport.Extensions;
 using Xunit;
 
 namespace Carbon.Desktop.Tests.Live;
@@ -65,11 +69,21 @@ public sealed class BuildLiveTests
             // ADR-136 D2: three blows at the wall are refused, and the message of it shows once.
             bob.Client.Bag.SelectHotbarSlot(1);
             HudNotice notYourBuilding = HudNotice.Warning(GameText.Get("build.result.permission_denied"));
+            // The server answers each refused blow to the striker alone, with the piece as it was.
+            int answers = 0;
+            using IDisposable pushes = bob.Client.Connection.Tcp!.On<MapStructureChangedEvent>(news =>
+            {
+                if (news.TileX == wallX && news.TileY == wallY)
+                {
+                    _ = Interlocked.Increment(ref answers);
+                }
+            });
             for (int blow = 0; blow < 3; blow++)
             {
                 _ = bob.Client.TryTriggerPrimaryAction(aim);
-                int frames = 0;
-                await live.UntilAsync(() => ++frames > 30 && bob.Client.Pose.SwingTimer <= 0f, "the swing is over").ConfigureAwait(true);
+                await live.UntilAsync(
+                    () => Volatile.Read(ref answers) > blow && bob.Client.Pose.SwingTimer <= 0f, "the blow is answered and the swing is over")
+                    .ConfigureAwait(true);
             }
 
             await live.UntilAsync(() => bob.Notices.Contains(notYourBuilding), "bob is told").ConfigureAwait(true);
