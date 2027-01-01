@@ -39,7 +39,7 @@ public sealed class WindowSettings
 
     /// <summary>
     /// Gets or sets a value indicating whether <see cref="Width"/> and <see cref="Height"/> are fitted to the monitor
-    /// (<see cref="Window.DisplayModeRules.ClampWindowSize"/>); off for a size the caller insists on, as tools do.
+    /// (<c>MonitorRules.ClampWindowSize</c>); off for a size the caller insists on, as tools do.
     /// </summary>
     public bool ClampSizeToMonitor { get; set; }
 

@@ -86,7 +86,7 @@ public sealed class WindowPlacementTests
         placement.TrySwitch(WindowDisplayMode.Borderless);
         placement.TrySwitch(WindowDisplayMode.Windowed);
 
-        _window.Size.Y.Should().Be(1080 - DisplayModeRules.TitleBarHeight, "the title bar needs room on this monitor");
+        _window.Size.Y.Should().Be(1080 - MonitorRules.TitleBarHeight, "the title bar needs room on this monitor");
         placement.WindowedSize.Should().Be((1280, 1080));
     }
 
