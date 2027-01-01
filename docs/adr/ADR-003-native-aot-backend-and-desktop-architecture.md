@@ -3,6 +3,7 @@
 - **Date**: 2026-11-26
 - **Status**: Accepted
 - **Scope**: `contracts/`, `server/`, `desktop/`, `tests/`
+- **Amended by**: [ADR-221](ADR-221-the-app-apart-from-the-machine.md), which moves the client's libraries to `app/`
 
 ## Context
 
