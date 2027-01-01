@@ -25,18 +25,12 @@ public interface IWorldSmeltingService
     /// <param name="tileX">World tile X of the furnace.</param>
     /// <param name="tileY">World tile Y of the furnace.</param>
     /// <param name="slot">The furnace slot.</param>
-    /// <param name="take"><see langword="true"/> to take into the bag, <see langword="false"/> to put from the bag.</param>
-    /// <param name="bagSlot">The bag slot to put from.</param>
-    /// <param name="quantity">Units to move; 0 moves the whole stack.</param>
-    /// <param name="expectedItemId">Item id the client saw in the source slot.</param>
+    /// <param name="transfer">What moves, and which way.</param>
     /// <returns>The outcome; <c>Conflict</c> when the slot does not take that item or holds another one.</returns>
     ValueTask<WorldMutationOutcome> SubmitFurnaceTransferAsync(
         ulong connectionId,
         int tileX,
         int tileY,
         FurnaceSlot slot,
-        bool take,
-        ushort bagSlot,
-        ushort quantity,
-        ushort expectedItemId);
+        SlotTransfer transfer);
 }

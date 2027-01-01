@@ -3,6 +3,7 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence.Identity;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Items.Smelting;
@@ -278,11 +279,19 @@ public sealed class HomeStructureTests
 
         public OpStatus Put(ulong connectionId, int x, int y, ushort quantity) =>
             this.World.FurnaceHand.TransferLocked(
-                connectionId, x, y, FurnaceSlot.Input, take: false, OreSlot, quantity, (ushort)this.Economy.Items.ResolveId("copper_ore"));
+                connectionId,
+                x,
+                y,
+                FurnaceSlot.Input,
+                new SlotTransfer(Take: false, BagSlot: OreSlot, Quantity: quantity, ExpectedItemId: (ushort)this.Economy.Items.ResolveId("copper_ore")));
 
         public OpStatus Take(ulong connectionId, int x, int y) =>
             this.World.FurnaceHand.TransferLocked(
-                connectionId, x, y, FurnaceSlot.Input, take: true, 0, 0, (ushort)this.Economy.Items.ResolveId("copper_ore"));
+                connectionId,
+                x,
+                y,
+                FurnaceSlot.Input,
+                new SlotTransfer(Take: true, BagSlot: 0, Quantity: 0, ExpectedItemId: (ushort)this.Economy.Items.ResolveId("copper_ore")));
 
         public FurnaceState Furnace(int x, int y)
         {

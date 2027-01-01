@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Abstractions.World.Snapshots.Environment;
 using Carbon.Application.World;
 using Carbon.Application.World.Core;
@@ -86,7 +87,7 @@ public sealed class FurnaceWorldTests
         f.Step((2 * CopperTicks) + 2);
         f.Furnace().OutputCount.Should().Be(2);
 
-        (await f.RunAsync(f.World.Smelting.SubmitFurnaceTransferAsync(Conn, f.FurnaceX, f.FurnaceY, FurnaceSlot.Output, take: true, 0, 0, (ushort)f.CopperIngot)).ConfigureAwait(true))
+        (await f.RunAsync(f.World.Smelting.SubmitFurnaceTransferAsync(Conn, f.FurnaceX, f.FurnaceY, FurnaceSlot.Output, new SlotTransfer(Take: true, BagSlot: 0, Quantity: 0, ExpectedItemId: (ushort)f.CopperIngot))).ConfigureAwait(true))
             .Should().Be(OpStatus.Ok);
         f.Count(f.CopperIngot).Should().Be(2, "both ingots went into the bag");
         f.Furnace().OutputCount.Should().Be(0);
@@ -109,9 +110,17 @@ public sealed class FurnaceWorldTests
         f.Furnace().IsSmelting.Should().BeTrue("the plank pays for the copper");
 
         ValueTask<WorldMutationOutcome> take = f.World.Smelting.SubmitFurnaceTransferAsync(
-            Conn, f.FurnaceX, f.FurnaceY, FurnaceSlot.Input, take: true, 0, 0, (ushort)f.CopperOre);
+            Conn,
+            f.FurnaceX,
+            f.FurnaceY,
+            FurnaceSlot.Input,
+            new SlotTransfer(Take: true, BagSlot: 0, Quantity: 0, ExpectedItemId: (ushort)f.CopperOre));
         ValueTask<WorldMutationOutcome> put = f.World.Smelting.SubmitFurnaceTransferAsync(
-            Conn, f.FurnaceX, f.FurnaceY, FurnaceSlot.Input, take: false, 11, 0, (ushort)starfall);
+            Conn,
+            f.FurnaceX,
+            f.FurnaceY,
+            FurnaceSlot.Input,
+            new SlotTransfer(Take: false, BagSlot: 11, Quantity: 0, ExpectedItemId: (ushort)starfall));
         f.World.StepFixedTick();
         (await take.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
         (await put.ConfigureAwait(true)).Status.Should().Be(OpStatus.Ok);
@@ -290,7 +299,11 @@ public sealed class FurnaceWorldTests
             int statuses = staged.FurnaceStatuses.Count;
 
             OpStatus status = probe.Hand.TransferLocked(
-                Conn, f.FurnaceX, f.FurnaceY, FurnaceSlot.Output, take: true, 0, 0, (ushort)f.CopperIngot);
+                Conn,
+                f.FurnaceX,
+                f.FurnaceY,
+                FurnaceSlot.Output,
+                new SlotTransfer(Take: true, BagSlot: 0, Quantity: 0, ExpectedItemId: (ushort)f.CopperIngot));
 
             status.Should().Be(OpStatus.Ok);
             probe.Marks.Should().Be(1);
@@ -451,7 +464,7 @@ public sealed class FurnaceWorldTests
         }
 
         public Task<OpStatus> PutAsync(FurnaceSlot slot, ushort bagSlot, uint expected) =>
-            this.RunAsync(this.World.Smelting.SubmitFurnaceTransferAsync(Conn, this.FurnaceX, this.FurnaceY, slot, take: false, bagSlot, 0, (ushort)expected));
+            this.RunAsync(this.World.Smelting.SubmitFurnaceTransferAsync(Conn, this.FurnaceX, this.FurnaceY, slot, new SlotTransfer(Take: false, BagSlot: bagSlot, Quantity: 0, ExpectedItemId: (ushort)expected)));
 
         public async Task<OpStatus> RunAsync(ValueTask<WorldMutationOutcome> pending)
         {

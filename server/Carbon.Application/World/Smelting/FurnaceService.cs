@@ -49,17 +49,14 @@ internal sealed class FurnaceService : IClosesWithWorld, IWorldSmeltingService
         int tileX,
         int tileY,
         FurnaceSlot slot,
-        bool take,
-        ushort bagSlot,
-        ushort quantity,
-        ushort expectedItemId) =>
+        SlotTransfer transfer) =>
         _commands.SubmitTargetedAsync(
             WorldCommandKind.FurnaceTransfer,
             connectionId,
             Target(tileX, tileY),
-            (ushort)((byte)slot | (take ? 0x100 : 0)),
-            bagSlot,
-            quantity | (expectedItemId << 16));
+            (ushort)((byte)slot | (transfer.Take ? 0x100 : 0)),
+            transfer.BagSlot,
+            transfer.Quantity | (transfer.ExpectedItemId << 16));
 
     /// <summary>Fails every queued request (world shutting down or the player list being reset).</summary>
     public void FailPending() => _commands.FailAll(OpStatus.Conflict);
@@ -83,10 +80,7 @@ internal sealed class FurnaceService : IClosesWithWorld, IWorldSmeltingService
                 command.TileX,
                 command.TileY,
                 (FurnaceSlot)(byte)command.Arg0,
-                (command.Arg0 & 0x100) != 0,
-                command.Arg1,
-                (ushort)(command.Arg2 & 0xFFFF),
-                (ushort)((uint)command.Arg2 >> 16));
+                new SlotTransfer(Take: (command.Arg0 & 0x100) != 0, BagSlot: command.Arg1, Quantity: (ushort)(command.Arg2 & 0xFFFF), ExpectedItemId: (ushort)((uint)command.Arg2 >> 16)));
         if (status == OpStatus.Ok)
         {
             this.Succeeded?.Invoke(command);

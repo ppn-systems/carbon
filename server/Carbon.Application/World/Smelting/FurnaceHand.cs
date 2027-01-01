@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
@@ -44,12 +45,9 @@ internal sealed class FurnaceHand(
     /// <param name="tileX">World tile X of the furnace.</param>
     /// <param name="tileY">World tile Y of the furnace.</param>
     /// <param name="slot">The furnace slot.</param>
-    /// <param name="take">Whether to take into the bag.</param>
-    /// <param name="bagSlot">The bag slot to put from.</param>
-    /// <param name="quantity">Units to move; 0 moves the whole stack.</param>
-    /// <param name="expectedItemId">Item id the client saw in the source slot.</param>
+    /// <param name="transfer">What moves, and which way.</param>
     /// <returns>The outcome.</returns>
-    public OpStatus TransferLocked(ulong connectionId, int tileX, int tileY, FurnaceSlot slot, bool take, ushort bagSlot, ushort quantity, ushort expectedItemId)
+    public OpStatus TransferLocked(ulong connectionId, int tileX, int tileY, FurnaceSlot slot, in SlotTransfer transfer)
     {
         OpStatus status = _reach.Resolve(connectionId, tileX, tileY, out PlayerState? state, out ChunkDelta? delta, out FurnaceState furnace);
         if (status != OpStatus.Ok)
@@ -64,9 +62,9 @@ internal sealed class FurnaceHand(
         Span<ItemSlot> before = stackalloc ItemSlot[live.Length];
         live.CopyTo(before);
 
-        status = take
-            ? TakeInto(bag, ref furnace, slot, quantity, expectedItemId, rules)
-            : PutFrom(bag, ref furnace, slot, bagSlot, quantity, expectedItemId, rules, table);
+        status = transfer.Take
+            ? TakeInto(bag, ref furnace, slot, transfer.Quantity, transfer.ExpectedItemId, rules)
+            : PutFrom(bag, ref furnace, slot, in transfer, rules, table);
         if (status != OpStatus.Ok)
         {
             return status;
@@ -99,25 +97,24 @@ internal sealed class FurnaceHand(
         InventoryContainer bag,
         ref FurnaceState furnace,
         FurnaceSlot slot,
-        ushort bagSlot,
-        ushort quantity,
-        ushort expectedItemId,
+        in SlotTransfer transfer,
         ItemRules rules,
         SmeltingTable table)
     {
+        ushort bagSlot = transfer.BagSlot;
         if (bagSlot >= Math.Min(PlayerInventoryLayout.BagLimit, bag.Capacity))
         {
             return OpStatus.Invalid;
         }
 
         ItemSlot source = bag.GetSlot(bagSlot);
-        if (source.IsEmpty || source.ItemId > ushort.MaxValue || (expectedItemId != 0 && source.ItemId != expectedItemId))
+        if (source.IsEmpty || source.ItemId > ushort.MaxValue || (transfer.ExpectedItemId != 0 && source.ItemId != transfer.ExpectedItemId))
         {
             return OpStatus.Conflict;
         }
 
         ushort itemId = (ushort)source.ItemId;
-        int offered = Math.Min(quantity == 0 ? source.Quantity : quantity, source.Quantity);
+        int offered = Math.Min(transfer.Quantity == 0 ? source.Quantity : transfer.Quantity, source.Quantity);
         FurnaceSlotCheck check = FurnaceSlotRules.Put(ref furnace, slot, itemId, offered, rules.GetMaxStackSize(itemId), table, out int moved);
         if (check != FurnaceSlotCheck.Ok || moved <= 0)
         {

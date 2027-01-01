@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Carbon.Abstractions.Persistence.Identity;
 using Carbon.Abstractions.Security;
 using Carbon.Abstractions.World;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Abstractions.World.Snapshots.Entities;
 using Carbon.Abstractions.World.Snapshots.Environment;
 using Carbon.Application.World;
@@ -759,10 +760,10 @@ public sealed class ChestServiceTests
             this.RunAsync(this.World.Storage.SubmitChestOpenAsync(connId, tileX, tileY, open));
 
         public Task<OpStatus> PutAsync(ulong connId, int tileX, int tileY, byte chestSlot, ushort bagSlot, ushort quantity, ushort expected) =>
-            this.RunAsync(this.World.Storage.SubmitChestTransferAsync(connId, tileX, tileY, chestSlot, take: false, bagSlot, quantity, expected));
+            this.RunAsync(this.World.Storage.SubmitChestTransferAsync(connId, tileX, tileY, chestSlot, new SlotTransfer(Take: false, BagSlot: bagSlot, Quantity: quantity, ExpectedItemId: expected)));
 
         public Task<OpStatus> TakeAsync(ulong connId, int tileX, int tileY, byte chestSlot, ushort bagSlot, ushort quantity, ushort expected) =>
-            this.RunAsync(this.World.Storage.SubmitChestTransferAsync(connId, tileX, tileY, chestSlot, take: true, bagSlot, quantity, expected));
+            this.RunAsync(this.World.Storage.SubmitChestTransferAsync(connId, tileX, tileY, chestSlot, new SlotTransfer(Take: true, BagSlot: bagSlot, Quantity: quantity, ExpectedItemId: expected)));
 
         public async Task<OpStatus> RunAsync(ValueTask<WorldMutationOutcome> pending)
         {

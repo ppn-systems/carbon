@@ -1,6 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using System;
+using Carbon.Abstractions.World.Commerce;
 using Carbon.Application.World.Core;
 using Carbon.Application.World.Players;
 using Carbon.Application.World.Replication;
@@ -36,13 +37,10 @@ internal sealed class ChestHand(
     /// <param name="tileX">World tile X of the chest.</param>
     /// <param name="tileY">World tile Y of the chest.</param>
     /// <param name="chestSlot">The chest slot, or <see cref="byte.MaxValue"/> for wherever it fits.</param>
-    /// <param name="take">Whether to take into the bag.</param>
-    /// <param name="bagSlot">The bag slot.</param>
-    /// <param name="quantity">Units to move; 0 moves the whole stack.</param>
-    /// <param name="expectedItemId">Item id the client saw in the source slot.</param>
+    /// <param name="transfer">What moves, and which way.</param>
     /// <returns>The outcome.</returns>
     public OpStatus TransferLocked(
-        ulong connectionId, int tileX, int tileY, byte chestSlot, bool take, ushort bagSlot, ushort quantity, ushort expectedItemId)
+        ulong connectionId, int tileX, int tileY, byte chestSlot, in SlotTransfer transfer)
     {
         OpStatus status = _access.Resolve(connectionId, tileX, tileY, out PlayerState? state, out ChestHalves chest);
         if (status != OpStatus.Ok)
@@ -51,7 +49,7 @@ internal sealed class ChestHand(
         }
 
         // So junk cannot block a crypt chest's refill.
-        if (!take && !_access.TakesDeposits(tileX, tileY))
+        if (!transfer.Take && !_access.TakesDeposits(tileX, tileY))
         {
             return OpStatus.Forbidden;
         }
@@ -66,9 +64,9 @@ internal sealed class ChestHand(
         live.CopyTo(before);
 
         ChestRow row = new(primary, secondary, capacity);
-        status = take
-            ? ChestSlotRules.TakeInto(bag, in row, chestSlot, bagSlot, quantity, expectedItemId, rules)
-            : ChestSlotRules.PutFrom(bag, in row, chestSlot, bagSlot, quantity, expectedItemId, rules);
+        status = transfer.Take
+            ? ChestSlotRules.TakeInto(bag, in row, chestSlot, transfer.BagSlot, transfer.Quantity, transfer.ExpectedItemId, rules)
+            : ChestSlotRules.PutFrom(bag, in row, chestSlot, transfer.BagSlot, transfer.Quantity, transfer.ExpectedItemId, rules);
         if (status != OpStatus.Ok)
         {
             return status;

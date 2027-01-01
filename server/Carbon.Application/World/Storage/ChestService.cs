@@ -66,17 +66,14 @@ internal sealed class ChestService : IClosesWithWorld, IWorldStorageService
         int tileX,
         int tileY,
         byte chestSlot,
-        bool take,
-        ushort bagSlot,
-        ushort quantity,
-        ushort expectedItemId) =>
+        SlotTransfer transfer) =>
         _commands.SubmitTargetedAsync(
             WorldCommandKind.ChestTransfer,
             connectionId,
             Target(tileX, tileY),
-            (ushort)(chestSlot | (take ? 0x100 : 0)),
-            bagSlot,
-            quantity | (expectedItemId << 16));
+            (ushort)(chestSlot | (transfer.Take ? 0x100 : 0)),
+            transfer.BagSlot,
+            transfer.Quantity | (transfer.ExpectedItemId << 16));
 
     /// <inheritdoc/>
     public ValueTask<WorldMutationOutcome> SubmitQuickStackAsync(ulong connectionId, ulong excludedSlots) =>
@@ -122,10 +119,11 @@ internal sealed class ChestService : IClosesWithWorld, IWorldStorageService
                     command.TileX,
                     command.TileY,
                     (byte)command.Arg0,
-                    (command.Arg0 & 0x100) != 0,
-                    command.Arg1,
-                    (ushort)(command.Arg2 & 0xFFFF),
-                    (ushort)((uint)command.Arg2 >> 16));
+                    new SlotTransfer(
+                        Take: (command.Arg0 & 0x100) != 0,
+                        BagSlot: command.Arg1,
+                        Quantity: (ushort)(command.Arg2 & 0xFFFF),
+                        ExpectedItemId: (ushort)((uint)command.Arg2 >> 16)));
         }
 
         if (status == OpStatus.Ok)

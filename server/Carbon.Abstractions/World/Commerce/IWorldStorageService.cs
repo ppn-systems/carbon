@@ -37,18 +37,12 @@ public interface IWorldStorageService
     /// <param name="tileX">World tile X of the chest.</param>
     /// <param name="tileY">World tile Y of the chest.</param>
     /// <param name="chestSlot">Zero-based chest slot index (<c>0..17</c>), or <see cref="byte.MaxValue"/> to auto-place on put.</param>
-    /// <param name="take"><see langword="true"/> to take into the bag, <see langword="false"/> to put from the bag.</param>
-    /// <param name="bagSlot">Zero-based bag slot index (<c>0..35</c>), or <see cref="ushort.MaxValue"/> for first free bag slot when taking.</param>
-    /// <param name="quantity">Units to move; 0 moves the whole stack.</param>
-    /// <param name="expectedItemId">Item id the client saw in the source slot.</param>
+    /// <param name="transfer">What moves, and which way.</param>
     /// <returns>The outcome; <c>Conflict</c> when the chest or bag has no space or holds a different item.</returns>
     ValueTask<WorldMutationOutcome> SubmitChestTransferAsync(
         ulong connectionId,
         int tileX,
         int tileY,
         byte chestSlot,
-        bool take,
-        ushort bagSlot,
-        ushort quantity,
-        ushort expectedItemId);
+        SlotTransfer transfer);
 }
