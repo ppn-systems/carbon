@@ -29,7 +29,8 @@ internal sealed class RestingPlaces(ChunkWorld2D chunkWorld, NeedsService needs,
     public bool IsInnBed(int tileX, int tileY)
     {
         if (chunkWorld.Generator is not IPlaceWorld { Places: { } places } ||
-            (chunkWorld.Records.TryGetRecord(tileX, tileY, out StructureRecord record) && record.OwnerId != 0UL))
+            (chunkWorld.Records.TryGetRecord(tileX, tileY, out StructureRecord record) && record.OwnerId != 0UL &&
+            !StructureOwners.IsFaction(record.OwnerId)))
         {
             return false;
         }

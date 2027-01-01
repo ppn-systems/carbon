@@ -221,6 +221,36 @@ public sealed class OutpostWorldTests : IDisposable
             .SelectMany(notice => notice.Recipients).Should().Equal(JourneyWorlds.Conn);
     }
 
+    [Fact]
+    public async Task Quest_OfAnOutpost_CountsForAFighterToldOfItsFallAndNotBeforeIt()
+    {
+        (JourneyWorlds worlds, OutpostSite site) = await this.ArriveAsync().ConfigureAwait(true);
+        OutpostPlace place = Place(worlds, site);
+        worlds.Hero.Quest = QuestWorldFixture.QuestAt("land_breathes");
+
+        Kill(worlds, place.Leader);
+        Step(worlds, 2);
+        worlds.Hero.Quest.Progress.Should().Be(0L, "a fallen leader frees nothing yet");
+        SwingAtBanner(worlds, place, swings: 400);
+        Step(worlds, 2);
+
+        worlds.Hero.Quest.Progress.Should().Be(1L);
+    }
+
+    [Fact]
+    public async Task Quest_OfASeaChest_IsNotMetByTheChestOfAnOutpost()
+    {
+        (JourneyWorlds worlds, OutpostSite site) = await this.ArriveAsync().ConfigureAwait(true);
+        OutpostPlace place = Place(worlds, site);
+        worlds.Hero.Quest = QuestWorldFixture.QuestAt("far_chest");
+        Free(worlds, place);
+        Chest(worlds, site, out int x, out int y).Should().BeTrue();
+
+        (await OpenAsync(worlds, x, y).ConfigureAwait(true)).Should().Be(OpStatus.Ok);
+
+        worlds.Hero.Quest.Progress.Should().Be(0L);
+    }
+
     private static void Free(JourneyWorlds worlds, OutpostPlace place)
     {
         Kill(worlds, place.Leader);

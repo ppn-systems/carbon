@@ -123,7 +123,7 @@ public sealed class QuestChapterTests
             }
         }
 
-        s_chain.IndexOf("alchemist").Should().Be(s_chain.IndexOf("bone_hunt") + 1);
+        s_chain.IndexOf("alchemist").Should().Be(s_chain.IndexOf("bone_hunt") + 2, "the badge goes to the smith in between");
         quests.Where(q => q.Kind == QuestGoalKind.TowerFloor).Should().OnlyContain(q => q.Count <= 30);
         quests.Where(q => q.Kind == QuestGoalKind.RiftTier).Select(q => q.Count).Should().Equal(1, 5);
         ((int)QuestGoalKind.TowerFloor, (int)QuestGoalKind.Tame, (int)QuestGoalKind.Outpost, (int)QuestGoalKind.SeaChest).Should().Be((12, 17, 18, 21));
