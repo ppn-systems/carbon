@@ -24,16 +24,16 @@ Second part of ADR-223: what the player sees. 446 gave a quest a `speaker`, a `s
 
 1. **A letter has parts** (D8): `text` when it is offered, `waiting` while the goal is open, `done` when it can be handed in, and `hint` for keys and places, set apart from the words. `waiting`, `done` and `hint` are optional; without one the letter shows `text` or nothing. Words longer than their space scroll.
 2. **Who speaks** (D8): the portrait and the name of the quest's `speaker` stand beside the words in every part.
-3. **Variants** (D6): a key may have a form for an answer already given: `quest.<id>.<part>.<choice>_<1|2>`. The one place that picks the words takes the form that fits the character's answers, and the plain key otherwise. With several fitting forms the latest choice wins.
-4. **Scenes** (D9): a quest with a `scene` shows it once, when it is handed in and the server agreed, before its stamp: pages `scene.<id>.<n>.text` with `scene.<id>.<n>.speaker`, one key for the next page and one to pass over. The opening scene shows when the first quest is taken. A scene never holds the hero: moving, a hit or closing the window ends it. Every seen scene can be read again in the book.
-5. **Choices** (D5): a quest with a `choice` shows both options with what each leads to, and asks once more before it is sent. Closing the window chooses nothing. The server's refusal is shown, and the letter stays.
+3. **Variants** (D6): a key may have a form for an answer already given, by the suffix `.<choice>_<1|2>`: `quest.<id>.<part>.<choice>_1`, and the same for the text of a scene's page. The one place that picks the words takes the form that fits the character's answers, and the plain key otherwise. With several fitting forms the latest choice wins.
+4. **Scenes** (D9): pages `scene.<id>.<n>.text` with `scene.<id>.<n>.speaker`, one key for the next page and one to pass over. `awakening` opens the story when the character has finished nothing and opens the book for the first time in a visit. The `scene` of a quest plays when its met goal is handed in, before anything is sent: after the last page follows the question of its choice, if it has one, and then the hand-in. Ended early by moving, a hit or closing the window, it sends nothing and plays again at the next hand-in. When the chain is over the book opens with `ending`. Every scene of a finished quest can be read again in the book.
+5. **Choices** (D5): the question `quest.choice.<id>.ask` with both options (`quest.choice.<id>.<1|2>`) and what each leads to (`.leads`). A pick is asked once more before it is sent. Closing the window chooses nothing. The server's refusal is shown, and the letter stays.
 6. **The level** (D10): the letter names the recommended level, marked when the hero is below it.
 7. **The book** shows at a finished quest with a choice what was answered.
 8. Tests for each task, screenshots of a letter, a scene and a choice in both languages at the smallest and a usual window size, and the two documents brought up to date.
 
 ## Constraints
 
-- A scene seen is known by the client from the chain's count and the running hand-in; nothing new is saved or sent.
+- Which scenes were seen follows from the count of finished quests; nothing new is saved or sent.
 - Drawing allocates nothing in steady state, and the keyboard contract holds for the new controls.
 - No words in code; every key in both languages. Test words live in the tests, not in the shipped files.
 - The answers and words stay where they are decided: the client asks `QuestChainRules`, it repeats no rule.
