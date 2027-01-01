@@ -44,7 +44,7 @@ public sealed class StatusEffectAbilityClientTests
     public void Prepare_WeaknessAndBlindness_ShowTheirMultiplierInTheDetails()
     {
         ILocalizer previous = GameText.Current;
-        GameText.Current = new Localizer(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
+        GameText.Current = new Localizer(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory(TestMachine.Resources)!));
         try
         {
             using BitmapFont font = CreateFont();

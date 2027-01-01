@@ -62,7 +62,7 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     // Read-only, so one of each serves every case: the generator searches for the spawn and the art is compiled once,
     // which together are most of the time of a rig. Every case still has its own world, scene and session.
     private static readonly ProceduralWorldGenerator s_generator = new(1337UL);
-    private static readonly Lazy<IVectorArtLibrary?> s_art = new(static () => VectorArtLibrary.LoadOrDefault());
+    private static readonly Lazy<IVectorArtLibrary?> s_art = new(static () => VectorArtLibrary.LoadOrDefault(TestMachine.Resources));
 
     private readonly SubstituteWorldSession _fake = new();
     private readonly GL? _gl;
@@ -134,14 +134,14 @@ public sealed partial class WorldGameplaySceneInputTests : IDisposable
     {
         Files = files ?? PlayerFiles.InMemory(),
         Session = _fake,
-        Options = new DesktopOptions { Paths = new() { ModsDirectory = _modsDirectory, MapsDirectory = string.Empty } },
+        Options = new DesktopOptions(TestMachine.Paths(), TestMachine.Resources) { Paths = new(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ModsDirectory = _modsDirectory, MapsDirectory = string.Empty } },
         Camera = _camera,
         Accounts = Substitute.For<IRememberedAccountStore>(),
         Servers = ServerDirectory.FromIni(null, "127.0.0.1", 7777),
         Worlds = _worlds,
         LocalWorld = _localWorld,
         Audio = audio,
-        CompileArt = static overlays => overlays is { Count: > 0 } ? VectorArtLibrary.LoadOrDefault(overlayDirectories: overlays) : s_art.Value,
+        CompileArt = static overlays => overlays is { Count: > 0 } ? VectorArtLibrary.LoadOrDefault(TestMachine.Resources, overlayDirectories: overlays) : s_art.Value,
     }.Build();
 
     public void Dispose()

@@ -36,7 +36,7 @@ public sealed class BuildingFaultTests : IAsyncDisposable
 
     public BuildingFaultTests()
     {
-        _session = new MultiplayerSession(new ServerOptions(), new PathOptions { ConfigCacheDirectory = _cache });
+        _session = new MultiplayerSession(new ServerOptions(), new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ConfigCacheDirectory = _cache });
         _session.Feature<GameConfigSession>().Apply(Catalog());
         this.Sink.ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
             playerNetworkId: 9UL,

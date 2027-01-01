@@ -48,7 +48,7 @@ public sealed class CharacterDialogTests : IDisposable
         _session.Inner.Progression.Returns(_progression);
         _session.Inner.LocalPlayerPower.Returns(1_000_000UL);
         _session.Inner.LocalPlayerPotential.Returns(10_000_000UL);
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _state);
+        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
         _state.Windows.Open(_hud.PlayerWindow);
         _hud.CharacterTab.Time = _clock;
     }

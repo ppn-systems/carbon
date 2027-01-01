@@ -184,7 +184,7 @@ public sealed class SharedAddressLiveTests
         public MultiplayerSession NewClient()
         {
             string directory = Path.Combine(_directory, _clients.Count.ToString(CultureInfo.InvariantCulture));
-            MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = this.Port, CharacterName = "hero" }, new PathOptions { AccountFile = Path.Combine(directory, "account.ini"), ConfigCacheDirectory = Path.Combine(directory, "config"), ServerAssetCacheDirectory = Path.Combine(directory, "assets") });
+            MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = this.Port, CharacterName = "hero" }, new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { AccountFile = Path.Combine(directory, "account.ini"), ConfigCacheDirectory = Path.Combine(directory, "config"), ServerAssetCacheDirectory = Path.Combine(directory, "assets") });
             _clients.Add(client);
             return client;
         }

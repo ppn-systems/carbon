@@ -258,7 +258,7 @@ public sealed class StaminaPredictionTests : IDisposable
     /// <summary>Drives the session's private stamina members (the wrappers that call the prediction).</summary>
     private sealed class SessionStaminaDriver : IDisposable
     {
-        private readonly MultiplayerSession _session = new(new ServerOptions(), new PathOptions());
+        private readonly MultiplayerSession _session = new(new ServerOptions(), TestMachine.Paths());
 
         public float Current => _session.LocalPlayerStamina;
 

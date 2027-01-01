@@ -123,7 +123,7 @@ public sealed class HudAtAGlanceTests : IAsyncDisposable
         PinnedCards cards = new(marks);
         PinnedTrackerWidget tracker = new(cards);
         cards.Step(_world, _world, null);
-        VectorArtLibrary art = VectorArtLibrary.LoadOrDefault()!;
+        VectorArtLibrary art = VectorArtLibrary.LoadOrDefault(TestMachine.Resources)!;
         HudColumnFit fit = new();
         fit.SetPins([tracker.FullHeight(0)]);
         fit.Arrange(100f, 600f, cardAboveTop: 40f);
@@ -367,8 +367,8 @@ public sealed class HudAtAGlanceTests : IAsyncDisposable
         WorldBossWidget boss = new();
         WorldBossView view = new(WorldBossPhase.Active, "monster.slime", default, s_now.AddSeconds(90), 500, 200, 3, 12, true, 40L, 2, 4);
         HudColumnFit fit = new();
-        VectorArtLibrary art = VectorArtLibrary.LoadOrDefault()!;
-        using NineSliceUiSkin skin = NineSliceUiSkin.Load(_device);
+        VectorArtLibrary art = VectorArtLibrary.LoadOrDefault(TestMachine.Resources)!;
+        using NineSliceUiSkin skin = NineSliceUiSkin.Load(_device, TestMachine.Resources);
         using GeometryBatch geometry = new(_device);
         Vector2 hover = Vector2.Zero;
 
@@ -394,7 +394,7 @@ public sealed class HudAtAGlanceTests : IAsyncDisposable
     }
 
     private static BitmapFont Bake(string language) =>
-        TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales.Single(l => l.Code == language)));
+        TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(GameText.Current.Locales.Single(l => l.Code == language)));
 
     private int Sprites(Action draw)
     {

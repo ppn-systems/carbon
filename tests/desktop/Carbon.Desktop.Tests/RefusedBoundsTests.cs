@@ -85,7 +85,7 @@ public sealed class RefusedBoundsTests
     {
         RefusingHost host = await RefusingHost.StartAsync().ConfigureAwait(true);
         await using ConfiguredAsyncDisposable serving = host.ConfigureAwait(true);
-        MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = host.TcpPort }, new PathOptions());
+        MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = host.TcpPort }, TestMachine.Paths());
         await using ConfiguredAsyncDisposable scope = client.ConfigureAwait(true);
         string refused = RefusalWording.RefusedRequest(tooFast: false, GameText.Get(RequestRejections.InvalidKey));
         string tooLong = new('a', CheckProfileStatus.MaxProfileName + 1);

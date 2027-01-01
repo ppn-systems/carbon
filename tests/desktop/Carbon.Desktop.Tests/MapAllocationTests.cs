@@ -46,14 +46,14 @@ public sealed class MapAllocationTests : IDisposable
     private readonly Texture2D _atlasTexture;
     private readonly BitmapFont _font;
     private readonly GameFontSet _fonts;
-    private readonly MultiplayerSession _world = new(new ServerOptions(), new PathOptions());
+    private readonly MultiplayerSession _world = new(new ServerOptions(), TestMachine.Paths());
     private readonly ExploredMap _archive = new(string.Empty);
 
     public MapAllocationTests()
     {
         _sprites = new SpriteBatch(_device);
         _geometry = new GeometryBatch(_device);
-        _skin = NineSliceUiSkin.Load(_device);
+        _skin = NineSliceUiSkin.Load(_device, TestMachine.Resources);
         _atlasTexture = new Texture2D(_device.Gl, _device.StateCache, 16, 16);
         BitmapFontAtlas atlas = new(_atlasTexture);
         for (char c = ' '; c <= '~'; c++)

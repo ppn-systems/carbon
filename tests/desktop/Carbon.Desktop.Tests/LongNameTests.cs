@@ -123,7 +123,7 @@ public sealed class LongNameTests
         public Spoken(string language)
         {
             _ = GameText.Current.SetLanguage(language);
-            this.Font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales.Single(l => l.Code == language)));
+            this.Font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(GameText.Current.Locales.Single(l => l.Code == language)));
         }
 
         public BitmapFont Font { get; }

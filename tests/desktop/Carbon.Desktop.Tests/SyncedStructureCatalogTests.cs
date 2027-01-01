@@ -245,5 +245,5 @@ public sealed class SyncedStructureCatalogTests : IDisposable
         return root.ToJsonString();
     }
 
-    private MultiplayerSession NewSession() => new(new ServerOptions(), new PathOptions { ConfigCacheDirectory = _cacheDirectory });
+    private MultiplayerSession NewSession() => new(new ServerOptions(), new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ConfigCacheDirectory = _cacheDirectory });
 }

@@ -1,6 +1,5 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.App.Diagnostics;
 using System;
 using System.Numerics;
 using Carbon.App.Abstractions.Configuration.Settings;
@@ -8,6 +7,7 @@ using Carbon.App.Abstractions.Diagnostics;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.Session;
 using Carbon.App.Abstractions.Singleplayer;
+using Carbon.App.Diagnostics;
 using Carbon.App.Hud.Composition;
 using Carbon.App.Hud.Settings.Diagnostics;
 using Carbon.App.Networking.Connection;
@@ -135,7 +135,7 @@ public sealed class DebugOverlayTests : IDisposable
         using GL gl = HeadlessGl.Create();
         using GraphicsDevice device = new(gl);
         using SpriteBatch sprites = new(device);
-        using HudOverlayRenderer hud = new(QuietWorld.Session(), device, new HudStores(string.Empty), VectorArtLibrary.LoadOrDefault());
+        using HudOverlayRenderer hud = new(QuietWorld.Session(), device, new HudStores(string.Empty, TestMachine.Resources), VectorArtLibrary.LoadOrDefault(TestMachine.Resources));
         LogRing ring = new();
         ring.Take(new LogLine(DateTimeOffset.UnixEpoch, "a line", IsError: true));
         DisplaySettings display = new UiSettings().Display;

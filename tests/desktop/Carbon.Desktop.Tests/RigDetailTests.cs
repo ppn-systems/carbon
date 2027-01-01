@@ -87,7 +87,7 @@ public sealed class RigDetailTests
     };
 
     private static readonly Lazy<string> s_artRoot = new(() =>
-        VectorArtValidator.TryFindArtRootDirectory() ?? throw new InvalidOperationException("art root not found"));
+        VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources) ?? throw new InvalidOperationException("art root not found"));
 
     [Fact]
     public void AllMonsterRigs_HaveAtLeast30Shapes()

@@ -46,7 +46,7 @@ public sealed class LuckyWheelRefusalTests : IDisposable
     {
         _sprites = new SpriteBatch(_device);
         _geometry = new GeometryBatch(_device);
-        _skin = NineSliceUiSkin.Load(_device);
+        _skin = NineSliceUiSkin.Load(_device, TestMachine.Resources);
         _texture = new Texture2D(_device.Gl, _device.StateCache, 16, 16);
         BitmapFontAtlas atlas = new(_texture);
         atlas.AddGlyph(new FontGlyph(' ', new RectangleF(0f, 0f, 8f, 16f), 0f, 0f, 8f));
@@ -71,7 +71,7 @@ public sealed class LuckyWheelRefusalTests : IDisposable
     public async Task StatusLine_WhenTheServerRefusesATenSpin_NamesTen(LuckyWheelError error, string key, string argument)
     {
         ILocalizer previous = GameText.Current;
-        Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
+        Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory(TestMachine.Resources)!));
         _ = localizer.SetLanguage("en");
         GameText.Current = localizer;
         try

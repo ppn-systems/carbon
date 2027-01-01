@@ -50,7 +50,7 @@ public sealed class AutomaticSignInLiveTests
             Password = "password123",
             CharacterName = hero,
         },
-        new PathOptions(),
+        TestMachine.Paths(),
         new ManualClock());
 
     private static async Task<(Guid Id, string Name)> EnterAsync(LiveWorld live, string account, string hero)

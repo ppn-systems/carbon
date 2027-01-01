@@ -35,7 +35,7 @@ public sealed class MapSignRecordTests : IDisposable
 
     private static readonly RectangleF s_viewport = new(0f, 0f, 640f, 360f);
 
-    private readonly MultiplayerSession _session = new(new ServerOptions(), new PathOptions());
+    private readonly MultiplayerSession _session = new(new ServerOptions(), TestMachine.Paths());
 
     public void Dispose() => _session.DisposeAsync().AsTask().GetAwaiter().GetResult();
 

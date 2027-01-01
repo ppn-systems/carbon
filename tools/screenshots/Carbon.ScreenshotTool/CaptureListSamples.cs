@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using Carbon.App.Abstractions.Configuration;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.Singleplayer;
 using Carbon.Configuration.Ini;
@@ -67,12 +68,12 @@ internal static class CaptureListSamples
         File.WriteAllText(Path.Combine(ended.WorldDirectory, LocalWorldEnd.FileName), "day = 12\nrealm = forsaken_stray\n");
     }
 
-    public static void Languages() => GameText.Current = SampleLanguages(GameText.Current.Language);
+    public static void Languages(ResourceRoots resources) => GameText.Current = SampleLanguages(resources, GameText.Current.Language);
 
     /// <summary>Builds the shipped languages and the made-up ones after them, speaking <paramref name="current"/>.</summary>
-    internal static Localizer SampleLanguages(string current)
+    internal static Localizer SampleLanguages(ResourceRoots resources, string current)
     {
-        string directory = LocaleCatalog.TryFindDirectory() ?? throw new InvalidOperationException("resources/localization not found");
+        string directory = LocaleCatalog.TryFindDirectory(resources) ?? throw new InvalidOperationException("resources/localization not found");
         IniDocument manifest = IniDocument.Load(Path.Combine(directory, LocaleCatalog.ManifestFileName));
         LocaleCatalog shipped = LocaleCatalog.Load(directory);
         Dictionary<string, IReadOnlyDictionary<string, string>> tables = new(StringComparer.Ordinal);

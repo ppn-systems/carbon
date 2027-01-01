@@ -57,7 +57,7 @@ public sealed class WrittenSurfaceTests : IDisposable
     {
         _sprites = new SpriteBatch(_device);
         _geometry = new GeometryBatch(_device);
-        _skin = NineSliceUiSkin.Load(_device);
+        _skin = NineSliceUiSkin.Load(_device, TestMachine.Resources);
         _atlasTexture = new Texture2D(_device.Gl, _device.StateCache, 16, 16);
         BitmapFontAtlas atlas = new(_atlasTexture);
         for (char c = ' '; c <= '~'; c++)

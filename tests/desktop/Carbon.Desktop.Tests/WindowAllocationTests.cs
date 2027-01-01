@@ -121,7 +121,7 @@ public sealed class WindowAllocationTests : IDisposable
     private readonly NineSliceUiSkin _skin;
     private readonly Texture2D _atlasTexture;
     private readonly BitmapFont _font;
-    private readonly MultiplayerSession _world = new(new ServerOptions(), new PathOptions());
+    private readonly MultiplayerSession _world = new(new ServerOptions(), TestMachine.Paths());
     private readonly CodexModalWidget _codex;
     private readonly CharacterSheetModalWidget _sheet;
     private readonly LuckyWheelModalWidget _wheel;
@@ -129,7 +129,7 @@ public sealed class WindowAllocationTests : IDisposable
     private readonly CraftingModalWidget _crafting;
 
     private readonly ILocalizer _previous = GameText.Current;
-    private readonly Localizer _localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
+    private readonly Localizer _localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory(TestMachine.Resources)!));
 
     public WindowAllocationTests()
     {
@@ -142,7 +142,7 @@ public sealed class WindowAllocationTests : IDisposable
         GameText.Current = _localizer;
         _sprites = new SpriteBatch(_device);
         _geometry = new GeometryBatch(_device);
-        _skin = NineSliceUiSkin.Load(_device);
+        _skin = NineSliceUiSkin.Load(_device, TestMachine.Resources);
         _atlasTexture = new Texture2D(_device.Gl, _device.StateCache, 16, 16);
         BitmapFontAtlas atlas = new(_atlasTexture);
         for (char c = ' '; c <= '~'; c++)
@@ -215,7 +215,7 @@ public sealed class WindowAllocationTests : IDisposable
     public void Waystone_AHoveredRow_AllocatesNothing()
     {
         HudUiState state = new();
-        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), state);
+        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), state);
         hud.WaystoneWindow.Show("overworld", 12, 12);
         using (ListWaystonesReply list = WaystoneSample.List(WaystoneWindowLayout.Rows + 1))
         {
@@ -746,7 +746,7 @@ public sealed class WindowAllocationTests : IDisposable
     {
         this.PutInBag(9, StarterGameCatalog.IronSword, upgradeLevel: 3);
         HudUiState state = new();
-        using HudOverlayRenderer hud = new(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), state);
+        using HudOverlayRenderer hud = new(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), state);
         InventoryModalWidget widget = hud.InventoryTab.Widget;
         PlayerModalLayout layout = InventoryModalLayout.Compute(Width, Height, showCreativeCatalog: false);
         RectangleF slot = InventoryModalLayout.GetSlotRect(in layout, 9);

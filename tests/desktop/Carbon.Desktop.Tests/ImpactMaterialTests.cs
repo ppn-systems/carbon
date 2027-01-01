@@ -53,7 +53,7 @@ public sealed class ImpactMaterialTests
     [Fact]
     public void TryResolve_AMonsterInView_GivesItsArtsMaterialAndTheWayFromTheAttacker()
     {
-        VectorArtLibrary art = VectorArtLibrary.LoadOrDefault()!;
+        VectorArtLibrary art = VectorArtLibrary.LoadOrDefault(TestMachine.Resources)!;
         ImpactTargetResolver resolver = new();
         resolver.Bind(Living(Ally(), Golem(art)), new Dying(), art);
         StrikeImpactEvent hit = Hit(x: 30f);
@@ -71,7 +71,7 @@ public sealed class ImpactMaterialTests
     [InlineData(false)]
     public void TryResolve_AMonsterAlreadyDying_IsStillFoundForEveryHitOfThatFrame(bool killed)
     {
-        VectorArtLibrary art = VectorArtLibrary.LoadOrDefault()!;
+        VectorArtLibrary art = VectorArtLibrary.LoadOrDefault(TestMachine.Resources)!;
         ImpactTargetResolver resolver = new();
         resolver.Bind(Living(Ally()), new Dying(Golem(art)), art);
         StrikeImpactEvent hit = Hit(x: 30f, killed: killed);

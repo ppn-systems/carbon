@@ -109,7 +109,7 @@ public sealed class MonsterDeathStyleTests
     [Fact]
     public void ShippedRigs_Oozes_Splat()
     {
-        string root = VectorArtValidator.TryFindArtRootDirectory()!;
+        string root = VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources)!;
         VectorArtLibrary lib = VectorArtLibrary.LoadFromDirectory(root);
         lib.TryGetMonster(101, out CompiledVectorRig? slime).Should().BeTrue();
         slime!.DeathStyle.Should().Be(MonsterDeathStyle.Splat);

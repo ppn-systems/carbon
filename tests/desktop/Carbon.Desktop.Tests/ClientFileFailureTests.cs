@@ -193,7 +193,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         using MenuFlow flow = new MenuFlowBuilder
         {
             Session = _session,
-            Options = new App.Abstractions.Configuration.DesktopOptions { Paths = new() { ModsDirectory = mods } },
+            Options = new App.Abstractions.Configuration.DesktopOptions(TestMachine.Paths(), TestMachine.Resources) { Paths = new(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ModsDirectory = mods } },
             Camera = _context.Camera,
             Accounts = Substitute.For<IRememberedAccountStore>(),
             Servers = _servers,
@@ -229,7 +229,7 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
         using MenuFlow flow = new MenuFlowBuilder
         {
             Session = _session,
-            Options = new App.Abstractions.Configuration.DesktopOptions { Paths = new() { ModsDirectory = mods } },
+            Options = new App.Abstractions.Configuration.DesktopOptions(TestMachine.Paths(), TestMachine.Resources) { Paths = new(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ModsDirectory = mods } },
             Worlds = _worlds,
             LocalWorld = _localWorld,
         }.Build();
@@ -248,6 +248,6 @@ public sealed partial class SingleplayerAndMultiplayerScenesTests
 
     private sealed class DesktopOptionsForWorlds(string dir)
     {
-        public App.Abstractions.Configuration.DesktopOptions Value { get; } = new() { Paths = new() { WorldsDirectory = Path.Combine(dir, "worlds") } };
+        public App.Abstractions.Configuration.DesktopOptions Value { get; } = new(TestMachine.Paths(), TestMachine.Resources) { Paths = new(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { WorldsDirectory = Path.Combine(dir, "worlds") } };
     }
 }

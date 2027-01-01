@@ -111,7 +111,7 @@ public sealed class DesktopArchitectureTests
             .Should().Contain(p => p.ParameterType == typeof(IVectorArtLibrary));
 
         // Script folder strictly holds run-server.ps1 & run-client.ps1 only.
-        string? artRoot = VectorArtValidator.TryFindArtRootDirectory();
+        string? artRoot = VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources);
         string repoRoot = DesktopTestPaths.FindRepoRoot(artRoot!);
 
         Type[] abstractionTypes = [.. typeof(IWorldSession).Assembly.GetTypes().Where(static t => !IsCompilerOrCoverageType(t))];

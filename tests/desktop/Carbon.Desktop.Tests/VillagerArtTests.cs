@@ -428,7 +428,7 @@ public sealed class VillagerArtTests
 
     private static CompiledVectorRig Compile(string file) => RigCompiler.Compile(file, "t", 1, "#FFFFFF");
 
-    private static string ArtRoot() => VectorArtValidator.TryFindArtRootDirectory() ?? throw new InvalidOperationException("art root not found");
+    private static string ArtRoot() => VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources) ?? throw new InvalidOperationException("art root not found");
 
     internal static string RepoRoot()
     {

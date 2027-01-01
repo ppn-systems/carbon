@@ -15,6 +15,7 @@ using Carbon.App.Hud.Settings.Diagnostics;
 using Carbon.App.Networking.Connection.Transport;
 using Carbon.App.Networking.Singleplayer.Discovery;
 using Carbon.App.Ui.Fonts;
+using Carbon.App.VectorArt;
 using Carbon.App.Diagnostics;
 using Carbon.App.Input;
 using Carbon.App.Menu;
@@ -165,13 +166,15 @@ internal sealed class ComposedGame(
     {
         UiSettings settings = files.Settings.Settings;
         IRememberedAccountStore accounts = new FileRememberedAccountStore(options.Paths.AccountFile);
-        ServerDirectory servers = ServerDirectory.Load(options.Server, new FileUserServerStore(options.Paths.UserServersFile));
+        ServerDirectory servers = ServerDirectory.Load(options.Server, new FileUserServerStore(options.Paths.UserServersFile), options.Resources);
         UiScaleState? ui = null;
         EffectiveModAssets? mods = null;
         try
         {
             ui = new UiScaleState(() => settings.Display.UiScaleChoice);
-            mods = new EffectiveModAssets(session, options.Paths, modAssets, ui, audio, settings);
+            ResourceRoots resources = options.Resources;
+            mods = new EffectiveModAssets(
+                session, options.Paths, modAssets, ui, audio, settings, overlays => VectorArtLibrary.LoadOrDefault(resources, overlayDirectories: overlays));
             MenuNotice notice = new();
             PlayTarget target = new(options.Server, servers);
             LocalWorlds worlds = new(new FileLocalWorldStore(options.Paths.WorldsDirectory), localWorld);

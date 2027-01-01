@@ -33,7 +33,7 @@ public sealed class UiSkinLayoutArchitectureTests
     public void StandalonePlayerModals_ShouldCenterWithoutTabsOrCloseButtonsAndStayWithinViewport()
     {
         IWorldSession quiet = QuietWorld.Session();
-        using HudOverlayRenderer hud = new(quiet, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), new HudUiState());
+        using HudOverlayRenderer hud = new(quiet, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudUiState());
         InventoryModalWidget bag = hud.InventoryTab.Widget;
         CraftingModalWidget crafting = new(quiet, quiet, quiet, quiet, new ItemCardFactory(quiet, quiet));
         ClassSkillsModalWidget skills = new(quiet, quiet);

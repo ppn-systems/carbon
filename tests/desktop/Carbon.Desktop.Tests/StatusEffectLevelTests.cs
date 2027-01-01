@@ -171,7 +171,7 @@ public sealed class StatusEffectLevelTests
 
     private static Localizer CreateLocalizer(string language)
     {
-        Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
+        Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory(TestMachine.Resources)!));
         _ = localizer.SetLanguage(language);
         return localizer;
     }

@@ -118,7 +118,7 @@ public sealed class StructureFootTests
     [Fact]
     public void The_shade_is_no_wider_than_the_foot_of_the_art()
     {
-        VectorArtLibrary art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory()!);
+        VectorArtLibrary art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources)!);
         int checkedKinds = 0;
         foreach (StructureKind kind in Enum.GetValues<StructureKind>())
         {

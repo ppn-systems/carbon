@@ -34,7 +34,7 @@ public sealed class ActorsAndLootTests
 {
     private const float Pixel = 1f;
 
-    private static readonly VectorArtLibrary s_art = VectorArtLibrary.LoadOrDefault()!;
+    private static readonly VectorArtLibrary s_art = VectorArtLibrary.LoadOrDefault(TestMachine.Resources)!;
 
     private static RemoteEntityView Drop(ulong id, Vector2 at) =>
         new(id, EntityKind.LootDrop, string.Empty, at, Vector2.Zero, 6f, 0f, 0f, ArchetypeId: 3, LootCount: 1);

@@ -201,7 +201,7 @@ public sealed class BoatAndRodReviewTests
         StillWorld world = new();
         CameraRig2D camera = new(new Camera2D(1280, 720), false);
         camera.SnapTo(s_land);
-        using Carbon.Graphics.Fonts.Rendering.BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(Carbon.App.Abstractions.Localization.GameText.Current.Locales[0]), 1f);
+        using Carbon.Graphics.Fonts.Rendering.BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(Carbon.App.Abstractions.Localization.GameText.Current.Locales[0]), 1f);
         CatchPlateRenderer plate = new();
         CatchCard card = new(374U, s_land - new Vector2(0f, 57f), 1f);
 
@@ -276,7 +276,7 @@ public sealed class BoatAndRodReviewTests
         CombatFeedbackTracker feedback = new();
         camera = new(new Camera2D(1280, 720), false);
         camera.SnapTo(world.LocalPlayerInterpolatedPosition);
-        using Carbon.Graphics.Fonts.Rendering.BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(Carbon.App.Abstractions.Localization.GameText.Current.Locales[0]), 1f);
+        using Carbon.Graphics.Fonts.Rendering.BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(Carbon.App.Abstractions.Localization.GameText.Current.Locales[0]), 1f);
         using GameFontSet fonts = new(font);
         OverlayLayout layout = new(new LootLabelLayout(new LootDropTracker()));
         for (int frame = 1; frame <= 3; frame++)

@@ -57,7 +57,7 @@ internal sealed class ZoneRun : IAsyncDisposable
 
     public ZoneRun()
     {
-        _session = new MultiplayerSession(new ServerOptions(), new PathOptions { ConfigCacheDirectory = _cache }, new ManualClock());
+        _session = new MultiplayerSession(new ServerOptions(), new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ConfigCacheDirectory = _cache }, new ManualClock());
         _features = new JoinRunFeatures(_session);
     }
 

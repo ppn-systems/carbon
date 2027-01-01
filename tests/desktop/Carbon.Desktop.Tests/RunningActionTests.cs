@@ -119,7 +119,7 @@ public sealed class RunningActionTests
 
     private static MultiplayerSession Arrange()
     {
-        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession session = new(new ServerOptions(), TestMachine.Paths());
         session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
         session.Parts.Scene.Inbox.ApplyZoneTransfer(WorldInboxEvent.ForZoneTransfer(
             playerNetworkId: 9UL,

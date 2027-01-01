@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Numerics;
 using Carbon.App.Abstractions.Audio;
+using Carbon.App.Abstractions.Configuration;
 using Carbon.App.Abstractions.World.Ports;
 using Carbon.App.Rendering.Common.LightingAndWeather;
 using Carbon.App.Rendering.Effects.Sheets;
@@ -15,7 +16,7 @@ using Carbon.Graphics.OpenGL.Abstractions;
 namespace Carbon.App.Rendering.Composition.Passes;
 
 /// <summary>The sprite effects and their sheets: loaded before or when they are needed, drawn under and over the lighting.</summary>
-internal sealed class SpriteVfxPass(IGraphicsDevice device) : IDisposable
+internal sealed class SpriteVfxPass(IGraphicsDevice device, ResourceRoots resources) : IDisposable
 {
     private readonly SpriteVfxLayer _layer = new();
     private readonly SheetForecast _forecast = new();
@@ -98,7 +99,7 @@ internal sealed class SpriteVfxPass(IGraphicsDevice device) : IDisposable
 
     private SpriteVfxLibrary Load()
     {
-        SpriteVfxLibrary library = SpriteVfxLibrary.Load(device, _directories);
+        SpriteVfxLibrary library = SpriteVfxLibrary.Load(device, resources, _directories);
         _forecast.Forget();
 
         // The two warnings of an elite's blow are small, and may not come late.

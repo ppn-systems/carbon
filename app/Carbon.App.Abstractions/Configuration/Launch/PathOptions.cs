@@ -1,45 +1,71 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
-using Carbon.App.Abstractions.Configuration.Profiles;
+using System;
+using System.IO;
 
 namespace Carbon.App.Abstractions.Configuration.Launch;
 
 /// <summary>Where the client keeps and finds files.</summary>
 public sealed record PathOptions
 {
+    private readonly Func<string?, string?> _findModsFolder;
+
+    /// <summary>Initializes a new instance of the <see cref="PathOptions"/> class.</summary>
+    /// <param name="playerFolder">The folder of the player's files, made by the machine; it need not exist yet.</param>
+    /// <param name="findModsFolder">
+    /// Finds the mods folder: given <see cref="ModsDirectory"/>, answers the folder in effect, or <see langword="null"/>
+    /// when there is none. Asked each time, since the folder may appear while the client runs.
+    /// </param>
+    public PathOptions(string playerFolder, Func<string?, string?> findModsFolder)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(playerFolder);
+        _findModsFolder = findModsFolder ?? throw new ArgumentNullException(nameof(findModsFolder));
+        this.PlayerFolder = playerFolder;
+        this.PicturesFolder = Path.Combine(playerFolder, "screenshots");
+        this.MapsDirectory = Path.Combine(playerFolder, "maps");
+        this.AccountFile = Path.Combine(playerFolder, "account.ini");
+        this.ConfigCacheDirectory = Path.Combine(playerFolder, "config-cache");
+        this.ServerAssetCacheDirectory = Path.Combine(playerFolder, "cache", "server-packs");
+        this.WorldsDirectory = Path.Combine(playerFolder, "worlds");
+        this.UserServersFile = Path.Combine(playerFolder, "user_servers.ini");
+    }
+
+    /// <summary>Gets the folder of the player's files, under which the places below start.</summary>
+    public string PlayerFolder { get; }
+
     /// <summary>Gets the folder the screenshot key keeps the player's pictures in.</summary>
-    public string PicturesFolder { get; init; } = PlayerDataFolder.Of("screenshots");
+    public string PicturesFolder { get; init; }
 
     /// <summary>Gets the folder of the player's explored maps; <see cref="string.Empty"/> stores nothing.</summary>
-    public string MapsDirectory { get; init; } = PlayerDataFolder.Of("maps");
+    public string MapsDirectory { get; init; }
 
     /// <summary>
     /// Gets the file that keeps the "Remember me" account (<c>CARBON_ACCOUNT_FILE</c>; ADR-037). It holds a
     /// revocable server token, never a password. Defaults to <c>account.ini</c> in the per-user Carbon data folder.
     /// </summary>
-    public string AccountFile { get; init; } = PlayerDataFolder.Of("account.ini");
+    public string AccountFile { get; init; }
 
     /// <summary>
     /// Gets the directory where server-sent gameplay config documents are cached (ADR-014).
     /// Cached files are re-hashed against the server manifest before use, so a stale or corrupt file is only a cache miss.
     /// </summary>
-    public string ConfigCacheDirectory { get; init; } = PlayerDataFolder.Of("config-cache");
+    public string ConfigCacheDirectory { get; init; }
 
     /// <summary>
     /// Gets the directory where server-synced community mod asset blobs and temporary session packs are
     /// cached (<c>CARBON_SERVER_PACK_CACHE</c>, ADR-071).
     /// </summary>
-    public string ServerAssetCacheDirectory { get; init; } = PlayerDataFolder.Of("cache", "server-packs");
+    public string ServerAssetCacheDirectory { get; init; }
 
     /// <summary>
     /// Gets the root directory where local offline singleplayer worlds are stored (<c>CARBON_WORLDS_DIR</c>, ADR-064).
     /// </summary>
-    public string WorldsDirectory { get; init; } = PlayerDataFolder.Of("worlds");
+    public string WorldsDirectory { get; init; }
 
     /// <summary>
     /// Gets the user-managed multiplayer server list file (<c>CARBON_USER_SERVERS_FILE</c>, ADR-064).
     /// </summary>
-    public string UserServersFile { get; init; } = PlayerDataFolder.Of("user_servers.ini");
+    public string UserServersFile { get; init; }
 
     /// <summary>
     /// Gets an explicit path to the local <c>Carbon.Host</c> executable for singleplayer (<c>CARBON_HOST_BINARY</c>, ADR-064).
@@ -49,11 +75,10 @@ public sealed record PathOptions
 
     /// <summary>
     /// Gets the optional community mod packs directory (<c>CARBON_MODS_DIR</c>, ADR-069).
-    /// Empty means check for a local <c>mods</c> folder next to executables or working directory.
+    /// Empty means the machine looks for one of its own.
     /// </summary>
     public string? ModsDirectory { get; init; }
 
-    /// <summary>Resolves the configured <see cref="ModsDirectory"/> or returns an existing local <c>mods</c> directory if present.</summary>
-    public string? ResolveEffectiveModsDirectory() =>
-        Carbon.Configuration.Modding.ModDirectoryLocator.Resolve(this.ModsDirectory);
+    /// <summary>Gets the mods folder in effect: <see cref="ModsDirectory"/>, else the one the machine finds, else <see langword="null"/>.</summary>
+    public string? ResolveEffectiveModsDirectory() => _findModsFolder(this.ModsDirectory);
 }

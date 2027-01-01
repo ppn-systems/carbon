@@ -43,7 +43,7 @@ public sealed class DeepLightTests
 
     private static readonly RectangleF s_view = new(-2000f, -2000f, 4000f, 4000f);
     private static readonly VectorArtLibrary s_art =
-        VectorArtLibrary.LoadOrDefault() ?? throw new InvalidOperationException("resources/art must be available");
+        VectorArtLibrary.LoadOrDefault(TestMachine.Resources) ?? throw new InvalidOperationException("resources/art must be available");
 
     [Fact]
     public void Collect_Diving_FadesTheDiversOwnLightInOver400Ms()

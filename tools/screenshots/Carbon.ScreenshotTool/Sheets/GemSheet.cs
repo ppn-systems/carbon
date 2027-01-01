@@ -26,7 +26,7 @@ internal sealed class GemSheet : IShowcaseSheet
     {
         surface.Clear(SheetColours.Page);
         ItemCellState[] states = States(surface);
-        using (NineSliceUiSkin skin = NineSliceUiSkin.Load(surface.Device))
+        using (NineSliceUiSkin skin = NineSliceUiSkin.Load(surface.Device, surface.Resources))
         {
             surface.Sprites.Begin(DepthSortMode.Immediate, transformMatrix: surface.Screen);
             for (int i = 0; i < states.Length; i++)

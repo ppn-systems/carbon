@@ -48,7 +48,7 @@ public sealed class StationScreenSwitcherTests : IDisposable
         _bow = _items.Rules.ItemCatalog.ResolveId("hunting_bow");
         _world.Inventory[0] = new ItemSlot(_items.Rules.ItemCatalog.ResolveId("iron_sword"), 1, InstanceId: 1UL, Durability: 20f);
         _world.Inventory[BowSlot] = new ItemSlot(_bow, 1, InstanceId: 2UL, Durability: 20f);
-        _hud = new HudOverlayRenderer(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
+        _hud = new HudOverlayRenderer(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
     }
 
     public void Dispose()

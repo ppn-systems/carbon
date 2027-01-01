@@ -55,7 +55,7 @@ internal sealed class WindowRecordStage : IDisposable
         _device = new GraphicsDevice(FrameRecorder.Create());
         _sprites = new SpriteBatch(_device);
         _geometry = new GeometryBatch(_device);
-        _skin = NineSliceUiSkin.Load(_device);
+        _skin = NineSliceUiSkin.Load(_device, TestMachine.Resources);
         BitmapFont ui = this.Font();
         BitmapFont numeric = this.Font();
         _fontSet = new GameFontSet(ui, this.Font(), this.Font(), numeric, this.Font(), this.Font(), this.Font());
@@ -68,7 +68,7 @@ internal sealed class WindowRecordStage : IDisposable
         PlayerFiles files = PlayerFiles.InMemory();
         this.State.Marks.Bind(files.Heroes, new Guid("11111111-1111-1111-1111-111111111111"));
         arrange?.Invoke(this.World);
-        this.Hud = new HudOverlayRenderer(session ?? this.World, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, files), this.Art, this.State, _ui, time: time);
+        this.Hud = new HudOverlayRenderer(session ?? this.World, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, files), this.Art, this.State, _ui, time: time);
         this.State.IsVisible = true;
         this.State.Windows.Open(this.Hud.PlayerWindow);
     }

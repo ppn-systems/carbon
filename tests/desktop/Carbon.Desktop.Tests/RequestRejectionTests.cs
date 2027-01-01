@@ -53,7 +53,7 @@ public sealed class RequestRejectionTests
     {
         RefusingHost host = await RefusingHost.StartAsync().ConfigureAwait(true);
         await using ConfiguredAsyncDisposable serving = host.ConfigureAwait(true);
-        MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = host.TcpPort }, new PathOptions());
+        MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = host.TcpPort }, TestMachine.Paths());
         await using (client.ConfigureAwait(true))
         {
             string tooFast = GameText.Get("net.rate_limited");
@@ -81,7 +81,7 @@ public sealed class RequestRejectionTests
     {
         RefusingHost host = await RefusingHost.StartAsync().ConfigureAwait(true);
         await using ConfiguredAsyncDisposable serving = host.ConfigureAwait(true);
-        MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = host.TcpPort }, new PathOptions());
+        MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = host.TcpPort }, TestMachine.Paths());
         await using (client.ConfigureAwait(true))
         {
             string tooFast = GameText.Get("net.rate_limited");
@@ -137,7 +137,7 @@ public sealed class RequestRejectionTests
         ServerConnection connection = Transport();
         await using ConfiguredAsyncDisposable scope = connection.ConfigureAwait(true);
         TcpSession tcp = await SignInAsync(connection, host.TcpPort, "forge_tester").ConfigureAwait(true);
-        MultiplayerSession client = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession client = new(new ServerOptions(), TestMachine.Paths());
         await using ConfiguredAsyncDisposable clientScope = client.ConfigureAwait(true);
         AnvilRequests forge = Forge(() => tcp, client);
         string tooFast = GameText.Get(RequestRejections.TooFastKey);
@@ -185,7 +185,7 @@ public sealed class RequestRejectionTests
     {
         using TcpListener silent = new(IPAddress.Loopback, 0);
         using TcpSession tcp = await ConnectToSilentServerAsync(silent).ConfigureAwait(true);
-        MultiplayerSession client = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession client = new(new ServerOptions(), TestMachine.Paths());
         await using ConfiguredAsyncDisposable clientScope = client.ConfigureAwait(true);
         AnvilRequests forge = Forge(() => tcp, client);
 

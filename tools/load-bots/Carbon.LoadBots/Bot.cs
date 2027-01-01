@@ -342,7 +342,7 @@ internal sealed class Bot : IAsyncDisposable
 
     private MultiplayerSession NewSession() => new(
         new ServerOptions { ServerHost = _host, ServerTcpPort = _port, CharacterName = _name },
-        new PathOptions
+        new PathOptions(_directory, static set => set)
         {
             AccountFile = Path.Combine(_directory, "account.ini"),
             ConfigCacheDirectory = Path.Combine(_directory, "config"),

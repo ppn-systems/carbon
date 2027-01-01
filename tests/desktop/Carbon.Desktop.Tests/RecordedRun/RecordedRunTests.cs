@@ -62,7 +62,7 @@ public sealed class RecordedRunTests
         string cacheDir = Path.Combine(Path.GetTempPath(), $"carbon-recorded-run-{Guid.NewGuid():N}");
         try
         {
-            MultiplayerSession session = new(new ServerOptions(), new PathOptions { ConfigCacheDirectory = cacheDir });
+            MultiplayerSession session = new(new ServerOptions(), new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ConfigCacheDirectory = cacheDir });
             await using (session.ConfigureAwait(true))
             {
                 _features = new RunFeatures(session);

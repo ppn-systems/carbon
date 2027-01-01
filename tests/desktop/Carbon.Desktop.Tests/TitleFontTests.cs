@@ -49,7 +49,7 @@ public sealed class TitleFontTests
     [Fact]
     public void Wordmark_IsTheSameFaceForEveryLanguageOfTheManifest()
     {
-        string directory = LocaleCatalog.TryFindDirectory() ?? throw new InvalidOperationException("resources/localization not found");
+        string directory = LocaleCatalog.TryFindDirectory(TestMachine.Resources) ?? throw new InvalidOperationException("resources/localization not found");
         Localizer localizer = new(LocaleCatalog.Load(directory));
         List<(string File, float PixelSize)> faces = [];
 

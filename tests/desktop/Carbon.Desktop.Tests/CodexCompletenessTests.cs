@@ -34,7 +34,7 @@ public sealed class CodexCompletenessTests : IDisposable
 {
     private const int Width = 1280;
 
-    private readonly MultiplayerSession _world = new(new ServerOptions(), new PathOptions());
+    private readonly MultiplayerSession _world = new(new ServerOptions(), TestMachine.Paths());
     private readonly CodexModalWidget _codex;
     private readonly ILocalizer _previous = GameText.Current;
     private readonly CodexCatalogMetadata _metadata = new();
@@ -42,7 +42,7 @@ public sealed class CodexCompletenessTests : IDisposable
     public CodexCompletenessTests()
     {
         _codex = new CodexModalWidget(_world, _world, _world.Codex, _world.Achievements);
-        Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
+        Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory(TestMachine.Resources)!));
         _ = localizer.SetLanguage("en");
         GameText.Current = localizer;
         _world.Feature<GameConfigSession>().Apply(ShippedConfig.Catalog("items", "food", "recipes", "enhancement", "repair", "monsters", "progression", "enchantments"));

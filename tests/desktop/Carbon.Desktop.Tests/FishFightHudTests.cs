@@ -58,7 +58,7 @@ public sealed class FishFightHudTests
     [InlineData(1024, 1400)]
     public void Layout_AtEveryScale_StandsInTheWindowAboveTheBarsAndAwayFromTheWater(int width, int height)
     {
-        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(GameText.Current.Locales[0]), 1f);
         StillWorld world = new();
         CameraRig2D camera = new(new Camera2D(width, height), false);
         camera.SnapTo(world.LocalPlayerInterpolatedPosition);
@@ -89,7 +89,7 @@ public sealed class FishFightHudTests
     [Fact]
     public void LayoutAndDraw_OfARunningContest_AllocateNothing()
     {
-        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(GameText.Current.Locales[0]), 1f);
         using HeadlessGeometry geometry = new(2f);
         StillWorld world = new() { LocalFight = Running() };
         CameraRig2D camera = new(new Camera2D(1280, 720), false);

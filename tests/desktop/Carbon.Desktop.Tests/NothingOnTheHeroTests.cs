@@ -89,7 +89,7 @@ public sealed class NothingOnTheHeroTests
         world.Entities.Add(Monster(7UL, foe) with { Radius = radius });
         CameraRig2D camera = new(new Camera2D(1280, 720), false);
         camera.SnapTo(at);
-        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(GameText.Current.Locales[0]), 1f);
         using GameFontSet fonts = new(font);
         CombatFeedbackTracker tracker = new();
         CombatFeedbackEvent blow = hero
@@ -120,7 +120,7 @@ public sealed class NothingOnTheHeroTests
         world.StandHero(hero);
         world.Entities.Clear();
         world.Entities.Add(Monster(7UL, hero + new Vector2(120f, 0f)));
-        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(GameText.Current.Locales[0]), 1f);
         using GameFontSet fonts = new(font);
         CameraRig2D camera = new(new Camera2D(1280, 720), false);
         camera.SnapTo(hero);
@@ -164,7 +164,7 @@ public sealed class NothingOnTheHeroTests
         world.Entities.Clear();
         Vector2 foe = hero + new Vector2(160f, 0f);
         world.Entities.Add(Monster(7UL, foe));
-        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 2f);
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(GameText.Current.Locales[0]), 2f);
         using GameFontSet fonts = new(font);
         CameraRig2D camera = new(new Camera2D(1280, 720), false);
         camera.SnapTo(hero);
@@ -202,7 +202,7 @@ public sealed class NothingOnTheHeroTests
         world.Entities.Clear();
         Vector2 foe = hero + new Vector2(120f, 0f);
         world.Entities.Add(Monster(7UL, foe) with { CurrentHealth = 10f });
-        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(GameText.Current.Locales[0]), 1f);
         using GameFontSet fonts = new(font);
         CameraRig2D camera = new(new Camera2D(1280, 720), false);
         camera.SnapTo(hero);
@@ -248,7 +248,7 @@ public sealed class NothingOnTheHeroTests
         world.Entities.Clear();
         Vector2 foe = hero + new Vector2(120f, 0f);
         world.Entities.Add(Monster(7UL, foe));
-        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(GameText.Current.Locales[0]), 1f);
         using GameFontSet fonts = new(font);
         CameraRig2D camera = new(new Camera2D(1280, 720), false);
         camera.SnapTo(hero);
@@ -391,7 +391,7 @@ public sealed class NothingOnTheHeroTests
             world.Entities.Add(Monster(6UL, at));
         }
 
-        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(GameText.Current.Locales[0]), 1f);
         OverlayLayout layout = LayOut(world, out CameraRig2D camera, frames: 40);
         using GameFontSet fonts = new(font);
         OverlayLayout labels = new(new LootLabelLayout(new LootDropTracker()));
@@ -486,7 +486,7 @@ public sealed class NothingOnTheHeroTests
         Vector2 top = camera.Camera.WorldToScreen(new Vector2(body.X, body.Y));
         Vector2 chest = camera.Camera.WorldToScreen(new Vector2(body.X + body.Width, body.Y + (body.Height * 0.66f)));
         RectangleF head = new(top.X, top.Y, chest.X - top.X, chest.Y - top.Y);
-        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(GameText.Current.Locales[0]), 1f);
         using GameFontSet fonts = new(font);
         CombatFeedbackTracker tracker = new();
         tracker.Texts.Add(in poison, ColorRgba.White);
@@ -518,7 +518,7 @@ public sealed class NothingOnTheHeroTests
         CombatFeedbackEvent next = hit with { IsCritical = critical };
         feed.Add(in next, ColorRgba.White);
         CameraRig2D camera = new(new Camera2D(1280, 720), false);
-        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(GameText.Current.Locales[0]), 1f);
 
         for (float age = 0.15f; age < 0.7f; age += 0.1f)
         {
@@ -572,7 +572,7 @@ public sealed class NothingOnTheHeroTests
         using GraphicsDevice device = new(gl);
         using GeometryBatch geometry = new(device);
         using SpriteBatch sprites = new(device);
-        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(GameText.Current.Locales[0]), 1f);
         using GameFontSet fonts = new(font);
         LootLabelLayout names = new(new LootDropTracker());
         new OverlayLayout(names).Layout(
@@ -706,7 +706,7 @@ public sealed class NothingOnTheHeroTests
         CombatFeedbackTracker feedback = new();
         camera = new(new Camera2D(1280, 720), false);
         camera.SnapTo(world.LocalPlayerInterpolatedPosition);
-        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]), 1f);
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(GameText.Current.Locales[0]), 1f);
         using GameFontSet fonts = new(font);
         OverlayLayout layout = new(new LootLabelLayout(new LootDropTracker()));
         for (int frame = 1; frame <= frames; frame++)

@@ -90,7 +90,7 @@ public sealed class SeenCastFrameTests(ITestOutputHelper output) : IDisposable
     public void ThePlate_StaysOverAHeldFish_AlsoInAJump_AndOnlyWithTheRodInHand()
     {
         StillWorld world = new();
-        IVectorArtLibrary art = VectorArtLibrary.LoadOrDefault()!;
+        IVectorArtLibrary art = VectorArtLibrary.LoadOrDefault(TestMachine.Resources)!;
         Vector2 at = world.LocalPlayerInterpolatedPosition + new Vector2(64f, 64f);
         RemoteEntityView holding = Angler(world, 900UL, at, at + new Vector2(0f, 96f), SeenCast.Landed, age: 2f);
         RemoteEntityView jumping = holding with { JumpHeight = 12f };
@@ -145,14 +145,14 @@ public sealed class SeenCastFrameTests(ITestOutputHelper output) : IDisposable
         {
             _world = world;
             this.Device = new GraphicsDevice(_gl);
-            DesktopOptions options = new();
-            _renderer = new WorldSceneRenderer(this.Device, options.View, VectorArtLibrary.LoadOrDefault())
+            DesktopOptions options = new(TestMachine.Paths(), TestMachine.Resources);
+            _renderer = new WorldSceneRenderer(this.Device, options.View, TestMachine.Resources, VectorArtLibrary.LoadOrDefault(TestMachine.Resources))
             {
                 QualityChoice = quality,
                 Feel = new ImpactFeelOptions(ReduceFlashes: reduced, ReduceMotion: reduced),
             };
             _sprites = new SpriteBatch(this.Device);
-            _hud = new HudOverlayRenderer(ShownWorldSession.Over(world), this.Device, new HudStores(string.Empty), VectorArtLibrary.LoadOrDefault());
+            _hud = new HudOverlayRenderer(ShownWorldSession.Over(world), this.Device, new HudStores(string.Empty, TestMachine.Resources), VectorArtLibrary.LoadOrDefault(TestMachine.Resources));
             _hud.Stepper.Update(world, Width, Height, Step);
             _camera.Camera.Position = world.LocalPlayerInterpolatedPosition;
         }

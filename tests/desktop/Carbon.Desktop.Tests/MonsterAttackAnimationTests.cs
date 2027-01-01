@@ -227,7 +227,7 @@ public sealed class MonsterAttackAnimationTests
 
     private static CompiledVectorRig LoadRig(ushort archetype)
     {
-        string artRoot = VectorArtValidator.TryFindArtRootDirectory() ?? throw new InvalidOperationException("art root not found");
+        string artRoot = VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources) ?? throw new InvalidOperationException("art root not found");
         VectorArtLibrary lib = VectorArtLibrary.LoadFromDirectory(artRoot);
         lib.TryGetMonster(archetype, out CompiledVectorRig? rig).Should().BeTrue();
         return rig!;

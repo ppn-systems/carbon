@@ -40,7 +40,7 @@ public sealed class AuctionConfirmTests : IDisposable
     {
         _session.Inner.Items.Returns(new SyncedItemCatalog());
         _session.Inner.LocalPlayerGold.Returns(100L);
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
+        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
     }
 
     public void Dispose()

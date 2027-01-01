@@ -39,7 +39,7 @@ public sealed class DeathScreenTests : IDisposable
     private readonly HudOverlayRenderer _hud;
 
     public DeathScreenTests() =>
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>());
+        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>());
 
     public void Dispose()
     {

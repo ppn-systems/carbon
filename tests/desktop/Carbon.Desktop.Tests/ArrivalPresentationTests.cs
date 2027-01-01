@@ -46,12 +46,12 @@ public sealed class ArrivalPresentationTests
 {
     private const ulong Id = 700UL;
 
-    private static readonly VectorArtLibrary s_art = VectorArtLibrary.LoadOrDefault()!;
+    private static readonly VectorArtLibrary s_art = VectorArtLibrary.LoadOrDefault(TestMachine.Resources)!;
 
     [Fact]
     public async Task FirstSpawn_WithTheBit_StartsAnArrival_AndWithoutItNone()
     {
-        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession session = new(new ServerOptions(), TestMachine.Paths());
         using EntityEnteredViewEvent newcomer = Spawn(Id, ActorVisualEffectMask.Arriving);
         using EntityEnteredViewEvent resident = Spawn(Id + 1, ActorVisualEffectMask.None);
 
@@ -67,7 +67,7 @@ public sealed class ArrivalPresentationTests
     [Fact]
     public async Task SpawnSentAgain_RestartsNothing()
     {
-        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession session = new(new ServerOptions(), TestMachine.Paths());
         using EntityEnteredViewEvent newcomer = Spawn(Id, ActorVisualEffectMask.Arriving);
         session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(newcomer);
         session.Feature<RemoteFrameSession>().Advance(0.3f, PetView.Empty);
@@ -83,7 +83,7 @@ public sealed class ArrivalPresentationTests
     [InlineData((byte)MonsterRank.Boss)]
     public async Task BitGoneEarly_LeavesATenthOfASecond(byte rank)
     {
-        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession session = new(new ServerOptions(), TestMachine.Paths());
         using EntityEnteredViewEvent newcomer = Spawn(Id, ActorVisualEffectMask.Arriving, rank);
         using EntityEnteredViewEvent done = Spawn(Id, ActorVisualEffectMask.None, rank);
         session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(newcomer);
@@ -99,7 +99,7 @@ public sealed class ArrivalPresentationTests
     [Fact]
     public async Task Newcomer_FirstSeen_FacesThePlayer_AndASpawnSentAgainKeepsThat()
     {
-        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession session = new(new ServerOptions(), TestMachine.Paths());
         using EntityEnteredViewEvent newcomer = Spawn(Id, ActorVisualEffectMask.Arriving);
         newcomer.PositionX = 96f;
         newcomer.PositionY = 0f;
@@ -130,7 +130,7 @@ public sealed class ArrivalPresentationTests
     [Fact]
     public async Task RunCard_FoldsWhileABossArrives()
     {
-        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession session = new(new ServerOptions(), TestMachine.Paths());
         using EntityEnteredViewEvent ordinary = Spawn(Id, ActorVisualEffectMask.Arriving);
         using EntityEnteredViewEvent boss = Spawn(Id + 1, ActorVisualEffectMask.Arriving, (byte)MonsterRank.Boss);
         session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(ordinary);

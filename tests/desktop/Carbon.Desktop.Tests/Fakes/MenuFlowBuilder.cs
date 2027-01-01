@@ -27,7 +27,7 @@ internal sealed class MenuFlowBuilder
 {
     public IWorldSession Session { get; init; } = QuietWorld.For<IWorldSession>();
 
-    public DesktopOptions Options { get; init; } = new();
+    public DesktopOptions Options { get; init; } = new(TestMachine.Paths(), TestMachine.Resources);
 
     public Camera2D Camera { get; init; } = new(1280f, 720f);
 
@@ -48,7 +48,7 @@ internal sealed class MenuFlowBuilder
 
     public GameAudio? Audio { get; init; }
 
-    /// <summary>Gets what compiles the vector art; the program's own when not set.</summary>
+    /// <summary>Gets what compiles the vector art; the shipped art with the overlays when not set.</summary>
     public Func<IReadOnlyList<string>?, IVectorArtLibrary?>? CompileArt { get; init; }
 
     public Func<float?> ReadUiScaleChoice { get; init; } = static () => null;
@@ -66,7 +66,8 @@ internal sealed class MenuFlowBuilder
         try
         {
             ui = new UiScaleState(this.ReadUiScaleChoice);
-            mods = new EffectiveModAssets(this.Session, this.Options.Paths, this.ModAssets, ui, this.Audio, this.Files.Settings.Settings, this.CompileArt);
+            mods = new EffectiveModAssets(this.Session, this.Options.Paths, this.ModAssets, ui, this.Audio, this.Files.Settings.Settings,
+                this.CompileArt ?? (static overlays => VectorArtLibrary.LoadOrDefault(TestMachine.Resources, overlayDirectories: overlays)));
             MenuNotice notice = new();
             PlayTarget target = new(this.Options.Server, this.Servers);
             Carbon.App.Menu.LocalWorlds worlds = new(

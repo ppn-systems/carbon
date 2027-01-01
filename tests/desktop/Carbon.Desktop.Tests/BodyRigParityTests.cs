@@ -22,7 +22,7 @@ public sealed class BodyRigParityTests
 {
     private static readonly Lazy<(VectorArtLibrary Library, string ArtRoot)> s_art = new(() =>
     {
-        string root = VectorArtValidator.TryFindArtRootDirectory() ?? throw new InvalidOperationException("art root not found");
+        string root = VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources) ?? throw new InvalidOperationException("art root not found");
         return (VectorArtLibrary.LoadFromDirectory(root), root);
     });
 

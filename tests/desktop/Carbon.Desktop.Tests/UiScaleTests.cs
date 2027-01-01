@@ -285,7 +285,7 @@ public sealed class UiScaleTests : IDisposable
     public void EveryString_LaysOutAtEveryScaleAsItDoesAtOne(string code)
     {
         LocaleInfo locale = FindLocale(code);
-        string fontsDirectory = GameFontFiles.TryFindDirectory() ?? throw new InvalidOperationException("resources/fonts not found");
+        string fontsDirectory = GameFontFiles.TryFindDirectory(TestMachine.Resources) ?? throw new InvalidOperationException("resources/fonts not found");
         List<FontFaceSource> faces = new GameFontFiles(fontsDirectory).Faces(locale);
         faces.Should().NotBeEmpty();
         using BitmapFont baseline = TestFonts.Bake(faces, 1f);
@@ -312,7 +312,7 @@ public sealed class UiScaleTests : IDisposable
     public void SettingsUiScaleButtons_FitTheirLabels(string code)
     {
         LocaleInfo locale = FindLocale(code);
-        string fontsDirectory = GameFontFiles.TryFindDirectory()!;
+        string fontsDirectory = GameFontFiles.TryFindDirectory(TestMachine.Resources)!;
         using BitmapFont font = TestFonts.Bake(new GameFontFiles(fontsDirectory).Faces(locale), 1f);
         IniDocument strings = IniDocument.Load(Path.Combine(Path.GetDirectoryName(fontsDirectory)!, "localization", code + ".ini"));
 
@@ -470,7 +470,7 @@ public sealed class UiScaleTests : IDisposable
         this.Own(new MenuFlowBuilder
         {
             Session = _session,
-            Options = new DesktopOptions(),
+            Options = new DesktopOptions(TestMachine.Paths(), TestMachine.Resources),
             Camera = new Camera2D(1280f, 720f),
             Accounts = Substitute.For<IRememberedAccountStore>(),
             Servers = ServerDirectory.FromIni(null, "127.0.0.1", 7777),

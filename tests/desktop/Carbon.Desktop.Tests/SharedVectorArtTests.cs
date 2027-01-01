@@ -17,10 +17,10 @@ public sealed class SharedVectorArtTests
     public async Task Value_ManyReaders_CompileOncePerAssetVersion()
     {
         int compiled = 0;
-        SharedVectorArt art = new(["first"], overlays =>
+        SharedVectorArt art = new(overlayDirectories: ["first"], compile: overlays =>
         {
             _ = Interlocked.Increment(ref compiled);
-            return VectorArtLibrary.LoadOrDefault();
+            return VectorArtLibrary.LoadOrDefault(TestMachine.Resources);
         });
 
         await Task.WhenAll(art.WarmAsync(), art.WarmAsync(), Task.Run(() => art.Value));

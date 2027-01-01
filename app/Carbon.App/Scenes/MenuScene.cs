@@ -42,7 +42,7 @@ internal abstract class MenuScene : GameScene
         _capture = flow.Stage.Capture?.CreateMenuCapture(captureName);
         _transition = new MenuTransition(flow.Options.View.MenuMotion);
         this.Typing = new MenuTypedInput(this.OnCharacter, this.OnEditingKey, this.OnBackspace);
-        this.Screen = new MenuScreenScale(flow.Stage.Ui);
+        this.Screen = new MenuScreenScale(flow.Stage.Ui, flow.Options.Resources);
         _scenery = new MenuScenery(flow.Backdrop, flow.RefreshBackdrop, flow.Stage.PlayMenuMusic);
     }
 
@@ -87,7 +87,7 @@ internal abstract class MenuScene : GameScene
     {
         ArgumentNullException.ThrowIfNull(context);
         base.Load(context);
-        _surfaces.Load(context.Device);
+        _surfaces.Load(context.Device, this.Flow.Options.Resources);
         this.Screen.LoadFonts(context);
     }
 

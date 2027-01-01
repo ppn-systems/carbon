@@ -47,7 +47,7 @@ public sealed class CharacterSheetRecordTests : IDisposable
         _session.Inner.Progression.Returns(_progression);
         _session.Inner.LocalPlayerPower.Returns(1_000_000UL);
         _session.Inner.Growth.GetAttributePoints(PrimaryAttributeId.Attack).Returns(4U);
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _state);
+        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
         _hud.CharacterTab.Time = _clock;
     }
 

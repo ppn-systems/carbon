@@ -39,7 +39,7 @@ public sealed class ModPackFailureTests : IDisposable
 
     public void Dispose() => Directory.Delete(_mods, recursive: true);
 
-    private ModChoiceStore Store() => new(new PathOptions { ModsDirectory = _mods }, Substitute.For<IWorldSession>(), Substitute.For<IWorldSession>(), static () => { });
+    private ModChoiceStore Store() => new(new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ModsDirectory = _mods }, Substitute.For<IWorldSession>(), Substitute.For<IWorldSession>(), static () => { });
 
     [Theory]
     [InlineData("missing_dependency", ModLeftOutReason.MissingDependency)]
@@ -138,7 +138,7 @@ public sealed class ModPackFailureTests : IDisposable
         using MenuFlow flow = new MenuFlowBuilder
         {
             Session = session,
-            Options = new DesktopOptions { Paths = new() { ModsDirectory = _mods } },
+            Options = new DesktopOptions(TestMachine.Paths(), TestMachine.Resources) { Paths = new(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ModsDirectory = _mods } },
             Camera = new Camera2D(1280f, 720f),
             Accounts = Substitute.For<IRememberedAccountStore>(),
             Servers = ServerDirectory.FromIni(null, "127.0.0.1", 7777),

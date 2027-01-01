@@ -96,7 +96,7 @@ public sealed class LostBatchTests
         private readonly TickChanges _changes;
         private readonly AoiReplicator _replication;
         private readonly Entity _observer;
-        private readonly MultiplayerSession _client = new(new ServerOptions(), new PathOptions());
+        private readonly MultiplayerSession _client = new(new ServerOptions(), TestMachine.Paths());
         private readonly Sink _sink;
         private ulong _tick;
 

@@ -193,7 +193,7 @@ public sealed class ArenaGroundTests
     {
         using GL gl = HeadlessGl.Create();
         using GraphicsDevice device = new(gl);
-        using WorldSceneRenderer renderer = new(device, new ViewOptions(), VectorArtLibrary.LoadOrDefault());
+        using WorldSceneRenderer renderer = new(device, new ViewOptions(), TestMachine.Resources, VectorArtLibrary.LoadOrDefault(TestMachine.Resources));
         renderer.EnsureWorldBound(new StillWorld());
         renderer.DuelRing.Show(Sight(1f, new Vector2(-40f, 0f), new Vector2(40f, 0f)));
         renderer.WarFlags.Show(0, GuildWarFlagOwner.Own, GuildWarFlagOwner.Neutral, GuildWarFlagOwner.Neutral);

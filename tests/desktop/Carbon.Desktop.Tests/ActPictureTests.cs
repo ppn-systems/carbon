@@ -40,7 +40,7 @@ public sealed class ActPictureTests
     [Fact]
     public void EveryAct_HasAClipInEveryViewWhoseContactMarkIsTheContactInCode()
     {
-        string root = VectorArtValidator.TryFindArtRootDirectory()!;
+        string root = VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources)!;
         using JsonDocument body = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "characters/base_hero.cvg.json")));
         using JsonDocument other = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "characters/human_female.cvg.json")));
         other.RootElement.GetProperty("animationsFrom").GetString().Should().EndWith("base_hero.cvg.json", "the second body plays the same clips");

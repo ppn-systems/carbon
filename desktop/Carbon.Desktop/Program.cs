@@ -3,7 +3,7 @@
 using System;
 using System.Threading.Tasks;
 using Carbon.App.Abstractions.Configuration;
-using Carbon.App.Abstractions.Configuration.Profiles;
+using Carbon.App.Abstractions.Localization;
 using Carbon.App.Diagnostics;
 using Carbon.Desktop.Diagnostics;
 
@@ -23,7 +23,7 @@ public static class Program
             ParentConsole.Join();
         }
 
-        string logFolder = PlayerDataFolder.Of("logs");
+        string logFolder = PcMachine.LogFolder();
         using ConsoleLog log = ConsoleLog.Open(logFolder, TimeProvider.System);
         log.TakeConsole();
         RunDiagnostics diagnostics = new(log.Ring, logFolder);
@@ -31,7 +31,10 @@ public static class Program
         StartFailure failure = new(diagnostics, OperatingSystem.IsWindows() ? new WindowsFailureBox() : null, Console.Error);
         try
         {
-            return await DesktopApplication.RunAsync(DesktopOptions.FromEnvironment(), diagnostics: diagnostics).ConfigureAwait(false);
+            // Before anything else that can fail, so that the sentence of a failed start is told in words.
+            GameText.Load(PcMachine.Resources());
+            DesktopOptions options = PcMachine.Options(PcMachine.PlayerFolder());
+            return await DesktopApplication.RunAsync(options, diagnostics: diagnostics).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {

@@ -82,7 +82,7 @@ public sealed class WorldInteractionInputAllocationTests : IDisposable
         ChunkWorld2D world = new(new ProceduralWorldGenerator(1337UL));
         world.UpdateAroundPosition(Vector2.Zero, chunkRadius: 1, evictionRadius: 2);
         RecordingWorldSession session = new() { World = world };
-        _hud = new HudOverlayRenderer(session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), new HudUiState());
+        _hud = new HudOverlayRenderer(session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudUiState());
         WorldInteractionInput input = new(session, _hud, Interactions.Controller(session),
             new TraderSearch(session, session, session.Trading),
             Interactions.Opener(session, _hud));

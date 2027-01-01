@@ -23,7 +23,7 @@ public sealed class BountyTextFitTests
     [InlineData("vi")]
     public void EveryLineOfTheBoard_FitsItsRoom(string language)
     {
-        Localizer words = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
+        Localizer words = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory(TestMachine.Resources)!));
         _ = words.SetLanguage(language);
         RectangleF panel = BountyBoardLayout.Panel(1280, 720);
         float pane = BountyBoardLayout.Pane(in panel).Width;

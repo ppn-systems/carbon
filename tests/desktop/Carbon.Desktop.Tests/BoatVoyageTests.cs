@@ -49,7 +49,7 @@ public sealed class BoatVoyageTests
             TileSize = Tile,
             Frequency = ProceduralWorldGenerator.DefaultFrequency,
         });
-        MultiplayerSession client = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession client = new(new ServerOptions(), TestMachine.Paths());
         await using ConfiguredAsyncDisposable scope = client.ConfigureAwait(false);
         ChunkWorld2D map = new(new ProceduralWorldGenerator(Seed), Tile);
         Lay(server.Chunks);

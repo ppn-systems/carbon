@@ -24,7 +24,7 @@ public sealed class MenuTitleTests
     [InlineData("vi")]
     public void MenuTitle_IsNotWrittenAllInCapitals(string language)
     {
-        Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
+        Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory(TestMachine.Resources)!));
         _ = localizer.SetLanguage(language);
 
         foreach (string key in s_titles)

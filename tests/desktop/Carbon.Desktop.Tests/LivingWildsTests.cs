@@ -100,7 +100,7 @@ public sealed class LivingWildsTests : IDisposable
     [InlineData(MapPropKind.Boulder, 0, 3)]
     public void PropArt_CrownsAndPalettes_AreAsMany(MapPropKind type, int crowns, int palettes)
     {
-        VectorArtLibrary.LoadOrDefault()!.TryGetProp((byte)type, out CompiledPropArt? art).Should().BeTrue();
+        VectorArtLibrary.LoadOrDefault(TestMachine.Resources)!.TryGetProp((byte)type, out CompiledPropArt? art).Should().BeTrue();
 
         art!.CanopyCrowns.Should().HaveCount(crowns);
         art.GroundBodies[0].Should().HaveCount(palettes);

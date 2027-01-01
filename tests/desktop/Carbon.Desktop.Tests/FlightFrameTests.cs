@@ -35,7 +35,7 @@ public sealed class FlightFrameTests : IDisposable
     {
         GraphicsDevice device = _device;
         using SpriteBatch sprites = new(device);
-        using NineSliceUiSkin skin = NineSliceUiSkin.Load(device);
+        using NineSliceUiSkin skin = NineSliceUiSkin.Load(device, TestMachine.Resources);
         using Texture2D texture = new(device.Gl, device.StateCache, 16, 16);
         BitmapFontAtlas atlas = new(texture);
         for (char c = ' '; c <= '~'; c++)
@@ -47,7 +47,7 @@ public sealed class FlightFrameTests : IDisposable
         using AirshipFlight flight = new();
         StillWorld world = new();
         FlightRequest request = new(
-            device, VectorArtLibrary.LoadOrDefault(), world.Figures(), sprites, skin, font, Matrix4x4.Identity, (1280, 720), (1280, 720))
+            device, VectorArtLibrary.LoadOrDefault(TestMachine.Resources), world.Figures(), sprites, skin, font, Matrix4x4.Identity, (1280, 720), (1280, 720))
         {
             Time = 1f,
             Hour = hour,

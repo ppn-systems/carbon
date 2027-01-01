@@ -15,12 +15,16 @@ namespace Carbon.Architecture.Tests;
 /// </summary>
 public sealed partial class GameTextCollectionTests
 {
+    // The module initializer that reads the words once, before the first test of the run, when no test runs beside it.
+    // Only this file: another of the same name is checked like any other.
+    private const string WordsOfTheRun = "tests/desktop/Carbon.Desktop.Tests/TestMachine.cs";
+
     [Fact]
     public void DesktopTests_ChangingGameText_ShouldJoinASerialCollection()
     {
         Violations.ShouldBeEmpty(
             RepositoryLayout.TrackedFiles("tests/desktop")
-                .Where(file => file.EndsWith(".cs", System.StringComparison.Ordinal))
+                .Where(file => file.EndsWith(".cs", System.StringComparison.Ordinal) && file != WordsOfTheRun)
                 .Where(file =>
                 {
                     string source = File.ReadAllText(Path.Combine(RepositoryLayout.Root, file));
@@ -43,6 +47,7 @@ public sealed partial class GameTextCollectionTests
     [InlineData("GameText.Current = localizer;")]
     [InlineData("_ = GameText.Current.SetLanguage(\"vi\");")]
     [InlineData("_ = GameText.Initialize(\"en\");")]
+    [InlineData("GameText.Load(resources);")]
     [InlineData("GameText.ApplyModOverlays(directories);")]
     [InlineData("language.SelectLocale(vi);")]
     [InlineData("SettingsRects.MenuLanguage(1280, 720)")]
@@ -57,7 +62,7 @@ public sealed partial class GameTextCollectionTests
 
     [GeneratedRegex(
         @"\bGameText\.Current\s*=(?!=)|\bGameText\.Current\.(SetLanguage|ApplyOverlays|ApplyModOverlays)\("
-        + @"|\bGameText\.(Initialize|ApplyModOverlays)\(|\.(SelectLocale|ReloadLocalModAssets)\(|\bSettingsRects\.MenuLanguage\(")]
+        + @"|\bGameText\.(Initialize|Load|ApplyModOverlays)\(|\.(SelectLocale|ReloadLocalModAssets)\(|\bSettingsRects\.MenuLanguage\(")]
     private static partial Regex Change();
 
     [GeneratedRegex(@"\[Collection\((""GameText""|GameTextGroup\.Name|LiveHostGroup\.Name)\)\]")]

@@ -28,7 +28,7 @@ public sealed class SheetEffectTests : IDisposable
     private readonly SpriteVfxLibrary _library;
     private readonly SpriteVfxLayer _layer = new() { Presentation = new VfxPresentation(ReduceFlashes: false, ArtPixel: 1.5f) };
 
-    public SheetEffectTests() => _library = SpriteVfxLibrary.Load(_device);
+    public SheetEffectTests() => _library = SpriteVfxLibrary.Load(_device, TestMachine.Resources);
 
     public void Dispose()
     {
@@ -70,7 +70,7 @@ public sealed class SheetEffectTests : IDisposable
     [InlineData(2.2f)]
     public void EverySheet_IsDrawnAtAWholeNumberOfArtPixels(float artPixel)
     {
-        List<ResolvedVfxClip> clips = VfxManifestMerger.Merge(VfxManifest.LoadOrNull(out string? directory), directory, null);
+        List<ResolvedVfxClip> clips = VfxManifestMerger.Merge(VfxManifest.LoadOrNull(TestMachine.Resources, out string? directory), directory, null);
         clips.Should().NotBeEmpty();
 
         foreach (ResolvedVfxClip clip in clips)

@@ -405,7 +405,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
     [Fact]
     public async Task PartingList_EveryLine_ForgetsAtExactlyItsPartings()
     {
-        MultiplayerSession client = new(new ServerOptions(), new PathOptions { ConfigCacheDirectory = _cache });
+        MultiplayerSession client = new(new ServerOptions(), new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ConfigCacheDirectory = _cache });
         await using (client.ConfigureAwait(true))
         {
             client.PartingList.Lines.Should().Equal(s_lines);
@@ -418,7 +418,7 @@ public sealed class CharacterChangeTests : IAsyncDisposable
     {
         Holding holding = s_holdings[session];
         bool cleared = happened == ClearedBy.WorldLeft || IsCleared(session, happened);
-        MultiplayerSession client = new(new ServerOptions(), new PathOptions { ConfigCacheDirectory = _cache });
+        MultiplayerSession client = new(new ServerOptions(), new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ConfigCacheDirectory = _cache });
         await using (client.ConfigureAwait(true))
         {
             client.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));

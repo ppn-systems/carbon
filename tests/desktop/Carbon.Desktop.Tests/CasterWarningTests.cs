@@ -28,11 +28,11 @@ public sealed class CasterWarningTests : IAsyncDisposable
     private readonly GraphicsDevice _device = new(HeadlessGl.Create());
     private readonly SpriteVfxLibrary _library;
     private readonly SpriteVfxLayer _layer = new();
-    private readonly MultiplayerSession _session = new(new ServerOptions(), new PathOptions());
+    private readonly MultiplayerSession _session = new(new ServerOptions(), TestMachine.Paths());
 
     public CasterWarningTests()
     {
-        _library = SpriteVfxLibrary.Load(_device);
+        _library = SpriteVfxLibrary.Load(_device, TestMachine.Resources);
         _session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: TickRate);
 
         using EntityEnteredViewEvent spawn = new()

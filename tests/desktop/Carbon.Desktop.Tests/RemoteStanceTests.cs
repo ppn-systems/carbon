@@ -36,7 +36,7 @@ public sealed class RemoteStanceTests
     // Network id 1 breathes 0.13 s ahead of the clock.
     private const float IdleTime = Now + 0.13f;
 
-    private static readonly VectorArtLibrary s_art = VectorArtLibrary.LoadOrDefault()!;
+    private static readonly VectorArtLibrary s_art = VectorArtLibrary.LoadOrDefault(TestMachine.Resources)!;
     private static readonly StillWorld s_world = new();
     private static readonly Vector2 s_running = new(60f, 0f);
 

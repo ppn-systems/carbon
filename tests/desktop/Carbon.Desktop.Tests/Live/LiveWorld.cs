@@ -230,7 +230,7 @@ internal sealed class LiveWorld : IAsyncDisposable
     }
 
     private MultiplayerSession NewClient(string name, ushort port) =>
-        new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = port, CharacterName = name }, new PathOptions(), _clientClock);
+        new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = port, CharacterName = name }, TestMachine.Paths(), _clientClock);
 
     private async Task FrameAsync()
     {

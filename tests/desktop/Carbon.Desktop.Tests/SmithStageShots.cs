@@ -22,7 +22,7 @@ internal static class SmithStageShots
 
     public static readonly RectangleF Stage = new(37f, 21f, 160f, 140f);
 
-    public static readonly VectorArtLibrary Art = VectorArtLibrary.LoadOrDefault()!;
+    public static readonly VectorArtLibrary Art = VectorArtLibrary.LoadOrDefault(TestMachine.Resources)!;
 
     public static readonly StageStyle Full = new(GraphicsQuality.High, ReduceMotion: false, ReduceFlashes: false);
 

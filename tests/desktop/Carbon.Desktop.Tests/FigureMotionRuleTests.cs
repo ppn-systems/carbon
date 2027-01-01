@@ -24,7 +24,7 @@ public sealed class FigureMotionRuleTests
 {
     private const float Frame = 1f / 60f;
 
-    private static readonly VectorArtLibrary s_art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory()!);
+    private static readonly VectorArtLibrary s_art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources)!);
 
     private static CompiledVectorRig Wolf
     {

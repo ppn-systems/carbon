@@ -73,7 +73,7 @@ public sealed class ConfigSyncLiveTests
             NetworkApplication app = new TestHostNetwork(listeners, authService.Services, worlds, transportRegistry) { Config = config }.Build();
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 
-            DesktopOptions optionsA = new() { Server = new() { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort }, Paths = new() { ConfigCacheDirectory = cacheDir } };
+            DesktopOptions optionsA = new(TestMachine.Paths(), TestMachine.Resources) { Server = new() { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort }, Paths = new(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ConfigCacheDirectory = cacheDir } };
             MultiplayerSession clientA = new(optionsA.Server, optionsA.Paths);
             MultiplayerSession clientB = new(optionsA.Server, optionsA.Paths);
             try

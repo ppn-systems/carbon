@@ -87,7 +87,7 @@ public sealed class TerrainBakeTests
     }
 
     private static VectorArtLibrary LoadArt() =>
-        VectorArtLibrary.LoadOrDefault() ?? throw new InvalidOperationException("resources/art must be available to the tests");
+        VectorArtLibrary.LoadOrDefault(TestMachine.Resources) ?? throw new InvalidOperationException("resources/art must be available to the tests");
 
     private static Chunk2D StreamAround(ChunkWorld2D world, (int X, int Y) tile)
     {

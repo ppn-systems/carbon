@@ -65,7 +65,7 @@ public sealed class MenuDrawTests : IDisposable
         _ = GameText.Initialize("en");
         _sprites = new SpriteBatch(_device);
         _geometry = new GeometryBatch(_device);
-        _skin = NineSliceUiSkin.Load(_device);
+        _skin = NineSliceUiSkin.Load(_device, TestMachine.Resources);
         _texture = new Texture2D(_device.Gl, _device.StateCache, 16, 16);
         _worlds = new FileLocalWorldStore(Path.Combine(_dir, "worlds"));
         _input.Keyboard.Returns(_ => _keyboard);
@@ -186,7 +186,7 @@ public sealed class MenuDrawTests : IDisposable
         using BitmapFont font = this.Font(1f);
         using ModPackIconCache icons = new();
         SettingsModalWidget widget = new(new UiSettingsStore());
-        new ModChoiceStore(new PathOptions { ModsDirectory = Path.Combine(_dir, "mods") }, Substitute.For<IWorldSession>(), Substitute.For<IWorldSession>(), static () => { }).Load(widget.Mods.Choice);
+        new ModChoiceStore(new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ModsDirectory = Path.Combine(_dir, "mods") }, Substitute.For<IWorldSession>(), Substitute.For<IWorldSession>(), static () => { }).Load(widget.Mods.Choice);
         widget.SelectTab(SettingsPage.Mods);
         SettingsModalContext context = new(InWorld: true);
         Vector2 mouse = new(400f, 260f);
@@ -230,7 +230,7 @@ public sealed class MenuDrawTests : IDisposable
         return new MenuFlowBuilder
         {
             Session = QuietWorld.For<IWorldSession>(),
-            Options = new DesktopOptions { Paths = new() { ModsDirectory = Path.Combine(_dir, "mods") }, View = new() { MenuMotion = false } },
+            Options = new DesktopOptions(TestMachine.Paths(), TestMachine.Resources) { Paths = new(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ModsDirectory = Path.Combine(_dir, "mods") }, View = new() { MenuMotion = false } },
             Camera = new Camera2D(Width, Height),
             Accounts = Substitute.For<IRememberedAccountStore>(),
             Servers = directory,

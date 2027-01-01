@@ -81,7 +81,7 @@ public sealed class SkillMasterWindowTests
     public void Window_CancelsATraining_OnlyAfterTheQuestionIsAnswered()
     {
         HudUiState state = new();
-        using HudOverlayRenderer hud = new(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), state);
+        using HudOverlayRenderer hud = new(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), state);
         hud.SkillMasterWindow.Open(9UL);
         ManualClock clock = new();
         hud.SkillMasterWindow.Time = clock;
@@ -106,7 +106,7 @@ public sealed class SkillMasterWindowTests
     public void Escape_OnTheQuestion_ClosesItAndKeepsTheWindow()
     {
         HudUiState state = new();
-        using HudOverlayRenderer hud = new(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), state);
+        using HudOverlayRenderer hud = new(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), state);
         hud.SkillMasterWindow.Open(9UL);
         RectangleF cancel = SkillWindowLayout.For(Width, Height, strip: false).CancelButton;
         HudWindowInput press = new(new Vector2(cancel.X + 1f, cancel.Y + 1f), Width, Height, LeftPressed: true);

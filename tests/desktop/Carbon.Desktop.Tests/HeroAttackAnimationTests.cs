@@ -22,7 +22,7 @@ public sealed class HeroAttackAnimationTests
 {
     private static readonly Lazy<CompiledVectorRig> s_hero = new(() =>
     {
-        string artRoot = VectorArtValidator.TryFindArtRootDirectory() ?? throw new InvalidOperationException("art root not found");
+        string artRoot = VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources) ?? throw new InvalidOperationException("art root not found");
         VectorArtLibrary lib = VectorArtLibrary.LoadFromDirectory(artRoot);
         return lib.DefaultCharacterRig ?? throw new InvalidOperationException("base_hero missing");
     });

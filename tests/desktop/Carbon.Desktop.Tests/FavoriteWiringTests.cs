@@ -52,7 +52,7 @@ public sealed class FavoriteWiringTests : IAsyncDisposable
 
         new TradeBasket().Sale.AddRawMaterials(bag, trader, _world.Items.Rules).Should().Be(1, "wood is a raw material");
 
-        using HudOverlayRenderer hud = new(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _state);
+        using HudOverlayRenderer hud = new(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
         hud.TradeWindow.Basket.Sale.AddRawMaterials(bag, trader, _world.Items.Rules).Should().Be(0);
     }
 
@@ -62,7 +62,7 @@ public sealed class FavoriteWiringTests : IAsyncDisposable
         _world[PlayerInventoryLayout.HotbarCount + 1] = new ItemSlot(5, 3);
         IChestSession storage = Substitute.For<IChestSession>();
         _world.Chests = storage;
-        using HudOverlayRenderer hud = new(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _state);
+        using HudOverlayRenderer hud = new(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
         _ = hud.PlayerWindow.OpenOrToggle(PlayerModalTab.Inventory);
         PlayerModalLayout layout = InventoryModalLayout.Compute(1280, 720, showCreativeCatalog: false);
         RectangleF stack = InventoryModalLayout.GetQuickStackButtonRect(in layout);
@@ -86,7 +86,7 @@ public sealed class FavoriteWiringTests : IAsyncDisposable
         float tile = _world.ChunkWorld.TileSize;
         storage.Active.Returns(new ChestView((int)MathF.Floor(me.X / tile), (int)MathF.Floor(me.Y / tile), 27, held));
         _world.Chests = storage;
-        using HudOverlayRenderer hud = new(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _state);
+        using HudOverlayRenderer hud = new(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
         hud.ChestWindow.Sync(0.1f);
         RectangleF button = ChestLayout.For(1280, 720).StoreMatching;
 

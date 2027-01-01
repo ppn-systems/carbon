@@ -37,7 +37,7 @@ internal sealed class SettingsPagesWorld : IDisposable
         PlayerFiles files = SettingsFiles.At(this.Path);
         this.Settings = files.Settings.Settings;
         HudUiState state = new() { IsOwnWorld = solo };
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, files), Substitute.For<IVectorArtLibrary>(), state, _ui);
+        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, files), Substitute.For<IVectorArtLibrary>(), state, _ui);
         _ui.Choice = null;
         this.Window = SettingsPagesStage.Window();
         _hud.Surface.Window = this.Window;

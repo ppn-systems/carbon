@@ -21,12 +21,11 @@ internal sealed class VfxManifest
     [JsonPropertyName("clips")]
     public List<VfxClipEntry> Clips { get; set; } = [];
 
-    public static string? TryFindDirectory() =>
-        ResourcePathLocator.TryFindDirectory("vfx.json", "vfx");
+    public static string? TryFindDirectory(ResourceRoots resources) => resources.TryFindDirectory("vfx.json", "vfx");
 
-    public static VfxManifest? LoadOrNull(out string? directory)
+    public static VfxManifest? LoadOrNull(ResourceRoots resources, out string? directory)
     {
-        directory = TryFindDirectory();
+        directory = TryFindDirectory(resources);
         return directory is null ? null : TryLoadFromDirectory(directory, reportMalformedToStderr: false);
     }
 

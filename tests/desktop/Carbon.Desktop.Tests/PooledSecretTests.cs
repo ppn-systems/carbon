@@ -34,9 +34,9 @@ public sealed class PooledSecretTests
         LiveHero hero = await LiveHero.EnterAsync(_ => { }).ConfigureAwait(true);
         await using ConfiguredAsyncDisposable lifetime = hero.ConfigureAwait(true);
         ushort port = hero.Client.Connection.SignIn.Port;
-        MultiplayerSession stranger = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = port }, new PathOptions());
+        MultiplayerSession stranger = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = port }, TestMachine.Paths());
         await using ConfiguredAsyncDisposable scope = stranger.ConfigureAwait(true);
-        MultiplayerSession remembered = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = port }, new PathOptions());
+        MultiplayerSession remembered = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = port }, TestMachine.Paths());
         await using ConfiguredAsyncDisposable other = remembered.ConfigureAwait(true);
         SecretWatchingPool pool = new();
         PacketRegistry.Configure(pool);

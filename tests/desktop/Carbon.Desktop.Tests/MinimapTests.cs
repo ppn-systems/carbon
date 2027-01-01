@@ -84,7 +84,7 @@ public sealed class MinimapTests
     public async Task Collect_NpcRolesFromTheSession_MarkTradersAndBlacksmiths()
     {
         // The minimap reads NPC roles through the session (INpcCapabilityLookup), like the trade and forge prompts.
-        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession session = new(new ServerOptions(), TestMachine.Paths());
         try
         {
             Vector2 player = new(0.5f * TileSize, 0.5f * TileSize);
@@ -362,7 +362,7 @@ public sealed class MinimapTests
     [Fact]
     public void BiomeColors_FromTheArtLibrary_AreDistinctPerBiome()
     {
-        VectorArtLibrary art = VectorArtLibrary.LoadOrDefault() ?? throw new InvalidOperationException("resources/art must be available");
+        VectorArtLibrary art = VectorArtLibrary.LoadOrDefault(TestMachine.Resources) ?? throw new InvalidOperationException("resources/art must be available");
         BiomeKind[] biomes = Enum.GetValues<BiomeKind>();
         for (int i = 0; i < biomes.Length; i++)
         {

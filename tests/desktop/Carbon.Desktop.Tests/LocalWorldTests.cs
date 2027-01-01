@@ -93,7 +93,7 @@ public sealed class LocalWorldTests : IDisposable
 
         FileLocalWorldStore store = new(_dir);
         LocalWorldEntry world = store.Create("Skyhaven Restart Test", 1337UL);
-        using ProcessLocalWorld host = new(new PathOptions { HostBinaryPath = hostBinary });
+        using ProcessLocalWorld host = new(new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { HostBinaryPath = hostBinary });
 
         LocalWorldEndpoint firstEndpoint = await host.StartAsync(world);
         host.IsRunning.Should().BeTrue();
@@ -121,8 +121,8 @@ public sealed class LocalWorldTests : IDisposable
 
         FileLocalWorldStore store = new(_dir);
         LocalWorldEntry world = store.Create("Twice", 1337UL);
-        using ProcessLocalWorld first = new(new PathOptions { HostBinaryPath = hostBinary });
-        using ProcessLocalWorld second = new(new PathOptions { HostBinaryPath = hostBinary });
+        using ProcessLocalWorld first = new(new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { HostBinaryPath = hostBinary });
+        using ProcessLocalWorld second = new(new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { HostBinaryPath = hostBinary });
         _ = await first.StartAsync(world);
 
         Func<Task> startAgain = () => second.StartAsync(world);
@@ -150,7 +150,7 @@ public sealed class LocalWorldTests : IDisposable
         string markerPath = Path.Combine(world.DatabaseDirectory, "carbon.version");
         await File.WriteAllTextAsync(markerPath, "1");
         byte[] before = await File.ReadAllBytesAsync(markerPath);
-        using ProcessLocalWorld host = new(new PathOptions { HostBinaryPath = hostBinary });
+        using ProcessLocalWorld host = new(new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { HostBinaryPath = hostBinary });
 
         Func<Task> start = () => host.StartAsync(world);
 

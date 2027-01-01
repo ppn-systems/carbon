@@ -22,7 +22,7 @@ internal sealed class ItemCellSheet : IShowcaseSheet
     public void Draw(SheetSurface surface)
     {
         surface.Clear(SheetColours.Page);
-        using (NineSliceUiSkin skin = NineSliceUiSkin.Load(surface.Device))
+        using (NineSliceUiSkin skin = NineSliceUiSkin.Load(surface.Device, surface.Resources))
         {
             DrawCells(surface, skin, surface.Fonts, States(surface.Items));
         }

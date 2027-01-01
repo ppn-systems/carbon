@@ -20,7 +20,7 @@ public sealed class QuestKeyHintTests
         ILocalizer previous = GameText.Current;
         try
         {
-            Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
+            Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory(TestMachine.Resources)!));
             _ = localizer.SetLanguage(language);
             GameText.Current = localizer;
 

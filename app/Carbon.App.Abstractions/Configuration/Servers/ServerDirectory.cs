@@ -98,13 +98,14 @@ public sealed class ServerDirectory
         return new ServerDirectory(servers, userStore);
     }
 
-    /// <summary>Loads the shipped list merged with <paramref name="userStore"/> for <paramref name="options"/>.</summary>
+    /// <summary>Loads the shipped list found in <paramref name="resources"/>, merged with <paramref name="userStore"/> for <paramref name="options"/>.</summary>
     [SuppressMessage("Performance", "CA1859:Use concrete types when possible for improved performance", Justification = "Public DIP interface boundary allowing non-file IUserServerStore implementations.")]
-    public static ServerDirectory Load(ServerOptions options, IUserServerStore? userStore)
+    public static ServerDirectory Load(ServerOptions options, IUserServerStore? userStore, ResourceRoots resources)
     {
+        ArgumentNullException.ThrowIfNull(resources);
         ArgumentNullException.ThrowIfNull(options);
         IReadOnlyList<GameServer> userServers = userStore?.Load() ?? [];
-        string? path = TryFindFile();
+        string? path = resources.TryFindFile("client", FileName);
         try
         {
             IniDocument? doc = path is null ? null : IniDocument.Load(path);
@@ -212,7 +213,4 @@ public sealed class ServerDirectory
 
         _userStore.Save(userServers);
     }
-
-    private static string? TryFindFile() =>
-        ResourcePathLocator.TryFindFile("client", FileName);
 }

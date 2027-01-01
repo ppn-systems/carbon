@@ -25,7 +25,7 @@ public sealed class HeroFigureTests : IAsyncDisposable
     // Room left to the well's edge: an art pixel may land up to two units outside the shape it stands for.
     private const float Margin = 2f;
 
-    private static readonly VectorArtLibrary s_art = VectorArtLibrary.LoadOrDefault()!;
+    private static readonly VectorArtLibrary s_art = VectorArtLibrary.LoadOrDefault(TestMachine.Resources)!;
 
     private readonly SubstituteWorldSession _world = new();
 

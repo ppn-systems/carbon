@@ -34,7 +34,7 @@ namespace Carbon.Desktop.Tests;
 public sealed class ForgeLookTests
 {
     private static readonly VectorArtLibrary s_art =
-        VectorArtLibrary.LoadOrDefault() ?? throw new InvalidOperationException("resources/art must be available");
+        VectorArtLibrary.LoadOrDefault(TestMachine.Resources) ?? throw new InvalidOperationException("resources/art must be available");
 
     // Iron's authored values: a shade, the base and a highlight.
     private static readonly ColorRgba s_ironShade = new(82, 99, 123, 255);

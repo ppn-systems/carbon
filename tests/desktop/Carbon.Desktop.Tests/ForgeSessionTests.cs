@@ -23,7 +23,7 @@ namespace Carbon.Desktop.Tests;
 public sealed class ForgeSessionTests : IAsyncDisposable
 {
 
-    private readonly MultiplayerSession _client = new(new ServerOptions(), new PathOptions());
+    private readonly MultiplayerSession _client = new(new ServerOptions(), TestMachine.Paths());
 
     public async ValueTask DisposeAsync() => await _client.DisposeAsync().ConfigureAwait(false);
 

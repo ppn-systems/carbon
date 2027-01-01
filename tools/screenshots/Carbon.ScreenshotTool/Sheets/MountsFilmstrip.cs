@@ -75,7 +75,7 @@ internal sealed class MountsFilmstrip : IShowcaseSheet
         GeometryBatch geom = surface.Geometry;
         SpriteBatch sprites = surface.Sprites;
         VectorArtLibrary art = surface.Art;
-        string artRoot = VectorArtValidator.TryFindArtRootDirectory()!;
+        string artRoot = VectorArtValidator.TryFindArtRootDirectory(surface.Resources)!;
         if (art.DefaultCharacterRig is not { } hero)
         {
             return;

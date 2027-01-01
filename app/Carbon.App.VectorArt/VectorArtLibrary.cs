@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using Carbon.App.Abstractions.Configuration;
 using Carbon.App.VectorArt.Biomes;
 using Carbon.App.VectorArt.Compilation;
 using Carbon.App.VectorArt.Compiled;
@@ -67,11 +68,12 @@ public sealed class VectorArtLibrary : IVectorArtLibrary
 
     /// <summary>
     /// Attempts to load external <c>.cvg.json</c> assets from <paramref name="hintDirectory"/> or discovered
-    /// <c>resources/art</c>, then applies any mod pack art overlays in load order (ADR-069).
+    /// <c>resources/art</c> of <paramref name="resources"/>, then applies any mod pack art overlays in load order (ADR-069).
     /// </summary>
-    public static VectorArtLibrary? LoadOrDefault(string? hintDirectory = null, IReadOnlyList<string>? overlayDirectories = null)
+    public static VectorArtLibrary? LoadOrDefault(
+        ResourceRoots resources, string? hintDirectory = null, IReadOnlyList<string>? overlayDirectories = null)
     {
-        string? root = VectorArtValidator.TryFindArtRootDirectory(hintDirectory);
+        string? root = VectorArtValidator.TryFindArtRootDirectory(resources, hintDirectory);
         return root is not null ? LoadFromDirectory(root, overlayDirectories) : null;
     }
 

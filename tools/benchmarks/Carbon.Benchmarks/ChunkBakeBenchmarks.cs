@@ -38,7 +38,7 @@ public class ChunkBakeBenchmarks : IDisposable
     [GlobalSetup]
     public void Setup()
     {
-        _art = VectorArtLibrary.LoadOrDefault() ?? throw new InvalidOperationException("The art was not found.");
+        _art = VectorArtLibrary.LoadOrDefault(BenchmarkResources.Roots()) ?? throw new InvalidOperationException("The art was not found.");
         (_world, _chunk) = this.Land switch
         {
             "OpenLand" => BenchmarkWorlds.OpenLand(),

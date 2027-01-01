@@ -13,7 +13,7 @@ public sealed class CloseUpArtTests
 {
     private const byte DeadTree = 7;
 
-    private static readonly VectorArtLibrary s_art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory()!);
+    private static readonly VectorArtLibrary s_art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources)!);
 
     [Fact]
     public void The_crypt_chest_has_a_drawing_of_itself_open()

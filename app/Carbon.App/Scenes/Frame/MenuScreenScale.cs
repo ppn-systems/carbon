@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.App.Abstractions.Configuration;
 using Carbon.App.Ui.Fonts;
 using Carbon.Graphics.Fonts.Rendering;
 using Carbon.Graphics.OpenGL.Abstractions;
@@ -14,7 +15,7 @@ namespace Carbon.App.Scenes.Frame;
 /// How a menu screen maps onto the window (docs/art/menu-ui.md rule 21): layouts work on a canvas of the window size
 /// divided by the scale, so the 1280×720 design fills a 1080p window at 1.5.
 /// </summary>
-internal sealed class MenuScreenScale(UiScaleState ui)
+internal sealed class MenuScreenScale(UiScaleState ui, ResourceRoots resources)
 {
     /// <summary>Gets the screen pixels per canvas unit.</summary>
     public float Scale => ui.Scale;
@@ -33,7 +34,7 @@ internal sealed class MenuScreenScale(UiScaleState ui)
     {
         ArgumentNullException.ThrowIfNull(context);
         IGraphicsDevice device = context.Device;
-        this.UseFonts(() => new ScaledFontCache(scale => GameFontLoader.LoadFontSet(device, locale: null, scale)), context.WindowWidth, context.WindowHeight);
+        this.UseFonts(() => new ScaledFontCache(scale => GameFontLoader.LoadFontSet(device, resources, locale: null, scale)), context.WindowWidth, context.WindowHeight);
     }
 
     /// <summary>Loads the fonts again when the language or the faces changed.</summary>

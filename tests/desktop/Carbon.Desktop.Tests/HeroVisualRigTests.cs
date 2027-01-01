@@ -16,7 +16,7 @@ public sealed class HeroVisualRigTests
     [Fact]
     public void CharacterBodyRigs_ShouldHaveValidPivotsAndRequiredActionClips()
     {
-        string? artRoot = VectorArtValidator.TryFindArtRootDirectory();
+        string? artRoot = VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources);
         artRoot.Should().NotBeNull("resources/art/catalog.cvg.json must exist in repository or build output");
 
         VectorArtLibrary lib = VectorArtLibrary.LoadFromDirectory(artRoot!);
@@ -42,7 +42,7 @@ public sealed class HeroVisualRigTests
     {
         // An unknown bone name falls back to the body, so its shapes and keyframes would silently move with the body.
         string[] known = ["root", "cape", "tail", "legleft", "legright", "body", "armback", "head", "headgear", "armfront", "aura"];
-        string artRoot = VectorArtValidator.TryFindArtRootDirectory()!;
+        string artRoot = VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources)!;
         foreach (string file in Directory.GetFiles(Path.Combine(artRoot, "monsters"), "*.cvg.json"))
         {
             using JsonDocument rig = JsonDocument.Parse(File.ReadAllText(file));

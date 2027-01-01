@@ -48,7 +48,7 @@ public sealed class BagInputTests : IAsyncDisposable
 
     public BagInputTests()
     {
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
+        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
         _ = _hud.PlayerWindow.OpenOrToggle(PlayerModalTab.Inventory);
         ItemCatalogEntry[] all = _session.Items.Rules.ItemCatalog.All.ToArray();
         _commonStackable = all.First(static i => i.Rarity == ItemRarity.Common && i.MaxStack > 1).Id;

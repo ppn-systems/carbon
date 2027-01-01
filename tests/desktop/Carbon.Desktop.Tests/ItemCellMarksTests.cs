@@ -29,7 +29,7 @@ public sealed class ItemCellMarksTests : IDisposable
     public ItemCellMarksTests()
     {
         _sprites = new SpriteBatch(_device);
-        _skin = NineSliceUiSkin.Load(_device);
+        _skin = NineSliceUiSkin.Load(_device, TestMachine.Resources);
     }
 
     public void Dispose()

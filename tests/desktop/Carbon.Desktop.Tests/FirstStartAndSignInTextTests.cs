@@ -127,7 +127,7 @@ public sealed class FirstStartAndSignInTextTests : IDisposable
     private MenuFlow Flow(bool autoLogin, string? forced = null) => new MenuFlowBuilder
     {
         Session = QuietWorld.For<IWorldSession>(),
-        Options = new DesktopOptions { Server = new() { AutoLogin = autoLogin }, View = new() { Language = forced } },
+        Options = new DesktopOptions(TestMachine.Paths(), TestMachine.Resources) { Server = new() { AutoLogin = autoLogin }, View = new() { Language = forced } },
         Camera = new Camera2D(1280f, 720f),
         Accounts = Substitute.For<IRememberedAccountStore>(),
         Servers = ServerDirectory.FromIni(null, "127.0.0.1", 57207),

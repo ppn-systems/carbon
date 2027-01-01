@@ -139,7 +139,7 @@ public sealed class PlayerTradeRecordedRunTests : IDisposable
         _world.Inventory[0] = new ItemSlot(7, 20);
         _world.Inventory[1] = new ItemSlot(8, 5);
         _world.Inventory[2] = new ItemSlot(9, 1);
-        _hud = new HudOverlayRenderer(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
+        _hud = new HudOverlayRenderer(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
         _interaction = new PlayerTradeDriver(_world, _hud, _clock);
         _targetFrame = new PlayerTargetFrame(_world, ((IWorldSession)_world).Duels, ((IWorldSession)_world).Parties, ((IWorldSession)_world).PlayerTrade, ((IWorldSession)_world).Social, _hud);
         _interaction.SfxCue += cue => _calls.Add("sfx " + cue);

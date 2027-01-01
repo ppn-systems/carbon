@@ -28,13 +28,13 @@ public sealed class WaystoneWindowTests : IDisposable
     private const int Width = 1280;
     private const int Height = 720;
 
-    private readonly MultiplayerSession _world = new(new ServerOptions(), new PathOptions());
+    private readonly MultiplayerSession _world = new(new ServerOptions(), TestMachine.Paths());
     private readonly HudUiState _state = new();
     private readonly UiScaleState _ui = new(() => null);
     private readonly HudOverlayRenderer _hud;
 
     public WaystoneWindowTests() =>
-        _hud = new HudOverlayRenderer(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
+        _hud = new HudOverlayRenderer(_world, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources, PlayerFiles.InMemory()), Substitute.For<IVectorArtLibrary>(), _state, _ui);
 
     public void Dispose()
     {

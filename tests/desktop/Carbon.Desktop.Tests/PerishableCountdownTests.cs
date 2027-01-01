@@ -17,7 +17,7 @@ namespace Carbon.Desktop.Tests;
 /// <summary>Perishables count down between the server's updates (ADR-016) without writing or copying the bag each frame.</summary>
 public sealed class PerishableCountdownTests : IAsyncDisposable
 {
-    private readonly MultiplayerSession _client = new(new ServerOptions(), new PathOptions());
+    private readonly MultiplayerSession _client = new(new ServerOptions(), TestMachine.Paths());
     private readonly InventorySession _inventory;
     private readonly InventoryBag _bag;
 

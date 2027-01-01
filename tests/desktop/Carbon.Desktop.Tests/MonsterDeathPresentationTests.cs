@@ -32,7 +32,7 @@ public sealed class MonsterDeathPresentationTests
     [Fact]
     public async Task EntityLeftViewEvent_KilledMonster_EntersDyingBuffer()
     {
-        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession session = new(new ServerOptions(), TestMachine.Paths());
         using EntityEnteredViewEvent alive = MonsterSpawn(id: 900, health: 40f, maxHealth: 40f);
         using EntityEnteredViewEvent killed = MonsterSpawn(id: 901, health: 0f, maxHealth: 40f);
         session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(alive);
@@ -48,7 +48,7 @@ public sealed class MonsterDeathPresentationTests
     [Fact]
     public async Task EntityLeftViewEvent_HealthyMonster_DoesNotEnterDyingBuffer()
     {
-        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession session = new(new ServerOptions(), TestMachine.Paths());
         using EntityEnteredViewEvent healthy = MonsterSpawn(id: 910, health: 40f, maxHealth: 40f);
         session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(healthy);
         using EntityLeftViewEvent despawn = new() { NetworkId = 910 };
@@ -62,7 +62,7 @@ public sealed class MonsterDeathPresentationTests
     [Fact]
     public async Task DyingBuffer_AfterTheDeathAndTheLongestWait_IsEmpty()
     {
-        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession session = new(new ServerOptions(), TestMachine.Paths());
         using EntityEnteredViewEvent killed = MonsterSpawn(id: 920, health: 0f, maxHealth: 40f);
         session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(killed);
         using EntityLeftViewEvent despawn = new() { NetworkId = 920 };
@@ -90,7 +90,7 @@ public sealed class MonsterDeathPresentationTests
     [Fact]
     public async Task OneShotMovingMonster_DespawnBeforeCombatHit_StillPlaysDeathAndUsesMonsterPosition()
     {
-        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession session = new(new ServerOptions(), TestMachine.Paths());
         using EntityEnteredViewEvent mob = MonsterSpawn(id: 930, health: 40f, maxHealth: 40f);
         mob.PositionX = 240f;
         mob.PositionY = 180f;
@@ -127,7 +127,7 @@ public sealed class MonsterDeathPresentationTests
     [Fact]
     public async Task OneShotMovingMonster_StaleDeltaAfterKillHit_StillPlaysDeathOnceWithoutResurrecting()
     {
-        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession session = new(new ServerOptions(), TestMachine.Paths());
         using EntityEnteredViewEvent mob = MonsterSpawn(id: 940, health: 40f, maxHealth: 40f);
         mob.PositionX = 320f;
         mob.PositionY = 120f;
@@ -157,7 +157,7 @@ public sealed class MonsterDeathPresentationTests
     [Fact]
     public async Task HealthyMonsterAoiExit_ExpiresSilentlyWithoutDyingAnimation()
     {
-        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession session = new(new ServerOptions(), TestMachine.Paths());
         using EntityEnteredViewEvent healthy = MonsterSpawn(id: 950, health: 40f, maxHealth: 40f);
         session.Feature<RemoteEntitySession>().OnEntityEnteredViewEvent(healthy);
         using EntityLeftViewEvent despawn = new() { NetworkId = 950UL };

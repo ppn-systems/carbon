@@ -27,7 +27,7 @@ public sealed class CelBandSelectionTests
     private const int MaxExtraVerticesPerBandedShape = 8;
 
     private static readonly Lazy<string> s_artRoot = new(() =>
-        VectorArtValidator.TryFindArtRootDirectory() ?? throw new InvalidOperationException("art root not found"));
+        VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources) ?? throw new InvalidOperationException("art root not found"));
 
     [Fact]
     public void FlattenSmallShapes_EyeBesideTorso_EyeStaysSingleColour()

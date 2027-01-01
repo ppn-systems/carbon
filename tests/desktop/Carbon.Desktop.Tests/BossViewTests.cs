@@ -36,7 +36,7 @@ public sealed class BossViewTests
     private const float LargestEye = 5.5f;
 
     private static readonly VectorArtLibrary s_art =
-        VectorArtLibrary.LoadOrDefault() ?? throw new InvalidOperationException("resources/art must be available");
+        VectorArtLibrary.LoadOrDefault(TestMachine.Resources) ?? throw new InvalidOperationException("resources/art must be available");
 
     [Theory]
     [InlineData(OrcShaman)]

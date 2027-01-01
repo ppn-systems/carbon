@@ -90,7 +90,7 @@ public sealed class FontAtlasTests : IDisposable
     {
         foreach (LocaleInfo locale in GameText.Current.Locales)
         {
-            using GameFontSet set = GameFontLoader.LoadFontSet(_device, locale, scale);
+            using GameFontSet set = GameFontLoader.LoadFontSet(_device, TestMachine.Resources, locale, scale);
             BitmapFont[] fonts = [set.Ui, set.Display, set.Arcane, set.Numeric, set.Wordmark, set.Caption, set.NumericCaption];
             foreach (BitmapFont font in fonts.Distinct())
             {

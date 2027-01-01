@@ -23,7 +23,7 @@ namespace Carbon.Desktop.Tests;
 public sealed class WeaponTrailTests
 {
     private static readonly Lazy<VectorArtLibrary> s_art = new(() =>
-        VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory() ?? throw new InvalidOperationException("art root not found")));
+        VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources) ?? throw new InvalidOperationException("art root not found")));
 
     private static CompiledVectorRig Hero => s_art.Value.DefaultCharacterRig ?? throw new InvalidOperationException("hero");
 

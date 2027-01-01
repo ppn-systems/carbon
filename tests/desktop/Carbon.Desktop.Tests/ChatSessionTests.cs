@@ -20,7 +20,7 @@ public sealed class ChatSessionTests
     [Fact]
     public async Task LeavingTheWorld_DropsAQueuedWhisper_SoTheNextCharacterNeverSeesIt()
     {
-        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession session = new(new ServerOptions(), TestMachine.Paths());
         await using ConfiguredAsyncDisposable disposal = session.ConfigureAwait(false);
         ChatSession chat = (ChatSession)session.Chat;
         using (ChatMessageEvent whisper = new() { Channel = ChatChannel.Whisper, SenderName = "Ann", Text = "for you only" })
@@ -38,7 +38,7 @@ public sealed class ChatSessionTests
     [Fact]
     public async Task TheNextEntry_GetsItsFeeAndCommandsAfterTheReset()
     {
-        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession session = new(new ServerOptions(), TestMachine.Paths());
         await using ConfiguredAsyncDisposable disposal = session.ConfigureAwait(false);
         ChatSession chat = (ChatSession)session.Chat;
         using ChatSettingsChangedEvent settings = new() { WorldFeeDiamonds = 2 };

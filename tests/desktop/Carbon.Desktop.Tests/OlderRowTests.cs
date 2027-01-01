@@ -115,7 +115,7 @@ public sealed class OlderRowTests
 
         public Client(params ulong[] figures)
         {
-            this.Session = new MultiplayerSession(new ServerOptions(), new PathOptions());
+            this.Session = new MultiplayerSession(new ServerOptions(), TestMachine.Paths());
             this.Session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: 30);
             _remotes = this.Session.Feature<RemoteEntitySession>();
             foreach (ulong figure in figures)

@@ -136,5 +136,5 @@ public sealed class LightningViewEffectTests
     }
 
     private static WorldSceneRenderer Renderer() =>
-        new(Substitute.For<IGraphicsDevice>(), new ViewOptions(), Substitute.For<IVectorArtLibrary>());
+        new(Substitute.For<IGraphicsDevice>(), new ViewOptions(), TestMachine.Resources, Substitute.For<IVectorArtLibrary>());
 }

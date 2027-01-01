@@ -182,7 +182,7 @@ public sealed class SignInRecordTests
 
         public MultiplayerSession Client()
         {
-            MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = relayPort }, new PathOptions());
+            MultiplayerSession client = new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = relayPort }, TestMachine.Paths());
             _clients.Add(client);
             return client;
         }

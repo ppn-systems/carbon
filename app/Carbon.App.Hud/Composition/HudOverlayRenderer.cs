@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.App.Abstractions.Configuration;
 using Carbon.App.Abstractions.Configuration.Profiles;
 using Carbon.App.Abstractions.Configuration.Settings;
 using Carbon.App.Abstractions.Localization;
@@ -38,7 +39,7 @@ public sealed class HudOverlayRenderer : IDisposable
     /// </summary>
     /// <param name="session">The session whose ports the windows and elements are built with.</param>
     /// <param name="device">OpenGL graphics device the HUD renders with.</param>
-    /// <param name="stores">Where the player's maps, settings and heroes are kept.</param>
+    /// <param name="stores">Where the player's maps, settings and heroes and the resources are.</param>
     /// <param name="artRepository">Optional injected declarative vector-art repository (DIP).</param>
     /// <param name="state">Window state the scene owns and drives; a new one when <see langword="null"/>.</param>
     /// <param name="uiScale">The UI scale shared with the menus; a private one (from <see cref="Settings"/>) when <see langword="null"/>.</param>
@@ -55,15 +56,16 @@ public sealed class HudOverlayRenderer : IDisposable
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(device);
         ArgumentNullException.ThrowIfNull(stores);
+        ResourceRoots resources = stores.Resources;
         PlayerFiles files = stores.Files ?? PlayerFiles.InMemory();
         this.Settings = files.Settings.Settings;
         GameText.UseKeys(this.Settings.Keys.Bindings);
         bool ownsUi = uiScale is null;
         UiScaleState ui = uiScale ?? new UiScaleState(() => this.Settings.Display.UiScaleChoice);
         ui.Choice = this.Settings.Display.UiScaleChoice;
-        _resources = new HudResourceSet(device, ui, ownsUi);
+        _resources = new HudResourceSet(device, ui, ownsUi, resources);
         this.State = state ?? new HudUiState();
-        _surface = new HudSurface(this.State, files, _resources) { Art = artRepository ?? VectorArtLibrary.LoadOrDefault(), Cards = new ItemCardFactory(session, session) };
+        _surface = new HudSurface(this.State, files, _resources) { Art = artRepository ?? VectorArtLibrary.LoadOrDefault(resources), Cards = new ItemCardFactory(session, session) };
 
         ToastFeedWidget toasts = new();
         this.Map = new HudMap(_surface, stores.MapsDirectory, toasts, session);

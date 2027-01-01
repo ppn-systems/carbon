@@ -19,7 +19,7 @@ namespace Carbon.Desktop.Tests;
 /// <summary>A prop stands, leans and falls about the foot its art has (prompt 347, D1).</summary>
 public sealed class PropFootTests
 {
-    private static readonly VectorArtLibrary s_art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory()!);
+    private static readonly VectorArtLibrary s_art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources)!);
 
     [Fact]
     public void The_foot_of_every_prop_is_its_lowest_solid_point()

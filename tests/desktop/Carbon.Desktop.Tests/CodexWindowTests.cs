@@ -60,10 +60,10 @@ public sealed class CodexWindowTests : IDisposable
     private readonly Texture2D _atlasTexture;
     private readonly BitmapFont _font;
     private readonly GameFontSet _fonts;
-    private readonly MultiplayerSession _world = new(new ServerOptions(), new PathOptions());
+    private readonly MultiplayerSession _world = new(new ServerOptions(), TestMachine.Paths());
     private readonly CodexModalWidget _codex;
     private readonly ILocalizer _previous = GameText.Current;
-    private readonly Localizer _localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
+    private readonly Localizer _localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory(TestMachine.Resources)!));
 
     public CodexWindowTests()
     {
@@ -72,7 +72,7 @@ public sealed class CodexWindowTests : IDisposable
         GameText.Current = _localizer;
         _sprites = new SpriteBatch(_device);
         _geometry = new GeometryBatch(_device);
-        _skin = NineSliceUiSkin.Load(_device);
+        _skin = NineSliceUiSkin.Load(_device, TestMachine.Resources);
         _atlasTexture = new Texture2D(_device.Gl, _device.StateCache, 16, 16);
         BitmapFontAtlas atlas = new(_atlasTexture);
         for (char c = ' '; c <= '~'; c++)

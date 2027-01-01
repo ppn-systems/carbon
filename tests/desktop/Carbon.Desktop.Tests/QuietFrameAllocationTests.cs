@@ -52,7 +52,7 @@ public sealed class QuietFrameAllocationTests
         string cacheDir = Path.Combine(Path.GetTempPath(), $"carbon-quiet-frame-{Guid.NewGuid():N}");
         try
         {
-            MultiplayerSession session = new(new ServerOptions(), new PathOptions { ConfigCacheDirectory = cacheDir });
+            MultiplayerSession session = new(new ServerOptions(), new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ConfigCacheDirectory = cacheDir });
             await using (session.ConfigureAwait(true))
             {
                 session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
@@ -122,7 +122,7 @@ public sealed class QuietFrameAllocationTests
         string cacheDir = Path.Combine(Path.GetTempPath(), $"carbon-quiet-walk-{Guid.NewGuid():N}");
         try
         {
-            MultiplayerSession session = new(new ServerOptions(), new PathOptions { ConfigCacheDirectory = cacheDir });
+            MultiplayerSession session = new(new ServerOptions(), new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ConfigCacheDirectory = cacheDir });
             await using (session.ConfigureAwait(true))
             {
                 session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
@@ -200,11 +200,11 @@ public sealed class QuietFrameAllocationTests
         string cacheDir = Path.Combine(Path.GetTempPath(), $"carbon-quiet-capture-{Guid.NewGuid():N}");
         try
         {
-            DesktopOptions options = new() { Paths = new() { ConfigCacheDirectory = cacheDir } };
+            DesktopOptions options = new(TestMachine.Paths(), TestMachine.Resources) { Paths = new(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ConfigCacheDirectory = cacheDir } };
             MultiplayerSession session = new(options.Server, options.Paths);
             await using (session.ConfigureAwait(true))
             {
-                using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), new HudUiState());
+                using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudUiState());
                 DesktopCaptureSession run = new(options.Paths, options.Automation, ToolWords.Read(static _ => null));
                 run.Attach(session);
                 IWorldSceneCapture capture = run.CreateWorldCapture(hud);
@@ -269,7 +269,7 @@ public sealed class QuietFrameAllocationTests
     }
 
     private static CaptureSetup Capture(IWorldSession session, string word, string? plan) =>
-        new(session, Hud: null!, new AutomationOptions(), new PathOptions(), ToolWords.Read(name => name == word ? plan : null));
+        new(session, Hud: null!, new AutomationOptions(), TestMachine.Paths(), ToolWords.Read(name => name == word ? plan : null));
 
     // The least a call of several windows costs: a send that went asynchronous does not count.
     private static long Quietest(Action call)

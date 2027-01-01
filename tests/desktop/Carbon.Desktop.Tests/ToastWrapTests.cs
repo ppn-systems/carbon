@@ -19,7 +19,7 @@ public sealed class ToastWrapTests
     [Fact]
     public void LongNotice_TakesTwoWholeLines_AndTheNextOneStandsUnderIt()
     {
-        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]));
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(GameText.Current.Locales[0]));
         ToastFeedWidget toasts = new();
         string said = string.Join(' ', Enumerable.Repeat("notice", 14));
         toasts.Push(said);
@@ -38,7 +38,7 @@ public sealed class ToastWrapTests
     [Fact]
     public void LongNotice_Repeated_KeepsItsCountOnTheLastLine()
     {
-        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]));
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(GameText.Current.Locales[0]));
         ToastFeedWidget toasts = new();
         string said = string.Join(' ', Enumerable.Repeat("notice", 14));
         toasts.Push(said);
@@ -52,7 +52,7 @@ public sealed class ToastWrapTests
     [Fact]
     public void LongNotice_NeverLeavesOneWordAloneOnItsSecondLine()
     {
-        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]));
+        using BitmapFont font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(GameText.Current.Locales[0]));
         ToastFeedWidget toasts = new();
         string said = "notice";
         while (font.MeasureString($"{said} notice", TextLayoutOptions.Default, 1f).Width <= ToastFeedWidget.MaxWidth - ToastFeedWidget.TextX - ToastFeedWidget.TextRight)

@@ -42,7 +42,7 @@ public sealed class WorldSoundFrameAllocationTests
         string cacheDir = Path.Combine(Path.GetTempPath(), $"carbon-sound-frame-{Guid.NewGuid():N}");
         try
         {
-            MultiplayerSession session = new(new ServerOptions(), new PathOptions { ConfigCacheDirectory = cacheDir });
+            MultiplayerSession session = new(new ServerOptions(), new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ConfigCacheDirectory = cacheDir });
             await using (session.ConfigureAwait(true))
             {
                 session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));

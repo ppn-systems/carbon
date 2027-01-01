@@ -35,7 +35,7 @@ public class ChunkImportBenchmarks
     [GlobalSetup]
     public void Setup()
     {
-        _art = VectorArtLibrary.LoadOrDefault() ?? throw new InvalidOperationException("The art was not found.");
+        _art = VectorArtLibrary.LoadOrDefault(BenchmarkResources.Roots()) ?? throw new InvalidOperationException("The art was not found.");
         (ChunkWorld2D world, Chunk2D chunk) = this.Buildings ? BenchmarkWorlds.Village() : BenchmarkWorlds.OpenLand();
         (_world, _chunkX, _chunkY) = (world, chunk.ChunkX, chunk.ChunkY);
         if (!world.TryGetDelta(_chunkX, _chunkY, out ChunkDelta? delta) || delta is null)

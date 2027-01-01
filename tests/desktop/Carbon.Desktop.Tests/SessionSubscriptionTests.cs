@@ -26,7 +26,7 @@ public sealed class SessionSubscriptionTests : IAsyncDisposable
     private readonly string _cache = Path.Combine(Path.GetTempPath(), $"carbon-subscriptions-{Guid.NewGuid():N}");
     private readonly MultiplayerSession _client;
 
-    public SessionSubscriptionTests() => _client = new MultiplayerSession(new ServerOptions(), new PathOptions { ConfigCacheDirectory = _cache });
+    public SessionSubscriptionTests() => _client = new MultiplayerSession(new ServerOptions(), new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ConfigCacheDirectory = _cache });
 
     public async ValueTask DisposeAsync()
     {

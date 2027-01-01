@@ -33,7 +33,7 @@ public sealed class StatusEffectPanelWordsTests
     public void Prepare_EveryShippedEffectAtEveryLevel_TheWordsMatchTheNumber()
     {
         ILocalizer previous = GameText.Current;
-        Localizer english = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
+        Localizer english = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory(TestMachine.Resources)!));
         _ = english.SetLanguage("en");
         GameText.Current = english;
         try

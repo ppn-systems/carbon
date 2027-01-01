@@ -72,7 +72,7 @@ public sealed class RemoteStrikeSwingTests
 
     private static MultiplayerSession Arrange(EntityKind kind, ushort weapon)
     {
-        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession session = new(new ServerOptions(), TestMachine.Paths());
         session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: 30);
         Spawn(session, Attacker, kind, 100f, weapon);
         Spawn(session, Defender, EntityKind.Player, 140f, weapon: 0);

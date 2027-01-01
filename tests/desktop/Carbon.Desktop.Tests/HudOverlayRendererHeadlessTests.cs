@@ -22,7 +22,7 @@ public sealed class HudOverlayRendererHeadlessTests
     {
         IGraphicsDevice device = Substitute.For<IGraphicsDevice>();
 
-        using HudOverlayRenderer hud = new(QuietWorld.Session(), device, new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>());
+        using HudOverlayRenderer hud = new(QuietWorld.Session(), device, new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>());
 
         device.ReceivedCalls().Should().BeEmpty("nothing is created on the GPU until the first draw");
         hud.State.Windows.HasOpen.Should().BeFalse();
@@ -32,7 +32,7 @@ public sealed class HudOverlayRendererHeadlessTests
     public void Dispose_BeforeAnyDraw_DisposesCleanlyAndOnlyOnce()
     {
         IGraphicsDevice device = Substitute.For<IGraphicsDevice>();
-        using HudOverlayRenderer hud = new(QuietWorld.Session(), device, new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>());
+        using HudOverlayRenderer hud = new(QuietWorld.Session(), device, new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>());
 
         Action dispose = () =>
         {
@@ -47,7 +47,7 @@ public sealed class HudOverlayRendererHeadlessTests
     [Fact]
     public void Font_AfterDispose_IsNotCreated()
     {
-        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>());
+        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>());
         hud.Dispose();
 
         Action font = () => _ = hud.Fonts.Ui;

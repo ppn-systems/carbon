@@ -51,9 +51,9 @@ public sealed class WorldListBackupTests : IDisposable
         _input.Keyboard.Returns(_ => _keyboard);
         _input.Mouse.Returns(_ => _mouse);
         _worlds = new FileLocalWorldStore(Path.Combine(_dir, "worlds"));
-        DesktopOptions options = new()
+        DesktopOptions options = new(TestMachine.Paths(), TestMachine.Resources)
         {
-            Paths = new()
+            Paths = new(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder)
             {
                 WorldsDirectory = _worlds.RootDirectory,
                 UserServersFile = Path.Combine(_dir, "user_servers.ini"),

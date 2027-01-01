@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading;
+using Carbon.App.Abstractions.Configuration;
 using Carbon.App.Abstractions.Configuration.Input;
 using Carbon.App.Abstractions.Localization.Text;
 using Carbon.Contracts.Maps.Building;
@@ -14,8 +15,8 @@ namespace Carbon.App.Abstractions.Localization;
 
 /// <summary>
 /// Process-wide access to the client <see cref="ILocalizer"/> (ADR-023 D3), so widgets created with <c>new()</c>
-/// can localize without constructor changes. The localizer loads <c>resources/localization</c> on first use;
-/// the composition root picks the language with <see cref="Initialize(string?, string?)"/>.
+/// can localize without constructor changes. The start of the client reads <c>resources/localization</c> with
+/// <see cref="Load"/> and picks the language with <see cref="Initialize(string?, string?)"/>.
 /// </summary>
 public static class GameText
 {
@@ -39,7 +40,7 @@ public static class GameText
 
             lock (s_gate)
             {
-                s_current ??= CreateDefault();
+                s_current ??= NoWords();
                 return s_current;
             }
         }
@@ -48,6 +49,19 @@ public static class GameText
         {
             ArgumentNullException.ThrowIfNull(value);
             s_current = value;
+        }
+    }
+
+    /// <summary>
+    /// Reads the words in <paramref name="resources"/>, with <paramref name="overlayDirectories"/> merged in one pass, and
+    /// makes them the active ones (ADR-069). The start of the client calls this once, before anything asks for a word.
+    /// </summary>
+    public static void Load(ResourceRoots resources, IReadOnlyList<string>? overlayDirectories = null)
+    {
+        ArgumentNullException.ThrowIfNull(resources);
+        lock (s_gate)
+        {
+            s_current = Read(resources, overlayDirectories);
         }
     }
 
@@ -65,8 +79,8 @@ public static class GameText
         SelectLanguage(Current, savedLanguage, forcedLanguage);
 
     /// <summary>
-    /// Builds the startup localizer with <paramref name="overlayDirectories"/> applied in a single pass before
-    /// selecting language, avoiding redundant template recompilation on modded boots (ADR-069).
+    /// Merges <paramref name="overlayDirectories"/> onto the words in use and then selects the language, as after the
+    /// mod packs changed (ADR-069).
     /// </summary>
     public static string Initialize(
         string? savedLanguage,
@@ -76,15 +90,6 @@ public static class GameText
         if (overlayDirectories is not { Count: > 0 })
         {
             return Initialize(savedLanguage, forcedLanguage);
-        }
-
-        lock (s_gate)
-        {
-            if (s_current is null)
-            {
-                s_current = CreateDefault(overlayDirectories);
-                return SelectLanguage(s_current, savedLanguage, forcedLanguage);
-            }
         }
 
         _ = ApplyModOverlays(overlayDirectories);
@@ -277,14 +282,26 @@ public static class GameText
         return keys;
     }
 
-    private static ILocalizer CreateDefault(IReadOnlyList<string>? overlayDirectories = null)
+    // Asked before anything was loaded: every word shows as its key.
+    private static ILocalizer NoWords()
     {
-        string? directory = LocaleCatalog.TryFindDirectory();
+        Console.Error.WriteLine("[i18n] no words were loaded; showing raw keys.");
+        return WithoutWords();
+    }
+
+    private static Localizer WithoutWords()
+    {
+        LocaleManifest manifest = new() { Locales = [new LocaleInfo { Code = LocaleCatalog.FallbackLocale, NativeName = "English" }] };
+        return new Localizer(LocaleCatalog.FromTables(manifest, new Dictionary<string, IReadOnlyDictionary<string, string>>()));
+    }
+
+    private static ILocalizer Read(ResourceRoots resources, IReadOnlyList<string>? overlayDirectories)
+    {
+        string? directory = LocaleCatalog.TryFindDirectory(resources);
         if (directory is null)
         {
             Console.Error.WriteLine("[i18n] resources/localization not found; showing raw keys.");
-            LocaleManifest manifest = new() { Locales = [new LocaleInfo { Code = LocaleCatalog.FallbackLocale, NativeName = "English" }] };
-            return new Localizer(LocaleCatalog.FromTables(manifest, new Dictionary<string, IReadOnlyDictionary<string, string>>()));
+            return WithoutWords();
         }
 
         return new Localizer(LocaleCatalog.Load(directory, overlayDirectories));

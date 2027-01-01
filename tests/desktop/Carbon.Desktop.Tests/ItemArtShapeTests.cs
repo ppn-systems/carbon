@@ -76,7 +76,7 @@ public sealed class ItemArtShapeTests
     private static readonly string[] s_growthRings = ["wood_log", "wood_plank"];
 
     private static readonly VectorArtLibrary s_art =
-        VectorArtLibrary.LoadOrDefault() ?? throw new InvalidOperationException("resources/art must be available");
+        VectorArtLibrary.LoadOrDefault(TestMachine.Resources) ?? throw new InvalidOperationException("resources/art must be available");
 
     [Fact]
     public void No_two_items_share_a_silhouette()

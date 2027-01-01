@@ -42,7 +42,7 @@ public sealed class BagRecordedRunTests : IAsyncDisposable
 
     public BagRecordedRunTests()
     {
-        _session = new MultiplayerSession(new ServerOptions(), new PathOptions { ConfigCacheDirectory = _cache });
+        _session = new MultiplayerSession(new ServerOptions(), new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ConfigCacheDirectory = _cache });
         _features = new BagRunFeatures(_session);
     }
 

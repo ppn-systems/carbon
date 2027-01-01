@@ -33,7 +33,7 @@ public sealed class QuestPictureTests
 
     private sealed class Loaded : IDisposable
     {
-        public MultiplayerSession World { get; } = new(new ServerOptions(), new PathOptions());
+        public MultiplayerSession World { get; } = new(new ServerOptions(), TestMachine.Paths());
 
         public void Dispose() => this.World.DisposeAsync().AsTask().GetAwaiter().GetResult();
     }

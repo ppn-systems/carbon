@@ -72,7 +72,7 @@ public sealed class SeenCastTests
     [Fact]
     public async Task ASpawnSentAgain_KeepsTheLine()
     {
-        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession session = new(new ServerOptions(), TestMachine.Paths());
         session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: 30);
         RemoteEntitySession remotes = session.Feature<RemoteEntitySession>();
         using EntityEnteredViewEvent spawn = new()
@@ -100,7 +100,7 @@ public sealed class SeenCastTests
     [Fact]
     public async Task ACatchWalkedOffWith_DoesNotComeBackWhenTheyStop()
     {
-        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession session = new(new ServerOptions(), TestMachine.Paths());
         session.ReplicatedWorld.Simulation = new WorldSimulation(tickRate: 30);
         RemoteEntitySession remotes = session.Feature<RemoteEntitySession>();
         using EntityEnteredViewEvent spawn = new() { NetworkId = Angler, Kind = EntityKind.Player, Name = "other", Radius = 8f, CurrentHealth = 10f, MaxHealth = 10f };

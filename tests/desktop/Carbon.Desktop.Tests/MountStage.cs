@@ -24,7 +24,7 @@ internal sealed class MountStage
     public const float ArtPixel = 1.5f;
 
     public static readonly VectorArtLibrary Art =
-        VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory() ?? throw new InvalidOperationException("art root not found"));
+        VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources) ?? throw new InvalidOperationException("art root not found"));
 
     public static readonly ImpactFeelOptions Full = ImpactFeelOptions.Default;
     public static readonly ImpactFeelOptions Reduced = new(ReduceMotion: true);

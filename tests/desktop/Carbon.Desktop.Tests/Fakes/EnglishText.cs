@@ -12,7 +12,7 @@ internal static class EnglishText
 {
     public static Localizer Create()
     {
-        Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory()!));
+        Localizer localizer = new(LocaleCatalog.Load(LocaleCatalog.TryFindDirectory(TestMachine.Resources)!));
         _ = localizer.SetLanguage("en");
         return localizer;
     }

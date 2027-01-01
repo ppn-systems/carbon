@@ -88,7 +88,7 @@ public sealed class MultiplayerSessionTests
         string cacheDir = Path.Combine(Path.GetTempPath(), $"carbon-zone-transfer-{Guid.NewGuid():N}");
         try
         {
-            MultiplayerSession session = new(new ServerOptions(), new PathOptions { ConfigCacheDirectory = cacheDir });
+            MultiplayerSession session = new(new ServerOptions(), new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ConfigCacheDirectory = cacheDir });
             await using (session.ConfigureAwait(true))
             {
                 session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
@@ -185,7 +185,7 @@ public sealed class MultiplayerSessionTests
 
             await app.ActivateAsync(CancellationToken.None).ConfigureAwait(true);
 
-            DesktopOptions clientOptions = new() { Server = new() { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, Username = "playerA", Password = "password123", CharacterName = "heroa" } };
+            DesktopOptions clientOptions = new(TestMachine.Paths(), TestMachine.Resources) { Server = new() { ServerHost = "127.0.0.1", ServerTcpPort = tcpPort, Username = "playerA", Password = "password123", CharacterName = "heroa" } };
 
             ManualClock clockA = new();
             MultiplayerSession clientA = new(clientOptions.Server, clientOptions.Paths, clockA);
@@ -496,7 +496,7 @@ public sealed class MultiplayerSessionTests
         string cacheDir = Path.Combine(Path.GetTempPath(), $"carbon-cave-portal-render-{Guid.NewGuid():N}");
         try
         {
-            MultiplayerSession session = new(new ServerOptions(), new PathOptions { ConfigCacheDirectory = cacheDir });
+            MultiplayerSession session = new(new ServerOptions(), new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ConfigCacheDirectory = cacheDir });
             await using (session.ConfigureAwait(true))
             {
                 session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
@@ -537,7 +537,7 @@ public sealed class MultiplayerSessionTests
                 int portalCy = Chunk2D.ToChunkCoord(site.TileY);
                 session.ReplicatedWorld.Changed.Whole.Should().Contain((portalCx, portalCy));
 
-                IVectorArtLibrary? art = VectorArtLibrary.LoadOrDefault();
+                IVectorArtLibrary? art = VectorArtLibrary.LoadOrDefault(TestMachine.Resources);
                 art.Should().NotBeNull();
                 ChunkGeometryBaker baker = new();
                 ChunkMeshBuilder builder = new();
@@ -578,7 +578,7 @@ public sealed class MultiplayerSessionTests
     public async Task ZoneTransfer_OutOfTheTower_ClearsTheRunDisplay()
     {
         string cacheDir = Path.Combine(Path.GetTempPath(), "carbon-tower-" + Guid.NewGuid().ToString("N"));
-        MultiplayerSession session = new(new ServerOptions(), new PathOptions { ConfigCacheDirectory = cacheDir });
+        MultiplayerSession session = new(new ServerOptions(), new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ConfigCacheDirectory = cacheDir });
         await using (session.ConfigureAwait(true))
         {
             using Contracts.Adventures.Towers.S2C.TowerChangedEvent push = new() { Phase = Contracts.Adventures.Towers.TowerPhase.Fighting, Floor = 3, SecondsLeft = 100 };
@@ -606,7 +606,7 @@ public sealed class MultiplayerSessionTests
         string cacheDir = Path.Combine(Path.GetTempPath(), $"carbon-spawn-race-{Guid.NewGuid():N}");
         try
         {
-            MultiplayerSession session = new(new ServerOptions(), new PathOptions { ConfigCacheDirectory = cacheDir });
+            MultiplayerSession session = new(new ServerOptions(), new PathOptions(TestMachine.NewPlayerFolder(), TestMachine.FindModsFolder) { ConfigCacheDirectory = cacheDir });
             await using (session.ConfigureAwait(true))
             {
                 session.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));

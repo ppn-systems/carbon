@@ -28,7 +28,7 @@ public sealed class HudOverlayUpdateTests : IDisposable
 
     public HudOverlayUpdateTests()
     {
-        _hud = new HudOverlayRenderer(ShownWorldSession.Over(_world), _device, new HudStores(string.Empty, _files), Substitute.For<IVectorArtLibrary>(), _state);
+        _hud = new HudOverlayRenderer(ShownWorldSession.Over(_world), _device, new HudStores(string.Empty, TestMachine.Resources, _files), Substitute.For<IVectorArtLibrary>(), _state);
         _state.FrameTime = DateTimeOffset.UnixEpoch;
         _hud.State.Windows.Open(_hud.ForgeWindow);
     }

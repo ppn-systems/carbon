@@ -49,8 +49,8 @@ internal sealed class SettingsPagesStage : IDisposable
         _ = Directory.CreateDirectory(_dir);
         _sprites = new SpriteBatch(_device);
         _geometry = new GeometryBatch(_device);
-        _skin = NineSliceUiSkin.Load(_device);
-        _font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(GameText.Current.Locales[0]));
+        _skin = NineSliceUiSkin.Load(_device, TestMachine.Resources);
+        _font = TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(GameText.Current.Locales[0]));
         for (int code = 32; code < 0x1F00; code++)
         {
             if (TestFonts.TryGetOwnGlyph(_font, code, out FontGlyph glyph))

@@ -236,7 +236,7 @@ public sealed class StructureBakerTests
     [Fact]
     public void ChunkGeometryBaker_MultiTileBedOverWoodFloor_DrawsBedAfterSecondTileFloorBeneath()
     {
-        string? artRoot = VectorArtValidator.TryFindArtRootDirectory();
+        string? artRoot = VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources);
         artRoot.Should().NotBeNull();
         VectorArtLibrary art = VectorArtLibrary.LoadFromDirectory(artRoot!);
 

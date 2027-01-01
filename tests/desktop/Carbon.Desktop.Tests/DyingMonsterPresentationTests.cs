@@ -34,7 +34,7 @@ public sealed class DyingMonsterPresentationTests
     private const ulong Wolf = 42UL;
     private const ushort WolfRig = 103;
 
-    private static readonly VectorArtLibrary s_art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory()!);
+    private static readonly VectorArtLibrary s_art = VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources)!);
 
     [Fact]
     public void Kill_ByTheHeroSwingingStill_StandsUntilTheBladeAndThenStartsAtZero()

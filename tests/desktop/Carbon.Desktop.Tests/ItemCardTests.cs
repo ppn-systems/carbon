@@ -178,7 +178,7 @@ public sealed class ItemCardTests
     [InlineData("scroll_blade_mastery", "tooltip.stat.max_rank", "7")]
     public async Task ScrollCard_ShowsItsNumberAsAStat(string code, string label, string value)
     {
-        MultiplayerSession world = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession world = new(new ServerOptions(), TestMachine.Paths());
         try
         {
             world.Feature<GameConfigSession>().Apply(ShippedConfig.Catalog("items", "enhancement", "enchantments", "skills"));

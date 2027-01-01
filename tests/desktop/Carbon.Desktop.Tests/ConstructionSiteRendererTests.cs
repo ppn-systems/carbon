@@ -156,7 +156,7 @@ public sealed class ConstructionSiteRendererTests : IDisposable
     private static BitmapFont Font()
     {
         LocaleInfo locale = GameText.Current.Locales.Single(info => info.Code == "en");
-        return TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory()!).Faces(locale));
+        return TestFonts.Bake(new GameFontFiles(GameFontFiles.TryFindDirectory(TestMachine.Resources)!).Faces(locale));
     }
 
     private object[] Queued(Action draw)

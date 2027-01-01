@@ -118,7 +118,7 @@ public sealed class ConstructionSessionTests
     [Fact]
     public async Task ZoneEntry_SiteOfTheLastZone_IsForgotten()
     {
-        MultiplayerSession client = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession client = new(new ServerOptions(), TestMachine.Paths());
         await using ConfiguredAsyncDisposable scope = client.ConfigureAwait(false);
         client.Feature<GameConfigSession>().Apply(SyncedStructureCatalogTests.Catalog(1, SyncedStructureCatalogTests.ShippedJson()));
         ConstructionMarker site = new(1, 1, 1, 1, StructureKind.WoodWall, StructureRotation.North, ConstructionStage.Frame, 0.1f, IsDeconstruction: false);

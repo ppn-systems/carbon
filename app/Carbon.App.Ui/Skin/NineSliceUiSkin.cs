@@ -2,6 +2,7 @@
 
 using System;
 using System.Numerics;
+using Carbon.App.Abstractions.Configuration;
 using Carbon.App.Ui.Skin.Elements;
 using Carbon.App.Ui.Skin.Panels;
 using Carbon.Graphics.Batching.Common;
@@ -31,13 +32,14 @@ public sealed class NineSliceUiSkin : IDisposable
     }
 
     /// <summary>
-    /// Gets the panel pictures and uploads them onto <paramref name="device"/>. A missing picture is replaced by a plain
-    /// bevel frame.
+    /// Gets the panel pictures of <paramref name="resources"/> and uploads them onto <paramref name="device"/>. A missing
+    /// picture is replaced by a plain bevel frame.
     /// </summary>
-    public static NineSliceUiSkin Load(IGraphicsDevice device)
+    public static NineSliceUiSkin Load(IGraphicsDevice device, ResourceRoots resources)
     {
         ArgumentNullException.ThrowIfNull(device);
-        return new NineSliceUiSkin(PanelAtlas.Upload(device, PanelPictureSource.Load()));
+        ArgumentNullException.ThrowIfNull(resources);
+        return new NineSliceUiSkin(PanelAtlas.Upload(device, PanelPictureSource.Load(resources)));
     }
 
     /// <summary>

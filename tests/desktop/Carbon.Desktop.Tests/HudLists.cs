@@ -16,7 +16,7 @@ internal static class HudLists
 {
     public static Type[] Of(Func<HudComposition, HudElementView[]> list)
     {
-        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), new HudUiState());
+        using HudOverlayRenderer hud = new(QuietWorld.Session(), Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudUiState());
         return [.. list(hud.Elements.Composition).Select(element => element.GetType())];
     }
 }

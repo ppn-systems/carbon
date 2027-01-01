@@ -10,5 +10,5 @@ namespace Carbon.Desktop.Tests.Fakes;
 internal static class ShippedHouseThings
 {
     public static IReadOnlyList<CompiledHouseArt> All { get; } =
-        VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory()!).HouseThings;
+        VectorArtLibrary.LoadFromDirectory(VectorArtValidator.TryFindArtRootDirectory(TestMachine.Resources)!).HouseThings;
 }

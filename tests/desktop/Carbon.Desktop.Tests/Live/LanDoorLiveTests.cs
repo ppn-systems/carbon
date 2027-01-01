@@ -55,7 +55,7 @@ public sealed class LanDoorLiveTests : IDisposable
     public async Task OpenWorld_AGuestJoinsTradesAndIsSentHome_AndIsThereTheNextTime()
     {
         ushort port = LiveServer.FreeTcpPort();
-        ProcessLocalWorld world = new(new PathOptions());
+        ProcessLocalWorld world = new(TestMachine.Paths());
         await using (world.ConfigureAwait(true))
         {
             this.Start(world, port);
@@ -116,7 +116,7 @@ public sealed class LanDoorLiveTests : IDisposable
     public async Task OpenWorld_BothLieDown_AndBothSeeTheMorning()
     {
         ushort port = LiveServer.FreeTcpPort();
-        ProcessLocalWorld world = new(new PathOptions());
+        ProcessLocalWorld world = new(TestMachine.Paths());
         await using (world.ConfigureAwait(true))
         {
             this.Start(world, port);
@@ -332,7 +332,7 @@ public sealed class LanDoorLiveTests : IDisposable
     }
 
     private static MultiplayerSession NewSession(ushort port) =>
-        new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = port }, new PathOptions());
+        new(new ServerOptions { ServerHost = "127.0.0.1", ServerTcpPort = port }, TestMachine.Paths());
 
     private async Task SignInOwnerAsync(LiveHeroClient owner, ushort port)
     {

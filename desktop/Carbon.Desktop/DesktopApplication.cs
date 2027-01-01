@@ -5,6 +5,7 @@ using System.IO;
 using System.Threading.Tasks;
 using Carbon.App;
 using Carbon.App.Abstractions.Configuration;
+using Carbon.App.Abstractions.Configuration.Settings;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.Session;
 using Carbon.App.Diagnostics;
@@ -67,7 +68,7 @@ internal static class DesktopApplication
             IsResizable = true,
             Profile = profile,
         };
-        WindowPreferenceBinding windowPreferences = new(options.View.WindowSize);
+        WindowPreferenceBinding windowPreferences = new(options.View.WindowSize, UiSettingsStore.PathIn(options.Paths.PlayerFolder));
         windowPreferences.Configure(settings);
         TryApplyWindowIcon(settings);
 

@@ -19,10 +19,10 @@ internal sealed class SharedVectorArt
     private int _version;
 
     public SharedVectorArt(
-        IReadOnlyList<string>? overlayDirectories = null,
-        Func<IReadOnlyList<string>?, IVectorArtLibrary?>? compile = null)
+        Func<IReadOnlyList<string>?, IVectorArtLibrary?> compile,
+        IReadOnlyList<string>? overlayDirectories = null)
     {
-        _compile = compile ?? (static overlays => VectorArtLibrary.LoadOrDefault(overlayDirectories: overlays));
+        _compile = compile ?? throw new ArgumentNullException(nameof(compile));
         _current = this.Create(overlayDirectories);
     }
 

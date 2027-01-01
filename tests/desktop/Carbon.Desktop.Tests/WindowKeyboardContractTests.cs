@@ -104,7 +104,7 @@ public sealed class WindowKeyboardContractTests : IDisposable
         _fake.Social = Substitute.For<ISocialSession>();
         _fake.Inner.Auction.Returns(_auction);
         _fake.Inner.PlayerTrade.Returns(_playerTrade);
-        _hud = new HudOverlayRenderer(_fake, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
+        _hud = new HudOverlayRenderer(_fake, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state, time: _clock);
         _router = new GameplayHotkeyRouter(_fake, _fake.Pets, _fake, _hud, _state);
     }
 

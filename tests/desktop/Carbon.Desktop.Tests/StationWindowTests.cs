@@ -62,7 +62,7 @@ public sealed class StationWindowTests : IDisposable
         _tileY = 10;
         this.StandAt(new Vector2((_tileX + 0.5f) * world.TileSize, (_tileY + 0.5f) * world.TileSize));
         _session.Social = Substitute.For<ISocialSession>();
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), _state);
+        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), _state);
         _hud.UiScale.Resize(Width, Height);
     }
 

@@ -36,7 +36,7 @@ public sealed class ClientPredictionParityTests
     [Fact]
     public async Task ComputePredictedMovementAndMana_UsesSyncedProgressionAndAllocations()
     {
-        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession session = new(new ServerOptions(), TestMachine.Paths());
         await using ConfiguredAsyncDisposable sessionScope = session.ConfigureAwait(false);
 
         Forecast(session).FromStats(out float baselineMove, out float baselineMana);
@@ -59,7 +59,7 @@ public sealed class ClientPredictionParityTests
     [Fact]
     public async Task GetLocalStatusMoveScale_AppliesSlowAndStunFromSyncedEffects()
     {
-        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession session = new(new ServerOptions(), TestMachine.Paths());
         await using ConfiguredAsyncDisposable sessionScope = session.ConfigureAwait(false);
 
         string json = await File.ReadAllTextAsync(RepositoryPaths.ConfigFile("status_effects.json")).ConfigureAwait(true);
@@ -94,7 +94,7 @@ public sealed class ClientPredictionParityTests
     [Fact]
     public async Task MultiplayerSession_UpdateAt60Hz_PreservesPendingJumpAcrossZeroTickFrames()
     {
-        MultiplayerSession session = new(new ServerOptions(), new PathOptions());
+        MultiplayerSession session = new(new ServerOptions(), TestMachine.Paths());
         await using ConfiguredAsyncDisposable sessionScope = session.ConfigureAwait(false);
 
         WorldSimulation sim = new(tickRate: 30);

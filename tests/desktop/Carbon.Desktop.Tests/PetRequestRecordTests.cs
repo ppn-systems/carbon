@@ -40,7 +40,7 @@ public sealed class PetRequestRecordTests : IDisposable
         _pets.View.Returns(new PetView(1U, PetResult.None, PetPresence.Following, 0, 7UL, null, [pet, pet]));
         _session.Inner.Items.Returns(new SyncedItemCatalog());
         _session.Inner.Pets.Returns(_pets);
-        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty), Substitute.For<IVectorArtLibrary>(), new HudUiState(), time: _clock);
+        _hud = new HudOverlayRenderer(_session, Substitute.For<IGraphicsDevice>(), new HudStores(string.Empty, TestMachine.Resources), Substitute.For<IVectorArtLibrary>(), new HudUiState(), time: _clock);
         _session.Inventory[0] = new ItemSlot(4U, 3);
         this.Window.Open(_session.Pets);
     }

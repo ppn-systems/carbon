@@ -35,7 +35,7 @@ public sealed class BiomeAndHitRendererTests
     [InlineData(GraphicsQuality.Low, false)]
     public void UpdateImpact_AnothersKill_ShowsUnlessThePresetIsLow(GraphicsQuality quality, bool shown)
     {
-        VectorArtLibrary art = VectorArtLibrary.LoadOrDefault()!;
+        VectorArtLibrary art = VectorArtLibrary.LoadOrDefault(TestMachine.Resources)!;
         using WorldSceneRenderer renderer = Renderer(art);
         renderer.QualityChoice = quality;
         ushort slime = 0;
@@ -82,5 +82,5 @@ public sealed class BiomeAndHitRendererTests
     }
 
     private static WorldSceneRenderer Renderer(IVectorArtLibrary art) =>
-        new(Substitute.For<IGraphicsDevice>(), new ViewOptions(), art);
+        new(Substitute.For<IGraphicsDevice>(), new ViewOptions(), TestMachine.Resources, art);
 }

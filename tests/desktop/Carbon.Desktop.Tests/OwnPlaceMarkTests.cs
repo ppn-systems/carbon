@@ -30,7 +30,7 @@ public sealed class OwnPlaceMarkTests : IDisposable
     private static readonly RectangleF s_viewport = new(0f, 0f, 640f, 360f);
     private static readonly WorldMapPlot s_plot = new(s_viewport, default, default);
 
-    private readonly MultiplayerSession _world = new(new ServerOptions(), new PathOptions());
+    private readonly MultiplayerSession _world = new(new ServerOptions(), TestMachine.Paths());
     private readonly ExploredMap _archive = new(string.Empty);
 
     public OwnPlaceMarkTests()
