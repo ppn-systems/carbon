@@ -14,7 +14,7 @@ using Carbon.Contracts.Items.Exchange;
 using Carbon.Contracts.Items.Exchange.S2C;
 using Carbon.Contracts.Social.Chat;
 using Carbon.Contracts.Social.Notices;
-using Carbon.Desktop.Input;
+using Carbon.App.Input;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;

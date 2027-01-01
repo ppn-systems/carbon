@@ -11,7 +11,7 @@ using Carbon.App.Hud.Status.Targeting;
 using Carbon.Contracts.Adventures.LuckyWheel;
 using Carbon.Contracts.Common;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Gameplay.Interaction;
+using Carbon.App.Gameplay.Interaction;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;

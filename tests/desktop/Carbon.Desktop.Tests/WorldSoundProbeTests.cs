@@ -10,7 +10,7 @@ using Carbon.App.Hud.Composition;
 using Carbon.App.Hud.Elements;
 using Carbon.App.VectorArt;
 using Carbon.Contracts.Maps.Building;
-using Carbon.Desktop.Gameplay.Audio;
+using Carbon.App.Gameplay.Audio;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.OpenGL.Abstractions;
 using Carbon.Items.Containers;

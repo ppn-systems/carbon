@@ -74,11 +74,11 @@
 
 - name: "layer:app"
   color: "c2e0c6"
-  description: "The app: HUD, rendering, audio, session with the server (app/)"
+  description: "The app: screens, menus, input, HUD, rendering, audio, session (app/)"
 
 - name: "layer:desktop"
   color: "0e8a16"
-  description: "The PC executable: start, window, scenes, menus, input (desktop/)"
+  description: "The PC executable: start, window, console, local server (desktop/)"
 
 - name: "layer:resources"
   color: "d4a72c"

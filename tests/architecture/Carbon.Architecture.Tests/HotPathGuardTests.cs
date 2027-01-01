@@ -34,11 +34,12 @@ public sealed class HotPathGuardTests
         "app/Carbon.App.Rendering",
         "app/Carbon.App.Ui",
         "app/Carbon.App.VectorArt",
-        "desktop/Carbon.Desktop/Scenes",
-        "desktop/Carbon.Desktop/Gameplay",
-        "desktop/Carbon.Desktop/Input",
+        "app/Carbon.App/Scenes",
+        "app/Carbon.App/Gameplay",
+        "app/Carbon.App/Input",
+        "app/Carbon.App/Diagnostics",
         "desktop/Carbon.Desktop/Diagnostics",
-        "desktop/Carbon.Desktop/Menu",
+        "app/Carbon.App/Menu",
     ];
 
     [Fact]

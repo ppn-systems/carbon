@@ -11,7 +11,7 @@
         <InternalsVisibleTo Include="Carbon.App.Ui" />
         <InternalsVisibleTo Include="Carbon.App.Rendering" />
         <InternalsVisibleTo Include="Carbon.App.Hud" />
-        <InternalsVisibleTo Include="Carbon.Desktop" />
+        <InternalsVisibleTo Include="Carbon.App" />
         <InternalsVisibleTo Include="Carbon.Desktop.Tests" />
         <InternalsVisibleTo Include="Carbon.Benchmarks" />
         <InternalsVisibleTo Include="Carbon.ScreenshotTool" />

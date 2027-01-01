@@ -10,7 +10,7 @@ using Carbon.App.Abstractions.Session;
 using Carbon.App.Abstractions.Singleplayer.Storage;
 using Carbon.App.Hud.Minimap.Exploration;
 using Carbon.App.Hud.Minimap.Pins;
-using Carbon.Desktop.Menu;
+using Carbon.App.Menu;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Camera;
 using FluentAssertions;

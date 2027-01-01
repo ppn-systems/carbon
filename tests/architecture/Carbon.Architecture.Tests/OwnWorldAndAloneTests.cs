@@ -37,13 +37,13 @@ public sealed class OwnWorldAndAloneTests
         "Carbon.App.Hud/Settings/Pages/SettingsModsView.cs",
         "Carbon.App.Hud/Settings/SettingsPageView.cs",
         "Carbon.App.Hud/Windows/Menus/SettingsWindow.cs",
-        "Carbon.Desktop/Menu/DebugFactsSource.cs",
-        "Carbon.Desktop/Gameplay/LocalWorldSettings.cs",
-        "Carbon.Desktop/Menu/PlayEntrance.cs",
-        "Carbon.Desktop/Menu/RememberedSignIns.cs",
-        "Carbon.Desktop/Scenes/InWorld/ScenePause.cs",
-        "Carbon.Desktop/Scenes/InWorld/WorldExit.cs",
-        "Carbon.Desktop/Scenes/WorldGameplayScene.cs",
+        "Carbon.App/Menu/DebugFactsSource.cs",
+        "Carbon.App/Gameplay/LocalWorldSettings.cs",
+        "Carbon.App/Menu/PlayEntrance.cs",
+        "Carbon.App/Menu/RememberedSignIns.cs",
+        "Carbon.App/Scenes/InWorld/ScenePause.cs",
+        "Carbon.App/Scenes/InWorld/WorldExit.cs",
+        "Carbon.App/Scenes/WorldGameplayScene.cs",
     ];
 
     // Whether anybody else can be here.
@@ -58,13 +58,13 @@ public sealed class OwnWorldAndAloneTests
         "Carbon.App.Hud/Elements/Notices/InvitationFeed.cs",
         "Carbon.App.Hud/Activities/Rift/RiftOpenPage.cs",
         "Carbon.App.Hud/Windows/Menus/SocialWindow.cs",
-        "Carbon.Desktop/Gameplay/Automation/SceneAutomation.cs",
-        "Carbon.Desktop/Gameplay/Input/HudPresses/ChatInput.cs",
-        "Carbon.Desktop/Gameplay/Input/HudPresses/ChatSessionActions.cs",
-        "Carbon.Desktop/Gameplay/Input/GameplayHotkeyRouter.cs",
-        "Carbon.Desktop/Gameplay/Input/HudPresses/HudButtonPresses.cs",
-        "Carbon.Desktop/Scenes/InWorld/PlayerFeatures.cs",
-        "Carbon.Desktop/Scenes/InWorld/WindowSync.cs",
+        "Carbon.App/Gameplay/Automation/SceneAutomation.cs",
+        "Carbon.App/Gameplay/Input/HudPresses/ChatInput.cs",
+        "Carbon.App/Gameplay/Input/HudPresses/ChatSessionActions.cs",
+        "Carbon.App/Gameplay/Input/GameplayHotkeyRouter.cs",
+        "Carbon.App/Gameplay/Input/HudPresses/HudButtonPresses.cs",
+        "Carbon.App/Scenes/InWorld/PlayerFeatures.cs",
+        "Carbon.App/Scenes/InWorld/WindowSync.cs",
     ];
 
     [Fact]

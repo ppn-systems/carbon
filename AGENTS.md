@@ -12,8 +12,8 @@ carbon/
 ├── engine/       # Simulation shared by server and client: ECS, physics, maps, combat, items, economy
 ├── server/       # Authoritative world, packet handlers, persistence, host process
 ├── graphics/     # Client-only, game-agnostic rendering, windowing and audio (Carbon.Graphics.*)
-├── app/          # The client's libraries: session with the server, HUD, game rendering, audio
-├── desktop/      # The PC executable: start, window, scenes, menus, input
+├── app/          # The client: screens, menus, input, HUD, rendering, audio, session with the server
+├── desktop/      # The PC executable: start, command line, window, console, local server
 ├── resources/    # Gameplay config, localization, maps, vector art, audio
 ├── tests/        # xUnit suites per layer and the architecture guards
 ├── tools/        # CI gate, audits, balance simulation, benchmarks, screenshots, mod tool

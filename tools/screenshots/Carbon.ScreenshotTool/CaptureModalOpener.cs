@@ -7,7 +7,7 @@ using Carbon.App.Hud.Common.Frames;
 using Carbon.App.Hud.Composition;
 using Carbon.App.Hud.Settings;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Menu.ModPacks;
+using Carbon.App.Menu.ModPacks;
 using Carbon.Items.Crafting;
 using Carbon.Items.Definitions;
 using Carbon.Maps.Building.Structures;

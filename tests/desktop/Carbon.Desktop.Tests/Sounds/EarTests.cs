@@ -13,7 +13,7 @@ using Carbon.App.Audio.Playback;
 using Carbon.App.Audio.Tracking;
 using Carbon.App.Hud.Elements;
 using Carbon.Contracts.Entities.Presence;
-using Carbon.Desktop.Gameplay.Audio;
+using Carbon.App.Gameplay.Audio;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Audio;
 using Carbon.Graphics.Audio.Catalog;

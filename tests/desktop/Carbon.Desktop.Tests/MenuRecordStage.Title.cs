@@ -10,7 +10,7 @@ using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.Singleplayer;
 using Carbon.App.Abstractions.Singleplayer.Storage;
 using Carbon.App.Ui.Menu;
-using Carbon.Desktop.Scenes;
+using Carbon.App.Scenes;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using NSubstitute;

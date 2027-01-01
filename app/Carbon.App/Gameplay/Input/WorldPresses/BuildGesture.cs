@@ -1,0 +1,69 @@
+// Copyright (c) 2026 PPN Systems. All rights reserved.
+
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
+using Carbon.App.Abstractions.World;
+using Carbon.App.Abstractions.World.Construction;
+using Carbon.App.Abstractions.World.Ports;
+using Carbon.App.Hud.Composition;
+using Carbon.Contracts.Maps.Building;
+
+namespace Carbon.App.Gameplay.Input.WorldPresses;
+
+/// <summary>What building does in a frame without a press: turning the blueprint, the palette's wheel, the end of a drag.</summary>
+internal sealed class BuildGesture(IBuildingRequests building, IWorldConstructionView construction, IWorldInventoryView inventory, HudOverlayRenderer hud)
+{
+    private readonly List<(int X, int Y)> _dragTiles = new(32);
+
+    private BuildPaletteState Palette => hud.State.BuildPalette;
+
+    /// <summary>Turns the blueprint in hand, when the rotate key was pressed with one.</summary>
+    public void Rotate(bool pressed)
+    {
+        if (pressed && (this.IsPlacing || inventory.TryGetHeldKit(out _)))
+        {
+            this.Palette.RotateClockwise();
+        }
+    }
+
+    /// <summary>Builds what a drag let go of now covers.</summary>
+    public void EndDrag(in WorldPress press)
+    {
+        BuildPaletteState palette = this.Palette;
+        if (!palette.IsDragging || press.Input.LeftMouseDown)
+        {
+            return;
+        }
+
+        if (this.IsPlacing)
+        {
+            StructureKind type = palette.SelectedStructure;
+            StructureRotation rotation = palette.RotationFor(construction.StructureDefinitions, type);
+            BuildDragPlanner.CollectTiles(palette.DrawMode, palette.DragStartTileX, palette.DragStartTileY, press.TileX, press.TileY, _dragTiles);
+            if (_dragTiles.Count == 1)
+            {
+                _ = building.TryPlaceStructure(_dragTiles[0].X, _dragTiles[0].Y, type, rotation);
+            }
+            else if (_dragTiles.Count > 1)
+            {
+                _ = building.TryPlaceStructureBatch(CollectionsMarshal.AsSpan(_dragTiles), type, rotation);
+            }
+        }
+
+        palette.CancelDrag();
+    }
+
+    /// <summary>Gives the wheel to the palette when the pointer is over it.</summary>
+    public void Wheel(in WorldPress press)
+    {
+        if (press.HudShown && press.Input.ScrollSlotDelta != 0)
+        {
+            _ = hud.Elements.BuildPalette.TryHandleBuildPaletteWheel(construction, press.Input.MouseScreenPosition, press.Input.ScrollSlotDelta, press.Width, press.Height);
+        }
+    }
+
+    /// <summary>Ends a drag without building.</summary>
+    public void Cancel() => this.Palette.CancelDrag();
+
+    private bool IsPlacing => this.Palette is { ToolMode: BuildToolMode.Place, SelectedStructure: not StructureKind.None };
+}

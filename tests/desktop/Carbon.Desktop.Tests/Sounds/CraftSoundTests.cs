@@ -1,7 +1,7 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.App.Audio.Tracking;
-using Carbon.Desktop.Gameplay.Audio;
+using Carbon.App.Gameplay.Audio;
 using Carbon.Items.Containers;
 using FluentAssertions;
 using Xunit;

@@ -4,7 +4,7 @@ using Carbon.App.Abstractions.Localization;
 using Carbon.App.Hud.Chat;
 using Carbon.App.Networking.World.Building;
 using Carbon.Contracts.Common;
-using Carbon.Desktop.Gameplay.Input.HudPresses;
+using Carbon.App.Gameplay.Input.HudPresses;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;

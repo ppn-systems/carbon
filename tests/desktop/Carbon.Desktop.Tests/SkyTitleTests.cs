@@ -1,8 +1,8 @@
 // Copyright (c) 2026 PPN Systems. All rights reserved.
 
 using Carbon.App.Rendering.Cells;
-using Carbon.Desktop.Menu.Backdrop;
-using Carbon.Desktop.Menu.Backdrop.Scenery;
+using Carbon.App.Menu.Backdrop;
+using Carbon.App.Menu.Backdrop.Scenery;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;

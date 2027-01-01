@@ -46,7 +46,7 @@ public sealed partial class PixelInterfaceTests
     public void FiguresAndItems_AreDrawnOnTheGridByInterfaceArtOnly()
     {
         string repository = DesktopTestPaths.FindRepoRoot(AppContext.BaseDirectory);
-        string[] roots = ["app/Carbon.App.Hud", "app/Carbon.App.Ui", "desktop/Carbon.Desktop"];
+        string[] roots = ["app/Carbon.App.Hud", "app/Carbon.App.Ui", "app/Carbon.App", "desktop/Carbon.Desktop"];
 
         string[] offenders = [.. roots
             .SelectMany(root => Directory.EnumerateFiles(Path.Combine(repository, root), "*.cs", SearchOption.AllDirectories)

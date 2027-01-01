@@ -6,7 +6,7 @@ using System.Threading.Tasks;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.Singleplayer;
 using Carbon.App.Abstractions.Singleplayer.Storage;
-using Carbon.Desktop.Scenes;
+using Carbon.App.Scenes;
 using Carbon.Testing;
 using FluentAssertions;
 using NSubstitute;

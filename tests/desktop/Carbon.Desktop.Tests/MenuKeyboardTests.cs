@@ -9,7 +9,7 @@ using Carbon.App.Abstractions.Configuration.Settings;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Hud.Settings;
 using Carbon.Contracts.Common.Sidecar;
-using Carbon.Desktop.Scenes;
+using Carbon.App.Scenes;
 using Carbon.Graphics.Windowing.Input;
 using FluentAssertions;
 using NSubstitute;

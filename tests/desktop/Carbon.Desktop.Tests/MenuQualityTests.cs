@@ -3,7 +3,7 @@
 using System.Reflection;
 using Carbon.App.Abstractions.Configuration.Settings;
 using Carbon.App.Ui.Skin;
-using Carbon.Desktop.Scenes;
+using Carbon.App.Scenes;
 using FluentAssertions;
 using Xunit;
 

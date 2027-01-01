@@ -19,7 +19,7 @@ using Carbon.App.Hud.Windows.Menus;
 using Carbon.Configuration.Modding;
 using Carbon.Contracts.Entities.Death;
 using Carbon.Contracts.Social.GuildWars;
-using Carbon.Desktop.Scenes;
+using Carbon.App.Scenes;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Graphics.Windowing.Input;

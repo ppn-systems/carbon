@@ -3,13 +3,14 @@
 using System;
 using System.IO;
 using System.Threading.Tasks;
+using Carbon.App;
 using Carbon.App.Abstractions.Configuration;
 using Carbon.App.Abstractions.Localization;
 using Carbon.App.Abstractions.Session;
+using Carbon.App.Diagnostics;
 using Carbon.App.Networking.Singleplayer;
 using Carbon.Configuration.Modding;
-using Carbon.Desktop.Diagnostics;
-using Carbon.Desktop.Menu;
+using Carbon.App.Menu;
 using Carbon.Graphics.Windowing.Configuration;
 using Carbon.Graphics.Windowing.Window;
 using StbImageSharp;

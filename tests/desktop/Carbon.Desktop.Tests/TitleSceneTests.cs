@@ -3,8 +3,8 @@
 using System;
 using System.Collections.Generic;
 using Carbon.App.Rendering.Cells;
-using Carbon.Desktop.Menu.Backdrop;
-using Carbon.Desktop.Menu.Backdrop.Scenery;
+using Carbon.App.Menu.Backdrop;
+using Carbon.App.Menu.Backdrop.Scenery;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Testing;
 using FluentAssertions;

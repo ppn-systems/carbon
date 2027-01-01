@@ -17,6 +17,7 @@
         <ProjectReference Include="..\..\..\app\Carbon.App.Rendering\Carbon.App.Rendering.csproj" />
         <ProjectReference Include="..\..\..\app\Carbon.App.Ui\Carbon.App.Ui.csproj" />
         <ProjectReference Include="..\..\..\app\Carbon.App.VectorArt\Carbon.App.VectorArt.csproj" />
+        <ProjectReference Include="..\..\..\app\Carbon.App\Carbon.App.csproj" />
         <ProjectReference Include="..\..\..\desktop\Carbon.Desktop\Carbon.Desktop.csproj" />
         <ProjectReference Include="..\..\..\engine\Carbon.AI\Carbon.AI.csproj" />
         <ProjectReference Include="..\..\..\engine\Carbon.Combat\Carbon.Combat.csproj" />

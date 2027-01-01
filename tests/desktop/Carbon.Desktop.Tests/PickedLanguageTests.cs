@@ -3,7 +3,7 @@
 using System;
 using Carbon.App.Abstractions.Configuration;
 using Carbon.App.Abstractions.Localization;
-using Carbon.Desktop.Menu;
+using Carbon.App.Menu;
 using Carbon.Desktop.Tests.Fakes;
 using FluentAssertions;
 using Xunit;

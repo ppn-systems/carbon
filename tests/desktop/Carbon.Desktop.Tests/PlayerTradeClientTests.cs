@@ -12,7 +12,7 @@ using Carbon.App.Networking.Economy;
 using Carbon.Contracts.Common.Items;
 using Carbon.Contracts.Items.Exchange;
 using Carbon.Contracts.Items.Exchange.S2C;
-using Carbon.Desktop.Gameplay.PlayerTrade;
+using Carbon.App.Gameplay.PlayerTrade;
 using Carbon.Desktop.Tests.Fakes;
 using Carbon.Graphics.Batching.Common;
 using Carbon.Items.Containers;

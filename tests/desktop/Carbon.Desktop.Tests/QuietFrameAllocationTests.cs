@@ -14,7 +14,7 @@ using Carbon.App.Abstractions.Configuration;
 using Carbon.App.Abstractions.Configuration.Launch;
 using Carbon.App.Abstractions.Session;
 using Carbon.App.Abstractions.World.Views;
-using Carbon.Desktop.CaptureHooks;
+using Carbon.App.CaptureHooks;
 using Carbon.App.Hud.Composition;
 using Carbon.App.Hud.Elements;
 using Carbon.App.Hud.Status;
